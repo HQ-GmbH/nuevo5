@@ -129,6 +129,22 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 - Gleicher Stack wie der Kern, eigenes Repository, keine Verbindung nach außen. Versandetiketten nur als optionale Erweiterung.
 - **Start** nach den Kern-Updates, dem Plugin-Importer, dem neuen Backend mit SDK und den ersten Stufen der KI-Integration.
 
+## Support für Releases
+
+Ab dem ersten Release gilt die Support-Regel in [`SECURITY.md`](../SECURITY.md), Abschnitt 2. Kurz:
+
+- Gepflegt werden höchstens zwei Linien: die neueste Minor-Version der aktuellen Major-Version (Fehlerbehebungen und Sicherheit) und die neueste Minor-Version der vorigen Major-Version (nur Sicherheit, 12 Monate nach Erscheinen der neuen Major-Version).
+- PHP-Versionen richten sich nach den Terminen des PHP-Projekts. Für Release 1 (Phase B) bedeutet das:
+
+| PHP | Sicherheitsupdates des PHP-Projekts bis | Release 1 |
+|---|---|---|
+| 8.3 | 31.12.2027 | unterstützt |
+| 8.4 | 31.12.2028 | unterstützt |
+| 8.5 | 31.12.2029 | unterstützt |
+| 8.6 (erschienen am 19.11.2026) | 31.12.2030 | experimentell; offiziell, sobald die CI grün ist |
+
+Termine laut php.net, gelesen am 11.12.2026.
+
 ## Laufend
 
 - Wöchentlich `composer audit`; Sicherheits-Patches unabhängig von den Phasen.
@@ -149,4 +165,5 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 - **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
+- **Support:** at most two maintained release lines (latest minor of the current major; security fixes only for the previous major for 12 months); PHP versions follow upstream PHP support dates. Details in SECURITY.md.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.
