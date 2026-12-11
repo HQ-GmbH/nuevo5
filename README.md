@@ -11,20 +11,23 @@
 
 ## Status: Entwicklungs- und Testversion / Development and test version
 
-nuevo5 ist eine **Entwicklungs- und Testversion**. Es gibt noch kein Release. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Ziel ist, den Kern unter aktuellen PHP-Versionen (8.3 und 8.4) lauffähig zu machen. Dieses Ziel ist **noch nicht erreicht**; die Lauffähigkeit unter PHP 8.3 und 8.4 ist **nicht geprüft und wird nicht zugesagt**.
+nuevo5 ist eine **Entwicklungs- und Testversion**. Es gibt noch kein Release. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Ziel ist, den Kern unter aktuellen PHP-Versionen (8.3 bis 8.5) lauffähig zu machen. Dieses Ziel ist **noch nicht erreicht**; die Lauffähigkeit unter PHP 8.3 bis 8.5 ist **nicht geprüft und wird nicht zugesagt**.
 
 Dieser Stand ist **nicht für den Produktivbetrieb freigegeben**. Über den Einsatz in einem Live-Shop entscheiden Betreiberinnen und Betreiber in eigener Verantwortung.
 
 **Vorhaben** *(unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang)*:
 
-* Installierbarkeit unter PHP 8.3/8.4 (Composer-Abhängigkeiten, Versionsprüfungen).
+* Installierbarkeit unter PHP 8.3 bis 8.5 (Composer-Abhängigkeiten, Versionsprüfungen).
 * Behebung von Funktionsblockern (z. B. Plugin-Schema mit aktuellem libxml2).
 * Abbau von PHP-8.4-Deprecations im Kern.
 * Sicherheitsupdates der Abhängigkeiten.
+* Rechtliche Pflichten für Shops seit dem Supportende (z. B. E-Rechnung, Widerrufsbutton) als abschaltbare Funktionen.
+
+Reihenfolge und weitere Vorhaben (u. a. neues Backend, Modernisierung von Symfony, Doctrine, Smarty und Zend Framework): [`docs/ROADMAP.md`](./docs/ROADMAP.md).
 
 Änderungen gegenüber Shopware 5.7.20 stehen in [`CHANGELOG.md`](./CHANGELOG.md). Die ursprüngliche README des Upstream-Projekts liegt unverändert unter [`docs/UPSTREAM-README.md`](./docs/UPSTREAM-README.md).
 
-*nuevo5 is a **development and test version**. There is no release yet. The code is based on the upstream release Shopware 5.7.20 and is being changed step by step. The goal is to make the core run on current PHP versions (8.3 and 8.4). This goal has **not been reached yet**; operability on PHP 8.3 and 8.4 is **neither tested nor promised**. This version is **not released for production use**; operators decide on use in a live shop at their own responsibility. Planned work (non-binding, no commitment regarding timing or scope): installability on PHP 8.3/8.4, fixing functional blockers (e.g. the plugin schema with current libxml2), removing PHP 8.4 deprecations in the core, security updates of dependencies. Changes compared with Shopware 5.7.20 are listed in [`CHANGELOG.md`](./CHANGELOG.md); the original upstream README is kept unchanged in [`docs/UPSTREAM-README.md`](./docs/UPSTREAM-README.md).*
+*nuevo5 is a **development and test version**. There is no release yet. The code is based on the upstream release Shopware 5.7.20 and is being changed step by step. The goal is to make the core run on current PHP versions (8.3 to 8.5). This goal has **not been reached yet**; operability on PHP 8.3 to 8.5 is **neither tested nor promised**. This version is **not released for production use**; operators decide on use in a live shop at their own responsibility. Planned work (non-binding, no commitment regarding timing or scope): installability on PHP 8.3 to 8.5, fixing functional blockers (e.g. the plugin schema with current libxml2), removing PHP 8.4 deprecations in the core, security updates of dependencies, legal requirements for shops added since the end of support (e.g. e-invoicing, withdrawal button) as optional features; order and further plans (including a new backend) in [`docs/ROADMAP.md`](./docs/ROADMAP.md). Changes compared with Shopware 5.7.20 are listed in [`CHANGELOG.md`](./CHANGELOG.md); the original upstream README is kept unchanged in [`docs/UPSTREAM-README.md`](./docs/UPSTREAM-README.md).*
 
 ### Grenzen der Tests / Limits of testing
 
