@@ -23,3 +23,5 @@ vendor-bin/ export-ignore
 README.md -export-ignore
 CHANGELOG.md -export-ignore
 THIRD-PARTY-NOTICES.md -export-ignore
+# Internal programming instructions: never part of release archives (already covered by .github/, stated explicitly)
+/.github/PROGRAMMIERANWEISUNGEN.md export-ignore

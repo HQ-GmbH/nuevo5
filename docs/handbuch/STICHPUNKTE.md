@@ -1,0 +1,230 @@
+# Handbuch in Stichpunkten
+
+**Zweck:** Das Handbuch von nuevo5 wird während der Entwicklung in Stichpunkten geführt. Daraus wird am Ende in einer eigenen Sitzung das vollständige Handbuch in ganzen Sätzen erstellt. Deshalb steht hier alles, was dafür nötig ist: Wirkung, Fundstelle im Bedienfeld oder in der Konfiguration, Voraussetzungen, Hinweise und Fundstellen im Code.
+
+**Pflege:** Jede Änderung mit sichtbarer Wirkung aktualisiert diese Datei und [`FEATURELISTE.md`](../../FEATURELISTE.md) im selben PR (siehe [`.github/PROGRAMMIERANWEISUNGEN.md`](../../.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11). Die Anker der Überschriften werden in der Featureliste verlinkt und dürfen nicht ohne Anpassung dort umbenannt werden.
+
+**Geltungsbereich:** Beschrieben sind nur die Änderungen von nuevo5 gegenüber Shopware 5.7.20, nicht der Funktionsumfang von Shopware 5 selbst. Stand: 2026-12-11 (Entwicklungs- und Testversion, noch kein Release).
+
+**Hinweise:** Was nicht im Code geprüft wurde, ist mit „zu verifizieren“ markiert. Rechtliche Hinweise sind keine Rechtsberatung. Konfigurationsschlüssel stehen in `config.php` des Shops und überschreiben die Standardwerte aus `engine/Shopware/Configs/Default.php`.
+
+---
+
+## 1. Betreiberinnen und Betreiber
+
+### Lizenz und Herkunft
+
+- Was: nuevo5 ist eine veränderte Fassung von Shopware 5.7.20 und wird ausschließlich unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 weitergegeben. Die proprietäre Lizenz der shopware AG gilt für diese Fassung nicht.
+- Wo: `license.txt` (neuer Vorspann, Lizenztext und Zusatzerlaubnis wortgleich erhalten), `composer.json` (`"license": "AGPL-3.0-only"`), `README.md`, `CHANGELOG.md` (Änderungsvermerk nach AGPLv3 § 5 a).
+- Grenzen: abweichend lizenzierte Teile (z. B. Standard-Themes unter MIT, eingebettete Bibliotheken) sind in `THIRD-PARTY-NOTICES.md` aufgeführt.
+- Rechtlich: Wer die Software ändert und über ein Netzwerk anbietet, muss den Nutzern den Quellcode anbieten (AGPLv3 § 13). Der Backend-Infodialog enthält dafür einen Link zum Quellcode. Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, ist laut `docs/ROADMAP.md` noch zu klären. Keine Rechtsberatung.
+- Status: nur Entwicklungs- und Testversion, nicht für den Produktivbetrieb freigegeben (`README.md`, Abschnitt „Status“).
+- Fundstellen: `license.txt`, `composer.json`, `tests/Unit/LegalNoticesTest.php` (sichert den Wortlaut von Lizenztext und Zusatzerlaubnis ab).
+
+### Store-Anbindung abgeschaltet
+
+- Was: Die Verbindung zur Store- und Account-API der shopware AG (`api.shopware.com`) ist standardmäßig aus. `StoreClient` sendet dann keine Anfrage; betroffen sind Plugin-Store, Login ins Shopware-Konto, Lizenz- und Subscription-Abgleich und die Konsolenbefehle `sw:store:*`. Der Plugin-Manager arbeitet offline mit lokalen Plugins.
+- Wo: Konfigurationsschlüssel `store.enabled` (Standard `false`), `store.apiEndpoint` (Standard leer `''`), `store.timeout` (7), `store.connect_timeout` (5) in `config.php`. Zum Einschalten `enabled => true` und `apiEndpoint` setzen.
+- Update-Assistent (`recovery/update`): `storeapi.endpoint` ist leer.
+- Grenzen: Beim Abruf mit ausgeschaltetem Store wirft `StoreClient` eine `StoreDisabledException`. Ob jeder Aufrufer im Backend die Ausnahme sichtbar abfängt, ist zu verifizieren.
+- Datenschutz: Mit Standardwerten gehen keine Daten an die shopware AG.
+- Fundstellen: `engine/Shopware/Configs/Default.php` (Block `store`), `engine/Shopware/Bundle/PluginInstallerBundle/StoreClient.php`, `engine/Shopware/Bundle/PluginInstallerBundle/Exception/StoreDisabledException.php`, `engine/Shopware/Bundle/PluginInstallerBundle/DependencyInjection/services.xml` (`%shopware.store.enabled%`), `recovery/update/config/config.php`, `recovery/update/src/StoreApi.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `recovery/tests/Unit/StoreApiTest.php`.
+
+### Backend-Update abgeschaltet
+
+- Was: Das Update über das Backend (Plugin SwagUpdate) ist standardmäßig aus. Es hätte das Paket der shopware AG eingespielt und die Änderungen dieses Projekts überschrieben. Bei `update.enabled = false` sendet `UpdateCheck` keine Anfrage und bietet kein Update an.
+- Wo: Konfigurationsschlüssel `update.enabled` (Standard `false`), `update.url` (Standard `null`), `update.draft` (`false`), `update.prerelease` (`false`). Wieder einschalten nur mit einer kompatiblen eigenen Release-Quelle (`releases.json`) in `update.url`.
+- Grenzen: Eine Release-Quelle des Projekts existiert noch nicht (kein Release). Das Verhalten im Backend-Fenster bei abgeschaltetem Update ist zu verifizieren.
+- Fundstellen: `engine/Shopware/Configs/Default.php` (Block `update`), `engine/Shopware/Components/DependencyInjection/services.xml` (`%shopware.update.*%`), `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`.
+
+### Kein Nutzungs-Tracking
+
+- Was: Der Einrichtungsassistent und der Installer senden keine Nutzungsereignisse mehr. `StoreClient::doTrackEvent()` und `Notification::doTrackEvent()` senden nichts; die Methoden bleiben aus Kompatibilitätsgründen erhalten.
+- Wo: kein Schalter, immer aus. Aufrufe bleiben im Code (z. B. „First Run Wizard started/completed“, „Installer started“), bleiben aber wirkungslos.
+- Datenschutz: Es werden keine Nutzungsdaten übertragen.
+- Fundstellen: `engine/Shopware/Bundle/PluginInstallerBundle/StoreClient.php` (`doTrackEvent`), `recovery/common/src/Service/Notification.php` (`doTrackEvent`), `recovery/tests/Unit/NotificationTest.php`.
+
+### PDF-Belege mit Dompdf
+
+- Was: Rechnung, Lieferschein, Gutschrift, Storno und das SEPA-Mandat erzeugt `dompdf/dompdf` (3.1.6, LGPL-2.1) statt mPDF. Das Aussehen entspricht Shopware 5.7.20: Schrift DejaVu Sans Condensed, mPDF-Tag `<pagebreak />`, Schriftgrößen-Schlüsselwörter, Zeilenhöhe und Absätze in Tabellen sind nachgebildet.
+- Wo: Dienst `shopware.pdf.html_renderer` (Klasse `Shopware\Components\Pdf\HtmlToPdfRenderer`). Konfiguration in `config.php` unter `pdf`:
+  - `pdf.renderer` (Standard `'dompdf'`; `'mpdf'` nur nach eigener Installation von mPDF)
+  - `pdf.tempDir` (Standard `<Cache-Verzeichnis>/pdf/`)
+  - `pdf.fontCache` (Standard `<Cache-Verzeichnis>/pdf/fonts/`)
+  - `pdf.allowedRemoteHosts` (Standard `null`)
+- Bilder in Belegen: Mit `allowedRemoteHosts = null` werden Bilder nur von den Hosts der eigenen Shops geladen (Hostnamen aus der Datenbank, über die übergebene `Connection`). Eine Liste von Hostnamen überschreibt das.
+- Kompatibilität: Konfiguration `mpdf.defaultConfig` (Papierformat, Ausrichtung, Ränder) und Event `Shopware_Components_Document_Render_FilterMpdfConfig` bleiben wirksam und werden auf Dompdf abgebildet.
+- Voraussetzungen: PHP-Erweiterungen von Dompdf (zu verifizieren, siehe `composer.json`/`composer.lock`). Für `pdf.renderer = 'mpdf'` muss der Betreiber `mpdf/mpdf` selbst per Composer installieren.
+- Rechtlich: mPDF steht unter GPL-2.0-only und ist mit der AGPLv3 nicht vereinbar, deshalb wird es nicht mitgeliefert. Wer mPDF selbst nachinstalliert, verantwortet die Lizenzfolgen selbst. Keine Rechtsberatung.
+- Grenzen: Die optische Gleichheit zu mPDF ist eine Nachbildung; Abweichungen bei eigenen Belegvorlagen sind möglich. Vorlagen vor dem Einsatz prüfen (zu verifizieren je Shop).
+- Composer: entfernt `mpdf/mpdf`, `mpdf/psr-log-aware-trait`, `myclabs/deep-copy`; neu `dompdf/dompdf`, `dompdf/php-font-lib`, `dompdf/php-svg-lib`, `masterminds/html5`, `sabberworm/php-css-parser`. `build/composer-post-install-cmd.sh` entfernt keine mPDF-Schriften mehr.
+- Fundstellen: `engine/Shopware/Components/Pdf/HtmlToPdfRenderer.php` (`render`, `convertMpdfMarkup`, Konstanten `RENDERER_DOMPDF`, `RENDERER_MPDF`, `CONDENSED_FAMILY`), `engine/Shopware/Components/DependencyInjection/services.xml`, `engine/Shopware/Configs/Default.php` (Blöcke `pdf` und `mpdf`), `engine/Shopware/Components/Document.php`, `engine/Shopware/Plugins/Default/Core/PaymentMethods/Components/SepaPaymentMethod.php`, `engine/Library/DejaVu` (Schrift, `LICENSE.txt`, `ORIGIN.md`), `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`.
+
+### Belegvorlagen ohne externes Logo
+
+- Was: Die mitgelieferten Belegvorlagen laden kein Logo mehr von `assets.shopware.com` bzw. `www.shopware.de`. Betreiber hinterlegen ihr eigenes Logo.
+- Wo: Backend, Belegvorlagen (Menüpfad zu verifizieren), Feld „Logo“ der Belegbox (`s_core_documents_box`, Name `Logo`).
+- Bestehende Shops: Migration 3002 leert das Logo-Feld nur, solange es noch einen der beiden ausgelieferten Werte enthält; vom Betreiber hinterlegte Logos bleiben unberührt.
+- Datenschutz: Beim Erzeugen eines PDF erfolgt kein Abruf bei der shopware AG mehr.
+- Fundstellen: `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/install/latest.sql`, `_sql/demo/latest.sql`, `engine/Shopware/Controllers/Backend/Config.php`.
+
+### JavaScript-Komprimierung der Themes
+
+- Was: Die Komprimierung des Theme-JavaScripts nutzt `matthiasmullie/minify` (1.3, MIT) statt JSMin. Die Ausgabe ist anders formatiert, bleibt gültiges JavaScript; Kommentare mit `/*!` bleiben erhalten.
+- Wo: Klasse `Shopware\Components\Theme\Compressor\Js`; ausgelöst beim Kompilieren, Konsolenbefehl `bin/console sw:theme:cache:generate`.
+- Hinweise: Nach dem Update Theme-Cache neu erzeugen (zu verifizieren, ob automatisch). Eigene oder Plugin-JavaScript-Dateien vor dem Einsatz in der Storefront prüfen.
+- Fundstellen: `engine/Shopware/Components/Theme/Compressor/Js.php`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php`, `composer.json` (`matthiasmullie/minify`), `tests/Unit/Components/Theme/Compressor/JsTest.php`.
+
+### Neutrale Grafiken
+
+- Was: Logos der shopware AG sind durch neutrale Grafiken in gleicher Größe ersetzt: Installer, Updater, Backend (Anmeldung, Dialog „Über …“, Einrichtungsassistent, Werkzeugleiste) und die Standard-Favicons des Themes `Responsive`. Titel und Alternativtexte in Installer und Updater nennen das Projekt.
+- Wo: erzeugt mit `php build/branding/generate-neutral-images.php` (benötigt `ext-gd` mit FreeType) aus der Schrift Open Sans (Apache-2.0, `LICENSES/Apache-2.0.txt`).
+- Rechtlich: „Shopware“ ist eine Marke der shopware AG; das Projekt ist kein offizielles Produkt (Hinweis in `README.md`). Eigene Logos der Betreiber bleiben unberührt.
+- Fundstellen: `build/branding/generate-neutral-images.php`, `tests/Unit/NeutralBrandingTest.php`.
+
+### Installer-Lizenzschritt
+
+- Was: Der Schritt „Lizenz“ zeigt die lokale `license.txt` statt der von `api.shopware.com` geladenen AGB der shopware AG. Eine Zustimmung ist nicht nötig (AGPLv3 §§ 9, 10). Der Schritt „Shopware-Lizenz“ (Lizenzschlüssel kommerzieller Editionen) entfällt; alte Links auf `/edition/` führen zur Konfiguration (Weiterleitung in `app.php`, Verhalten zu verifizieren).
+- Wo: Installer, Route `/license`. Texte in acht Sprachen: `recovery/install/data/lang/` (de, en, es, fr, it, nl, pl, pt).
+- Hinweis: Übersetzungen für nl, it, fr, es, pt, pl sind gegenzulesen.
+- Fundstellen: `recovery/install/src/app.php` (Route `/license`, Route `/edition/`), `recovery/install/templates/license.php`, `recovery/install/data/lang/*.php`. Entfernt: `recovery/install/templates/edition.php`.
+
+### Backend-Infodialog
+
+- Was: Der Dialog „Über …“ nennt Projektname mit Basisversion, Lizenz, Gewährleistungsausschluss, Urheber, Link zum Quellcode und Markenhinweis (AGPLv3 §§ 5 d und 13). Der Zweig für kommerzielle Editionen der shopware AG entfällt. Fußzeile: „© shopware AG und Mitwirkende · Änderungen © HQ GmbH und Mitwirkende“.
+- Wo: Backend, Dialog „Über …“ (genauer Aufruf im Menü zu verifizieren). Link der Fußzeile: `https://github.com/HQ-GmbH/nuevo5`.
+- Rechtlich: Die Änderung an dieser Ext-JS-basierten Datei steht unter GPL-3.0. Der Dialog darf nicht entfernt werden, weil er Pflichthinweise trägt (siehe `.github/PROGRAMMIERANWEISUNGEN.md`).
+- Fundstellen: `themes/Backend/ExtJs/backend/index/controller/main.js` (`aboutWindow`, Snippet `about/footer`), Migration 3001 (Fußzeile bei bestehenden Shops).
+
+### Hilfelinks und Feedback-Eintrag
+
+- Was: Links auf die nicht mehr erreichbare Shopware-5-Anwenderdoku (Snippets, Backend-JS, Installer) zeigen auf den Abschnitt „Fragen und Probleme“ der `README.md`; Links auf die Entwicklerdoku zeigen auf das öffentliche Archiv `shopware5/devdocs`. „Feedback senden“ im Backend-Menü öffnet die Issues dieses Projekts; der Menüeintrag „Support“ (Shopware-Konto) entfällt.
+- Wo: Backend-Menü, „Feedback senden“; „Onlinehilfe aufrufen“ (laut Migration 3001).
+- Bestehende Shops: Migration 3001 passt Snippets an, aber nur nicht vom Betreiber bearbeitete (`dirty = 0`). Migration 3000 ändert das Menü.
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php` (`PROJECT_ISSUES_URL`), `_sql/migrations/3001-project-help-links.php` (`PROJECT_HELP_URL`, `LINK_REPLACEMENTS`), Tabelle `s_core_menu`.
+
+### Korrektur Versionsvergleich im Update
+
+- Was: `UpdateCheck` entfernt auch bei der installierten Version ein führendes „v“. Vorher konnte ein älteres Release als Update angeboten werden.
+- Grenzen: nur relevant, wenn `update.enabled = true` (siehe „Backend-Update abgeschaltet“).
+- Fundstelle: `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php` (`version_compare(ltrim(...))`).
+
+### Korrektur Newsletter-Meldungstexte
+
+- Was: `sAdmin::sNewsletterSubscription()` liefert die Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp. Sichtbare Wirkung für Betreiber: zu verifizieren (vermutlich keine).
+- Fundstelle: `engine/Shopware/Core/sAdmin.php` (`sNewsletterSubscription`).
+
+---
+
+## 2. Plugin-Anbieter
+
+### Plugin-Bruch mPDF
+
+- Was: Plugins, die `Mpdf\Mpdf` direkt verwenden, finden die Klasse nicht mehr (mPDF ist nicht mehr Teil von nuevo5). Einstufung im Changelog: Bruch „gering“.
+- Migration: mPDF selbst installieren (`composer require mpdf/mpdf`, Lizenz GPL-2.0-only beachten) und `'pdf' => ['renderer' => 'mpdf']` setzen; oder Dompdf über den Dienst `shopware.pdf.html_renderer` nutzen.
+- Weiter nutzbar: Konfiguration `mpdf.defaultConfig`, Event `Shopware_Components_Document_Render_FilterMpdfConfig`, mPDF-Tag `<pagebreak />` in Belegvorlagen.
+- Fundstellen: `engine/Shopware/Components/Pdf/HtmlToPdfRenderer.php`, `engine/Shopware/Components/Document.php`, `engine/Shopware/Configs/Default.php`.
+
+<a id="jsmin-kompatibilitaetsklasse"></a>
+
+### JSMin-Kompatibilitätsklasse
+
+- Was: `JSMin::minify()` funktioniert für Plugins weiter. `engine/Library/minify/JSMin.php` ist eine eigene Kompatibilitätsklasse (`AGPL-3.0-only`), als `@deprecated` markiert. Empfohlen: `Shopware\Components\Theme\Compressor\Js` oder `matthiasmullie/minify` direkt.
+- Grenzen: Die Ausgabe ist anders formatiert als beim früheren JSMin-Port, bleibt gültiges JavaScript.
+- Fundstellen: `engine/Library/minify/JSMin.php`, `engine/Shopware/Components/Theme/Compressor/Js.php`.
+
+### Plugin-Bruch StoreClient
+
+- Was: Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen. Plugins, die `StoreClient` selbst konstruieren oder den Dienst überschreiben, müssen angepasst werden. Neu: Parameter `bool $enabled` (aus `store.enabled`).
+- Hinweis: Ist `store.enabled = false`, wirft der Zugriff auf die Store-API `StoreDisabledException`; Plugins, die den Store ansprechen, müssen das abfangen.
+- Fundstellen: `engine/Shopware/Bundle/PluginInstallerBundle/StoreClient.php`, `engine/Shopware/Bundle/PluginInstallerBundle/DependencyInjection/services.xml`.
+
+### Composer-Paketname
+
+- Was: Paketname `hq-gmbh/nuevo5` statt `shopware/shopware`, mit `"replace": {"shopware/shopware": "5.7.20"}` für Projekte oder Plugins, die das Upstream-Paket verlangen. Beschreibung, Homepage und Support-Links zeigen auf dieses Projekt; `content-hash` in `composer.lock` ist neu berechnet.
+- Grenzen: Ob Plugin-Installationen per Composer mit der `replace`-Angabe in allen Konstellationen auflösen, ist zu verifizieren.
+- Fundstellen: `composer.json`, `composer.lock`.
+
+### Eigene Migrationen ab 3000
+
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo).
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3002Test.php`.
+
+---
+
+## 3. Entwicklung und Betrieb
+
+<a id="sbom-und-lizenzpruefung"></a>
+
+### SBOM und Lizenzprüfung
+
+- Was: Software-Stückliste und Lizenzübersicht der Composer-Laufzeitpakete, erzeugt aus `composer.lock`. Die Prüfung schlägt fehl, wenn eine Lizenz nicht in der Richtlinie erlaubt ist.
+- Wo: Konsolenbefehle (Wurzel des Repositorys):
+  - `php .github/scripts/sbom.php generate` schreibt `sbom/composer.cdx.json` (CycloneDX 1.5) und `sbom/composer-licenses.md`
+  - `php .github/scripts/sbom.php check` prüft gegen `.github/license-policy.json` (läuft in der CI)
+  - `php .github/scripts/sbom.php notices <Datei>` bündelt die Lizenztexte der Laufzeit-Pakete aus `vendor/` für Releases; benötigt installiertes `vendor/`; bricht ab, wenn ein Paket keine Lizenzdatei hat und das nicht in `packagesWithoutLicenseFile` dokumentiert ist
+- Voraussetzungen: PHP; `composer.lock` aktuell halten, nach Änderungen an Abhängigkeiten `generate` ausführen und die Ergebnisse einchecken.
+- Rechtlich: Nur AGPL-kompatible Lizenzen sind erlaubt (Richtlinie `.github/license-policy.json`, `CONTRIBUTING.md` Abschnitt 6).
+- Fundstellen: `.github/scripts/sbom.php`, `.github/license-policy.json`, `sbom/`, `docs/RELEASE-CHECKLISTE.md`.
+
+### CI-Workflow
+
+- Was: Ein Workflow `CI` prüft jede Änderung.
+- Enthalten (aus `.github/workflows/ci.yml`):
+  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`)
+  - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`)
+  - `composer audit` als Bericht (auch für `recovery/common`)
+  - Shop-Installation mit Demodaten (`make init`), PHPStan (`.phpstan.neon`), PHP-CS-Fixer, PHPUnit (Unit, Functional ohne Elasticsearch, Recovery)
+  - Job „Referenz-Testset“
+- Grenzen: Externe Actions sind auf Commit-SHAs festgelegt.
+- Fundstellen: `.github/workflows/ci.yml`, `.github/scripts/`.
+
+### Referenz-Testset
+
+- Was: Abnahmekriterium für Änderungen am Kern, geprüft an einem frisch installierten Shop mit Demodaten. Teil 1 ist umgesetzt: Installation und Aktivierung aller Default-Plugins, Kompilieren des Themes `Responsive` (Dateien nicht leer, JavaScript besteht `node --check`), Aufruf der Storefront (Startseite, Suche, Warenkorb), vollständige Bestellung des Demo-Kunden über HTTP, keine „Fatal error“-Meldungen im Server-Log. Teil 2 (Drittanbieter-Plugins und Kundenthemes) ist offen.
+- Wo: `bash .github/scripts/reference-smoke.sh` nach `make init`; erwartet die Umgebungsvariablen `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SW_HOST`, `SW_BASE_PATH`. Nutzt nur den Demo-Kunden, sendet nichts nach außen, läuft gegen `php -S`.
+- Fundstellen: `docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php` (`sw:theme:cache:generate`).
+
+<a id="lizenz-dateikoepfe-pruefen"></a>
+
+### Lizenz-Dateiköpfe prüfen
+
+- Was: Prüft, dass seit der Upstream-Basis hinzugefügte PHP-Dateien den Projektkopf mit SPDX-Kennung tragen und geänderte Upstream-Dateien den Änderungsvermerk (AGPLv3 § 5 a). Ersetzt die Regel `header_comment` des PHP-CS-Fixers.
+- Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`.
+- Zusätzlich: `bash .github/scripts/check-third-party-notices.sh` prüft, dass jedes eingebettete Fremdverzeichnis in `THIRD-PARTY-NOTICES.md` steht.
+- Fundstellen: `.github/scripts/check-php-headers.sh`, `.github/scripts/check-third-party-notices.sh`, `CONTRIBUTING.md` (Abschnitte 5.2, 5.4).
+
+### Werkzeugkonfiguration
+
+- Was: `.php-cs-fixer.php`: Regel `header_comment` entfernt (sie würde Änderungsvermerk und Dateikopf entfernen), Regel `no_blank_lines_after_phpdoc` abgeschaltet. `.gitattributes`: `README.md`, `CHANGELOG.md` und `THIRD-PARTY-NOTICES.md` sind in Archiven enthalten, weil sie Pflichthinweise tragen; übrige `*.md` und `.github/` bleiben `export-ignore`.
+- Fundstellen: `.php-cs-fixer.php`, `.gitattributes`.
+
+### Tests dieses Projekts
+
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten und Migrationen 3000 bis 3002.
+- Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
+- Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`.
+
+### Entfernte Upstream-Infrastruktur
+
+- Was: entfernt wurden die Upstream-Workflows (`cachix`, `check-code`, `codeql-analysis`, `create-release`, `create-update`, `danger`, `end-to-end`, `phpunit`), `.danger.php`, `.gitlab-ci.yml`, `.envrc`, `devenv.lock`, `devenv.nix`, `devenv.yaml`. Grund: Upstream-Infrastruktur, die dieses Projekt nicht nutzt.
+- Hinweis: Eigene Workflows liegen unter `.github/workflows` (siehe „CI-Workflow“).
+
+### Programmieranweisungen
+
+- Was: Arbeitsanweisung für Entwicklerinnen, Entwickler und Code-Werkzeuge mit allen lizenzrechtlichen Vorgaben (Lizenz je Bereich, Änderungsvermerk, Dateiköpfe, Fremdcode, Marken, Quellcodeangebot, Pflichtschritte je PR) sowie der Pflicht zu Featureliste und Handbuch (Abschnitt 11).
+- Wo: `.github/PROGRAMMIERANWEISUNGEN.md`; nicht Teil von Release-Archiven (`export-ignore`).
+
+### Projektdokumentation
+
+- Was: `README.md` (Deutsch/Englisch; Status, Herkunft, Lizenz, Unentgeltlichkeit, Marken-, Haftungs- und Gewährleistungshinweise), `CONTRIBUTING.md` (Regeln, Lizenzerklärung und DCO statt CLA, Projektregel „kostenlos und ohne Bezahlfassung“), `SECURITY.md` (Schwachstellenprozess nach Art. 24 Abs. 1 der Verordnung (EU) 2024/2847, vertrauliche Meldewege), `THIRD-PARTY-NOTICES.md`, Lizenztexte (`LICENSES/Apache-2.0.txt`, `engine/Library/Zend/LICENSE.txt`, `engine/Library/Enlight/LICENSE.txt`, `engine/Library/DejaVu/LICENSE.txt`), Issue- und PR-Vorlagen (`.github/ISSUE_TEMPLATE`, `.github/PULL_REQUEST_TEMPLATE.md`), `docs/RELEASE-CHECKLISTE.md`. Die Upstream-README liegt unverändert unter `docs/UPSTREAM-README.md`. `CLA.md` ist entfernt.
+- Projektleitung und Maintainer: Mathias Goldhan, HQ GmbH (laut `README.md`).
+- Rechtlich: Hinweise zu Gewährleistung, Haftung und Marken stehen in `README.md`. Keine Rechtsberatung.
+
+### Theme-Compiler frische Installation
+
+- Status: umgesetzt (PR #3). Prüfung per CI (Referenz-Testset) und auf einer frischen Installation steht aus.
+- Was: Bei einer frischen Installation hinterließ `sw:theme:cache:generate` ein leeres `web/cache`, weil `Compiler::compile()` die gerade erzeugten Dateien als „alte“ löschte (gleicher Zeitstempel). Jetzt werden alte Dateien nur gelöscht, wenn sich der Zeitstempel geändert hat.
+- Wo: Konsolenbefehl `bin/console sw:theme:cache:generate`; betrifft auch das Leeren des Theme-Caches im Backend (zu verifizieren).
+- Fundstellen: `engine/Shopware/Components/Theme/Compiler.php` (`compile`, `clearThemeCache`, `clearDirectory`), `engine/Shopware/Components/Theme/DBALTimestampPersistor.php` (`getCurrentTimestamp`), Test `tests/Unit/Components/Theme/CompilerTest.php`.
+- Nach erfolgreicher Prüfung den Status-Zusatz entfernen.

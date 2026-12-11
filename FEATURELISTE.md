@@ -1,0 +1,114 @@
+# Featureliste nuevo5
+
+Diese Liste nennt die Funktionen und Änderungen von nuevo5 **gegenüber Shopware 5.7.20**. Sie beschreibt nicht den Funktionsumfang von Shopware 5 selbst. Der Stand ist eine Entwicklungs- und Testversion, es gibt noch kein Release.
+
+Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11, bei jeder Änderung im selben PR gepflegt: eine Zeile je Funktion, geänderte Funktionen werden aktualisiert, nicht doppelt eingetragen. Die Details stehen in den [Handbuch-Stichpunkten](docs/handbuch/STICHPUNKTE.md), die Änderungshistorie in [`CHANGELOG.md`](CHANGELOG.md), die Vorhaben in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+**Status:** `umgesetzt` (im Code vorhanden), `in Arbeit` (offener PR oder nicht abgeschlossen), `geplant` (nur Vorhaben, unverbindlich), `entfernt` (gegenüber 5.7.20 weggefallen).
+
+**Zielgruppe:** Betreiber (Shop-Betreiberinnen und -Betreiber), Plugin-Anbieter, Entwicklung (Mitwirkende und Betrieb des Projekts).
+
+**Rechtliche Punkte** sind keine Rechtsberatung.
+
+## Lizenz und Rechtliches
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Lizenz `AGPL-3.0-only` mit Zusatzerlaubnis nach § 7, neuer Vorspann in `license.txt`, proprietäre Lizenz der shopware AG gilt nicht | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Lizenz und Herkunft](docs/handbuch/STICHPUNKTE.md#lizenz-und-herkunft) |
+| Änderungsvermerk nach AGPLv3 § 5 a (`CHANGELOG.md`, Vermerke in geänderten Dateien) | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
+| Fremdlizenzen: `THIRD-PARTY-NOTICES.md`, Lizenztexte (Zend, Enlight, Open Sans, DejaVu) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Dialog „Über …“ im Backend mit Lizenz, Gewährleistungsausschluss, Quellcode-Link und Markenhinweis (AGPLv3 §§ 5 d, 13) | umgesetzt | Betreiber | 2026-12-11 | [Backend-Infodialog](docs/handbuch/STICHPUNKTE.md#backend-infodialog) |
+| Neutrale Grafiken statt der Logos der shopware AG (Installer, Updater, Backend, Favicons) | umgesetzt | Betreiber | 2026-12-11 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
+| Projektdokumentation: README (de/en), CONTRIBUTING (DCO statt CLA), SECURITY (Schwachstellenprozess nach CRA Art. 24), Issue- und PR-Vorlagen, Release-Checkliste | umgesetzt | Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Programmieranweisungen für Mitwirkende und Code-Werkzeuge (nicht in Release-Archiven) | umgesetzt | Entwicklung | 2026-12-11 | [Programmieranweisungen](docs/handbuch/STICHPUNKTE.md#programmieranweisungen) |
+
+## Installer
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Schritt „Lizenz“ zeigt die lokale `license.txt`, keine Zustimmung nötig, Texte in acht Sprachen angepasst | umgesetzt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
+
+## Backend
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Hilfe-Links zeigen auf „Fragen und Probleme“ dieses Projekts bzw. `shopware5/devdocs` (Migration 3001) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
+| Menü: „Feedback senden“ öffnet die Issues dieses Projekts (Migration 3000) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
+| Eigene Migrationen ab Nummer 3000 | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-11 | [Eigene Migrationen ab 3000](docs/handbuch/STICHPUNKTE.md#eigene-migrationen-ab-3000) |
+| SwagUpdate: Versionsvergleich entfernt auch bei der installierten Version ein führendes „v“ | umgesetzt | Betreiber | 2026-12-11 | [Korrektur Versionsvergleich im Update](docs/handbuch/STICHPUNKTE.md#korrektur-versionsvergleich-im-update) |
+
+## PDF und Belege
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| PDF-Erzeugung mit Dompdf (Dienst `shopware.pdf.html_renderer`), Einstellungen `pdf.renderer`, `pdf.tempDir`, `pdf.fontCache`, `pdf.allowedRemoteHosts` | umgesetzt | Betreiber | 2026-12-11 | [PDF-Belege mit Dompdf](docs/handbuch/STICHPUNKTE.md#pdf-belege-mit-dompdf) |
+| Kompatibilität zu mPDF-Konfiguration und Event, optionaler Wechsel zu eigener mPDF-Installation | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch mPDF](docs/handbuch/STICHPUNKTE.md#plugin-bruch-mpdf) |
+| Belegvorlagen laden kein Logo mehr von Servern der shopware AG (Migration 3002) | umgesetzt | Betreiber | 2026-12-11 | [Belegvorlagen ohne externes Logo](docs/handbuch/STICHPUNKTE.md#belegvorlagen-ohne-externes-logo) |
+
+## Themes und Frontend
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| JavaScript-Komprimierung der Themes mit `matthiasmullie/minify` statt JSMin | umgesetzt | Betreiber | 2026-12-11 | [JavaScript-Komprimierung der Themes](docs/handbuch/STICHPUNKTE.md#javascript-komprimierung-der-themes) |
+| JSMin-Kompatibilitätsklasse (`JSMin::minify()` bleibt nutzbar, veraltet) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
+| Theme-Compiler löscht bei frischer Installation die gerade erzeugten Dateien nicht mehr (Prüfung per CI und Entwicklungsserver ausstehend) | umgesetzt | Betreiber, Entwicklung | PR #3 | [Theme-Compiler frische Installation](docs/handbuch/STICHPUNKTE.md#theme-compiler-frische-installation) |
+| `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string` | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Korrektur Newsletter-Meldungstexte](docs/handbuch/STICHPUNKTE.md#korrektur-newsletter-meldungstexte) |
+
+## Verbindungen nach außen und Datenschutz
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Store- und Account-Anbindung (`api.shopware.com`) standardmäßig aus, Schalter `store.enabled`, `StoreDisabledException`, Update-Assistent ohne `storeapi.endpoint` | umgesetzt | Betreiber | 2026-12-11 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| Backend-Update (SwagUpdate) standardmäßig aus, Schalter `update.enabled` und `update.url` | umgesetzt | Betreiber | 2026-12-11 | [Backend-Update abgeschaltet](docs/handbuch/STICHPUNKTE.md#backend-update-abgeschaltet) |
+| Nutzungs-Tracking in Einrichtungsassistent und Installer entfernt (`doTrackEvent()` sendet nichts) | umgesetzt | Betreiber | 2026-12-11 | [Kein Nutzungs-Tracking](docs/handbuch/STICHPUNKTE.md#kein-nutzungs-tracking) |
+| `StoreClient`-Konstruktor ohne `UniqueIdGeneratorInterface` (Plugin-Bruch „gering“) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch StoreClient](docs/handbuch/STICHPUNKTE.md#plugin-bruch-storeclient) |
+
+## Sicherheit
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Schwachstellenprozess und vertrauliche Meldewege in `SECURITY.md` (CRA-Einordnung) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+
+Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
+
+## Entwicklung und CI
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen und SBOM, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
+| Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
+| Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
+| Neue Tests (Lizenzvorspann, Branding, StoreClient, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3002) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
+| `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
+
+## Composer und SBOM
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Paketname `hq-gmbh/nuevo5` mit `replace` auf `shopware/shopware` 5.7.20, Lizenz `AGPL-3.0-only` | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-11 | [Composer-Paketname](docs/handbuch/STICHPUNKTE.md#composer-paketname) |
+| SBOM (CycloneDX 1.5), Lizenzübersicht, Lizenzrichtlinie, `sbom.php generate\|check\|notices` | umgesetzt | Entwicklung | 2026-12-11 | [SBOM und Lizenzprüfung](docs/handbuch/STICHPUNKTE.md#sbom-und-lizenzpruefung) |
+| Composer-Abhängigkeiten für PDF: `dompdf/dompdf` und Hilfspakete statt `mpdf/mpdf`; `matthiasmullie/minify` | umgesetzt | Entwicklung | 2026-12-11 | [PDF-Belege mit Dompdf](docs/handbuch/STICHPUNKTE.md#pdf-belege-mit-dompdf) |
+
+## Entfernt
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| mPDF (`mpdf/mpdf`, GPL-2.0-only) | entfernt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch mPDF](docs/handbuch/STICHPUNKTE.md#plugin-bruch-mpdf) |
+| JSMin-Port unter der JSON-Lizenz (ersetzt durch Kompatibilitätsklasse) | entfernt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
+| Installer-Schritt „Shopware-Lizenz“ für kommerzielle Editionen (`edition.php`) | entfernt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
+| Backend-Menüeintrag „Support“ (Shopware-Konto) | entfernt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
+| `CLA.md` (Contributor License Agreement der shopware AG) | entfernt | Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Upstream-Workflows, `.danger.php`, `.gitlab-ci.yml`, `.envrc`, `devenv.*` | entfernt | Entwicklung | 2026-12-11 | [Entfernte Upstream-Infrastruktur](docs/handbuch/STICHPUNKTE.md#entfernte-upstream-infrastruktur) |
+
+## Geplant
+
+Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle ist [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Unterstützung PHP 8.3 bis 8.5 (Phase B, erstes Release; PHP 8.6 experimentell in der CI), Sicherheits-Patches der Abhängigkeiten, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
+| Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
+| Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
+| Plugin-Importer für Plugin-Anbieter (Prüfen, Anpassen, Testen eigener Shopware-5-Plugins), siehe `docs/ROADMAP.md` | geplant | Plugin-Anbieter | 2026-12-11 | – |
+| KI-Schnittstelle (anbieterunabhängig, standardmäßig aus, Anbieter als Plugins), siehe `docs/ROADMAP.md` Phase K | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
+| ERP-Plugin (Open Source, Lager, Einkauf, Retouren, E-Rechnung, DATEV-Export als Datei), siehe `docs/ROADMAP.md` Phase E | geplant | Betreiber | 2026-12-11 | – |
