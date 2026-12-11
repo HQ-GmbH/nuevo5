@@ -68,6 +68,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Schwachstellenprozess und vertrauliche Meldewege in `SECURITY.md` (CRA-Einordnung) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Support-Regel: gepflegte Release-Linien, Dauer der Sicherheitsupdates, unterstützte PHP-Versionen (gilt ab dem ersten Release) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Support-Zeitraum und PHP-Versionen](docs/handbuch/STICHPUNKTE.md#support-zeitraum-und-php-versionen) |
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
 

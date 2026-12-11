@@ -109,6 +109,23 @@
 - Grenzen: nur relevant, wenn `update.enabled = true` (siehe „Backend-Update abgeschaltet“).
 - Fundstelle: `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php` (`version_compare(ltrim(...))`).
 
+<a id="support-zeitraum-und-php-versionen"></a>
+
+### Support-Zeitraum und PHP-Versionen
+
+- Was: Regel, welche Releases Fehlerbehebungen und Sicherheitsupdates bekommen und welche PHP-Versionen unterstützt werden. Gilt ab dem ersten Release; bis dahin ist `main` reiner Entwicklungsstand.
+- Release-Arten: Major (Plugin-Brüche nur hier, gebündelt), Minor (neue Funktionen ohne Bruch), Patch (nur Fehler- und Sicherheits-Fixes). Konkrete Versionsnummern folgen mit dem Versionsschema.
+- Gepflegt:
+  - aktuelle Major-Version, neueste Minor-Version: Fehlerbehebungen und Sicherheit
+  - vorige Major-Version, neueste Minor-Version: nur Sicherheit, 12 Monate ab Erscheinen der neuen Major-Version
+  - alles andere: nicht gepflegt; auf die neueste Minor-Version aktualisieren (ohne Plugin-Bruch)
+- PHP: unterstützt sind die PHP-Versionen mit Sicherheitsupdates des PHP-Projekts beim Erscheinen des Releases; neue PHP-Versionen erst experimentell, dann offiziell in einer Minor-Version; Wegfall einer PHP-Version frühestens in der nächsten Minor-Version nach deren Lebensende, 6 Monate vorher angekündigt.
+- Release 1 (geplant): PHP 8.3 (Sicherheit bis 31.12.2027), 8.4 (bis 31.12.2028), 8.5 (bis 31.12.2029); 8.6 experimentell (bis 31.12.2030). Termine laut php.net, Stand 11.12.2026.
+- Abhängigkeiten: Fixes kommen von den jeweiligen Projekten; ohne Fix Einordnung als bekannter Befund in `SECURITY.md`; eigene Backports nur bei kritischen Lücken, soweit machbar.
+- Ankündigung: Ende einer Linie mindestens 6 Monate vorher in `CHANGELOG.md`, `README.md` und `SECURITY.md`.
+- Rechtlich: Ziel nach bestem Bemühen, keine Zusage; kostenlos, ohne Gewährleistung (AGPLv3 §§ 15, 16). Keine Rechtsberatung.
+- Fundstellen: `SECURITY.md` Abschnitt 2, `docs/ROADMAP.md` Abschnitt „Support für Releases“.
+
 ### Korrektur Newsletter-Meldungstexte
 
 - Was: `sAdmin::sNewsletterSubscription()` liefert die Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp. Sichtbare Wirkung für Betreiber: zu verifizieren (vermutlich keine).

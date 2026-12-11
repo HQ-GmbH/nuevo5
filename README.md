@@ -93,7 +93,7 @@ Der Upstream-Code ist von der shopware AG doppelt lizenziert (AGPL-3.0 und propr
 
 Das Projekt wird unentgeltlich als Open-Source-Software bereitgestellt. Die Nutzung der Software ist nicht vom Abschluss entgeltlicher Dienstleistungsverträge abhängig.
 
-Soweit Sicherheitsupdates veröffentlicht werden, stehen sie allen Nutzern gleichzeitig und kostenlos zur Verfügung. Ein vertraglicher Anspruch auf zukünftige Updates oder bestimmte Reaktionszeiten wird durch die unentgeltliche Bereitstellung nicht begründet. Zwingende gesetzliche Pflichten bleiben unberührt.
+Soweit Sicherheitsupdates veröffentlicht werden, stehen sie allen Nutzern gleichzeitig und kostenlos zur Verfügung. Ein vertraglicher Anspruch auf zukünftige Updates oder bestimmte Reaktionszeiten wird durch die unentgeltliche Bereitstellung nicht begründet. Zwingende gesetzliche Pflichten bleiben unberührt. Welche Versionen gepflegt werden, regelt die Support-Regel in [`SECURITY.md`](./SECURITY.md), Abschnitt 2.
 
 Beratung, Installation, Wartung und Support für Shopware-5-Shops bietet die HQ GmbH **getrennt und optional** an: [Shopware 5 Wartung & Support](https://www.hqgmbh.de/unsere-leistungen/shopware-5-wartung-support/). Diese Angebote sind keine Voraussetzung für die Nutzung der Software oder den Erhalt von Updates.
 

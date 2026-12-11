@@ -16,13 +16,30 @@ Dieses Dokument ist die dokumentierte Cybersicherheitsstrategie des Projekts im 
 
 ## 2. Unterstützte Versionen
 
-Es gibt **noch kein Release**. Sobald es Releases gibt, gilt:
+Es gibt **noch kein Release**. Sobald es Releases gibt, gilt die folgende Support-Regel. Sie ist ein Ziel nach bestem Bemühen, keine Zusage (Abschnitt 1, „Ohne Gewähr“).
 
-| Version | Sicherheitsupdates |
-|---|---|
-| neuestes Release | ja |
-| ältere Releases | nein, bitte aktualisieren |
-| Branch `main` | Entwicklungsstand, nicht für den Produktivbetrieb |
+**Arten von Releases** (die Bezeichnungen gelten, bis das Versionsschema mit dem ersten Release festgelegt ist):
+- **Major:** neue Hauptversion; nur hier sind Brüche für Plugins erlaubt, gebündelt und vorher angekündigt.
+- **Minor:** neue Funktionen ohne Bruch für Plugins.
+- **Patch:** nur Fehlerbehebungen und Sicherheits-Fixes.
+
+| Linie | Fehlerbehebungen | Sicherheitsupdates |
+|---|---|---|
+| aktuelle Major-Version, neueste Minor-Version | ja | ja |
+| aktuelle Major-Version, ältere Minor-Versionen | nein, bitte auf die neueste Minor-Version aktualisieren | nein |
+| vorige Major-Version, neueste Minor-Version | nein | ja, 12 Monate ab Erscheinen der neuen Major-Version |
+| ältere Versionen | nein | nein |
+| Branch `main` | Entwicklungsstand, nicht für den Produktivbetrieb | – |
+
+**PHP-Versionen:**
+- Ein Release unterstützt die PHP-Versionen, die bei seinem Erscheinen noch Sicherheitsupdates des PHP-Projekts erhalten und in der CI getestet sind.
+- Neue PHP-Versionen laufen zuerst experimentell in der CI mit und werden in einer Minor-Version offiziell unterstützt.
+- Eine PHP-Version, deren Sicherheitsupdates enden, entfällt frühestens mit der nächsten Minor-Version danach. Das wird mindestens 6 Monate vorher angekündigt.
+- Maßgeblich sind die Termine unter [php.net/supported-versions](https://www.php.net/supported-versions.php).
+
+**Abhängigkeiten:** Sicherheits-Fixes für Bibliotheken kommen von deren Projekten. Gibt es dort keinen Fix mehr, wird die Lücke in dieser Datei als bekannter Befund eingeordnet, mit Auswirkung und möglicher Abhilfe. Eigene Backports gibt es nur bei kritischen Lücken und nur, soweit machbar.
+
+**Ankündigung:** Das Ende einer gepflegten Linie wird mindestens 6 Monate vorher in `CHANGELOG.md`, `README.md` und dieser Datei angekündigt.
 
 Sicherheitsupdates erscheinen für alle gleichzeitig und kostenlos im öffentlichen Repository.
 
@@ -120,5 +137,5 @@ Die Software wird unentgeltlich bereitgestellt; für Haftung und Gewährleistung
 - **Targets (best effort):** acknowledgement within 3 business days, assessment within 10 business days, fixes for critical issues as fast as possible (target 14 days), high 30 days, medium 90 days. Coordinated disclosure, at the latest 90 days after the report unless agreed otherwise.
 - **Publication:** GitHub Security Advisory (machine-readable via the GitHub API), CVE where appropriate, entry in `CHANGELOG.md`; reporters are credited on request.
 - **Role under the EU Cyber Resilience Act:** In the project's assessment, HQ GmbH acts as open-source software steward (Art. 3(14), Art. 24 CRA); this classification is well arguable but not guaranteed. Reporting obligations under Art. 14 apply to manufacturers since 11 September 2026 and to stewards (Art. 24(3)) only from 11 December 2027; until then, reports are voluntary (Art. 15). From then on, actively exploited vulnerabilities and severe incidents affecting the project's development infrastructure are reported via ENISA's single reporting platform (early warning within 24 hours, notification within 72 hours, final report as required by Art. 14 CRA).
-- **Supported versions:** only the latest release once releases exist; `main` is a development branch.
+- **Supported versions (target, best effort, once releases exist):** bug fixes and security fixes for the latest minor release of the current major version; security fixes only for the latest minor release of the previous major version for 12 months after the new major version is released; nothing for older versions. Supported PHP versions are those with upstream security support at release time; a PHP version is dropped at the earliest in the next minor release after its end of life, announced at least 6 months in advance. End of support for a release line is announced at least 6 months in advance. `main` is a development branch.
 - **Liability and warranty:** provided free of charge; see the section "Legal notices" in the README (including sections 15 and 16 of the AGPLv3).
