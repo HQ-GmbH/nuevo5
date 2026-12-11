@@ -113,5 +113,6 @@ Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle i
 | Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
 | Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Plugin-Importer für Plugin-Anbieter (Prüfen, Anpassen, Testen eigener Shopware-5-Plugins), siehe `docs/ROADMAP.md` | geplant | Plugin-Anbieter | 2026-12-11 | – |
+| Technische Namen in D6: Kern von `Shopware\` nach `Nuevo5\` mit Kompatibilitätsbrücke für Plugins; Header und Cookies mit nuevo5-Namen und Übergangsfrist, siehe `docs/ROADMAP.md` Phase D | geplant | Plugin-Anbieter, Betreiber | 2026-12-12 | – |
 | KI-Schnittstelle (anbieterunabhängig, standardmäßig aus, Anbieter als Plugins), siehe `docs/ROADMAP.md` Phase K | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | ERP-Plugin (Open Source, Lager, Einkauf, Retouren, E-Rechnung, DATEV-Export als Datei), siehe `docs/ROADMAP.md` Phase E | geplant | Betreiber | 2026-12-11 | – |

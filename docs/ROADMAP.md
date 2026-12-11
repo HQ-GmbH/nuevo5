@@ -22,7 +22,7 @@ Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
 - Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
 - **Markenbereinigung der Oberflächen:** Sichtbare Nennungen von „Shopware“ in Storefront, Backend, Installer, E-Mail- und Belegvorlagen werden durch „nuevo5“ ersetzt oder neutral formuliert. Es bleiben:
-  - technische Namen, auf die Plugins und Themes aufbauen (Namensräume, Template-Blöcke, `shopware.php`); sie ändern sich frühestens mit dem gebündelten Bruch in D6,
+  - technische Namen, auf die Plugins und Themes aufbauen (Namensräume, Template-Blöcke, `shopware.php`); sie ändern sich frühestens mit dem gebündelten Bruch in D6, und dort nur mit Kompatibilitätsbrücke (siehe unten),
   - Lizenz- und Copyright-Hinweise (AGPLv3 §§ 5, 7),
   - der sachliche Hinweis, dass nuevo5 auf Shopware 5 basiert.
 - **Eigene Demodaten:** ein neuer Demodatensatz ohne Inhalte der shopware AG, mit eigenen Produkten, Texten und lokal erzeugten Bildern, angelegt per Konsolenbefehl. Die bisherigen Demodaten bleiben ausschließlich als Testdaten für Tests und CI.
@@ -103,6 +103,12 @@ Werkzeug für Hersteller, um **ihre eigenen** Shopware-5-Plugins für nuevo5 zu 
 
 D1 und D2 können je nach Sicherheitslage getauscht werden.
 
+**Technische Namen in D6:** Mit derselben Major-Version werden die technischen Namen umgestellt, ohne Plugins zu brechen. Vorbild ist der Wechsel von Zend Framework zu Laminas.
+- **Namespace:** Der Kern zieht von `Shopware\` nach `Nuevo5\` (automatisiert mit Rector). Eine Brücke leitet die alten Namen weiter: Autoloader mit `class_alias`, Aliase für Service-IDs im DI-Container, Doctrine-Entitäten unter beiden Namen, Controller-Klassen `Shopware_Controllers_*` und die Funktion `Shopware()` bleiben aufrufbar. Die alten Namen gelten als veraltet, funktionieren aber weiter; über das Entfernen der Brücke wird frühestens eine Major-Version später entschieden. Neuer Code liegt schon jetzt in `Nuevo5\`.
+- **Bleiben unverändert:** Event-Namen, Smarty-Blöcke und Snippet-Namespaces (reine Textschlüssel, an denen Plugins und Themes hängen).
+- **Header und Cookies:** `x-shopware-*` (HTTP-Cache, Varnish), `Shopware-Listing-Total` und der Backend-Cookie `SHOPWAREBACKEND` bekommen nuevo5-Namen. Während einer Übergangsfrist werden die alten Header zusätzlich gesendet bzw. gelesen; die Umstellung des Cookies meldet einmalig alle Backend-Benutzer ab und wird angekündigt.
+- **Risiken:** Plugins, die Klassennamen als Text vergleichen (`get_class()`), und serialisierte Daten mit alten Klassennamen; beides wird vor dem Release mit dem Referenz-Testset und dem Plugin-Importer geprüft.
+
 ## Phase K – KI-Integration
 
 - **Im Kern nur eine KI-Schnittstelle, die an keinen Anbieter gebunden ist.** Standardmäßig ist keine KI aktiv und es gibt keine Verbindung nach außen.
@@ -167,7 +173,7 @@ Termine laut php.net, gelesen am 11.12.2026.
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
+- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
 - **Support:** at most two maintained release lines (latest minor of the current major; security fixes only for the previous major for 12 months); PHP versions follow upstream PHP support dates. Details in SECURITY.md.
