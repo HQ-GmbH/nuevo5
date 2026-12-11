@@ -40,6 +40,7 @@ parameters:
 
     paths:
         - _sql/migrations
+        - engine/Nuevo5
         - engine/Shopware
         - tests
         - engine/Library/Enlight

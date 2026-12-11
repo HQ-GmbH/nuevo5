@@ -19,20 +19,21 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/index/view/widgets"}
 
 /**
- * Shopware UI - shopware News Widget
- *
- * This file holds off the shopware News widget.
+ * nuevo5 News widget (former "shopware News" widget). The widget alias stays for existing dashboards.
  */
 //{block name="backend/index/view/widgets/news"}
 Ext.define('Shopware.apps.Index.view.widgets.News', {
     extend: 'Shopware.apps.Index.view.widgets.Base',
     alias: 'widget.swag-shopware-news-widget',
-    title: '{s name="news/title"}shopware News{/s}',
+    title: '{s name="news/title"}nuevo5 News{/s}',
     layout: 'fit',
     bodyPadding: '8 8',
 
@@ -68,8 +69,10 @@ Ext.define('Shopware.apps.Index.view.widgets.News', {
             columns: me.createColumns(),
             listeners: {
                 itemclick: function(view, record) {
-                    var win = window.open(record.data.link, '_blank');
-                    win.focus();
+                    // nuevo5: open only https links, without access of the new page to the backend window
+                    if (/^https:\/\//.test(record.data.link)) {
+                        window.open(record.data.link, '_blank', 'noopener,noreferrer');
+                    }
                     view.getSelectionModel().deselectAll();
                     me.setVisited(record.data.linkHash);
                     record.set('visited', true);
@@ -131,8 +134,7 @@ Ext.define('Shopware.apps.Index.view.widgets.News', {
     },
 
     /**
-     * Fetches the RSS feed from the backend, which
-     * fetches it from the shopware servers
+     * Fetches the news from the backend (release news and, unless disabled, the cached feed of nuevo5.de)
      */
     syncRemoteToLocal: function() {
         var me = this,
@@ -158,7 +160,7 @@ Ext.define('Shopware.apps.Index.view.widgets.News', {
 
     /**
      * Shows in offline message instead of the `Ext.grid.Panel` to inform the shop owner that we can't establish a
-     * connection to the shopware server.
+     * connection to the news server.
      */
     showOfflineMessage: function() {
         var me = this;
@@ -248,7 +250,8 @@ Ext.define('Shopware.apps.Index.view.widgets.News', {
      */
     titleColumn: function(value, dom, record) {
         dom.tdCls = (record.get('visited') === false ? 'is-unread' : '');
-        return value;
+        // nuevo5: feed titles are text, never HTML
+        return Ext.String.htmlEncode(value);
     }
 });
 //{/block}

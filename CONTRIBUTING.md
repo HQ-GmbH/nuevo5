@@ -25,7 +25,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 - **Maßgeblich ist der Quelltext von [shopware5/shopware](https://github.com/shopware5/shopware) im Tag `v5.7.20`** und die Entwicklerdokumentation [shopware5/devdocs](https://github.com/shopware5/devdocs). Für Bibliotheken gilt deren offizielle Dokumentation bzw. `UPGRADE`-Datei in der jeweiligen Version.
 - **Nichts aus dem Gedächtnis umsetzen.** Fundstellen (Datei:Zeile, Link auf Tag oder Commit) gehören in den Code-Kommentar oder den PR.
 - **Keine erfundenen Fakten:** CVE-Nummern, API-Verhalten, Versionsstände und Supportdaten nur mit Quelle. Was nicht belegt ist, wird als „zu verifizieren“ markiert.
-- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer.
+- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer. Freigegeben ist nur der News-Feed von nuevo5.de für das Dashboard (Bedingungen: `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 8).
 
 ## 3. Commits, Branches, Pull Requests
 
@@ -217,7 +217,7 @@ Das Projekt bleibt unentgeltlich. Für alle, die daran arbeiten, gilt:
 
 - **Keine kostenpflichtige Fassung:** keine „Enterprise“- oder „Pro“-Version des Kerns und keine Funktionen, Releases oder Sicherheitsupdates, die nur gegen Bezahlung, Registrierung oder Spende erhältlich sind.
 - **Gleicher Zugang:** Quellcode, Releases und Sicherheitsupdates werden für alle gleichzeitig im öffentlichen Repository veröffentlicht.
-- **Dienstleistungen getrennt:** Beratung, Installation, Wartung oder Support, ob von der HQ GmbH oder anderen, sind optionale, getrennte Angebote. Sie werden weder in die Software eingebaut (keine Werbung, keine Lizenzprüfung, keine Verbindung zu einem Dienstleister) noch zur Voraussetzung für Updates gemacht.
+- **Dienstleistungen getrennt:** Beratung, Installation, Wartung oder Support, ob von der HQ GmbH oder anderen, sind optionale, getrennte Angebote. Sie werden weder in die Software eingebaut (keine Werbung, keine Lizenzprüfung, keine Verbindung zu einem Dienstleister) noch zur Voraussetzung für Updates gemacht. Der News-Feed des Projekts im Dashboard enthält deshalb nur Projektnachrichten, keine Werbung für Dienstleistungen.
 - **Spenden** sind möglich, dürfen aber nie Bedingung für Zugang zu Code oder Updates sein.
 
 **Grund:** Nach dem Cyber Resilience Act (VO (EU) 2024/2847) gilt freie Software nur dann als „im Rahmen einer Geschäftstätigkeit“ bereitgestellt, wenn sie zu Geld gemacht wird. Optionale, getrennt angebotene Dienstleistungen gehören laut Leitlinie der Kommission vom 27.07.2026 nicht dazu (Erwägungsgründe 15 und 18; Leitlinie, Beispiele 17, 18 und 30). Die Regel ist Voraussetzung dafür, dass die HQ GmbH für das Projekt als „Verwalter quelloffener Software“ (Art. 3 Nr. 14, Art. 24) und nicht als Hersteller eingeordnet werden kann; diese Einordnung ist gut vertretbar, aber nicht garantiert. Eine Änderung dieser Regel braucht eine Entscheidung der Projektleitung und vorher eine rechtliche Prüfung.

@@ -35,7 +35,9 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Hilfe-Links zeigen auf „Fragen und Probleme“ dieses Projekts bzw. `shopware5/devdocs` (Migration 3001) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
 | Menü: „Feedback senden“ öffnet die Issues dieses Projekts (Migration 3000) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
 | Eigene Migrationen ab Nummer 3000 | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-11 | [Eigene Migrationen ab 3000](docs/handbuch/STICHPUNKTE.md#eigene-migrationen-ab-3000) |
+| Neuer Kerncode im Namespace `Nuevo5\` (`engine/Nuevo5/`, PSR-4) | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-12 | [Namespace Nuevo5 für neuen Code](docs/handbuch/STICHPUNKTE.md#namespace-nuevo5-fuer-neuen-code) |
 | SwagUpdate: Versionsvergleich entfernt auch bei der installierten Version ein führendes „v“ | umgesetzt | Betreiber | 2026-12-11 | [Korrektur Versionsvergleich im Update](docs/handbuch/STICHPUNKTE.md#korrektur-versionsvergleich-im-update) |
+| Dashboard-Widget „nuevo5 News“ statt „shopware News“: News aus dem Release, dazu Feed von nuevo5.de (höchstens alle 8 Stunden, abschaltbar, Einstellung `nuevo5NewsFetch`, Migration 3003); kein Abruf bei der shopware AG mehr | umgesetzt | Betreiber | 2026-12-12 | [nuevo5 News im Dashboard](docs/handbuch/STICHPUNKTE.md#nuevo5-news-im-dashboard) |
 
 ## PDF und Belege
 
@@ -53,6 +55,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | JSMin-Kompatibilitätsklasse (`JSMin::minify()` bleibt nutzbar, veraltet) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
 | Theme-Compiler löscht bei frischer Installation die gerade erzeugten Dateien nicht mehr (Prüfung per CI und Entwicklungsserver ausstehend) | umgesetzt | Betreiber, Entwicklung | PR #3 | [Theme-Compiler frische Installation](docs/handbuch/STICHPUNKTE.md#theme-compiler-frische-installation) |
 | `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string` | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Korrektur Newsletter-Meldungstexte](docs/handbuch/STICHPUNKTE.md#korrektur-newsletter-meldungstexte) |
+| Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de (Migrationen 3004, 3005) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
 
 ## Verbindungen nach außen und Datenschutz
 
@@ -62,6 +65,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Backend-Update (SwagUpdate) standardmäßig aus, Schalter `update.enabled` und `update.url` | umgesetzt | Betreiber | 2026-12-11 | [Backend-Update abgeschaltet](docs/handbuch/STICHPUNKTE.md#backend-update-abgeschaltet) |
 | Nutzungs-Tracking in Einrichtungsassistent und Installer entfernt (`doTrackEvent()` sendet nichts) | umgesetzt | Betreiber | 2026-12-11 | [Kein Nutzungs-Tracking](docs/handbuch/STICHPUNKTE.md#kein-nutzungs-tracking) |
 | `StoreClient`-Konstruktor ohne `UniqueIdGeneratorInterface` (Plugin-Bruch „gering“) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch StoreClient](docs/handbuch/STICHPUNKTE.md#plugin-bruch-storeclient) |
+| Kein Abruf des News-Feeds der shopware AG mehr; einzige Verbindung im Standard ist der News-Feed von nuevo5.de (höchstens alle 8 Stunden, abschaltbar); Backend-CSS ohne Platzhalterbild von placehold.it | umgesetzt | Betreiber | 2026-12-12 | [nuevo5 News im Dashboard](docs/handbuch/STICHPUNKTE.md#nuevo5-news-im-dashboard) |
 
 ## Sicherheit
 

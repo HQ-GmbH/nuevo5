@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details. *}
 {* Footer menu *}
 {block name='frontend_index_footer_menu'}
     <div class="footer--columns block-group">
@@ -36,11 +38,9 @@
                 </div>
             {/block}
 
-            {* Logo *}
+            {* Logo: the figurative mark of shopware AG is no longer shown. The block and the container stay for themes and plugins. *}
             {block name="frontend_index_shopware_footer_logo"}
-                <div class="footer--logo">
-                    <i class="icon--shopware"></i>
-                </div>
+                <div class="footer--logo"></div>
             {/block}
         {/block}
     </div>
