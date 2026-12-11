@@ -48,30 +48,84 @@ Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft n
 
 Reihenfolge: **R3 und R1 zuerst**, dann R2, R4, R7, R8, R5. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
 
-## Phase C – Lizenzen und Backend · L–XL
+## Phase C – Lizenzen und neues Backend · L–XL
 
-- **Neues Backend (eigener Strang, früh geplant):**
-  - Ext JS 4.1 bekommt keine Updates. Neuere Ext-JS-Versionen sind nach unserem Kenntnisstand kommerziell lizenziert; ob es eine GPL-Fassung gibt, ist zu verifizieren. Das Backend soll deshalb langfristig durch eine Oberfläche mit gepflegten, AGPL-verträglichen Bibliotheken ersetzt werden.
-  - Erster Schritt ist ein Konzept: Technik, Schnittstellen und ein Übergang, in dem alte Backend-Module von Plugins weiter laufen.
-  - Bis zur Ablösung wird Ext JS 4.1 eingefroren und abgesichert.
-  - Die Umstellung ist ein Plugin-Bruch und erscheint in einer eigenen Major-Version.
-- **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm. Ext JS steht unter GPL-3.0 ohne eine entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Backend-Modulen von Plugins trägt, die Ext-JS-Klassen erweitern, wird geklärt. Mit einem neuen Backend auf permissiv lizenzierten Bibliotheken entfällt die Frage.
-- **Editor:** TinyMCE 3.5.12 (LGPL-2.1) ist veraltet. Geplant ist der Ersatz durch einen gepflegten Editor mit AGPL-verträglicher Lizenz; die Lizenzen aktueller TinyMCE-Versionen sind zu verifizieren.
-- **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt. Damit wird die Herkunft jeder Datei eindeutig.
-- **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt; falls ja, als abschaltbarer Link.
+**Entschieden:** Das Ext-JS-Backend wird durch ein neues Backend ersetzt, schrittweise und früh geplant.
+
+- **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository.
+- **Warum nicht Ext JS weiterführen:** Ext JS 4.1 bekommt keine Updates. Aktuelle Ext-JS-Versionen (8.x) bietet der Hersteller kommerziell an; eine GPL-Fassung ist nicht belegt.
+- **Vorgehen:**
+  1. **C0 Inventar:** erledigt, siehe [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). 52 Apps mit rund 238 500 Zeilen JavaScript, 1 775 Erweiterungspunkte.
+  2. **C1 Grundgerüst:** neues Backend unter eigenem Pfad, gleiche Anmeldung und Rechte, Admin-API.
+  3. **C2 Generische Bausteine:** Listen, Formulare, Plugin-Konfiguration und Freitextfelder werden automatisch dargestellt.
+  4. **C3 Module in Wellen:**
+     - Welle 1: Bestellungen, Kunden, Artikel
+     - Welle 2: Stammdaten und Einstellungen
+     - Welle 3: Marketing, Inhalte, Auswertungen
+     - zuletzt: Einkaufswelten
+  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
+  6. **C5 Abschaltung des Ext-JS-Backends:** erst in einer eigenen Major-Version, nach einer Übergangszeit.
+- **Kompatibilitätsmodus für Ext-JS-Plugins:**
+  - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
+  - Für Plugins, die Kern-Module erweitern, bleibt die klassische Ansicht dieser Module befristet erreichbar.
+  - Der Modus ist nur aktiv, wenn ein installiertes Plugin ihn braucht. Später soll er als eigenes, optionales Paket ausgelagert werden.
+- **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Ext-JS-basierten Backend-Modulen trägt, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
+- **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt.
+- **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt.
+
+## Plugin-Importer für Plugin-Anbieter
+
+Werkzeug für Hersteller, um **ihre eigenen** Shopware-5-Plugins für nuevo5 zu prüfen und anzupassen, im PHP-Code ebenso wie in Templates, `plugin.xml` und Backend-Modulen.
+
+- **Prüfen:** Bericht je Plugin, auch für die CI des Herstellers (Text, JSON, JUnit). Er erfasst PHP 8.3–8.5, geänderte Kern-Schnittstellen, das Plugin-Schema, Smarty, Ext-JS-Module und Abhängigkeiten mit Lizenz.
+- **Anpassen:** automatische Umschreibungen nach festen Regeln (Rector), nachvollziehbar im Git-Arbeitsverzeichnis.
+- **Testen:** fertige Testumgebung mit nuevo5 über alle unterstützten PHP-Versionen.
+- Eigenes Paket, vorgesehene Lizenz MIT. Es entschlüsselt keinen Code und entfernt keine Lizenzprüfungen.
+- **Zeitplan:** Prüf-Modus und Testumgebung mit dem ersten Release, Anpassen danach, Regeln je Stufe der Phase D.
 
 ## Phase D – Modernisierung des Stacks
 
 | Stufe | Inhalt | Größe | Plugin-Bruch |
 |---|---|---|---|
-| D1 | Doctrine DBAL 3 und ORM 2.20 | M | gering |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | L | mittel |
-| D3 | Smarty 3.1 → 4.x (Composer statt eingebetteter Kopie) | L | mittel |
-| D4 | Zend Framework 1 → gepflegter Fork, danach schrittweise Ablösung | M / XL | keiner / hoch |
+| D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029); 4.4 → 5.4 direkt nach dem ersten Release | L | mittel |
+| D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel |
+| D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel |
-| D6 | Große Brüche: Doctrine ORM 3, Smarty 5, Ablösung von Zend_Db, neues Backend | XL | hoch, eigene Major-Version |
+| D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version |
 
 D1 und D2 können je nach Sicherheitslage getauscht werden.
+
+## Phase K – KI-Integration
+
+- **Im Kern nur eine KI-Schnittstelle, die an keinen Anbieter gebunden ist.** Standardmäßig ist keine KI aktiv und es gibt keine Verbindung nach außen.
+- **Anbieter als Plugins**, die Betreiberinnen und Betreiber selbst einschalten:
+  - bevorzugt lokale Modelle auf eigener Infrastruktur
+  - Cloud-Anbieter nur mit eigenem Schlüssel und ausdrücklicher Einwilligung
+- **Keine Modelle im Lieferumfang.** Ergebnisse sind Vorschläge, die im Backend geprüft werden. Personenbezogene Daten nur, wo eine Funktion sie zwingend braucht.
+- **Stufen:**
+  1. Schnittstelle
+  2. Alternativtexte für Bilder (Barrierefreiheit)
+  3. Vorschläge für Produkttexte und Übersetzungen
+  4. semantische Suche
+  5. Assistent im Backend
+  6. Chat-Assistent in der Storefront mit Kennzeichnung nach der KI-Verordnung
+- Bewertungen werden nie von KI erzeugt.
+- **Reihenfolge:** Die Schnittstelle frühestens nach dem ersten Release, die Backend-Funktionen im neuen Backend.
+
+## Phase E – ERP-Plugin (Open Source)
+
+- Natives nuevo5-Plugin mit Shop-ERP-Funktionen:
+  1. Lager und Bestand
+  2. Einkauf und Wareneingang
+  3. Kommissionierung und Versandvorbereitung
+  4. Retouren
+  5. Rechnungen und E-Rechnung
+  6. DATEV-Export als Datei
+  7. Inventur
+- Keine Finanzbuchhaltung.
+- Gleicher Stack wie der Kern, eigenes Repository, keine Verbindung nach außen. Versandetiketten nur als optionale Erweiterung.
+- **Start** nach den Kern-Updates, dem Plugin-Importer, dem neuen Backend mit SDK und den ersten Stufen der KI-Integration.
 
 ## Laufend
 
@@ -87,7 +141,10 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 - **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), no intended plugin break.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
 - **Phase C:**
-  - Plan a new backend early, replacing Ext JS 4.1, which receives no updates. This will be a new major version.
-  - Clarify how far the plugin exception extends to backend modules based on Ext JS (GPL-3.0).
-  - Replace TinyMCE 3.
+  - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
+  - A compatibility mode keeps Ext JS plugin modules running during the transition.
+  - Tiptap replaces TinyMCE 3.
 - **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
+- **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
+- **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
+- **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.
