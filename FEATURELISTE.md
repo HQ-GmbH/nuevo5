@@ -107,6 +107,8 @@ Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle i
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
+| Markenbereinigung der Oberflächen: sichtbare Shopware-Nennungen durch nuevo5 bzw. neutrale Texte ersetzen (Phase A), siehe `docs/ROADMAP.md` | geplant | Betreiber | 2026-12-11 | – |
+| Eigene Demodaten ohne Inhalte der shopware AG; bisherige Demodaten nur noch als Testdaten (Phase A), siehe `docs/ROADMAP.md` | geplant | Betreiber, Entwicklung | 2026-12-11 | – |
 | Unterstützung PHP 8.3 bis 8.5 (Phase B, erstes Release; PHP 8.6 experimentell in der CI), Sicherheits-Patches der Abhängigkeiten, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
 | Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
