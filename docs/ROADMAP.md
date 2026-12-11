@@ -17,15 +17,17 @@ Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
-## Phase A – Fundament · S–M
+## Phase A – Fundament · S
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
-- Sicherheits-Patches innerhalb der eingesetzten Major-Versionen (u. a. Guzzle, PSR-7, FPDI, AWS SDK, php-jwt). Was ohne Fix bleibt, wird in [`SECURITY.md`](../SECURITY.md) eingeordnet.
+- Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
 
 ## Phase B – Erstes Release: PHP 8.3 bis 8.5 · M
 
 - Unterstützte PHP-Versionen: **8.3, 8.4 und 8.5**. PHP 8.6 läuft in der CI experimentell mit, PHP 8.2 entfällt.
 - Composer-Abhängigkeiten, die PHP 8.3+ blockieren, anheben; `plugin.xsd` für aktuelles libxml2 reparieren; PHP-Deprecations im Kern beseitigen; `symfony/debug` durch `symfony/error-handler` ersetzen.
+- **Sicherheits-Patches:** Alle Abhängigkeiten werden auf die neuesten Versionen innerhalb ihrer Hauptversion angehoben, darunter Guzzle, PSR-7, FPDI, AWS SDK, php-jwt und die Symfony-Komponenten, soweit es Fixes gibt. Lücken, die danach nur noch in Symfony 4.4 stecken, werden in `SECURITY.md` eingeordnet.
+- Ob der Sprung auf Symfony 5.4 schon ins erste Release gehört oder direkt danach kommt, wird anhand des Audits nach dem Update entschieden.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
 - Abnahme: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen; Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
 - **Plugin-Bruch: keiner beabsichtigt.**
@@ -137,8 +139,8 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 
 ## English summary
 
-- **Phase A:** green CI, security patches within current major versions.
-- **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), no intended plugin break.
+- **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
+- **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), including security updates of all dependencies within their major versions; no intended plugin break.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
