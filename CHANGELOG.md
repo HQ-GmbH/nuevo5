@@ -46,6 +46,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
 
 ### Behoben
+- Theme-Compiler (`engine/Shopware/Components/Theme/Compiler.php`): Bei einer frischen Installation löschte `compile()` die gerade erzeugten CSS- und JavaScript-Dateien wieder, weil der erste gespeicherte Zeitstempel in derselben Sekunde entsteht wie der neue (`sw:theme:cache:generate` hinterließ ein leeres `web/cache`). Alte Dateien werden jetzt nur gelöscht, wenn sich der Zeitstempel geändert hat. Test: `tests/Unit/Components/Theme/CompilerTest.php`. Der Fehler besteht auch in Shopware 5.7.20.
 - SwagUpdate `UpdateCheck`: Der Versionsvergleich entfernt auch bei der installierten Version ein führendes „v“; vorher konnte ein älteres Release als Update angeboten werden.
 - `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp.
 
