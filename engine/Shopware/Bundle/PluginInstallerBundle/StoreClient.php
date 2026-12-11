@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle;
@@ -36,8 +39,8 @@ use Shopware\Bundle\PluginInstallerBundle\Exception\OrderException;
 use Shopware\Bundle\PluginInstallerBundle\Exception\SbpServerException;
 use Shopware\Bundle\PluginInstallerBundle\Exception\ShopNotFoundException;
 use Shopware\Bundle\PluginInstallerBundle\Exception\ShopSecretException;
+use Shopware\Bundle\PluginInstallerBundle\Exception\StoreDisabledException;
 use Shopware\Bundle\PluginInstallerBundle\Exception\StoreException;
-use Shopware\Bundle\PluginInstallerBundle\Service\UniqueIdGeneratorInterface;
 use Shopware\Bundle\PluginInstallerBundle\Struct\AccessTokenStruct;
 use Shopware\Bundle\PluginInstallerBundle\Struct\StructHydrator;
 use Shopware\Components\HttpClient\HttpClientInterface;
@@ -55,20 +58,23 @@ class StoreClient
 
     private OpenSSLVerifier $openSSLVerifier;
 
-    private UniqueIdGeneratorInterface $uniqueIdGenerator;
+    private bool $enabled;
 
+    /**
+     * @param bool $enabled nuevo5: config "store.enabled"; when false, no request is sent to the store
+     */
     public function __construct(
         HttpClientInterface $httpClient,
         string $apiEndPoint,
         StructHydrator $structHydrator,
         OpenSSLVerifier $openSSLVerifier,
-        UniqueIdGeneratorInterface $uniqueIdGenerator
+        bool $enabled = true
     ) {
         $this->httpClient = $httpClient;
         $this->apiEndPoint = $apiEndPoint;
         $this->structHydrator = $structHydrator;
         $this->openSSLVerifier = $openSSLVerifier;
-        $this->uniqueIdGenerator = $uniqueIdGenerator;
+        $this->enabled = $enabled;
     }
 
     /**
@@ -251,6 +257,10 @@ class StoreClient
      */
     public function doPing()
     {
+        if (!$this->enabled) {
+            return false;
+        }
+
         $response = $this->httpClient->get($this->apiEndPoint . '/ping');
         $this->verifyResponseSignature($response);
 
@@ -265,20 +275,9 @@ class StoreClient
      */
     public function doTrackEvent($eventName, $additionalData = [])
     {
-        $payload = [
-            'additionalData' => $additionalData,
-            'instanceId' => $this->uniqueIdGenerator->getUniqueId(),
-            'event' => $eventName,
-        ];
-
-        try {
-            $response = $this->httpClient->post($this->apiEndPoint . '/tracking/events', [], json_encode($payload, JSON_THROW_ON_ERROR));
-            $this->verifyResponseSignature($response);
-        } catch (RequestException $ex) {
-            return false;
-        }
-
-        return json_decode($response->getBody(), true) ?: false;
+        // nuevo5: usage tracking (event name and instance ID sent to the store) has been removed.
+        // The method is kept for backwards compatibility and never sends any data.
+        return false;
     }
 
     /**
@@ -289,6 +288,8 @@ class StoreClient
      */
     private function getRequest(string $resource, array $params, array $headers = [], ?AccessTokenStruct $token = null): Response
     {
+        $this->assertEnabled();
+
         $url = $this->apiEndPoint . $resource;
         if (!empty($params)) {
             $url .= '?' . http_build_query($params, '', '&');
@@ -322,6 +323,8 @@ class StoreClient
      */
     private function postRequest(string $resource, array $params = [], array $headers = [], ?AccessTokenStruct $token = null): Response
     {
+        $this->assertEnabled();
+
         $url = $this->apiEndPoint . $resource;
 
         $header = [];
@@ -500,5 +503,15 @@ class StoreClient
         }
 
         throw new RuntimeException('Signature not valid');
+    }
+
+    /**
+     * @throws StoreDisabledException
+     */
+    private function assertEnabled(): void
+    {
+        if (!$this->enabled) {
+            throw new StoreDisabledException();
+        }
     }
 }

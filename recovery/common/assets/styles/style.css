@@ -927,3 +927,13 @@ table .error {
         display: inline;
     }
 }
+
+/* nuevo5: license text in the installer (replaces the terms of service iframe) */
+.license--text {
+    overflow: auto;
+    white-space: pre-wrap;
+    padding: 10px;
+    border: 1px solid #dadae5;
+    font-size: 12px;
+    line-height: 1.5;
+}

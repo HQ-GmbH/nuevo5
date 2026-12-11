@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -27,7 +30,6 @@ return [
     'menuitem_requirements' => 'Wymagania systemowe',
     'menuitem_database-configuration' => 'Konfiguracja bazy danych',
     'menuitem_database-import' => 'Instalacja',
-    'menuitem_edition' => 'Licencja',
     'menuitem_configuration' => 'Konfiguracja',
     'menuitem_finish' => 'Koniec',
     'menuitem_license' => 'Warunki świadczenia usług',
@@ -83,10 +85,8 @@ EOT
     'requirements_show_all' => '(pokaż wszystkie)',
     'requirements_hide_all' => '(ukryj wszystkie)',
 
-    'license_agreement_header' => 'Ogólne Warunki Świadczenia Usług',
-    'license_agreement_info' => 'Tutaj znajdziesz podsumowanie naszych warunków korzystania z usługi, które musisz przeczytać i zaakceptować, aby móc zakończyć instalację. Wersja Shopware Community Edition jest licencjonowana na zasadach licencji AGPL, natomiast części wtyczek i szablonu są objęte nową licencją BSD.',
-    'license_agreement_error' => 'Musisz zaakceptować nasze warunki',
-    'license_agreement_checkbox' => 'Akceptuję powyższe warunki świadczenia usług',
+    'license_agreement_header' => 'Licencja',
+    'license_agreement_info' => 'Ten program jest wolnym oprogramowaniem na licencji GNU Affero General Public License, wersja 3 (AGPL-3.0-only), z dodatkowym zezwoleniem dla wtyczek zgodnie z sekcją 7. Pełny tekst licencji, w tym wyłączenie gwarancji i odpowiedzialności, znajduje się poniżej oraz w pliku license.txt; informacje o dołączonych bibliotekach znajdują się w THIRD-PARTY-NOTICES.md. Do instalacji i korzystania z programu akceptacja licencji nie jest wymagana (AGPLv3 sekcja 9).',
 
     'database-configuration_header' => 'Konfiguracja bazy danych',
     'database-configuration_field_host' => 'Serwer bazy danych:',
@@ -106,13 +106,6 @@ EOT
     'migration_counter_text_migrations' => 'Aktualizacja bazy danych',
     'migration_counter_text_snippets' => 'Aktualizowanie modułów tekstowych',
     'migration_update_success' => 'Baza danych pomyślnie zaimportowana!',
-
-    'edition_header' => 'Kupiłeś licencję Shopware?',
-    'edition_info' => 'Shopware jest dostępny za darmo w wersji <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition</a>, i jest również dostępny jako <a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus lub Enterprise Edition</a>, za jednorazową opłatą.',
-    'edition_ce' => 'Nie, chciałbym skorzystać z bezpłatnego <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition</a>.',
-    'edition_cm' => 'Tak, kupiłem licencję na oprogramowanie typu Shopware (<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus lub Enterprise</a>).',
-    'edition_license' => 'Wprowadź tutaj swój klucz licencyjny. Możesz go znaleźć na swoim koncie Shopware w sekcji "Merchant area" &rarr; "Shops" &rarr; [Wybierz swoją domenę] &rarr; "Copy license key":',
-    'edition_license_error' => 'Aby zainstalować płatną wersję Shopware, niezbędne jest posiadanie ważnej licencji.',
 
     'configuration_header' => 'Podstawowa konfiguracja sklepu',
     'configuration_sconfig_text' => 'Prawie skończone! Teraz wystarczy wprowadzić kilka podstawowych ustawień dla swojego sklepu, a instalacja zostanie zakończona. Wszystko, co tu wpiszesz, może zostać później zmienione.',
@@ -147,6 +140,6 @@ EOT
 </p>
 <p>
     Z radością witamy Cię w naszej społeczności. Pomyślnie zainstalowałeś Shopware.
-<p>Twój sklep jest gotowy do użycia. Jeśli jesteś nowym użytkownikiem Shopware, zalecamy zapoznanie się z przewodnikiem <a href="https://docs.shopware.com/en/shopware-5-en/first-steps/first-steps-in-shopware" target="_blank">"Pierwsze kroki w Shopware"</a>. Kiedy zalogujesz się do sklepu po raz pierwszy, nasz "Kreator pierwszego uruchomienia" poprowadzi cię przez kolejne podstawowe ustawienia.</p>
+<p>Twój sklep jest gotowy do użycia. Jeśli jesteś nowym użytkownikiem Shopware, zalecamy zapoznanie się z przewodnikiem <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Pierwsze kroki w Shopware"</a>. Kiedy zalogujesz się do sklepu po raz pierwszy, nasz "Kreator pierwszego uruchomienia" poprowadzi cię przez kolejne podstawowe ustawienia.</p>
 <p>Ciesz się swoim nowym sklepem internetowym!</p>',
 ];

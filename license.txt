@@ -1,8 +1,16 @@
 Important:
 
-  Shopware is licensed under a dual license. To check which
-license / edition of Shopware you have installed, please open
-the "About shopware" dialog in the backend.
+  This is nuevo5, a modified version of Shopware 5 (based
+on release 5.7.20). Shopware 5 is developed by shopware AG, which
+offers it under a dual license (AGPLv3 or a proprietary license).
+This modified version is distributed solely under the GNU Affero
+General Public License, version 3, including the additional
+permission under section 7 below. The proprietary license of
+shopware AG does not apply to this version and cannot be granted
+by this project.
+
+  Modified by the nuevo5 project (HQ GmbH and contributors)
+since 2026-12-11; see CHANGELOG.md and the Git history for details.
 
 Additional permission under AGPLv3, Sec. 7:
 
@@ -12,9 +20,7 @@ grant you additional permission to convey those Plugins under terms
 of your choice, provided that those terms do not place additional
 restrictions on the Program.
 
-The following terms are important regarding the Shopware Community Edition, licensed under AGPLv3:
-
-For shopware community edition which stands under AGPL license the following terms are significant:
+The license terms of the GNU Affero General Public License, version 3, follow:
 
                     GNU AFFERO GENERAL PUBLIC LICENSE
                        Version 3, 19 November 2007

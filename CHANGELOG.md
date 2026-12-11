@@ -1,0 +1,56 @@
+# Changelog
+
+Alle Änderungen von nuevo5 gegenüber dem Upstream-Stand Shopware 5.7.20 (Tag `v5.7.20`, Commit `d126ee7`, enthalten im ersten Commit dieses Repositorys) werden in dieser Datei mit Datum dokumentiert. Sie dient zugleich der Kennzeichnung veränderter Fassungen nach GNU AGPLv3 § 5 a. Das Upstream-Changelog bleibt unverändert in `UPGRADE-5.7.md`.
+
+Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Das Versionsschema für eigene Releases wird mit dem ersten Release festgelegt; es darf nicht wie ein offizielles Upstream-Release aussehen.
+
+*All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
+
+## [Unreleased] – Stand 2026-12-11
+
+### Hinzugefügt
+- **Projekttexte:** `README.md` (Deutsch/Englisch) mit Status als Entwicklungs- und Testversion, Herkunft und Kennzeichnung der Änderungen, Lizenz (`AGPL-3.0-only`, abweichend lizenzierte Teile, Hinweis auf AGPLv3 § 13), Unentgeltlichkeit und Updates, Marken-, Haftungs- und Gewährleistungshinweisen. Die ursprüngliche Upstream-README liegt unverändert unter `docs/UPSTREAM-README.md`.
+- **`CONTRIBUTING.md`** (ersetzt die Upstream-Fassung): verbindliche Regeln für Mitwirkende, lizenzrechtliche Pflichten bei Änderungen (AGPLv3 §§ 4, 5, 5 a, 5 d, 6, 7, 13), Fremdcode-Regeln, Schutz vertraulicher Informationen, Lizenzerklärung für Beiträge und Herkunftsbestätigung per DCO statt CLA, Projektregel „kostenlos und ohne Bezahlfassung“.
+- **`SECURITY.md`** (ersetzt die Upstream-Fassung): Cybersicherheitsstrategie und Schwachstellenprozess im Sinne von Art. 24 Abs. 1 der Verordnung (EU) 2024/2847 (Cyber Resilience Act), vertrauliche Meldewege dieses Projekts statt des Meldeformulars der shopware AG.
+- **`THIRD-PARTY-NOTICES.md`:** eingebettete Bibliotheken in `engine/Library`, Standard-Themes `Bare` und `Responsive` (MIT) und Frontend-Bibliotheken im Theme `Responsive` mit Lizenz, Lizenzdatei und Quelle der Angabe.
+- **Lizenztexte:** `engine/Library/Zend/LICENSE.txt` (BSD-3-Clause, unverändert aus `zendframework/zf1`, Tag `release-1.12.3`), `engine/Library/Enlight/LICENSE.txt` (Standardtext der BSD-3-Clause mit dem Copyright aus den Dateiköpfen), `LICENSES/Apache-2.0.txt` (Schrift Open Sans), `engine/Library/DejaVu/LICENSE.txt`.
+- **SBOM und Lizenzprüfung:** `sbom/composer.cdx.json` (CycloneDX 1.5) und `sbom/composer-licenses.md`, erzeugt aus `composer.lock` mit `.github/scripts/sbom.php`; Lizenzrichtlinie `.github/license-policy.json`; `php .github/scripts/sbom.php notices` bündelt die Lizenztexte der Laufzeit-Pakete für Releases. `docs/RELEASE-CHECKLISTE.md` beschreibt die Nachweise je Release.
+- **CI** (`.github/workflows/ci.yml`): PHP-Lint (mit Liste bekannter Ausnahmen `.github/lint-known-failures.txt`), `composer audit` als Bericht, Shop-Installation mit Demodaten, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), der Fremdlizenzen (`.github/scripts/check-third-party-notices.sh`) und der SBOM. Externe Actions sind auf Commit-SHAs festgelegt.
+- **Referenz-Testset, Teil 1** (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`): Installation und Aktivierung aller Default-Plugins, Kompilieren des Themes `Responsive`, Aufruf der Storefront und eine vollständige Bestellung des Demo-Kunden über HTTP.
+- **Neutrale Grafiken** statt der Logos der shopware AG, erzeugt mit `build/branding/generate-neutral-images.php` aus der mitgelieferten Schrift Open Sans (Apache-2.0).
+- Issue- und PR-Vorlagen (`.github/ISSUE_TEMPLATE`, `.github/PULL_REQUEST_TEMPLATE.md`) mit Hinweis auf die vertrauliche Meldung von Sicherheitslücken und der Prüfliste aus `CONTRIBUTING.md`.
+- Tests: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3002Test.php`.
+
+### Geändert
+- **Lizenz:** `license.txt` mit neuem Vorspann: Diese veränderte Fassung wird ausschließlich unter der AGPLv3 einschließlich der Zusatzerlaubnis nach § 7 weitergegeben; die proprietäre Lizenz der shopware AG gilt nicht. Lizenztext und Zusatzerlaubnis sind wortgleich erhalten (per Test abgesichert). `composer.json`: Lizenz `AGPL-3.0-only` statt `AGPL-3.0` + `proprietary`.
+- **Composer-Paket:** Name `hq-gmbh/nuevo5` statt `shopware/shopware`, mit `"replace": {"shopware/shopware": "5.7.20"}` für Projekte, die das Upstream-Paket verlangen; Beschreibung, Homepage und Support-Links auf dieses Projekt. `content-hash` in `composer.lock` entsprechend neu berechnet.
+- **PDF-Erzeugung:** Belege (Rechnung, Lieferschein, Gutschrift, Storno) und das SEPA-Mandat erzeugt `dompdf/dompdf` 3.1.6 (LGPL-2.1) über den neuen Dienst `shopware.pdf.html_renderer` (`Shopware\Components\Pdf\HtmlToPdfRenderer`) statt mPDF.
+  - Gleiches Aussehen wie in 5.7.20: Schrift DejaVu Sans Condensed (`engine/Library/DejaVu`), mPDF-Tag `<pagebreak />`, Schriftgrößen-Schlüsselwörter, Zeilenhöhe und Absätze in Tabellen nachgebildet.
+  - Kompatibel: Konfiguration `mpdf.defaultConfig` und Event `Shopware_Components_Document_Render_FilterMpdfConfig` bleiben; neue Einstellungen unter `pdf` (`renderer`, `tempDir`, `fontCache`, `allowedRemoteHosts`). Bilder in Belegen werden nur von den Hosts der eigenen Shops geladen.
+  - Plugin-Bruch „gering“: Plugins, die `Mpdf\Mpdf` direkt verwenden, müssen mPDF selbst installieren; dann ist `'pdf' => ['renderer' => 'mpdf']` möglich.
+  - Composer: entfernt `mpdf/mpdf`, `mpdf/psr-log-aware-trait`, `myclabs/deep-copy`; neu `dompdf/dompdf`, `dompdf/php-font-lib` (LGPL-2.1-or-later), `dompdf/php-svg-lib` (LGPL-3.0-or-later), `masterminds/html5`, `sabberworm/php-css-parser` (beide MIT). `build/composer-post-install-cmd.sh` entfernt keine mPDF-Schriften mehr.
+- **JavaScript-Komprimierung der Themes** (`Shopware\Components\Theme\Compressor\Js`) nutzt `matthiasmullie/minify` 1.3 (MIT) statt JSMin. Die Ausgabe ist anders formatiert, bleibt aber gültiges JavaScript; Kommentare mit `/*!` bleiben erhalten. `engine/Library/minify/JSMin.php` ist eine eigene Kompatibilitätsklasse (`AGPL-3.0-only`, als veraltet markiert), `JSMin::minify()` funktioniert für Plugins weiter.
+- **Marken der shopware AG neutralisiert:** Logos in Installer, Updater, Backend (Anmeldung, Dialog „Über …“, Einrichtungsassistent, Werkzeugleiste) und die Standard-Favicons des Themes `Responsive` durch neutrale Grafiken in gleicher Größe ersetzt; Titel und Alternativtexte im Installer und Updater nennen das Projekt.
+- **Dialog „Über …“ im Backend** (`themes/Backend/ExtJs/backend/index/controller/main.js`, AGPLv3 §§ 5 d und 13): Projektname mit Basisversion, Lizenz, Gewährleistungsausschluss, Urheber, Link zum Quellcode und Markenhinweis; der Zweig für kommerzielle Editionen der shopware AG entfällt. Fußzeile „© shopware AG und Mitwirkende · Änderungen © HQ GmbH und Mitwirkende“. Die Änderung an dieser Ext-JS-basierten Datei steht unter GPL-3.0.
+- **Installer:** Der Schritt „Lizenz“ zeigt die lokale `license.txt` statt der von `api.shopware.com` geladenen AGB der shopware AG; eine Zustimmung ist nicht nötig (AGPLv3 §§ 9, 10). Der Schritt „Shopware-Lizenz“ (kommerzielle Editionen mit Lizenzschlüssel der shopware AG) ist entfernt; alte Links darauf führen zur Konfiguration. Texte in allen acht Installer-Sprachen angepasst (Übersetzungen für nl, it, fr, es, pt, pl sind gegenzulesen).
+- **Hilfe-Links:** Links auf die nicht mehr erreichbare Shopware-5-Anwenderdoku (Snippets, Backend-JS, Installer) zeigen auf den Abschnitt „Fragen und Probleme“ dieses Projekts, Links auf die Entwicklerdoku auf das öffentliche Archiv `shopware5/devdocs`. Bestehende Shops erhalten das per Migration 3001, nur für nicht vom Betreiber bearbeitete Snippets.
+- **Backend-Menü** (Migration 3000): „Feedback senden“ öffnet die Issues dieses Projekts; der Eintrag „Support“ (Shopware-Konto) entfällt. Eigene Migrationen dieses Projekts beginnen bei Nummer 3000.
+- **Belegvorlagen** (Migration 3002, `_sql/install/latest.sql`, `_sql/demo/latest.sql`, `engine/Shopware/Controllers/Backend/Config.php`): kein Logo mehr von `assets.shopware.com` bzw. `www.shopware.de`; Betreiber hinterlegen ihr eigenes Logo.
+- `.php-cs-fixer.php`: Regel `header_comment` entfernt, weil sie den Änderungsvermerk nach AGPLv3 § 5 a und den Kopf neuer Dateien entfernen würde; Regel `no_blank_lines_after_phpdoc` abgeschaltet. Die Dateiköpfe prüft `.github/scripts/check-php-headers.sh`.
+- `.gitattributes`: `README.md`, `CHANGELOG.md` und `THIRD-PARTY-NOTICES.md` sind in Archiven enthalten, weil sie Pflichthinweise tragen.
+
+### Sicherheit und Datenschutz
+- **Backend-Update (SwagUpdate) standardmäßig abgeschaltet:** neuer Schalter `update.enabled` (Standard `false`), `update.url` leer. Ein Update über das Backend hätte das Paket der shopware AG eingespielt und die Änderungen dieses Projekts überschrieben. Wieder einschalten nur mit einer kompatiblen eigenen Release-Quelle in `config.php`.
+- **Store- und Account-Anbindung (`api.shopware.com`) standardmäßig abgeschaltet:** neuer Schalter `store.enabled` (Standard `false`). `StoreClient` sendet dann keine Anfrage (Plugin-Store, Login ins Shopware-Konto, Lizenz- und Subscription-Abgleich, `sw:store:*`-Befehle); der Plugin-Manager arbeitet offline mit lokalen Plugins. Neue `StoreDisabledException`. Im Update-Assistenten (`recovery/update`) ist `storeapi.endpoint` leer.
+- **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
+
+### Behoben
+- SwagUpdate `UpdateCheck`: Der Versionsvergleich entfernt auch bei der installierten Version ein führendes „v“; vorher konnte ein älteres Release als Update angeboten werden.
+- `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp.
+
+### Entfernt
+- **mPDF** (`mpdf/mpdf`, GPL-2.0-only, mit der AGPLv3 nicht vereinbar), siehe „Geändert – PDF-Erzeugung“.
+- **JSMin-Port unter der JSON-Lizenz** (`engine/Library/minify/JSMin.php`, Klausel „The Software shall be used for Good, not Evil.“), ersetzt durch die Kompatibilitätsklasse.
+- `CLA.md` (Contributor License Agreement der shopware AG); Beiträge zu diesem Projekt gehen nicht an die shopware AG.
+- Upstream-Workflows (`.github/workflows`: `cachix`, `check-code`, `codeql-analysis`, `create-release`, `create-update`, `danger`, `end-to-end`, `phpunit`), `.danger.php`, `.gitlab-ci.yml`, `.envrc`, `devenv.lock`, `devenv.nix`, `devenv.yaml`: Upstream-Infrastruktur, die dieses Projekt nicht nutzt.
+- `recovery/install/templates/edition.php` (Installer-Schritt für kommerzielle Editionen).

@@ -1,35 +1,28 @@
-name: Feature request 🚀
-description: Suggest an idea for this project
+name: Vorschlag / Feature request
+description: Idee für eine Verbesserung. / Idea for an improvement.
 labels: [Feature]
 body:
-    - type: input
-      id: reference_issues
+    - type: markdown
       attributes:
-          label: "Reference Issues"
-          description: Common issues
-          placeholder: "#Issues IDs"
-      validations:
-          required: false
+          value: |
+              Bitte vorher [CONTRIBUTING.md](https://github.com/HQ-GmbH/nuevo5/blob/main/CONTRIBUTING.md) lesen. Keine personenbezogenen oder vertraulichen Daten.
+
+              *Please read CONTRIBUTING.md first. No personal or confidential data.*
     - type: textarea
-      id: summary
+      id: problem
       attributes:
-          label: "Summary"
-          description: Provide a brief explanation of the feature
-          placeholder: Describe in a few lines your feature request
+          label: Welches Problem soll gelöst werden? / What problem should be solved?
       validations:
           required: true
     - type: textarea
-      id: basic_example
+      id: proposal
       attributes:
-          label: "Basic Example"
-          description: Indicate here some basic examples of your feature.
-          placeholder: A few specific words about your feature request.
+          label: Vorschlag / Proposal
       validations:
-          required: false
+          required: true
     - type: textarea
-      id: additional_context
+      id: compatibility
       attributes:
-          label: "Additional context"
-          description: Add any other context or screenshots about the feature request here.
+          label: Auswirkungen auf Plugins und Themes / Impact on plugins and themes
       validations:
           required: false

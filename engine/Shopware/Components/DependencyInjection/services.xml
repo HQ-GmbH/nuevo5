@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-11; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -44,6 +48,7 @@
             <argument type="service" id="update_api_client"/>
             <argument>%shopware.update.draft%</argument>
             <argument>%shopware.update.prerelease%</argument>
+            <argument>%shopware.update.enabled%</argument>
         </service>
 
         <service id="update_api_client" class="\Zend_Http_Client">
@@ -513,6 +518,15 @@
         <service id="validator.email" class="Shopware\Components\Validator\EmailValidator"/>
         <service id="validator.user_name" class="Shopware\Components\Validator\UserNameValidator"/>
         <service id="Shopware\Components\Validator\NoUrlValidator"/>
+
+        <!-- nuevo5: HTML to PDF (Dompdf instead of mPDF, see THIRD-PARTY-NOTICES.md) -->
+        <service id="shopware.pdf.html_renderer" class="Shopware\Components\Pdf\HtmlToPdfRenderer" public="true">
+            <argument>%shopware.pdf%</argument>
+            <argument>%shopware.app.rootDir%</argument>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Shopware\Components\Pdf\HtmlToPdfRenderer" alias="shopware.pdf.html_renderer" public="true"/>
 
         <service id="sitemapxml.repository" class="Shopware\Components\SitemapXMLRepository">
             <argument type="service" id="Shopware\Bundle\SearchBundle\ProductNumberSearchInterface"/>

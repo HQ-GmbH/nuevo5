@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Commands;
@@ -207,10 +210,15 @@ abstract class StoreCommand extends ShopwareCommand
      */
     protected function completeShopwareVersions($input)
     {
+        // nuevo5: the store connection is configurable and disabled by default (config "store").
+        if (!$this->container->getParameter('shopware.store.enabled')) {
+            return [];
+        }
+
         try {
             /** @var HttpClientInterface $guzzle */
             $guzzle = $this->container->get('http_client');
-            $response = $guzzle->get('https://api.shopware.com/pluginstatics/softwareVersions');
+            $response = $guzzle->get($this->container->getParameter('shopware.store.apiEndpoint') . '/pluginstatics/softwareVersions');
         } catch (Exception $e) {
             return [];
         }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -27,7 +30,6 @@ return [
     'menuitem_requirements' => 'Systeemvereisten',
     'menuitem_database-configuration' => 'Databaseconfiguratie',
     'menuitem_database-import' => 'Installatie',
-    'menuitem_edition' => 'Shopware-licentie',
     'menuitem_configuration' => 'Configuratie',
     'menuitem_finish' => 'Gereed',
     'menuitem_license' => 'Algemene voorwaarden',
@@ -83,10 +85,8 @@ EOT
     'requirements_show_all' => '(alles weergeven)',
     'requirements_hide_all' => '(alles verbergen)',
 
-    'license_agreement_header' => 'Algemene voorwaarden',
-    'license_agreement_info' => 'Hierin vind je een verklaring van onze algemene voorwaarden, die je moet lezen en accepteren voor een geslaagde installatie. De Shopware Community-versie is gelicentieerd onder AGPL, terwijl delen van de plug-ins en de sjabloon onder licentie van New BSD vallen.',
-    'license_agreement_error' => 'Je moet akkoord gaan met onze algemene voorwaarden',
-    'license_agreement_checkbox' => 'Ik ga akkoord met de algemene voorwaarden',
+    'license_agreement_header' => 'Licentie',
+    'license_agreement_info' => 'Dit programma is vrije software onder de GNU Affero General Public License, versie 3 (AGPL-3.0-only), met een aanvullende toestemming voor plug-ins volgens sectie 7. De volledige licentietekst, inclusief de uitsluiting van garantie en aansprakelijkheid, staat hieronder en in het bestand license.txt; informatie over ingebedde bibliotheken staat in THIRD-PARTY-NOTICES.md. Voor installatie en gebruik hoef je de licentie niet te accepteren (AGPLv3 sectie 9).',
 
     'database-configuration_header' => 'Database configureren',
     'database-configuration_field_host' => 'Databaseserver:',
@@ -106,13 +106,6 @@ EOT
     'migration_counter_text_migrations' => 'Database wordt bijgewerkt',
     'migration_counter_text_snippets' => 'Sjablonen worden bijgewerkt',
     'migration_update_success' => 'Database is geïmporteerd!',
-
-    'edition_header' => 'Heb je een Shopware-licentie gekocht?',
-    'edition_info' => 'Shopware is verkrijgbaar als gratis <a href="https://en.shopware.com/pricing/" target="_blank">Community-versie</a> en als betaalde <a href="https://en.shopware.com/pricing/" target="_blank">Professional-, Professional Plus- en Enterprise-versie</a>.',
-    'edition_ce' => 'Nee, ik wil de gratis <a href="https://en.shopware.com/pricing/" target="_blank">Community-versie</a> gebruiken.',
-    'edition_cm' => 'Ja, ik heb een betaalde Shopware-licentie (<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus of Enterprise</a>).',
-    'edition_license' => 'Voer dan hier je licentiesleutel in. Deze sleutel staat in je Shopware-account onder "Merchant area" &rarr; "Shops" &rarr; [Kies uw domein] &rarr; "Copy license key":',
-    'edition_license_error' => 'Er is een geldige licentie vereist om een betaalde Shopware-versie te installeren.',
 
     'configuration_header' => 'Basisinrichting van winkel',
     'configuration_sconfig_text' => 'Bijna klaar! Je moet alleen nog een paar basisinstellingen voor je winkel selecteren en dan is de installatie voltooid. Alles wat je hier invoert, kun je later gewoon weer veranderen!',
@@ -147,6 +140,6 @@ EOT
 </p>
 <p>
     Fijn dat je je bij onze community hebt aangesloten. Je hebt Shopware geïnstalleerd.
-<p>Je winkel is nu gebruiksklaar. Als je Shopware nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://docs.shopware.com/en/shopware-5-en/first-steps/first-steps-in-shopware" target="_blank">"Eerste stappen in Shopware"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
+<p>Je winkel is nu gebruiksklaar. Als je Shopware nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Eerste stappen in Shopware"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
 <p>Veel plezier met je nieuwe online winkel!</p>',
 ];

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -27,7 +30,6 @@ return [
     'menuitem_requirements' => 'Requisiti del sistema',
     'menuitem_database-configuration' => 'Configurazione banca dati',
     'menuitem_database-import' => 'Installazione',
-    'menuitem_edition' => 'Licenza Shopware',
     'menuitem_configuration' => 'Configurazione',
     'menuitem_finish' => 'Pronto',
     'menuitem_license' => 'Condizioni generali',
@@ -83,10 +85,8 @@ EOT
     'requirements_show_all' => '(mostra tutto)',
     'requirements_hide_all' => '(nascondi tutto)',
 
-    'license_agreement_header' => 'Condizioni generali ("CG")',
-    'license_agreement_info' => 'Qui sono indicate le nostre condizioni generali che devono essere lette e accettate per portare a termine l\'installazione. Shopware Community Edition è soggetto a licenza AGPL, mentre i componenti dei plugin e il template sono soggetti a licenza New BSD.',
-    'license_agreement_error' => 'Accetta le nostre condizioni generali',
-    'license_agreement_checkbox' => 'Accetto le condizioni generali',
+    'license_agreement_header' => 'Licenza',
+    'license_agreement_info' => 'Questo programma è software libero distribuito con la GNU Affero General Public License, versione 3 (AGPL-3.0-only), con un permesso aggiuntivo per i plugin ai sensi della sezione 7. Il testo completo della licenza, compresa l\'esclusione di garanzia e responsabilità, è riportato qui sotto e nel file license.txt; le informazioni sulle librerie incluse si trovano in THIRD-PARTY-NOTICES.md. Per installare e usare il programma non è necessario accettare la licenza (AGPLv3 sezione 9).',
 
     'database-configuration_header' => 'Configura banca dati',
     'database-configuration_field_host' => 'Server banca dati:',
@@ -106,13 +106,6 @@ EOT
     'migration_counter_text_migrations' => 'Aggiornamento banca dati eseguito',
     'migration_counter_text_snippets' => 'Aggiornamento testi automatici in corso',
     'migration_update_success' => 'Importazione della banca dati riuscita!',
-
-    'edition_header' => 'Hai acquistato una licenza Shopware?',
-    'edition_info' => 'Shopware è disponibile in una <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition </a> gratuita e nelle edizioni<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus ed Enterprise</a>.',
-    'edition_ce' => 'No, desidero utilizzare una <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition</a> gratuita.',
-    'edition_cm' => 'Sì, ho una licenza Shopware a pagamento (<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus o Enterprise</a>).',
-    'edition_license' => 'Immetti qui il tuo codice di licenza. Puoi trovarlo nel tuo account Shopware in "Merchant area" &rarr; "Shops" &rarr; [Scegli il tuo dominio] &rarr; "Copy license key":',
-    'edition_license_error' => 'Per l\'installazione di una versione Shopware a pagamento, è necessaria una licenza valida.',
 
     'configuration_header' => 'Configurazione base Shop',
     'configuration_sconfig_text' => 'Quasi fatto! Per concludere l\'installazione, devi ancora definire soltanto alcune impostazioni base per il tuo Shop. Ovviamente potrai modificare successivamente tutto quello che immetti qui.',
@@ -147,6 +140,6 @@ EOT
 </p>
 <p>
     siamo lieti di darti il benvenuto nella nostra Community. Shopware è stato installato con successo.
-<p>Il tuo Shop ora è pronto all\'uso. Se sei nuovo in Shopware, ti suggeriamo di leggere la guida <a href="https://docs.shopware.com/en/shopware-5-en/first-steps/first-steps-in-shopware" target="_blank">"Primi passi in Shopware"</a>. Se stai effettuando il primo accesso allo Shop Backend, la nostra procedura guidata "First Run" ti spiega i passaggi principali da compiere.</p>
+<p>Il tuo Shop ora è pronto all\'uso. Se sei nuovo in Shopware, ti suggeriamo di leggere la guida <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primi passi in Shopware"</a>. Se stai effettuando il primo accesso allo Shop Backend, la nostra procedura guidata "First Run" ti spiega i passaggi principali da compiere.</p>
 <p>Buon divertimento con il tuo nuovo Onlineshop!</p>',
 ];

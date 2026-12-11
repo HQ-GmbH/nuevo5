@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -27,7 +30,6 @@ return [
     'menuitem_requirements' => 'Configuration requise',
     'menuitem_database-configuration' => 'Base de données',
     'menuitem_database-import' => 'Installation',
-    'menuitem_edition' => 'Licence Shopware',
     'menuitem_configuration' => 'Configuration',
     'menuitem_finish' => 'Terminé',
     'menuitem_license' => 'Conditions générales',
@@ -83,10 +85,8 @@ EOT
     'requirements_show_all' => '(Tout afficher)',
     'requirements_hide_all' => '(Tout masquer)',
 
-    'license_agreement_header' => 'Conditions générales de vente ("CGV")',
-    'license_agreement_info' => 'Tu dois lire et accepter ce conditions pour pouvoir compléter l\'installation. L\'édition Shopware Community possède une licence AGPL alors qu\'une partie des plugins et du template dépendent de la nouvelle licence BSD.',
-    'license_agreement_error' => 'Vous devez accepter notre conditions générales de vente',
-    'license_agreement_checkbox' => 'J\'accepte le contrat de conditions',
+    'license_agreement_header' => 'Licence',
+    'license_agreement_info' => 'Ce programme est un logiciel libre distribué sous la GNU Affero General Public License, version 3 (AGPL-3.0-only), avec une autorisation supplémentaire pour les plugins selon la section 7. Le texte complet de la licence, y compris l\'exclusion de garantie et de responsabilité, figure ci-dessous et dans le fichier license.txt ; les informations sur les bibliothèques intégrées se trouvent dans THIRD-PARTY-NOTICES.md. Il n\'est pas nécessaire d\'accepter la licence pour installer ou utiliser le programme (AGPLv3 section 9).',
 
     'database-configuration_header' => 'Configurer la base de données',
     'database-configuration_field_host' => 'Serveur de la base de données:',
@@ -106,13 +106,6 @@ EOT
     'migration_counter_text_migrations' => 'Mise à jour de la base de données',
     'migration_counter_text_snippets' => 'Mise à jour des modules de textes',
     'migration_update_success' => 'Base de données importée!',
-
-    'edition_header' => 'As-tu obtenu une licence Shopware?',
-    'edition_info' => 'Il existe une édition Shopware <a href="https://en.shopware.com/pricing/" target="_blank">Community</a> gratuite ainsi que des éditions payantes <a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus et Enterprise</a>.',
-    'edition_ce' => 'Je souhaite utiliser l\'édition <a href="https://en.shopware.com/pricing/" target="_blank">Community</a> gratuite.',
-    'edition_cm' => 'Je possède une licence Shopware payante (<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus ou Enterprise</a>).',
-    'edition_license' => 'Saisis ici ta clé de licence. Tu la trouveras sur ton compte Shopware sous "Merchant area" &rarr; "Shops" &rarr; [Choisissez votre nom de domaine] &rarr; "Copy license key":',
-    'edition_license_error' => 'Il est nécessaire de posséder une licence valable pour installer une version Shopware payante.',
 
     'configuration_header' => 'Configuration de base de la boutique',
     'configuration_sconfig_text' => 'Presque terminé! Pour terminer l\'installation, tu dois déterminer les paramètres de base de ta boutique. Tu peux modifier ultérieurement tout ce que tu saisis ici!',
@@ -147,6 +140,6 @@ EOT
 </p>
 <p>
     Nous nous réjouissons de t\'accueillir dans notre communauté. Shopware a été installé.
-<p>Ta boutique est maintenant opérationnelle. Si tu utilises Shopware pour la première fois, nous te conseillons de consulter le guide <a href="https://docs.shopware.com/en/shopware-5-en/first-steps/first-steps-in-shopware" target="_blank">"Premiers pas sur Shopware"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
+<p>Ta boutique est maintenant opérationnelle. Si tu utilises Shopware pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Premiers pas sur Shopware"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
 <p>Profite bien de ta nouvelle boutique en ligne!</p>',
 ];

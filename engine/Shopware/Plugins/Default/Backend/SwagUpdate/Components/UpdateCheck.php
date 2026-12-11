@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugins\SwagUpdate\Components;
@@ -43,11 +46,17 @@ class UpdateCheck
 
     private bool $draft;
 
-    public function __construct(Zend_Http_Client $client, bool $draft, bool $preRelease)
+    private bool $enabled;
+
+    /**
+     * @param bool $enabled nuevo5: config "update.enabled"; when false, no request is sent and no update is offered
+     */
+    public function __construct(Zend_Http_Client $client, bool $draft, bool $preRelease, bool $enabled = true)
     {
         $this->client = $client;
         $this->draft = $draft;
         $this->preRelease = $preRelease;
+        $this->enabled = $enabled;
     }
 
     /**
@@ -60,7 +69,7 @@ class UpdateCheck
      */
     public function checkUpdate($shopwareVersion, array $params = [])
     {
-        if ($shopwareVersion === '___VERSION___') {
+        if (!$this->enabled || $shopwareVersion === '___VERSION___') {
             return null;
         }
 
@@ -134,7 +143,8 @@ class UpdateCheck
     private function getRelease(string $shopwareVersion, array $releaseInformation): array
     {
         foreach ($releaseInformation as $release) {
-            if (version_compare($shopwareVersion, ltrim($release['tag_name'], 'v'), '>=')) {
+            // Normalise both sides: a leading "v" would make version_compare() treat the version as lower.
+            if (version_compare(ltrim($shopwareVersion, 'v'), ltrim($release['tag_name'], 'v'), '>=')) {
                 continue;
             }
 

@@ -15696,27 +15696,12 @@ parameters:
 			path: engine/Shopware/Components/Document.php
 
 		-
-			message: "#^Parameter \\#1 \\$filename of function fopen expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Document.php
-
-		-
-			message: "#^Parameter \\#1 \\$filename of function unlink expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Document.php
-
-		-
 			message: "#^Parameter \\#1 \\$template of method Shopware\\\\Components\\\\Theme\\\\Inheritance\\:\\:getTemplateDirectories\\(\\) expects Shopware\\\\Models\\\\Shop\\\\Template, Shopware\\\\Models\\\\Shop\\\\Template\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Document.php
 
 		-
 			message: "#^Parameter \\#2 \\$fallback of method Shopware_Components_Translation\\:\\:readBatchWithFallback\\(\\) expects int\\|string\\|null, string\\|false\\|null given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Document.php
-
-		-
-			message: "#^Parameter \\#2 \\$resource of method League\\\\Flysystem\\\\FilesystemInterface\\:\\:putStream\\(\\) expects resource, resource\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Document.php
 

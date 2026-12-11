@@ -1,0 +1,2526 @@
+{
+    "bomFormat": "CycloneDX",
+    "specVersion": "1.5",
+    "serialNumber": "urn:uuid:4ab4e3c3-b9fe-5885-921d-c6c8ed44c41f",
+    "version": 1,
+    "metadata": {
+        "component": {
+            "type": "application",
+            "bom-ref": "pkg:composer/hq-gmbh/nuevo5",
+            "name": "hq-gmbh/nuevo5",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "AGPL-3.0-only"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/HQ-GmbH/nuevo5"
+                }
+            ]
+        },
+        "properties": [
+            {
+                "name": "composer:content-hash",
+                "value": "ac3660a128cfafbf51bdeb8ae314be1b"
+            },
+            {
+                "name": "scope",
+                "value": "runtime dependencies from composer.lock; embedded libraries: THIRD-PARTY-NOTICES.md"
+            }
+        ]
+    },
+    "components": [
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/aws/aws-crt-php@1.2.1",
+            "name": "aws/aws-crt-php",
+            "version": "1.2.1",
+            "purl": "pkg:composer/aws/aws-crt-php@1.2.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/awslabs/aws-crt-php.git",
+                    "comment": "reference 1926277fc71d253dfa820271ac5987bdb193ccf5"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/awslabs/aws-crt-php"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/aws/aws-sdk-php@3.271.2",
+            "name": "aws/aws-sdk-php",
+            "version": "3.271.2",
+            "purl": "pkg:composer/aws/aws-sdk-php@3.271.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/aws/aws-sdk-php.git",
+                    "comment": "reference 17d7df5b89bb06e915931a65f643cf3469f8994c"
+                },
+                {
+                    "type": "website",
+                    "url": "http://aws.amazon.com/sdkforphp"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/bcremer/line-reader@1.3.0",
+            "name": "bcremer/line-reader",
+            "version": "1.3.0",
+            "purl": "pkg:composer/bcremer/line-reader@1.3.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/bcremer/LineReader.git",
+                    "comment": "reference 5c84ef9e6be043ef1db463c6ae3b81e1a923873a"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/beberlei/assert@3.3.2",
+            "name": "beberlei/assert",
+            "version": "3.3.2",
+            "purl": "pkg:composer/beberlei/assert@3.3.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-2-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/beberlei/assert.git",
+                    "comment": "reference cb70015c04be1baee6f5f5c953703347c0ac1655"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/beberlei/doctrineextensions@1.3.0",
+            "name": "beberlei/doctrineextensions",
+            "version": "1.3.0",
+            "purl": "pkg:composer/beberlei/doctrineextensions@1.3.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/beberlei/DoctrineExtensions.git",
+                    "comment": "reference 008f162f191584a6c37c03a803f718802ba9dd9a"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/brick/math@0.9.3",
+            "name": "brick/math",
+            "version": "0.9.3",
+            "purl": "pkg:composer/brick/math@0.9.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/brick/math.git",
+                    "comment": "reference ca57d18f028f84f777b2168cd1911b0dee2343ae"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/cocur/slugify@4.3.0",
+            "name": "cocur/slugify",
+            "version": "4.3.0",
+            "purl": "pkg:composer/cocur/slugify@4.3.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/cocur/slugify.git",
+                    "comment": "reference 652234ef5f1be844a2ae1c36ad1b4c88b05160f9"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/annotations@1.14.3",
+            "name": "doctrine/annotations",
+            "version": "1.14.3",
+            "purl": "pkg:composer/doctrine/annotations@1.14.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/annotations.git",
+                    "comment": "reference fb0d71a7393298a7b232cbf4c8b1f73f3ec3d5af"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/annotations.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/cache@1.13.0",
+            "name": "doctrine/cache",
+            "version": "1.13.0",
+            "purl": "pkg:composer/doctrine/cache@1.13.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/cache.git",
+                    "comment": "reference 56cd022adb5514472cb144c087393c1821911d09"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/cache.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/collections@1.8.0",
+            "name": "doctrine/collections",
+            "version": "1.8.0",
+            "purl": "pkg:composer/doctrine/collections@1.8.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/collections.git",
+                    "comment": "reference 2b44dd4cbca8b5744327de78bafef5945c7e7b5e"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/collections.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/common@3.4.3",
+            "name": "doctrine/common",
+            "version": "3.4.3",
+            "purl": "pkg:composer/doctrine/common@3.4.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/common.git",
+                    "comment": "reference 8b5e5650391f851ed58910b3e3d48a71062eeced"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/common.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/dbal@2.13.9",
+            "name": "doctrine/dbal",
+            "version": "2.13.9",
+            "purl": "pkg:composer/doctrine/dbal@2.13.9",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/dbal.git",
+                    "comment": "reference c480849ca3ad6706a39c970cdfe6888fa8a058b8"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/dbal.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/deprecations@1.0.0",
+            "name": "doctrine/deprecations",
+            "version": "1.0.0",
+            "purl": "pkg:composer/doctrine/deprecations@1.0.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/deprecations.git",
+                    "comment": "reference 0e2a4f1f8cdfc7a92ec3b01c9334898c806b30de"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/event-manager@1.2.0",
+            "name": "doctrine/event-manager",
+            "version": "1.2.0",
+            "purl": "pkg:composer/doctrine/event-manager@1.2.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/event-manager.git",
+                    "comment": "reference 95aa4cb529f1e96576f3fda9f5705ada4056a520"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/event-manager.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/inflector@2.0.4",
+            "name": "doctrine/inflector",
+            "version": "2.0.4",
+            "purl": "pkg:composer/doctrine/inflector@2.0.4",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/inflector.git",
+                    "comment": "reference 8b7ff3e4b7de6b2c84da85637b59fd2880ecaa89"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/inflector.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/instantiator@1.5.0",
+            "name": "doctrine/instantiator",
+            "version": "1.5.0",
+            "purl": "pkg:composer/doctrine/instantiator@1.5.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/instantiator.git",
+                    "comment": "reference 0a0fa9780f5d4e507415a065172d26a98d02047b"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/instantiator.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/lexer@2.1.0",
+            "name": "doctrine/lexer",
+            "version": "2.1.0",
+            "purl": "pkg:composer/doctrine/lexer@2.1.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/lexer.git",
+                    "comment": "reference 39ab8fcf5a51ce4b85ca97c7a7d033eb12831124"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/lexer.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/orm@2.15.2",
+            "name": "doctrine/orm",
+            "version": "2.15.2",
+            "purl": "pkg:composer/doctrine/orm@2.15.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/orm.git",
+                    "comment": "reference bf449bef7ddc47e62c22f9a06dacc1736abe1c0b"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/orm.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/doctrine/persistence@3.2.0",
+            "name": "doctrine/persistence",
+            "version": "3.2.0",
+            "purl": "pkg:composer/doctrine/persistence@3.2.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/doctrine/persistence.git",
+                    "comment": "reference 63fee8c33bef740db6730eb2a750cd3da6495603"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.doctrine-project.org/projects/persistence.html"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/dompdf/dompdf@3.1.6",
+            "name": "dompdf/dompdf",
+            "version": "3.1.6",
+            "purl": "pkg:composer/dompdf/dompdf@3.1.6",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "LGPL-2.1"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/dompdf/dompdf.git",
+                    "comment": "reference 6d4b4eb8500f7a786da8868ba463a71b725a4005"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/dompdf/dompdf"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/dompdf/php-font-lib@1.0.2",
+            "name": "dompdf/php-font-lib",
+            "version": "1.0.2",
+            "purl": "pkg:composer/dompdf/php-font-lib@1.0.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "LGPL-2.1-or-later"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/dompdf/php-font-lib.git",
+                    "comment": "reference a6e9a688a2a80016ac080b97be73d3e10c444c9a"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/dompdf/php-font-lib"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/dompdf/php-svg-lib@1.0.2",
+            "name": "dompdf/php-svg-lib",
+            "version": "1.0.2",
+            "purl": "pkg:composer/dompdf/php-svg-lib@1.0.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "LGPL-3.0-or-later"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/dompdf/php-svg-lib.git",
+                    "comment": "reference 8259ffb930817e72b1ff1caef5d226501f3dfeb1"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/dompdf/php-svg-lib"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/elasticsearch/elasticsearch@7.17.2",
+            "name": "elasticsearch/elasticsearch",
+            "version": "7.17.2",
+            "purl": "pkg:composer/elasticsearch/elasticsearch@7.17.2",
+            "licenses": [
+                {
+                    "expression": "Apache-2.0 OR LGPL-2.1-only"
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "git@github.com:elastic/elasticsearch-php.git",
+                    "comment": "reference 2d302233f2bb0926812d82823bb820d405e130fc"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ezimuel/guzzlestreams@3.1.0",
+            "name": "ezimuel/guzzlestreams",
+            "version": "3.1.0",
+            "purl": "pkg:composer/ezimuel/guzzlestreams@3.1.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ezimuel/guzzlestreams.git",
+                    "comment": "reference b4b5a025dfee70d6cd34c780e07330eb93d5b997"
+                },
+                {
+                    "type": "website",
+                    "url": "http://guzzlephp.org/"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ezimuel/ringphp@1.2.2",
+            "name": "ezimuel/ringphp",
+            "version": "1.2.2",
+            "purl": "pkg:composer/ezimuel/ringphp@1.2.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ezimuel/ringphp.git",
+                    "comment": "reference 7887fc8488013065f72f977dcb281994f5fde9f4"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/fig/link-util@1.1.2",
+            "name": "fig/link-util",
+            "version": "1.1.2",
+            "purl": "pkg:composer/fig/link-util@1.1.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/link-util.git",
+                    "comment": "reference 5d7b8d04ed3393b4b59968ca1e906fb7186d81e8"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/firebase/php-jwt@6.5.0",
+            "name": "firebase/php-jwt",
+            "version": "6.5.0",
+            "purl": "pkg:composer/firebase/php-jwt@6.5.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/firebase/php-jwt.git",
+                    "comment": "reference e94e7353302b0c11ec3cfff7180cd0b1743975d2"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/firebase/php-jwt"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.16",
+            "name": "friendsofphp/proxy-manager-lts",
+            "version": "1.0.16",
+            "purl": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.16",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/FriendsOfPHP/proxy-manager-lts.git",
+                    "comment": "reference ecadbdc9052e4ad08c60c8a02268712e50427f7c"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/FriendsOfPHP/proxy-manager-lts"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/auth@1.28.0",
+            "name": "google/auth",
+            "version": "1.28.0",
+            "purl": "pkg:composer/google/auth@1.28.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/google-auth-library-php.git",
+                    "comment": "reference 07f7f6305f1b7df32b2acf6e101c1225c839c7ac"
+                },
+                {
+                    "type": "website",
+                    "url": "http://github.com/google/google-auth-library-php"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/cloud-core@1.51.2",
+            "name": "google/cloud-core",
+            "version": "1.51.2",
+            "purl": "pkg:composer/google/cloud-core@1.51.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/google-cloud-php-core.git",
+                    "comment": "reference 85dc48d62143f4bbfaa34c24da95003371de7b79"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/cloud-storage@1.31.2",
+            "name": "google/cloud-storage",
+            "version": "1.31.2",
+            "purl": "pkg:composer/google/cloud-storage@1.31.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/google-cloud-php-storage.git",
+                    "comment": "reference 7fe96d56856cda550b21779bb95a066b264852da"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/crc32@0.2.0",
+            "name": "google/crc32",
+            "version": "0.2.0",
+            "purl": "pkg:composer/google/crc32@0.2.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/google/php-crc32.git",
+                    "comment": "reference 948f7945d803dcc1a375152c72f63144c2dadf23"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/google/php-crc32"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/guzzlehttp/guzzle@7.7.0",
+            "name": "guzzlehttp/guzzle",
+            "version": "7.7.0",
+            "purl": "pkg:composer/guzzlehttp/guzzle@7.7.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/guzzle/guzzle.git",
+                    "comment": "reference fb7566caccf22d74d1ab270de3551f72a58399f5"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/guzzlehttp/promises@1.5.3",
+            "name": "guzzlehttp/promises",
+            "version": "1.5.3",
+            "purl": "pkg:composer/guzzlehttp/promises@1.5.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/guzzle/promises.git",
+                    "comment": "reference 67ab6e18aaa14d753cc148911d273f6e6cb6721e"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/guzzlehttp/psr7@2.5.0",
+            "name": "guzzlehttp/psr7",
+            "version": "2.5.0",
+            "purl": "pkg:composer/guzzlehttp/psr7@2.5.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/guzzle/psr7.git",
+                    "comment": "reference b635f279edd83fc275f822a1188157ffea568ff6"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/laminas/laminas-code@4.7.1",
+            "name": "laminas/laminas-code",
+            "version": "4.7.1",
+            "purl": "pkg:composer/laminas/laminas-code@4.7.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/laminas/laminas-code.git",
+                    "comment": "reference 91aabc066d5620428120800c0eafc0411e441a62"
+                },
+                {
+                    "type": "website",
+                    "url": "https://laminas.dev"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/laminas/laminas-escaper@2.12.0",
+            "name": "laminas/laminas-escaper",
+            "version": "2.12.0",
+            "purl": "pkg:composer/laminas/laminas-escaper@2.12.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/laminas/laminas-escaper.git",
+                    "comment": "reference ee7a4c37bf3d0e8c03635d5bddb5bb3184ead490"
+                },
+                {
+                    "type": "website",
+                    "url": "https://laminas.dev"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/flysystem@1.1.10",
+            "name": "league/flysystem",
+            "version": "1.1.10",
+            "purl": "pkg:composer/league/flysystem@1.1.10",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/flysystem.git",
+                    "comment": "reference 3239285c825c152bcc315fe0e87d6b55f5972ed1"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/flysystem-aws-s3-v3@1.0.30",
+            "name": "league/flysystem-aws-s3-v3",
+            "version": "1.0.30",
+            "purl": "pkg:composer/league/flysystem-aws-s3-v3@1.0.30",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/flysystem-aws-s3-v3.git",
+                    "comment": "reference af286f291ebab6877bac0c359c6c2cb017eb061d"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/mime-type-detection@1.11.0",
+            "name": "league/mime-type-detection",
+            "version": "1.11.0",
+            "purl": "pkg:composer/league/mime-type-detection@1.11.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/mime-type-detection.git",
+                    "comment": "reference ff6248ea87a9f116e78edd6002e39e5128a0d4dd"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/masterminds/html5@2.12.0",
+            "name": "masterminds/html5",
+            "version": "2.12.0",
+            "purl": "pkg:composer/masterminds/html5@2.12.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Masterminds/html5-php.git",
+                    "comment": "reference 15e16663bd6f512352209d0e3a789c0a691c0d9b"
+                },
+                {
+                    "type": "website",
+                    "url": "http://masterminds.github.io/html5-php"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/matthiasmullie/minify@1.3.76",
+            "name": "matthiasmullie/minify",
+            "version": "1.3.76",
+            "purl": "pkg:composer/matthiasmullie/minify@1.3.76",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/matthiasmullie/minify.git",
+                    "comment": "reference bbd1844c257a49488d914f4c7c7ba74cc8861fdc"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/matthiasmullie/minify"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/matthiasmullie/path-converter@1.1.3",
+            "name": "matthiasmullie/path-converter",
+            "version": "1.1.3",
+            "purl": "pkg:composer/matthiasmullie/path-converter@1.1.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/matthiasmullie/path-converter.git",
+                    "comment": "reference e7d13b2c7e2f2268e1424aaed02085518afa02d9"
+                },
+                {
+                    "type": "website",
+                    "url": "http://github.com/matthiasmullie/path-converter"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/monolog/monolog@2.9.1",
+            "name": "monolog/monolog",
+            "version": "2.9.1",
+            "purl": "pkg:composer/monolog/monolog@2.9.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Seldaek/monolog.git",
+                    "comment": "reference f259e2b15fb95494c83f52d3caad003bbf5ffaa1"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/Seldaek/monolog"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/mtdowling/jmespath.php@2.6.1",
+            "name": "mtdowling/jmespath.php",
+            "version": "2.6.1",
+            "purl": "pkg:composer/mtdowling/jmespath.php@2.6.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/jmespath/jmespath.php.git",
+                    "comment": "reference 9b87907a81b87bc76d19a7fb2d61e61486ee9edb"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ongr/elasticsearch-dsl@7.2.2",
+            "name": "ongr/elasticsearch-dsl",
+            "version": "7.2.2",
+            "purl": "pkg:composer/ongr/elasticsearch-dsl@7.2.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ongr-io/ElasticsearchDSL.git",
+                    "comment": "reference c0789c35e8738c2b1138c8d33ec9fbcd740c909d"
+                },
+                {
+                    "type": "website",
+                    "url": "http://ongr.io"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/cache@1.0.1",
+            "name": "psr/cache",
+            "version": "1.0.1",
+            "purl": "pkg:composer/psr/cache@1.0.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/cache.git",
+                    "comment": "reference d11b50ad223250cf17b86e38383413f5a6764bf8"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/container@1.1.2",
+            "name": "psr/container",
+            "version": "1.1.2",
+            "purl": "pkg:composer/psr/container@1.1.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/container.git",
+                    "comment": "reference 513e0666f7216c7459170d56df27dfcefe1689ea"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/php-fig/container"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/http-client@1.0.2",
+            "name": "psr/http-client",
+            "version": "1.0.2",
+            "purl": "pkg:composer/psr/http-client@1.0.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/http-client.git",
+                    "comment": "reference 0955afe48220520692d2d09f7ab7e0f93ffd6a31"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/php-fig/http-client"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/http-factory@1.0.2",
+            "name": "psr/http-factory",
+            "version": "1.0.2",
+            "purl": "pkg:composer/psr/http-factory@1.0.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/http-factory.git",
+                    "comment": "reference e616d01114759c4c489f93b099585439f795fe35"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/http-message@1.1",
+            "name": "psr/http-message",
+            "version": "1.1",
+            "purl": "pkg:composer/psr/http-message@1.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/http-message.git",
+                    "comment": "reference cb6ce4845ce34a8ad9e68117c10ee90a29919eba"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/php-fig/http-message"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/link@1.0.0",
+            "name": "psr/link",
+            "version": "1.0.0",
+            "purl": "pkg:composer/psr/link@1.0.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/link.git",
+                    "comment": "reference eea8e8662d5cd3ae4517c9b864493f59fca95562"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/log@1.1.4",
+            "name": "psr/log",
+            "version": "1.1.4",
+            "purl": "pkg:composer/psr/log@1.1.4",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/log.git",
+                    "comment": "reference d49695b909c3b7628b6289db5479a1c204601f11"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/php-fig/log"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ralouphie/getallheaders@3.0.3",
+            "name": "ralouphie/getallheaders",
+            "version": "3.0.3",
+            "purl": "pkg:composer/ralouphie/getallheaders@3.0.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ralouphie/getallheaders.git",
+                    "comment": "reference 120b605dfeb996808c31b6477290a714d356e822"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ramsey/collection@1.3.0",
+            "name": "ramsey/collection",
+            "version": "1.3.0",
+            "purl": "pkg:composer/ramsey/collection@1.3.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ramsey/collection.git",
+                    "comment": "reference ad7475d1c9e70b190ecffc58f2d989416af339b4"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/ramsey/uuid@4.2.3",
+            "name": "ramsey/uuid",
+            "version": "4.2.3",
+            "purl": "pkg:composer/ramsey/uuid@4.2.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/ramsey/uuid.git",
+                    "comment": "reference fc9bb7fb5388691fd7373cd44dcb4d63bbcf24df"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/react/promise@2.10.0",
+            "name": "react/promise",
+            "version": "2.10.0",
+            "purl": "pkg:composer/react/promise@2.10.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/reactphp/promise.git",
+                    "comment": "reference f913fb8cceba1e6644b7b90c4bfb678ed8a3ef38"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/rize/uri-template@0.3.5",
+            "name": "rize/uri-template",
+            "version": "0.3.5",
+            "purl": "pkg:composer/rize/uri-template@0.3.5",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/rize/UriTemplate.git",
+                    "comment": "reference 5ed4ba8ea34af84485dea815d4b6b620794d1168"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/sabberworm/php-css-parser@9.5.0",
+            "name": "sabberworm/php-css-parser",
+            "version": "9.5.0",
+            "purl": "pkg:composer/sabberworm/php-css-parser@9.5.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/MyIntervals/PHP-CSS-Parser.git",
+                    "comment": "reference f284e63b6e891e0c28631e54ba06c3ed102a9ef3"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.sabberworm.com/blog/2010/6/10/php-css-parser"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/setasign/fpdf@1.8.5",
+            "name": "setasign/fpdf",
+            "version": "1.8.5",
+            "purl": "pkg:composer/setasign/fpdf@1.8.5",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Setasign/FPDF.git",
+                    "comment": "reference f4104a04c9a3f95c4c26a0a0531abebcc980987a"
+                },
+                {
+                    "type": "website",
+                    "url": "http://www.fpdf.org"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/setasign/fpdi@2.3.7",
+            "name": "setasign/fpdi",
+            "version": "2.3.7",
+            "purl": "pkg:composer/setasign/fpdi@2.3.7",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Setasign/FPDI.git",
+                    "comment": "reference bccc892d5fa1f48c43f8ba7db5ed4ba6f30c8c05"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.setasign.com/fpdi"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/stecman/symfony-console-completion@0.11.0",
+            "name": "stecman/symfony-console-completion",
+            "version": "0.11.0",
+            "purl": "pkg:composer/stecman/symfony-console-completion@0.11.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/stecman/symfony-console-completion.git",
+                    "comment": "reference a9502dab59405e275a9f264536c4e1cb61fc3518"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/superbalist/flysystem-google-storage@7.2.2",
+            "name": "superbalist/flysystem-google-storage",
+            "version": "7.2.2",
+            "purl": "pkg:composer/superbalist/flysystem-google-storage@7.2.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Superbalist/flysystem-google-cloud-storage.git",
+                    "comment": "reference 87e2f450c0e4b5200fef9ffe6863068cc873d734"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/cache@5.4.23",
+            "name": "symfony/cache",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/cache@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/cache.git",
+                    "comment": "reference 983c79ff28612cdfd66d8e44e1a06e5afc87e107"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/cache-contracts@2.5.2",
+            "name": "symfony/cache-contracts",
+            "version": "2.5.2",
+            "purl": "pkg:composer/symfony/cache-contracts@2.5.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/cache-contracts.git",
+                    "comment": "reference 64be4a7acb83b6f2bf6de9a02cee6dad41277ebc"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/config@4.4.44",
+            "name": "symfony/config",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/config@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/config.git",
+                    "comment": "reference ed42f8f9da528d2c6cae36fe1f380b0c1d8f0658"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/console@4.4.49",
+            "name": "symfony/console",
+            "version": "4.4.49",
+            "purl": "pkg:composer/symfony/console@4.4.49",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/console.git",
+                    "comment": "reference 33fa45ffc81fdcc1ca368d4946da859c8cdb58d9"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/debug@4.4.44",
+            "name": "symfony/debug",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/debug@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/debug.git",
+                    "comment": "reference 1a692492190773c5310bc7877cb590c04c2f05be"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/dependency-injection@4.4.49",
+            "name": "symfony/dependency-injection",
+            "version": "4.4.49",
+            "purl": "pkg:composer/symfony/dependency-injection@4.4.49",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/dependency-injection.git",
+                    "comment": "reference 9065fe97dbd38a897e95ea254eb5ddfe1310f734"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/deprecation-contracts@2.5.2",
+            "name": "symfony/deprecation-contracts",
+            "version": "2.5.2",
+            "purl": "pkg:composer/symfony/deprecation-contracts@2.5.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/deprecation-contracts.git",
+                    "comment": "reference e8b495ea28c1d97b5e0c121748d6f9b53d075c66"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/error-handler@4.4.44",
+            "name": "symfony/error-handler",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/error-handler@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/error-handler.git",
+                    "comment": "reference be731658121ef2d8be88f3a1ec938148a9237291"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/event-dispatcher@4.4.44",
+            "name": "symfony/event-dispatcher",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/event-dispatcher@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/event-dispatcher.git",
+                    "comment": "reference 1e866e9e5c1b22168e0ce5f0b467f19bba61266a"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/event-dispatcher-contracts@1.1.13",
+            "name": "symfony/event-dispatcher-contracts",
+            "version": "1.1.13",
+            "purl": "pkg:composer/symfony/event-dispatcher-contracts@1.1.13",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/event-dispatcher-contracts.git",
+                    "comment": "reference 1d5cd762abaa6b2a4169d3e77610193a7157129e"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/expression-language@4.4.47",
+            "name": "symfony/expression-language",
+            "version": "4.4.47",
+            "purl": "pkg:composer/symfony/expression-language@4.4.47",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/expression-language.git",
+                    "comment": "reference e4964c7636e19f6008660f450c09121c80c2a7b9"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/filesystem@4.4.42",
+            "name": "symfony/filesystem",
+            "version": "4.4.42",
+            "purl": "pkg:composer/symfony/filesystem@4.4.42",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/filesystem.git",
+                    "comment": "reference 815412ee8971209bd4c1eecd5f4f481eacd44bf5"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/finder@4.4.44",
+            "name": "symfony/finder",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/finder@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/finder.git",
+                    "comment": "reference 66bd787edb5e42ff59d3523f623895af05043e4f"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/form@4.4.48",
+            "name": "symfony/form",
+            "version": "4.4.48",
+            "purl": "pkg:composer/symfony/form@4.4.48",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/form.git",
+                    "comment": "reference e1d137b13e0ec2cb5c5e38debca7a510c6f858c6"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/http-client-contracts@2.5.2",
+            "name": "symfony/http-client-contracts",
+            "version": "2.5.2",
+            "purl": "pkg:composer/symfony/http-client-contracts@2.5.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/http-client-contracts.git",
+                    "comment": "reference ba6a9f0e8f3edd190520ee3b9a958596b6ca2e70"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/http-foundation@4.4.49",
+            "name": "symfony/http-foundation",
+            "version": "4.4.49",
+            "purl": "pkg:composer/symfony/http-foundation@4.4.49",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/http-foundation.git",
+                    "comment": "reference 191413c7b832c015bb38eae963f2e57498c3c173"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/http-kernel@4.4.50",
+            "name": "symfony/http-kernel",
+            "version": "4.4.50",
+            "purl": "pkg:composer/symfony/http-kernel@4.4.50",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/http-kernel.git",
+                    "comment": "reference aa6df6c045f034aa13ac752fc234bb300b9488ef"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/intl@5.4.23",
+            "name": "symfony/intl",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/intl@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/intl.git",
+                    "comment": "reference 962789bbc76c82c266623321ffc24416f574b636"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/mime@5.4.23",
+            "name": "symfony/mime",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/mime@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/mime.git",
+                    "comment": "reference ae0a1032a450a3abf305ee44fc55ed423fbf16e3"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/options-resolver@4.4.44",
+            "name": "symfony/options-resolver",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/options-resolver@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/options-resolver.git",
+                    "comment": "reference 583f56160f716dd435f1cd721fd14b548f4bb510"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-intl-grapheme@1.27.0",
+            "name": "symfony/polyfill-intl-grapheme",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-intl-grapheme@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-intl-grapheme.git",
+                    "comment": "reference 511a08c03c1960e08a883f4cffcacd219b758354"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-intl-idn@1.27.0",
+            "name": "symfony/polyfill-intl-idn",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-intl-idn@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-intl-idn.git",
+                    "comment": "reference 639084e360537a19f9ee352433b84ce831f3d2da"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-intl-normalizer@1.27.0",
+            "name": "symfony/polyfill-intl-normalizer",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-intl-normalizer@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-intl-normalizer.git",
+                    "comment": "reference 19bd1e4fcd5b91116f14d8533c57831ed00571b6"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-php80@1.27.0",
+            "name": "symfony/polyfill-php80",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-php80@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-php80.git",
+                    "comment": "reference 7a6ff3f1959bb01aefccb463a0f2cd3d3d2fd936"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-php81@1.27.0",
+            "name": "symfony/polyfill-php81",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-php81@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-php81.git",
+                    "comment": "reference 707403074c8ea6e2edaf8794b0157a0bfa52157a"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-php82@1.27.0",
+            "name": "symfony/polyfill-php82",
+            "version": "1.27.0",
+            "purl": "pkg:composer/symfony/polyfill-php82@1.27.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-php82.git",
+                    "comment": "reference 80ddf7bfa17ef7b06db4e6d007a95bf584e07b44"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/process@4.4.44",
+            "name": "symfony/process",
+            "version": "4.4.44",
+            "purl": "pkg:composer/symfony/process@4.4.44",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/process.git",
+                    "comment": "reference 5cee9cdc4f7805e2699d9fd66991a0e6df8252a2"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/property-access@5.4.22",
+            "name": "symfony/property-access",
+            "version": "5.4.22",
+            "purl": "pkg:composer/symfony/property-access@5.4.22",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/property-access.git",
+                    "comment": "reference ffee082889586b5718347b291e04071f4d07b38f"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/property-info@5.4.23",
+            "name": "symfony/property-info",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/property-info@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/property-info.git",
+                    "comment": "reference ff45ebbfd781eab2571d9d4412d82a9a733fc2b3"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/serializer@5.4.23",
+            "name": "symfony/serializer",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/serializer@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/serializer.git",
+                    "comment": "reference 545da11697153c24c274b9a68cab550b2c0a9860"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/service-contracts@2.5.2",
+            "name": "symfony/service-contracts",
+            "version": "2.5.2",
+            "purl": "pkg:composer/symfony/service-contracts@2.5.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/service-contracts.git",
+                    "comment": "reference 4b426aac47d6427cc1a1d0f7e2ac724627f5966c"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/string@5.4.22",
+            "name": "symfony/string",
+            "version": "5.4.22",
+            "purl": "pkg:composer/symfony/string@5.4.22",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/string.git",
+                    "comment": "reference 8036a4c76c0dd29e60b6a7cafcacc50cf088ea62"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/translation-contracts@2.5.2",
+            "name": "symfony/translation-contracts",
+            "version": "2.5.2",
+            "purl": "pkg:composer/symfony/translation-contracts@2.5.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/translation-contracts.git",
+                    "comment": "reference 136b19dd05cdf0709db6537d058bcab6dd6e2dbe"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/validator@4.4.48",
+            "name": "symfony/validator",
+            "version": "4.4.48",
+            "purl": "pkg:composer/symfony/validator@4.4.48",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/validator.git",
+                    "comment": "reference 54781a4c41efbd283b779110bf8ae7f263737775"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/var-dumper@5.4.23",
+            "name": "symfony/var-dumper",
+            "version": "5.4.23",
+            "purl": "pkg:composer/symfony/var-dumper@5.4.23",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/var-dumper.git",
+                    "comment": "reference 9a8a5b6d6508928174ded2109e29328a55342a42"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/var-exporter@5.4.21",
+            "name": "symfony/var-exporter",
+            "version": "5.4.21",
+            "purl": "pkg:composer/symfony/var-exporter@5.4.21",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/var-exporter.git",
+                    "comment": "reference be74908a6942fdd331554b3cec27ff41b45ccad4"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/web-link@4.4.37",
+            "name": "symfony/web-link",
+            "version": "4.4.37",
+            "purl": "pkg:composer/symfony/web-link@4.4.37",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/web-link.git",
+                    "comment": "reference ab13621fd0c0119ad9ebc7179be7c5a1fc6a542d"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/voku/anti-xss@4.1.41",
+            "name": "voku/anti-xss",
+            "version": "4.1.41",
+            "purl": "pkg:composer/voku/anti-xss@4.1.41",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/voku/anti-xss.git",
+                    "comment": "reference 55a403436494e44a2547a8d42de68e6cad4bca1d"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/voku/anti-xss"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/voku/portable-ascii@2.0.1",
+            "name": "voku/portable-ascii",
+            "version": "2.0.1",
+            "purl": "pkg:composer/voku/portable-ascii@2.0.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/voku/portable-ascii.git",
+                    "comment": "reference b56450eed252f6801410d810c8e1727224ae0743"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/voku/portable-ascii"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/voku/portable-utf8@6.0.13",
+            "name": "voku/portable-utf8",
+            "version": "6.0.13",
+            "purl": "pkg:composer/voku/portable-utf8@6.0.13",
+            "licenses": [
+                {
+                    "expression": "(Apache-2.0 OR GPL-2.0)"
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/voku/portable-utf8.git",
+                    "comment": "reference b8ce36bf26593e5c2e81b1850ef0ffb299d2043f"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/voku/portable-utf8"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/wikimedia/less.php@4.1.0",
+            "name": "wikimedia/less.php",
+            "version": "4.1.0",
+            "purl": "pkg:composer/wikimedia/less.php@4.1.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/wikimedia/less.php.git",
+                    "comment": "reference 80694e356d0ea4237e7643d90e60a772b0fe4214"
+                },
+                {
+                    "type": "website",
+                    "url": "https://gerrit.wikimedia.org/g/mediawiki/libs/less.php"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,6 @@
+# Files that are known not to compile and are skipped by .github/scripts/php-lint.sh.
+# Every entry needs a reason and a reference; remove the entry together with the fix.
+
+# Curly-brace string offset ($isbn10{$i}) is a fatal error since PHP 8.0.
+# Class is not referenced anywhere in the core (checked with grep over engine/ and recovery/).
+engine/Library/Zend/Validate/Isbn.php

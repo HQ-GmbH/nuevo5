@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\Api\Exception\BatchInterfaceNotImplementedException;
@@ -220,7 +223,10 @@ return array_replace_recursive([
     ],
     'config' => [],
     'store' => [
-        'apiEndpoint' => 'https://api.shopware.com',
+        // nuevo5: the connection to the Shopware store and account API of shopware AG is disabled by default.
+        // The plugin manager then works offline with local plugins. Set 'enabled' => true and 'apiEndpoint' to opt in.
+        'enabled' => false,
+        'apiEndpoint' => '',
         'timeout' => 7,
         'connect_timeout' => 5,
     ],
@@ -247,7 +253,11 @@ return array_replace_recursive([
         'charset' => 'utf-8',
     ],
     'update' => [
-        'url' => 'https://raw.githubusercontent.com/shopware5/shopware-release-cache/main/releases.json',
+        // nuevo5: the backend update (SwagUpdate) is disabled until the project provides its own
+        // release source. The former upstream source would install shopware AG packages and overwrite the
+        // changes of this project. To enable it, set 'enabled' => true and 'url' to a compatible releases.json.
+        'enabled' => false,
+        'url' => null,
         'draft' => false,
         'prerelease' => false,
     ],
@@ -370,8 +380,19 @@ return array_replace_recursive([
         'webDir' => $this->DocPath('web'),
         'cacheDir' => $this->DocPath('web_cache'),
     ],
+    'pdf' => [
+        // nuevo5: PDF renderer for documents and the SEPA mandate (Shopware\Components\Pdf\HtmlToPdfRenderer).
+        // "dompdf" (default, LGPL-2.1, installed) or "mpdf" (GPL-2.0-only, not shipped; only after
+        // "composer require mpdf/mpdf" by the shop operator).
+        'renderer' => 'dompdf',
+        'tempDir' => $this->getCacheDir() . '/pdf/',
+        'fontCache' => $this->getCacheDir() . '/pdf/fonts/',
+        // null: images may be loaded from the hosts of the shops only; list of host names to override
+        'allowedRemoteHosts' => null,
+    ],
     'mpdf' => [
-        // Passed to \Mpdf\Mpdf::__construct:
+        // Paper format, orientation and margins are also used by Dompdf (see 'pdf' above).
+        // Passed to \Mpdf\Mpdf::__construct only if 'pdf' => ['renderer' => 'mpdf']:
         'defaultConfig' => [
             'tempDir' => $this->getCacheDir() . '/mpdf/',
             'fonttrans' => [

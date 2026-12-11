@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    CanceledOrder
  * @subpackage View
@@ -71,7 +74,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.cache.Main', {
      */
     getItems: function() {
         var me = this;
-        var info = '{s name="cache/info/text"}Erfahre genaueres über das Performance-Modul in der <a href=\'https://docs.shopware.com/de/shopware-5-de/einstellungen/cache-performance-modul\' title=\'Shopware Performance-Modul\' target=\'_blank\'>Dokumentation</a>{/s}';
+        var info = '{s name="cache/info/text"}Erfahre genaueres über das Performance-Modul in der <a href=\'https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems\' title=\'Shopware Performance-Modul\' target=\'_blank\'>Dokumentation</a>{/s}';
 
         return [
             {

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 use Pimple\Container;
@@ -34,14 +37,11 @@ use Shopware\Recovery\Install\Service\AdminService;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseService;
-use Shopware\Recovery\Install\Service\LicenseInstaller;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
-use Shopware\Recovery\Install\Service\LocalLicenseUnpackService;
 use Shopware\Recovery\Install\Service\ShopService;
 use Shopware\Recovery\Install\Service\ThemeService;
 use Shopware\Recovery\Install\Service\TranslationService;
 use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
-use Shopware\Recovery\Install\Struct\LicenseUnpackRequest;
 use Slim\Slim;
 use voku\helper\AntiXSS;
 
@@ -215,27 +215,19 @@ $app->map('/', function () use ($app, $container, $menuHelper) {
     $app->render('/language-selection.php');
 })->via('GET', 'POST')->name('language-selection');
 
-$app->map('/license', function () use ($app, $menuHelper, $container) {
+$app->map('/license', function () use ($app, $menuHelper) {
     $menuHelper->setCurrent('license');
 
+    // nuevo5: show the license of this program (AGPLv3 section 5 d) instead of the terms and
+    // conditions of shopware AG. Accepting the license is not required to install or run it (AGPLv3 section 9).
     if ($app->request()->isPost()) {
-        if ($app->request->post('tos')) {
-            $app->redirect($menuHelper->getNextUrl());
+        $app->redirect($menuHelper->getNextUrl());
 
-            return;
-        }
-
-        $app->view()->set('error', true);
+        return;
     }
 
-    $tosUrls = $container->offsetGet('config')['tos.urls'];
-    $tosUrl = $tosUrls['en'];
-
-    if (\array_key_exists($container->offsetGet('install.language'), $tosUrls)) {
-        $tosUrl = $tosUrls[$container->offsetGet('install.language')];
-    }
-
-    $app->view()->setData('tosUrl', $tosUrl);
+    $licenseText = file_get_contents(SW_PATH . '/license.txt');
+    $app->view()->setData('licenseText', \is_string($licenseText) ? $licenseText : '');
 
     $app->render('/license.php');
 })->via('GET', 'POST')->name('license');
@@ -368,62 +360,10 @@ $app->map('/database-import/', function () use ($app, $container, $menuHelper) {
     $app->render('database-import.php');
 })->name('database-import')->via('GET', 'POST');
 
-$app->map('/edition/', function () use ($app, $translations, $container, $menuHelper, $translationService) {
-    $menuHelper->setCurrent('edition');
-
-    try {
-        $container->offsetGet('db');
-    } catch (\Exception $e) {
-        $menuHelper->setCurrent('database-configuration');
-        $app->render('database-configuration.php', ['error' => 'Please fill in all fields']);
-
-        return;
-    }
-
-    /** @var LocalLicenseUnpackService $licenseUnpackService */
-    $licenseUnpackService = $container->offsetGet('license.service');
-
-    if ($app->request()->isPost()) {
-        if ($app->request()->post('c_edition') == 'ce') {
-            // If ce-edition continue with installation
-            $app->redirect($menuHelper->getNextUrl());
-        }
-
-        // If PE/EE/EEC check license
-        if (!$app->request()->post('c_license')) {
-            $app->view()->setData('error', $translations['edition_license_error']);
-        } else {
-            $unpackRequest = new LicenseUnpackRequest(
-                $app->request()->post('c_license'),
-                $_SERVER['HTTP_HOST']
-            );
-
-            try {
-                $licenseInformation = $licenseUnpackService->evaluateLicense($unpackRequest, $translationService);
-            } catch (\Exception $e) {
-                $app->view()->setData('error', $e->getMessage());
-                $app->render('/edition.php');
-
-                return;
-            }
-
-            /** @var LicenseInstaller $licenseInstaller */
-            $licenseInstaller = $container->offsetGet('license.installer');
-            $licenseInstaller->installLicense($licenseInformation);
-
-            $app->redirect($menuHelper->getNextUrl());
-        }
-    }
-
-    if (empty($_SESSION['parameters']['c_edition'])) {
-        $_SESSION['parameters']['c_edition'] = 'ce';
-    }
-    if (empty($_SESSION['parameters']['c_license'])) {
-        $_SESSION['parameters']['c_license'] = '';
-    }
-
-    $app->view()->setData('parameters', $_SESSION['parameters']);
-    $app->render('/edition.php', []);
+// nuevo5: the step for commercial Shopware editions (licence key of shopware AG) was removed;
+// this version is distributed solely under the AGPLv3. Old links to the step continue the installation.
+$app->map('/edition/', function () use ($app) {
+    $app->redirect($app->urlFor('configuration'));
 })->name('edition')->via('GET', 'POST');
 
 $app->map('/configuration/', function () use ($app, $translationService, $container, $menuHelper) {

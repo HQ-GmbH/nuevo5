@@ -1,152 +1,135 @@
-# Shopware 5
+# nuevo5
 
-![Build Status](https://github.com/shopware5/shopware/workflows/PHPUnit/badge.svg)
-[![Crowdin](https://d322cqt584bo4o.cloudfront.net/shopware/localized.svg)](https://crowdin.com/project/shopware)
-[![Latest Stable Version](https://poser.pugx.org/shopware/shopware/v/stable)](https://packagist.org/packages/shopware/shopware)
-[![Total Downloads](https://poser.pugx.org/shopware/shopware/downloads)](https://packagist.org/packages/shopware/shopware)
-[![Slack](https://img.shields.io/badge/chat-on%20slack-%23ECB22E)](http://slack.shopware.com?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge)
+**Unabhängige Open-Source-Fortentwicklung auf Basis von Shopware 5**
+*Independent open-source further development based on Shopware 5*
 
-- **License**: Dual license AGPL v3 / Proprietary
-- **GitHub Repository**: <https://github.com/shopware5/shopware>
-- **Issues**: <https://github.com/shopware5/shopware/issues>
+> **Hinweis:** Dieses Projekt ist eine von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5. Es ist kein offizielles Produkt der shopware AG. Die Nennung der Marke Shopware dient der Beschreibung der Herkunft und, soweit nachgewiesen, der Kompatibilität der Software.
+>
+> ***Notice:** This project is an open-source further development based on Shopware 5, initiated and independently maintained by HQ GmbH. It is not an official product of shopware AG. The trademark Shopware is mentioned to describe the origin and, where demonstrated, the compatibility of the software.*
 
-## Overview
+---
 
-![Shopware 5 collage](https://assets.shopware.com/media/github/shopware5_readme.png)
+## Status: Entwicklungs- und Testversion / Development and test version
 
-Shopware 5 is an open source e-commerce software made in Germany.
-Based on technologies like `Symfony 4`, `Doctrine 2` & `Zend Framework` Shopware comes as the perfect platform for your next e-commerce project.
-Furthermore, Shopware 5 provides an event-driven plugin system and an advanced hook system, giving you the ability to customize every part of the platform.
+nuevo5 ist eine **Entwicklungs- und Testversion**. Es gibt noch kein Release. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Ziel ist, den Kern unter aktuellen PHP-Versionen (8.3 und 8.4) lauffähig zu machen. Dieses Ziel ist **noch nicht erreicht**; die Lauffähigkeit unter PHP 8.3 und 8.4 ist **nicht geprüft und wird nicht zugesagt**.
 
-Visit the forum at <https://forum.shopware.com/>
+Dieser Stand ist **nicht für den Produktivbetrieb freigegeben**. Über den Einsatz in einem Live-Shop entscheiden Betreiberinnen und Betreiber in eigener Verantwortung.
 
-----
+**Vorhaben** *(unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang)*:
 
-### Shopware Server Requirements
+* Installierbarkeit unter PHP 8.3/8.4 (Composer-Abhängigkeiten, Versionsprüfungen).
+* Behebung von Funktionsblockern (z. B. Plugin-Schema mit aktuellem libxml2).
+* Abbau von PHP-8.4-Deprecations im Kern.
+* Sicherheitsupdates der Abhängigkeiten.
 
-- PHP 7.4.0 or above
-- [Apache 2.2 or 2.4](https://httpd.apache.org/)
-- Apache's `mod_rewrite` module
-- MySQL 5.7.0 or above
+Änderungen gegenüber Shopware 5.7.20 stehen in [`CHANGELOG.md`](./CHANGELOG.md). Die ursprüngliche README des Upstream-Projekts liegt unverändert unter [`docs/UPSTREAM-README.md`](./docs/UPSTREAM-README.md).
 
-#### Required PHP extensions:
+*nuevo5 is a **development and test version**. There is no release yet. The code is based on the upstream release Shopware 5.7.20 and is being changed step by step. The goal is to make the core run on current PHP versions (8.3 and 8.4). This goal has **not been reached yet**; operability on PHP 8.3 and 8.4 is **neither tested nor promised**. This version is **not released for production use**; operators decide on use in a live shop at their own responsibility. Planned work (non-binding, no commitment regarding timing or scope): installability on PHP 8.3/8.4, fixing functional blockers (e.g. the plugin schema with current libxml2), removing PHP 8.4 deprecations in the core, security updates of dependencies. Changes compared with Shopware 5.7.20 are listed in [`CHANGELOG.md`](./CHANGELOG.md); the original upstream README is kept unchanged in [`docs/UPSTREAM-README.md`](./docs/UPSTREAM-README.md).*
 
--   <a href="https://php.net/manual/en/book.ctype.php" target="_blank">ctype</a>
--   <a href="https://php.net/manual/en/book.curl.php" target="_blank">curl</a>
--   <a href="https://php.net/manual/en/book.dom.php" target="_blank">dom</a>
--   <a href="https://php.net/manual/en/book.filter.php" target="_blank">filter</a>
--   <a href="https://php.net/manual/en/book.hash.php" target="_blank">hash</a>
--   <a href="https://php.net/manual/en/book.iconv.php" target="_blank">iconv</a>
--   <a href="https://php.net/manual/en/book.image.php" target="_blank">gd</a> (with freetype and libjpeg)
--   <a href="https://php.net/manual/en/book.json.php" target="_blank">json</a>
--   <a href="https://php.net/manual/en/book.mbstring.php" target="_blank">mbstring</a>
--   <a href="https://php.net/manual/en/book.openssl.php" target="_blank">OpenSSL</a>
--   <a href="https://php.net/manual/en/book.session.php" target="_blank">session</a>
--   <a href="https://php.net/manual/en/book.simplexml.php" target="_blank">SimpleXML</a>
--   <a href="https://php.net/manual/en/book.xml.php" target="_blank">xml</a>
--   <a href="https://php.net/manual/en/book.zip.php" target="_blank">zip</a>
--   <a href="https://php.net/manual/en/book.zlib.php" target="_blank">zlib</a>
--   <a href="https://php.net/manual/en/ref.pdo-mysql.php" target="_blank">PDO/MySQL</a>
--   <a href="https://php.net/manual/de/book.fileinfo.php" target="_blank">fileinfo</a>
+### Grenzen der Tests / Limits of testing
 
-### Installation via Git
+Getestet wird automatisch gegen eine **Standardinstallation** mit Demodaten. Ein echter Shop sieht fast immer anders aus: Plugins, Themes, Eigenentwicklungen und individuelle Einstellungen ergeben Kombinationen, die **nicht alle getestet werden können**. Änderungen am Kern wirken sich zudem stärker aus als ein Plugin, weil sie nicht einzeln abschaltbar sind.
 
-Follow the instruction below if you want to install Shopware 5 using Git.
+Deshalb gilt: **Vor jedem Einsatz in einer Testumgebung mit dem eigenen Plugin- und Theme-Stand prüfen** und vorher ein aktuelles Backup von Dateien und Datenbank anlegen.
 
-1.) Clone the git repository to the desired location using:
+*Testing runs automatically against a **standard installation** with demo data. Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
 
-    git clone https://github.com/shopware5/shopware.git
+## Fragen und Probleme / Questions and problems
 
-In case you wish to contribute to Shopware, fork the `5.7` branch rather than cloning it, and create a pull request via GitHub.
-For further information please read the section "Get involved" of this document.
+Wer Fragen hat oder auf Probleme stößt, kann sich an die Maintainer des Projekts wenden. Wir versuchen gemeinsam, eine Lösung zu finden. Das geschieht freiwillig und ohne Anspruch auf Support, Reaktionszeiten oder eine Lösung.
 
-2.) Set the correct directory permissions:
+* Fragen und Fehlerberichte über die [GitHub-Issues](https://github.com/HQ-GmbH/nuevo5/issues) dieses Repositorys oder über die im [Impressum](https://www.hqgmbh.de/impressum/) genannten Kontaktdaten der HQ GmbH.
+* Hilfreich sind PHP-Version, Datenbank-Version, der verwendete Stand dieses Projekts (Tag oder Commit), die Liste der aktiven Plugins und die Fehlermeldung bzw. der Eintrag aus `var/log/`. **Keine Zugangsdaten, Kundendaten oder anderen personenbezogenen Daten mitschicken.**
+* **Sicherheitslücken bitte nicht öffentlich melden**, sondern wie in [SECURITY.md](./SECURITY.md) beschrieben.
 
-    chmod -R 755 custom/plugins
-    chmod -R 755 engine/Shopware/Plugins/Community
-    chmod -R 755 files
-    chmod -R 755 media
-    chmod -R 755 var
-    chmod -R 755 web
+*If you have questions or problems, you can contact the project maintainers; we will try to find a solution together. This is voluntary and without any entitlement to support, response times or a solution. Use the [GitHub issues](https://github.com/HQ-GmbH/nuevo5/issues) of this repository or the contact details in HQ GmbH's [legal notice](https://www.hqgmbh.de/impressum/). Please include PHP and database versions, the version of this project (tag or commit), the list of active plugins and the error message or log entry – never credentials, customer data or other personal data. Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).*
 
-Depending on your server configuration, it might be necessary to set whole write permissions (777) to the files and folders above.
-You can also start testing with lower permissions due to security reasons (644 for example) as long as your PHP process can write to those files.
+## Mitwirken / Contributing
 
-3.) A [Makefile](https://www.gnu.org/software/make/manual/make.html) may be used to set up the configuration and database connection:
+Beiträge sind willkommen. Verbindlich sind die Regeln in [CONTRIBUTING.md](./CONTRIBUTING.md), insbesondere die **Lizenz der Beiträge** und die **Herkunftsbestätigung per DCO** (Abschnitt 8) sowie die **lizenzrechtlichen Pflichten bei Änderungen** (Abschnitt 5).
 
-* Copy `.env.dist` to `.env` and modify variables if needed
-* ``make init``
+*Contributions are welcome. The rules in [CONTRIBUTING.md](./CONTRIBUTING.md) are binding, in particular the **licence of contributions** and the **Developer Certificate of Origin** (section 8) and the **licensing obligations for modifications** (section 5).*
 
-**Info regarding platform inter-compatibility**
+### Für Plugin-Anbieter / For plugin vendors
 
-The `Makefile` is intended to work with Linux and Mac systems alike which means that we're not able to use all features of modern GNU make.
-Some workarounds are in place because of this and place constraints on the functionality of this way to set up Shopware
-(there might be issues when using special characters inside the variables of the `.env` file).
-**The `Makefile` is therefore only to be used for testing and development setups** at the moment.
+Ein Shop läuft unter neueren PHP-Versionen nur, wenn auch seine Plugins es tun. Deshalb freuen wir uns über jede **Kontaktaufnahme von Plugin-Herstellern**, über die [GitHub-Issues](https://github.com/HQ-GmbH/nuevo5/issues) oder die im [Impressum](https://www.hqgmbh.de/impressum/) genannten Kontaktdaten der HQ GmbH.
 
-4.) Download the test images and extract them:
+Ob und unter welcher Lizenz Plugins weiterentwickelt oder veröffentlicht werden, entscheiden allein die Hersteller; dank der Zusatzerlaubnis in `license.txt` (AGPLv3 § 7) können Plugins weiterhin unter eigener Lizenz stehen. Ziel des Projekts ist, die Plugin-Schnittstellen bis auf Weiteres unverändert zu lassen.
 
-Go to the root directory of your shopware system and download the test images:
+*A shop only runs on newer PHP versions if its plugins do too. That is why we welcome **plugin vendors getting in touch**, via the [GitHub issues](https://github.com/HQ-GmbH/nuevo5/issues) or the contact details in HQ GmbH's [legal notice](https://www.hqgmbh.de/impressum/). Whether and under which licence plugins are developed further or published is entirely the vendor's decision; thanks to the additional permission in `license.txt` (AGPLv3 section 7), plugins may keep their own licence. The project aims to keep the plugin interfaces unchanged for now.*
 
-    wget -O test_images.zip http://releases.shopware.com/test_images_since_5.1.zip
+---
 
-For older Shopware versions < 5.1
+## Herkunft und Kennzeichnung der Änderungen / Origin and modification notice
 
-    wget -O test_images.zip http://releases.shopware.com/test_images.zip
+* **Ursprung:** Shopware 5, Upstream-Repository `shopware5/shopware`, Tag `v5.7.20` (Commit `d126ee7`), Urheber: shopware AG und Mitwirkende. Der erste Commit dieses Repositorys enthält diesen Stand unverändert.
+* **Verändert durch:** HQ GmbH und Mitwirkende dieses Projekts. Jede Änderung ist mit Datum in [`CHANGELOG.md`](./CHANGELOG.md) und in der Git-Historie dieses Repositorys dokumentiert; veränderte Quelldateien tragen zusätzlich einen Änderungsvermerk im Dateikopf (Kennzeichnung gemäß GNU AGPLv3 § 5 a).
+* Urheber-, Lizenz- und Markenhinweise in den Quelldateien bleiben erhalten.
 
-Unzip the files inside the root directory:
+*Origin: Shopware 5, upstream repository `shopware5/shopware`, tag `v5.7.20` (commit `d126ee7`), copyright shopware AG and contributors; the first commit of this repository contains this state unchanged. Modified by HQ GmbH and contributors to this project; every change is dated in [`CHANGELOG.md`](./CHANGELOG.md) and the Git history, and modified source files carry an additional notice in their header (pursuant to GNU AGPLv3 section 5 a). Copyright, licence and trademark notices in the source files are preserved.*
 
-    unzip test_images.zip
+---
 
-You can now access your shop
+## Lizenz / License
 
-# Backend
+Der Upstream-Code ist von der shopware AG doppelt lizenziert (AGPL-3.0 und proprietär, siehe [`license.txt`](./license.txt)). Die **HQ GmbH stellt dieses Repository ausschließlich unter der GNU Affero General Public License, Version 3 (SPDX: `AGPL-3.0-only`) bereit**, wie es die Dateiköpfe des Upstream-Codes vorsehen. Eine proprietäre Lizenz kann die HQ GmbH nicht vergeben.
 
-The backend is located at `/backend` example `http://your.shop.com/backend`.
-Backend Login: demo/demo
+* **Zusatzerlaubnis für Plugins (AGPLv3 § 7):** [`license.txt`](./license.txt) enthält die Zusatzerlaubnis der shopware AG, Plugins, die vollständig selbst geschrieben sind, unter eigenen Bedingungen weiterzugeben. Sie bleibt wortgleich erhalten und gilt auch für alle Beiträge zu diesem Projekt.
+* **Abweichend lizenzierte Teile:**
+  * Die Standard-Themes `Bare` und `Responsive` (`themes/Frontend`) stehen unter der **MIT-Lizenz**.
+  * Das Backend beruht auf **Ext JS**, das unter der **GPL-3.0** steht; Änderungen an Ext-JS-basiertem Code stehen ebenfalls unter GPL-3.0.
+  * Weitere eingebettete Bibliotheken stehen unter eigenen Lizenzen (z. B. Smarty und TinyMCE unter LGPL, Zend Framework 1 unter BSD-3-Clause).
+  * Einzelheiten und Fundstellen: [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md).
+* **Hinweis für Betreiber (AGPLv3 § 13):** Wer den Code verändert und als Online-Shop betreibt, muss den Nutzern, die über das Netzwerk mit dem Shop interagieren, den entsprechenden Quellcode der veränderten Fassung anbieten. Das Projekt selbst bietet den Quellcode über dieses Repository und den Dialog „Über …“ im Backend an. Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, ist noch zu klären. Dieser Hinweis ist keine Rechtsberatung.
 
-The test_images.zip file includes thumbnails for the new responsive theme and the old deprecated template.
+*HQ GmbH provides this repository solely under the GNU Affero General Public License, version 3 (`AGPL-3.0-only`), as stated in the upstream file headers; it cannot grant a proprietary licence. The additional permission for plugins under AGPLv3 section 7 in `license.txt` is preserved verbatim and also applies to all contributions. Differently licensed parts: the default themes `Bare` and `Responsive` are under the **MIT licence**; the backend is based on **Ext JS** under **GPL-3.0**, and changes to Ext JS based code are also under GPL-3.0; further embedded libraries have their own licences (e.g. Smarty and TinyMCE under LGPL, Zend Framework 1 under BSD-3-Clause), see [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md). Operators who modify the code and run it as an online shop must offer the corresponding source of their modified version to users interacting with it over a network (AGPLv3 section 13). The project offers its source code via this repository and the "About" dialog in the backend; whether an additional notice in the shop frontend is required is still to be clarified. This notice is not legal advice.*
 
-If you want to have full-featured demo data, you should download the respective demo data plugin in the First Run Wizard or in the Plugin Manager.
+---
 
-# Frontend users in demo data
+## Unentgeltlichkeit und Updates / Free of charge and updates
 
-* Customer: test@example.com / shopware
-* B2B: mustermann@b2b.de / mustermann
+Das Projekt wird unentgeltlich als Open-Source-Software bereitgestellt. Die Nutzung der Software ist nicht vom Abschluss entgeltlicher Dienstleistungsverträge abhängig.
 
-# Get involved
+Soweit Sicherheitsupdates veröffentlicht werden, stehen sie allen Nutzern gleichzeitig und kostenlos zur Verfügung. Ein vertraglicher Anspruch auf zukünftige Updates oder bestimmte Reaktionszeiten wird durch die unentgeltliche Bereitstellung nicht begründet. Zwingende gesetzliche Pflichten bleiben unberührt.
 
-Shopware is available under dual license (AGPL v3 and proprietary license).
-If you want to contribute code (features or bugfixes), you have to create a pull request and include valid license information.
-You can either contribute your code under New BSD or MIT license.
+Beratung, Installation, Wartung und Support für Shopware-5-Shops bietet die HQ GmbH **getrennt und optional** an: [Shopware 5 Wartung & Support](https://www.hqgmbh.de/unsere-leistungen/shopware-5-wartung-support/). Diese Angebote sind keine Voraussetzung für die Nutzung der Software oder den Erhalt von Updates.
 
-If you want to contribute to the backend part of Shopware, and your changes affect or are based on ExtJS code, they must be licensed under GPL V3, as per license requirements from Sencha Inc.
+*The project is provided free of charge as open-source software. Use of the software does not depend on concluding any paid service contract. Where security updates are published, they are available to all users at the same time and free of charge. Providing the software free of charge does not create any contractual entitlement to future updates or particular response times. Mandatory statutory obligations remain unaffected. Consulting, installation, maintenance and support for Shopware 5 shops are offered by HQ GmbH **separately and optionally**: [Shopware 5 maintenance & support](https://www.hqgmbh.de/en/our-services/shopware-5-maintenance-support/). These offers are not a prerequisite for using the software or receiving updates.*
 
-If you are not sure which license to use, or want more details about available licensing or the contribution agreements we offer, you can contact us at <contact@shopware.com>.
+## Über das Projekt / About the project
 
-For more information about contributing to Shopware, please see [CONTRIBUTING.md](CONTRIBUTING.md).
+Das Projekt wurde von der **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)** initiiert, einer E-Commerce-Agentur aus Deutschland. Anlass ist das Ende der Sicherheitsupdates für Shopware 5 am 31.07.2024: Viele Shops laufen weiter, während die von Shopware 5.7 unterstützten PHP-Versionen nach und nach ihr Supportende erreichen.
 
+Die HQ GmbH verantwortet derzeit Wartung und Releases. Ziel ist ein breiterer Kreis von Maintainern; bis dahin koordiniert die HQ GmbH das Projekt.
 
-### How to report bugs / request features?
+**Projektleitung und Maintainer:** Mathias Goldhan, HQ GmbH ([Autorenprofil](https://www.hqgmbh.de/autoren/mathias-goldhan/), GitHub: [`hqgmbh`](https://github.com/hqgmbh))
 
-We've always had a sympathetic ear for our community, so please feel free to submit tickets with bug reports or feature requests.
-In order to have a single issue tracking tool, we've decided to close the GitHub issue panel in favor of our Jira issue tracker, which is directly connected to our development division.
+*The project was initiated by **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)**, an e-commerce agency from Germany, after security updates for Shopware 5 ended on 31 July 2024: many shops keep running while the PHP versions supported by Shopware 5.7 reach their end of support one after another. HQ GmbH is currently responsible for maintenance and releases. The goal is a broader group of maintainers; until then, HQ GmbH coordinates the project.*
 
-* [Shopware ticket submit form](https://issues.shopware.com/createissue)
+***Project lead and maintainer:** Mathias Goldhan, HQ GmbH ([author profile](https://www.hqgmbh.de/autoren/mathias-goldhan/), GitHub: [`hqgmbh`](https://github.com/hqgmbh))*
 
-# Copying / License
+**Impressum / Legal notice:** [https://www.hqgmbh.de/impressum/](https://www.hqgmbh.de/impressum/)
 
-Shopware is distributed under a dual license (AGPL v3 and proprietary license). You can find the whole license text in the `license.txt` file.
+---
 
-# Changelog
+## Rechtliche Hinweise / Legal notices
 
-The changelog and all available commits are located under <https://github.com/shopware5/shopware>.
+### Marken / Trademarks
 
-## Further reading
+Dieses Projekt ist eine von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5. Es ist kein offizielles Produkt der shopware AG und wird von ihr weder unterstützt noch zertifiziert. „Shopware“ ist eine eingetragene Marke der shopware AG. Die Nennung der Marke Shopware dient der Beschreibung der Herkunft und, soweit nachgewiesen, der Kompatibilität der Software. Die AGPL-Lizenz des Codes räumt keine Rechte an Marken der shopware AG ein. Für den Projektnamen „nuevo5“ besteht keine Markeneintragung.
 
-* [Shopware AG](https://www.shopware.com) - Homepage of shopware AG
-* [Shopware Developer Documentation](https://developers.shopware.com/)
-* [Shopware Docs](https://docs.shopware.com/) - Shopware documentation
-* [Shopware Forum](https://forum.shopware.com) - Community forum
-* [Shopware Marketplace](https://store.shopware.com) - Shopware Store
-* [Shopware on Crowdin](https://crowdin.com/project/shopware) - Crowdin (Translations)
+*This project is an open-source further development based on Shopware 5, initiated and independently maintained by HQ GmbH. It is not an official product of shopware AG and is neither endorsed nor certified by it. "Shopware" is a registered trademark of shopware AG. The trademark Shopware is mentioned to describe the origin and, where demonstrated, the compatibility of the software. The AGPL licence of the code grants no rights to shopware AG's trademarks. The project name "nuevo5" is not a registered trademark.*
+
+### Haftung und Gewährleistung / Liability and warranty
+
+Die Software wird unentgeltlich bereitgestellt. Soweit auf die Überlassung deutsches Schenkungsrecht Anwendung findet, gelten die gesetzlichen Haftungsprivilegierungen gemäß §§ 521, 523 und 524 BGB. Im Übrigen gelten die Haftungs- und Gewährleistungsbestimmungen der GNU AGPLv3 (Abschnitte 15 und 16, siehe [`license.txt`](./license.txt)), soweit diese nach dem anwendbaren Recht wirksam sind. Zwingende gesetzliche Haftungstatbestände bleiben unberührt.
+
+* **Keine Zusagen zu Sicherheit und Kompatibilität:** Weder die Lauffähigkeit unter bestimmten PHP-Versionen, Server-Konfigurationen oder Bibliotheksversionen noch die vollständige Sicherheit eines Shops oder der Schutz vor unbekannten Schwachstellen wird zugesagt. Es wird keine Kompatibilität mit jeder Kombination aus Plugins, Themes und Anpassungen zugesagt (siehe [Grenzen der Tests](#grenzen-der-tests--limits-of-testing)).
+* **Keine Garantie:** Beschreibungen in README, CHANGELOG und den Dokumenten unter `docs/` sind keine Garantie, insbesondere keine Beschaffenheits- oder Haltbarkeitsgarantie.
+* **Verantwortung der Betreiber:** Einsatz, Konfiguration und Prüfung im eigenen Shop liegen bei der Betreiberin bzw. dem Betreiber. Änderungen und Updates sollten stets zuerst in einer Testumgebung geprüft und vor dem Einsatz ein aktuelles Backup von Dateien und Datenbank erstellt werden.
+
+*The software is provided free of charge. Where German gift law (Schenkungsrecht) applies to the provision, the statutory liability privileges under sections 521, 523 and 524 of the German Civil Code (BGB) apply. Otherwise, the liability and warranty provisions of the GNU AGPLv3 (sections 15 and 16, see [`license.txt`](./license.txt)) apply to the extent they are effective under applicable law. Mandatory statutory liability remains unaffected.*
+
+* ***No promises regarding security and compatibility:** Neither operability on particular PHP versions, server configurations or library versions nor complete security of a shop or protection against unknown vulnerabilities is promised. Compatibility with every combination of plugins, themes and customisations is not promised (see [Limits of testing](#grenzen-der-tests--limits-of-testing)).*
+* ***No guarantee:** Descriptions in the README, CHANGELOG and the documents under `docs/` do not constitute a guarantee, in particular no guarantee of quality or durability.*
+* ***Operator responsibility:** Use, configuration and verification in the operator's own shop are the operator's responsibility. Always test changes and updates in a test environment first and create a current backup of files and database before deployment.*

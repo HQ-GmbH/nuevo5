@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -1149,7 +1152,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         $elementModel = new DocumentElement();
         $elementModel->setName('Logo');
-        $elementModel->setValue('<p><img src="http://www.shopware.de/logo/logo.png" alt="" /></p>');
+        // nuevo5: no logo from servers of shopware AG; the shop operator adds the own logo.
+        $elementModel->setValue('');
         $elementModel->setStyle('height: 20mm; width: 90mm; margin-bottom:5mm;');
         $elementModel->setDocument($model);
         $elementCollection->add($elementModel);

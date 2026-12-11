@@ -2,12 +2,14 @@
 
 set -eu
 
+# Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-11:
+# mPDF fonts are no longer removed (mPDF replaced by Dompdf); see CHANGELOG.md.
+
 script_dir="$(cd -- "$(dirname "$0")" && pwd)"
 root_dir="$script_dir"/..
 
 set -x
 
-find -- "$root_dir"/vendor/mpdf/mpdf/ttfonts -type f ! -name 'DejaVu*' -exec rm {} +
 rm -rf -- "$root_dir"/vendor/google/protobuf/src
 rm -rf -- "$root_dir"/vendor/google/protobuf/java
 rm -rf -- "$root_dir"/vendor/google/protobuf/objectivec

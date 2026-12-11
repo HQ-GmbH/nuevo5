@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -104,7 +107,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                     'description': '{s name="finish/tile/forumDescription"}Wir leben eine offene Community. Deswegen kannst Du Dich in unserem Forum mit unserer weltweiten Community zu Shopware oder zu allgemeinen eCommerce-Themen austauschen. Ein Archiv von tausenden Beiträgen liefert Dir wertvolle Infos und Antworten auf Deine Fragen.{/s}'
                 },
                 {
-                    'link': '{s name="finish/links/docs"}https://docs.shopware.com/en/shopware-5-en{/s}',
+                    'link': '{s name="finish/links/docs"}https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems{/s}',
                     'icon': 'help',
                     'text': '{s name="finish/tile/docs"}Shopware-Dokumentation{/s}',
                     'description': '{s name="finish/tile/docsDescription"}Von der Installation über die Anwendung bis hin zur Entwicklung, Anpassung und Erweiterung von Shopware findest Du in der Doku alles, was Du für Deine tägliche Arbeit mit Shopware benötigst.{/s}'

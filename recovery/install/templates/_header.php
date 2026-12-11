@@ -13,7 +13,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Shopware 5 - Installer</title>
+    <title>nuevo5 – Installer</title>
 
     <link rel="shortcut icon" href="<?= $baseUrl; ?>../common/assets/images/favicon.ico" type="image/x-icon" />
 
@@ -35,8 +35,8 @@
 
     <!-- Header -->
     <header class="header--main">
-        <img class="header-logo" src="<?= $baseUrl; ?>assets/images/logo.png" alt="Shopware5 Installer" data-small="<?= $baseUrl; ?>assets/images/logo-small.png" data-normal="<?= $baseUrl; ?>assets/images/logo.png">
-        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="Shopware 5" class="header-shopware5-logo is--right">
+        <img class="header-logo" src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5 Installer" data-small="<?= $baseUrl; ?>assets/images/logo-small.png" data-normal="<?= $baseUrl; ?>assets/images/logo.png">
+        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-shopware5-logo is--right">
 
         <div class="version--notice">
             <?= $t->t('version_text'); ?> <?= $version; ?>

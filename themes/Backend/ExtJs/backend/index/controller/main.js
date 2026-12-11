@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -462,9 +465,9 @@ createShopwareVersionMessage = function() {
         unstyled: true,
         baseCls: Ext.baseCSSPrefix + 'about-shopware',
         layout: 'border',
-        width: 402,
+        width: 460,
         header: false,
-        height: 302,
+        height: 430,
         resizable: false,
         closable: false,
         items: [{
@@ -477,30 +480,36 @@ createShopwareVersionMessage = function() {
             xtype: 'container',
             region: 'south',
             cls: Ext.baseCSSPrefix + 'about-shopware-footer',
-            html: '<a  href="https://www.shopware.com" target="_blank">{s name="about/footer"}Copyright &copy; shopware AG. All rights reserved.{/s}</a>'
+            html: '<a href="https://github.com/HQ-GmbH/nuevo5" target="_blank" rel="noopener">{s name="about/footer"}&copy; shopware AG and contributors &middot; Modifications &copy; HQ GmbH and contributors{/s}</a>'
         }, {
             xtype: 'container',
             region: 'center',
             padding: '15 75',
             autoScroll: true,
             cls: Ext.baseCSSPrefix + 'about-shopware-content',
+            // nuevo5: appropriate legal notices according to AGPLv3 section 5 d and the source code
+            // offer according to section 13. The former edition branch (editions under the proprietary license of
+            // shopware AG) does not apply to this modified version.
             html: '<p>' +
-                    '<strong>Shopware {$SHOPWARE_VERSION} {$SHOPWARE_VERSION_TEXT}</strong>' +
-                    '<span>Build Rev {$SHOPWARE_REVISION}</span></p>' +
-                    '{if $product == "CE"}<p><strong>Community Edition under <a href="http://www.gnu.org/licenses/agpl.html" target="_blank">AGPL license</a></strong><span>No support included in this shopware package.</span></p>{else}' +
-                    '<p><strong>{if $product == "PE"}Professional Edition{elseif $product == "PP"}Professional Plus Edition{elseif $product == "EE"}Enterprise Edition{elseif $product == "EB"}Enterprise Business Edition{elseif $product == "EC"}Enterprise Cluster Edition{/if} under commercial / proprietary license</strong><span>See <a href="https://api.shopware.com/gtc/en_GB.html" target="_blank">TOS</a> for details</span></p>{/if}' +
+                    '<strong>nuevo5</strong>' +
+                    '<span>Modified version of Shopware {$SHOPWARE_VERSION} {$SHOPWARE_VERSION_TEXT}, Build Rev {$SHOPWARE_REVISION}</span></p>' +
+                    '<p><strong>License</strong><span>GNU Affero General Public License, version 3 (AGPL-3.0-only), with an additional permission for plugins under section 7. See the file license.txt or <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">gnu.org/licenses/agpl-3.0</a>.</span></p>' +
+                    '<p><strong>No warranty</strong><span>This program is distributed WITHOUT ANY WARRANTY, to the extent permitted by applicable law; see sections 15 and 16 of the license. No support is included.</span></p>' +
+                    '<p><strong>Copyright</strong><span>Shopware 5: &copy; shopware AG and contributors. Modifications: &copy; HQ GmbH and contributors, documented in CHANGELOG.md.</span></p>' +
+                    '<p><strong>Source code</strong><span><a href="https://github.com/HQ-GmbH/nuevo5" target="_blank" rel="noopener">github.com/HQ-GmbH/nuevo5</a> (AGPLv3 section 13). If you modify this program, offer the source code of your version to its users.</span></p>' +
+                    '<p><strong>Trademark</strong><span>&quot;Shopware&quot; is a registered trademark of shopware AG. This project is an independent open-source development based on Shopware 5 and not an official product of shopware AG.</span></p>' +
 
                     '<p><strong>Shopware 5 uses the following components</strong></p>' +
                     '<p><strong>Enlight 2</strong><span>BSD License</span><span>&nbsp;Origin: shopware AG</span></p>' +
                     '<p><strong>Zend Framework</strong><span>New BSD License</span><span>&nbsp;Origin: Zend Technologies</span></p>' +
                     '<p><strong>ExtJS 4</strong><span>GPL v3 License</span><span>&nbsp;Origin: Sencha Corp.</span></p>' +
-                    '<p>If you want to develop proprietary extensions that makes use of ExtJS (ie extensions that are not licensed under the GNU Affero General Public License, version 3, or a compatible license), you´ll need to license shopware SDK to get the necessary rights for the distribution of your extensions / plugins.</p>' +
+                    '<p>Ext JS is licensed under GPL v3. For extensions based on Ext JS, see engine/Library/ExtJs/license.txt. Further third-party notices: THIRD-PARTY-NOTICES.md.</p>' +
                     '<p><strong>Doctrine 2</strong><span>MIT License</span><span>&nbsp;Origin: http://www.doctrine-project.org/</span></p>' +
                     '<p><strong>TinyMCE 3</strong><span>LGPL 2.1 License</span><span>&nbsp;Origin: Moxiecode Systems AB.</span></p>' +
                     '<p><strong>Symfony 4</strong><span>MIT License</span><span>&nbsp;Origin: SensioLabs</span></p>' +
                     '<p><strong>Smarty 3</strong><span>LGPL 2.1 License</span><span>&nbsp;Origin: New Digital Group, Inc.</span></p>' +
                     '<p><strong>Ace</strong><span>BSD License</span><span>&nbsp;Origin: https://ace.c9.io/</span></p>' +
-                    '<p><strong>MPDF</strong><span>GPL License</span><span>&nbsp;Origin: https://mpdf.github.io</span></p>' +
+                    '<p><strong>Dompdf</strong><span>LGPL 2.1 License</span><span>&nbsp;Origin: https://github.com/dompdf/dompdf</span></p>' +
                     '<p><strong>FPDF</strong><span>MIT License</span><span>&nbsp;Origin: http://www.fpdf.org/</span></p>' +
                     '<p><strong>FPDI</strong><span>MIT License</span><span>&nbsp;Origin: https://www.setasign.com/products/fpdi/about</span></p>' +
                     '<p><strong>Guzzle</strong><span>MIT License</span><span>&nbsp;Origin: http://guzzlephp.org</span></p>' +

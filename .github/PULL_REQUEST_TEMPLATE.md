@@ -1,27 +1,24 @@
 <!--
-Thank you for contributing to Shopware! Please fill out this description template to help us to process your pull request.
-
-Please make sure to fulfil our contribution guideline (https://developers.shopware.com/contributing/contribution-guideline/).
+Bitte CONTRIBUTING.md beachten. Keine Sicherheitslücken in öffentlichen PRs (siehe SECURITY.md).
+Keine Zugangsdaten, personenbezogenen oder vertraulichen Informationen in Titel, Beschreibung oder Commits.
 -->
 
-### 1. Why is this change necessary?
+### Was ändert sich und warum?
 
 
-### 2. What does this change do, exactly?
+### Quellen / Fundstellen
+<!-- Upstream-Datei:Zeile, Doku oder UPGRADE-Datei der Bibliothek, Advisory … -->
 
 
-### 3. Describe each step to reproduce the issue or behaviour.
+### Auswirkungen auf Plugins und Themes
 
 
-### 4. Please link to the relevant issues (if any).
-
-
-### 5. Which documentation changes (if any) need to be made because of this PR?
-
-
-### 6. Checklist
-
-- [ ] I have written tests and verified that they fail without my change
-- [ ] I have squashed any insignificant commits
-- [ ] This change has comments for package types, values, functions, and non-obvious lines of code
-- [ ] I have read the contribution requirements and fulfil them.
+### Prüfliste (CONTRIBUTING.md Abschnitt 5.8)
+- [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
+- [ ] Eintrag in `CHANGELOG.md` unter `[Unreleased]` mit betroffenen Bereichen (5.2)
+- [ ] keine Copyright-, Lizenz- oder Markenhinweise entfernt oder verändert (5.3)
+- [ ] Kopf mit `SPDX-License-Identifier: AGPL-3.0-only` in neuen Dateien (5.4)
+- [ ] Fremdcode nur mit zulässiger Lizenz, dokumentiert in Datei und `THIRD-PARTY-NOTICES.md` (6)
+- [ ] alle Commits mit `Signed-off-by` (DCO, Abschnitt 8)
+- [ ] keine internen oder vertraulichen Informationen (7)
+- [ ] CI grün

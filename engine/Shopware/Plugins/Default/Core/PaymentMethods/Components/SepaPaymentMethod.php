@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugin\PaymentMethods\Components;
@@ -31,7 +34,6 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Controller_Request_Request;
 use Enlight_Exception;
 use Exception;
-use Mpdf\Mpdf;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Customer\PaymentData;
@@ -289,13 +291,12 @@ class SepaPaymentMethod extends GenericPaymentMethod
         Shopware()->Template()->addTemplateDir(__DIR__ . '/../Views/');
         $data = Shopware()->Template()->fetch('frontend/plugins/sepa/email.tpl');
 
-        /** @var array<string, string> $mpdfConfig */
+        /** @var array<string, mixed> $mpdfConfig */
         $mpdfConfig = Shopware()->Container()->getParameter('shopware.mpdf.defaultConfig');
-        $mpdf = new Mpdf($mpdfConfig);
-        $mpdf->WriteHTML($data);
-        $pdfFileContent = $mpdf->Output('', 'S');
+        // nuevo5: Dompdf instead of mPDF (licence)
+        $pdfFileContent = Shopware()->Container()->get('shopware.pdf.html_renderer')->render($data, $mpdfConfig);
 
-        if ($pdfFileContent === false) {
+        if ($pdfFileContent === '') {
             throw new Enlight_Exception('Could not generate SEPA attachment file');
         }
 

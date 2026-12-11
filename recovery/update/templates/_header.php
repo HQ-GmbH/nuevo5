@@ -36,8 +36,8 @@
 
     <!-- Header -->
     <header class="header--main">
-        <img src="<?= $baseUrl; ?>assets/images/logo.png" alt="Shopware 5 Updater">
-        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="Shopware 5" class="header-shopware5-logo is--right">
+        <img src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5 Updater">
+        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-shopware5-logo is--right">
 
         <div class="version--notice">
             <?= $version; ?>

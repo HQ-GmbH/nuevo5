@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -27,7 +30,6 @@ return [
     'menuitem_requirements' => 'System requirements',
     'menuitem_database-configuration' => 'Database configuration',
     'menuitem_database-import' => 'Installation',
-    'menuitem_edition' => 'Shopware licence',
     'menuitem_configuration' => 'Configuration',
     'menuitem_finish' => 'Done',
     'menuitem_license' => 'Terms of service',
@@ -83,10 +85,8 @@ EOT
     'requirements_show_all' => '(show all)',
     'requirements_hide_all' => '(hide all)',
 
-    'license_agreement_header' => 'Terms of service ("TOS")',
-    'license_agreement_info' => 'Here you will find a summary of our terms of service, which you must read and accept for successful installation. The Shopware Community Edition is licensed under AGPL, while parts of the plug-ins and the template are under the New BSD licence.',
-    'license_agreement_error' => 'You must agree to our terms of service',
-    'license_agreement_checkbox' => 'I agree to the terms of service',
+    'license_agreement_header' => 'License',
+    'license_agreement_info' => 'This program is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only), with an additional permission for plugins under section 7. The full license text, including the disclaimer of warranty and liability, is shown below and in the file license.txt; notices for embedded libraries are in THIRD-PARTY-NOTICES.md. You do not need to accept the license to install or use the program (AGPLv3 section 9).',
 
     'database-configuration_header' => 'Configure database',
     'database-configuration_field_host' => 'Database server:',
@@ -106,13 +106,6 @@ EOT
     'migration_counter_text_migrations' => 'Updating database',
     'migration_counter_text_snippets' => 'Updating text modules',
     'migration_update_success' => 'Database successfully imported!',
-
-    'edition_header' => 'Have you purchased a Shopware licence?',
-    'edition_info' => 'Shopware is available as a free <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition</a>, and is also available as <a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus or Enterprise Edition</a>, for a one-time fee.',
-    'edition_ce' => 'No, I would like to use the free <a href="https://en.shopware.com/pricing/" target="_blank">Community Edition</a>.',
-    'edition_cm' => 'Yes, I have purchased a Shopware licence (<a href="https://en.shopware.com/pricing/" target="_blank">Professional, Professional Plus or Enterprise</a>).',
-    'edition_license' => 'Please enter your licence key here. You can find it in your Shopware account under "Merchant area" &rarr; "Shops" &rarr; [Click on your domain] &rarr; "Copy license key":',
-    'edition_license_error' => 'A valid licence is required in order to install a fee-based Shopware version.',
 
     'configuration_header' => 'Basic shop set-up',
     'configuration_sconfig_text' => 'Almost done! Now you just need to make a few basic settings for your shop and the installation will be complete. Anything that you enter here can be changed later on.',
@@ -147,6 +140,6 @@ EOT
 </p>
 <p>
     We are delighted to welcome you to our community. You have successfully installed Shopware.
-<p>Your shop is now ready to use. If you are new to Shopware, we recommend that you take a look at the guide <a href="https://docs.shopware.com/en/shopware-5-en/first-steps/first-steps-in-shopware" target="_blank">"First steps in Shopware"</a>. When you log in to the shop backend for the first time, our "First Run Wizard" will take you through some further basic settings.</p>
+<p>Your shop is now ready to use. If you are new to Shopware, we recommend that you take a look at the guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"First steps in Shopware"</a>. When you log in to the shop backend for the first time, our "First Run Wizard" will take you through some further basic settings.</p>
 <p>Enjoy your new online shop!</p>',
 ];

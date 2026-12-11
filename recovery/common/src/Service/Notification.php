@@ -22,48 +22,36 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Common\Service;
 
-use Exception;
 use Shopware\Recovery\Common\HttpClient\Client;
 
+/**
+ * nuevo5: formerly sent installer usage tracking to api.shopware.com. Tracking has been removed;
+ * the class is kept so that existing callers and container definitions keep working.
+ */
 class Notification
 {
-    private string $apiEndPoint;
-
-    private Client $client;
-
-    private string $uniqueId;
-
+    /**
+     * The parameters are no longer used and kept for compatibility.
+     */
     public function __construct(string $apiEndPoint, string $uniqueId, Client $client)
     {
-        $this->apiEndPoint = $apiEndPoint;
-        $this->client = $client;
-        $this->uniqueId = $uniqueId;
     }
 
     /**
-     * @param string $eventName
-     * @param array  $additionalInformation
+     * @param string               $eventName
+     * @param array<string, mixed> $additionalInformation
      *
-     * @return array|false
+     * @return false
      */
     public function doTrackEvent($eventName, $additionalInformation = [])
     {
-        $payload = [
-            'additionalData' => $additionalInformation,
-            'instanceId' => $this->uniqueId,
-            'event' => $eventName,
-        ];
-
-        try {
-            $response = $this->client->post($this->apiEndPoint . '/tracking/events', json_encode($payload));
-        } catch (Exception $ex) {
-            return false;
-        }
-
-        return json_decode($response->getBody(), true) ?: false;
+        return false;
     }
 }

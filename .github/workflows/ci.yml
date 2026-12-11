@@ -1,0 +1,246 @@
+name: CI
+
+on:
+    push:
+        branches: [ main ]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    lint:
+        name: PHP-Lint ${{ matrix.php }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        continue-on-error: ${{ matrix.experimental }}
+        strategy:
+            fail-fast: false
+            matrix:
+                php: [ '8.2', '8.3', '8.4', '8.5' ]
+                experimental: [ false ]
+                include:
+                    -   php: '8.6'
+                        experimental: true
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: none
+
+            -   run: bash .github/scripts/php-lint.sh
+
+    headers:
+        name: Lizenz-Dateiköpfe (AGPLv3 §5 a)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    fetch-depth: 0
+
+            -   run: bash .github/scripts/check-php-headers.sh
+
+            -   name: Third-party notices complete
+                run: bash .github/scripts/check-third-party-notices.sh
+
+            # Runtime dependencies: allowed licences (.github/license-policy.json) and SBOM in sync with composer.lock
+            -   name: Licence check and SBOM
+                run: php .github/scripts/sbom.php check
+
+    audit:
+        name: Composer-Audit (Bericht)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        # Report only for now: the lock file has known advisories (see the job output).
+        continue-on-error: true
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.2'
+                    coverage: none
+                    tools: composer:v2
+
+            -   name: composer audit
+                run: |
+                    composer audit --locked --abandoned=report --format=plain | tee audit.txt
+                    { echo '### composer audit'; echo '```'; cat audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+                    composer audit --locked --abandoned=report --format=plain > /dev/null
+
+            -   name: composer audit (recovery/common)
+                run: composer audit --locked --abandoned=report --format=plain -d recovery/common
+
+    tests:
+        name: Tests, PHPStan, CS (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        strategy:
+            fail-fast: false
+            matrix:
+                # Only the PHP versions the unchanged lock file installs on (composer.json: <= 8.2).
+                # Extend once composer.json allows newer PHP versions.
+                php: [ '8.2' ]
+                mysql: [ '8.0' ]
+        services:
+            mysql:
+                image: mysql:${{ matrix.mysql }}
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: composer:v2
+                    # pdo_sqlite/sqlite3: required by tests/Unit/Components/Model/CategoryDenormalizationTest.php
+                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=On, zend.assertions=0, short_open_tag=Off
+
+            -   name: Environment
+                run: |
+                    php -v
+                    php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-${{ matrix.php }}-
+
+            -   name: Install shop with demo data (make init)
+                id: init
+                run: make init
+
+            # Static analysis runs before the tests, like upstream (devenv: init-shopware, then check-code),
+            # so the analysed state is exactly the freshly installed shop.
+            -   name: PHPStan
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: php -d memory_limit=-1 ./vendor/bin/phpstan analyze -c .phpstan.neon --no-progress
+
+            -   name: PHP-CS-Fixer
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: |
+                    ./vendor/bin/php-cs-fixer fix --dry-run -v
+                    ./vendor/bin/php-cs-fixer fix --dry-run -v --config engine/Library/Enlight/.php-cs-fixer.php
+
+            -   name: PHPUnit (unit)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist
+
+            -   name: PHPUnit (functional, without Elasticsearch)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+
+            -   name: PHPUnit (recovery)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config recovery/common/phpunit.xml.dist
+
+    reference:
+        name: Referenz-Testset (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        strategy:
+            fail-fast: false
+            matrix:
+                # Only the PHP versions the unchanged lock file installs on (composer.json: <= 8.2).
+                # Extend once composer.json allows newer PHP versions.
+                php: [ '8.2' ]
+                mysql: [ '8.0' ]
+        services:
+            mysql:
+                image: mysql:${{ matrix.mysql }}
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: composer:v2
+                    # pdo_sqlite/sqlite3: required by tests/Unit/Components/Model/CategoryDenormalizationTest.php
+                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=On, zend.assertions=0, short_open_tag=Off
+
+            -   name: Environment
+                run: |
+                    php -v
+                    php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-${{ matrix.php }}-
+
+            -   name: Install shop with demo data (make init)
+                run: make init
+
+            # docs/REFERENZ-TESTSET.md: default plugins, theme Responsive, storefront and order process.
+            -   name: Referenz-Testset (Teil 1)
+                run: bash .github/scripts/reference-smoke.sh

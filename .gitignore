@@ -94,6 +94,9 @@ Thumbs.db
 
 # tests / ci
 /build/**
+# nuevo5: generator for the neutral replacement images (see the script header)
+!/build/branding/
+!/build/branding/**
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules

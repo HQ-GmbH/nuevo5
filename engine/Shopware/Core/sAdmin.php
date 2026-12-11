@@ -21,6 +21,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -2355,13 +2358,13 @@ class sAdmin implements \Enlight_Hook
             if ($deleteResult == 0 && $updateResult == 0) {
                 $result = [
                     'code' => 4,
-                    'message' => $this->snippetManager->getNamespace('frontend/account/internalMessages')
+                    'message' => (string) $this->snippetManager->getNamespace('frontend/account/internalMessages')
                         ->get('NewsletterFailureNotFound', 'This mail address could not be found'),
                 ];
             } else {
                 $result = [
                     'code' => 5,
-                    'message' => $this->snippetManager->getNamespace('frontend/account/internalMessages')
+                    'message' => (string) $this->snippetManager->getNamespace('frontend/account/internalMessages')
                         ->get('NewsletterMailDeleted', 'Your mail address was deleted'),
                 ];
             }

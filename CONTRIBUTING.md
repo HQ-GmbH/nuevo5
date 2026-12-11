@@ -1,19 +1,223 @@
-# Get involved
+# Mitarbeit – Grundregeln
 
-Shopware is available under dual license (AGPL v3 and proprietary license). If you want to contribute code (features or bugfixes), you have to create a pull request and include valid license information. You can either contribute your code under New BSD or MIT license.
+> **Außendarstellung:** Das Projekt tritt immer als **„von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5“** auf, offen für Beiträge aus der Community (englisch: *„open-source further development based on Shopware 5, initiated and independently maintained by HQ GmbH“*). Untertitel: **„Unabhängige Open-Source-Fortentwicklung auf Basis von Shopware 5“**.
+> - Die HQ GmbH wird als Initiator und derzeitiger Maintainer klar benannt; ihre tatsächliche Leistung darf konkret beschrieben werden.
+> - Das Projekt ist unentgeltlich; die Nutzung hängt nicht von entgeltlichen Dienstleistungen ab. Dienstleistungen der HQ GmbH sind davon getrennt und optional (Abschnitt 9).
+> - Solange es keine externen Maintainer gibt, ist es kein gemeinschaftlich getragenes Projekt: Formulierungen wie „community-driven“ oder „von der Community entwickelt“ sind nicht zu verwenden.
+> - Das Projekt ist **kein offizielles Produkt der shopware AG** und darf nicht so wirken (Abschnitt 5.7).
+> - Personen werden nur mit tatsächlicher Rolle und mit ihrer Einwilligung namentlich genannt.
+>
+> Das gilt für README, SECURITY.md, `composer.json`, Release-Texte, Issues und PRs.
 
-If you want to contribute to the backend part of Shopware, and your changes affect or are based on ExtJS code, they must be licensed under GPL V3, as per license requirements from Sencha Inc.
+Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie extern. Sie sind verbindlich. Wer eine Regel ändern will, macht das per Pull Request an dieser Datei.
 
-If you are not sure which license to use, or want more details about available licensing or the contribution agreements we offer, you can contact us at <contact@shopware.com>.
+## 1. Pflichtlektüre vor jeder Arbeit
 
+| Datei | Wozu |
+|---|---|
+| [CHANGELOG.md](./CHANGELOG.md) | Alle Änderungen gegenüber Upstream 5.7.20, mit Datum |
+| [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) | Eingebettete Bibliotheken mit Herkunft und Lizenz |
+| [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis für Plugins (AGPLv3 § 7) |
+| [SECURITY.md](./SECURITY.md) | Umgang mit Sicherheitslücken. Nie öffentlich in Issues oder PRs melden. |
 
-## Contributing to the Shopware code base
-If you want to learn how to contribute code to Shopware, please refer to [Contribution Code](https://developers.shopware.com/community/contributing-code/).  
+## 2. Quellen und Faktentreue
 
-## Documentation
+- **Maßgeblich ist der Quelltext von [shopware5/shopware](https://github.com/shopware5/shopware) im Tag `v5.7.20`** und die Entwicklerdokumentation [shopware5/devdocs](https://github.com/shopware5/devdocs). Für Bibliotheken gilt deren offizielle Dokumentation bzw. `UPGRADE`-Datei in der jeweiligen Version.
+- **Nichts aus dem Gedächtnis umsetzen.** Fundstellen (Datei:Zeile, Link auf Tag oder Commit) gehören in den Code-Kommentar oder den PR.
+- **Keine erfundenen Fakten:** CVE-Nummern, API-Verhalten, Versionsstände und Supportdaten nur mit Quelle. Was nicht belegt ist, wird als „zu verifizieren“ markiert.
+- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer.
 
-Developer documentation for Shopware is available [here](https://developers.shopware.com/). You can also contribute to the documentation project by submitting your pull requests to our [Devdocs Github project](https://github.com/shopware/devdocs)
+## 3. Commits, Branches, Pull Requests
 
-## Translations
+- **Committet wird immer als die Person, die gerade bei GitHub angemeldet ist.**
+  - Git-Name und -E-Mail müssen zum angemeldeten Konto passen: `gh api user` zeigt das Konto; die noreply-Adresse steht unter GitHub → Settings → Emails.
+  - Pro Repository einstellen:
+    ```bash
+    git config user.name "<GitHub-Name>"
+    git config user.email "<ID>+<login>@users.noreply.github.com"
+    ```
+  - Keine fremden Identitäten und keine automatisch erzeugten Autorenangaben oder Trailer von Werkzeugen (z. B. zusätzliche `Co-Authored-By`-Zeilen oder „Generated with …“).
+- **Nie direkt auf `main` arbeiten.** Jede Arbeit läuft auf einem Branch (`feature/…`, `fix/…`, `docs/…`, `ci/…`) mit **sofort geöffnetem Draft-PR**.
+- **Zwischenstände pushen**, damit jederzeit jemand anderes übernehmen kann.
+- **Mergen nur bei grüner CI** (`.github/workflows/ci.yml`). Befunde werden behoben, nicht unterdrückt. Gemergt wird per Merge-Commit `Merge PR #<n>: …`.
+- **Commit-Nachrichten:** Deutsch, im Präsens, mit Betreffzeile von höchstens 72 Zeichen. Code-Kommentare auf Englisch.
 
-Shopware translations are done by the community and can be installed from the plugin store. If you wish to improve Shopware's translations, you can do so in our [Crowdin project page](https://crowdin.com/project/shopware).
+## 4. Changelog und Releases
+
+- Jede Änderung bekommt im selben PR einen Eintrag unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md) im Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
+- Releases werden **ausschließlich aus einem öffentlichen, annotierten Tag** dieses Repositorys erzeugt (Abschnitt 5.6). Versionsschema und Benennung werden vor dem ersten Release festgelegt; sie dürfen nicht wie ein offizielles Upstream-Release aussehen (z. B. nicht „5.8“).
+
+## 5. Lizenzrechtliche Pflichten bei Änderungen (Pflicht)
+
+Dieses Repository ist eine **veränderte Fassung** eines Werks der shopware AG. Die folgenden Pflichten ergeben sich aus der GNU Affero General Public License, Version 3 (AGPLv3), dem Text in [`license.txt`](./license.txt) und den Lizenzen der eingebetteten Bibliotheken. Sie gelten für **jede** Änderung, egal wie klein. Ein PR, der sie nicht erfüllt, wird nicht gemergt.
+
+> Diese Regeln setzen die Lizenzbedingungen für die Projektarbeit um. Sie sind keine Rechtsberatung. Im Zweifel vor dem Merge die Projektleitung fragen.
+
+### 5.1 Lizenz des Projekts und der Beiträge
+
+- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben.
+- Die **proprietäre Lizenz** der shopware AG gilt für dieses Repository nicht und kann von niemandem im Projekt vergeben werden. Formulierungen wie „Dual License“ oder „proprietär“ gehören nicht in eigene Texte oder `composer.json`.
+- **Jeder Beitrag wird unter `AGPL-3.0-only` eingereicht, einschließlich der Zusatzerlaubnis für Plugins aus `license.txt` (AGPLv3 § 7).** So bleibt die Zusatzerlaubnis für das gesamte Werk wirksam und Plugin-Entwickler können sich weiter darauf verlassen.
+- **Ausnahme – Dateien mit eigener Lizenz:** Änderungen an eingebetteten Bibliotheken (`engine/Library/*`, `themes/Frontend/Responsive/frontend/_public/vendors/*`) und an Dateien mit eigenem Lizenzkopf stehen unter der Lizenz der jeweiligen Datei. Insbesondere Änderungen an Code, der auf **Ext JS** beruht oder es verändert (Backend), stehen unter **GPL-3.0** (Lizenz von Ext JS, siehe `engine/Library/ExtJs/license.txt`).
+- Es gibt **keine Rechteübertragung (CLA)**, weder an die HQ GmbH noch an die shopware AG. Die Herkunft jedes Beitrags wird per DCO bestätigt (Abschnitt 8).
+
+### 5.2 Änderungen kennzeichnen (AGPLv3 § 5 a)
+
+Veränderte Fassungen müssen deutlich als verändert gekennzeichnet sein, mit Datum. Im Projekt geschieht das dreifach:
+
+1. **Dateikopf:** Jede Datei, die gegenüber Upstream verändert wird, bekommt beim **ersten** Ändern einen Vermerk direkt unter dem bestehenden Kopfkommentar bzw. als letzte Zeile darin. Der bestehende Kopf bleibt vollständig erhalten. Für PHP:
+
+   ```php
+    * Modified by the nuevo5 project (HQ GmbH and contributors)
+    * since YYYY-MM-DD; see CHANGELOG.md and the Git history for details.
+   ```
+
+   Für JavaScript, Smarty, Less, XML und SQL gilt dasselbe in der Kommentarsyntax der Datei. Dateien ohne Kommentarmöglichkeit (z. B. JSON, Bilder) werden nur im Changelog gekennzeichnet. Spätere Änderungen derselben Datei brauchen keinen neuen Vermerk; sie sind über Changelog und Git-Historie datiert.
+2. **Changelog:** Eintrag in [CHANGELOG.md](./CHANGELOG.md) mit Datum (Release-Datum bzw. `[Unreleased]`) und betroffenen Bereichen.
+3. **Git-Historie:** Jede Änderung ist als eigener Commit mit Autor und Datum nachvollziehbar. Die Historie wird nicht umgeschrieben, außer zum Entfernen vertraulicher Daten (Abschnitt 7).
+
+### 5.3 Bestehende Hinweise erhalten (AGPLv3 §§ 4, 5, 7)
+
+- **Nie entfernen oder verändern:** Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in den Dateiköpfen, `license.txt` (inkl. der Zusatzerlaubnis nach § 7) sowie die Lizenzdateien eingebetteter Bibliotheken (z. B. `engine/Library/ExtJs/license.txt`, `engine/Library/Smarty/COPYING.lib`, `engine/Library/TinyMce/license.txt`, `engine/Library/Doctrine/LICENSE`).
+- Wird Code aus einer Datei in eine andere verschoben, wandern Copyright- und Lizenzhinweise mit.
+- Wird eine Datei gelöscht, bleibt der Hinweis auf ihre Herkunft im Changelog-Eintrag.
+- **Keine zusätzlichen Einschränkungen (AGPLv3 § 10):** Keine Nutzungsbedingungen, Lizenzschlüssel, Geheimhaltungsauflagen, Kopierschutz oder technischen Sperren, die die Rechte aus der AGPL einschränken.
+
+### 5.4 Neue Dateien
+
+Neue Dateien bekommen einen eigenen Kopf mit SPDX-Kennung. Für PHP:
+
+```php
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) YYYY HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * Licensed under the GNU Affero General Public License, version 3, including
+ * the additional permission under section 7 stated in license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+```
+
+Eigene Copyright-Zeilen der beitragenden Person sind zulässig (z. B. `Copyright (c) YYYY Name`). Für andere Dateitypen gilt der Kopf sinngemäß in deren Kommentarsyntax.
+
+### 5.5 Rechtliche Hinweise in Oberflächen (AGPLv3 § 5 d)
+
+Interaktive Oberflächen müssen die rechtlichen Hinweise (Copyright, Gewährleistungsausschluss, Lizenz, Weg zum Lizenztext) anzeigen, wenn das Werk sie bisher anzeigt. Deshalb gilt:
+
+- Der Dialog **„Über Shopware“** im Backend (`themes/Backend/ExtJs/backend/index/controller/main.js`) und der **Lizenzschritt des Installers** (`recovery/install`) werden nicht entfernt und nicht so verändert, dass Lizenz-, Copyright- oder Gewährleistungshinweise fehlen.
+- Bevor ein Release erscheint, müssen diese Oberflächen die veränderte Fassung erkennbar machen (Projektname, Version, Link auf dieses Repository), damit sie nicht als offizielles Shopware-Release erscheinen.
+
+### 5.6 Quellcode bereitstellen (AGPLv3 §§ 6, 13)
+
+- Jedes Release entsteht **ausschließlich aus einem öffentlichen Tag** dieses Repositorys. Alle Skripte, die zum Bauen und Installieren nötig sind, liegen im Repository; es gibt keine geheimen Build-Schritte und keine Dateien im Release, die nicht aus dem Tag erzeugt werden können.
+- Release-Pakete enthalten `license.txt`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` und einen Hinweis, wo der Quellcode zum Tag zu finden ist.
+- Mechanismen, über die Nutzer den Quellcode erhalten können, dürfen nicht entfernt werden. Betreiber, die den Code selbst verändern und als Shop betreiben, sind nach § 13 selbst verpflichtet, den Quellcode ihrer Fassung anzubieten; die README weist darauf hin.
+
+### 5.7 Marken
+
+- Die AGPL räumt **keine Rechte an Marken** der shopware AG ein. Kein Shopware-Logo, keine Gestaltung, die einen offiziellen Eindruck erweckt, keine Bezeichnung als „offizielles“, „zertifiziertes“ oder „von Shopware unterstütztes“ Release.
+- Weder behaupten, das Projekt stehe in keinerlei Verbindung zu Shopware (es beruht auf Shopware 5), noch eine Billigung, Unterstützung oder Zertifizierung durch die shopware AG andeuten. Geschäftliche Beziehungen der HQ GmbH zur shopware AG werden in Projekttexten nicht genannt.
+- „Shopware“ wird nur beschreibend für die Herkunft und, soweit nachgewiesen, die Kompatibilität verwendet. Projekt-, Paket- und Versionsnamen enthalten die Marke nicht als Bestandteil des eigenen Namens.
+
+### 5.8 Prüfung im Review
+
+Wer reviewt, prüft und bestätigt im PR ausdrücklich:
+- [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
+- [ ] Changelog-Eintrag mit betroffenen Bereichen (5.2)
+- [ ] keine entfernten oder veränderten Copyright-, Lizenz- oder Markenhinweise (5.3)
+- [ ] Kopf mit SPDX-Kennung in neuen Dateien (5.4)
+- [ ] Fremdcode nur mit zulässiger Lizenz und vollständig dokumentiert (Abschnitt 6)
+- [ ] DCO-Sign-off in allen Commits (Abschnitt 8)
+
+## 6. Fremdcode und Lizenzen (Pflicht)
+
+Code, der nicht im Projekt selbst geschrieben wurde, darf nur übernommen werden, wenn seine Lizenz das erlaubt **und** die Übernahme korrekt dokumentiert ist. Das gilt für kopierte, angepasste oder übersetzte Teile genauso wie für gebündelte Bibliotheken, Composer-Abhängigkeiten, Schemas, Bilder, Schriften und Texte.
+
+**Zulässig**, weil mit AGPL-3.0 vereinbar (jeweils mit Erhalt der Lizenz- und Copyright-Hinweise):
+- AGPL-3.0, GPL-3.0 bzw. GPL-3.0-or-later (Kombination nach § 13 von AGPLv3 und GPLv3), GPL-2.0-or-later, LGPL-2.1-or-later, LGPL-3.0
+- permissive Lizenzen wie MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0
+- MPL-2.0, sofern der Code nicht als „Incompatible With Secondary Licenses“ gekennzeichnet ist
+- Schriften unter OFL-1.1 bzw. Apache-2.0
+
+**Besondere Quellen:**
+- **Spätere Commits aus `shopware5/shopware`** (AGPL-3.0): zulässig; im Changelog und im Commit Upstream-Commit und Link angeben.
+- **Code aus Shopware 6** (`shopware/shopware`, MIT): zulässig mit Erhalt des MIT-Hinweises und Eintrag in THIRD-PARTY-NOTICES.md.
+- **Code der shopware AG unter proprietärer Lizenz** (kommerzielle Plugins, Enterprise- bzw. Professional-Editionen, Store-Plugins): **nicht zulässig**.
+
+**Nur nach ausdrücklicher Freigabe durch die Maintainer:** jede Lizenz, die oben nicht genannt ist.
+
+**Nicht zulässig:**
+- **proprietärer Code**, also Code ohne Open-Source-Lizenz: aus kommerziellen Plugins oder Produkten, aus Kundenprojekten, aus Verträgen oder internen Quellen
+- Code **ohne erkennbare Lizenz**, z. B. aus Foren, Blogs, Stack-Overflow-Antworten ohne Lizenzangabe oder Gists ohne Lizenz
+- mit AGPL-3.0 unvereinbare Lizenzen, z. B. GPL-2.0-only, CC-BY-NC, SSPL, Lizenzen mit Nutzungseinschränkungen (z. B. die JSON-Lizenz mit der Klausel „shall be used for Good, not Evil“) oder „nur zur Ansicht“
+
+**Dokumentation bei jeder Übernahme:**
+1. In der Datei bzw. am übernommenen Block die Herkunft vermerken: Projekt, Datei, Version bzw. Commit und Link, ursprüngliches Copyright, SPDX-Lizenzkennung. Ursprüngliche Lizenzköpfe bleiben erhalten.
+2. In [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) einen Eintrag ergänzen. Verlangt die Lizenz es, auch den vollständigen Lizenztext beilegen.
+3. Im PR die Übernahme ausdrücklich nennen.
+4. Neue oder angehobene Composer-Abhängigkeiten nur mit zulässiger Lizenz; `composer licenses` hilft beim Prüfen. Ändert sich durch ein Update die Lizenz einer Abhängigkeit, gehört das in den PR.
+
+Was nur als **Referenz gelesen** wird, wird nicht übernommen, sondern mit Fundstelle zitiert.
+
+## 7. Sicherheit und vertrauliche Informationen
+
+- **Tests nur mit harmlosen Markern.** Kein Code, keine Beispiele und keine Issues mit funktionierenden Exploits.
+- **Jeder Fix bekommt einen Regressionstest**, wo das technisch möglich ist.
+- **Keine Geheimnisse ins Repository:** keine Zugangsdaten, Tokens oder personenbezogenen Daten in Code, Logs, Issues oder PRs. Die CI nutzt nur Wegwerf-Zugänge.
+
+**Alle Branches, Pull Requests und die gesamte Commit-Historie müssen frei von internen oder vertraulichen Informationen sein.** Das gilt auch für Commit-Nachrichten, gelöschte Dateien, Branch-Namen, PR-Titel, PR-Beschreibungen, Kommentare, Issues, Release-Texte und CI-Logs.
+
+Nicht ins Repository gehören insbesondere:
+- Zugangsdaten, Passwörter, Tokens, API-Schlüssel, private Schlüssel, `.env`-/`config.php`-Inhalte
+- interne Hostnamen, Server- und IP-Adressen, interne URLs, Pfade lokaler Rechner (z. B. `/Users/<name>/…`)
+- personenbezogene Daten: Namen, private oder persönliche E-Mail-Adressen, Telefonnummern, Kunden- und Bestelldaten, Logauszüge mit solchen Daten
+- Kunden- und Projektnamen, Inhalte von Verträgen (z. B. Partnerverträge), Preise, Angebote, interne Absprachen
+- unveröffentlichte Sicherheitslücken mit Ausnutzungsdetails (siehe [SECURITY.md](./SECURITY.md))
+
+Freigegeben sind die öffentlichen Firmenangaben aus Impressum und README sowie `security@hqgmbh.de`.
+
+**So wird geprüft:**
+1. **Vor jedem Push** den Diff ansehen. Die Suche nach verdächtigen Mustern muss leer bleiben, Treffer werden einzeln bewertet:
+
+   ```bash
+   git diff origin/main...HEAD | grep -inE 'password|passwort|secret|token|api[_-]?key|BEGIN .*PRIVATE KEY|/Users/|/home/|[0-9]{1,3}(\.[0-9]{1,3}){3}|@[a-z0-9.-]+\.(de|com|eu)'
+   ```
+
+   Im Upstream-Code gibt es viele harmlose Treffer (z. B. `password`-Felder); bewertet werden nur Treffer in den eigenen Änderungen.
+2. **Vor dem Öffnen und vor dem Merge eines PRs** die gesamte Branch-Historie prüfen (`git log -p origin/main..HEAD`), dazu PR-Titel, Beschreibung und Kommentare.
+3. **Vor jedem Release-Tag** die Historie seit dem letzten Tag prüfen.
+4. **Wird etwas gefunden:** nicht weiterarbeiten, den Fund nicht in einem neuen Commit „überschreiben“, sofort die Verantwortlichen informieren (nicht öffentlich) und betroffene Zugangsdaten sofort widerrufen. Über das Bereinigen der Historie entscheidet die verantwortliche Person; ein Force-Push auf `main` passiert nur nach ausdrücklicher Freigabe.
+
+## 8. Externe Beiträge
+
+Beiträge von außerhalb der HQ GmbH sind willkommen. Bis weitere Maintainer hinzukommen, prüft und mergt die HQ GmbH als Maintainerin.
+
+- **Ablauf:** Fork anlegen, Branch nach Abschnitt 3 benennen, Pull Request gegen `main` öffnen. Größere Änderungen vorher in einem Issue abstimmen.
+- **Keine Sicherheitslücken in öffentlichen Issues oder PRs:** ausschließlich wie in [SECURITY.md](./SECURITY.md) beschrieben melden.
+- **Lizenz der Beiträge (Lizenzerklärung):** Wer einen Beitrag einreicht (Pull Request, Patch oder auf anderem Weg), stellt ihn unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 aus `license.txt` zur Verfügung und räumt damit allen Empfängern die Rechte dieser Lizenz ein. Für Dateien mit eigener Lizenz gilt deren Lizenz, insbesondere GPL-3.0 für Ext-JS-basierten Code (Abschnitt 5.1). Diese Lizenzerklärung gilt zusätzlich zur Herkunftsbestätigung per DCO; die DCO ersetzt sie nicht. Eine Rechteübertragung an die HQ GmbH findet nicht statt. Die Contributor License Agreement der shopware AG aus dem Upstream-Repository gilt hier nicht.
+- **Herkunftsbestätigung (DCO):**
+  - Mit jedem Commit bestätigt die beitragende Person das [Developer Certificate of Origin 1.1](https://developercertificate.org/): Sie hat den Beitrag selbst erstellt oder darf ihn unter der Projektlizenz einreichen.
+  - Die Bestätigung erfolgt mit `git commit -s`; das ergänzt die Zeile `Signed-off-by: Name <E-Mail>`.
+  - Name und E-Mail müssen zum GitHub-Konto passen, unter dem der PR eingereicht wird. Die noreply-Adresse von GitHub ist erlaubt.
+  - PRs ohne Sign-off werden nicht gemergt.
+- **Es gelten dieselben Regeln wie intern**, insbesondere die lizenzrechtlichen Pflichten (Abschnitt 5), Fremdcode (Abschnitt 6) und vertrauliche Informationen (Abschnitt 7).
+- **Prüfung vor dem Merge:** Die CI muss grün sein; bei Erstbeitragenden geben die Maintainer die Workflows nach Sichtung des Codes frei. Mindestens eine Maintainerin bzw. ein Maintainer reviewt und hakt die Prüfliste aus Abschnitt 5.8 ab.
+- **Nennung:** Beitragende bleiben über die Git-Historie als Autorinnen und Autoren sichtbar; eigene Copyright-Zeilen sind bei neuen Dateien zulässig (Abschnitt 5.4).
+
+## 9. Kostenlos und ohne Bezahlfassung (Projektregel)
+
+Das Projekt bleibt unentgeltlich. Für alle, die daran arbeiten, gilt:
+
+- **Keine kostenpflichtige Fassung:** keine „Enterprise“- oder „Pro“-Version des Kerns und keine Funktionen, Releases oder Sicherheitsupdates, die nur gegen Bezahlung, Registrierung oder Spende erhältlich sind.
+- **Gleicher Zugang:** Quellcode, Releases und Sicherheitsupdates werden für alle gleichzeitig im öffentlichen Repository veröffentlicht.
+- **Dienstleistungen getrennt:** Beratung, Installation, Wartung oder Support, ob von der HQ GmbH oder anderen, sind optionale, getrennte Angebote. Sie werden weder in die Software eingebaut (keine Werbung, keine Lizenzprüfung, keine Verbindung zu einem Dienstleister) noch zur Voraussetzung für Updates gemacht.
+- **Spenden** sind möglich, dürfen aber nie Bedingung für Zugang zu Code oder Updates sein.
+
+**Grund:** Nach dem Cyber Resilience Act (VO (EU) 2024/2847) gilt freie Software nur dann als „im Rahmen einer Geschäftstätigkeit“ bereitgestellt, wenn sie zu Geld gemacht wird. Optionale, getrennt angebotene Dienstleistungen gehören laut Leitlinie der Kommission vom 27.07.2026 nicht dazu (Erwägungsgründe 15 und 18; Leitlinie, Beispiele 17, 18 und 30). Die Regel ist Voraussetzung dafür, dass die HQ GmbH für das Projekt als „Verwalter quelloffener Software“ (Art. 3 Nr. 14, Art. 24) und nicht als Hersteller eingeordnet werden kann; diese Einordnung ist gut vertretbar, aber nicht garantiert. Eine Änderung dieser Regel braucht eine Entscheidung der Projektleitung und vorher eine rechtliche Prüfung.
+

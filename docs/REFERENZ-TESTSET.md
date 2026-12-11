@@ -1,0 +1,27 @@
+# Referenz-Testset für Kompatibilität
+
+Das Referenz-Testset ist das Abnahmekriterium für Änderungen am Kern. Es prüft einen frisch installierten Shop als Ganzes, also über die Unit- und Functional-Tests hinaus.
+
+## Teil 1: Bestandteile des Repositorys (in der CI)
+
+Ausgeführt im CI-Job „Referenz-Testset“ über [`.github/scripts/reference-smoke.sh`](../.github/scripts/reference-smoke.sh). Ausgangspunkt ist ein Shop mit Demodaten (`make init`).
+
+| Bereich | Prüfung |
+|---|---|
+| Default-Plugins | Alle Plugins unter `engine/Shopware/Plugins/Default` (in 5.7.20: 27) lassen sich installieren und aktivieren und sind danach installiert und aktiv. |
+| Theme `Responsive` | `sw:theme:cache:generate` erzeugt CSS und JavaScript. Keine Datei ist leer, jede JavaScript-Datei besteht `node --check`. |
+| Storefront | Startseite, Suche und Warenkorb antworten mit HTTP 200 und vollständigem HTML. |
+| Bestellprozess | Der Demo-Kunde meldet sich über HTTP an, legt einen Artikel in den Warenkorb, öffnet die Bestellbestätigung und schickt die Bestellung ab. Danach muss eine neue Bestellung in `s_order` stehen. |
+| Server-Log | Keine „Fatal error“- oder „Uncaught“-Meldungen. |
+
+Der Test nutzt nur den Demo-Kunden aus den Demodaten und läuft gegen den PHP-Entwicklungsserver (`php -S`). Er sendet nichts nach außen.
+
+## Teil 2: Drittanbieter-Plugins und Kundenthemes (offen)
+
+Geplant ist eine Auswahl verbreiteter Drittanbieter-Plugins und Kundenthemes mit demselben Ablauf: Installation, Aktivierung, Bestellprozess. Dafür ist vorher zu klären:
+
+- **Auswahl:** welche Plugins und Themes, und mit welcher Begründung (Verbreitung, Nutzung kritischer Kern-APIs).
+- **Lizenz und Weitergabe:** Fremde Plugins dürfen nur ins Repository oder in die CI, wenn ihre Lizenz das erlaubt. Kommerzielle Plugins und Kundenthemes gehören nicht in dieses Repository. Sie können nur in einer nicht öffentlichen Umgebung geprüft werden.
+- **Download:** Jede neue Quelle nur nach Freigabe.
+
+Bis dahin besteht das Referenz-Testset aus Teil 1.

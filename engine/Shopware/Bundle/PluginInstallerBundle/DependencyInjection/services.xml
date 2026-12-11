@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-11; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -22,7 +26,7 @@
             <argument>%shopware.store.apiEndpoint%</argument>
             <argument type="service" id="Shopware\Bundle\PluginInstallerBundle\Struct\StructHydrator"/>
             <argument type="service" id="Shopware\Components\OpenSSLVerifier"/>
-            <argument type="service" id="Shopware\Bundle\PluginInstallerBundle\Service\UniqueIdGenerator\UniqueIdGenerator"/>
+            <argument>%shopware.store.enabled%</argument>
         </service>
 
         <service id="shopware_plugininstaller.unique_id_generator" class="Shopware\Bundle\PluginInstallerBundle\Service\UniqueIdGenerator\UniqueIdGenerator">
