@@ -45,6 +45,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 ## 4. Changelog und Releases
 
 - Jede Änderung bekommt im selben PR einen Eintrag unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md) im Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
+- Jede Änderung mit Wirkung auf Nutzerinnen und Nutzer aktualisiert im selben PR zusätzlich [`FEATURELISTE.md`](./FEATURELISTE.md) und die Handbuch-Stichpunkte in [`docs/handbuch/STICHPUNKTE.md`](./docs/handbuch/STICHPUNKTE.md). Einzelheiten: `.github/PROGRAMMIERANWEISUNGEN.md`, Abschnitt 11.
 - Releases werden **ausschließlich aus einem öffentlichen, annotierten Tag** dieses Repositorys erzeugt (Abschnitt 5.6). Versionsschema und Benennung werden vor dem ersten Release festgelegt; sie dürfen nicht wie ein offizielles Upstream-Release aussehen (z. B. nicht „5.8“).
 
 ## 5. Lizenzrechtliche Pflichten bei Änderungen (Pflicht)

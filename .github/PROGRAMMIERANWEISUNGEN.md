@@ -15,6 +15,7 @@ Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben
 5. Berühre ich Lizenz-, Copyright-, Marken- oder Quellcodehinweise? → nicht entfernen, Abschnitte 5–7
 6. Baue ich eine Verbindung nach außen, eine Sperre oder etwas Kostenpflichtiges ein? → verboten ohne Freigabe, Abschnitte 8–9
 7. Changelog-Eintrag, DCO-Sign-off, Prüfskripte → Abschnitt 10
+8. Featureliste und Handbuch-Stichpunkte nachführen → Abschnitt 11
 
 ## 1. Welche Lizenz gilt für welchen Code
 
@@ -140,6 +141,7 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 - Branch statt `main`, sofort Draft-PR.
 - Commit als die bei GitHub angemeldete Person, mit **`git commit -s`** (DCO-Sign-off). Keine automatisch erzeugten Autorenangaben oder Trailer von Werkzeugen.
 - Eintrag in `CHANGELOG.md` unter `[Unreleased]` mit Datum und betroffenen Dateien bzw. Bereichen (Teil der Kennzeichnung nach § 5 a).
+- **Featureliste und Handbuch-Stichpunkte im selben PR** (Abschnitt 11).
 - Lokal vor dem Push:
 
   ```bash
@@ -150,3 +152,27 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
   ```
 - PR-Prüfliste aus `.github/PULL_REQUEST_TEMPLATE.md` vollständig abhaken.
 - Keine internen oder vertraulichen Inhalte in Code, Commits, Branch-Namen, PR-Texten oder Logs (Verträge, Kunden, Preise, interne Hosts, personenbezogene Daten, Zugangsdaten), siehe `CONTRIBUTING.md` Abschnitt 7.
+
+## 11. Featureliste und Handbuch (Pflicht bei jeder Änderung)
+
+Jede Arbeit, ob neue Funktion, Änderung, Entfernung, Fix mit sichtbarer Wirkung oder neue Einstellung, aktualisiert **im selben PR** zwei Dateien:
+
+1. **[`FEATURELISTE.md`](../FEATURELISTE.md)**: eine Zeile je Funktion mit Bereich, Status (`umgesetzt`, `in Arbeit`, `geplant`, `entfernt`), Zielgruppe, PR bzw. Datum und Verweis auf den Abschnitt in den Handbuch-Stichpunkten. Geänderte Funktionen werden aktualisiert, nicht doppelt eingetragen.
+2. **[`docs/handbuch/STICHPUNKTE.md`](../docs/handbuch/STICHPUNKTE.md)**: das Handbuch während der Entwicklung, **nur in Stichpunkten**, gegliedert nach Zielgruppe:
+   - Betreiberinnen und Betreiber (Installation, Einstellungen, Bedienung)
+   - Plugin-Anbieter (Schnittstellen, Brüche, Migration)
+   - Entwicklung und Betrieb (Konsolenbefehle, Konfiguration, CI)
+
+   Je Funktion stehen dort:
+   - Was sie tut
+   - Wo sie zu finden ist: Menüpfad, Konsolenbefehl oder Konfigurationsschlüssel mit Standardwert
+   - Voraussetzungen und Grenzen
+   - Rechtliche oder Sicherheitshinweise
+   - Fundstellen im Code
+
+   Die Stichpunkte müssen so vollständig sein, dass daraus später in einer eigenen Sitzung das **gesamte Handbuch** in ganzen Sätzen erstellt werden kann, ohne den Code erneut zu durchsuchen.
+
+Regeln:
+- Nur Fakten aus dem Code bzw. der Änderung. Was nicht geprüft ist, wird als „zu verifizieren“ markiert.
+- Keine internen oder vertraulichen Angaben (Abschnitt 10, `CONTRIBUTING.md` Abschnitt 7).
+- Reine Dokumentations- oder CI-Änderungen ohne Wirkung auf Nutzer brauchen keinen Eintrag. Das wird im PR vermerkt.
