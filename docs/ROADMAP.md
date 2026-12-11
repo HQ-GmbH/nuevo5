@@ -17,10 +17,15 @@ Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
-## Phase A – Fundament · S
+## Phase A – Fundament · S–M
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
 - Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
+- **Markenbereinigung der Oberflächen:** Sichtbare Nennungen von „Shopware“ in Storefront, Backend, Installer, E-Mail- und Belegvorlagen werden durch „nuevo5“ ersetzt oder neutral formuliert. Es bleiben:
+  - technische Namen, auf die Plugins und Themes aufbauen (Namensräume, Template-Blöcke, `shopware.php`); sie ändern sich frühestens mit dem gebündelten Bruch in D6,
+  - Lizenz- und Copyright-Hinweise (AGPLv3 §§ 5, 7),
+  - der sachliche Hinweis, dass nuevo5 auf Shopware 5 basiert.
+- **Eigene Demodaten:** ein neuer Demodatensatz ohne Inhalte der shopware AG, mit eigenen Produkten, Texten und lokal erzeugten Bildern, angelegt per Konsolenbefehl. Die bisherigen Demodaten bleiben ausschließlich als Testdaten für Tests und CI.
 
 ## Phase B – Erstes Release: PHP 8.3 bis 8.5 · M
 
@@ -155,7 +160,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 
 ## English summary
 
-- **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
+- **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md; visible "Shopware" mentions in the user interfaces replaced by "nuevo5" or neutral wording (technical names and legal notices stay); own demo data free of shopware AG content, the existing demo data remain test data only.
 - **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), including security updates of all dependencies within their major versions; no intended plugin break.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
 - **Phase C:**
