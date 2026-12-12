@@ -82,6 +82,39 @@ jobs:
                     DCO_BASE_REF: ${{ github.base_ref }}
                 run: bash .github/scripts/check-dco.sh
 
+    plugin-schema:
+        name: Plugin-Schema (libxml2 aktuell)
+        # Ubuntu runners and the PHP builds of setup-php link libxml2 2.9.x; the plugin.xsd problem fixed in B1
+        # only shows with libxml2 2.15 or later. This job compiles all XML schemas of the core with the xmllint
+        # of a current libxml2 from Homebrew (bottle, preinstalled package manager of the macOS runner).
+        runs-on: macos-15
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   name: Install current libxml2 (Homebrew)
+                env:
+                    HOMEBREW_NO_AUTO_UPDATE: '1'
+                    HOMEBREW_NO_ANALYTICS: '1'
+                run: |
+                    brew install libxml2
+                    echo "XMLLINT=$(brew --prefix libxml2)/bin/xmllint" >> "$GITHUB_ENV"
+
+            -   name: libxml2 version
+                run: |
+                    v=$("$XMLLINT" --version 2>&1 | head -n 1 | sed -E 's/.*libxml version ([0-9]+).*/\1/')
+                    echo "libxml2 $v (xmllint)" | tee -a "$GITHUB_STEP_SUMMARY"
+                    if [ "$v" -lt 21500 ]; then
+                        echo "::warning::libxml2 $v is older than 2.15; this job does not prove the schemas work with current libxml2."
+                    fi
+
+            -   name: Compile XML schemas and validate plugin.xml examples
+                run: bash .github/scripts/check-xsd-schemas.sh "$XMLLINT"
+
     audit:
         name: Composer-Audit (Bericht)
         runs-on: ubuntu-24.04
