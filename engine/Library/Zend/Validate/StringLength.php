@@ -17,6 +17,9 @@
  * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
  * @version    $Id$
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -139,7 +142,7 @@ class Zend_Validate_StringLength extends Zend_Validate_Abstract
             throw new Zend_Validate_Exception("The minimum must be less than or equal to the maximum length, but $min >"
                                             . " $this->_max");
         }
-        $this->_min = max(0, (integer) $min);
+        $this->_min = max(0, (int) $min);
         return $this;
     }
 
@@ -171,7 +174,7 @@ class Zend_Validate_StringLength extends Zend_Validate_Abstract
             throw new Zend_Validate_Exception("The maximum must be greater than or equal to the minimum length, but "
                                             . "$max < $this->_min");
         } else {
-            $this->_max = (integer) $max;
+            $this->_max = (int) $max;
         }
 
         return $this;
