@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -182,8 +185,9 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
             'name' => $plugin->getName(),
             'label' => isset($info['label']) && \is_string($info['label']) ? $info['label'] : $plugin->getName(),
             'version' => $info['version'] ?? '1.0.0',
-            'author' => $info['author'] ?? 'shopware AG',
-            'copyright' => $info['copyright'] ?? 'Copyright © 2012, shopware AG',
+            // nuevo5: plugins without own information no longer appear as made by shopware AG
+            'author' => $info['author'] ?? 'unbekannt',
+            'copyright' => $info['copyright'] ?? null,
             'description' => $info['description'] ?? null,
             'license' => $info['license'] ?? null,
             'support' => $info['support'] ?? null,

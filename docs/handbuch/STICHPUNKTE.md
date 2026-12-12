@@ -319,6 +319,11 @@
 - Grenzen: Die Ausgabe ist anders formatiert als beim früheren JSMin-Port, bleibt gültiges JavaScript.
 - Fundstellen: `engine/Library/minify/JSMin.php`, `engine/Shopware/Components/Theme/Compressor/Js.php`.
 
+### Plugin-Autor ohne Angabe
+
+- Legacy-Plugins, die keinen Autor angeben, erscheinen im Plugin-Manager mit dem Autor „unbekannt“ und ohne Copyright (vorher: „shopware AG“, „Copyright © 2012, shopware AG“).
+- Plugin-Anbieter sollten Autor und Copyright in `Info()` bzw. `plugin.json` selbst angeben.
+
 ### Plugin-Bruch StoreClient
 
 - Was: Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen. Plugins, die `StoreClient` selbst konstruieren oder den Dienst überschreiben, müssen angepasst werden. Neu: Parameter `bool $enabled` (aus `store.enabled`).
