@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:4c189b15-4d34-5c8c-8f3c-be1c90a4a8f9",
+    "serialNumber": "urn:uuid:a9582f1a-607d-5343-b8e6-144d3b988736",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "69034be1da2810ccc2a39c6f623bcd86"
+                "value": "8b46715c3a61798cdd7becefd8ebd0a9"
             },
             {
                 "name": "scope",
@@ -170,10 +170,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/cocur/slugify@4.3.0",
+            "bom-ref": "pkg:composer/cocur/slugify@4.8.0",
             "name": "cocur/slugify",
-            "version": "4.3.0",
-            "purl": "pkg:composer/cocur/slugify@4.3.0",
+            "version": "4.8.0",
+            "purl": "pkg:composer/cocur/slugify@4.8.0",
             "licenses": [
                 {
                     "license": {
@@ -185,7 +185,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/cocur/slugify.git",
-                    "comment": "reference 652234ef5f1be844a2ae1c36ad1b4c88b05160f9"
+                    "comment": "reference 63c4ca114ad5369422c9ca7b1db1cf337f2166e5"
                 }
             ]
         },
@@ -857,10 +857,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/laminas/laminas-code@4.11.0",
+            "bom-ref": "pkg:composer/laminas/laminas-code@4.20.0",
             "name": "laminas/laminas-code",
-            "version": "4.11.0",
-            "purl": "pkg:composer/laminas/laminas-code@4.11.0",
+            "version": "4.20.0",
+            "purl": "pkg:composer/laminas/laminas-code@4.20.0",
             "licenses": [
                 {
                     "license": {
@@ -872,7 +872,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/laminas/laminas-code.git",
-                    "comment": "reference 169123b3ede20a9193480c53de2a8194f8c073ec"
+                    "comment": "reference ea2df2daea112c6432ac62aaa9f8750487c5c211"
                 },
                 {
                     "type": "website",
@@ -882,10 +882,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/laminas/laminas-escaper@2.12.0",
+            "bom-ref": "pkg:composer/laminas/laminas-escaper@2.19.0",
             "name": "laminas/laminas-escaper",
-            "version": "2.12.0",
-            "purl": "pkg:composer/laminas/laminas-escaper@2.12.0",
+            "version": "2.19.0",
+            "purl": "pkg:composer/laminas/laminas-escaper@2.19.0",
             "licenses": [
                 {
                     "license": {
@@ -897,7 +897,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/laminas/laminas-escaper.git",
-                    "comment": "reference ee7a4c37bf3d0e8c03635d5bddb5bb3184ead490"
+                    "comment": "reference 766b8583bbf64be9d3330e7a075197f54c46f642"
                 },
                 {
                     "type": "website",
@@ -2067,81 +2067,6 @@
                     "type": "vcs",
                     "url": "https://github.com/symfony/polyfill-intl-normalizer.git",
                     "comment": "reference ebd57ccc7edb93d632e184efbe7693d2517bab3b"
-                },
-                {
-                    "type": "website",
-                    "url": "https://symfony.com"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/symfony/polyfill-php80@1.43.0",
-            "name": "symfony/polyfill-php80",
-            "version": "1.43.0",
-            "purl": "pkg:composer/symfony/polyfill-php80@1.43.0",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "MIT"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/symfony/polyfill-php80.git",
-                    "comment": "reference 9c6a5d6b01ca51d486c813e9a9c0ed55f208bb74"
-                },
-                {
-                    "type": "website",
-                    "url": "https://symfony.com"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/symfony/polyfill-php81@1.38.1",
-            "name": "symfony/polyfill-php81",
-            "version": "1.38.1",
-            "purl": "pkg:composer/symfony/polyfill-php81@1.38.1",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "MIT"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/symfony/polyfill-php81.git",
-                    "comment": "reference 6bfb9c766cacffbc8e118cb87217d08ed84e5cd7"
-                },
-                {
-                    "type": "website",
-                    "url": "https://symfony.com"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/symfony/polyfill-php82@1.43.0",
-            "name": "symfony/polyfill-php82",
-            "version": "1.43.0",
-            "purl": "pkg:composer/symfony/polyfill-php82@1.43.0",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "MIT"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/symfony/polyfill-php82.git",
-                    "comment": "reference 843bbe8b2a7934307b749751eede0f111f5d1cfc"
                 },
                 {
                     "type": "website",

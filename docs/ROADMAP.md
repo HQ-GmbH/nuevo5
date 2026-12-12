@@ -13,7 +13,7 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
   - fehlende Lizenztexte ergänzt, SBOM erstellt
   - Verbindungen zur shopware AG (Store, Update, Tracking) abgeschaltet
   - neutrale Grafiken
-- **PHP:** Der Kern verlangt heute PHP 7.4–8.2. PHP 8.2 erhält ab 01.01.2027 keine Sicherheitsupdates mehr.
+- **PHP:** Der Upstream-Stand verlangte PHP 7.4–8.2 (PHP 8.2 erhält ab 01.01.2027 keine Sicherheitsupdates mehr). Seit B2 verlangt der Kern PHP 8.3–8.5 (empfohlen 8.4).
 - **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
@@ -69,7 +69,7 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 - Composer-Abhängigkeiten, die PHP 8.3+ blockieren, anheben; `plugin.xsd` für aktuelles libxml2 reparieren; PHP-Deprecations im Kern beseitigen; `symfony/debug` durch `symfony/error-handler` ersetzen.
 - **Sicherheits-Patches:** Was Schritt 2 innerhalb der Hauptversion schließen konnte, ist erledigt. In Phase B folgen die übrigen Abhängigkeiten auf den neuesten Stand ihrer Hauptversion, darunter Guzzle ab 7.10 und AWS SDK ab 3.338; beide brauchen `guzzlehttp/promises` 2 (Hauptversionssprung einer Unterabhängigkeit, mit `google/cloud-core` ≥ 1.52, zu verifizieren). Lücken, die danach nur noch in Symfony 4.4 stecken, bleiben in `SECURITY.md` eingeordnet und werden in D2 behoben. `symfony/debug` bleibt als Unterabhängigkeit von `symfony/error-handler` 4.4 bis D2 im Lock; mit B6 entfällt der letzte Verweis im Kern.
 - **Umsetzung in kleinen Pull Requests:** B0 CI-Probelauf und Bericht über Warnungen, B1 `plugin.xsd`, B4 veraltete Syntax in Zend und Smarty, B3 Entwicklungswerkzeuge, B2 Umstellung auf PHP 8.3–8.5, B5 Laufzeit-Warnungen im Kern, B6 `symfony/debug`, B7 übrige Abhängigkeiten (ohne Doctrine ORM/DBAL/Common, die folgen in D1), B8 Abschluss.
-- **Stand der Teilschritte:** B0, B1 und B4 ✓ erledigt am 12.12.2026; B3 in Arbeit seit 12.12.2026; B2, B5 bis B8 offen.
+- **Stand der Teilschritte:** B0, B1 und B4 ✓ erledigt am 12.12.2026; B3 und B2 in Arbeit seit 12.12.2026; B5 bis B8 offen.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
 - Abnahme der Phase: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen. Ein eigenes Release gibt es für diese Phase nicht.
 - **Plugin-Bruch in dieser Phase: keiner beabsichtigt.**
