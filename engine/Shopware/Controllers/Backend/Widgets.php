@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\ORMException;
+use Nuevo5\Components\News\NewsProvider;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Mail;
 use Shopware\Models\Shop\Locale;
@@ -408,6 +412,9 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
     }
 
     /**
+     * nuevo5: returns the news of the widget "nuevo5 News" (bundled with the release and, unless disabled,
+     * from the feed of the project, cached). The action name is kept for compatibility with the Ext JS store.
+     *
      * @return void
      */
     public function getShopwareNewsAction()
@@ -415,7 +422,8 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         /** @var Shopware_Components_Auth $auth */
         $auth = $this->get('auth');
         $user = $auth->getIdentity();
-        $result = $this->fetchRssFeedData($user->locale);
+        $language = $user->locale instanceof Locale && $user->locale->getLocale() === 'de_DE' ? 'de' : 'en';
+        $result = $this->get(NewsProvider::class)->getNews($language);
 
         $this->View()->assign(
             [
@@ -742,50 +750,5 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
 
         $this->get(ModelManager::class)->persist($model);
         $this->get(ModelManager::class)->flush();
-    }
-
-    private function fetchRssFeedData(Locale $locale, int $limit = 5): array
-    {
-        $lang = 'de';
-
-        if ($locale->getLocale() !== 'de_DE') {
-            $lang = 'en';
-        }
-
-        $result = [];
-
-        $streamContextOptions = stream_context_get_options(stream_context_get_default());
-        $streamContextOptions['http']['timeout'] = 20;
-
-        try {
-            $xml = new SimpleXMLElement(
-                file_get_contents(
-                    'https://' . $lang . '.shopware.com/news/?sRss=1',
-                    false,
-                    stream_context_create($streamContextOptions)
-                )
-            );
-        } catch (Exception $e) {
-            return [];
-        }
-
-        foreach ($xml->channel->item as $news) {
-            $tmp = (array) $news->children();
-
-            $date = new DateTime($tmp['pubDate']);
-
-            $result[] = [
-                'title' => $tmp['title'],
-                'link' => $tmp['link'],
-                'linkHash' => md5($tmp['link']),
-                'pubDate' => $date->format('Y-m-d\TH:i:s'),
-            ];
-        }
-
-        if ($limit) {
-            $result = \array_slice($result, 0, $limit);
-        }
-
-        return $result;
     }
 }

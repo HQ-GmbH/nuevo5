@@ -17,7 +17,11 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit;
 
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * Neutral branding: no logos of shopware AG, no offer of commercial Shopware editions,
@@ -90,11 +94,124 @@ class NeutralBrandingTest extends TestCase
         static::assertStringNotContainsString('www.shopware.de/logo', $this->read('engine/Shopware/Controllers/Backend/Config.php'));
     }
 
+    /**
+     * Visible texts of the storefront and of newsletters do not name Shopware. Not visible and therefore not
+     * checked: Smarty and HTML comments (including license headers), Smarty tags (block names, snippet names,
+     * variables, config names, PHP class names) and CSS class attributes (e.g. icon--shopware).
+     */
+    public function testStorefrontAndNewsletterShowNoShopwareText(): void
+    {
+        $found = [];
+
+        foreach (['snippets/frontend', 'snippets/widgets', 'snippets/newsletter'] as $directory) {
+            foreach ($this->findProjectFiles($directory, 'ini') as $file) {
+                // Same mode as the snippet reader of the shop (Enlight_Config_Format_Ini)
+                $sections = parse_ini_file(self::ROOT . $file, true);
+                static::assertIsArray($sections, $file);
+
+                foreach ($sections as $locale => $snippets) {
+                    foreach ((array) $snippets as $name => $value) {
+                        $this->collectVisibleShopwareText($found, $file, (string) $value, sprintf('[%s] %s', $locale, $name));
+                    }
+                }
+            }
+        }
+
+        foreach ($this->findProjectFiles('themes/Frontend', 'tpl') as $file) {
+            $this->collectVisibleShopwareText($found, $file, $this->read($file), 'template');
+        }
+
+        static::assertSame([], $found, 'Visible "Shopware" in storefront or newsletter texts. Replace it or add it with a reason to getStorefrontShopwareAllowed().');
+    }
+
+    public function testFooterShowsNoShopwareFigurativeMark(): void
+    {
+        $footer = $this->read('themes/Frontend/Bare/frontend/index/footer.tpl');
+
+        static::assertStringNotContainsString('<i class="icon--shopware"></i>', $footer);
+        static::assertStringContainsString('{block name="frontend_index_shopware_footer_logo"}', $footer);
+    }
+
+    public function testBackendStylesLoadNoPlaceholderImagesFromExternalHosts(): void
+    {
+        $files = [
+            'themes/Backend/ExtJs/backend/_resources/resources/themes/stylesheets/shopware-ui/widgets/_article-dd.scss',
+            'themes/Backend/ExtJs/backend/_resources/resources/css/ext-all.css',
+        ];
+
+        foreach ($files as $file) {
+            static::assertStringNotContainsString('placehold.it', $this->read($file), $file);
+        }
+    }
+
     private function read(string $path): string
     {
         $content = file_get_contents(self::ROOT . $path);
         static::assertIsString($content, $path);
 
         return $content;
+    }
+
+    /**
+     * Visible texts in the storefront scope that may keep the name "Shopware": file => [visible line => reason].
+     * Empty: no visible text in this scope is kept on purpose.
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function getStorefrontShopwareAllowed(): array
+    {
+        return [];
+    }
+
+    /**
+     * @param array<int, string> $found
+     */
+    private function collectVisibleShopwareText(array &$found, string $file, string $content, string $context): void
+    {
+        $visible = preg_replace(
+            [
+                '/\{\*.*?\*\}/s', // Smarty comments and license headers
+                '/<!--.*?-->/s', // HTML comments
+                '/\{[^{}]*\}/', // Smarty tags: block names, snippet names, variables, config names, class names
+                '/\bclass\s*=\s*(["\']).*?\1/is', // CSS class attributes
+            ],
+            ' ',
+            $content
+        );
+        static::assertIsString($visible, $file);
+
+        foreach (preg_split('/\R/', $visible) ?: [] as $line) {
+            $line = trim($line);
+            if (!preg_match('/\bShopware\b/i', $line)) {
+                continue;
+            }
+            if (isset(self::getStorefrontShopwareAllowed()[$file][$line])) {
+                continue;
+            }
+
+            $found[] = sprintf('%s (%s): %s', $file, $context, $line);
+        }
+    }
+
+    /**
+     * @return list<string> paths relative to the project root
+     */
+    private function findProjectFiles(string $directory, string $extension): array
+    {
+        $files = [];
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(self::ROOT . $directory, FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === $extension
+                && strpos($file->getPathname(), '/node_modules/') === false) {
+                $files[] = substr($file->getPathname(), \strlen(self::ROOT));
+            }
+        }
+        sort($files);
+        static::assertNotEmpty($files, $directory);
+
+        return $files;
     }
 }

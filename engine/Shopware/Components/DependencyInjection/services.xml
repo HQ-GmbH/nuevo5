@@ -233,6 +233,13 @@
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
         </service>
 
+        <service id="Nuevo5\Components\News\NewsProvider" class="Nuevo5\Components\News\NewsProvider" public="true">
+            <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
+            <argument type="service" id="cache"/>
+            <argument type="service" id="config"/>
+            <argument>%shopware.nuevo5_news%</argument>
+        </service>
+
         <service id="cache_factory" class="Shopware\Components\DependencyInjection\Bridge\Cache"/>
 
         <service id="cache" class="Zend_Cache_Core">
