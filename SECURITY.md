@@ -114,34 +114,51 @@ Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr ben
 
 ### 7.1 Bekannte Schwachstellen in Abhängigkeiten (Stand 12.12.2026)
 
-Ergebnis von `composer audit --locked` für `composer.lock` (Sicherheitshinweise aus der Datenbank von Packagist; Schweregrade wie dort angegeben). `recovery/common/composer.lock` hat keine Funde. Insgesamt **56 Hinweise**, davon **49 in Laufzeit-Abhängigkeiten** (1 kritisch, 10 hoch, 28 mittel, 10 niedrig) und 7 in Entwicklungswerkzeugen, die nicht ausgeliefert werden. Die vollständige Liste zeigt der CI-Job „Composer-Audit (Bericht)“ bei jedem Lauf.
+**Sicherheitsupdates innerhalb der Hauptversion (12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases):** Alle Abhängigkeiten mit einer Korrektur in der bereits genutzten Hauptversion sind angehoben, soweit das ohne Hauptversionssprung geht, auch bei indirekten Abhängigkeiten. Die Sperrdatei ist für PHP 8.2 aufgelöst, wie die CI prüft. `composer.json` nennt weiter PHP 7.4 bis 8.2; die Angabe stellt Phase B um. Seitdem verlangen `laminas/laminas-code` 4.11.0 (eine der beiden in `composer.json` erlaubten Versionen; die CI hat sie schon bisher vor der Installation eingespielt) PHP 8.1 oder 8.2 und das Entwicklungswerkzeug `myclabs/deep-copy` 1.14 PHP 8.0. Eine Installation unter PHP 7.4 oder 8.0 ist damit nicht mehr möglich. Was danach offen bleibt, steht in den Tabellen mit Grund und Zielphase; bei den behobenen Paketen ist die frühere Angabe „Behebung Phase B“ erledigt.
 
-**Behebung:** nach [`docs/ROADMAP.md`](./docs/ROADMAP.md) mit der Anhebung der Abhängigkeiten in **Phase B** (neueste Version innerhalb der Hauptversion), nicht in einem eigenen Zwischenschritt. Wo es nur in einer neueren Hauptversion einen Fix gibt, folgt die Behebung mit **Phase D** (z. B. Symfony 4.4 → 7.4 in Stufe D2).
+| Bereich | Werkzeug | vorher | nachher |
+|---|---|---|---|
+| `composer.lock` | `composer audit --locked` (Datenbank von Packagist) | 56 Hinweise: 49 Laufzeit (1 kritisch, 10 hoch, 28 mittel, 10 niedrig), 7 Entwicklung | 38 Hinweise: 32 Laufzeit (0 kritisch, 6 hoch, 17 mittel, 9 niedrig), 6 Entwicklung |
+| `composer.lock` | Dependabot-Warnungen (GitHub) | 42 | 27 (nachgerechnet aus den Versionsbereichen der Warnungen, zu verifizieren nach dem Merge) |
+| `vendor-bin/cs-fixer/composer.lock` | `composer audit` / Dependabot | 3 / 2 | 0 / 0 |
+| `themes/package-lock.json` | Dependabot | 30 | 4 (nachgerechnet, zu verifizieren nach dem Merge) |
+| `themes/Frontend/Responsive/package-lock.json` | Dependabot | 30 | 6 (nachgerechnet, zu verifizieren nach dem Merge) |
+
+`recovery/common/composer.lock` hat keine Funde. Die vollständige Liste zeigt der CI-Job „Composer-Audit (Bericht)“ bei jedem Lauf.
+
+**Angehoben (PHP, Laufzeit):** `mtdowling/jmespath.php` 2.6.1 → 2.11.0, `aws/aws-sdk-php` 3.271.2 → 3.337.3 (letzte Version mit `guzzlehttp/promises` 1), `guzzlehttp/psr7` 2.5.0 → 2.13.7, `guzzlehttp/guzzle` 7.7.0 → 7.9.3, `setasign/fpdi` 2.3.7 → 2.6.11, `symfony/serializer` 5.4.23 → 5.4.58, `symfony/mime` und `symfony/cache` 5.4.23 → 5.4.57, `symfony/http-kernel` 4.4.50 → 4.4.51, Symfony-Polyfills 1.27 → 1.38 bis 1.44 sowie Hilfspakete derselben Hauptversion (Liste in `sbom/composer-licenses.md`); `laminas/laminas-code` 4.7.1 → 4.11.0. **Entwicklung:** `phpunit/phpunit` 9.6.8 → 9.6.39 (mit `nikic/php-parser` innerhalb von 4.x, `myclabs/deep-copy` 1.14.0); `vendor-bin/cs-fixer`: `symfony/process` 5.4.24 → 5.4.54, `symfony/filesystem` 5.4.23 → 5.4.56.
+
+**npm (nur Werkzeuge zum Bauen und Testen, nicht ausgeliefert):** `npm audit fix` ohne `--force`; in `themes/package.json` zusätzlich `overrides` für `lodash` 4.18 und `js-yaml` 4.3 (innerhalb der Hauptversion; `load-grunt-config` legt beide auf eine feste ältere Version fest). An Shopbesucher ausgeliefert werden aus npm nur die Bibliotheken unter `themes/Frontend/Responsive/frontend/_public/vendors/` (jQuery, flatpickr, picturefill, jquery.event.*, jquery.transit, Modernizr-Build, Normalize, PocketGrid, Open Sans). Sie sind im Repository eingecheckt, keine Warnung betrifft sie, und ihre Versionen bleiben unverändert; ein Testlauf von `grunt` im Theme `Responsive` erzeugt dieselben Dateien.
 
 **Erreichbarkeit:** Ob und wie eine Lücke in einem nuevo5-Shop ausnutzbar ist, ist für keinen Fund geprüft (**zu verifizieren**). Die Spalte „Verwendung“ nennt nur, wo das Paket laut Code eingebunden ist.
 
-| Paket | Version | Hinweise (Schwere) | Fix laut Hinweis | Behebung | Verwendung |
+Verbleibende Funde in `composer.lock`:
+
+| Paket | Version | Hinweise (Schwere) | Fix laut Hinweis | Warum nicht jetzt | Behebung | Verwendung |
+|---|---|---|---|---|---|---|
+| `guzzlehttp/guzzle` | 7.9.3 | 1 hoch, 10 mittel, 3 niedrig | 7.12.1 bis 7.17.4 | Ab 7.10 verlangt Guzzle `guzzlehttp/promises` 2.x (Hauptversionssprung von 1.5; 2.0 entfernt die alten Hilfsfunktionen, die Plugins nutzen könnten). `google/cloud-core` 1.51 legt `promises` 1.x fest. | Phase B (mit Entscheidung zu `guzzlehttp/promises` 2) | HTTP-Client des Kerns und mehrerer Pakete |
+| `aws/aws-sdk-php` | 3.337.3 | 1 hoch, 2 mittel | 3.368.0 bzw. 3.371.4; ein Hinweis nennt nur die letzte betroffene Version (3.383.0) | Versionen ab 3.338 verlangen `guzzlehttp/promises` 2 (Hauptversionssprung, siehe Guzzle) und PHP 8.1 | Phase B (mit Entscheidung zu `guzzlehttp/promises` 2) | Medienspeicher Amazon S3 (`engine/Shopware/Bundle/MediaBundle/Adapters/AwsS3v3Factory.php`), nur wenn so eingerichtet |
+| `symfony/http-foundation` | 4.4.49 | 1 hoch, 3 mittel, 1 niedrig | erst ab 5.0 | Symfony 4.4 erhält keine Fixes mehr | Phase D (D2) | Anfrageverarbeitung des Kerns |
+| `symfony/http-kernel` | 4.4.51 | 1 hoch, 1 niedrig | erst ab 5.0 | wie oben | Phase D (D2) | Anfrageverarbeitung des Kerns |
+| `symfony/expression-language` | 4.4.47 | 1 hoch | erst ab 5.0 | wie oben | Phase D (D2) | Dienstcontainer und `ContentTypeBundle` |
+| `symfony/process` | 4.4.44 | 1 hoch, 1 mittel (laut Titel beide nur unter Windows) | erst ab 5.0 bzw. 5.4.51 | wie oben | Phase D (D2) | Bildoptimierung (`engine/Shopware/Bundle/MediaBundle/Optimizer/BinaryOptimizer.php`) |
+| `symfony/validator` | 4.4.48 | 1 mittel, 1 niedrig | erst ab 5.0 | wie oben | Phase D (D2) | u. a. `engine/Shopware/Bundle/AccountBundle/Constraint/` |
+| `symfony/config` | 4.4.44 | 1 niedrig | erst ab 5.0 | wie oben | Phase D (D2) | Dienstcontainer |
+| `firebase/php-jwt` | 6.5.0 | 1 niedrig | erst ab 7.0 | Hauptversionssprung | Phase D (Hauptversionswechsel; zu entscheiden) | indirekt über `google/auth` (Medienspeicher Google Cloud Storage) |
+| `league/flysystem` | 1.1.10 | 1 niedrig | kein Fix für 1.x genannt (betroffen bis 3.35.2) | Hauptversionssprung | Phase D (D5, Flysystem 3) | Medienspeicher |
+| `symfony/yaml` *(Entwicklung)* | 5.3.14 | 2 hoch, 3 niedrig | 5.4.52 bis 5.4.56 | 5.4 verträgt sich nicht mit `symfony/console` 4.4 | Phase D (D2) | nur Entwicklungswerkzeuge (Behat), nicht ausgeliefert |
+| `symfony/dom-crawler` *(Entwicklung)* | 4.4.45 | 1 niedrig | erst ab 5.0 | Symfony 4.4 erhält keine Fixes mehr | Phase D (D2) | nur Tests, nicht ausgeliefert |
+
+Verbleibende Dependabot-Warnungen der npm-Werkzeuge (nur Bauen und Testen der Themes, nicht ausgeliefert; Fix nur mit Hauptversionssprung der Werkzeugkette):
+
+| Datei | Paket | Version | Warnungen (Schwere) | Fix | Behebung |
 |---|---|---|---|---|---|
-| `mtdowling/jmespath.php` | 2.6.1 | 1 kritisch (CVE-2026-54133) | 2.9.1 | Phase B | indirekt über `aws/aws-sdk-php` |
-| `aws/aws-sdk-php` | 3.271.2 | 1 hoch, 3 mittel | Version 3.x; zwei Hinweise nennen nur die letzte betroffene Version (3.371.3 bzw. 3.383.0) | Phase B | Medienspeicher Amazon S3 (`engine/Shopware/Bundle/MediaBundle/Adapters/AwsS3v3Factory.php`), nur wenn so eingerichtet |
-| `guzzlehttp/guzzle` | 7.7.0 | 1 hoch, 10 mittel, 3 niedrig | 7.17.4 | Phase B | HTTP-Client des Kerns und mehrerer Pakete |
-| `guzzlehttp/psr7` | 2.5.0 | 5 mittel | 2.13.4 | Phase B | indirekt über Guzzle |
-| `setasign/fpdi` | 2.3.7 | 2 mittel | 2.6.7 | Phase B | Zusammenfügen von Belegen im Backend (`engine/Shopware/Controllers/Backend/Order.php`) |
-| `symfony/serializer` | 5.4.23 | 3 hoch, 1 mittel | 5.4.57 | Phase B | u. a. `engine/Shopware/Components/Api/Manager.php` |
-| `symfony/mime` | 5.4.23 | 1 hoch, 1 mittel | 5.4.55 | Phase B | indirekt über `symfony/http-foundation` |
-| `symfony/cache` | 5.4.23 | 1 mittel | 5.4.52 | Phase B | indirekt über `symfony/expression-language` |
-| `symfony/polyfill-intl-idn` | 1.27.0 | 1 niedrig | 1.38.1 | Phase B | indirekt über `symfony/mime` |
-| `symfony/http-foundation` | 4.4.49 | 1 hoch, 3 mittel, 1 niedrig | erst ab 5.0 | Phase D (D2) | Anfrageverarbeitung des Kerns |
-| `symfony/http-kernel` | 4.4.50 | 1 hoch, 1 niedrig | erst ab 5.0 | Phase D (D2) | Anfrageverarbeitung des Kerns |
-| `symfony/expression-language` | 4.4.47 | 1 hoch | erst ab 5.0 | Phase D (D2) | Dienstcontainer und `ContentTypeBundle` |
-| `symfony/process` | 4.4.44 | 1 hoch, 1 mittel (laut Titel beide nur unter Windows) | erst ab 5.0 bzw. 5.4.51 | Phase D (D2) | Bildoptimierung (`engine/Shopware/Bundle/MediaBundle/Optimizer/BinaryOptimizer.php`) |
-| `symfony/validator` | 4.4.48 | 1 mittel, 1 niedrig | erst ab 5.0 | Phase D (D2) | u. a. `engine/Shopware/Bundle/AccountBundle/Constraint/` |
-| `symfony/config` | 4.4.44 | 1 niedrig | erst ab 5.0 | Phase D (D2) | Dienstcontainer |
-| `firebase/php-jwt` | 6.5.0 | 1 niedrig | erst ab 7.0 | Phase D (Hauptversionswechsel; zu entscheiden) | indirekt über `google/auth` (Medienspeicher Google Cloud Storage) |
-| `league/flysystem` | 1.1.10 | 1 niedrig | kein Fix für 1.x genannt (betroffen bis 3.35.2) | Phase D (D5, Flysystem 3) | Medienspeicher |
-| `phpunit/phpunit` *(Entwicklung)* | 9.6.8 | 1 hoch | 9.6.33 | Phase B | nur Tests, nicht ausgeliefert |
-| `symfony/yaml` *(Entwicklung)* | 5.3.14 | 2 hoch, 3 niedrig | 5.4 | Phase B | nur Entwicklungswerkzeuge, nicht ausgeliefert |
-| `symfony/dom-crawler` *(Entwicklung)* | 4.4.45 | 1 niedrig | erst ab 5.0 | Phase D (D2) | nur Tests, nicht ausgeliefert |
+| `themes/package-lock.json` | `flatted` | 2.0.2 | 1 hoch | 3.4.2 (über `gruntify-eslint`) | Phase B, zu entscheiden (Werkzeugkette der Themes erneuern; in der Roadmap noch nicht eigens genannt) |
+| `themes/package-lock.json` | `tmp` | 0.0.33 | 1 hoch, 1 niedrig | 0.2.6 (über `gruntify-eslint` und `inquirer`) | wie oben |
+| `themes/package-lock.json` | `glob` | 7.1.7 | 1 mittel | 14.0.6 (über Grunt und `load-grunt-config`) | wie oben |
+| `themes/Frontend/Responsive/package-lock.json` | `markdown-it` | 12.3.2 | 1 hoch, 2 mittel, 1 niedrig | 14.3.3 (über `modernizr`; auch Modernizr 3.13 nutzt noch 13.x) | wie oben |
+| `themes/Frontend/Responsive/package-lock.json` | `linkify-it` | 3.0.3 | 1 hoch | 5.0.2 (über `markdown-it`) | wie oben |
+| `themes/Frontend/Responsive/package-lock.json` | `glob` | 7.x | 1 mittel | 14.0.6 (über Grunt, Modernizr und Jest 28) | wie oben |
 
 Außerdem meldet `composer audit` das Paket `symfony/debug` als aufgegeben (Nachfolger `symfony/error-handler`); der Ersatz ist für Phase B geplant.
 
@@ -171,5 +188,5 @@ Die Software wird unentgeltlich bereitgestellt; für Haftung und Gewährleistung
 - **Publication:** GitHub Security Advisory (machine-readable via the GitHub API), CVE where appropriate, entry in `CHANGELOG.md`; reporters are credited on request.
 - **Role under the EU Cyber Resilience Act:** In the project's assessment, HQ GmbH acts as open-source software steward (Art. 3(14), Art. 24 CRA); this classification is well arguable but not guaranteed. Reporting obligations under Art. 14 apply to manufacturers since 11 September 2026 and to stewards (Art. 24(3)) only from 11 December 2027; until then, reports are voluntary (Art. 15). From then on, actively exploited vulnerabilities and severe incidents affecting the project's development infrastructure are reported via ENISA's single reporting platform (early warning within 24 hours, notification within 72 hours, final report as required by Art. 14 CRA).
 - **Supported versions (target, best effort, once releases exist):** bug fixes and security fixes for the latest minor release of the current major version; security fixes only for the latest minor release of the previous major version for 12 months after the new major version is released; nothing for older versions. Supported PHP versions are those with upstream security support at release time; a PHP version is dropped at the earliest in the next minor release after its end of life, announced at least 6 months in advance. End of support for a release line is announced at least 6 months in advance. `main` is a development branch.
-- **Known vulnerabilities in dependencies (section 7.1):** `composer audit --locked` reports 56 advisories, 49 of them in runtime dependencies (1 critical, 10 high, 28 medium, 10 low). Fixes within the current major versions follow with phase B of the roadmap, the rest (mainly Symfony 4.4) with phase D. Exploitability in a shop has not been verified. nuevo5 is a pre-release and not intended for production use.
+- **Known vulnerabilities in dependencies (section 7.1):** on 12.12.2026 all dependencies with a fix inside their current major version were updated, as far as possible without a major version jump and roadmap phase A. `composer audit --locked` now reports 38 advisories (before: 56), 32 of them in runtime dependencies (0 critical, 6 high, 17 medium, 9 low). The lock file is now resolved for PHP 8.2 (as tested in CI); `composer.json` still states PHP 7.4–8.2 until phase B. Remaining: Guzzle and the AWS SDK (both need `guzzlehttp/promises` 2) in phase B, Symfony 4.4 and other major version changes in phase D; npm build tools of the themes (not shipped to shop visitors) with a renewed tool chain. Exploitability in a shop has not been verified. nuevo5 is a pre-release and not intended for production use.
 - **Liability and warranty:** provided free of charge; see the section "Legal notices" in the README (including sections 15 and 16 of the AGPLv3).

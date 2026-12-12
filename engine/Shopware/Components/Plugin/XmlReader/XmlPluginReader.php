@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin\XmlReader;
@@ -29,6 +32,7 @@ use DOMElement;
 use DOMNode;
 use DOMNodeList;
 use DOMXPath;
+use Nuevo5\Components\Plugin\PluginXmlSchemaValidator;
 
 class XmlPluginReader extends XmlReaderBase
 {
@@ -50,6 +54,15 @@ class XmlPluginReader extends XmlReaderBase
         }
 
         return $blacklist;
+    }
+
+    /**
+     * Unknown child elements of <plugin> are allowed; they are removed from a copy of the document
+     * before the schema validation (see PluginXmlSchemaValidator).
+     */
+    protected function getSchema()
+    {
+        return new PluginXmlSchemaValidator($this->xsdFile);
     }
 
     protected function parseFile(DOMDocument $xml): array

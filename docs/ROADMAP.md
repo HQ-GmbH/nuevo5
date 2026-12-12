@@ -21,17 +21,19 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 
 **Entschieden am 12.12.2026:** Das erste Release kommt erst mit modernisiertem Stack und neuem Backend. Damit entfällt die Zwischenstufe „altes Backend auf neuem PHP“.
 
-| Schritt | Inhalt | Phase |
-|---|---|---|
-| 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A |
-| 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A |
-| 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B |
-| 4 | Doctrine DBAL 3 / ORM 2.20 | D1 |
-| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
-| 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
-| 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F |
-| 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
-| 9 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
+Stand: offen · in Arbeit seit TT.MM.JJJJ · ✓ erledigt am TT.MM.JJJJ.
+
+| Schritt | Inhalt | Phase | Stand |
+|---|---|---|---|
+| 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A | ✓ erledigt am 12.12.2026 |
+| 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A | ✓ erledigt am 12.12.2026 |
+| 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B | in Arbeit seit 12.12.2026 |
+| 4 | Doctrine DBAL 3 / ORM 2.20 | D1 | offen |
+| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 | offen |
+| 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | offen |
+| 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
+| 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 | offen |
+| 9 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – | offen |
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
 
@@ -54,7 +56,7 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
 - Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen (erledigt am 12.12.2026, Abschnitt 7.1).
-- **Sicherheitsupdates innerhalb der Hauptversion, vor den Paket-Upgrades** (entschieden am 12.12.2026): Alle bekannten Lücken, für die es eine Korrektur in der bereits genutzten Hauptversion gibt, werden vor Phase B und D geschlossen, in einem eigenen PR ohne Plugin-Bruch.
+- **Sicherheitsupdates innerhalb der Hauptversion, vor den Paket-Upgrades** (entschieden am 12.12.2026, erledigt am 12.12.2026: 104 → 37 Dependabot-Warnungen, `composer audit` 56 → 38, siehe [`CHANGELOG.md`](../CHANGELOG.md)): Alle bekannten Lücken, für die es eine Korrektur in der bereits genutzten Hauptversion gibt, werden vor Phase B und D geschlossen, in einem eigenen PR ohne Plugin-Bruch.
   - PHP-Pakete (`composer.lock`): Fehlerbehebungs-Versionen innerhalb der Hauptversion, etwa Symfony 5.4.x, Guzzle 7.x, aws-sdk-php 3.x, setasign/fpdi 2.x. Die Grenze setzt die unterstützte PHP-Version.
   - npm-Werkzeuge zum Bauen der Themes (`themes/package-lock.json`, `themes/Frontend/Responsive/package-lock.json`): `npm audit fix` ohne Hauptversionssprünge; vorher prüfen, ob Teile davon an Shopbesucher ausgeliefert werden.
   - Werkzeuge der Entwicklung (`vendor-bin/`): ebenso.
@@ -65,7 +67,8 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 - Unterstützte PHP-Versionen: **8.3, 8.4 und 8.5**. PHP 8.6 läuft in der CI experimentell mit, PHP 8.2 entfällt.
 - Composer-Abhängigkeiten, die PHP 8.3+ blockieren, anheben; `plugin.xsd` für aktuelles libxml2 reparieren; PHP-Deprecations im Kern beseitigen; `symfony/debug` durch `symfony/error-handler` ersetzen.
-- **Sicherheits-Patches:** Alle Abhängigkeiten werden auf die neuesten Versionen innerhalb ihrer Hauptversion angehoben, darunter Guzzle, PSR-7, FPDI, AWS SDK, php-jwt und die Symfony-Komponenten, soweit es Fixes gibt. Lücken, die danach nur noch in Symfony 4.4 stecken, werden in `SECURITY.md` eingeordnet.
+- **Sicherheits-Patches:** Was Schritt 2 innerhalb der Hauptversion schließen konnte, ist erledigt. In Phase B folgen die übrigen Abhängigkeiten auf den neuesten Stand ihrer Hauptversion, darunter Guzzle ab 7.10 und AWS SDK ab 3.338; beide brauchen `guzzlehttp/promises` 2 (Hauptversionssprung einer Unterabhängigkeit, mit `google/cloud-core` ≥ 1.52, zu verifizieren). Lücken, die danach nur noch in Symfony 4.4 stecken, bleiben in `SECURITY.md` eingeordnet und werden in D2 behoben. `symfony/debug` bleibt als Unterabhängigkeit von `symfony/error-handler` 4.4 bis D2 im Lock; mit B6 entfällt der letzte Verweis im Kern.
+- **Umsetzung in kleinen Pull Requests:** B0 CI-Probelauf und Bericht über Warnungen, B1 `plugin.xsd`, B4 veraltete Syntax in Zend und Smarty, B3 Entwicklungswerkzeuge, B2 Umstellung auf PHP 8.3–8.5, B5 Laufzeit-Warnungen im Kern, B6 `symfony/debug`, B7 übrige Abhängigkeiten (ohne Doctrine ORM/DBAL/Common, die folgen in D1), B8 Abschluss.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
 - Abnahme der Phase: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen. Ein eigenes Release gibt es für diese Phase nicht.
 - **Plugin-Bruch in dieser Phase: keiner beabsichtigt.**
@@ -75,15 +78,15 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzugekommen, die der Kern nicht abbildet. Sie sollen im Kern als **abschaltbare Funktionen** umgesetzt werden, standardmäßig aus. Ausgenommen sind Korrekturen der Barrierefreiheit.
 
-| Nr. | Pflicht | gilt seit / ab |
-|---|---|---|
-| R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 |
-| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 |
-| R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) |
-| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 |
-| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 |
-| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) |
-| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) |
+| Nr. | Pflicht | gilt seit / ab | Stand |
+|---|---|---|---|
+| R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 | offen |
+| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 | offen |
+| R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
+| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
+| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
+| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
+| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 
@@ -182,14 +185,14 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 ## Phase D – Modernisierung des Stacks
 
-| Stufe | Inhalt | Größe | Plugin-Bruch |
-|---|---|---|---|
-| D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) | L | mittel |
-| D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel |
-| D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch |
-| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel |
-| D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version |
+| Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
+|---|---|---|---|---|
+| D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering | offen |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) | L | mittel | offen |
+| D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | offen |
+| D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |
+| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel | offen |
+| D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version | offen |
 
 D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden.
 

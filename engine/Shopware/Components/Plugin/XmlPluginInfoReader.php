@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin;
@@ -31,6 +34,7 @@ use DOMNodeList;
 use DOMXPath;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Plugin\PluginXmlSchemaValidator;
 use Symfony\Component\Config\Util\XmlUtils;
 
 /**
@@ -45,7 +49,7 @@ class XmlPluginInfoReader
     public function read($file)
     {
         try {
-            $dom = XmlUtils::loadFile($file, __DIR__ . '/schema/plugin.xsd');
+            $dom = XmlUtils::loadFile($file, new PluginXmlSchemaValidator(__DIR__ . '/schema/plugin.xsd'));
         } catch (Exception $e) {
             throw new InvalidArgumentException(sprintf('Unable to parse file "%s". Message: %s', $file, $e->getMessage()), $e->getCode(), $e);
         }

@@ -253,12 +253,15 @@
 
 ### Bekannte Schwachstellen der Abhängigkeiten
 
-- Was: `SECURITY.md`, Abschnitt 7.1, ordnet die Funde von `composer audit --locked` ein: je Paket Version, Anzahl und Schwere der Hinweise, Version mit Fix, Behebung laut Roadmap (Phase B innerhalb der Hauptversion, Phase D bei nötigem Hauptversionswechsel, vor allem Symfony 4.4) und wo das Paket im Kern eingebunden ist. Stand 12.12.2026: 56 Hinweise, davon 49 in Laufzeit-Abhängigkeiten (1 kritisch, 10 hoch, 28 mittel, 10 niedrig).
+- Was: `SECURITY.md`, Abschnitt 7.1, ordnet die verbleibenden Funde von `composer audit --locked` und der Dependabot-Warnungen ein: je Paket Version, Anzahl und Schwere der Hinweise, Version mit Fix, warum er noch nicht eingespielt ist, Behebung laut Roadmap (Phase B bzw. Phase D bei nötigem Hauptversionswechsel, vor allem Symfony 4.4) und wo das Paket im Kern eingebunden ist.
+- Sicherheitsupdates innerhalb der Hauptversion (umgesetzt am 12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases): PHP-Pakete ohne Hauptversionssprung (Sperrdatei für PHP 8.2 aufgelöst; `laminas/laminas-code` 4.11.0 verlangt PHP 8.1 oder 8.2, Installation unter PHP 7.4/8.0 nicht mehr möglich, `composer.json` wird in Phase B umgestellt), u. a. jmespath.php (kritisch), PSR-7, FPDI, Symfony Serializer/Mime/Cache, PHPUnit; `vendor-bin/cs-fixer`; npm-Werkzeuge der Themes mit `npm audit fix` ohne `--force`.
+- Zahlen vorher → nachher: `composer audit` 56 → 38 Hinweise (Laufzeit 49 → 32, kritisch 1 → 0, hoch 10 → 6); Dependabot (nachgerechnet, nach dem Merge zu verifizieren) `composer.lock` 42 → 27, `vendor-bin/cs-fixer` 2 → 0, `themes/package-lock.json` 30 → 4, `themes/Frontend/Responsive/package-lock.json` 30 → 6.
+- Bleibt offen: Guzzle (ab 7.10 nur mit `guzzlehttp/promises` 2, Phase B), AWS SDK (neuere Versionen verlangen ebenfalls `guzzlehttp/promises` 2, Phase B), Symfony-4.4-Komponenten, php-jwt und Flysystem (Phase D), npm-Werkzeuge nur mit erneuerter Werkzeugkette.
+- An Besucher ausgeliefert: aus npm nur die eingecheckten Bibliotheken unter `themes/Frontend/Responsive/frontend/_public/vendors/` (jQuery, flatpickr usw.); keine Warnung betrifft sie, ihre Versionen sind unverändert. Alle übrigen npm-Pakete dienen nur zum Bauen und Testen.
 - Erreichbarkeit: Ob eine Lücke in einem Shop ausnutzbar ist, ist nicht geprüft (zu verifizieren).
-- Geplant (seit 12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases): Vor den Paket-Upgrades werden alle Lücken geschlossen, für die es eine Korrektur innerhalb der genutzten Hauptversion gibt (PHP-Pakete, npm-Werkzeuge zum Bauen der Themes, Entwicklungswerkzeuge). GitHub meldete am 12.12.2026 dazu 104 Dependabot-Warnungen (42 PHP-Pakete, 60 npm-Werkzeuge der Themes, 2 Entwicklungswerkzeuge).
 - Hinweis für Betreiber: `README.md` weist oben darauf hin, dass nuevo5 eine Vorabversion ist und nicht für den Produktivbetrieb gedacht ist.
-- Aktualisieren: bei jeder Änderung an `composer.lock` und vor jedem Release; der CI-Job „Composer-Audit (Bericht)“ zeigt die aktuelle Liste.
-- Fundstellen: `SECURITY.md`, `README.md`, `docs/ROADMAP.md` (Phasen A, B, D), `.github/workflows/ci.yml` (Job `audit`).
+- Aktualisieren: bei jeder Änderung an `composer.lock` oder den `package-lock.json` der Themes und vor jedem Release; der CI-Job „Composer-Audit (Bericht)“ zeigt die aktuelle Liste der PHP-Pakete, die Dependabot-Warnungen stehen im Reiter „Security“ des Repositorys.
+- Fundstellen: `SECURITY.md`, `README.md`, `docs/ROADMAP.md` (Phasen A, B, D), `.github/workflows/ci.yml` (Job `audit`), `composer.lock`, `vendor-bin/cs-fixer/composer.lock`, `themes/package.json` (`overrides`), `themes/package-lock.json`, `themes/Frontend/Responsive/package-lock.json`.
 
 ### Korrektur Newsletter-Meldungstexte
 
@@ -331,6 +334,26 @@
 - Legacy-Plugins, die keinen Autor angeben, erscheinen im Plugin-Manager mit dem Autor „unbekannt“ und ohne Copyright (vorher: „shopware AG“, „Copyright © 2012, shopware AG“).
 - Plugin-Anbieter sollten Autor und Copyright in `Info()` bzw. `plugin.json` selbst angeben.
 
+<a id="pluginxml-und-libxml2"></a>
+
+### plugin.xml und libxml2
+
+- Problem (behoben): `plugin.xsd` aus Shopware 5.7.20 erlaubte unbekannte Elemente mit einem `<xsd:any>` am Ende einer Folge optionaler Elemente. Dieses Inhaltsmodell ist nicht eindeutig (Unique Particle Attribution). libxml2 2.15 lädt das Schema nicht („complex type 'pluginType': The content model is not determinist.“), damit scheiterte jede `plugin.xml` beim Lesen (Installieren, Aktualisieren der Plugin-Liste, Prüfung der Plugin-Abhängigkeiten). libxml2 2.9 (z. B. Ubuntu 24.04) meldete den Fehler nicht.
+- Jetzt: `plugin.xsd` nennt nur die bekannten Elemente. Die Leser von `plugin.xml` entfernen vor der Schemaprüfung in einer Kopie des Dokuments alle unbekannten Kindelemente von `<plugin>` und prüfen die Kopie (`Nuevo5\Components\Plugin\PluginXmlSchemaValidator`). Das gelesene Dokument bleibt unverändert. Ergebnis mit libxml2 2.9.14 und 2.15.3 gleich (Tests).
+- Regeln für `plugin.xml`:
+  - `<version>` ist Pflicht.
+  - Bekannte Elemente: `label`, `version`, `copyright`, `license`, `link`, `author`, `description`, `changelog`, `requiredPlugins`, `compatibility`. Reihenfolge beliebig, auch vor `<version>`; mehrfach erlaubt, gelesen wird bei Einzelwerten (`version`, `copyright`, `license`, `link`, `author`, `compatibility`, `requiredPlugins`) das erste Vorkommen.
+  - Unbekannte Kindelemente von `<plugin>` und Elemente mit Namensraum werden überall ignoriert, auch vor `<version>` und mit eigenem Inhalt.
+  - Bekannte Elemente werden immer gegen ihren Typ geprüft, z. B. `lang` als Sprachcode (`de`, `en-GB`), in `<compatibility>` nur `<blacklist>`.
+  - Unverändert: Attribute an `<plugin>` außer `xsi:*` sind nicht erlaubt, Text direkt in `<plugin>` ebenso wenig, `<version>` darf keine Unterelemente enthalten.
+- Unterschiede zu Shopware 5.7.20 mit libxml2 2.9 (geprüft mit libxml2 2.9.14):
+  - Jetzt zusätzlich gültig: unbekannte Elemente oder andere bekannte Elemente als `<label>` vor `<version>` (vorher Fehler „This element is not expected. Expected is one of ( label, version )“); ein unbekanntes Element namens `<plugin>` innerhalb von `<plugin>` (vorher als Plugin geprüft).
+  - Jetzt ungültig: ein bekanntes Element mit ungültigem Inhalt hinter einem unbekannten Element oder hinter einem Element außerhalb der alten Reihenfolge, z. B. `<label lang="de_DE">` oder `<compatibility>` mit fremdem Unterelement. libxml2 2.9 hat solche Elemente dort dem Platzhalter zugeordnet und ihren Inhalt nicht geprüft. Vorher an der regulären Stelle waren dieselben Fehler schon Fehler.
+  - Unverändert: doppelte Elemente hinter `<version>` sind gültig, fehlende `<version>` ist ein Fehler.
+- Für Plugin-Anbieter: Bestehende `plugin.xml` müssen nicht geändert werden, sofern bekannte Elemente gültigen Inhalt haben. Wer `plugin.xml` in der IDE gegen `plugin.xsd` prüft (`xsi:noNamespaceSchemaLocation`), sieht unbekannte Elemente jetzt als Fehler; der Shop ignoriert sie.
+- Grenzen: Die Leser für `config.xml`, `menu.xml`, `cronjob.xml` und Inhaltstypen sind nicht betroffen, ihre Schemata laden mit beiden libxml2-Versionen (Test). Die CI läuft mit libxml2 2.9.14; libxml2 2.15 wird bisher nur lokal geprüft.
+- Fundstellen: `engine/Shopware/Components/Plugin/schema/plugin.xsd`, `engine/Nuevo5/Components/Plugin/PluginXmlSchemaValidator.php`, `engine/Shopware/Components/Plugin/XmlReader/XmlReaderBase.php` (`getSchema()`), `engine/Shopware/Components/Plugin/XmlReader/XmlPluginReader.php`, `engine/Shopware/Components/Plugin/XmlPluginInfoReader.php` (veraltet), `tests/Unit/Components/Plugin/XmlReader/PluginXmlSchemaValidatorTest.php`, `tests/Unit/Components/Plugin/XmlReader/XmlPluginReaderTest.php`, `tests/Unit/Components/Plugin/XmlReader/examples/plugin/`.
+
 ### Plugin-Bruch StoreClient
 
 - Was: Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen. Plugins, die `StoreClient` selbst konstruieren oder den Dienst überschreiben, müssen angepasst werden. Neu: Parameter `bool $enabled` (aus `store.enabled`).
@@ -385,7 +408,7 @@
 
 - Was: Ein Workflow `CI` prüft jede Änderung.
 - Enthalten (aus `.github/workflows/ci.yml`):
-  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`)
+  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`, derzeit leer) für PHP 8.2 bis 8.6. Parse-Fehler brechen immer ab. Kompilier-Deprecations (`php -d error_reporting=-1 -l`) sind auf PHP 8.3, 8.4 und 8.5 ein Fehler (Liste `strict_versions` im Skript), auf 8.2 und dem experimentellen 8.6 nur Bericht. Jede Meldung steht als Annotation im Job-Log, die Liste in der Zusammenfassung des Laufs. Stand 2026-12-12: 0 Deprecations auf 8.2 bis 8.5 (8.6: in der CI zu prüfen).
   - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`), Aufräumliste für Updates (`check-cleanup-list.sh`)
   - Job „DCO“ (nur bei Pull Requests, `check-dco.sh`): Jeder Commit des PRs außer Merge-Commits braucht `Signed-off-by: Name <E-Mail>` mit der E-Mail des Commit-Autors. Commits, die schon auf dem Zielbranch liegen (etwa nach einem Merge von `main`), zählen nicht. Bei Fehlern nennt der Job die Commits und die Befehle zum Nachtragen (`git commit --amend -s --no-edit`, `git rebase --signoff origin/main`), siehe `CONTRIBUTING.md` Abschnitt 8.
   - `composer audit` als Bericht (auch für `recovery/common`)
