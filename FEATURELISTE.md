@@ -58,6 +58,13 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string` | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Korrektur Newsletter-Meldungstexte](docs/handbuch/STICHPUNKTE.md#korrektur-newsletter-meldungstexte) |
 | Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de, Standard-Shopname „nuevo5 Demo“ statt „Shopware Demo“ (Migrationen 3004–3006) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
 
+## Demodaten
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Eigene neutrale Demodaten mit selbst erzeugten Bildern (5 Kategorien, 24 Artikel mit Variantenartikel, Filter, Zubehör, 3 erfundene Hersteller, Einkaufswelt, Blogbeitrag; Deutsch und Englisch), Befehl `nuevo5:demodata:install`, Entfernen mit `--remove`, `make demo-nuevo5` | umgesetzt | Betreiber, Entwicklung | 2026-12-12 | [Eigene Demodaten](docs/handbuch/STICHPUNKTE.md#eigene-demodaten) |
+| Alte Demodaten `_sql/demo/latest.sql` unverändert als Testdaten der CI eingeordnet, nicht für Demoshops | umgesetzt | Entwicklung | 2026-12-12 | [Eigene Demodaten](docs/handbuch/STICHPUNKTE.md#eigene-demodaten) |
+
 ## Verbindungen nach außen und Datenschutz
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
@@ -84,7 +91,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen und SBOM, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
 | Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
-| Neue Tests (Lizenzvorspann, Branding, StoreClient, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3002) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
+| Neue Tests (Lizenzvorspann, Branding, StoreClient, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3007, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 
 ## Composer und SBOM
