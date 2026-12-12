@@ -25,6 +25,9 @@
  * @subpackage Account
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -44,7 +47,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.Login', {
         password: '{s name="account/login/password"}Password{/s}',
         passwordMessage: '{s name="account/login/passwordMessage"}The passwords do not match.{/s}',
         forgotPassword: '{s name="account/login/forgotPassword"}Forgot your password?{/s}',
-        forgotPasswordLink: '{s name="account/login/forgotPasswordLink"}https://account.shopware.com/#/forgotPassword{/s}',
+        forgotPasswordLink: '{s name="account/login/forgotPasswordLink"}https://www.nuevo5.de/{/s}',
         registerDomain: '{s name="account/login/register_domain"}Register domain{/s}',
         cancelButton: '{s name="account/login/cancel"}Cancel{/s}',
         loginButton: '{s name="account/login/login"}Login{/s}'

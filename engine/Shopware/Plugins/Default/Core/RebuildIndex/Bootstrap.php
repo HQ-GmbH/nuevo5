@@ -87,7 +87,7 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
         return [
             'version' => $this->getVersion(),
             'label' => $this->getLabel(),
-            'link' => 'http://www.shopware.de/',
+            'link' => 'https://www.nuevo5.de/',
         ];
     }
 

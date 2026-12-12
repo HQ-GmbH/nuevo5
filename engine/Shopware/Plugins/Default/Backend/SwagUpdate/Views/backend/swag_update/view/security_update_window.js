@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/swag_update/main"}
@@ -32,7 +35,8 @@ Ext.define('Shopware.apps.SwagUpdate.view.SecurityUpdateWindow', {
     },
 
     getChangelogUrl: function() {
-        return Ext.String.format('https://issues.shopware.com/?swversion=[0]&status=5', this.updateVersion);
+        // nuevo5: release news of the project instead of the issue tracker of shopware AG
+        return 'https://www.nuevo5.de/aktuelles/';
     },
 
     getWindowButtons: function() {

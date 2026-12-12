@@ -143,7 +143,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
 
         me.accountLink = Ext.create('PluginManager.container.Container', {
             html: '<div class="content">' +
-                      '<a href="https://account.shopware.com/" target="_blank">{s name="open_account"}View account{/s}</a>' +
+                      '{s name="open_account"}View account{/s}' +
                   '</div>',
             cls: 'navigation-item',
             disabled: !Shopware.app.Application.sbpAvailable

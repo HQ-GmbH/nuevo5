@@ -85,7 +85,7 @@ class Shopware_Plugins_Core_MarketingAggregate_Bootstrap extends Shopware_Compon
         return [
             'version' => $this->getVersion(),
             'label' => $this->getLabel(),
-            'link' => 'http://www.shopware.de/',
+            'link' => 'https://www.nuevo5.de/',
         ];
     }
 

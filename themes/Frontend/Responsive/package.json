@@ -24,7 +24,7 @@
     "author": "shopware AG",
     "license": "MIT",
     "bugs": {
-        "url": "https://issues.shopware.com"
+        "url": "https://github.com/HQ-GmbH/nuevo5/issues"
     },
     "homepage": "https://github.com/shopware5/shopware#readme",
     "dependencies": {
