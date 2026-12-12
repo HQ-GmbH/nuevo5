@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'AGB',
 
     'license_incorrect' => 'Der eingegebene Lizenzschlüssel scheint nicht gültig zu sein',
-    'license_does_not_match' => 'Der eingegebene Lizenzschlüssel passt zu keiner kommerziellen Shopware Version',
+    'license_does_not_match' => 'Der eingegebene Lizenzschlüssel passt zu keiner kommerziellen Version',
     'license_domain_error' => 'Der eingegebene Lizenzschlüssel ist nicht gültig für die Domain: ',
 
     'version_text' => '<strong>Version:</strong>',
@@ -54,14 +54,14 @@ return [
     'select_language_pl' => 'Polski',
 
     'language-selection_select_language' => 'Sprache Installationsassistent',
-    'language-selection_header' => 'Deine Shopware-Installation',
+    'language-selection_header' => 'Deine nuevo5-Installation',
     'language-selection_info_message' => 'Die hier zu wählende Sprache bezieht sich nur auf den Installationsassistenten, die Sprache Deines Shops kannst Du später definieren.',
     'language-selection_welcome_message' => <<<EOT
 <p>
-    Wir freuen uns, dass Du Teil unserer großartigen, weltweiten Shopware Community werden möchtest.
+    Wir freuen uns, dass Du Teil unserer großartigen, weltweiten nuevo5-Community werden möchtest.
 </p>
 <p>
-    Schritt für Schritt begleiten wir Dich jetzt durch Deinen Installationsprozess. Hinweise zu Fragen und Problemen findest Du auf der Projektseite <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
+    Schritt für Schritt begleiten wir Dich jetzt durch Deinen Installationsprozess. Fragen stellst Du am besten in den <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">nuevo5-Discussions auf GitHub</a>.
 </p>
 <p>
     <strong>Los geht's</strong>
@@ -76,8 +76,8 @@ EOT
     'requirements_tablefiles_colstatus' => 'Status',
     'requirements_error' => '<h3 class="alert-heading">Achtung!</h3>Es sind nicht alle Voraussetzungen für eine erfolgreiche Installation erfüllt',
     'requirements_success' => '<h3 class="alert-heading">Glückwunsch!</h3>Alle Voraussetzungen für eine erfolgreiche Installation sind erfüllt',
-    'requirements_php_info' => 'Dein Server muss die folgenden Systemvoraussetzungen erfüllen, damit Shopware lauffähig ist',
-    'requirements_php_max_compatible_version' => 'Diese Version von Shopware unterstützt PHP bis Version %s. Die vollständige Funktion mit neueren PHP Versionen kann nicht garantiert werden.',
+    'requirements_php_info' => 'Dein Server muss die folgenden Systemvoraussetzungen erfüllen, damit nuevo5 lauffähig ist',
+    'requirements_php_max_compatible_version' => 'Diese Version von nuevo5 unterstützt PHP bis Version %s. Die vollständige Funktion mit neueren PHP Versionen kann nicht garantiert werden.',
     'requirements_system_colcheck' => 'Voraussetzung',
     'requirements_system_colrequired' => 'Erforderlich',
     'requirements_system_colfound' => 'Dein System',
@@ -96,13 +96,13 @@ EOT
     'database-configuration_field_user' => 'Datenbank Benutzer:',
     'database-configuration_field_password' => 'Datenbank Passwort:',
     'database-configuration_field_database' => 'Datenbank Name:',
-    'database-configuration_info' => 'Um Shopware auf Deinem System zu installieren, werden die Zugangsdaten zur Datenbank benötigt. Wenn Du Dir nicht sicher bist, was Du eintragen musst, kontaktiere Deinen Administrator / Hoster.',
+    'database-configuration_info' => 'Um nuevo5 auf Deinem System zu installieren, werden die Zugangsdaten zur Datenbank benötigt. Wenn Du Dir nicht sicher bist, was Du eintragen musst, kontaktiere Deinen Administrator / Hoster.',
     'database-configuration-create_new_database' => 'Neue Datenbank anlegen',
 
     'database-import_header' => 'Installation',
     'database-import_skip_import' => 'Überspringen',
     'database-import_progress' => 'Fortschritt: ',
-    'database-import-hint' => '<strong>Hinweis: </strong> Falls in der konfigurierten Datenbank bereits Shopware Tabellen bestehen, werden diese durch die Installation / das Update entfernt!',
+    'database-import-hint' => '<strong>Hinweis: </strong> Falls in der konfigurierten Datenbank bereits nuevo5-Tabellen bestehen, werden diese durch die Installation / das Update entfernt!',
     'migration_counter_text_migrations' => 'Datenbank-Update wird durchgeführt',
     'migration_counter_text_snippets' => 'Textbausteine werden aktualisiert',
     'migration_update_success' => 'Datenbank erfolgreich importiert!',
@@ -129,17 +129,17 @@ EOT
     'configuration_admin_password' => 'Admin Passwort:',
 
     'finish_header' => 'Installation abgeschlossen',
-    'finish_info' => 'Du hast Shopware erfolgreich installiert!',
+    'finish_info' => 'Du hast nuevo5 erfolgreich installiert!',
     'finish_info_heading' => 'Juhu!',
     'finish_first_steps' => '"Erste Schritte" - Guide',
     'finish_frontend' => 'Zum Shop-Frontend',
     'finish_backend' => 'Zum Shop-Backend (Administration)',
     'finish_message' => '
 <p>
-    <strong>Herzlich Willkommen bei Shopware,</strong>
+    <strong>Herzlich Willkommen bei nuevo5,</strong>
 </p>
 <p>
-    wir freuen uns Dich in unserer Community begrüßen zu dürfen. Du hast Shopware erfolgreich installiert.
-<p>Dein Shop ist jetzt einsatzbereit. Falls Du neu bei Shopware bist, empfehlen wir Dir den Guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Erste Schritte in Shopware"</a>. Wenn Du Dich zum ersten Mal im Shop-Backend anmeldest, wird Dich unser First Run Wizard durch die weitere grundlegende Einrichtung führen.</p>
+    wir freuen uns Dich in unserer Community begrüßen zu dürfen. Du hast nuevo5 erfolgreich installiert.
+<p>Dein Shop ist jetzt einsatzbereit. Falls Du neu bei nuevo5 bist, empfehlen wir Dir den Guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Erste Schritte in nuevo5"</a>. Wenn Du Dich zum ersten Mal im Shop-Backend anmeldest, wird Dich unser First Run Wizard durch die weitere grundlegende Einrichtung führen.</p>
 <p>Viel Spaß mit Deinem neuen Onlineshop!</p>',
 ];

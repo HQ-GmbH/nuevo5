@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 return [
-    'title' => 'Shopware 5 - Update Script',
-    'meta_text' => '<strong>Shopware-Update:</strong>',
+    'title' => 'nuevo5 - Update Script',
+    'meta_text' => '<strong>nuevo5-Update:</strong>',
 
     'tab_start' => 'Actualisatie starten',
     'tab_check' => 'Systeemvereisten',
@@ -51,7 +54,7 @@ return [
     'step2_files_info' => 'De volgende Bestanden en Folders moeten beschikbaar zijn en de juiste rechten bezitten',
     'step2_files_delete_info' => 'De volgende Folders moeten <strong>verwijderd</strong> worden.',
     'step2_error' => 'Sommige vereisten zijn niet vervuld',
-    'step2_php_info' => 'Uw server moet de volgende systeemvereisten vervullen, voordat Shopware uit te voeren is.',
+    'step2_php_info' => 'Uw server moet de volgende systeemvereisten vervullen, voordat nuevo5 uit te voeren is.',
     'step2_system_colcheck' => 'Voorwaarde',
     'step2_system_colrequired' => 'Vereiste',
     'step2_system_colfound' => 'Uw Systeem',
@@ -65,7 +68,7 @@ return [
     'migration_update_success' => 'De update wordt succesvol uitgevoerd',
 
     'cleanup_header' => 'Opruimen',
-    'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere Shopware versie en worden na deze update niet langer geupdate. Drukt u op Verder om de bestanden automatisch te verwijderen en de update te beeindigen. Wij raden aan om een backup te creëren. <br /><strong>Afhankelijk van de hoeveelheid data, kan dit proces een bepaalde extra tijd duren</strong>',
+    'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere versie en worden na deze update niet langer geupdate. Drukt u op Verder om de bestanden automatisch te verwijderen en de update te beeindigen. Wij raden aan om een backup te creëren. <br /><strong>Afhankelijk van de hoeveelheid data, kan dit proces een bepaalde extra tijd duren</strong>',
     'cleanup_error' => 'De volgende bestanden kunnen niet verwijderd worden. U kunt deze manueel verwijderen, of zorg ervoor dat uw webserver genoeg rechten bezit om deze bestanden te verwijderen. Klik op de knop "Verder" om de update voort te zetten.',
 
     'done_title' => 'Actualisatie uitgevoerd ',
@@ -73,7 +76,7 @@ return [
     'done_delete' => 'Uw shop bevind zich momenteel in onderhoudsmodus. <br/>Verwijder de updater (/update-assets) alleen via FTP van de server.',
     'done_frontend' => 'Naar het Shop-Frontend',
     'done_backend' => 'Naar het Shop-Backend (Administratie)',
-    'done_template_changed' => 'Men heeft ontdekt, dat je een (document-) template op basis van emotie gebruikt, die niet langer verenigbaar is sinds Shopware 5.2. Dus worden je winkels, die nog het oude template gebruiken, aangepast aan de nieuwe responsieve thema.',
+    'done_template_changed' => 'Men heeft ontdekt, dat je een (document-) template op basis van emotie gebruikt, die niet langer verenigbaar is sinds versie 5.2. Dus worden je winkels, die nog het oude template gebruiken, aangepast aan de nieuwe responsieve thema.',
     'deleted_files' => '&nbsp;verwijderd bestanden',
     'cache_clear_error' => 'Fout opgetreden. De cache moet na het update handmatig worden vernieuwd.',
 ];

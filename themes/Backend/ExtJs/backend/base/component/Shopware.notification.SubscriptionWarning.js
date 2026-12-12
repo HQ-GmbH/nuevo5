@@ -39,14 +39,14 @@ Ext.define('Shopware.notification.SubscriptionWarning', {
         expiring_license: 'Expiring license(s)',
         expired_license: 'Expired license(s)',
         expiring_license_warning: 'License(s) of [0]x plugin(s) are soon expiring.<br /><br /><b>Soon expired license(s):</b><br />[1]',
-        expired_license_warning: 'At least one license of your used plugins has expired. <br>Check this in your Shopware account under "Licenses > Licenses" and update your license immediately.',
+        expired_license_warning: 'At least one license of your plugins has expired. <br>Please clarify the license with the provider of the plugin.',
         unknown_license: 'Unlicensed plugins',
         confirm_open_pluginmanager: 'You have installed unlicensed plugins. Do you want to open the Plugin Manager now to check your plugins?',
         subscription: 'Subscription',
         subscription_hide_message: 'Would you like to hide this message for a week?',
         openPluginOverview: 'Open plugin overview',
         importantInformation: 'Important Information',
-        noShopSecretWarning: 'In order to receive information about updates and install plugins, you need to log in to your Shopware account. If you don\'t have a Shopware account yet, you can easily register.',
+        noShopSecretWarning: 'In order to receive information about updates and install plugins from the nuevo5 Store, you need to log in with your nuevo5 account.',
         login: 'Login now'
     },
 

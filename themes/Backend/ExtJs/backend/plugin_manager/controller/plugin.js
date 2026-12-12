@@ -45,9 +45,9 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
     },
 
     snippets: {
-        'licencePluginDownloadInstall': '{s name="licence_plugin_download_and_install"}The Shopware License Manager plugin is needed to install this plugin, but is currently not present in your system. <br><br><strong>Do you want to download and install the Shopware License Manager plugin?<strong>{/s}',
-        'licencePluginDownloadActivate': '{s name="licence_plugin_install_and_activate"}The Shopware License Manager plugin is needed to install this plugin, but is currently not installed on your system. <br><br><strong>Do you want to install the Shopware License Manager plugin?<strong>{/s}',
-        'licencePluginActivate': '{s name="licence_plugin_activate"}The Shopware License Manager plugin is needed to install this plugin, but is currently not active on your system. <br><br>Do you want to activate the Shopware License Manager plugin?<strong>{/s}',
+        'licencePluginDownloadInstall': '{s name="licence_plugin_download_and_install"}This plugin requires a license plugin, which is not available on your system. <br><br><strong>Do you want to download and install the license plugin now?</strong>{/s}',
+        'licencePluginDownloadActivate': '{s name="licence_plugin_install_and_activate"}This plugin requires a license plugin, which is available on your system, but not installed. <br><br><strong>Do you want to install the license plugin now?</strong>{/s}',
+        'licencePluginActivate': '{s name="licence_plugin_activate"}This plugin requires a license plugin, which is available on your system, but not activated. <br><br><strong>Do you want to activate the license plugin now?</strong>{/s}',
 
         domainRegistration: {
             successTitle: '{s name="domainRegistration/successTitle"}Domain registration{/s}',
@@ -58,7 +58,7 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
         },
 
         login: {
-            successTitle: '{s name="login/successTitle"}Shopware ID{/s}',
+            successTitle: '{s name="login/successTitle"}nuevo5 account{/s}',
             successMessage: '{s name="login/successMessage"}Login successful{/s}',
             waitTitle: '{s name="login/waitTitle"}Logging in...{/s}',
             waitMessage: '{s name="login/waitMessage"}This process might take a few seconds{/s}'

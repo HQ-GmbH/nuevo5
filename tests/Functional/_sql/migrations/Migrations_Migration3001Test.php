@@ -24,13 +24,17 @@ class Migrations_Migration3001Test extends TestCase
 {
     use ContainerTrait;
 
+    /**
+     * Migration 3001 linked the online help to the project; Migration 3013 replaced the target with the
+     * GitHub Discussions of the project.
+     */
     public function testOnlineHelpOpensProjectHelp(): void
     {
         $onclick = $this->getContainer()->get('dbal_connection')
             ->fetchOne("SELECT onclick FROM s_core_menu WHERE `name` = 'Onlinehilfe aufrufen'");
 
         static::assertSame(
-            "window.open('https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems')",
+            "window.open('https://github.com/HQ-GmbH/nuevo5/discussions')",
             $onclick
         );
     }

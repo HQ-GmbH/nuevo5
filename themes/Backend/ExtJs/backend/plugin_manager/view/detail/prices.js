@@ -135,7 +135,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Prices', {
         }
 
         return Ext.create('Ext.container.Container', {
-            title: '{s name="community/store/tab/header"}Community store{/s}',
+            title: '{s name="community/store/tab/header"}nuevo5 Store{/s}',
             cls: 'tab buy-tab',
             height: 110,
             items: items

@@ -66,7 +66,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 xtype: 'container',
                 border: false,
                 style: 'margin-bottom: 20px;',
-                html: '<p>{s name="finish/content/message"}Erstelle Dir jetzt Deinen eigenen Shopware-Account. Diesen benötigst Du, um Dich anschließend auf verschiedenen Shopware-Plattformen einzuloggen. Eine Übersicht der wichtigsten Shopware-Plattformen und deren Vorteile für Dich findest Du hier:{/s}</p>',
+                html: '<p>{s name="finish/content/message"}Hier findest Du die wichtigsten Anlaufstellen rund um nuevo5:{/s}</p>',
                 width: '100%'
             },
             {
@@ -80,7 +80,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 xtype: 'container',
                 border: false,
                 html: Ext.String.format(
-                    '<p>{s name="finish/shopware_id/text"}Lege Dir Deinen Shopware-Account in wenigen Schritten an: <a href=\"[0]\" target=\"_blank\">Jetzt Shopware-Account erstellen</a>{/s}</p>',
+                    '<p>{s name="finish/shopware_id/text"}Ein nuevo5-Konto brauchst Du erst, wenn der nuevo5-Store danach fragt: <a href=\"[0]\" target=\"_blank\">Mehr zu nuevo5</a>{/s}</p>',
                     '{s name="finish/links/account"}https://www.nuevo5.de/{/s}'
                 ),
                 width: '100%'
@@ -98,20 +98,20 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 {
                     'link': '{s name="finish/links/store"}https://www.nuevo5.de/{/s}',
                     'icon': 'store',
-                    'text': '{s name="finish/tile/store"}Community Store{/s}',
-                    'description': '{s name="finish/tile/storeDescription"}Hierin findest Du tausende Plugins und Themes, mit denen Du Deinen Onlineshop sinnvoll erweitern kannst. Viele davon sind sogar kostenfrei.{/s}'
+                    'text': '{s name="finish/tile/store"}nuevo5-Store{/s}',
+                    'description': '{s name="finish/tile/storeDescription"}Der nuevo5-Store folgt bald. Bis dahin installierst Du Plugins als ZIP-Datei über „Plugin hochladen“ im Plugin-Manager.{/s}'
                 },
                 {
                     'link': '{s name="finish/links/account"}https://www.nuevo5.de/{/s}',
                     'icon': 'account',
-                    'text': '{s name="finish/tile/account"}Dein persönlicher Shopware-Account{/s}',
-                    'description': '{s name="finish/tile/accountDescription"}Dies ist Dein zentraler Dreh- und Angelpunkt für alle Serviceleistungen rund um Shopware und Deinen Shop. So kannst Du hier z.B. direkt von uns als Hersteller Support beantragen, Dein Newsletter-Interessensprofil pflegen oder Deine eingesetzten Erweiterungen aus dem Community Store verwalten.{/s}'
+                    'text': '{s name="finish/tile/account"}Dein nuevo5-Konto{/s}',
+                    'description': '{s name="finish/tile/accountDescription"}Für nuevo5 brauchst Du kein Konto. Ein Konto kommt erst dazu, wenn der nuevo5-Store eines braucht, etwa für kostenpflichtige Plugins.{/s}'
                 },
                 {
-                    'link': '{s name="finish/links/forum"}https://www.nuevo5.de/#mitwirken{/s}',
+                    'link': '{s name="finish/links/forum"}https://github.com/HQ-GmbH/nuevo5/discussions{/s}',
                     'icon': 'forum',
-                    'text': '{s name="finish/tile/forum"}Shopware-Forum{/s}',
-                    'description': '{s name="finish/tile/forumDescription"}Wir leben eine offene Community. Deswegen kannst Du Dich in unserem Forum mit unserer weltweiten Community zu Shopware oder zu allgemeinen eCommerce-Themen austauschen. Ein Archiv von tausenden Beiträgen liefert Dir wertvolle Infos und Antworten auf Deine Fragen.{/s}'
+                    'text': '{s name="finish/tile/forum"}Fragen und Austausch{/s}',
+                    'description': '{s name="finish/tile/forumDescription"}Stelle Fragen und tausche Dich mit anderen in den nuevo5-Discussions auf GitHub aus. Fehler meldest Du als Issue; Sicherheitslücken nie öffentlich, sondern wie in SECURITY.md beschrieben.{/s}'
                 },
                 {
                     'link': '{s name="finish/links/docs"}https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems{/s}',

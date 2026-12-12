@@ -43,7 +43,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.Login', {
      */
     snippets: {
         title: '{s name="account/login/title"}Already have an account?{/s}',
-        shopwareId: '{s name="account/login/shopwareId"}Shopware ID{/s}',
+        shopwareId: '{s name="account/login/shopwareId"}nuevo5 account{/s}',
         password: '{s name="account/login/password"}Password{/s}',
         passwordMessage: '{s name="account/login/passwordMessage"}The passwords do not match.{/s}',
         forgotPassword: '{s name="account/login/forgotPassword"}Forgot your password?{/s}',

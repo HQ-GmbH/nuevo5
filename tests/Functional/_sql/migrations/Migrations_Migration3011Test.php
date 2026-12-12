@@ -19,6 +19,8 @@ namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Doctrine\DBAL\Connection;
 use Migrations_Migration3011;
+use Migrations_Migration3012;
+use Migrations_Migration3013;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -98,11 +100,20 @@ class Migrations_Migration3011Test extends TestCase
     }
 
     /**
-     * The migration writes the same values as a fresh installation gets from the snippet files.
+     * The migration writes the same values as a fresh installation gets from the snippet files, or values that
+     * Migrations 3012 (store texts) and 3013 (visible texts, links to the Discussions) change into them afterwards.
      */
     public function testNewValuesMatchTheSnippetFiles(): void
     {
         $this->getMigration($this->createPDOConnection(), self::MIGRATION_NUMBER);
+        $this->getMigration($this->createPDOConnection(), 3012);
+        $this->getMigration($this->createPDOConnection(), 3013);
+        $changedLater = [];
+        foreach ([Migrations_Migration3012::SNIPPETS, Migrations_Migration3013::SNIPPETS] as $snippets) {
+            foreach ($snippets as [$namespace, $name, $locale, $delivered, $new]) {
+                $changedLater[$namespace][$name][$delivered] = $new;
+            }
+        }
         $root = __DIR__ . '/../../../../';
         $files = [
             'backend/swag_update/main' => $root . 'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini',
@@ -112,6 +123,9 @@ class Migrations_Migration3011Test extends TestCase
             $file = $files[$namespace] ?? $root . 'snippets/' . $namespace . '.ini';
             $values = parse_ini_file($file, true);
             static::assertIsArray($values, $file);
+            while (isset($changedLater[$namespace][$name][$new])) {
+                $new = $changedLater[$namespace][$name][$new];
+            }
             $found = false;
             foreach ($values as $locale) {
                 if (($locale[$name] ?? null) === $new) {

@@ -54,7 +54,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.DemoData', {
     snippets: {
         content: {
             title: '{s name="demo_data/content/title"}Demo Data{/s}',
-            message: '{s name="demo_data/content/message"}Want to see Shopware in action right away? Install a demo data set. With it, you will be able to explore all the features that will make your Shopware shop an online success. Please note that demo data sets are for testing purposes only, and should not be installed in or modified for a production environment.{/s}',
+            message: '{s name="demo_data/content/message"}If you wish, you can equip your shop with a wide range of demo data. Please note that the demo data is only used for test purposes and should not be used in a live environment, as it may cause faults in the shop during live operation.{/s}',
             noPlugins: '{s name="demo_data/content/noPlugins"}No plugins found{/s}'
         },
         disclaimer: {

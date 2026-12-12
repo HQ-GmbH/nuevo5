@@ -95,7 +95,7 @@ Ext.define('Shopware.apps.Customer.view.detail.Base', {
         number: {
             label: '{s name="base/customer_number"}Customer number{/s}',
             helpTitle: '{s name="base/customer_number_help_title"}Customer number generation{/s}',
-            helpText: '{s name="base/customer_number_help_text"}If the parameter sShopwareManagedCustomerNumbers is set to 1 in the configuration, the customer number will be set automatically when the customer is saved and the field is not editable.{/s}'
+            helpText: '{s name="base/customer_number_help_text"}If "Generate customer numbers automatically" is active in the basic settings, the field cannot be edited and the customer number will be generated automatically.{/s}'
         }
     },
 

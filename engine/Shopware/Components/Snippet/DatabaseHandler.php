@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Snippet;
@@ -84,7 +87,7 @@ class DatabaseHandler
         $snippetsDir = $snippetsDir ?: $this->kernelRoot . '/snippets/';
         if (!file_exists($snippetsDir)) {
             if ($snippetsDir == ($this->kernelRoot . '/snippets/')) {
-                $this->printWarning('<info>No snippets folder found in Shopware core, skipping</info>');
+                $this->printWarning('<info>No snippets folder found in the core, skipping</info>');
             }
 
             return;
