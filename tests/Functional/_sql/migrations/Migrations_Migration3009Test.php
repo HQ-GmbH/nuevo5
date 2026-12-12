@@ -72,7 +72,7 @@ class Migrations_Migration3009Test extends TestCase
             "INSERT INTO s_core_snippets (`namespace`, shopID, localeID, `name`, `value`, created, updated, dirty)
              SELECT 'backend/plugin_manager/translation', 1, id, 'nuevo5_store/coming_soon_title', 'Our own store', NOW(), NOW(), 1 FROM s_core_locales WHERE locale = 'en_GB'"
         );
-        $connection->executeStatement("INSERT IGNORE INTO s_core_config_forms (parent_id, `name`, label, description, position, scope, plugin_id) VALUES (NULL, 'CoreLicense', 'Shopware-Lizenz', NULL, 0, 0, NULL)");
+        $connection->executeStatement("INSERT IGNORE INTO s_core_config_forms (parent_id, `name`, label, description, position, plugin_id) VALUES (NULL, 'CoreLicense', 'Shopware-Lizenz', NULL, 0, NULL)");
         $connection->executeStatement("DELETE FROM s_core_config_elements WHERE `name` = 'updateWizardStarted'");
 
         $migration = $this->getMigration($this->createPDOConnection(), self::MIGRATION_NUMBER);
