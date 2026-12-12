@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Console;
@@ -46,7 +49,7 @@ class Application extends BaseApplication
     {
         $this->registerErrorHandler();
 
-        parent::__construct('Shopware Installer', '1.0.0');
+        parent::__construct('nuevo5 Installer', '1.0.0');
 
         $config = require __DIR__ . '/../../config/' . $env . '.php';
         $this->container = new Container();

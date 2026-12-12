@@ -122,7 +122,7 @@ abstract class StoreCommand extends ShopwareCommand
             'shopware-version',
             null,
             InputOption::VALUE_OPTIONAL,
-            'Override numeric shopware version eg. 4130.'
+            'Override numeric version eg. 4130.'
         );
     }
 

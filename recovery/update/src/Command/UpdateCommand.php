@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\Command;
@@ -63,7 +66,7 @@ class UpdateCommand extends Command
     protected function configure()
     {
         $this->setName('update');
-        $this->setDescription('Updates shopware');
+        $this->setDescription('Updates nuevo5');
     }
 
     /**
@@ -91,8 +94,8 @@ class UpdateCommand extends Command
         if ($ioService->isInteractive()) {
             $ioService->cls();
             $ioService->printBanner();
-            $ioService->writeln('<info>Welcome to the Shopware updater </info>');
-            $ioService->writeln(sprintf('Shopware Version %s', $version));
+            $ioService->writeln('<info>Welcome to the nuevo5 updater </info>');
+            $ioService->writeln(sprintf('nuevo5 version %s', $version));
             $ioService->writeln('');
             $ioService->ask('Press return to start the update.');
             $ioService->cls();
