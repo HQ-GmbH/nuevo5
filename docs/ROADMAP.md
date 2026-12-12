@@ -39,7 +39,7 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 ## Phase A – Fundament · S
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
-- Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
+- Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen (erledigt am 12.12.2026, Abschnitt 7.1). Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
 
 ## Phase B – PHP 8.3 bis 8.5 · M
 
