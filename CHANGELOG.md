@@ -14,6 +14,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - `build/branding/empty-icon-font-glyphs.php`: leert die 69 Glyphen mit Logos und Marken in der Icon-Schrift `shopware` (TTF, WOFF, SVG); mehrfach ausführbar.
 - `themes/Frontend/Responsive/frontend/_public/src/fonts/captcha-OFL.txt`: Lizenztext (SIL OFL 1.1) und Copyright der Captcha-Schrift Inter.
 - Roadmap: Barrierefreiheit der Storefront (WCAG 2.1 AA, barrierefreie PDFs, Vorlage für die Erklärung zur Barrierefreiheit) ist Voraussetzung für das erste Release; das Backend folgt mit dem neuen Backend.
+- Roadmap: Konzept für die technischen Namen in D6 (Namespace `Nuevo5\` mit Kompatibilitätsbrücke, Header und Cookies mit Übergangsfrist; Event-Namen, Smarty-Blöcke und Snippet-Namespaces bleiben).
 - Roadmap und Release-Checkliste: Bauprinzip für die Vue-Komponenten der Storefront (Smarty-Inhalt, Ereignis-Brücke für alte Plugins, Checkout als Formular, jQuery bis zur nächsten Major-Version); Node.js nur zum Bauen, fertige Dateien im Release, npm-Prüfung.
 - Roadmap: Phase F – interaktive Storefront-Teile (Warenkorb, Dialoge, Filter, Varianten, Checkout) werden vor dem ersten Release zu Vue-Komponenten; die Storefront bleibt server-gerendert.
 - Roadmap: Das erste Release kommt erst mit modernisiertem Stack (Doctrine, Symfony 7.4 LTS, Smarty 4) und neuem Vue-Backend; die Barrierefreiheit der Storefront folgt auf das Smarty-Update.
