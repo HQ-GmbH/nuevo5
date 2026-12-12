@@ -117,7 +117,12 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten
-  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
+  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz MIT, rechtliche Prüfung offen. Anforderungen aus Anbindungen an externe Systeme (siehe unten), die SDK und Admin-API abdecken sollen:
+     - Ereignisse nach dem Speichern für Bestellung (inkl. Zahlungs-, Liefer- und Bestellstatus), Kunde, Artikel/Variante, Hersteller und Einstellungen, mit den IDs der Datensätze, auch bei Massenänderungen (Import, API), und mit einer Kennzeichnung eigener Schreibvorgänge eines Plugins gegen Rückschreib-Schleifen.
+     - Lesen, Anlegen und Ändern der Stammdaten und Bestellungen über eine stabile PHP-API und die Admin-API; Statuswechsel über die Statusverwaltung statt direkter Feldänderung; Bestand je Variante setzen; Freitextfelder an Bestellung, Kunde und Artikel; Liste der verfügbaren Felder je Entität mit Typ (für frei konfigurierbare Zuordnungen); eigene Belegtypen und Belege an Bestellungen.
+     - Hintergrundverarbeitung: zeitgesteuerte Aufgaben mit zur Laufzeit einstellbarem Intervall, eine Warteschlange im Kern, Sperren gegen parallele Läufe.
+     - Eigene Admin-API-Routen eines Plugins mit Rechten (ansehen, verwalten), eingehende Webhooks mit gemeinsamem Geheimnis ohne Backend-Anmeldung, Konsolenbefehle.
+     - Plugin-Konfiguration mit Passwortfeld, Textbereich, Auswahl von Kategorien, Verkaufskanälen und Benutzern (einfach und mehrfach), eigenen Schaltflächen und Werten je Verkaufskanal; eigene Tabellen per Migration mit Aufräumen bei der Deinstallation; Kern-Mailer, HTTP-Client und eigener Log-Kanal.
   6. **C5 Abschaltung des Ext-JS-Backends:** erst in einer eigenen Major-Version, nach einer Übergangszeit.
 - **Kompatibilitätsmodus für Ext-JS-Plugins:**
   - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
@@ -165,6 +170,15 @@ Ziel ist ein vollwertiger nuevo5-Store, in dem Plugin-Anbieter Plugins veröffen
 - **E3 – Backend:** Plugin-Modul im neuen Backend (Phase C) mit lokaler Verwaltung, Katalog und Update-Hinweisen.
 - **E4 – Ausbau:** Hersteller-Portal und optionaler Lizenzdienst für kostenpflichtige Plugins.
 - **Update-Prüfung nur nach Zustimmung (Opt-in):** Ohne Zustimmung der Betreiberin oder des Betreibers fragt der Shop den Katalog nicht ab.
+
+## Anbindungen an externe Systeme (Anbieter-Plugins)
+
+Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie kommen als eigenständige Plugins von Anbietern, mit eigener Lizenz und eigenem Repository, und bauen auf dem Plugin-SDK und der Admin-API auf (Phase C).
+
+- **Odoo-Anbindung** (entschieden am 12.12.2026): Die HQ GmbH portiert ihre Odoo-Anbindung für Shopware 6 als nuevo5-Plugin: Kunden, Bestellungen, Artikel, Kategorien, Bestand, Preise, Versand und Status in beide Richtungen. Eigenes, separat lizenziertes Plugin, nicht Teil dieses Repositorys; die Lizenzfrage für Plugins zum AGPL-Kern wird vorher geprüft.
+  - **Zeitpunkt:** nach dem ersten Release, gegen den modernisierten Stack mit Plugin-SDK und Admin-API. Ein Port auf den heutigen Stand würde mit dem ersten Release weitgehend hinfällig.
+  - **Aufteilung:** Der Kern liefert die Schnittstellen (Anforderungen bei C4), Dokumentation und den Plugin-Importer; der Anbieter liefert Port, Odoo-Modul und Vertrieb.
+- **Verhältnis zu Phase E:** Das ERP-Plugin aus Phase E bildet Shop-ERP-Funktionen im Shop selbst ab (Open Source); Anbindungen verbinden den Shop mit einem bestehenden externen System. Beide nutzen dieselben Kern-Schnittstellen.
 
 ## Phase D – Modernisierung des Stacks
 
@@ -255,6 +269,7 @@ Termine laut php.net, gelesen am 11.12.2026.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
 - **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
+- **Integrations with external systems (vendor plugins):** ERP connectors are not part of the core; they are separate plugins with their own licence and repository, built on the plugin SDK and admin API. Decided 12.12.2026: HQ GmbH ports its Odoo connector to nuevo5 after the first release (licence question for plugins checked first). Requirements for the SDK (events after save with IDs and loop protection, state transitions, stock, custom fields, field introspection, queue, runtime-configurable scheduled tasks, plugin routes with ACL, webhooks, extended config field types) are listed under C4.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
