@@ -324,6 +324,15 @@
 - Grenzen: Keine der Erlaubnisse räumt Markenrechte ein. Die Zusatzerlaubnis der shopware AG begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core. Wie weit die Erlaubnisse bei Ext-JS-basierten Backend-Modulen tragen, ist zu verifizieren (`docs/ROADMAP.md`, „Lizenz von Backend-Erweiterungen“). Keine Rechtsberatung.
 - Fundstellen: `license.txt`, `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`, `CONTRIBUTING.md` (Abschnitte 5.1 und 8), `README.md` (Abschnitt „Lizenz“).
 
+<a id="codebeispiele-mit-0"></a>
+
+### Codebeispiele (MIT-0)
+
+- Was (Regel seit 2026-12-12): Eigenständige Codebeispiele der HQ GmbH oder berechtigter Mitwirkender (Dokumentation und Handbuch, Beispiel-Plugins, Plugin-Vorlagen) stehen unter **MIT-0** und dürfen ohne Bedingungen in eigene Plugins übernommen werden. Übernommene oder abgeleitete Shopware-Bestandteile bleiben unter der **AGPL-3.0**; in gemischten Beispielen gilt MIT-0 nur für eindeutig abgrenzbare eigene Teile.
+- Erkennbar: Hinweis direkt am Codeblock („MIT-0: frei kopierbarer eigener Beispielcode“ bzw. „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“), bei Dateien SPDX `MIT-0` bzw. die jeweilige Kennung.
+- Grenzen: Gilt nicht rückwirkend. Bestehende, ungekennzeichnete Beispiele bleiben unter der AGPL, bis sie auf Shopware-Codefragmente geprüft sind (`docs/ROADMAP.md`, C4). Keine Rechtsberatung.
+- Fundstellen: `CONTRIBUTING.md` Abschnitt 5.4a, `LICENSES/MIT-0.txt`, `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 1.
+
 ### Plugin-Bruch mPDF
 
 - Was: Plugins, die `Mpdf\Mpdf` direkt verwenden, finden die Klasse nicht mehr (mPDF ist nicht mehr Teil von nuevo5). Einstufung im Changelog: Bruch „gering“.

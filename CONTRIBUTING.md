@@ -19,6 +19,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 | [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) | Eingebettete Bibliotheken mit Herkunft und Lizenz |
 | [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis der shopware AG für Plugins (AGPLv3 § 7) und Erläuterung dazu |
 | [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) | nuevo5-Plugin-Erlaubnis (AGPLv3 § 7) für die Beiträge zu nuevo5, mit Geltungsbereich |
+| [`LICENSES/MIT-0.txt`](./LICENSES/MIT-0.txt) | Lizenz für eigenständige eigene Codebeispiele (Abschnitt 5.4a) |
 | [SECURITY.md](./SECURITY.md) | Umgang mit Sicherheitslücken. Nie öffentlich in Issues oder PRs melden. |
 
 ## 2. Quellen und Faktentreue
@@ -57,7 +58,7 @@ Dieses Repository ist eine **veränderte Fassung** eines Werks der shopware AG. 
 
 ### 5.1 Lizenz des Projekts und der Beiträge
 
-- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben.
+- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben (einzige Ausnahme: eigenständige Codebeispiele unter MIT-0 nach Abschnitt 5.4a).
 - Die **proprietäre Lizenz** der shopware AG gilt für dieses Repository nicht und kann von niemandem im Projekt vergeben werden. Formulierungen wie „Dual License“ oder „proprietär“ gehören nicht in eigene Texte oder `composer.json`.
 - **Zwei getrennte Plugin-Erlaubnisse (AGPLv3 § 7):**
   - Die **Zusatzerlaubnis der shopware AG** für vollständig selbst geschriebene Plugins steht in ihrem ursprünglichen Wortlaut unverändert in `license.txt`. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core (Erläuterung in `license.txt`). Sie wird nicht auf Beiträge zu nuevo5 ausgedehnt.
@@ -113,6 +114,19 @@ Neue Dateien, die vollständig im Projekt entstehen, bekommen einen eigenen Kopf
 Eigene Copyright-Zeilen der beitragenden Person sind zulässig (z. B. `Copyright (c) YYYY Name`). Für andere Dateitypen (JavaScript, Shell, Smarty, XML …) gilt der Kopf sinngemäß in deren Kommentarsyntax. Die frühere Kennung `AGPL-3.0-only` im Projektkopf ist für neue Dateien nicht mehr zulässig; `.github/scripts/check-php-headers.sh` meldet sie als Fehler.
 
 Nicht betroffen: Upstream-Dateien der shopware AG behalten ihren Kopf (nur Änderungsvermerk nach 5.2); die nuevo5-Plugin-Erlaubnis für die nuevo5-Änderungen darin ergibt sich aus dem Geltungsbereich in der Lizenzdatei. Dateien unter eigener Lizenz (eingebettete Bibliotheken, Themes unter MIT, Ext-JS-Backend unter GPL-3.0) behalten ihre Lizenz; neue Dateien im Ext-JS-Backend siehe `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 3.
+
+### 5.4a Codebeispiele (MIT-0 oder AGPL-3.0)
+
+Für Codebeispiele gilt eine Abgrenzungsregel:
+
+- **MIT-0** (`LICENSES/MIT-0.txt`): ausschließlich eigenständige, von der HQ GmbH oder berechtigten Mitwirkenden geschaffene Codebeispiele (Dokumentation und Handbuch, Beispiel-Plugins, Plugin-Vorlagen).
+- **AGPL-3.0:** übernommene oder abgeleitete Codebestandteile von Shopware.
+- **Gemischte Beispiele:** MIT-0 nur für eindeutig abgrenzbare eigene Bestandteile; Shopware-Anteile bleiben gekennzeichnet und unter der AGPL.
+
+Umsetzung ohne Einzelbewertung jedes Beispiels, durch Kennzeichnung:
+- In der Dokumentation steht direkt am Codeblock ein Hinweis, z. B. „MIT-0: frei kopierbarer eigener Beispielcode“ bzw. „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“.
+- Dateien tragen die SPDX-Kennung `MIT-0` bzw. ihre jeweilige Kennung.
+- **Nicht rückwirkend:** Bestehende Beispiele bleiben ungekennzeichnet und damit unter der AGPL, bis Shopware-Codefragmente darin identifiziert sind (offener Punkt in `docs/ROADMAP.md`, C4).
 
 ### 5.5 Rechtliche Hinweise in Oberflächen (AGPLv3 § 5 d)
 
