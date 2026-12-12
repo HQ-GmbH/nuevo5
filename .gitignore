@@ -97,6 +97,9 @@ Thumbs.db
 # nuevo5: generator for the neutral replacement images (see the script header)
 !/build/branding/
 !/build/branding/**
+# nuevo5: generator for the images of the nuevo5 demo data (nuevo5:demodata:install)
+!/build/demodata/
+!/build/demodata/**
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules

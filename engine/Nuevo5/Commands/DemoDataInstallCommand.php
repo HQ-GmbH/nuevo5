@@ -1,0 +1,101 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * Licensed under the GNU Affero General Public License, version 3, including
+ * the additional permission under section 7 stated in license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\Commands;
+
+use Nuevo5\DemoData\DemoDataCatalog;
+use Nuevo5\DemoData\DemoDataInstaller;
+use Shopware\Commands\ShopwareCommand;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * Installs the neutral nuevo5 demo data (categories, articles with images, manufacturers, a shopping world and a
+ * blog post) or removes them again with --remove. Running the command twice does not create anything twice.
+ */
+class DemoDataInstallCommand extends ShopwareCommand
+{
+    protected function configure(): void
+    {
+        $this
+            ->setName('nuevo5:demodata:install')
+            ->setDescription('Installs the nuevo5 demo data (or removes them with --remove).')
+            ->addOption('remove', null, InputOption::VALUE_NONE, 'Removes the data created by this command.')
+            ->setHelp(<<<'EOF'
+The <info>%command.name%</info> command creates neutral demo data with own images below the main category of
+the default shop. English texts are written to a language shop with locale en_GB, if one exists.
+Existing demo data is detected and not created twice.
+
+  <info>php %command.full_path%</info>
+  <info>php %command.full_path% --remove</info>
+
+Afterwards run sw:rebuild:seo:index, sw:refresh:search:index and sw:cache:clear.
+EOF
+            );
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $installer = new DemoDataInstaller(
+            $this->container,
+            new DemoDataCatalog(),
+            static function (string $message) use ($io): void {
+                if ($io->isVerbose()) {
+                    $io->writeln($message);
+                }
+            }
+        );
+
+        if ($input->getOption('remove')) {
+            $stats = $installer->remove();
+            $this->printStats($io, $stats);
+            $io->success($stats === [] ? 'No nuevo5 demo data found.' : 'nuevo5 demo data removed.');
+
+            return 0;
+        }
+
+        $stats = $installer->install();
+        $this->printStats($io, $stats);
+        $io->success(sprintf(
+            '%s %d of %d demo articles are installed.',
+            $stats === [] ? 'Nothing to do.' : 'nuevo5 demo data installed.',
+            $installer->countInstalledArticles(),
+            \count((new DemoDataCatalog())->getArticles())
+        ));
+        $io->note('Run sw:rebuild:seo:index, sw:refresh:search:index and sw:cache:clear to show the data in the storefront.');
+
+        return 0;
+    }
+
+    /**
+     * @param array<string, int> $stats
+     */
+    private function printStats(SymfonyStyle $io, array $stats): void
+    {
+        if ($stats === []) {
+            return;
+        }
+        $rows = [];
+        foreach ($stats as $type => $count) {
+            $rows[] = [$type, $count];
+        }
+        $io->table(['Type', 'Count'], $rows);
+    }
+}
