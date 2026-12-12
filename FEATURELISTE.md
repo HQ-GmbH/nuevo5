@@ -36,6 +36,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Links auf nuevo5.de statt auf Forum, Wiki, Store, Konto und Update-API der shopware AG (Textbausteine, Menü „Zum Forum“, Standard-Plugins, Installer, SEO-Backlinks); Links abgeschalteter Funktionen entfernt (Migration 3011) | umgesetzt | Betreiber | 2026-12-12 | [Links auf nuevo5.de](docs/handbuch/STICHPUNKTE.md#links-auf-nuevo5de) |
+| Texte zu Store, Konto und Lizenzen nennen den künftigen nuevo5-Store bzw. ein nuevo5-Konto statt „Shopware Account“, „Shopware ID“ und „Community Store“; nicht geplante Funktionen neutral (Migration 3012) | umgesetzt | Betreiber | 2026-12-12 | [Store-Texte für den nuevo5-Store](docs/handbuch/STICHPUNKTE.md#store-texte-nuevo5) |
 | Hilfe-Links zeigen auf „Fragen und Probleme“ dieses Projekts bzw. `shopware5/devdocs` (Migration 3001) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
 | Menü: „Feedback senden“ öffnet die Issues dieses Projekts (Migration 3000) | umgesetzt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
 | Eigene Migrationen ab Nummer 3000 | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-11 | [Eigene Migrationen ab 3000](docs/handbuch/STICHPUNKTE.md#eigene-migrationen-ab-3000) |
@@ -99,10 +100,10 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
-| CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen, SBOM und Aufräumliste für Updates, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11, erweitert 2026-12-12 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
+| CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen, SBOM und Aufräumliste für Updates, DCO-Sign-off in Pull Requests, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11, erweitert 2026-12-12 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
 | Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
-| Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3011, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
+| Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3012, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 
 ## Composer und SBOM
