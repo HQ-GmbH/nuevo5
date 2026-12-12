@@ -131,7 +131,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
   - Für Plugins, die Kern-Module erweitern, bleibt die klassische Ansicht dieser Module befristet erreichbar.
   - Der Modus ist nur aktiv, wenn ein installiertes Plugin ihn braucht. Später soll er als eigenes, optionales Paket ausgelagert werden.
-- **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Ext-JS-basierten Backend-Modulen trägt, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
+- **Lizenz von Backend-Erweiterungen:** Die Plugin-Erlaubnisse (AGPLv3 § 7: Zusatzerlaubnis der shopware AG in `license.txt`, nuevo5-Plugin-Erlaubnis in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`) beziehen sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Erlaubnisse bei Ext-JS-basierten Backend-Modulen tragen, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
 - **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt.
 - **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt.
 
