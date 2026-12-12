@@ -38,6 +38,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Neuer Kerncode im Namespace `Nuevo5\` (`engine/Nuevo5/`, PSR-4) | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-12 | [Namespace Nuevo5 für neuen Code](docs/handbuch/STICHPUNKTE.md#namespace-nuevo5-fuer-neuen-code) |
 | SwagUpdate: Versionsvergleich entfernt auch bei der installierten Version ein führendes „v“ | umgesetzt | Betreiber | 2026-12-11 | [Korrektur Versionsvergleich im Update](docs/handbuch/STICHPUNKTE.md#korrektur-versionsvergleich-im-update) |
 | Dashboard-Widget „nuevo5 News“ statt „shopware News“: News aus dem Release, dazu Feed von nuevo5.de (höchstens alle 8 Stunden, abschaltbar, Einstellung `nuevo5NewsFetch`, Migration 3003); kein Abruf bei der shopware AG mehr | umgesetzt | Betreiber | 2026-12-12 | [nuevo5 News im Dashboard](docs/handbuch/STICHPUNKTE.md#nuevo5-news-im-dashboard) |
+| Backend-Texte ohne „Shopware“: Fenstertitel und Anmeldung „nuevo5 – Backend“, Menü „Über nuevo5“, Einrichtungsassistent (Titel, Begrüßung, Dokukachel), Systeminfo, Update-Hinweise, Performance-Modul, Cache-Namen, Fehlerbericht, Hilfetexte, Einstellungen und Kern-Plugin-Namen neutral (Migration 3007). Store-, Account- und Lizenzoberfläche bleibt bis zum eigenen nuevo5-Store unverändert | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Backend-Texte](docs/handbuch/STICHPUNKTE.md#neutrale-backend-texte) |
 
 ## PDF und Belege
 

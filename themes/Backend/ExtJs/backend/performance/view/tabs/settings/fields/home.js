@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/performance/main"}
@@ -73,7 +76,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.fields.Home', {
     getItems: function() {
         var me = this,
             warning = '{s name="fieldset/main/warning"}Zu jedem Menüpunkt erhalten Sie korrespondierende Informationen in unserem Wiki. Bevor Sie Einstellungen modifizieren, sollten Sie also die Hinweise in unserer Dokumentation beachten!{/s}',
-            info = '{s name="fieldset/main/information"}In diesem Bereich können Sie verschiedene Einstellungen vornehmen, die die Performance Ihrer Shopware-Installation betreffen.<br><br>Bitte beachten Sie auch unseren allgemeinen Performance-Guide unter <a target=link href=_blank>Performance Tipps Shopware 5</a>{/s}';
+            info = '{s name="fieldset/main/information"}In diesem Bereich können Sie verschiedene Einstellungen vornehmen, die die Performance Ihrer Installation betreffen.<br><br>Bitte beachten Sie auch unseren allgemeinen Performance-Guide unter <a target=link href=_blank>Performance-Tipps für Systemadministratoren</a>{/s}';
 
         return [
             {

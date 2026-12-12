@@ -25,6 +25,9 @@
  * @subpackage Tree
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/blog/view/blog"} */
@@ -80,7 +83,7 @@ Ext.define('Shopware.apps.Blog.view.blog.Tree', {
      * Name of the root node. We have to show the root node in order to move a subcategory under the root.
      * @string
      */
-    rootNodeName: 'Shopware',
+    rootNodeName: 'Root',
 
     /**
      * Initialize the controller and defines the necessary default configuration

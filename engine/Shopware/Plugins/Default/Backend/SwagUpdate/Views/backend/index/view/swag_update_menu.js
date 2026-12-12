@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/swag_update/main"}
@@ -53,11 +56,11 @@ Ext.define('Shopware.apps.Index.view.SwagUpdateMenu', {
             snippets;
 
         snippets = {
-            title: '{s name="growl/update/title"}A new version of Shopware is available{/s}',
+            title: '{s name="growl/update/title"}A new version of nuevo5 is available{/s}',
             button: '{s name="growl/update/button"}Display info{/s}',
-            messageSticky: '{s name="growl/update/message"}Version [0] of Shopware is available.{/s}',
-            errorTitle: '{s name="growl/update/error_title"}Shopware Updater Error{/s}',
-            opensslMessage: '{s name="growl/update/openssl_message"}Shopware needs OpenSSL to check for new versions{/s}'
+            messageSticky: '{s name="growl/update/message"}Version [0] of nuevo5 is available.{/s}',
+            errorTitle: '{s name="growl/update/error_title"}Updater error{/s}',
+            opensslMessage: '{s name="growl/update/openssl_message"}The updater needs OpenSSL to check for new versions{/s}'
         };
 
         /**
@@ -139,7 +142,7 @@ Ext.define('Shopware.apps.Index.view.SwagUpdateMenu', {
                             localStorage.setItem('skipVersion', version);
                         }
 
-                        Shopware.Notification.createGrowlMessage('{s name="popups_disabled"}Popups disabled{/s}', Ext.String.format('{s name="no_more_popups"}No more popups will be shown for Shopware version [0].{/s}', version));
+                        Shopware.Notification.createGrowlMessage('{s name="popups_disabled"}Popups disabled{/s}', Ext.String.format('{s name="no_more_popups"}No more popups will be shown for version [0].{/s}', version));
                     }
                 }
             }

@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -112,7 +115,7 @@ Ext.define('Shopware.apps.Theme.view.list.Theme', {
                 getRow: function (name, values) {
                     var me = this,
                         snippets = {
-                            'shopware5': '{s name="designed_for_shopware5"}Designed for Shopware 5{/s}'
+                            'shopware5': '{s name="designed_for_shopware5"}Available themes{/s}'
                         };
 
                     if (values.length <= 0) {

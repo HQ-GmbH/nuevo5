@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -50,10 +53,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
 
     snippets: {
         content: {
-            welcomeTitle: '{s name="home/content/title"}Welcome to Shopware{/s}',
-            welcomeMessage: '{s name="home/content/message"}Welcome to your Shopware shop. The First Run Wizard will accompany you in your first steps with Shopware and give you valuable tips about the configuration options.{/s}',
+            welcomeTitle: '{s name="home/content/title"}Welcome to nuevo5{/s}',
+            welcomeMessage: '{s name="home/content/message"}Welcome to your nuevo5 shop. The First Run Wizard will accompany you in your first steps with nuevo5 and give you valuable tips about the configuration options.{/s}',
             title: '{s name="localization/content/title"}Localization{/s}',
-            message: '{s name="localization/content/message"}Take your business abroad using localizations plugins. Start by selecting the language you want to add to your shop. You will receive a list of recommended plugins for your shop, that will add translations and other useful features to your Shopware installation.{/s}',
+            message: '{s name="localization/content/message"}Take your business abroad using localizations plugins. Start by selecting the language you want to add to your shop. You will receive a list of recommended plugins for your shop, that will add translations and other useful features to your nuevo5 installation.{/s}',
             noPlugins: '{s name="localization/content/noPlugins"}No plugins found{/s}'
         },
         buttons: {

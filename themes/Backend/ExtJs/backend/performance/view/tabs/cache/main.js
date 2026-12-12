@@ -74,7 +74,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.cache.Main', {
      */
     getItems: function() {
         var me = this;
-        var info = '{s name="cache/info/text"}Erfahre genaueres über das Performance-Modul in der <a href=\'https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems\' title=\'Shopware Performance-Modul\' target=\'_blank\'>Dokumentation</a>{/s}';
+        var info = '{s name="cache/info/text"}Erfahre genaueres über das Performance-Modul in der <a href=\'https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems\' title=\'Performance-Modul\' target=\'_blank\'>Dokumentation</a>{/s}';
 
         return [
             {

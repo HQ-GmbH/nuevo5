@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/performance/main"} */
@@ -71,7 +74,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.elements.Tree', {
      * @integer
      */
     width: 220,
-    rootNodeName: 'Shopware',
+    rootNodeName: 'Root',
 
     /**
      * Initialize the controller and defines the necessary default configuration

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/systeminfo/view"}
@@ -81,14 +84,14 @@ Ext.define('Shopware.apps.Systeminfo.view.main.Window', {
                 }, {
                     xtype: 'container',
                     overflowY: 'scroll',
-                    title: '{s name="window/tabpanel/path_tab/title"}Shopware-Paths{/s}',
+                    title: '{s name="window/tabpanel/path_tab/title"}nuevo5 directories{/s}',
                     items: [{
                         xtype: 'systeminfo-main-pathlist'
                     }]
                 }, {
                     xtype: 'container',
                     overflowY: 'scroll',
-                    title: '{s name="window/tabpanel/file_tab/title"}Shopware-Files{/s}',
+                    title: '{s name="window/tabpanel/file_tab/title"}nuevo5 files{/s}',
                     items: [{
                         xtype: 'systeminfo-main-filelist'
                     }]
