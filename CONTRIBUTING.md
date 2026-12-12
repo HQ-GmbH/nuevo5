@@ -208,6 +208,7 @@ Für den Umgang miteinander gelten die [Verhaltensregeln](./CODE_OF_CONDUCT.md).
   - Mit jedem Commit bestätigt die beitragende Person das [Developer Certificate of Origin 1.1](https://developercertificate.org/): Sie hat den Beitrag selbst erstellt oder darf ihn unter der Projektlizenz einreichen.
   - Die Bestätigung erfolgt mit `git commit -s`; das ergänzt die Zeile `Signed-off-by: Name <E-Mail>`.
   - Name und E-Mail müssen zum GitHub-Konto passen, unter dem der PR eingereicht wird. Die noreply-Adresse von GitHub ist erlaubt.
+  - Die CI prüft das in jedem PR (Job „DCO“): Jeder Commit außer Merge-Commits braucht eine `Signed-off-by`-Zeile mit derselben E-Mail wie der Autor des Commits. Fehlt sie, ergänzt `git commit --amend -s --no-edit` (letzter Commit) oder `git rebase --signoff origin/main` (alle Commits des Branches) den Sign-off; danach mit `git push --force-with-lease` hochladen.
   - PRs ohne Sign-off werden nicht gemergt.
 - **Es gelten dieselben Regeln wie intern**, insbesondere die lizenzrechtlichen Pflichten (Abschnitt 5), Fremdcode (Abschnitt 6) und vertrauliche Informationen (Abschnitt 7).
 - **Prüfung vor dem Merge:** Die CI muss grün sein; bei Erstbeitragenden geben die Maintainer die Workflows nach Sichtung des Codes frei. Mindestens eine Maintainerin bzw. ein Maintainer reviewt und hakt die Prüfliste aus Abschnitt 5.8 ab.
