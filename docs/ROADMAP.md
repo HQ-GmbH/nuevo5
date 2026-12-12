@@ -29,7 +29,8 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - **Sicherheits-Patches:** Alle Abhängigkeiten werden auf die neuesten Versionen innerhalb ihrer Hauptversion angehoben, darunter Guzzle, PSR-7, FPDI, AWS SDK, php-jwt und die Symfony-Komponenten, soweit es Fixes gibt. Lücken, die danach nur noch in Symfony 4.4 stecken, werden in `SECURITY.md` eingeordnet.
 - Ob der Sprung auf Symfony 5.4 schon ins erste Release gehört oder direkt danach kommt, wird anhand des Audits nach dem Update entschieden.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
-- Abnahme: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen; Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
+- **Barrierefreiheit der Storefront** (R5, Umfang siehe Phase R) ist Voraussetzung für das erste Release.
+- Abnahme: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen; Storefront-Prüfung nach WCAG 2.1 AA ohne offene Befunde der Schwere „hoch“; Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
 - **Plugin-Bruch: keiner beabsichtigt.**
 
 ## Phase R – Rechtliche Pflichten für Shops (vorrangig, parallel zu Phase B)
@@ -48,7 +49,19 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 
-Reihenfolge: **R3 und R1 zuerst**, dann R2, R4, R7, R8, R5. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
+Reihenfolge: **R5 (Storefront) vor dem ersten Release**, **R3 und R1 zuerst** unter den übrigen, dann R2, R4, R7, R8.
+
+### R5 Barrierefreiheit – vor dem ersten Release
+
+Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Testshops vom 12.12.2026 hat Befunde in allen folgenden Punkten ergeben. Die Korrekturen sind nicht abschaltbar.
+
+- **Tastatur und Fokus:** Menüs (auch mobil), Produktfilter, Warenkorb (Offcanvas als Dialog mit Fokusführung und Escape) und der gesamte Checkout ohne Maus bedienbar; sichtbarer Fokus überall.
+- **Kontraste und Zoom:** Standardfarben des Themes, Badges, Preise, Lieferstatus und Buttons mit mindestens 4,5:1 (große Schrift 3:1); Darstellung bis 200 % ohne abgeschnittene Inhalte.
+- **Alternativtexte und Namen:** Produktbilder mit beschreibenden Alternativtexten aus der Medienbeschreibung, Rückfall auf den Artikelnamen; Icon-Buttons und Auswahlfelder mit eindeutigen Namen.
+- **Formulare:** fest verknüpfte Beschriftungen in Registrierung, Anmeldung, Adressen und Checkout; Fehlermeldungen als Text am Feld und als Zusammenfassung, nicht nur farblich; Statusmeldungen (z. B. „in den Warenkorb gelegt“) für Screenreader.
+- **Dokumente:** Rechnungen, Lieferscheine und Gutschriften als barrierefreie PDFs (PDF/UA). Ob die eingesetzte PDF-Bibliothek das kann, ist zu verifizieren; sonst wird sie ersetzt oder ergänzt.
+- **Erklärung zur Barrierefreiheit:** Vorlage als Shopseite mit Link in der Fußzeile, die Betreiberinnen und Betreiber anpassen. Den Inhalt verantworten sie selbst.
+- **Backend:** keine Pflicht nach dem BFSG. Es kann aber für Betriebe relevant werden, deren Beschäftigte damit arbeiten (zu verifizieren). Ziel ist ein barrierefreies neues Backend in Phase C; das Ext-JS-Backend wird nur bei einfachen Korrekturen nachgebessert. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
 
 ## Phase C – Lizenzen und neues Backend · L–XL
 
@@ -169,6 +182,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 - **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
 - **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), including security updates of all dependencies within their major versions; no intended plugin break.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
+- **Accessibility before the first release:** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
