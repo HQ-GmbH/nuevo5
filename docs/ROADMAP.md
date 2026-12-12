@@ -17,21 +17,39 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
+## Erstes Release: Umfang und Reihenfolge
+
+**Entschieden am 12.12.2026:** Das erste Release kommt erst mit modernisiertem Stack und neuem Backend. Damit entfällt die Zwischenstufe „altes Backend auf neuem PHP“.
+
+| Schritt | Inhalt | Phase |
+|---|---|---|
+| 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A |
+| 2 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B |
+| 3 | Doctrine DBAL 3 / ORM 2.20 | D1 |
+| 4 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
+| 5 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
+| 6 | Barrierefreiheit der Storefront, nach dem Smarty-Update | R5 |
+| 7 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
+| 8 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
+
+Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 5 und 6 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
+
+**Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine und Smarty 4. Der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern.
+
 ## Phase A – Fundament · S
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
 - Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
 
-## Phase B – Erstes Release: PHP 8.3 bis 8.5 · M
+## Phase B – PHP 8.3 bis 8.5 · M
 
 - Unterstützte PHP-Versionen: **8.3, 8.4 und 8.5**. PHP 8.6 läuft in der CI experimentell mit, PHP 8.2 entfällt.
 - Composer-Abhängigkeiten, die PHP 8.3+ blockieren, anheben; `plugin.xsd` für aktuelles libxml2 reparieren; PHP-Deprecations im Kern beseitigen; `symfony/debug` durch `symfony/error-handler` ersetzen.
 - **Sicherheits-Patches:** Alle Abhängigkeiten werden auf die neuesten Versionen innerhalb ihrer Hauptversion angehoben, darunter Guzzle, PSR-7, FPDI, AWS SDK, php-jwt und die Symfony-Komponenten, soweit es Fixes gibt. Lücken, die danach nur noch in Symfony 4.4 stecken, werden in `SECURITY.md` eingeordnet.
-- Ob der Sprung auf Symfony 5.4 schon ins erste Release gehört oder direkt danach kommt, wird anhand des Audits nach dem Update entschieden.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
-- **Barrierefreiheit der Storefront** (R5, Umfang siehe Phase R) ist Voraussetzung für das erste Release.
-- Abnahme: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen; Storefront-Prüfung nach WCAG 2.1 AA ohne offene Befunde der Schwere „hoch“; Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
-- **Plugin-Bruch: keiner beabsichtigt.**
+- Abnahme der Phase: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen. Ein eigenes Release gibt es für diese Phase nicht.
+- **Plugin-Bruch in dieser Phase: keiner beabsichtigt.**
+- Abnahme des ersten Releases zusätzlich: Storefront-Prüfung nach WCAG 2.1 AA ohne offene Befunde der Schwere „hoch“.
 
 ## Phase R – Rechtliche Pflichten für Shops (vorrangig, parallel zu Phase B)
 
@@ -49,9 +67,9 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 
-Reihenfolge: **R5 (Storefront) vor dem ersten Release**, **R3 und R1 zuerst** unter den übrigen, dann R2, R4, R7, R8.
+Reihenfolge: **R5 (Storefront) vor dem ersten Release, nach dem Smarty-Update (D3)**, **R3 und R1 zuerst** unter den übrigen, dann R2, R4, R7, R8.
 
-### R5 Barrierefreiheit – vor dem ersten Release
+### R5 Barrierefreiheit – vor dem ersten Release, nach dem Smarty-Update
 
 Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Testshops vom 12.12.2026 hat Befunde in allen folgenden Punkten ergeben. Die Korrekturen sind nicht abschaltbar.
 
@@ -114,13 +132,13 @@ Ziel ist ein vollwertiger nuevo5-Store, in dem Plugin-Anbieter Plugins veröffen
 | Stufe | Inhalt | Größe | Plugin-Bruch |
 |---|---|---|---|
 | D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029); 4.4 → 5.4 direkt nach dem ersten Release | L | mittel |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) | L | mittel |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel |
 | D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version |
 
-D1 und D2 können je nach Sicherheitslage getauscht werden.
+D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden.
 
 ## Phase K – KI-Integration
 
@@ -158,7 +176,7 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 Ab dem ersten Release gilt die Support-Regel in [`SECURITY.md`](../SECURITY.md), Abschnitt 2. Kurz:
 
 - Gepflegt werden höchstens zwei Linien: die neueste Minor-Version der aktuellen Major-Version (Fehlerbehebungen und Sicherheit) und die neueste Minor-Version der vorigen Major-Version (nur Sicherheit, 12 Monate nach Erscheinen der neuen Major-Version).
-- PHP-Versionen richten sich nach den Terminen des PHP-Projekts. Für Release 1 (Phase B) bedeutet das:
+- PHP-Versionen richten sich nach den Terminen des PHP-Projekts. Für Release 1 bedeutet das (bei späterem Release-Termin wird die Liste angepasst):
 
 | PHP | Sicherheitsupdates des PHP-Projekts bis | Release 1 |
 |---|---|---|
@@ -180,14 +198,15 @@ Termine laut php.net, gelesen am 11.12.2026.
 ## English summary
 
 - **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
-- **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), including security updates of all dependencies within their major versions; no intended plugin break.
+- **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
+- **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
-- **Accessibility before the first release:** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
+- **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
+- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
