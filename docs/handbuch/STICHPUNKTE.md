@@ -75,6 +75,17 @@
 - Hinweise: Nach dem Update Theme-Cache neu erzeugen (zu verifizieren, ob automatisch). Eigene oder Plugin-JavaScript-Dateien vor dem Einsatz in der Storefront prüfen.
 - Fundstellen: `engine/Shopware/Components/Theme/Compressor/Js.php`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php`, `composer.json` (`matthiasmullie/minify`), `tests/Unit/Components/Theme/Compressor/JsTest.php`.
 
+<a id="neutrale-storefront-und-mailtexte"></a>
+
+### Neutrale Storefront- und Mailtexte
+
+- Was: Der Footer der Storefront zeigt „Realisiert mit nuevo5“ und nicht mehr die Bildmarke der shopware AG. Das Newsletter-Copyright nennt den eigenen Shop („© Shopname“). Der Zusatztext der Zahlungsart Rechnung und die Formular-Mails (z. B. Kontakt, Rückgabe) nennen kein „Shopware“ mehr; die Formular-Mails nutzen `{sShopname}`. Der vorbelegte Shopname heißt „nuevo5 Demo“ statt „Shopware Demo“; er gilt nur, solange unter Einstellungen > Grundeinstellungen > Shopeinstellungen kein eigener Name eingetragen ist (der Installer trägt dort den eingegebenen Namen ein).
+- Mailvorschau: Die Beispieldaten der Vorschau und der Testmails (Bestellung, Bewertung, Belege) laden kein Bild mehr von shopwaredemo.de, sondern das Platzhalterbild des Themes; Beispielfirma ist „Muster GmbH“.
+- Ändern: Footer-Text unter Einstellungen > Textbausteine (`frontend/index/footer`, `IndexCopyright`), Rechnungstext unter Einstellungen > Zahlungsarten > Rechnung.
+- Bestehende Shops: Migrationen 3004 bis 3006 ändern nur Werte, die noch der Auslieferung entsprechen; Textbausteine nur, wenn sie nicht selbst bearbeitet wurden. Eigene Texte bleiben.
+- Grenzen: Die alten Demodaten (`_sql/demo/latest.sql`) setzen beim Import einen Teil der alten Texte wieder (Textbausteine, Rechnungstext); ihre Formular-Mails sind seit 2026-12-12 neutral. Der Rest wird mit den eigenen Demodaten behoben. Der relative Bildpfad der Mailvorschau zeigt in Testmails und bei Installation in einem Unterverzeichnis ggf. kein Bild (ohne externe Ladung). Ausgabe im Browser und im versendeten Newsletter zu verifizieren.
+- Fundstellen: `themes/Frontend/Bare/frontend/index/footer.tpl`, `snippets/frontend/index/footer.ini`, `snippets/newsletter/alt/index.ini`, `snippets/newsletter/index/footer.ini`, `_sql/migrations/3004-neutral-mail-preview-data.php`, `_sql/migrations/3005-neutral-storefront-texts.php`, `_sql/migrations/3006-neutral-shop-name.php`, `tests/Unit/NeutralBrandingTest.php`.
+
 ### Neutrale Grafiken
 
 - Was: Logos der shopware AG sind durch neutrale Grafiken in gleicher Größe ersetzt: Installer, Updater, Backend (Anmeldung, Dialog „Über …“, Einrichtungsassistent, Werkzeugleiste) und die Standard-Favicons des Themes `Responsive`. Titel und Alternativtexte in Installer und Updater nennen das Projekt.
@@ -102,6 +113,19 @@
 - Wo: Backend-Menü, „Feedback senden“; „Onlinehilfe aufrufen“ (laut Migration 3001).
 - Bestehende Shops: Migration 3001 passt Snippets an, aber nur nicht vom Betreiber bearbeitete (`dirty = 0`). Migration 3000 ändert das Menü.
 - Fundstellen: `_sql/migrations/3000-project-menu-links.php` (`PROJECT_ISSUES_URL`), `_sql/migrations/3001-project-help-links.php` (`PROJECT_HELP_URL`, `LINK_REPLACEMENTS`), Tabelle `s_core_menu`.
+
+<a id="nuevo5-news-im-dashboard"></a>
+
+### nuevo5 News im Dashboard
+
+- Was: Das Dashboard-Widget heißt „nuevo5 News“ (vorher „shopware News“). Es ruft keine News der shopware AG mehr ab.
+- Inhalt: Mit dem Release gelieferte News (Changelog, Sicherheitshinweise) und, wenn eingeschaltet, die News von nuevo5.de, zusammen höchstens 5 Einträge, neueste zuerst.
+- Abruf von nuevo5.de: höchstens alle 8 Stunden je Sprache, nur wenn jemand das Dashboard öffnet; ohne Parameter, Cookies oder Kennungen. nuevo5.de erhält dabei die IP-Adresse des Servers. Ist nuevo5.de nicht erreichbar, wartet das Dashboard höchstens 5 Sekunden, der nächste Versuch folgt nach 8 Stunden.
+- Abschalten: Einstellungen > Grundeinstellungen > System > Backend > „nuevo5-News von nuevo5.de abrufen“ (Standard: an). Hoster können den Abruf für alle Shops in `config.php` abschalten: `'nuevo5_news' => ['enabled' => false]`. Weitere Schlüssel: `urls` (de/en), `cache_lifetime` (Sekunden, Standard 28800), `timeout`, `connect_timeout`.
+- Sicherheit: Titel werden als Text angezeigt; übernommen werden nur https-Links auf nuevo5.de und das Projekt-Repository auf GitHub. Der Feed wird ohne Netzwerkzugriff des XML-Parsers und mit Größenlimit (512 KB) gelesen, Weiterleitungen werden nicht verfolgt.
+- Nach dem Ändern der Einstellung: Wie bei anderen Grundeinstellungen wirkt sie nach dem Leeren des Konfigurations-Caches; dabei wird auch der zwischengespeicherte Feed verworfen. Im Browser hält das Widget seine Liste bis zu 24 Stunden, der Knopf „Aktualisieren“ im Widget lädt sofort neu.
+- Grenzen: Den Feed auf nuevo5.de (RSS 2.0 unter `https://nuevo5.de/news/de.xml` und `…/en.xml`) gibt es noch nicht; bis dahin zeigt das Widget nur die mitgelieferten News. Das Verhalten im Backend ist im Browser zu verifizieren.
+- Fundstellen: `engine/Nuevo5/Components/News/NewsProvider.php`, `engine/Nuevo5/Components/News/bundled-news.json`, `engine/Shopware/Configs/Default.php` (Block `nuevo5_news`), `engine/Shopware/Controllers/Backend/Widgets.php` (`getShopwareNewsAction`), `themes/Backend/ExtJs/backend/index/view/widgets/news.js`, `_sql/migrations/3003-nuevo5-news-widget.php`, `tests/Unit/Components/News/NewsProviderTest.php`.
 
 ### Korrektur Versionsvergleich im Update
 
@@ -156,6 +180,11 @@
 - Hinweis: Ist `store.enabled = false`, wirft der Zugriff auf die Store-API `StoreDisabledException`; Plugins, die den Store ansprechen, müssen das abfangen.
 - Fundstellen: `engine/Shopware/Bundle/PluginInstallerBundle/StoreClient.php`, `engine/Shopware/Bundle/PluginInstallerBundle/DependencyInjection/services.xml`.
 
+### Footer-Logo im Theme
+
+- Was: Der Footer gibt das Icon `icon--shopware` (Codepunkt `\e602`, Bildmarke der shopware AG) nicht mehr aus. Block `frontend_index_shopware_footer_logo`, `div.footer--logo`, die CSS-Klasse und die Schriftdateien bleiben erhalten; Themes, die ein Logo zeigen wollen, überschreiben den Block. Snippet-Schlüssel sind unverändert.
+- Fundstellen: `themes/Frontend/Bare/frontend/index/footer.tpl`.
+
 ### Composer-Paketname
 
 - Was: Paketname `hq-gmbh/nuevo5` statt `shopware/shopware`, mit `"replace": {"shopware/shopware": "5.7.20"}` für Projekte oder Plugins, die das Upstream-Paket verlangen. Beschreibung, Homepage und Support-Links zeigen auf dieses Projekt; `content-hash` in `composer.lock` ist neu berechnet.
@@ -164,7 +193,7 @@
 
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo).
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname).
 - Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3002Test.php`.
 
 ---
@@ -207,9 +236,19 @@
 ### Lizenz-Dateiköpfe prüfen
 
 - Was: Prüft, dass seit der Upstream-Basis hinzugefügte PHP-Dateien den Projektkopf mit SPDX-Kennung tragen und geänderte Upstream-Dateien den Änderungsvermerk (AGPLv3 § 5 a). Ersetzt die Regel `header_comment` des PHP-CS-Fixers.
-- Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`.
+- Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Nuevo5`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`.
 - Zusätzlich: `bash .github/scripts/check-third-party-notices.sh` prüft, dass jedes eingebettete Fremdverzeichnis in `THIRD-PARTY-NOTICES.md` steht.
 - Fundstellen: `.github/scripts/check-php-headers.sh`, `.github/scripts/check-third-party-notices.sh`, `CONTRIBUTING.md` (Abschnitte 5.2, 5.4).
+
+<a id="namespace-nuevo5-fuer-neuen-code"></a>
+
+### Namespace Nuevo5 für neuen Code
+
+- Was: Neue Kernklassen dieses Projekts liegen im Namespace `Nuevo5\` unter `engine/Nuevo5/` (PSR-4-Eintrag in `composer.json`). Erste Klasse: `Nuevo5\Components\News\NewsProvider`. Bestehende `Shopware\…`-Klassen bleiben, wo sie sind.
+- Für Plugin-Anbieter: Keine Änderung nötig. Neue Dienste des Projekts holt man über den vollen Klassennamen aus dem Container, z. B. `$container->get(\Nuevo5\Components\News\NewsProvider::class)`.
+- Plan: In D6 zieht der ganze Kern nach `Nuevo5\`; eine Brücke leitet die alten `Shopware\…`-Namen weiter, damit Plugins unverändert laufen (Vorbild: Wechsel von Zend Framework zu Laminas).
+- Werkzeuge: PHPStan, PHP-CS-Fixer und die Kopfprüfung schließen `engine/Nuevo5` ein.
+- Fundstellen: `composer.json` (`autoload.psr-4`), `.phpstan.neon`, `.php-cs-fixer.php`, `.github/scripts/check-php-headers.sh`, `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 3.
 
 ### Werkzeugkonfiguration
 
@@ -218,7 +257,7 @@
 
 ### Tests dieses Projekts
 
-- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten und Migrationen 3000 bis 3002.
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`) und Migrationen 3000 bis 3005.
 - Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
 - Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`.
 

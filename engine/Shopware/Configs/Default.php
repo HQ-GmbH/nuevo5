@@ -261,6 +261,20 @@ return array_replace_recursive([
         'draft' => false,
         'prerelease' => false,
     ],
+    'nuevo5_news' => [
+        // nuevo5: RSS 2.0 feed of the project for the backend widget "nuevo5 News". Fetched at most once per
+        // cache_lifetime (seconds) and language, only when a backend user opens the dashboard, without
+        // parameters or identifiers. Operators switch it off in the basic settings (System > Backend);
+        // hosters can disable it for all shops here with 'enabled' => false.
+        'enabled' => true,
+        'urls' => [
+            'de' => 'https://nuevo5.de/news/de.xml',
+            'en' => 'https://nuevo5.de/news/en.xml',
+        ],
+        'cache_lifetime' => 28800,
+        'timeout' => 5,
+        'connect_timeout' => 3,
+    ],
     'httpcache' => [
         'enabled' => true,
         'lookup_optimization' => true,

@@ -69,6 +69,7 @@ Jede neue Datei bekommt den Projektkopf mit SPDX-Kennung (PHP-Beispiel, andere T
 - Neue Dateien im Ext-JS-Backend: `SPDX-License-Identifier: GPL-3.0-only` statt AGPL (zu verifizieren: ob `GPL-3.0-only` oder `GPL-3.0-or-later` der Ext-JS-Lizenz entspricht; bis zur Klärung vor dem Anlegen die Maintainer fragen).
 - Ausgenommen sind Dateien in Plugin-Verzeichnissen Dritter (`Plugins/Community`, `Plugins/Local`) und `vendor/`.
 - Code-Kommentare auf Englisch.
+- **Namespace für neuen Code:** Neue PHP-Klassen des Kerns liegen im Namespace `Nuevo5\` unter `engine/Nuevo5/` (PSR-4, z. B. `Nuevo5\Components\News\NewsProvider` in `engine/Nuevo5/Components/News/NewsProvider.php`). DI-Service-ID ist der volle Klassenname. Ausnahmen: Migrationen (`_sql/migrations`, Klassen `Migrations_Migration…`), Tests (`Shopware\Tests\…`, bis die Tests umziehen) und Dateien, die eine Upstream-Klasse an Ort und Stelle ändern. Bestehende `Shopware\…`-Klassen werden nicht einzeln verschoben; die Umstellung des Kerns mit Kompatibilitätsbrücke ist für D6 geplant (`docs/ROADMAP.md`).
 
 ## 4. Fremdcode, Abhängigkeiten, Bilder, Schriften, Texte
 
@@ -129,11 +130,12 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 - Keine neuen Aufrufe externer Dienste (CDN, APIs, Telemetrie, Tracking, Update-Server, Schriften von Fremdservern) ohne Freigabe der Maintainer.
 - Store- und Update-Anbindung an die shopware AG bleiben standardmäßig aus (`store.enabled`, `update.enabled` = `false`); Tracking bleibt entfernt.
 - Belegvorlagen, Mails und Oberflächen laden keine Ressourcen von Hosts der shopware AG.
+- Einzige freigegebene Verbindung zum Projekt selbst: der News-Feed von nuevo5.de für das Dashboard-Widget „nuevo5 News“ (Entscheidung der Projektleitung vom 12.12.2026). Bedingungen: höchstens alle 8 Stunden je Sprache und nur beim Öffnen des Dashboards, ohne Parameter, Cookies oder Kennungen, in den Grundeinstellungen abschaltbar (`nuevo5NewsFetch`), für Hoster in `config.php` abschaltbar (`nuevo5_news.enabled`), Fehler werden ebenfalls gecacht. Weitere Abrufe brauchen eine eigene Entscheidung.
 
 ## 9. Kostenlos, ohne Bezahlfassung (CRA-Einordnung)
 
 - Keine Funktionen, Releases oder Sicherheitsupdates nur gegen Bezahlung, Registrierung oder Spende; keine „Pro“-/„Enterprise“-Variante des Kerns.
-- Keine Werbung, keine Lizenzprüfung und keine Verbindung zu einem Dienstleister (auch nicht zur HQ GmbH) in der Software.
+- Keine Werbung, keine Lizenzprüfung und keine Verbindung zu einem Dienstleister (auch nicht zur HQ GmbH) in der Software. Der News-Feed von nuevo5.de (Abschnitt 8) ist ein Kanal des Projekts: Er enthält nur Projektnachrichten wie Releases und Sicherheitshinweise, keine Werbung für Dienstleistungen, auch nicht der HQ GmbH.
 - Grund und Ausnahmen: `CONTRIBUTING.md` Abschnitt 9. Änderung nur nach Entscheidung der Projektleitung mit rechtlicher Prüfung.
 
 ## 10. Pflichtschritte je Commit und PR

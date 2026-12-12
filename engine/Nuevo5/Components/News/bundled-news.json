@@ -1,0 +1,18 @@
+[
+    {
+        "title": {
+            "de": "nuevo5: Änderungen dieser Version im Changelog",
+            "en": "nuevo5: changes of this version in the changelog"
+        },
+        "link": "https://github.com/HQ-GmbH/nuevo5/blob/main/CHANGELOG.md",
+        "pubDate": "2026-12-12T00:00:00+00:00"
+    },
+    {
+        "title": {
+            "de": "nuevo5: Sicherheitshinweise und Support-Zeiträume",
+            "en": "nuevo5: security policy and support periods"
+        },
+        "link": "https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md",
+        "pubDate": "2026-12-11T00:00:00+00:00"
+    }
+]

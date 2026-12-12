@@ -116,7 +116,7 @@ Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr ben
 
 - **Änderungen nur per Pull Request** mit Review; zusammengeführt wird erst bei grüner CI ([CONTRIBUTING.md](./CONTRIBUTING.md), Abschnitt 3).
 - **CI:** PHP-Lint für alle unterstützten PHP-Versionen, PHPStan, Code-Stil, Unit- und Functional-Tests, Referenz-Testset mit Bestellprozess, Prüfung der Lizenzköpfe, der Fremdlizenzen und der SBOM.
-- **Keine Verbindungen nach außen ohne Grund:** Update-Prüfung, Plugin-Store und Tracking der shopware AG sind abgeschaltet; neue Verbindungen zu Dritten brauchen eine dokumentierte Entscheidung.
+- **Keine Verbindungen nach außen ohne Grund:** Update-Prüfung, Plugin-Store, News-Feed und Tracking der shopware AG sind abgeschaltet; neue Verbindungen zu Dritten brauchen eine dokumentierte Entscheidung. Einzige Verbindung im Standard ist der News-Feed von nuevo5.de für das Dashboard: höchstens alle 8 Stunden, ohne Kennungen, abschaltbar; die Einträge werden als Text angezeigt und nur Links auf nuevo5.de und das Projekt-Repository übernommen.
 - **Keine Geheimnisse im Repository**, keine personenbezogenen Daten in Code, Logs, Issues oder Pull Requests ([CONTRIBUTING.md](./CONTRIBUTING.md), Abschnitt 7).
 - **Herkunft von Beiträgen** per Developer Certificate of Origin (`git commit -s`).
 - **Zugänge:** Schreibrechte nur für Maintainer. Sobald das Repository öffentlich ist, werden Secret Scanning, Push Protection, Dependabot-Warnungen, Private Vulnerability Reporting und Regeln für den Branch `main` aktiviert.
