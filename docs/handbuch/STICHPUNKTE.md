@@ -331,6 +331,26 @@
 - Legacy-Plugins, die keinen Autor angeben, erscheinen im Plugin-Manager mit dem Autor „unbekannt“ und ohne Copyright (vorher: „shopware AG“, „Copyright © 2012, shopware AG“).
 - Plugin-Anbieter sollten Autor und Copyright in `Info()` bzw. `plugin.json` selbst angeben.
 
+<a id="pluginxml-und-libxml2"></a>
+
+### plugin.xml und libxml2
+
+- Problem (behoben): `plugin.xsd` aus Shopware 5.7.20 erlaubte unbekannte Elemente mit einem `<xsd:any>` am Ende einer Folge optionaler Elemente. Dieses Inhaltsmodell ist nicht eindeutig (Unique Particle Attribution). libxml2 2.15 lädt das Schema nicht („complex type 'pluginType': The content model is not determinist.“), damit scheiterte jede `plugin.xml` beim Lesen (Installieren, Aktualisieren der Plugin-Liste, Prüfung der Plugin-Abhängigkeiten). libxml2 2.9 (z. B. Ubuntu 24.04) meldete den Fehler nicht.
+- Jetzt: `plugin.xsd` nennt nur die bekannten Elemente. Die Leser von `plugin.xml` entfernen vor der Schemaprüfung in einer Kopie des Dokuments alle unbekannten Kindelemente von `<plugin>` und prüfen die Kopie (`Nuevo5\Components\Plugin\PluginXmlSchemaValidator`). Das gelesene Dokument bleibt unverändert. Ergebnis mit libxml2 2.9.14 und 2.15.3 gleich (Tests).
+- Regeln für `plugin.xml`:
+  - `<version>` ist Pflicht.
+  - Bekannte Elemente: `label`, `version`, `copyright`, `license`, `link`, `author`, `description`, `changelog`, `requiredPlugins`, `compatibility`. Reihenfolge beliebig, auch vor `<version>`; mehrfach erlaubt, gelesen wird bei Einzelwerten (`version`, `copyright`, `license`, `link`, `author`, `compatibility`, `requiredPlugins`) das erste Vorkommen.
+  - Unbekannte Kindelemente von `<plugin>` und Elemente mit Namensraum werden überall ignoriert, auch vor `<version>` und mit eigenem Inhalt.
+  - Bekannte Elemente werden immer gegen ihren Typ geprüft, z. B. `lang` als Sprachcode (`de`, `en-GB`), in `<compatibility>` nur `<blacklist>`.
+  - Unverändert: Attribute an `<plugin>` außer `xsi:*` sind nicht erlaubt, Text direkt in `<plugin>` ebenso wenig, `<version>` darf keine Unterelemente enthalten.
+- Unterschiede zu Shopware 5.7.20 mit libxml2 2.9 (geprüft mit libxml2 2.9.14):
+  - Jetzt zusätzlich gültig: unbekannte Elemente oder andere bekannte Elemente als `<label>` vor `<version>` (vorher Fehler „This element is not expected. Expected is one of ( label, version )“); ein unbekanntes Element namens `<plugin>` innerhalb von `<plugin>` (vorher als Plugin geprüft).
+  - Jetzt ungültig: ein bekanntes Element mit ungültigem Inhalt hinter einem unbekannten Element oder hinter einem Element außerhalb der alten Reihenfolge, z. B. `<label lang="de_DE">` oder `<compatibility>` mit fremdem Unterelement. libxml2 2.9 hat solche Elemente dort dem Platzhalter zugeordnet und ihren Inhalt nicht geprüft. Vorher an der regulären Stelle waren dieselben Fehler schon Fehler.
+  - Unverändert: doppelte Elemente hinter `<version>` sind gültig, fehlende `<version>` ist ein Fehler.
+- Für Plugin-Anbieter: Bestehende `plugin.xml` müssen nicht geändert werden, sofern bekannte Elemente gültigen Inhalt haben. Wer `plugin.xml` in der IDE gegen `plugin.xsd` prüft (`xsi:noNamespaceSchemaLocation`), sieht unbekannte Elemente jetzt als Fehler; der Shop ignoriert sie.
+- Grenzen: Die Leser für `config.xml`, `menu.xml`, `cronjob.xml` und Inhaltstypen sind nicht betroffen, ihre Schemata laden mit beiden libxml2-Versionen (Test). Die CI läuft mit libxml2 2.9.14; libxml2 2.15 wird bisher nur lokal geprüft.
+- Fundstellen: `engine/Shopware/Components/Plugin/schema/plugin.xsd`, `engine/Nuevo5/Components/Plugin/PluginXmlSchemaValidator.php`, `engine/Shopware/Components/Plugin/XmlReader/XmlReaderBase.php` (`getSchema()`), `engine/Shopware/Components/Plugin/XmlReader/XmlPluginReader.php`, `engine/Shopware/Components/Plugin/XmlPluginInfoReader.php` (veraltet), `tests/Unit/Components/Plugin/XmlReader/PluginXmlSchemaValidatorTest.php`, `tests/Unit/Components/Plugin/XmlReader/XmlPluginReaderTest.php`, `tests/Unit/Components/Plugin/XmlReader/examples/plugin/`.
+
 ### Plugin-Bruch StoreClient
 
 - Was: Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen. Plugins, die `StoreClient` selbst konstruieren oder den Dienst überschreiben, müssen angepasst werden. Neu: Parameter `bool $enabled` (aus `store.enabled`).
