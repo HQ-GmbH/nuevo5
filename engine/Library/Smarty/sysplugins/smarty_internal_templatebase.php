@@ -7,6 +7,9 @@
  * @package Smarty
  * @subpackage Template
  * @author Uwe Tews
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -537,7 +540,7 @@ abstract class Smarty_Internal_TemplateBase extends Smarty_Internal_Data {
         }
         // register the object
         $this->smarty->registered_objects[$object_name] =
-        array($object_impl, (array) $allowed, (boolean) $smarty_args, (array) $block_methods);
+        array($object_impl, (array) $allowed, (bool) $smarty_args, (array) $block_methods);
         return $this;
     }
 
