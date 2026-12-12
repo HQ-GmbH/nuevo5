@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: AGPL-3.0-only
+
+    Known elements in an order the former schema sequence did not allow.
+-->
+<plugin xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="../../../../../../../engine/Shopware/Components/Plugin/schema/plugin.xsd">
+    <author>Example Inc.</author>
+    <compatibility minVersion="5.7.0" maxVersion="5.7.99"/>
+    <description lang="en">Description</description>
+    <version>1.2.3</version>
+    <copyright>(c) Example Inc.</copyright>
+    <label>My plugin</label>
+    <link>https://example.org/plugin</link>
+    <license>MIT</license>
+</plugin>

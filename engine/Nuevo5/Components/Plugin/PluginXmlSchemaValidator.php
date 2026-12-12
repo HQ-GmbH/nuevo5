@@ -1,0 +1,112 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * Licensed under the GNU Affero General Public License, version 3, including
+ * the additional permission under section 7 stated in license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\Components\Plugin;
+
+use DOMDocument;
+use DOMElement;
+use RuntimeException;
+
+/**
+ * Validates a plugin.xml document against plugin.xsd while still accepting unknown child elements of <plugin>.
+ *
+ * Shopware 5.7 allowed unknown elements with a trailing <xsd:any> in plugin.xsd. That content model is not
+ * deterministic (Unique Particle Attribution); libxml2 2.15 refuses to load the schema, older versions (2.9)
+ * accepted it. The schema now lists only the known elements, and this validator removes all other child
+ * elements of <plugin> from a copy of the document before validating. The document passed in stays unchanged,
+ * so the result is the same with every libxml2 version.
+ *
+ * Usable as callable for Symfony\Component\Config\Util\XmlUtils::loadFile(); libxml errors are collected by
+ * the caller (XmlUtils enables internal errors before calling).
+ */
+class PluginXmlSchemaValidator
+{
+    /**
+     * Child elements of <plugin> declared in plugin.xsd. Every other child element is ignored.
+     */
+    public const KNOWN_ELEMENTS = [
+        'label',
+        'version',
+        'copyright',
+        'license',
+        'link',
+        'author',
+        'description',
+        'changelog',
+        'requiredPlugins',
+        'compatibility',
+    ];
+
+    private string $xsdFile;
+
+    public function __construct(?string $xsdFile = null)
+    {
+        $this->xsdFile = $xsdFile ?? __DIR__ . '/../../../Shopware/Components/Plugin/schema/plugin.xsd';
+    }
+
+    public function __invoke(DOMDocument $document): bool
+    {
+        return $this->validate($document);
+    }
+
+    public function validate(DOMDocument $document): bool
+    {
+        $schemaSource = @file_get_contents($this->xsdFile);
+        if (!\is_string($schemaSource) || $schemaSource === '') {
+            throw new RuntimeException(sprintf('Unable to read plugin schema "%s"', $this->xsdFile));
+        }
+
+        return @self::withoutUnknownElements($document)->schemaValidateSource($schemaSource);
+    }
+
+    /**
+     * Returns a copy of the document without the unknown child elements of the root element <plugin>.
+     * Only direct children are removed; the content of known elements is validated as declared. If the
+     * root element is not <plugin> (without namespace), the copy is returned unchanged and the schema
+     * reports the error.
+     */
+    public static function withoutUnknownElements(DOMDocument $document): DOMDocument
+    {
+        $copy = $document->cloneNode(true);
+        if (!$copy instanceof DOMDocument) {
+            throw new RuntimeException('Unable to copy the plugin.xml document');
+        }
+
+        $root = $copy->documentElement;
+        if (!$root instanceof DOMElement || $root->localName !== 'plugin' || $root->namespaceURI !== null) {
+            return $copy;
+        }
+
+        $unknown = [];
+        foreach ($root->childNodes as $child) {
+            if ($child instanceof DOMElement && !self::isKnownElement($child)) {
+                $unknown[] = $child;
+            }
+        }
+
+        foreach ($unknown as $child) {
+            $root->removeChild($child);
+        }
+
+        return $copy;
+    }
+
+    private static function isKnownElement(DOMElement $element): bool
+    {
+        return $element->namespaceURI === null && \in_array($element->localName, self::KNOWN_ELEMENTS, true);
+    }
+}

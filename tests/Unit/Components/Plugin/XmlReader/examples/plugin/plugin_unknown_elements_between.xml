@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: AGPL-3.0-only
+
+    Unknown elements before, between and after known elements; known elements after unknown ones.
+-->
+<plugin xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="../../../../../../../engine/Shopware/Components/Plugin/schema/plugin.xsd">
+    <foobar>asdf</foobar>
+    <label lang="de">Mein Plugin</label>
+    <x:custom xmlns:x="urn:example:custom">namespaced</x:custom>
+    <label lang="en">My plugin</label>
+    <version>2.0.1</version>
+    <unknownBlock>
+        <nested>value</nested>
+    </unknownBlock>
+    <author>Example Inc.</author>
+    <plugin>nested unknown plugin element</plugin>
+    <license>MIT</license>
+    <compatibility minVersion="5.7.0">
+        <blacklist>5.7.1</blacklist>
+    </compatibility>
+    <asdfasd/>
+</plugin>

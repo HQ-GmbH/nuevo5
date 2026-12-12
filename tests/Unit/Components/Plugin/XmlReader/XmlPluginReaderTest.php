@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Plugin\XmlReader;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\XmlReader\XmlPluginReader;
 
@@ -103,10 +107,69 @@ class XmlPluginReaderTest extends TestCase
         static::assertArrayNotHasKey('blacklist', $secondRequiredPlugin);
     }
 
-    private function readFile(): array
+    public function testReadMinimalFile(): void
+    {
+        static::assertSame(
+            ['label' => ['en' => 'My plugin'], 'version' => '0.1.0-dev'],
+            $this->readFile('plugin_minimal.xml')
+        );
+    }
+
+    /**
+     * Unknown elements before, between and after known elements are ignored; known elements after
+     * unknown ones are read (libxml2 2.9 accepted this with the former <xsd:any>, 2.15 refused the schema).
+     */
+    public function testReadFileWithUnknownElementsBetweenKnownElements(): void
+    {
+        $result = $this->readFile('plugin_unknown_elements_between.xml');
+
+        static::assertSame(['de' => 'Mein Plugin', 'en' => 'My plugin'], $result['label']);
+        static::assertSame('2.0.1', $result['version']);
+        static::assertSame('Example Inc.', $result['author']);
+        static::assertSame('MIT', $result['license']);
+        static::assertSame(
+            ['minVersion' => '5.7.0', 'maxVersion' => '', 'blacklist' => ['5.7.1']],
+            $result['compatibility']
+        );
+        static::assertArrayNotHasKey('foobar', $result);
+    }
+
+    public function testReadFileWithKnownElementsInAnyOrder(): void
+    {
+        $result = $this->readFile('plugin_any_order.xml');
+
+        static::assertSame('1.2.3', $result['version']);
+        static::assertSame(['en' => 'My plugin'], $result['label']);
+        static::assertSame('(c) Example Inc.', $result['copyright']);
+        static::assertSame('https://example.org/plugin', $result['link']);
+        static::assertSame('5.7.99', $result['compatibility']['maxVersion']);
+    }
+
+    public function testReadFileWithDuplicateVersionUsesTheFirstOne(): void
+    {
+        static::assertSame('1.0.0', $this->readFile('plugin_version_twice.xml')['version']);
+    }
+
+    public function testReadFileWithoutVersionFails(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches("/Element 'plugin': Missing child element/");
+
+        $this->readFile('plugin_without_version.xml');
+    }
+
+    public function testReadFileWithInvalidKnownElementAfterUnknownElementFails(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches("/Element 'unexpected': This element is not expected/");
+
+        $this->readFile('plugin_invalid_known_element.xml');
+    }
+
+    private function readFile(string $file = 'plugin.xml'): array
     {
         return $this->pluginReader->read(
-            sprintf('%s/examples/plugin/%s', __DIR__, 'plugin.xml')
+            sprintf('%s/examples/plugin/%s', __DIR__, $file)
         );
     }
 }
