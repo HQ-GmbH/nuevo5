@@ -18,7 +18,11 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit;
 
+use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 
 /**
  * Legal notices required by the AGPLv3 (sections 5 a, 5 d, 7 and 13) must stay in place.
@@ -118,9 +122,9 @@ class LegalNoticesTest extends TestCase
             if (!is_dir(self::ROOT . $directory)) {
                 continue;
             }
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . $directory, \FilesystemIterator::SKIP_DOTS));
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::ROOT . $directory, FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
-                if (!$file instanceof \SplFileInfo || !\in_array($file->getExtension(), ['php', 'js', 'sh', 'tpl', 'xml', 'svg', 'md'], true)) {
+                if (!$file instanceof SplFileInfo || !\in_array($file->getExtension(), ['php', 'js', 'sh', 'tpl', 'xml', 'svg', 'md'], true)) {
                     continue;
                 }
                 $head = (string) file_get_contents($file->getPathname(), false, null, 0, 2048);
