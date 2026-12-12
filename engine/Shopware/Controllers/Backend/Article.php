@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -4372,6 +4375,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
                 $name[] = $counter;
             }
         }
+
         // Return all command results, concat with a dot
         return implode('.', $name);
     }
@@ -4413,7 +4417,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
 
             return implode('.', $results);
 
-            // If the result of the current command on the cursor is an object
+        // If the result of the current command on the cursor is an object
         } elseif ($result instanceof Product || $result instanceof ProductVariant) {
             // We have to execute the next command on the result
             return $this->recursiveInterpreter($result, $index, $commands);

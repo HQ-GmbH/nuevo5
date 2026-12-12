@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Controllers\Backend;
@@ -50,23 +53,23 @@ class EmotionTest extends TestCase
         $field = new Field();
         $field->setValueType(Field::VALUE_TYPE_JSON);
         $initialValue = [
-                [
-                    'position' => 1,
-                    'path' => 'http://localhost/path/to/media.jpg',
-                    'mediaId' => 1,
-                    'link' => '',
-                ],
-                [
-                    'position' => 2,
-                    'mediaId' => 2,
-                    'link' => '',
-                ],
-                [
-                    'position' => 3,
-                    'path' => 'http://localhost/path/to/media.jpg',
-                    'mediaId' => 3,
-                    'link' => '',
-                ],
+            [
+                'position' => 1,
+                'path' => 'http://localhost/path/to/media.jpg',
+                'mediaId' => 1,
+                'link' => '',
+            ],
+            [
+                'position' => 2,
+                'mediaId' => 2,
+                'link' => '',
+            ],
+            [
+                'position' => 3,
+                'path' => 'http://localhost/path/to/media.jpg',
+                'mediaId' => 3,
+                'link' => '',
+            ],
         ];
 
         $processedValue = $processDataFieldValueMethod->invoke($controller, $field, $initialValue);

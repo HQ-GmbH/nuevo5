@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Theme;
@@ -190,8 +193,6 @@ EOD;
      * Function which generates a new shopware theme
      * into the engine/Shopware/Themes directory.
      *
-     * @param Template $parent
-     *
      * @throws Exception
      */
     public function generateTheme(array $data, ?Template $parent = null)
@@ -273,8 +274,6 @@ EOD;
 
     /**
      * Generates the Theme.php file for the theme.
-     *
-     * @param Template $parent
      */
     private function generateThemePhp(array $data, ?Template $parent = null)
     {

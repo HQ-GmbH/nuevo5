@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Enlight_Components_Db_Adapter_Pdo_Mysql as PdoConnection;
@@ -515,7 +518,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
                     $translation['shopID'],
                     $value,
                     $dirty,
-                 ]);
+                ]);
 
                 ++$counter;
             }
@@ -683,9 +686,9 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $result = $this->prepareNamespaceTree($result);
 
         $this->View()->assign([
-           'success' => true,
-           'data' => $result,
-           'total' => \count($result),
+            'success' => true,
+            'data' => $result,
+            'total' => \count($result),
         ]);
     }
 
@@ -712,8 +715,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $result = $result = $builder->getQuery()->execute();
 
         $this->View()->assign([
-           'success' => true,
-           'data' => $result,
+            'success' => true,
+            'data' => $result,
         ]);
     }
 

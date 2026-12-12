@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 /**
  * Stores and executes all registered cron jobs.
  *
@@ -116,8 +119,6 @@ class Enlight_Components_Cron_Manager
     /**
      * Deactivate a given Cron Job
      *
-     * @param \Enlight_Components_Cron_Job $job
-     *
      * @throws Enlight_Exception
      *
      * @return Enlight_Components_Cron_Manager
@@ -131,8 +132,6 @@ class Enlight_Components_Cron_Manager
 
     /**
      * Updates a cron job
-     *
-     * @param \Enlight_Components_Cron_Job $job
      *
      * @throws Enlight_Exception
      *

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -31,31 +34,31 @@ return [
     'sTarget' => 'account',
     'sTargetAction' => 'index',
     'register' => [
-            'personal' => [
-                    'customer_type' => 'private',
-                    'salutation' => 'mr',
-                    'firstname' => 'Rainer',
-                    'lastname' => 'Zufall',
-                    'accountmode' => '0',
-                    'email' => 'RainerZufall@random.com',
-                    'password' => 'randomPassword',
-                ],
-            'billing' => [
-                    'street' => 'Zur Hölle',
-                    'zipcode' => '25836',
-                    'city' => 'Nordpol',
-                    'country' => '2',
-                ],
-            'shipping' => [
-                    'company' => '',
-                    'department' => '',
-                    'firstname' => '',
-                    'lastname' => '',
-                    'street' => '',
-                    'zipcode' => '',
-                    'city' => '',
-                ],
+        'personal' => [
+            'customer_type' => 'private',
+            'salutation' => 'mr',
+            'firstname' => 'Rainer',
+            'lastname' => 'Zufall',
+            'accountmode' => '0',
+            'email' => 'RainerZufall@random.com',
+            'password' => 'randomPassword',
         ],
+        'billing' => [
+            'street' => 'Zur Hölle',
+            'zipcode' => '25836',
+            'city' => 'Nordpol',
+            'country' => '2',
+        ],
+        'shipping' => [
+            'company' => '',
+            'department' => '',
+            'firstname' => '',
+            'lastname' => '',
+            'street' => '',
+            'zipcode' => '',
+            'city' => '',
+        ],
+    ],
     'first_name_confirmation' => '',
     'Submit' => '',
     'captchaName' => 'honeypot',
