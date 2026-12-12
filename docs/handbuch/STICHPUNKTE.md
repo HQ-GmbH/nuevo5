@@ -235,6 +235,20 @@
 
 <a id="support-zeitraum-und-php-versionen"></a>
 
+<a id="php-versionen-der-entwicklungsfassung"></a>
+
+### PHP-Versionen der Entwicklungsfassung
+
+- Was: Seit 12.12.2026 (Phase B, B2) setzt nuevo5 **PHP 8.3** voraus. Erlaubt sind 8.3, 8.4 und 8.5, **empfohlen ist 8.4**. PHP 7.4 bis 8.2 werden nicht mehr unterstützt; Installation und Shop brechen darauf mit einer Meldung ab.
+- Prüfungen:
+  - `shopware.php` und Installer (`recovery/install/index.php`): Abbruch mit HTTP 503 unter PHP 8.3.
+  - Systemvoraussetzungen in Installer und Backend-Systeminfo (`engine/Shopware/Components/Check/Data/System.xml`): mindestens 8.3.0, Hinweis „zu neu“ ab 8.6.
+  - Backend „Performance“: grün ab 8.4, Hinweis bei 8.3, rot darunter.
+- Composer: `require.php` `~8.3.0 || ~8.4.0 || ~8.5.0`, `config.platform.php` 8.3.0 (die Sperrdatei ist für die niedrigste unterstützte Version aufgelöst und installiert auf 8.3, 8.4 und 8.5). Die Polyfills für PHP 8.0 bis 8.2 sind per `replace` ausgeschlossen. Gleiches gilt für `recovery/common`.
+- Lauffähigkeit: Die Testsuite läuft in der CI auf 8.3 als Pflicht, auf 8.4 und 8.5 als Probe-Jobs (Bericht). Laufzeit-Deprecations im Kern folgen in B5. Kein Produktivbetrieb (siehe README).
+- Für Plugin-Anbieter: Plugins müssen auf PHP 8.3 laufen. Generierte Hook-Proxys (`laminas/laminas-code` 4.20) schreiben Rückgabetypen jetzt ohne Leerzeichen vor dem Doppelpunkt (`): string`); funktional gleich.
+- Fundstellen: `composer.json`, `recovery/common/composer.json`, `shopware.php`, `recovery/install/index.php`, `engine/Shopware/Components/Check/Data/System.xml`, `engine/Shopware/Controllers/Backend/Performance.php`.
+
 ### Support-Zeitraum und PHP-Versionen
 
 - Was: Regel, welche Releases Fehlerbehebungen und Sicherheitsupdates bekommen und welche PHP-Versionen unterstützt werden. Gilt ab dem ersten Release; bis dahin ist `main` reiner Entwicklungsstand.
@@ -433,13 +447,15 @@
 
 - Was: Ein Workflow `CI` prüft jede Änderung.
 - Enthalten (aus `.github/workflows/ci.yml`):
-  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`, derzeit leer) für PHP 8.2 bis 8.6. Parse-Fehler brechen immer ab. Kompilier-Deprecations (`php -d error_reporting=-1 -l`) sind auf PHP 8.3, 8.4 und 8.5 ein Fehler (Liste `strict_versions` im Skript), auf 8.2 und dem experimentellen 8.6 nur Bericht. Jede Meldung steht als Annotation im Job-Log, die Liste in der Zusammenfassung des Laufs. Stand 2026-12-12: 0 Deprecations auf 8.2 bis 8.5 (8.6: in der CI zu prüfen).
+  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`, derzeit leer) für PHP 8.3 bis 8.5 (Job „PHP-Lint 8.x“) und experimentell 8.6 (eigener Job „PHP-Lint 8.6 (experimentell)“, nur Bericht). Lint 8.2 entfällt seit B2. Parse-Fehler brechen immer ab. Kompilier-Deprecations (`php -d error_reporting=-1 -l`) sind auf PHP 8.3, 8.4 und 8.5 ein Fehler (Liste `strict_versions` im Skript), auf 8.6 nur Bericht. Jede Meldung steht als Annotation im Job-Log, die Liste in der Zusammenfassung des Laufs. Stand 2026-12-12: 0 Deprecations auf 8.2 bis 8.5 (8.6: in der CI zu prüfen).
   - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`), Aufräumliste für Updates (`check-cleanup-list.sh`)
   - Job „DCO“ (nur bei Pull Requests, `check-dco.sh`): Jeder Commit des PRs außer Merge-Commits braucht `Signed-off-by: Name <E-Mail>` mit der E-Mail des Commit-Autors. Commits, die schon auf dem Zielbranch liegen (etwa nach einem Merge von `main`), zählen nicht. Bei Fehlern nennt der Job die Commits und die Befehle zum Nachtragen (`git commit --amend -s --no-edit`, `git rebase --signoff origin/main`), siehe `CONTRIBUTING.md` Abschnitt 8.
   - `composer audit` als Bericht (auch für `recovery/common`)
   - Shop-Installation mit Demodaten (`make init`), PHPStan (`.phpstan.neon`), PHP-CS-Fixer, PHPUnit (Unit, Functional ohne Elasticsearch, Recovery)
   - Job „Referenz-Testset“; `reference-smoke.sh` berichtet zusätzlich die Deprecations seiner eigenen PHP-Prozesse (eigenes Fehlerlog, nur Bericht) und sucht Fatal Errors im Server-Log und in diesem Fehlerlog
-  - Probe-Jobs „Tests (Probe, PHP 8.3/8.4/8.5)“ und „Referenz-Testset (Probe, PHP 8.3/8.4/8.5)“ (Phase B, B0): nur bei Pull Requests und Pushes auf `main`, `continue-on-error: true`, also nur Bericht. Composer mit `COMPOSER_IGNORE_PLATFORM_REQ=php`, weil `composer.json` noch höchstens PHP 8.2 erlaubt (Anhebung in B2). Ein roter Probe-Job zeigt, was auf der Version bricht, blockiert aber keinen Merge.
+  - Shop-Installation, PHPStan, PHP-CS-Fixer, PHPUnit und Referenz-Testset als Pflicht auf PHP 8.3 mit MySQL 8.0 (seit B2; vorher 8.2). `composer audit` läuft auf 8.3.
+  - Probe-Jobs „Tests (Probe, PHP 8.4/8.5)“ und „Referenz-Testset (Probe, PHP 8.4/8.5)“ (Phase B, B0, seit B2 ohne 8.3): nur bei Pull Requests und Pushes auf `main`, `continue-on-error: true`, also nur Bericht. Ein roter Probe-Job zeigt, was auf der Version bricht, blockiert aber keinen Merge. Pflicht werden 8.4 und 8.5 mit B8.
+  - Sammeljob „CI-Ergebnis“ (seit B2): hängt von PHP-Lint 8.3–8.5, Lizenz-Dateiköpfe, DCO, Tests und Referenz-Testset ab (`needs`, `if: always()`) und schlägt fehl, wenn einer davon nicht erfolgreich war; DCO zählt bei Pushes (dort übersprungen) als erfolgreich. Nicht enthalten: Probe-Jobs, Lint 8.6, Plugin-Schema, Composer-Audit. Gedacht als Pflicht-Check im Branch-Schutz, damit Matrix-Änderungen den Branch-Schutz nicht mehr berühren.
   - Deprecation-Bericht der Probe-Jobs in der Zusammenfassung des Laufs (`.github/scripts/deprecation-report.sh`): `lint` prüft `vendor/` und `recovery/common/vendor/` mit `php -l`, `log` wertet das PHP-Fehlerlog aus (`log_errors=On`, `display_errors=Off`, `error_log` in `$RUNNER_TEMP/php-errors.log`); gruppiert nach `engine/Library/<Bibliothek>`, `engine/…`, `recovery/…`, `vendor/<Paket>`, mit den häufigsten Dateien und Meldungen. Grundlage für das Beseitigen der Laufzeit-Deprecations (B5).
   - Job „Plugin-Schema (libxml2 aktuell)“: kompiliert alle XML-Schemata des Kerns mit `xmllint` eines aktuellen libxml2 (Homebrew auf einem macOS-Runner) und prüft die `plugin.xml`-Beispiele der Tests (`.github/scripts/check-xsd-schemas.sh`, lokal: `bash .github/scripts/check-xsd-schemas.sh [pfad/zu/xmllint]`). Grund: Ubuntu-Runner und die PHP-Builds der CI (auch auf macOS) haben libxml2 2.9. Die Version steht in der Zusammenfassung; unter 2.15 gibt es eine Warnung. Noch keine Pflichtprüfung.
 - Grenzen: Externe Actions sind auf Commit-SHAs festgelegt.

@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `69034be1da2810ccc2a39c6f623bcd86`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8b46715c3a61798cdd7becefd8ebd0a9`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -11,7 +11,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `beberlei/assert` | 3.3.2 | BSD-2-Clause |
 | `beberlei/doctrineextensions` | 1.3.0 | BSD-3-Clause |
 | `brick/math` | 0.9.3 | MIT |
-| `cocur/slugify` | 4.3.0 | MIT |
+| `cocur/slugify` | 4.8.0 | MIT |
 | `doctrine/annotations` | 1.14.3 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
 | `doctrine/collections` | 1.8.0 | MIT |
@@ -40,8 +40,8 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `guzzlehttp/guzzle` | 7.9.3 | MIT |
 | `guzzlehttp/promises` | 1.5.3 | MIT |
 | `guzzlehttp/psr7` | 2.13.7 | MIT |
-| `laminas/laminas-code` | 4.11.0 | BSD-3-Clause |
-| `laminas/laminas-escaper` | 2.12.0 | BSD-3-Clause |
+| `laminas/laminas-code` | 4.20.0 | BSD-3-Clause |
+| `laminas/laminas-escaper` | 2.19.0 | BSD-3-Clause |
 | `league/flysystem` | 1.1.10 | MIT |
 | `league/flysystem-aws-s3-v3` | 1.0.30 | MIT |
 | `league/mime-type-detection` | 1.11.0 | MIT |
@@ -91,9 +91,6 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `symfony/polyfill-intl-grapheme` | 1.44.1 | MIT |
 | `symfony/polyfill-intl-idn` | 1.43.0 | MIT |
 | `symfony/polyfill-intl-normalizer` | 1.43.0 | MIT |
-| `symfony/polyfill-php80` | 1.43.0 | MIT |
-| `symfony/polyfill-php81` | 1.38.1 | MIT |
-| `symfony/polyfill-php82` | 1.43.0 | MIT |
 | `symfony/process` | 4.4.44 | MIT |
 | `symfony/property-access` | 5.4.57 | MIT |
 | `symfony/property-info` | 5.4.57 | MIT |
