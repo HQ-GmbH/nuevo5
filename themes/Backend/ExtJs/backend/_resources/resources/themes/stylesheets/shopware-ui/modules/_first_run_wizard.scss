@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details. */
 .first-run-wizard {
 
   .plugin-manager-listing-page {
@@ -97,8 +99,9 @@
       height: 10px; width: 10px;
       margin: 2px 0 0 6px;
       color: #3fcf29;
-      font-family: "scc";
-      content: '\e677';
+      // nuevo5: check mark of the system fonts instead of the removed icon font scc.woff
+      font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+      content: '\2713';
     }
   }
 

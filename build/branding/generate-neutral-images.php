@@ -68,7 +68,7 @@ function canvas(int $width, int $height, array $rgb = WHITE)
 }
 
 /**
- * @param GdImage                     $image
+ * @param GdImage                       $image
  * @param array{0: int, 1: int, 2: int} $rgb
  */
 function color($image, array $rgb, float $opacity = 1.0): int
@@ -87,7 +87,7 @@ const SIGNET_INVERTED = [WHITE, PETROL, ORANGE, null];
 /**
  * Draws the signet of nuevo5-signet.svg (grid 48 × 48) with GD primitives at position x/y with size s.
  *
- * @param GdImage                                                                                          $image
+ * @param GdImage                                                                                                                                            $image
  * @param array{0: array{0: int, 1: int, 2: int}, 1: array{0: int, 1: int, 2: int}, 2: array{0: int, 1: int, 2: int}, 3: array{0: int, 1: int, 2: int}|null} $colors
  */
 function drawSignet($image, int $x, int $y, int $s, array $colors): void
@@ -245,7 +245,7 @@ function lockup(array $fonts, int $width, int $height, string $variant, string $
 }
 
 /**
- * @param GdImage                     $source
+ * @param GdImage                       $source
  * @param array{0: int, 1: int, 2: int} $rgb
  *
  * @return GdImage
@@ -394,12 +394,93 @@ function letterIcon(array $fonts, int $size, string $letter, array $rgb, bool $r
     return downscale($image, $size, $size, $rgb);
 }
 
+/**
+ * GIF without transparency (placeholders of the TinyMCE theme "advanced").
+ *
+ * @param GdImage $image
+ */
+function saveGif($image, string $path): void
+{
+    if (!imagegif($image, $path)) {
+        throw new RuntimeException('Cannot write ' . $path);
+    }
+    echo 'written: ' . $path . PHP_EOL;
+}
+
+/**
+ * Positions of sprite cells by CSS class, read from the stylesheet of the sprite (backend icon sets).
+ *
+ * @param list<string> $classes
+ *
+ * @return list<array{0: int, 1: int}>
+ */
+function spriteCells(string $stylesheet, array $classes): array
+{
+    $css = (string) file_get_contents($stylesheet);
+    $cells = [];
+    foreach ($classes as $class) {
+        if (!preg_match('/\.' . preg_quote($class, '/') . '\s*\{\s*background-position:\s*(-?\d+)(?:px)?\s+(-?\d+)(?:px)?/', $css, $match)) {
+            throw new RuntimeException(sprintf('Class %s not found in %s', $class, $stylesheet));
+        }
+        $cells[-(int) $match[1] . ',' . -(int) $match[2]] = [-(int) $match[1], -(int) $match[2]];
+    }
+
+    return array_values($cells);
+}
+
+/**
+ * Replaces 16 × 16 cells of an icon sprite: with a neutral document icon (colour of the label) or, without
+ * colour, with a transparent cell.
+ *
+ * @param list<array{0: int, 1: int}>        $cells
+ * @param array{0: int, 1: int, 2: int}|null $label
+ */
+function replaceSpriteCells(string $path, array $cells, ?array $label): void
+{
+    $sprite = imagecreatefrompng($path);
+    if ($sprite === false) {
+        throw new RuntimeException('Cannot read ' . $path);
+    }
+    imagepalettetotruecolor($sprite);
+    imagealphablending($sprite, false);
+    imagesavealpha($sprite, true);
+    $icon = $label === null ? null : documentIcon($label);
+    foreach ($cells as [$x, $y]) {
+        imagefilledrectangle($sprite, $x, $y, $x + 15, $y + 15, imagecolorallocatealpha($sprite, 255, 255, 255, 127));
+        if ($icon !== null) {
+            imagecopy($sprite, $icon, $x, $y, 0, 0, 16, 16);
+        }
+    }
+    save($sprite, $path);
+}
+
+/**
+ * Neutral document icon 16 × 16: sheet with folded corner and a coloured label without letters.
+ *
+ * @param array{0: int, 1: int, 2: int} $label
+ *
+ * @return GdImage
+ */
+function documentIcon(array $label)
+{
+    $k = 8;
+    $image = canvas(16 * $k, 16 * $k);
+    $outline = color($image, [122, 138, 150]);
+    $paper = color($image, WHITE);
+    imagefilledpolygon($image, [2 * $k, 0, 10 * $k, 0, 14 * $k, 4 * $k, 14 * $k, 16 * $k - 1, 2 * $k, 16 * $k - 1], $outline);
+    imagefilledpolygon($image, [3 * $k, $k, 9 * $k + $k / 2, $k, 13 * $k, 4 * $k + $k / 2, 13 * $k, 15 * $k - 1, 3 * $k, 15 * $k - 1], $paper);
+    imagefilledpolygon($image, [9 * $k, 0, 9 * $k, 5 * $k, 14 * $k, 5 * $k], $outline);
+    imagefilledrectangle($image, 0, 8 * $k, 9 * $k - 1, 14 * $k - 1, color($image, $label));
+
+    return downscale($image, 16, 16);
+}
+
 $backend = $root . '/themes/Backend/ExtJs/backend/_resources';
 $ui = $backend . '/resources/themes/images/shopware-ui';
 $icons = $backend . '/resources/themes/images/icons';
 $responsive = $root . '/themes/Frontend/Responsive/frontend/_public/src/img';
 
-// Installer and updater (variant for coloured backgrounds on the blue header)
+// Installer and updater (variant for coloured backgrounds on the petrol header)
 save(lockup($fonts, 288, 35, 'petrol', 'INSTALLER'), $root . '/recovery/install/assets/images/logo.png');
 save(lockup($fonts, 283, 35, 'petrol', 'INSTALLER'), $root . '/recovery/install/assets/images/logo-small.png');
 save(lockup($fonts, 278, 37, 'petrol', 'UPDATER'), $root . '/recovery/update/assets/images/logo.png');
@@ -537,4 +618,129 @@ foreach (['tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg' 
     imagefilledrectangle($photo, (int) ($width * 0.55), (int) ($height * 0.3), (int) ($width * 0.8), (int) ($height * 0.8), color($photo, ORANGE));
     centeredText($photo, max(8.0, $height / 18), $fonts['regular'], 'nuevo5 test image', $width / 2, $height * 0.94, color($photo, PETROL_DARK));
     saveJpeg($photo, $root . '/' . $path);
+}
+
+// Icons with logos of third parties in the backend icon sprites (Fugue Icons, CC BY 3.0, see THIRD-PARTY-NOTICES.md):
+// application logos on documents become neutral document icons, logos of services and operating systems become empty.
+$css = $backend . '/resources/css';
+$documentIcons = [
+    'core-icon-set' => [[196, 45, 45], ['sprite-blue-document-pdf-text', 'sprite-document-pdf']],
+    'core-icon-set-new' => [[196, 45, 45], ['sprite-blue-document-pdf-text']],
+    'extra-icon-set-01' => [[33, 115, 70], ['sprite-blue-document-excel-csv', 'sprite-blue-document-excel-table', 'sprite-blue-document-excel'], [196, 45, 45], ['sprite-blue-document-flash-movie', 'sprite-blue-document-flash'], ORANGE, ['sprite-blue-document-illustrator']],
+    'extra-icon-set-02' => [GREY, ['sprite-blue-document-office-text', 'sprite-blue-document-office', 'sprite-blue-document-outlook'], [196, 45, 45], ['sprite-blue-document-pdf'], [43, 87, 154], ['sprite-blue-document-photoshop-image', 'sprite-blue-document-photoshop', 'sprite-blue-document-word-text', 'sprite-blue-document-word-tick', 'sprite-blue-document-word', 'sprite-clipboard-paste-word'], [119, 123, 180], ['sprite-blue-document-php', 'sprite-blue-document-visual-studio'], ORANGE, ['sprite-blue-document-powerpoint']],
+    'extra-icon-set-03' => [[33, 115, 70], ['sprite-document-excel-csv', 'sprite-document-excel-table', 'sprite-document-excel'], [196, 45, 45], ['sprite-document-flash-movie', 'sprite-document-flash', 'sprite-document-pdf-text'], ORANGE, ['sprite-document-illustrator', 'sprite-document-powerpoint'], GREY, ['sprite-document-office-text', 'sprite-document-office', 'sprite-document-outlook'], [43, 87, 154], ['sprite-document-photoshop-image', 'sprite-document-photoshop', 'sprite-document-word-text', 'sprite-document-word-tick', 'sprite-document-word'], [119, 123, 180], ['sprite-document-php', 'sprite-document-visual-studio']],
+    'extra-icon-set-07' => [[33, 115, 70], ['sprite-script-excel', 'sprite-table-excel'], [196, 45, 45], ['sprite-script-flash'], GREY, ['sprite-script-office'], [119, 123, 180], ['sprite-script-php', 'sprite-script-visual-studio'], [43, 87, 154], ['sprite-script-word'], ORANGE, ['sprite-slide-powerpoint']],
+];
+foreach ($documentIcons as $set => $groups) {
+    for ($i = 0; $i < \count($groups); $i += 2) {
+        replaceSpriteCells($icons . '/' . $set . '.png', spriteCells($css . '/' . $set . '.css', $groups[$i + 1]), $groups[$i]);
+    }
+}
+$emptyIcons = [
+    'extra-icon-set-01' => ['sprite-android', 'sprite-balloon-facebook-left', 'sprite-balloon-facebook', 'sprite-balloon-twitter-left', 'sprite-balloon-twitter-retweet', 'sprite-balloon-twitter', 'sprite-balloons-facebook-box', 'sprite-balloons-facebook', 'sprite-balloons-twitter-box', 'sprite-balloons-twitter', 'sprite-blog-tumblr'],
+    'extra-icon-set-02' => ['sprite-bluetooth'],
+    'extra-icon-set-03' => ['sprite-creative-commons', 'sprite-download-linux', 'sprite-download-mac-os'],
+    'extra-icon-set-04' => ['sprite-film-youtube', 'sprite-image-instagram-frame', 'sprite-image-instagram', 'sprite-images-flickr'],
+    'extra-icon-set-05' => ['sprite-mac-os'],
+    'extra-icon-set-06' => ['sprite-mac-os'],
+    'extra-icon-set-08' => ['sprite-upload-linux', 'sprite-upload-mac-os', 'sprite-usb-flash-drive-logo', 'sprite-windows'],
+];
+foreach ($emptyIcons as $set => $classes) {
+    replaceSpriteCells($icons . '/' . $set . '.png', spriteCells($css . '/' . $set . '.css', $classes), null);
+}
+
+// Key "apple" of the keyboard sprite (formerly the logo of Apple): same key as "cmd"
+$keys = imagecreatefrompng($icons . '/extra-icon-set-keys.png');
+if ($keys === false) {
+    throw new RuntimeException('Cannot read extra-icon-set-keys.png');
+}
+imagepalettetotruecolor($keys);
+imagealphablending($keys, false);
+imagesavealpha($keys, true);
+[[$appleX, $appleY]] = spriteCells($css . '/extra-icon-set-keys.css', ['sprite-key_apple']);
+[[$cmdX, $cmdY]] = spriteCells($css . '/extra-icon-set-keys.css', ['sprite-key_cmd']);
+imagecopy($keys, $keys, $appleX, $appleY, $cmdX, $cmdY, 98, 98);
+save($keys, $icons . '/extra-icon-set-keys.png');
+
+// Device icons of the shopping worlds (formerly product shapes of a manufacturer): screen, tablet and phone
+$devices = canvas(16, 280);
+foreach ([[0, 16, 11, true], [66, 16, 12, false], [132, 12, 16, false], [198, 16, 9, false], [264, 9, 16, false]] as [$top, $width, $height, $stand]) {
+    $k = 8;
+    $device = canvas(16 * $k, 16 * $k);
+    $x1 = intdiv(16 - $width, 2) * $k;
+    $y1 = ($stand ? 0 : intdiv(16 - $height, 2)) * $k;
+    roundedBox($device, $x1, $y1, $x1 + $width * $k - 1, $y1 + $height * $k - 1, 2 * $k, color($device, PETROL));
+    imagefilledrectangle($device, $x1 + 2 * $k, $y1 + 2 * $k, $x1 + ($width - 2) * $k - 1, $y1 + ($height - 2) * $k - 1, color($device, [226, 240, 239]));
+    if ($stand) {
+        imagefilledrectangle($device, 7 * $k, 11 * $k, 9 * $k - 1, 14 * $k - 1, color($device, PETROL));
+        imagefilledrectangle($device, 4 * $k, 14 * $k, 12 * $k - 1, 16 * $k - 1, color($device, PETROL));
+    }
+    imagealphablending($devices, false);
+    imagecopy($devices, downscale($device, 16, 16), 0, $top, 0, 0, 16, 16);
+}
+save($devices, $icons . '/extra-icon-set-devices.png');
+
+// Icons of the default plugins in the plugin manager (formerly icons of unclear origin)
+foreach (['Backend/SwagUpdate' => 'U', 'Core/Cron' => 'C', 'Core/CronBirthday' => 'B', 'Core/CronProductExport' => 'E', 'Core/CronRating' => 'R', 'Core/CronStock' => 'S', 'Core/HttpCache' => 'H', 'Core/RestApi' => 'A', 'Frontend/AdvancedMenu' => 'M', 'Frontend/CronRefresh' => 'R', 'Frontend/InputFilter' => 'F', 'Frontend/Notification' => 'N', 'Frontend/RouterRewrite' => 'R', 'Frontend/Seo' => 'S', 'Frontend/Statistics' => 'S', 'Frontend/TagCloud' => 'T'] as $plugin => $letter) {
+    save(letterIcon($fonts, 16, $letter, PETROL, false), $root . '/engine/Shopware/Plugins/Default/' . $plugin . '/plugin.png');
+}
+
+// Plugin manager teasers for import/export and migration (formerly product icons of shopware AG)
+foreach (['importexport_plugin.png' => 'I/E', 'migration_plugin.png' => 'M'] as $file => $letter) {
+    save(letterIcon($fonts, 128, $letter, PETROL, false), $ui . '/' . $file);
+}
+
+// Feature images of the update wizard (formerly screenshots with photos of unclear origin)
+foreach (['responsive.jpg', 'ekw.jpg', 'filter.jpg'] as $index => $file) {
+    $feature = imagecreatetruecolor(278, 195);
+    imagefilledrectangle($feature, 0, 0, 277, 194, color($feature, [226, 240, 239]));
+    $block = color($feature, [180, 214, 212]);
+    $accent = color($feature, PETROL);
+    roundedBox($feature, 24, 20, 253, 174, 8, color($feature, WHITE));
+    imagefilledrectangle($feature, 40, 36, 237, 52, $accent);
+    if ($index === 0) {
+        roundedBox($feature, 40, 66, 150, 158, 6, $block);
+        roundedBox($feature, 166, 66, 237, 158, 6, $block);
+        roundedBox($feature, 196, 110, 226, 150, 4, $accent);
+    } elseif ($index === 1) {
+        roundedBox($feature, 40, 66, 237, 108, 6, $block);
+        roundedBox($feature, 40, 118, 132, 158, 6, $block);
+        roundedBox($feature, 145, 118, 237, 158, 6, color($feature, ORANGE));
+    } else {
+        for ($row = 0; $row < 4; ++$row) {
+            imagefilledrectangle($feature, 40, 70 + 22 * $row, 52, 82 + 22 * $row, $row === 1 ? $accent : $block);
+            imagefilledrectangle($feature, 62, 72 + 22 * $row, 180 - 20 * $row, 80 + 22 * $row, $block);
+        }
+    }
+    saveJpeg($feature, $ui . '/update_wizard/' . $file);
+}
+
+// TinyMCE: icon of the media selection and placeholder for images in the editor (formerly icons of unclear origin)
+$tinyMce = $root . '/engine/Library/TinyMce';
+$picture = static function (int $size, array $background, array $foreground) {
+    $k = 8;
+    $s = $size * $k;
+    $image = canvas($s, $s, $background);
+    roundedBox($image, 0, 0, $s - 1, $s - 1, (int) ($s * 0.12), color($image, $background));
+    $frame = (int) ($s * 0.2);
+    imagesetthickness($image, max(1, (int) ($s * 0.06)));
+    imagerectangle($image, $frame, $frame, $s - $frame, $s - $frame, color($image, $foreground));
+    imagefilledpolygon($image, [$frame, $s - $frame, (int) ($s * 0.42), (int) ($s * 0.45), (int) ($s * 0.6), (int) ($s * 0.65), (int) ($s * 0.68), (int) ($s * 0.55), $s - $frame, $s - $frame], color($image, $foreground));
+    imagefilledellipse($image, (int) ($s * 0.66), (int) ($s * 0.34), (int) ($s * 0.12), (int) ($s * 0.12), color($image, $foreground));
+
+    return downscale($image, $size, $size, $background);
+};
+save($picture(20, PETROL, WHITE), $tinyMce . '/plugins/media_selection/assets/inbox-image.png');
+save($picture(259, [190, 196, 200], [233, 236, 238]), $tinyMce . '/plugins/media_selection/assets/placeholder-image.png');
+
+// TinyMCE theme "advanced": placeholders for embedded media (formerly logos of media players and plugins)
+foreach (['flash.gif' => [20, 20], 'quicktime.gif' => [16, 16], 'realmedia.gif' => [37, 18], 'shockwave.gif' => [21, 16], 'windowsmedia.gif' => [15, 15]] as $file => [$width, $height]) {
+    $media = imagecreatetruecolor($width, $height);
+    imagefilledrectangle($media, 0, 0, $width - 1, $height - 1, color($media, [220, 224, 227]));
+    imagerectangle($media, 0, 0, $width - 1, $height - 1, color($media, GREY));
+    $h = (int) round(min($width, $height) * 0.5);
+    $x = intdiv($width - $h, 2) + 1;
+    $y = intdiv($height - $h, 2);
+    imagefilledpolygon($media, [$x, $y, $x + $h, $y + intdiv($h, 2), $x, $y + $h], color($media, GREY));
+    saveGif($media, $tinyMce . '/themes/advanced/img/' . $file);
 }
