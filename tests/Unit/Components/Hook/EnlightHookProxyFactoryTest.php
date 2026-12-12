@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Hook;
@@ -130,7 +133,7 @@ class ShopwareTests_ShopwareTestsUnitComponentsHookMyBasicTestClassProxy extends
     /**
      * @inheritdoc
      */
-    public function myPublic(string $bar, string $foo = 'bar', array $barBar = [], ?\Shopware\Tests\Unit\Components\Hook\MyInterface $fooFoo = null) : string
+    public function myPublic(string $bar, string $foo = 'bar', array $barBar = [], ?\Shopware\Tests\Unit\Components\Hook\MyInterface $fooFoo = null): string
     {
         return $this->__getActiveHookManager(__FUNCTION__)->executeHooks(
             $this,
@@ -142,7 +145,7 @@ class ShopwareTests_ShopwareTestsUnitComponentsHookMyBasicTestClassProxy extends
     /**
      * @inheritdoc
      */
-    public function myVoid() : void
+    public function myVoid(): void
     {
         $this->__getActiveHookManager(__FUNCTION__)->executeHooks(
             $this,
@@ -255,7 +258,7 @@ class ShopwareTests_ShopwareTestsUnitComponentsHookMyReferenceTestClassProxy ext
     /**
      * @inheritdoc
      */
-    public function myPublic(string &$bar, string $foo) : string
+    public function myPublic(string &$bar, string $foo): string
     {
         return $this->__getActiveHookManager(__FUNCTION__)->executeHooks(
             $this,

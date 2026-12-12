@@ -26,17 +26,17 @@ parameters:
 			path: _sql/migrations/1204-add-variant-filter.php
 
 		-
-			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, string\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$data of function unserialize expects string, string\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1207-add-new-seo-alias-for-variants.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$string of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1226-add-blog-comment-mailtemplate.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$string of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1229-accountless-optin-switch.php
 
@@ -56,12 +56,12 @@ parameters:
 			path: _sql/migrations/1407-add-english-translations.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$string of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1426-add-blog-comment-mailtemplate.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$string of function strtolower expects string, int\\|string\\|false\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1429-accountless-optin-switch.php
 
@@ -151,11 +151,6 @@ parameters:
 			path: _sql/migrations/1611-change-order-details-id-column.php
 
 		-
-			message: "#^Parameter \\#1 \\$array of function array_column expects array, array\\|false given\\.$#"
-			count: 1
-			path: _sql/migrations/1611-change-order-details-id-column.php
-
-		-
 			message: "#^Method Migrations_Migration1625\\:\\:getDefaultLocale\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: _sql/migrations/1625-add-sort-by-articlenumber.php
@@ -179,11 +174,6 @@ parameters:
 			message: "#^Cannot call method fetch\\(\\) on PDOStatement\\|false\\.$#"
 			count: 1
 			path: _sql/migrations/1631-add-shop-id-column-to-blogs.php
-
-		-
-			message: "#^Argument of an invalid type array\\|false supplied for foreach, only iterables are supported\\.$#"
-			count: 1
-			path: _sql/migrations/1632-add-acl-privilege-requirements.php
 
 		-
 			message: "#^Method Migrations_Migration1632\\:\\:addDependencyTable\\(\\) has no return type specified\\.$#"
@@ -221,7 +211,7 @@ parameters:
 			path: _sql/migrations/1649-add-cookie-consent-manager-site.php
 
 		-
-			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, int\\<min, \\-1\\>\\|int\\<1, max\\>\\|string given\\.$#"
+			message: "#^Parameter \\#1 \\$data of function unserialize expects string, int\\<min, \\-1\\>\\|int\\<1, max\\>\\|string given\\.$#"
 			count: 1
 			path: _sql/migrations/1649-add-cookie-consent-manager-site.php
 
@@ -234,6 +224,11 @@ parameters:
 			message: "#^Parameter \\#1 \\$botConfiguration of method Migrations_Migration1716\\:\\:getFilteredBotList\\(\\) expects string, string\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/1716-fixing-bot-detection-huawei.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
+			count: 1
+			path: _sql/migrations/1722-remove-motor-from-botlist.php
 
 		-
 			message: "#^Method Migrations_Migration218\\:\\:deletePluginByName\\(\\) has no return type specified\\.$#"
@@ -261,7 +256,7 @@ parameters:
 			path: _sql/migrations/367-mobile-statistics.php
 
 		-
-			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, string\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$data of function unserialize expects string, string\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/370-optimize-performance.php
 
@@ -591,11 +586,6 @@ parameters:
 			path: _sql/migrations/476-add-less-compatible-flag.php
 
 		-
-			message: "#^Parameter \\#2 \\$haystack of function in_array expects array, array\\|false given\\.$#"
-			count: 1
-			path: _sql/migrations/476-add-less-compatible-flag.php
-
-		-
 			message: "#^Method Migrations_Migration477\\:\\:deleteConfigElements\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: _sql/migrations/477-disable-tag-cloud-for-installation.php
@@ -747,11 +737,6 @@ parameters:
 
 		-
 			message: "#^Method Migrations_Migration620\\:\\:addTimedDeliveryColumn\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: _sql/migrations/620-add-delivered-in-future-column.php
-
-		-
-			message: "#^Parameter \\#2 \\$haystack of function in_array expects array, array\\|false given\\.$#"
 			count: 1
 			path: _sql/migrations/620-add-delivered-in-future-column.php
 
@@ -1036,7 +1021,7 @@ parameters:
 			path: _sql/migrations/917-add-sorting-module.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function md5 expects string, string\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$string of function md5 expects string, string\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/917-add-sorting-module.php
 
@@ -1091,12 +1076,12 @@ parameters:
 			path: _sql/migrations/918-add-facet-module.php
 
 		-
-			message: "#^Parameter \\#1 \\$translationShopId of method Migrations_Migration918\\:\\:getExistingSortingTranslations\\(\\) expects int, string given\\.$#"
+			message: "#^Parameter \\#1 \\$data of function unserialize expects string, string\\|null given\\.$#"
 			count: 1
 			path: _sql/migrations/918-add-facet-module.php
 
 		-
-			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, string\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$translationShopId of method Migrations_Migration918\\:\\:getExistingSortingTranslations\\(\\) expects int, string given\\.$#"
 			count: 1
 			path: _sql/migrations/918-add-facet-module.php
 
@@ -1206,19 +1191,9 @@ parameters:
 			path: _sql/migrations/common/AttributeTranslationMigrationHelper.php
 
 		-
-			message: "#^Parameter \\#1 \\$array of function array_column expects array, array\\|false given\\.$#"
-			count: 1
-			path: _sql/migrations/common/AttributeTranslationMigrationHelper.php
-
-		-
 			message: "#^Variable \\$rows in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: _sql/migrations/common/AttributeTranslationMigrationHelper.php
-
-		-
-			message: "#^Argument of an invalid type array\\|false supplied for foreach, only iterables are supported\\.$#"
-			count: 1
-			path: _sql/migrations/common/MigrationHelper.php
 
 		-
 			message: "#^Method SitemapConfigMigrationHelper\\:\\:migrateCustomUrls\\(\\) has parameter \\$customUrls with no value type specified in iterable type array\\.$#"
@@ -1696,6 +1671,11 @@ parameters:
 			path: engine/Library/Enlight/Config/Adapter.php
 
 		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
+			count: 2
+			path: engine/Library/Enlight/Config/Adapter/DbTable.php
+
+		-
 			message: "#^Method Enlight_Config_Adapter_DbTable\\:\\:delete\\(\\) has parameter \\$fields with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Config/Adapter/DbTable.php
@@ -1771,6 +1751,11 @@ parameters:
 			path: engine/Library/Enlight/Config/BaseConfig.php
 
 		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Config/Format/Ini.php
+
+		-
 			message: "#^Method Enlight_Config_Format_Ini\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Config/Format/Ini.php
@@ -1817,6 +1802,11 @@ parameters:
 
 		-
 			message: "#^Method Enlight_Config_Format_Ini\\:\\:_processSection\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Config/Format/Ini.php
+
+		-
+			message: "#^Strict comparison using \\!\\=\\= between list\\<string\\> and false will always evaluate to true\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Config/Format/Ini.php
 
@@ -1971,7 +1961,7 @@ parameters:
 			path: engine/Library/Enlight/Controller/Dispatcher/Default.php
 
 		-
-			message: "#^Parameter \\#1 \\$classname of function class_exists expects string, string\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$class of function class_exists expects string, string\\|null given\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Dispatcher/Default.php
 
@@ -3767,11 +3757,6 @@ parameters:
 
 		-
 			message: "#^Function smarty_modifier_currency\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Template/Plugins/modifier.currency.php
-
-		-
-			message: "#^Parameter \\#1 \\$string of function htmlentities expects string, string\\|false given\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Template/Plugins/modifier.currency.php
 
@@ -8191,11 +8176,6 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
 
 		-
-			message: "#^Parameter \\#1 \\$source of method DOMDocument\\:\\:loadHTML\\(\\) expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLocalService.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginStoreService\\:\\:getLicences\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginStoreService.php
@@ -9089,11 +9069,6 @@ parameters:
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundle\\\\ProductSearchResult\\:\\:getCriteria\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundle/ProductSearchResult.php
-
-		-
-			message: "#^Parameter \\#3 \\$subject of function preg_replace expects array\\|string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/SearchBundle/SearchTermPreProcessor.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundle\\\\Sorting\\\\ProductAttributeSorting\\:\\:setField\\(\\) has no return type specified\\.$#"
@@ -12511,11 +12486,6 @@ parameters:
 			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
 
 		-
-			message: "#^Parameter \\#1 \\$array of function array_column expects array, array\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
-
-		-
 			message: "#^Property Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:\\$columns type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
@@ -12524,6 +12494,11 @@ parameters:
 			message: "#^Property Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:\\$connection \\(PDO\\) does not accept Doctrine\\\\DBAL\\\\Connection\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with array will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Commands/MigrationsMigrateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\MigrationsMigrateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -13084,6 +13059,11 @@ parameters:
 			message: "#^Method Shopware\\\\Commands\\\\StreamIndexPopulateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/StreamIndexPopulateCommand.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with array will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Commands/ThemeCacheGenerateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\ThemeCacheGenerateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -13741,6 +13721,11 @@ parameters:
 			path: engine/Shopware/Components/Api/Resource/CustomerStream.php
 
 		-
+			message: "#^Call to function is_array\\(\\) with array will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/EmotionPreset.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Api\\\\Resource\\\\EmotionPreset\\:\\:create\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Resource/EmotionPreset.php
@@ -14044,6 +14029,11 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Api\\\\Resource\\\\Shop\\:\\:update\\(\\) has parameter \\$params with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Resource/Shop.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/Translation.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Api\\\\Resource\\\\Translation\\:\\:create\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
@@ -14666,6 +14656,11 @@ parameters:
 			path: engine/Shopware/Components/CacheSubscriber.php
 
 		-
+			message: "#^Method Shopware\\\\Components\\\\Captcha\\\\AbstractCaptcha\\:\\:getImageResource\\(\\) should return resource but returns GdImage\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
+
+		-
 			message: "#^Parameter \\#2 \\$red of function imagecolorallocate expects int\\<0, 255\\>, int given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
@@ -14679,6 +14674,26 @@ parameters:
 			message: "#^Parameter \\#4 \\$blue of function imagecolorallocate expects int\\<0, 255\\>, int given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/DefaultCaptcha.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagepng expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/DefaultCaptcha.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/LegacyCaptcha.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagepng expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/LegacyCaptcha.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Cart\\\\BasketHelper\\:\\:getPositionPrices\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -15261,11 +15276,6 @@ parameters:
 			path: engine/Shopware/Components/Compatibility/LegacyStructConverter.php
 
 		-
-			message: "#^Parameter \\#1 \\$string of function strlen expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Compatibility/LegacyStructConverter.php
-
-		-
 			message: "#^Class Shopware_Components_Config implements generic interface ArrayAccess but does not specify its types\\: TKey, TValue$#"
 			count: 1
 			path: engine/Shopware/Components/Config.php
@@ -15412,6 +15422,11 @@ parameters:
 
 		-
 			message: "#^Argument of an invalid type int\\|false\\|null supplied for foreach, only iterables are supported\\.$#"
+			count: 1
+			path: engine/Shopware/Components/CsvIterator.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
 			count: 1
 			path: engine/Shopware/Components/CsvIterator.php
 
@@ -18341,6 +18356,26 @@ parameters:
 			path: engine/Shopware/Components/MultiEdit/Resource/ResourceInterface.php
 
 		-
+			message: "#^Method Shopware\\\\Components\\\\OpenSSLVerifier\\:\\:getKeyResource\\(\\) should return resource but returns OpenSSLAsymmetricKey\\.$#"
+			count: 1
+			path: engine/Shopware/Components/OpenSSLVerifier.php
+
+		-
+			message: "#^Parameter \\#3 \\$public_key of function openssl_verify expects array\\|OpenSSLAsymmetricKey\\|OpenSSLCertificate\\|string, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/OpenSSLVerifier.php
+
+		-
+			message: "#^Property Shopware\\\\Components\\\\OpenSSLVerifier\\:\\:\\$keyResource \\(resource\\|null\\) does not accept OpenSSLAsymmetricKey\\.$#"
+			count: 1
+			path: engine/Shopware/Components/OpenSSLVerifier.php
+
+		-
+			message: "#^Property Shopware\\\\Components\\\\OpenSSLVerifier\\:\\:\\$keyResource \\(resource\\|null\\) is never assigned resource so it can be removed from the property type\\.$#"
+			count: 1
+			path: engine/Shopware/Components/OpenSSLVerifier.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\OptinService\\:\\:add\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/OptinService.php
@@ -18349,6 +18384,11 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\OptinServiceInterface\\:\\:add\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/OptinServiceInterface.php
+
+		-
+			message: "#^Call to function is_string\\(\\) with non\\-empty\\-string will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Password/Encoder/Argon2i.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Password\\\\Encoder\\\\Argon2i\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
@@ -18361,6 +18401,11 @@ parameters:
 			path: engine/Shopware/Components/Password/Encoder/Argon2i.php
 
 		-
+			message: "#^Call to function is_string\\(\\) with non\\-empty\\-string will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Password/Encoder/Argon2id.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Password\\\\Encoder\\\\Argon2id\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Password/Encoder/Argon2id.php
@@ -18371,6 +18416,11 @@ parameters:
 			path: engine/Shopware/Components/Password/Encoder/Argon2id.php
 
 		-
+			message: "#^Call to function is_string\\(\\) with non\\-empty\\-string will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Password/Encoder/Bcrypt.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Password\\\\Encoder\\\\Bcrypt\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Password/Encoder/Bcrypt.php
@@ -18379,6 +18429,11 @@ parameters:
 			message: "#^Property Shopware\\\\Components\\\\Password\\\\Encoder\\\\Bcrypt\\:\\:\\$options type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Password/Encoder/Bcrypt.php
+
+		-
+			message: "#^Call to function is_string\\(\\) with string will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Password/Encoder/Sha256.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Password\\\\Encoder\\\\Sha256\\:\\:__construct\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
@@ -18971,6 +19026,16 @@ parameters:
 			path: engine/Shopware/Components/Plugin/XmlReader/StoreValueParser/StoreXmlValueParser.php
 
 		-
+			message: "#^Call to an undefined method DOMNode\\:\\:getAttribute\\(\\)\\.$#"
+			count: 3
+			path: engine/Shopware/Components/Plugin/XmlReader/XmlConfigReader.php
+
+		-
+			message: "#^Call to an undefined method DOMNode\\:\\:getElementsByTagName\\(\\)\\.$#"
+			count: 7
+			path: engine/Shopware/Components/Plugin/XmlReader/XmlConfigReader.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Plugin\\\\XmlReader\\\\XmlConfigReader\\:\\:parseElementNodeList\\(\\) has parameter \\$list with generic class DOMNodeList but does not specify its types\\: TNode$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/XmlReader/XmlConfigReader.php
@@ -19002,6 +19067,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Plugin\\\\XmlReader\\\\XmlCronjobReader\\:\\:parseList\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Plugin/XmlReader/XmlCronjobReader.php
+
+		-
+			message: "#^Parameter \\#1 \\$element of method Shopware\\\\Components\\\\Plugin\\\\XmlReader\\\\XmlCronjobReader\\:\\:parseItem\\(\\) expects DOMElement, DOMNode given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/XmlReader/XmlCronjobReader.php
 
@@ -19059,6 +19129,11 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Plugin\\\\XmlReader\\\\XmlPluginReader\\:\\:parseRequiredPlugins\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/XmlReader/XmlPluginReader.php
+
+		-
+			message: "#^Call to an undefined method DOMNode\\:\\:getAttribute\\(\\)\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Plugin/XmlReader/XmlReaderBase.php
 
 		-
 			message: "#^Cannot access property \\$childNodes on DOMNode\\|null\\.$#"
@@ -19464,6 +19539,11 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Snippet\\\\DatabaseHandler\\:\\:setOutput\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Snippet/DatabaseHandler.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with list\\<string\\> will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Snippet/DbAdapter.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Snippet\\\\QueryHandler\\:\\:loadToQuery\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -20106,6 +20186,11 @@ parameters:
 			path: engine/Shopware/Components/Theme/Generator.php
 
 		-
+			message: "#^Call to function is_array\\(\\) with array will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Theme/Inheritance.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Theme\\\\Inheritance\\:\\:buildConfig\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Theme/Inheritance.php
@@ -20581,12 +20666,72 @@ parameters:
 			path: engine/Shopware/Components/Theme/Util.php
 
 		-
-			message: "#^Parameter \\#1 \\$x_size of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			message: "#^Method Shopware\\\\Components\\\\Thumbnail\\\\Generator\\\\Basic\\:\\:createImageResource\\(\\) should return resource but returns GdImage\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
 
 		-
-			message: "#^Parameter \\#2 \\$y_size of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			message: "#^Method Shopware\\\\Components\\\\Thumbnail\\\\Generator\\\\Basic\\:\\:createNewImage\\(\\) should return resource but returns GdImage\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagecolorallocate expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagecolorat expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
+			count: 2
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagegif expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagejpeg expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagepng expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagesetpixel expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagesx expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$image of function imagesy expects GdImage, resource given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#1 \\$width of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#2 \\$height of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#2 \\$src_image of function imagecopyresampled expects GdImage, resource given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
 
@@ -20747,11 +20892,6 @@ parameters:
 
 		-
 			message: "#^Parameter \\#1 \\$string of function htmlspecialchars expects string, string\\|null given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Translation.php
-
-		-
-			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, string\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Translation.php
 
@@ -24216,11 +24356,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Snippet.php
 
 		-
-			message: "#^Method Shopware_Controllers_Backend_Snippet\\:\\:getFormatSnippetForExport\\(\\) should return string but returns string\\|false\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Snippet.php
-
-		-
 			message: "#^Method Shopware_Controllers_Backend_Snippet\\:\\:getLocaleId\\(\\) should return string but returns string\\|false\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Snippet.php
@@ -24811,11 +24946,6 @@ parameters:
 			path: engine/Shopware/Controllers/Frontend/Forms.php
 
 		-
-			message: "#^Parameter \\#1 \\$str of function trim expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Forms.php
-
-		-
 			message: "#^Property Shopware_Controllers_Frontend_Forms\\:\\:\\$_elements type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Frontend/Forms.php
@@ -25033,6 +25163,11 @@ parameters:
 		-
 			message: "#^Method Shopware_Controllers_Frontend_Search\\:\\:setDefaultSorting\\(\\) has no return type specified\\.$#"
 			count: 1
+			path: engine/Shopware/Controllers/Frontend/Search.php
+
+		-
+			message: "#^Parameter \\#1 \\$array \\(list\\<string\\>\\) of array_values is already a list, call has no effect\\.$#"
+			count: 2
 			path: engine/Shopware/Controllers/Frontend/Search.php
 
 		-
@@ -26173,11 +26308,6 @@ parameters:
 		-
 			message: "#^Offset 2 might not exist on array\\{0\\?\\: string, 1\\?\\: string, 2\\?\\: string\\}\\.$#"
 			count: 2
-			path: engine/Shopware/Core/sArticles.php
-
-		-
-			message: "#^Parameter \\#1 \\$string of function strlen expects string, string\\|false given\\.$#"
-			count: 1
 			path: engine/Shopware/Core/sArticles.php
 
 		-
@@ -28741,7 +28871,7 @@ parameters:
 			path: engine/Shopware/Models/Blog/Repository.php
 
 		-
-			message: "#^Method Shopware\\\\Models\\\\Blog\\\\Repository\\:\\:getAverageVoteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Blog\\\\Comment\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, string\\|null\\>\\>\\.$#"
+			message: "#^Method Shopware\\\\Models\\\\Blog\\\\Repository\\:\\:getAverageVoteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Blog\\\\Comment\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, float\\|null\\>\\>\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Blog/Repository.php
 
@@ -34801,11 +34931,6 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Validation.php
 
 		-
-			message: "#^Method Shopware_Controllers_Backend_SwagUpdate\\:\\:getUserLanguage\\(\\) should return string but returns string\\|false\\.$#"
-			count: 1
-			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Controllers/Backend/SwagUpdate.php
-
-		-
 			message: "#^Call to an undefined method Enlight_Event_EventArgs\\:\\:getSubject\\(\\)\\.$#"
 			count: 4
 			path: engine/Shopware/Plugins/Default/Core/ControllerBase/Bootstrap.php
@@ -35587,6 +35712,11 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Enlight_Event_EventArgs\\:\\:getSubject\\(\\)\\.$#"
+			count: 2
+			path: engine/Shopware/Plugins/Default/Core/PostFilter/Bootstrap.php
+
+		-
+			message: "#^Call to function is_array\\(\\) with array will always evaluate to true\\.$#"
 			count: 2
 			path: engine/Shopware/Plugins/Default/Core/PostFilter/Bootstrap.php
 
@@ -41047,6 +41177,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Tests\\\\Mink\\\\Tests\\\\Backend\\\\Export\\\\bootstrap\\\\ExportContext\\:\\:validate\\(\\) has parameter \\$export with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Mink/Tests/Backend/Export/bootstrap/ExportContext.php
+
+		-
+			message: "#^Parameter \\#1 \\$keys of function array_combine expects array\\<int\\|string\\>, array\\<int, string\\|null\\> given\\.$#"
 			count: 1
 			path: tests/Mink/Tests/Backend/Export/bootstrap/ExportContext.php
 

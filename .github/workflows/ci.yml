@@ -18,15 +18,33 @@ jobs:
         name: PHP-Lint ${{ matrix.php }}
         runs-on: ubuntu-24.04
         timeout-minutes: 20
-        continue-on-error: ${{ matrix.experimental }}
         strategy:
             fail-fast: false
             matrix:
-                php: [ '8.2', '8.3', '8.4', '8.5' ]
-                experimental: [ false ]
-                include:
-                    -   php: '8.6'
-                        experimental: true
+                php: [ '8.3', '8.4', '8.5' ]
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: none
+
+            -   run: bash .github/scripts/php-lint.sh
+
+    # Next PHP version, experimental (Roadmap Phase B): report only, not part of "CI-Ergebnis".
+    # Separate job instead of a matrix entry with continue-on-error, so that the result of the
+    # required lint job does not depend on how GitHub aggregates continue-on-error matrix entries.
+    lint-next:
+        name: PHP-Lint ${{ matrix.php }} (experimentell)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        continue-on-error: true
+        strategy:
+            fail-fast: false
+            matrix:
+                php: [ '8.6' ]
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -126,7 +144,7 @@ jobs:
 
             -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
                 with:
-                    php-version: '8.2'
+                    php-version: '8.3'
                     coverage: none
                     tools: composer:v2
 
@@ -146,9 +164,9 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # Only the PHP versions the unchanged lock file installs on (composer.json: <= 8.2).
-                # Extend once composer.json allows newer PHP versions.
-                php: [ '8.2' ]
+                # Lowest supported PHP version (composer.json: config.platform.php 8.3); 8.4 and 8.5 run in
+                # the probe jobs below until Roadmap Phase B, B8 makes them required.
+                php: [ '8.3' ]
                 mysql: [ '8.0' ]
         services:
             mysql:
@@ -239,9 +257,9 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # Only the PHP versions the unchanged lock file installs on (composer.json: <= 8.2).
-                # Extend once composer.json allows newer PHP versions.
-                php: [ '8.2' ]
+                # Lowest supported PHP version (composer.json: config.platform.php 8.3); 8.4 and 8.5 run in
+                # the probe jobs below until Roadmap Phase B, B8 makes them required.
+                php: [ '8.3' ]
                 mysql: [ '8.0' ]
         services:
             mysql:
@@ -304,10 +322,9 @@ jobs:
             -   name: Referenz-Testset (Teil 1)
                 run: bash .github/scripts/reference-smoke.sh
 
-    # Probe jobs (Roadmap Phase B, B0): the test suite and the reference test set on the PHP versions that
-    # composer.json does not allow yet (require.php <= 8.2, raised in B2). Report only: continue-on-error,
-    # Composer ignores the PHP requirement (COMPOSER_IGNORE_PLATFORM_REQ=php, equivalent to
-    # --ignore-platform-req=php for every composer call of "make init"). The jobs collect compile-time
+    # Probe jobs (Roadmap Phase B, B0/B2): the test suite and the reference test set on PHP 8.4 and 8.5.
+    # Report only (continue-on-error) until B8 makes them required. The lock file is resolved for
+    # PHP 8.3 (config.platform.php) and allows 8.3 to 8.5 (require.php). The jobs collect compile-time
     # deprecations in vendor/ and runtime deprecations (PHP error log) for the step summary.
     probe-tests:
         name: Tests (Probe, PHP ${{ matrix.php }})
@@ -320,7 +337,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                php: [ '8.3', '8.4', '8.5' ]
+                php: [ '8.4', '8.5' ]
                 mysql: [ '8.0' ]
         services:
             mysql:
@@ -348,7 +365,6 @@ jobs:
             ELASTICSEARCH_HOST: ''
             SMTP_HOST: localhost
             SELENIUM_HOST: localhost
-            COMPOSER_IGNORE_PLATFORM_REQ: php
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
@@ -416,7 +432,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                php: [ '8.3', '8.4', '8.5' ]
+                php: [ '8.4', '8.5' ]
                 mysql: [ '8.0' ]
         services:
             mysql:
@@ -444,7 +460,6 @@ jobs:
             ELASTICSEARCH_HOST: ''
             SMTP_HOST: localhost
             SELENIUM_HOST: localhost
-            COMPOSER_IGNORE_PLATFORM_REQ: php
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
@@ -485,3 +500,34 @@ jobs:
             -   name: Laufzeit-Deprecations (Bericht)
                 if: ${{ always() }}
                 run: bash .github/scripts/deprecation-report.sh log "$RUNNER_TEMP/php-errors.log" "Laufzeit-Deprecations (Installation und Referenz-Testset)"
+
+    # Collective result for branch protection (Roadmap Phase B, B2): one required check instead of one
+    # per job and PHP version, so that matrix changes do not require changing the branch protection.
+    # Fails if any required job did not succeed. DCO only runs for pull requests; on pushes it is
+    # skipped and that counts as success. Probe jobs, lint-next, plugin-schema and audit are reports
+    # and not part of the result.
+    ci-result:
+        name: CI-Ergebnis
+        if: ${{ always() }}
+        needs: [ lint, headers, dco, tests, reference ]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+        steps:
+            -   name: Results of the required jobs
+                env:
+                    RESULTS: ${{ toJSON(needs) }}
+                    EVENT_NAME: ${{ github.event_name }}
+                run: |
+                    echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"' | tee -a "$GITHUB_STEP_SUMMARY"
+                    failed=$(echo "$RESULTS" | jq -r --arg event "$EVENT_NAME" '
+                        to_entries[]
+                        | select(.value.result != "success")
+                        | select(.key != "dco" or $event == "pull_request" or .value.result != "skipped")
+                        | .key')
+                    if [ -n "$failed" ]; then
+                        echo "::error::Required jobs not successful: $(echo $failed)"
+                        exit 1
+                    fi
+                    echo "All required jobs successful."
