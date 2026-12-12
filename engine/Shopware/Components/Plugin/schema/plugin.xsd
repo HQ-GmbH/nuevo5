@@ -1,24 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-12; see CHANGELOG.md and the Git history for details.
+-->
 
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
 
     <xsd:element name="plugin" type="pluginType"/>
 
+    <!--
+        The content model must be deterministic (Unique Particle Attribution). The former trailing
+        <xsd:any> after optional elements was not, and libxml2 2.15 refuses to load such a schema.
+
+        Rules: <version> is required, the known elements may appear in any order and more than once
+        (readers use the first <version>, <copyright>, ...). Unknown child elements of <plugin> are
+        allowed as before: the plugin.xml readers remove them from a copy of the document before
+        validating (Nuevo5\Components\Plugin\PluginXmlSchemaValidator). Validating a plugin.xml with
+        unknown elements directly against this file (e.g. in an IDE) reports them as errors.
+    -->
     <xsd:complexType name="pluginType">
         <xsd:sequence>
-            <xsd:element name="label" type="translatableString" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:group ref="pluginElementWithoutVersion" minOccurs="0" maxOccurs="unbounded"/>
             <xsd:element name="version" type="xsd:string"/>
-            <xsd:element name="copyright" type="xsd:string" minOccurs="0"/>
-            <xsd:element name="license" type="xsd:string" minOccurs="0"/>
-            <xsd:element name="link" type="xsd:anyURI" minOccurs="0"/>
-            <xsd:element name="author" type="xsd:string" minOccurs="0"/>
-            <xsd:element name="description" type="translatableString" minOccurs="0" maxOccurs="unbounded"/>
-            <xsd:element name="changelog" type="changelogLog" minOccurs="0" maxOccurs="unbounded"/>
-            <xsd:element name="requiredPlugins" type="requiredPluginList" minOccurs="0" maxOccurs="unbounded"/>
-            <xsd:element name="compatibility" type="compatibilityType" minOccurs="0"/>
-            <xsd:any processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+            <xsd:group ref="pluginElement" minOccurs="0" maxOccurs="unbounded"/>
         </xsd:sequence>
     </xsd:complexType>
+
+    <xsd:group name="pluginElement">
+        <xsd:choice>
+            <xsd:group ref="pluginElementWithoutVersion"/>
+            <xsd:element name="version" type="xsd:string"/>
+        </xsd:choice>
+    </xsd:group>
+
+    <xsd:group name="pluginElementWithoutVersion">
+        <xsd:choice>
+            <xsd:element name="label" type="translatableString"/>
+            <xsd:element name="copyright" type="xsd:string"/>
+            <xsd:element name="license" type="xsd:string"/>
+            <xsd:element name="link" type="xsd:anyURI"/>
+            <xsd:element name="author" type="xsd:string"/>
+            <xsd:element name="description" type="translatableString"/>
+            <xsd:element name="changelog" type="changelogLog"/>
+            <xsd:element name="requiredPlugins" type="requiredPluginList"/>
+            <xsd:element name="compatibility" type="compatibilityType"/>
+        </xsd:choice>
+    </xsd:group>
 
     <xsd:complexType name="compatibilityType">
         <xsd:sequence>
