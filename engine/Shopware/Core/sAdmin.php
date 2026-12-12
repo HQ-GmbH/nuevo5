@@ -28,6 +28,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Form\Account\PersonalFormType;
 use Shopware\Bundle\AccountBundle\Service\OptInLoginService;
 use Shopware\Bundle\AccountBundle\Service\OptInLoginServiceInterface;
@@ -1233,7 +1234,7 @@ class sAdmin implements \Enlight_Hook
                 $foundESD = false;
                 foreach ($getOrderDetails as $orderDetailsKey => $orderDetailsValue) {
                     $getOrderDetails[$orderDetailsKey]['amount'] = $this->moduleManager->Articles()
-                        ->sFormatPrice(round($orderDetailsValue['price'] * $orderDetailsValue['quantity'], 2));
+                        ->sFormatPrice(Rounding::round($orderDetailsValue['price'] * $orderDetailsValue['quantity'], 2));
                     $getOrderDetails[$orderDetailsKey]['price'] = $this->moduleManager->Articles()
                         ->sFormatPrice($orderDetailsValue['price']);
 
@@ -3080,7 +3081,7 @@ class sAdmin implements \Enlight_Hook
         }
 
         if (empty($this->sSYSTEM->sUSERGROUPDATA['tax']) && !empty($this->sSYSTEM->sUSERGROUPDATA['id'])) {
-            $dispatch['shippingfree'] = round($dispatch['shippingfree'] / (100 + $discount_tax) * 100, 2);
+            $dispatch['shippingfree'] = Rounding::round($dispatch['shippingfree'] / (100 + $discount_tax) * 100, 2);
         }
 
         if (
@@ -3100,7 +3101,7 @@ class sAdmin implements \Enlight_Hook
 
                 return [
                     'brutto' => $payment['surcharge'],
-                    'netto' => round($payment['surcharge'] * 100 / (100 + $tax), 2),
+                    'netto' => Rounding::round($payment['surcharge'] * 100 / (100 + $tax), 2),
                     'tax' => $tax,
                     'value' => '0',
                     'factor' => '0',
@@ -3136,8 +3137,8 @@ class sAdmin implements \Enlight_Hook
         }
 
         if (!empty($dispatch['shippingfree'])) {
-            $result['shippingfree'] = round($dispatch['shippingfree'] * $currencyFactor, 2);
-            $difference = round(($dispatch['shippingfree'] - $basket['amount_display']) * $currencyFactor, 2);
+            $result['shippingfree'] = Rounding::round($dispatch['shippingfree'] * $currencyFactor, 2);
+            $difference = Rounding::round(($dispatch['shippingfree'] - $basket['amount_display']) * $currencyFactor, 2);
             $result['difference'] = [
                 'float' => $difference,
                 'formated' => $this->moduleManager->Articles()->sFormatPrice($difference),
@@ -3153,7 +3154,7 @@ class sAdmin implements \Enlight_Hook
             $result['brutto'] += $result['surcharge'];
         }
         $result['brutto'] *= $currencyFactor;
-        $result['brutto'] = round($result['brutto'], 2);
+        $result['brutto'] = Rounding::round($result['brutto'], 2);
         if (
             !empty($payment['surcharge'])
             && (int) $dispatch['surcharge_calculation'] !== Dispatch::SURCHARGE_CALCULATION_NEVER
@@ -3178,7 +3179,7 @@ class sAdmin implements \Enlight_Hook
             }
         }
         $result['tax'] = (float) $result['tax'];
-        $result['netto'] = round($result['brutto'] * 100 / (100 + $result['tax']), 2);
+        $result['netto'] = Rounding::round($result['brutto'] * 100 / (100 + $result['tax']), 2);
 
         return $result;
     }
@@ -3703,7 +3704,7 @@ SQL;
         }
 
         foreach ($orderDetails as $orderDetailsKey => $orderDetailsValue) {
-            $orderDetails[$orderDetailsKey]['amountNumeric'] = round($orderDetailsValue['price'] * $orderDetailsValue['quantity'], 2);
+            $orderDetails[$orderDetailsKey]['amountNumeric'] = Rounding::round($orderDetailsValue['price'] * $orderDetailsValue['quantity'], 2);
             $orderDetails[$orderDetailsKey]['priceNumeric'] = $orderDetailsValue['price'];
             $orderDetails[$orderDetailsKey]['amount'] = $this->moduleManager->Articles()
                 ->sFormatPrice($orderDetails[$orderDetailsKey]['amountNumeric']);
@@ -3989,7 +3990,7 @@ SQL;
 
         if (!empty($basket_discount)) {
             $percent = $basket_discount;
-            $basket_discount = round($basket_discount / 100 * ($amount * $currencyFactor), 2);
+            $basket_discount = Rounding::round($basket_discount / 100 * ($amount * $currencyFactor), 2);
 
             $lineItemName = '- ' . $percent . ' % ' . $discount_basket_name;
             $this->conditionalLineItemService->addConditionalLineItem(
@@ -4063,11 +4064,11 @@ SQL;
         if (!empty($payment['country_surcharge'][$country['countryiso']])) {
             $payment['surcharge'] += $payment['country_surcharge'][$country['countryiso']];
         }
-        $payment['surcharge'] = round($payment['surcharge'] * $currencyFactor, 2);
+        $payment['surcharge'] = Rounding::round($payment['surcharge'] * $currencyFactor, 2);
 
         // Fixed surcharge
         if (!empty($payment['surcharge']) && (empty($dispatch) || (int) $dispatch['surcharge_calculation'] === Dispatch::SURCHARGE_CALCULATION_AS_CART_ITEM)) {
-            $surcharge = round($payment['surcharge'], 2);
+            $surcharge = Rounding::round($payment['surcharge'], 2);
             $payment['surcharge'] = 0;
 
             if ($surcharge > 0) {
@@ -4098,7 +4099,7 @@ SQL;
                 [$this->session->offsetGet('sessionId')]
             );
 
-            $percent = round($amount / 100 * $payment['debit_percent'], 2);
+            $percent = Rounding::round($amount / 100 * $payment['debit_percent'], 2);
 
             if ($percent > 0) {
                 $percent_name = $this->snippetManager

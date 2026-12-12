@@ -20,9 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart\NetRounding;
+
+use Nuevo5\Math\Rounding;
 
 class RoundLineAfterQuantity implements RoundingInterface
 {
@@ -32,8 +37,8 @@ class RoundLineAfterQuantity implements RoundingInterface
             return 0.0;
         }
 
-        $netPrice = round($netPrice, 2) / 100 * (100 + $tax);
-        $netPrice = (\is_int($quantity) && $quantity !== 1) ? round($netPrice * $quantity, 2) : $netPrice;
+        $netPrice = Rounding::round($netPrice, 2) / 100 * (100 + $tax);
+        $netPrice = (\is_int($quantity) && $quantity !== 1) ? Rounding::round($netPrice * $quantity, 2) : $netPrice;
 
         return $netPrice;
     }

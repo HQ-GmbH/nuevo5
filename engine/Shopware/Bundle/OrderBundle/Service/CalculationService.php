@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\OrderBundle\Service;
 
+use Nuevo5\Math\Rounding;
 use Shopware\Components\Cart\NetRounding\RoundingInterface;
 use Shopware\Models\Order\Detail;
 use Shopware\Models\Order\Order;
@@ -48,7 +52,7 @@ class CalculationService implements CalculationServiceInterface
         // Iterate order details to recalculate the amount.
         /** @var Detail $detail */
         foreach ($order->getDetails() as $detail) {
-            $price = round($detail->getPrice(), 2);
+            $price = Rounding::round($detail->getPrice(), 2);
 
             $invoiceAmount += $price * $detail->getQuantity();
 
@@ -64,7 +68,7 @@ class CalculationService implements CalculationServiceInterface
             if ($order->getNet()) {
                 $invoiceAmountNet += $this->rounding->round($price, $taxValue, $detail->getQuantity());
             } else {
-                $invoiceAmountNet += round(($price * $detail->getQuantity()) / (100 + $taxValue) * 100, 2);
+                $invoiceAmountNet += Rounding::round(($price * $detail->getQuantity()) / (100 + $taxValue) * 100, 2);
             }
         }
 

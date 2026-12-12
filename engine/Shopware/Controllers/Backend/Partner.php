@@ -29,6 +29,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Parameter;
+use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Customer\Customer;
@@ -295,8 +296,8 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
 
         foreach ($resultArray as $value) {
             $value['orderTime'] = $value['orderTime']->format('d-m-Y');
-            $value['netTurnOver'] = number_format((float) $value['netTurnOver'], 2, ',', '.');
-            $value['provision'] = number_format((float) $value['provision'], 2, ',', '.');
+            $value['netTurnOver'] = Rounding::numberFormat((float) $value['netTurnOver'], 2, ',', '.');
+            $value['provision'] = Rounding::numberFormat((float) $value['provision'], 2, ',', '.');
             fputcsv($fp, $value, ';', '"', '\\');
         }
         fclose($fp);

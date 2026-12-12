@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\FacetHandler;
 
+use Nuevo5\Math\Rounding;
 use ONGR\ElasticsearchDSL\Aggregation\Metric\StatsAggregation;
 use ONGR\ElasticsearchDSL\Search;
 use Shopware\Bundle\SearchBundle\Condition\PriceCondition;
@@ -106,8 +110,8 @@ class PriceFacetHandler implements HandlerInterface, ResultHydratorInterface
 
         $criteriaPart = $this->createFacet(
             $criteria,
-            round((float) $data['min'], 2),
-            round((float) $data['max'], 2)
+            Rounding::round((float) $data['min'], 2),
+            Rounding::round((float) $data['max'], 2)
         );
         $result->addFacet($criteriaPart);
     }
