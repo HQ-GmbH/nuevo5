@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 /**
  * Database adapter for the enlight config classes.
  *
@@ -141,8 +144,8 @@ class Enlight_Config_Adapter_DbTable extends Enlight_Config_Adapter
     {
         if ($name !== null) {
             return new Enlight_Components_Table([
-               'name' => $name,
-               'db' => $this->_db, ]
+                'name' => $name,
+                'db' => $this->_db, ]
             );
         }
         if (!$this->_table instanceof Enlight_Components_Table) {

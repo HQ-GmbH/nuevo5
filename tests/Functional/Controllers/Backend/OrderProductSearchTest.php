@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -530,9 +533,9 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
 
         $sql = 'UPDATE s_order SET userID = :userId WHERE id = :orderId;';
         $this->connection->executeQuery($sql, [
-                'orderId' => self::ORDER_ID_CUSTOMER_GROUP_MERCHANT,
-                'userId' => self::CUSTOMER_ID_NOT_EXIST,
-            ]
+            'orderId' => self::ORDER_ID_CUSTOMER_GROUP_MERCHANT,
+            'userId' => self::CUSTOMER_ID_NOT_EXIST,
+        ]
         );
 
         $request = new Enlight_Controller_Request_RequestTestCase();
@@ -558,9 +561,9 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
 
         $sql = 'UPDATE s_order_shippingaddress SET orderID = :orderIdNotExist WHERE orderID = :orderId;';
         $this->connection->executeQuery($sql, [
-                'orderId' => self::ORDER_ID_CUSTOMER_GROUP_DEFAULT,
-                'orderIdNotExist' => self::ORDER_ID_NOT_EXIST,
-            ]
+            'orderId' => self::ORDER_ID_CUSTOMER_GROUP_DEFAULT,
+            'orderIdNotExist' => self::ORDER_ID_NOT_EXIST,
+        ]
         );
 
         $request = new Enlight_Controller_Request_RequestTestCase();

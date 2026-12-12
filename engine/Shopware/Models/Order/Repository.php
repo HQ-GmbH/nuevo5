@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -394,12 +397,12 @@ class Repository extends ModelRepository
         $builder = Shopware()->Models()->createQueryBuilder();
 
         return $builder->select([
-                'voucher.id',
-                'voucher.description',
-                'voucher.voucherCode',
-                'voucher.value',
-                'voucher.minimumCharge',
-            ])
+            'voucher.id',
+            'voucher.description',
+            'voucher.voucherCode',
+            'voucher.value',
+            'voucher.minimumCharge',
+        ])
            ->from(Voucher::class, 'voucher')
            ->join('voucher.codes', 'codes')
            ->where('(voucher.validTo>= :today OR voucher.validTo IS NULL)')

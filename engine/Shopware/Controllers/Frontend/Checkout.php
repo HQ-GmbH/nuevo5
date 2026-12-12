@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -1301,9 +1304,9 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      *
      * Returns tax rates for all basket positions
      *
-     * @phpstan-param CheckoutBasketArray $basket
-     *
      * @param array<string, mixed> $basket
+     *
+     * @phpstan-param CheckoutBasketArray $basket
      *
      * @return array<int|string, float>
      */

@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 /**
  * The Enlight_View_Default class is the responsible representation of the interface between the template manager of smarty
  * and the internal smarty template.
@@ -123,8 +126,6 @@ class Enlight_View_Default extends Enlight_View implements Enlight_View_Cache
 
     /**
      * Sets the current template instance into the internal property.
-     *
-     * @param Enlight_Template_Default $template
      *
      * @return Enlight_View_Default
      */

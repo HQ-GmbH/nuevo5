@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Theme;
@@ -82,9 +85,9 @@ class Service
      * This configuration is used to configure the less compiler
      * or the js compressor.
      *
-     * @phpstan-param AbstractQuery::HYDRATE_* $hydration
-     *
      * @param int $hydration
+     *
+     * @phpstan-param AbstractQuery::HYDRATE_* $hydration
      *
      * @return Settings|array
      */
@@ -123,8 +126,6 @@ class Service
      * If a shop instance passed, the function selects additionally the
      * element values of the passed shop.
      *
-     * @param Shop $shop
-     *
      * @return array
      */
     public function getLayout(Template $template, ?Shop $shop = null)
@@ -149,7 +150,6 @@ class Service
      * will also be returned.
      * If provided, only option in $optionNames will be returned
      *
-     * @param Shop  $shop
      * @param array $optionNames
      *
      * @return array

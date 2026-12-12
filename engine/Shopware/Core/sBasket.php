@@ -21,6 +21,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -1364,9 +1367,9 @@ class sBasket implements \Enlight_Hook
      * @throws \Enlight_Event_Exception
      * @throws \Zend_Db_Adapter_Exception
      *
-     * @phpstan-return BasketArray
-     *
      * @return array
+     *
+     * @phpstan-return BasketArray
      */
     public function sGetBasket()
     {
@@ -1423,9 +1426,9 @@ class sBasket implements \Enlight_Hook
      * @throws \Exception
      * @throws \Enlight_Exception
      *
-     * @phpstan-return BasketArray
-     *
      * @return array<string, mixed>
+     *
+     * @phpstan-return BasketArray
      */
     public function sGetBasketData()
     {
@@ -2536,7 +2539,7 @@ class sBasket implements \Enlight_Hook
             if ($voucherDetails['taxconfig'] === 'default' || empty($voucherDetails['taxconfig'])) {
                 $tax = round($voucherDetails['value'] / (100 + $this->config->get('sVOUCHERTAX')) * 100, 3) * -1;
                 $taxRate = $this->config->get('sVOUCHERTAX');
-                // Pre 3.5.4 behaviour
+            // Pre 3.5.4 behaviour
             } elseif ($voucherDetails['taxconfig'] === 'auto') {
                 // Check max. used tax-rate from basket
                 $tax = $this->getMaxTax();
@@ -2726,7 +2729,7 @@ class sBasket implements \Enlight_Hook
                     }
                 } elseif ($getProducts[$key]['modus'] == CartPositionsMode::CUSTOMER_GROUP_DISCOUNT) {
                     $getProducts[$key]['amountWithTax'] = round(1 * (round($price, 2) / 100 * (100 + $tax)), 2);
-                    // Basket discount
+                // Basket discount
                 } elseif ($getProducts[$key]['modus'] == CartPositionsMode::VOUCHER) {
                     $getProducts[$key]['amountWithTax'] = round(1 * (round($price, 2) / 100 * (100 + $tax)), 2);
 

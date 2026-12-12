@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
@@ -1637,9 +1640,9 @@ class ArticleTest extends TestCase
 
         $builder = Shopware()->Models()->createQueryBuilder();
         $builder->select([
-                'media.id as mediaId',
-                '2 as main',
-            ])
+            'media.id as mediaId',
+            '2 as main',
+        ])
             ->from(Media::class, 'media')
             ->addOrderBy('media.id', 'ASC')
             ->setFirstResult(5)
@@ -2670,33 +2673,33 @@ class ArticleTest extends TestCase
             ],
             'filterGroupId' => null,
             'images' => [
-                    [
-                        'position' => 0,
-                        'main' => 1,
-                        'mediaId' => 2,
-                        'description' => '147quad1809 603994396334907 1063748094 n',
-                        'options' => [
+                [
+                    'position' => 0,
+                    'main' => 1,
+                    'mediaId' => 2,
+                    'description' => '147quad1809 603994396334907 1063748094 n',
+                    'options' => [
+                        [
                             [
-                                [
-                                    'name' => 'NewVal1',
-                                ],
-                            ],
-                        ],
-                    ],
-                    [
-                        'position' => 0,
-                        'main' => 2,
-                        'mediaId' => 3,
-                        'description' => 'IMG 7228',
-                        'options' => [
-                            [
-                                [
-                                    'name' => 'Newval2',
-                                ],
+                                'name' => 'NewVal1',
                             ],
                         ],
                     ],
                 ],
+                [
+                    'position' => 0,
+                    'main' => 2,
+                    'mediaId' => 3,
+                    'description' => 'IMG 7228',
+                    'options' => [
+                        [
+                            [
+                                'name' => 'Newval2',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
             'lastStock' => true,
             'variants' => [
                 [
