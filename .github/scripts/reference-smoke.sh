@@ -10,15 +10,20 @@
 #  3. Storefront pages respond, and a customer can log in and place an order over HTTP.
 # Third-party plugins and customer themes are not part of the repository; they are added later
 # as part 2 (see docs/REFERENZ-TESTSET.md).
+# Additionally (report only, never an error): deprecations of the PHP processes started here are
+# collected in an own error log and reported with .github/scripts/deprecation-report.sh.
 #
 # Expects the variables of the CI job: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, SW_HOST,
 # SW_BASE_PATH. Uses only the demo customer of the demo data, no real data.
 set -euo pipefail
 
-console=(php bin/console)
 sql=(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "-p$DB_PASSWORD" "$DB_NAME" -N -B)
 base="http://${SW_HOST}${SW_BASE_PATH}"
 work="$(mktemp -d)"
+# Own PHP error log of this run (console and built-in web server): deprecation report and fatal errors.
+php_log="$work/php-errors.log"
+php_ini=(-d error_reporting=-1 -d log_errors=On -d "error_log=$php_log")
+console=(php "${php_ini[@]}" bin/console)
 errors=0
 
 fail() {
@@ -105,7 +110,7 @@ done
 
 # ---------------------------------------------------------------------------------------------
 section "3. Storefront und Bestellprozess über HTTP"
-php -S "$SW_HOST" shopware.php > "$work/server.log" 2>&1 &
+php "${php_ini[@]}" -S "$SW_HOST" shopware.php > "$work/server.log" 2>&1 &
 server_pid=$!
 trap 'kill "$server_pid" 2> /dev/null || true; rm -rf "$work"' EXIT
 
@@ -165,10 +170,15 @@ if [[ "$orders_after" -le "$orders_before" ]]; then
     sed -e 's/<[^>]*>//g' "$work/body.html" | grep -v '^\s*$' | head -40 || true
 fi
 
-if grep -qiE 'Fatal error|Uncaught' "$work/server.log"; then
+touch "$php_log"
+if grep -qiE 'Fatal error|Uncaught' "$work/server.log" "$php_log"; then
     fail "PHP-Fehler im Server-Log"
-    grep -iE -m 20 'Fatal error|Uncaught' "$work/server.log" || true
+    grep -iE -m 20 'Fatal error|Uncaught' "$work/server.log" "$php_log" || true
 fi
+
+section "Deprecations (Bericht)"
+echo "Deprecation-Meldungen im PHP-Fehlerlog dieses Laufs: $(grep -c 'PHP Deprecated:' "$php_log" || true)"
+bash .github/scripts/deprecation-report.sh log "$php_log" "Laufzeit-Deprecations im Referenz-Testset" || true
 
 section "Ergebnis"
 if [[ "$errors" -gt 0 ]]; then
