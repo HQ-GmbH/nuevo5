@@ -13,6 +13,8 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] `CHANGELOG.md` ist vollständig (Änderungsvermerk nach AGPLv3 § 5 a).
 - [ ] Ab dem ersten Release mit Vue-Komponenten (Backend, Storefront): `npm audit` ohne offene Befunde der Schwere hoch/kritisch; Lizenzen der npm-Laufzeitpakete laut Lizenz-Richtlinie geprüft und in SBOM und `THIRD-PARTY-LICENSES.txt` enthalten (Werkzeug dafür wird mit Phase C ergänzt).
 
+- [ ] Umstieg von Shopware 5 geprüft (Grundsatz in [`ROADMAP.md`](./ROADMAP.md)): Ein Shopware-5.7.20-Shop mit Testdaten lässt sich mit Assistent und Konsole auf dieses Release umstellen; Prüfbericht vorher und nachher ohne Fehler; Bestellung im Shop möglich; Anleitung im Handbuch passt zu diesem Release. Gilt ab dem ersten Release, sobald der Umstieg umgesetzt ist.
+
 ## 2. Release-Archiv bauen
 
 - [ ] Ab dem ersten Release mit Vue-Komponenten: Frontend-Dateien mit der festgelegten Node-LTS-Version bauen (`npm ci`, dann Build). Die gebauten Dateien kommen ins Archiv; Quellen und Build-Skripte liegen im Repository, damit jede und jeder sie nachbauen kann (AGPLv3).
