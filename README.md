@@ -101,13 +101,13 @@ Beratung, Installation, Wartung und Support für Shopware-5-Shops bietet die HQ 
 
 ## Über das Projekt / About the project
 
-Das Projekt wurde von der **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)** initiiert, einer E-Commerce-Agentur aus Deutschland. Anlass ist das Ende der Sicherheitsupdates für Shopware 5 am 31.07.2024: Viele Shops laufen weiter, während die von Shopware 5.7 unterstützten PHP-Versionen nach und nach ihr Supportende erreichen.
+Das Projekt wurde von der **[HQ GmbH](https://www.hqgmbh.de/ueber-uns/)** initiiert, einer E-Commerce-Agentur aus Deutschland. Anlass ist das Ende der Sicherheitsupdates für Shopware 5 am 31.07.2024: Viele Shops laufen weiter, während die von Shopware 5.7 unterstützten PHP-Versionen nach und nach ihr Supportende erreichen.
 
 Die HQ GmbH verantwortet derzeit Wartung und Releases. Ziel ist ein breiterer Kreis von Maintainern; bis dahin koordiniert die HQ GmbH das Projekt.
 
 **Projektleitung und Maintainer:** Mathias Goldhan, HQ GmbH ([Autorenprofil](https://www.hqgmbh.de/autoren/mathias-goldhan/), GitHub: [`hqgmbh`](https://github.com/hqgmbh))
 
-*The project was initiated by **[HQ GmbH](https://www.hqgmbh.de/unsere-leistungen/shopware-agentur/)**, an e-commerce agency from Germany, after security updates for Shopware 5 ended on 31 July 2024: many shops keep running while the PHP versions supported by Shopware 5.7 reach their end of support one after another. HQ GmbH is currently responsible for maintenance and releases. The goal is a broader group of maintainers; until then, HQ GmbH coordinates the project.*
+*The project was initiated by **[HQ GmbH](https://www.hqgmbh.de/en/about-us/)**, an e-commerce agency from Germany, after security updates for Shopware 5 ended on 31 July 2024: many shops keep running while the PHP versions supported by Shopware 5.7 reach their end of support one after another. HQ GmbH is currently responsible for maintenance and releases. The goal is a broader group of maintainers; until then, HQ GmbH coordinates the project.*
 
 ***Project lead and maintainer:** Mathias Goldhan, HQ GmbH ([author profile](https://www.hqgmbh.de/autoren/mathias-goldhan/), GitHub: [`hqgmbh`](https://github.com/hqgmbh))*
 
