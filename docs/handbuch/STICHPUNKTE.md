@@ -388,7 +388,7 @@
 
 - Was: Ein Workflow `CI` prüft jede Änderung.
 - Enthalten (aus `.github/workflows/ci.yml`):
-  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`)
+  - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`, derzeit leer) für PHP 8.2 bis 8.6. Parse-Fehler brechen immer ab. Kompilier-Deprecations (`php -d error_reporting=-1 -l`) sind auf PHP 8.3, 8.4 und 8.5 ein Fehler (Liste `strict_versions` im Skript), auf 8.2 und dem experimentellen 8.6 nur Bericht. Jede Meldung steht als Annotation im Job-Log, die Liste in der Zusammenfassung des Laufs. Stand 2026-12-12: 0 Deprecations auf 8.2 bis 8.5 (8.6: in der CI zu prüfen).
   - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`), Aufräumliste für Updates (`check-cleanup-list.sh`)
   - Job „DCO“ (nur bei Pull Requests, `check-dco.sh`): Jeder Commit des PRs außer Merge-Commits braucht `Signed-off-by: Name <E-Mail>` mit der E-Mail des Commit-Autors. Commits, die schon auf dem Zielbranch liegen (etwa nach einem Merge von `main`), zählen nicht. Bei Fehlern nennt der Job die Commits und die Befehle zum Nachtragen (`git commit --amend -s --no-edit`, `git rebase --signoff origin/main`), siehe `CONTRIBUTING.md` Abschnitt 8.
   - `composer audit` als Bericht (auch für `recovery/common`)
