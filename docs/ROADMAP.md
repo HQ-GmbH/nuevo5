@@ -86,7 +86,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 
 **Entschieden:** Das Ext-JS-Backend wird durch ein neues Backend ersetzt, schrittweise und früh geplant.
 
-- **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository.
+- **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository. Node.js wird nur zum Bauen gebraucht (feste LTS-Version); das Release-Paket enthält die fertig gebauten Dateien, der Server braucht kein Node.js. npm-Abhängigkeiten sind per Lockfile festgeschrieben und werden wie die Composer-Pakete regelmäßig geprüft und in SBOM und Lizenznachweise aufgenommen.
 - **Warum nicht Ext JS weiterführen:** Ext JS 4.1 bekommt keine Updates. Aktuelle Ext-JS-Versionen (8.x) bietet der Hersteller kommerziell an; eine GPL-Fassung ist nicht belegt.
 - **Vorgehen:**
   1. **C0 Inventar:** erledigt, siehe [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). 52 Apps mit rund 238 500 Zeilen JavaScript, 1 775 Erweiterungspunkte.
@@ -97,7 +97,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten
-  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
+  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
   6. **C5 Abschaltung des Ext-JS-Backends:** erst in einer eigenen Major-Version, nach einer Übergangszeit.
 - **Kompatibilitätsmodus für Ext-JS-Plugins:**
   - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
@@ -112,12 +112,18 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 **Entschieden am 12.12.2026:** Die Storefront bleibt server-gerendert (Smarty 4), damit Suchmaschinen, Hosting mit reinem PHP, Themes und Plugins weiter funktionieren. Nur die interaktiven Teile, heute jQuery-Plugins, werden schrittweise zu Vue-3-Komponenten, die in die fertige Seite eingebunden werden.
 
 - **Vor dem ersten Release:** Offcanvas-Warenkorb, Menü und Dialoge; Produktfilter mit Preisregler; Variantenauswahl und Mengenauswahl; Checkout-Schritte (Zahl- und Versandart, Adressen).
-- **Danach:** Live-Suche, Slider, Merkzettel und weitere jQuery-Plugins; jQuery entfällt, sobald kein Kernteil es mehr braucht.
+- **Danach:** Live-Suche, Slider, Merkzettel und weitere jQuery-Plugins. jQuery bleibt im ersten Release geladen (Ereignis-Brücke, alte Plugins) und entfällt erst in einer späteren Major-Version.
 - **Barrierefreiheit:** Fokusführung, Escape, Tastaturbedienung und Ansagen für Screenreader stecken in den Komponenten. Die Pakete Dialoge, Bedienelemente und Statusmeldungen aus R5 werden direkt dort umgesetzt, nicht mehr in den jQuery-Plugins.
 - **Technik:** dieselbe Toolchain wie das neue Backend (Vue 3, Vite), alle Dateien lokal ausgeliefert, ohne CDN. Die Seite bleibt ohne JavaScript lesbar; Bestellen setzt wie heute JavaScript voraus (zu verifizieren, ob ein Rückfall ohne JavaScript nötig ist).
-- **Themes und Plugins:** Smarty-Blöcke bleiben die Erweiterungspunkte. Für die Komponenten gibt es dokumentierte Erweiterungspunkte (Slots, Ereignisse). Die bisherigen jQuery-Plugin-Namen bleiben für eine Übergangszeit als Hülle erhalten, soweit möglich.
+- **Bauprinzip „Vue für das Verhalten, Smarty für den Inhalt“:** Die Komponenten übernehmen Dialog, Fokus, Escape, Tastatur und Ansagen. Der Inhalt bleibt server-gerendertes HTML aus den bisherigen Templates (z. B. `checkout/ajax_cart.tpl`) mit allen Smarty-Blöcken. Damit gilt für bestehende Plugins:
+  - **Warenkorb-Logik in PHP** (`sBasket`, Events, Hooks, Rabatte, eigene Positionen): durch Vue nicht betroffen, nur durch den Stack-Umbau (Phase D).
+  - **Template-Erweiterungen über Smarty-Blöcke:** wirken weiter.
+  - **JavaScript gegen die jQuery-Plugins:** Eine Ereignis-Brücke veröffentlicht übergangsweise dieselben `$.publish`-Ereignisse mit denselben Namen (z. B. `plugin/swAddArticle/onAddArticle`, `plugin/swCollapseCart/onLoadCartFinished`, `plugin/swShippingPayment/onInputChanged`). Plugins, die ein Kern-Plugin mit `$.overridePlugin` ganz ersetzen, müssen angepasst werden.
+  - **Checkout:** bleibt ein echtes Formular mit unveränderten Feldnamen und IDs, das an den Server abgeschickt wird. Vue verbessert nur Bedienung und Barrierefreiheit. Zahlungs-Plugins sind das größte Risiko; die verbreiteten werden vor dem Release im Checkout getestet (Auswahl noch festzulegen).
+- **Themes und Plugins:** Smarty-Blöcke bleiben die Erweiterungspunkte. Für die Komponenten gibt es zusätzlich dokumentierte Erweiterungspunkte (Slots, Ereignisse). Der Plugin-Importer meldet Plugins, die ersetzte jQuery-Plugins überschreiben oder auf DOM-Stellen im Warenkorb und Checkout zugreifen.
 - **Später, optional:** eine Headless-Storefront über eine Store-API als eigenes Projekt.
-- **Plugin-Bruch:** für Plugins, die die ersetzten jQuery-Plugins überschreiben; im ersten Release zusammen mit den übrigen Brüchen.
+- **Node.js nur zum Bauen:** Vite braucht Node.js beim Entwickeln, in der CI und beim Erstellen des Release-Pakets. Das Paket enthält die fertig gebauten Dateien; der Shop-Server bleibt reines PHP, Betreiber brauchen kein Node.js. Theme-Anpassungen über Templates, LESS und Theme-Einstellungen laufen weiter über den PHP-Theme-Compiler. Node.js brauchen nur Entwickler, die Komponenten ändern, und Plugin-Anbieter mit eigenen Komponenten; sie liefern ihre Plugins fertig gebaut aus. Vue-Vorlagen erst im Browser zu übersetzen (ohne Build) ist nicht vorgesehen.
+- **Plugin-Bruch:** für Plugins, die ersetzte jQuery-Plugins mit `$.overridePlugin` überschreiben oder sich auf deren DOM verlassen; im ersten Release zusammen mit den übrigen Brüchen.
 
 ## Plugin-Importer für Plugin-Anbieter
 
@@ -214,7 +220,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 - **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
 - **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
-- **Phase F (decided 12.12.2026):** the storefront stays server-rendered (Smarty 4); interactive parts (off-canvas cart, menus, dialogs, filters, variant and quantity selection, checkout steps) become Vue 3 components before the first release, the rest later, then jQuery is dropped. Accessibility for these parts is built into the components. Optional headless storefront later as a separate project.
+- **Phase F (decided 12.12.2026):** the storefront stays server-rendered (Smarty 4); interactive parts (off-canvas cart, menus, dialogs, filters, variant and quantity selection, checkout steps) become Vue 3 components before the first release, the rest later. Principle: Vue for behaviour, Smarty for content, so Smarty-block extensions and PHP cart logic keep working; an event bridge keeps the old `$.publish` events; the checkout stays a real form; jQuery stays loaded until a later major version. Node.js is only needed to build; release packages contain built files and shops need PHP only. Accessibility for these parts is built into the components. Optional headless storefront later as a separate project.
 - **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
