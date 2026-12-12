@@ -9,6 +9,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-12
 
 ### Hinzugefügt
+- **Roadmap: Grundsatz „Umstieg von Shopware 5“** (2026-12-12): Jede Version muss einen einfachen, von Betreibern selbst durchführbaren Umstieg von Shopware 5.7 bieten (Prüfung vorab, Sicherung, Assistent und Konsole, Prüfbericht, Anleitung); neuer Punkt in `docs/RELEASE-CHECKLISTE.md`.
 - **Migration 3011: Links auf nuevo5.de statt auf Seiten der shopware AG** (2026-12-12). Ziele sind nur geprüfte Adressen: `https://www.nuevo5.de/`, `https://www.nuevo5.de/#mitwirken` (Fragen und Mitwirken), `https://www.nuevo5.de/aktuelles/`.
   - Backend-Textbausteine (`backend/first_run_wizard/main`, `backend/plugin_manager/translation`, `backend/plugin_manager/exceptions`, `backend/update_wizard/translation`, `backend/swag_update/main`): Links auf Konto, Store, AGB und Sicherheits-Plugin der shopware AG entfernt (Text bleibt); Links auf Forum, Store, Konto, „Passwort vergessen“, Herstellerkontakt und Produkttour zeigen auf nuevo5.de. Dieselben Werte in den JS-Vorgaben der Templates und in `engine/Library/ExtJs/locale/ext-lang-de.js`/`ext-lang-en_GB.js` (Lizenzhinweise ohne Link „Account aufrufen“).
   - Menü „Zum Forum“ öffnet `https://www.nuevo5.de/#mitwirken`; „Onlinehilfe aufrufen“ in den Installationsdaten wie Migration 3001.
