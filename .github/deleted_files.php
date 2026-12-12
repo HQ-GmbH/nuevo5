@@ -1,12 +1,20 @@
 #!/usr/bin/env php
 <?php
+/*
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
+ * Prints the paths that the updater removes (update-assets/cleanup.txt, read by
+ * recovery/update/src/CleanupFilesFinder.php). Needs the full Git history.
+ */
 $longOpts  = [
     'input:',
 ];
 $parsedArgs = getopt('', $longOpts);
 
 if (!array_key_exists('input', $parsedArgs)) {
-    exit('"output" argument is required');
+    fwrite(STDERR, '"--input" argument is required' . PHP_EOL);
+    exit(1);
 }
 
 $basePath = realpath($parsedArgs['input']);
@@ -19,6 +27,12 @@ define('BASE_DIR', $basePath);
 
 $output = '';
 chdir(BASE_DIR);
+
+// nuevo5: a shallow clone only knows the files that still exist, the list would silently be empty
+if (trim((string) shell_exec('git rev-parse --is-shallow-repository')) !== 'false') {
+    fwrite(STDERR, 'Full Git history required (git fetch --unshallow).' . PHP_EOL);
+    exit(1);
+}
 
 exec('git log --pretty=format: --name-only | LC_ALL=C sort -u', $output);
 
@@ -99,4 +113,5 @@ function getDeleteDir($filePath) {
 
 $deleteDirs = array_keys($deleteDirs);
 
-echo implode( "\n", $deleteDirs);
+// nuevo5: trailing newline, so that further lists (deleted_files_vendor.sh) can be appended
+echo implode("\n", $deleteDirs) . "\n";

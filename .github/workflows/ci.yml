@@ -52,6 +52,10 @@ jobs:
             -   name: Third-party notices complete
                 run: bash .github/scripts/check-third-party-notices.sh
 
+            # Updates remove deleted files only via update-assets/cleanup.txt (recovery/update)
+            -   name: Cleanup list for updates complete
+                run: bash .github/scripts/check-cleanup-list.sh
+
             # Runtime dependencies: allowed licences (.github/license-policy.json) and SBOM in sync with composer.lock
             -   name: Licence check and SBOM
                 run: php .github/scripts/sbom.php check

@@ -61,7 +61,7 @@ return [
     Cieszymy się, że chcesz dołączyć do naszej fantastycznej, globalnej społeczności Shopware.
 </p>
 <p>
-    Teraz krok po kroku przeprowadzimy Cię przez proces instalacji, Jeśli masz jakieś pytania, po prostu zaglądnij na nasze  <a href="https://forum.shopware.com" target="_blank">forum</a>, zadzwoń na <a href="tel:0080074676260">00 800 746 7626 0 (bezpłatnie)</a> lub wyślij nam <a href="mailto:info@shopware.com">e-mail</a>.
+    Teraz krok po kroku przeprowadzimy Cię przez proces instalacji. Jeśli masz pytania, zajrzyj na stronę projektu <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
 </p>
 <p>
     <strong>Zaczynajmy</strong>

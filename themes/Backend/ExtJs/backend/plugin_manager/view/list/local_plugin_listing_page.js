@@ -258,10 +258,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
         var producer = record['getProducerStore'].first();
         var website = producer.get('website');
 
-        if (producer.get('name') == 'shopware AG' && !website) {
-            website = 'http://www.shopware.com';
-        }
-
+        // nuevo5: no website of shopware AG as fallback; without a website only the name is shown
         if (website && website.length > 0) {
             return '<a href="' + website + '" target="_blank">' + producer.get('name') + '</a>';
         } else {

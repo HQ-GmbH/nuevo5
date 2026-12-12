@@ -25,6 +25,9 @@
  * @subpackage Account
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -74,7 +77,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.Checkout', {
             inputValue: true,
             cls: 'gtc',
             uncheckedValue: false,
-            boxLabel: '{s name="gtc_accept"}I have read and agree with the <a href="https://en.shopware.com/gtc" target="_blank">GTC</a> of your shop.{/s}',
+            boxLabel: '{s name="gtc_accept"}I have read and agree with the GTC of your shop.{/s}',
             value: false,
             listeners: {
                 change: function() {
@@ -170,7 +173,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.Checkout', {
 
         me.chargeDomainButton = Ext.create('PluginManager.container.Container', {
             cls: 'plugin-manager-action-button primary charge-amount',
-            html: '<a href="https://account.shopware.com/shops/shops/' +  me.basket.get('licenceShopId') + '/account" target="_blank">{s name="charge_amount"}Charge amount{/s}</a>'
+            html: '{s name="charge_amount"}Charge amount{/s}'
         });
 
         me.bookingDomain = Ext.create('Ext.container.Container', {

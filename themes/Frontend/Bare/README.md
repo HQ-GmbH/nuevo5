@@ -1,3 +1,4 @@
+<!-- Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-12; see CHANGELOG.md and the Git history for details. -->
 # Shopware 5 Bare Theme
 
 ## Description
@@ -7,7 +8,7 @@ Frameworks are great, but sometimes they make things more complicated than they 
 
 
 ## Bug reporting
-If you find any bugs in the theme, please use our public tracker at [https://issues.shopware.com](https://issues.shopware.com) to report them.
+If you find any bugs in the theme, please report them in the issues of the nuevo5 project: <https://github.com/HQ-GmbH/nuevo5/issues>.
 
 
 ## License

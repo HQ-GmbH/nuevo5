@@ -522,6 +522,46 @@ class NeutralBrandingTest extends TestCase
         }
     }
 
+    /**
+     * Installation data, snippets, templates and installer texts link to no website of shopware AG (Migration 3011).
+     * Allowed are origin notes in file headers (copyright, @license, @see) and the listed code comments.
+     */
+    public function testNoLinksToShopwareDomains(): void
+    {
+        $pattern = '~(?:https?:)?//[a-z0-9.-]*\bshopware(?:demo)?\.(?:com|de|ag)\b|\bwww\.shopware(?:demo)?\.|mailto:[^"\'\s]*@shopware\.~i';
+        $originNote = '~shopware AG \(https?://www\.shopware\.de\)|@license\s+https?://(?:www\.)?shopware\.de/license|@link\s+https?://www\.shopware\.de/?\s*$~';
+        // Code comments only, not shown to anyone: documentation links of the upstream code
+        $allowed = [
+            'themes/Backend/ExtJs/backend/base/component/Shopware.Notification.js' => "link: 'https://docs.shopware.com/'",
+            'themes/Frontend/Responsive/frontend/_public/src/less/_variables/icons.less' => 'https://developers.shopware.com/styletile/components.html#icon-set',
+        ];
+
+        $files = ['_sql/install/latest.sql', '_sql/demo/latest.sql'];
+        foreach (['recovery/install/data', 'snippets', 'themes', 'engine/Library/ExtJs/locale', 'engine/Shopware/Plugins/Default'] as $directory) {
+            foreach (['ini', 'tpl', 'js', 'php', 'sql', 'less', 'scss', 'json', 'md'] as $extension) {
+                foreach ($this->findProjectFilesOptional($directory, $extension) as $file) {
+                    $files[] = $file;
+                }
+            }
+        }
+
+        $found = [];
+        foreach ($files as $file) {
+            foreach (explode("\n", $this->read($file)) as $number => $line) {
+                if (!preg_match($pattern, $line) || preg_match($originNote, $line)) {
+                    continue;
+                }
+                if (isset($allowed[$file]) && strpos($line, $allowed[$file]) !== false) {
+                    continue;
+                }
+                $found[] = $file . ':' . ($number + 1);
+            }
+        }
+
+        static::assertSame([], $found);
+        static::assertGreaterThan(1000, \count($files));
+    }
+
     public function testBackendStylesContainNoLogoOfShopwareAsDataUri(): void
     {
         $files = [
@@ -628,6 +668,27 @@ class NeutralBrandingTest extends TestCase
         }
 
         return false;
+    }
+
+    /**
+     * @return list<string> paths relative to the project root, possibly empty
+     */
+    private function findProjectFilesOptional(string $directory, string $extension): array
+    {
+        $files = [];
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(self::ROOT . $directory, FilesystemIterator::SKIP_DOTS)
+        );
+
+        foreach ($iterator as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === $extension
+                && strpos($file->getPathname(), '/node_modules/') === false) {
+                $files[] = substr($file->getPathname(), \strlen(self::ROOT));
+            }
+        }
+        sort($files);
+
+        return $files;
     }
 
     /**

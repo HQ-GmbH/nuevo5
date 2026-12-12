@@ -25,6 +25,9 @@
  * @subpackage Account
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 // {namespace name=backend/plugin_manager/translation}
 
@@ -141,7 +144,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.LoginWindow', {
                     html: me.snippets.registrationInfoButtonLabel,
                     cls: 'plugin-manager-action-button primary',
                     handler: function () {
-                        window.open('https://account.shopware.com/register', '_blank', 'noopener');
+                        window.open('https://www.nuevo5.de/', '_blank', 'noopener');
                     }
                 })
             ]
