@@ -55,7 +55,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | JSMin-Kompatibilitätsklasse (`JSMin::minify()` bleibt nutzbar, veraltet) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
 | Theme-Compiler löscht bei frischer Installation die gerade erzeugten Dateien nicht mehr (Prüfung per CI und Entwicklungsserver ausstehend) | umgesetzt | Betreiber, Entwicklung | PR #3 | [Theme-Compiler frische Installation](docs/handbuch/STICHPUNKTE.md#theme-compiler-frische-installation) |
 | `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string` | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Korrektur Newsletter-Meldungstexte](docs/handbuch/STICHPUNKTE.md#korrektur-newsletter-meldungstexte) |
-| Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de (Migrationen 3004, 3005) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
+| Storefront und Mails ohne Shopware-Bezug: Footer „Realisiert mit nuevo5“ ohne Bildmarke, Newsletter-Copyright mit Shopnamen, Rechnungstext und Formular-Mails neutral, Mailvorschau ohne Bilder von shopwaredemo.de, Standard-Shopname „nuevo5 Demo“ statt „Shopware Demo“ (Migrationen 3004–3006) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Storefront- und Mailtexte](docs/handbuch/STICHPUNKTE.md#neutrale-storefront-und-mailtexte) |
 
 ## Verbindungen nach außen und Datenschutz
 

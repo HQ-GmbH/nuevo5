@@ -79,12 +79,12 @@
 
 ### Neutrale Storefront- und Mailtexte
 
-- Was: Der Footer der Storefront zeigt „Realisiert mit nuevo5“ und nicht mehr die Bildmarke der shopware AG. Das Newsletter-Copyright nennt den eigenen Shop („© Shopname“). Der Zusatztext der Zahlungsart Rechnung und die Formular-Mails (z. B. Kontakt, Rückgabe) nennen kein „Shopware“ mehr; die Formular-Mails nutzen `{sShopname}`.
+- Was: Der Footer der Storefront zeigt „Realisiert mit nuevo5“ und nicht mehr die Bildmarke der shopware AG. Das Newsletter-Copyright nennt den eigenen Shop („© Shopname“). Der Zusatztext der Zahlungsart Rechnung und die Formular-Mails (z. B. Kontakt, Rückgabe) nennen kein „Shopware“ mehr; die Formular-Mails nutzen `{sShopname}`. Der vorbelegte Shopname heißt „nuevo5 Demo“ statt „Shopware Demo“; er gilt nur, solange unter Einstellungen > Grundeinstellungen > Shopeinstellungen kein eigener Name eingetragen ist (der Installer trägt dort den eingegebenen Namen ein).
 - Mailvorschau: Die Beispieldaten der Vorschau und der Testmails (Bestellung, Bewertung, Belege) laden kein Bild mehr von shopwaredemo.de, sondern das Platzhalterbild des Themes; Beispielfirma ist „Muster GmbH“.
 - Ändern: Footer-Text unter Einstellungen > Textbausteine (`frontend/index/footer`, `IndexCopyright`), Rechnungstext unter Einstellungen > Zahlungsarten > Rechnung.
-- Bestehende Shops: Migrationen 3004 und 3005 ändern nur Werte, die noch der Auslieferung entsprechen; Textbausteine nur, wenn sie nicht selbst bearbeitet wurden. Eigene Texte bleiben.
-- Grenzen: Die alten Demodaten (`_sql/demo/latest.sql`) setzen beim Import die alten Texte wieder; das wird mit den eigenen Demodaten behoben. Der relative Bildpfad der Mailvorschau zeigt in Testmails und bei Installation in einem Unterverzeichnis ggf. kein Bild (ohne externe Ladung). Ausgabe im Browser und im versendeten Newsletter zu verifizieren.
-- Fundstellen: `themes/Frontend/Bare/frontend/index/footer.tpl`, `snippets/frontend/index/footer.ini`, `snippets/newsletter/alt/index.ini`, `snippets/newsletter/index/footer.ini`, `_sql/migrations/3004-neutral-mail-preview-data.php`, `_sql/migrations/3005-neutral-storefront-texts.php`, `tests/Unit/NeutralBrandingTest.php`.
+- Bestehende Shops: Migrationen 3004 bis 3006 ändern nur Werte, die noch der Auslieferung entsprechen; Textbausteine nur, wenn sie nicht selbst bearbeitet wurden. Eigene Texte bleiben.
+- Grenzen: Die alten Demodaten (`_sql/demo/latest.sql`) setzen beim Import einen Teil der alten Texte wieder (Textbausteine, Rechnungstext); ihre Formular-Mails sind seit 2026-12-12 neutral. Der Rest wird mit den eigenen Demodaten behoben. Der relative Bildpfad der Mailvorschau zeigt in Testmails und bei Installation in einem Unterverzeichnis ggf. kein Bild (ohne externe Ladung). Ausgabe im Browser und im versendeten Newsletter zu verifizieren.
+- Fundstellen: `themes/Frontend/Bare/frontend/index/footer.tpl`, `snippets/frontend/index/footer.ini`, `snippets/newsletter/alt/index.ini`, `snippets/newsletter/index/footer.ini`, `_sql/migrations/3004-neutral-mail-preview-data.php`, `_sql/migrations/3005-neutral-storefront-texts.php`, `_sql/migrations/3006-neutral-shop-name.php`, `tests/Unit/NeutralBrandingTest.php`.
 
 ### Neutrale Grafiken
 
@@ -193,7 +193,7 @@
 
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte).
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname).
 - Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3002Test.php`.
 
 ---

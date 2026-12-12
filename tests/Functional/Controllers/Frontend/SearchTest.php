@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -115,7 +118,7 @@ class SearchTest extends Enlight_Components_Test_Controller_TestCase
             ['"Apostrophe', htmlentities(strip_tags('"Apostrophe'))],
             ['<tags></tags>', htmlentities(strip_tags('<tags></tags>'))],
             ['<tag/>', htmlentities(strip_tags('<tag/>'))],
-            ['&#x3c;tag>', htmlentities(strip_tags('Suchergebnisse | Shopware Demo'))], // This is stripped completely
+            ['&#x3c;tag>', htmlentities(strip_tags('Suchergebnisse | nuevo5 Demo'))], // This is stripped completely
             [
                 "<script>
 x='<%'
