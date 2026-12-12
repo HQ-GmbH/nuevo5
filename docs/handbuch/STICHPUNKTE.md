@@ -21,12 +21,13 @@
 
 ### Lizenz und Herkunft
 
-- Was: nuevo5 ist eine veränderte Fassung von Shopware 5.7.20 und wird ausschließlich unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 weitergegeben. Die proprietäre Lizenz der shopware AG gilt für diese Fassung nicht.
-- Wo: `license.txt` (neuer Vorspann, Lizenztext und Zusatzerlaubnis wortgleich erhalten), `composer.json` (`"license": "AGPL-3.0-only"`), `README.md`, `CHANGELOG.md` (Änderungsvermerk nach AGPLv3 § 5 a).
+- Was: nuevo5 ist eine veränderte Fassung von Shopware 5.7.20 und wird ausschließlich unter `AGPL-3.0-only` weitergegeben, mit zwei getrennten Plugin-Erlaubnissen nach § 7: der Zusatzerlaubnis der shopware AG (ursprünglicher Wortlaut, im Rahmen ihrer ursprünglichen Voraussetzungen) und der nuevo5-Plugin-Erlaubnis der HQ GmbH und der Mitwirkenden für ihre eigenen Beiträge (seit 2026-12-12). Keine der beiden gilt pauschal für alle Beiträge; Einzelheiten unter [Plugin-Erlaubnisse](#plugin-erlaubnisse). Die proprietäre Lizenz der shopware AG gilt für diese Fassung nicht.
+- Wo: `license.txt` (Vorspann mit beiden Erlaubnissen, Zusatzerlaubnis der shopware AG wortgleich erhalten, danach die Erläuterung der Projektleitung auf Deutsch mit englischer Lesehilfe, dann der AGPL-Text), `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` (nuevo5-Plugin-Erlaubnis mit Geltungsbereich und vollständigem AGPL-Text), `composer.json` (`"license": "AGPL-3.0-only"`, bleibt so, weil Composer und SBOM dort eine Kennung aus der SPDX-Liste erwarten), `README.md`, `CONTRIBUTING.md` (Beitragserklärung, Abschnitt 8), `CHANGELOG.md` (Änderungsvermerk nach AGPLv3 § 5 a).
+- SPDX: Eigene Dateien des Projekts tragen `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` (REUSE-Konvention, kein `WITH`-Ausdruck, weil die Ausnahme nicht in der SPDX-Liste steht). Upstream-Dateien behalten ihren Kopf.
 - Grenzen: abweichend lizenzierte Teile (z. B. Standard-Themes unter MIT, eingebettete Bibliotheken) sind in `THIRD-PARTY-NOTICES.md` aufgeführt.
 - Rechtlich: Wer die Software ändert und über ein Netzwerk anbietet, muss den Nutzern den Quellcode anbieten (AGPLv3 § 13). Der Backend-Infodialog enthält dafür einen Link zum Quellcode. Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, ist laut `docs/ROADMAP.md` noch zu klären. Keine Rechtsberatung.
 - Status: nur Entwicklungs- und Testversion, nicht für den Produktivbetrieb freigegeben (`README.md`, Abschnitt „Status“).
-- Fundstellen: `license.txt`, `composer.json`, `tests/Unit/LegalNoticesTest.php` (sichert den Wortlaut von Lizenztext und Zusatzerlaubnis ab).
+- Fundstellen: `license.txt`, `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`, `composer.json`, `tests/Unit/LegalNoticesTest.php` (sichert den Wortlaut von Lizenztext, Zusatzerlaubnis der shopware AG, Erläuterung und nuevo5-Plugin-Erlaubnis sowie die SPDX-Kennung der Projektköpfe ab).
 
 ### Store-Anbindung abgeschaltet
 
@@ -308,6 +309,21 @@
 
 ## 2. Plugin-Anbieter
 
+<a id="plugin-erlaubnisse"></a>
+
+### Plugin-Erlaubnisse
+
+- Was: Plugins, die vollständig selbst geschrieben sind, dürfen unter eigenen Bedingungen weitergegeben werden, sofern diese dem Programm keine zusätzlichen Einschränkungen auferlegen. Dafür gibt es zwei getrennte Zusatzerlaubnisse nach AGPLv3 § 7; welche greift, hängt davon ab, von wem der Code stammt, mit dem das Plugin kombiniert wird:
+
+  | Code | Herkunft erkennbar an | Geltende Erlaubnis bzw. Lizenz | Fundstelle |
+  |---|---|---|---|
+  | Originalcode der shopware AG (Upstream 5.7.20 und spätere Upstream-Commits) | Kopf „Copyright (c) shopware AG“ | Zusatzerlaubnis der shopware AG für Plugins, im Rahmen ihrer ursprünglichen Voraussetzungen | `license.txt` |
+  | Code von nuevo5 (eigene Dateien und nuevo5-Änderungen in Dateien der shopware AG) | SPDX `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` bzw. Änderungsvermerk „Modified by the nuevo5 project“ mit Changelog und Git-Historie | nuevo5-Plugin-Erlaubnis, nur soweit die HQ GmbH oder Mitwirkende sie nach `CONTRIBUTING.md` erteilt haben | `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` |
+  | Fremdbibliotheken und andere Dateien unter eigener Lizenz (z. B. `engine/Library/*`, Themes unter MIT, Ext JS unter GPL-3.0) | eigener Lizenzkopf bzw. Lizenzdatei | Lizenz der jeweiligen Bibliothek; keine der beiden Erlaubnisse | `THIRD-PARTY-NOTICES.md` |
+
+- Grenzen: Keine der Erlaubnisse räumt Markenrechte ein. Die Zusatzerlaubnis der shopware AG begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core. Wie weit die Erlaubnisse bei Ext-JS-basierten Backend-Modulen tragen, ist zu verifizieren (`docs/ROADMAP.md`, „Lizenz von Backend-Erweiterungen“). Keine Rechtsberatung.
+- Fundstellen: `license.txt`, `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`, `CONTRIBUTING.md` (Abschnitte 5.1 und 8), `README.md` (Abschnitt „Lizenz“).
+
 ### Plugin-Bruch mPDF
 
 - Was: Plugins, die `Mpdf\Mpdf` direkt verwenden, finden die Klasse nicht mehr (mPDF ist nicht mehr Teil von nuevo5). Einstufung im Changelog: Bruch „gering“.
@@ -319,7 +335,7 @@
 
 ### JSMin-Kompatibilitätsklasse
 
-- Was: `JSMin::minify()` funktioniert für Plugins weiter. `engine/Library/minify/JSMin.php` ist eine eigene Kompatibilitätsklasse (`AGPL-3.0-only`), als `@deprecated` markiert. Empfohlen: `Shopware\Components\Theme\Compressor\Js` oder `matthiasmullie/minify` direkt.
+- Was: `JSMin::minify()` funktioniert für Plugins weiter. `engine/Library/minify/JSMin.php` ist eine eigene Kompatibilitätsklasse (`AGPL-3.0-only` mit der nuevo5-Plugin-Erlaubnis, SPDX `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception`), als `@deprecated` markiert. Empfohlen: `Shopware\Components\Theme\Compressor\Js` oder `matthiasmullie/minify` direkt.
 - Grenzen: Die Ausgabe ist anders formatiert als beim früheren JSMin-Port, bleibt gültiges JavaScript.
 - Fundstellen: `engine/Library/minify/JSMin.php`, `engine/Shopware/Components/Theme/Compressor/Js.php`.
 
@@ -429,7 +445,7 @@
 
 ### Lizenz-Dateiköpfe prüfen
 
-- Was: Prüft, dass seit der Upstream-Basis hinzugefügte PHP-Dateien den Projektkopf mit SPDX-Kennung tragen und geänderte Upstream-Dateien den Änderungsvermerk (AGPLv3 § 5 a). Ersetzt die Regel `header_comment` des PHP-CS-Fixers.
+- Was: Prüft, dass seit der Upstream-Basis hinzugefügte PHP-Dateien den Projektkopf mit der SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` tragen und geänderte Upstream-Dateien den Änderungsvermerk (AGPLv3 § 5 a). Seit 2026-12-12 meldet es außerdem neu hinzugefügte Dateien aller Typen, deren Projektkopf noch die frühere Kennung `AGPL-3.0-only` trägt. Ersetzt die Regel `header_comment` des PHP-CS-Fixers.
 - Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Nuevo5`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`.
 - Zusätzlich: `bash .github/scripts/check-third-party-notices.sh` prüft, dass jedes eingebettete Fremdverzeichnis in `THIRD-PARTY-NOTICES.md` steht.
 - Fundstellen: `.github/scripts/check-php-headers.sh`, `.github/scripts/check-third-party-notices.sh`, `CONTRIBUTING.md` (Abschnitte 5.2, 5.4).
@@ -467,7 +483,7 @@
 
 ### Projektdokumentation
 
-- Was: `README.md` (Deutsch/Englisch; Status, Herkunft, Lizenz, Unentgeltlichkeit, Marken-, Haftungs- und Gewährleistungshinweise), `CONTRIBUTING.md` (Regeln, Lizenzerklärung und DCO statt CLA, Projektregel „kostenlos und ohne Bezahlfassung“), `SECURITY.md` (Schwachstellenprozess nach Art. 24 Abs. 1 der Verordnung (EU) 2024/2847, vertrauliche Meldewege, bekannte Schwachstellen der Abhängigkeiten), `CODE_OF_CONDUCT.md` (Verhaltensregeln, Meldung an `security@hqgmbh.de`), `THIRD-PARTY-NOTICES.md`, Lizenztexte (`LICENSES/Apache-2.0.txt`, `themes/Frontend/Responsive/frontend/_public/src/fonts/captcha-OFL.txt`, `engine/Library/Zend/LICENSE.txt`, `engine/Library/Enlight/LICENSE.txt`, `engine/Library/DejaVu/LICENSE.txt`), Issue- und PR-Vorlagen (`.github/ISSUE_TEMPLATE`, `.github/PULL_REQUEST_TEMPLATE.md`), `docs/RELEASE-CHECKLISTE.md`. Die Upstream-README liegt unverändert unter `docs/UPSTREAM-README.md`. `CLA.md` ist entfernt.
+- Was: `README.md` (Deutsch/Englisch; Status, Herkunft, Lizenz, Unentgeltlichkeit, Marken-, Haftungs- und Gewährleistungshinweise), `CONTRIBUTING.md` (Regeln, Beitragserklärung mit nuevo5-Plugin-Erlaubnis und DCO statt CLA, Projektregel „kostenlos und ohne Bezahlfassung“), `SECURITY.md` (Schwachstellenprozess nach Art. 24 Abs. 1 der Verordnung (EU) 2024/2847, vertrauliche Meldewege, bekannte Schwachstellen der Abhängigkeiten), `CODE_OF_CONDUCT.md` (Verhaltensregeln, Meldung an `security@hqgmbh.de`), `THIRD-PARTY-NOTICES.md`, Lizenztexte (`LICENSES/Apache-2.0.txt`, `themes/Frontend/Responsive/frontend/_public/src/fonts/captcha-OFL.txt`, `engine/Library/Zend/LICENSE.txt`, `engine/Library/Enlight/LICENSE.txt`, `engine/Library/DejaVu/LICENSE.txt`), Issue- und PR-Vorlagen (`.github/ISSUE_TEMPLATE`, `.github/PULL_REQUEST_TEMPLATE.md` mit Checkbox für die Beitragserklärung), `docs/RELEASE-CHECKLISTE.md`. Die Upstream-README liegt unverändert unter `docs/UPSTREAM-README.md`. `CLA.md` ist entfernt.
 - Projektleitung und Maintainer: Mathias Goldhan, HQ GmbH (laut `README.md`).
 - Rechtlich: Hinweise zu Gewährleistung, Haftung und Marken stehen in `README.md`. Keine Rechtsberatung.
 

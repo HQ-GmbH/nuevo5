@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Dieses Repository ist eine veränderte Fassung von Shopware 5 (Upstream `shopware5/shopware`, Tag `v5.7.20`, © shopware AG und Mitwirkende, `AGPL-3.0-only` mit Zusatzerlaubnis nach § 7, siehe [`license.txt`](./license.txt)). Es enthält zusätzlich Fremdcode unter eigenen Lizenzen. Die Lizenz- und Copyright-Hinweise in den jeweiligen Dateien bleiben maßgeblich und werden nicht verändert (CONTRIBUTING.md Abschnitt 5.3).
+Dieses Repository ist eine veränderte Fassung von Shopware 5 (Upstream `shopware5/shopware`, Tag `v5.7.20`, © shopware AG und Mitwirkende, `AGPL-3.0-only` mit Zusatzerlaubnis der shopware AG nach § 7, siehe [`license.txt`](./license.txt)). Die eigenen Beiträge des nuevo5-Projekts stehen unter `AGPL-3.0-only` mit der davon getrennten nuevo5-Plugin-Erlaubnis ([`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt)). Beide Erlaubnisse gelten nicht für den hier aufgeführten Fremdcode. Es enthält zusätzlich Fremdcode unter eigenen Lizenzen. Die Lizenz- und Copyright-Hinweise in den jeweiligen Dateien bleiben maßgeblich und werden nicht verändert (CONTRIBUTING.md Abschnitt 5.3).
 
 Stand: aus dem Upstream-Stand 5.7.20 übernommen und anhand der Dateien im Repository geprüft. Angaben mit „zu verifizieren“ sind noch nicht belegt.
 

@@ -4,10 +4,19 @@ Important:
 on release 5.7.20). Shopware 5 is developed by shopware AG, which
 offers it under a dual license (AGPLv3 or a proprietary license).
 This modified version is distributed solely under the GNU Affero
-General Public License, version 3, including the additional
-permission under section 7 below. The proprietary license of
-shopware AG does not apply to this version and cannot be granted
-by this project.
+General Public License, version 3, together with two separate
+additional permissions for plugins under section 7:
+
+  1. the additional permission of shopware AG, stated below in its
+     original wording ("Additional permission under AGPLv3, Sec. 7");
+
+  2. the nuevo5 Plugin Exception, granted by HQ GmbH and the
+     contributors to the nuevo5 project, each for their own
+     contributions, within the scope stated in the file
+     LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt.
+
+The proprietary license of shopware AG does not apply to this
+version and cannot be granted by this project.
 
   Modified by the nuevo5 project (HQ GmbH and contributors)
 since 2026-12-11; see CHANGELOG.md and the Git history for details.
@@ -19,6 +28,52 @@ with Plugins entirely written by you, the licensors of this Program
 grant you additional permission to convey those Plugins under terms
 of your choice, provided that those terms do not place additional
 restrictions on the Program.
+
+Zusatzerlaubnis für Plugins (AGPLv3 § 7)
+
+  Die in der ursprünglichen Shopware-Lizenzdatei enthaltene
+Zusatzerlaubnis der shopware AG für vollständig selbst geschriebene
+Plugins bleibt in ihrem ursprünglichen Wortlaut unverändert
+Bestandteil dieser Lizenzdatei.
+
+  Diese Zusatzerlaubnis gilt im Rahmen ihrer ursprünglichen
+Voraussetzungen auch für die Nutzung und Weiterentwicklung von
+Plugins im Zusammenhang mit nuevo5.
+
+  Sie begründet keine zusätzliche Lizenzierungsmöglichkeit für
+Änderungen am Shopware-Core. Sämtliche Core-Änderungen und Beiträge
+zum nuevo5-Projekt unterliegen der AGPL-3.0, soweit keine
+abweichenden Rechte oder Lizenzvereinbarungen für einzelne
+Bestandteile bestehen.
+
+  Für die Beiträge der HQ GmbH und der Mitwirkenden am
+nuevo5-Projekt gilt zusätzlich und davon getrennt die
+nuevo5-Plugin-Erlaubnis (nuevo5 Plugin Exception) in der Datei
+LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt;
+ihr Geltungsbereich ist dort festgelegt.
+
+Additional permission for plugins (AGPLv3 section 7)
+(English translation of the German explanation above, provided as a
+reading aid only; the German wording prevails.)
+
+  The additional permission of shopware AG for plugins entirely
+written by you, contained in the original Shopware license file,
+remains part of this license file, unchanged in its original wording.
+
+  Within the scope of its original conditions, this additional
+permission also applies to the use and further development of
+plugins in connection with nuevo5.
+
+  It does not create any additional licensing option for changes to
+the Shopware core. All core changes and contributions to the nuevo5
+project are subject to the AGPL-3.0, unless different rights or
+license agreements exist for individual components.
+
+  In addition to and separately from this, the nuevo5 Plugin
+Exception in the file
+LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt
+applies to the contributions of HQ GmbH and the contributors to the
+nuevo5 project; its scope is defined there.
 
 The license terms of the GNU Affero General Public License, version 3, follow:
 
