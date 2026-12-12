@@ -42,6 +42,8 @@ iframe { border: 0 none !important; width: 100%; height: 100%; }
             'Shopware.apps.Index.view.Footer': false
         },
         viewport: null,
+        {* nuevo5: store of shopware AG enabled (config "store.enabled")? false hides store, account and license views *}
+        storeEnabled: {if $storeEnabled}true{else}false{/if},
         launch: function() {
             var me = this,
                 preloader = Ext.create('Shopware.component.Preloader').bindEvents(Shopware.app.Application),

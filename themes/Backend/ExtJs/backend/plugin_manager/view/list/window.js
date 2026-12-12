@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage List
@@ -59,17 +62,34 @@ Ext.define('Shopware.apps.PluginManager.view.list.Window', {
     createCenterPanel: function() {
         var me = this;
 
-        me.cards = [
-            me.createHomePage(),
-            me.createLocalPluginPage(),
-            me.createPluginUpdatesPage(),
-            me.createListingPage(),
-            me.createAccountPage(),
-            me.createLicencePage(),
-            me.createPremiumPluginsPage(),
-            me.createExpiredPluginsPage(),
-            me.createImportExportTeaserPage()
-        ];
+        if (Shopware.app.Application.sbpAvailable) {
+            me.cards = [
+                me.createHomePage(),
+                me.createLocalPluginPage(),
+                me.createPluginUpdatesPage(),
+                me.createListingPage(),
+                me.createAccountPage(),
+                me.createLicencePage(),
+                me.createPremiumPluginsPage(),
+                me.createExpiredPluginsPage(),
+                me.createImportExportTeaserPage()
+            ];
+        } else {
+            // nuevo5: without store the store pages (home, updates, listing, account, licences, premium plugins,
+            // expired plugins, import/export teaser) are not created, so they send no store requests. Their classes
+            // stay for plugins that extend them. Simple placeholders keep the card indexes.
+            me.cards = [
+                me.createStoreDisabledPage(0),
+                me.createLocalPluginPage(),
+                me.createStoreDisabledPage(2),
+                me.createStoreDisabledPage(3),
+                me.createStoreDisabledPage(4),
+                me.createStoreDisabledPage(5),
+                me.createStoreDisabledPage(6),
+                me.createStoreDisabledPage(7),
+                me.createStoreDisabledPage(8)
+            ];
+        }
 
         me.centerPanel = Ext.create('Ext.container.Container', {
             name: 'card-container',
@@ -108,9 +128,12 @@ Ext.define('Shopware.apps.PluginManager.view.list.Window', {
             flex: 1
         });
 
+        // nuevo5: notice "nuevo5 store coming soon" above the local plugins while there is no own store
+        var storeNotice = me.createStoreComingSoonNotice();
+
         this.localPluginPage = Ext.create('Ext.container.Container', {
-            layout: { type: 'hbox', align: 'stretch' },
-            items: [ me.localPluginListing ],
+            layout: storeNotice ? { type: 'vbox', align: 'stretch' } : { type: 'hbox', align: 'stretch' },
+            items: storeNotice ? [ storeNotice, me.localPluginListing ] : [ me.localPluginListing ],
             cardIndex: 1,
             hideContent: function() {
                 me.localPluginListing.hide();
@@ -178,6 +201,45 @@ Ext.define('Shopware.apps.PluginManager.view.list.Window', {
         });
 
         return this.createExpiredPluginsPage;
+    },
+
+    /**
+     * nuevo5: notice shown while the store of shopware AG is disabled and there is no own nuevo5 store yet.
+     *
+     * @returns { Ext.Component|null }
+     */
+    createStoreComingSoonNotice: function() {
+        if (Shopware.app.Application.storeEnabled === true) {
+            return null;
+        }
+
+        return Ext.create('Ext.Component', {
+            cls: 'nuevo5-store-coming-soon',
+            margin: '10 10 0',
+            style: 'background: #eef5fb; border: 1px solid #b9d3ea; border-radius: 3px;',
+            padding: '12 16',
+            html: '<div style="font-size: 15px; font-weight: 700; margin-bottom: 4px;">' +
+                      '{s name="nuevo5_store/coming_soon_title"}nuevo5 store coming soon{/s}' +
+                  '</div>' +
+                  '<div>{s name="nuevo5_store/coming_soon_text"}Until then, install plugins as a ZIP file via “Upload plugin”.{/s}</div>'
+        });
+    },
+
+    /**
+     * nuevo5: placeholder for a store page while the store is not available
+     *
+     * @param { int } cardIndex
+     * @returns { Ext.container.Container }
+     */
+    createStoreDisabledPage: function(cardIndex) {
+        var me = this,
+            notice = me.createStoreComingSoonNotice();
+
+        return Ext.create('Ext.container.Container', {
+            cardIndex: cardIndex,
+            cls: 'plugin-manager-store-disabled-page',
+            items: notice ? [ notice ] : []
+        });
     },
 
     createImportExportTeaserPage: function() {

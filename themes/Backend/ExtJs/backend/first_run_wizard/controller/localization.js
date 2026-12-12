@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -90,6 +93,9 @@ Ext.define('Shopware.apps.FirstRunWizard.controller.Localization', {
 
         if (me.firstRunWizardIsConnected === true) {
             me.onSetConnectivityMode(me.firstRunWizardIsConnected);
+        } else if (Shopware.app.Application.storeEnabled !== true) {
+            // nuevo5: store disabled on purpose; offline mode without connection test and without error message
+            me.onSetConnectivityMode(false);
         } else {
             me.checkConnectivityStatus();
         }
@@ -283,7 +289,10 @@ Ext.define('Shopware.apps.FirstRunWizard.controller.Localization', {
         localizationPanel.loadingIndicator.hide();
         localizationPanel.refreshLoadingResultContainer(isConnected);
 
-        localizationPanel.communityStore.load();
+        // nuevo5: the localization plugins come from the store
+        if (Shopware.app.Application.storeEnabled === true) {
+            localizationPanel.communityStore.load();
+        }
 
         wizardWindow.isConnected = isConnected;
         wizardWindow.updateNavigation();

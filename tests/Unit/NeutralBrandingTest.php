@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit;
 
 use FilesystemIterator;
+use Migrations_Migration3009;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -277,6 +278,44 @@ class NeutralBrandingTest extends TestCase
         }
 
         static::assertSame([], $found, 'Visible "Shopware" in backend snippets. Replace it or add it with a reason to BACKEND_SNIPPETS_KEPT.');
+    }
+
+    /**
+     * Store disabled (stage E0): the plugin manager shows "nuevo5 store coming soon", the first run wizard the demo
+     * data command and the updater a skipped license check. Migration 3009 brings the same snippets into existing
+     * shops, so the .ini files and the migration must not drift apart.
+     */
+    public function testStoreReplacementSnippetsMatchMigration3009(): void
+    {
+        require_once self::ROOT . '_sql/migrations/3009-store-disabled-cleanup.php';
+
+        $files = [
+            'backend/plugin_manager/translation' => 'snippets/backend/plugin_manager/translation.ini',
+            'backend/first_run_wizard/main' => 'snippets/backend/first_run_wizard/main.ini',
+            'backend/swag_update/main' => 'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini',
+        ];
+
+        $values = [];
+        foreach (Migrations_Migration3009::NEW_SNIPPETS as [$namespace, $name, $german, $english]) {
+            $values[] = [$namespace, $name, 'de_DE', $german];
+            $values[] = [$namespace, $name, 'en_GB', $english];
+        }
+        foreach (Migrations_Migration3009::CHANGED_SNIPPETS as [$namespace, $name, $locale, $old, $new]) {
+            $values[] = [$namespace, $name, $locale, $new];
+        }
+
+        foreach ($values as [$namespace, $name, $locale, $value]) {
+            static::assertArrayHasKey($namespace, $files, $name);
+            $sections = parse_ini_file(self::ROOT . $files[$namespace], true);
+            static::assertIsArray($sections, $files[$namespace]);
+            static::assertSame($value, $sections[$locale][$name] ?? null, sprintf('%s [%s] %s', $files[$namespace], $locale, $name));
+            static::assertDoesNotMatchRegularExpression('/\bShopware\b/i', $value, $name);
+        }
+
+        static::assertStringContainsString(
+            '{s name="nuevo5_store/coming_soon_title"}',
+            $this->read('themes/Backend/ExtJs/backend/plugin_manager/view/list/window.js')
+        );
     }
 
     public function testBackendWindowTitleNamesProject(): void

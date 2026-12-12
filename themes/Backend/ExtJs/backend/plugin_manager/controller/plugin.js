@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage Controller
@@ -394,6 +397,11 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
 
     openLogin: function(callback) {
         var me = this;
+
+        // nuevo5: the login is an account of the store; without store there is nothing to log in to
+        if (!Shopware.app.Application.sbpAvailable) {
+            return;
+        }
 
         if (!me.loginMask) {
             me.loginMask = Ext.create('Shopware.apps.PluginManager.view.account.LoginWindow', {
