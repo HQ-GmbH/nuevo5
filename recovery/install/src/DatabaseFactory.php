@@ -50,7 +50,8 @@ class DatabaseFactory
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8',
+                // PHP 8.5 deprecates PDO::MYSQL_ATTR_INIT_COMMAND; Pdo\Mysql exists since PHP 8.4.
+                \PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8',
             ]
         );
 

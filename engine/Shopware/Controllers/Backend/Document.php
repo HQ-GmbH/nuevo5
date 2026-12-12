@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\CSRFWhitelistAware;
@@ -60,7 +63,7 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
                 '_preview' => $this->Request()->preview,
                 '_previewForcePagebreak' => $this->Request()->pagebreak,
                 '_previewSample' => $this->Request()->sampleData,
-                'docComment' => utf8_decode($this->Request()->docComment),
+                'docComment' => mb_convert_encoding((string) $this->Request()->docComment, 'ISO-8859-1', 'UTF-8'),
                 'forceTaxCheck' => $this->Request()->forceTaxCheck,
             ]
         );

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Log\Formatter;
@@ -259,14 +262,8 @@ class WildfireFormatter extends BaseWildfireFormatter
                     if (\array_key_exists($raw_name, $members) && !$property->isStatic()) {
                         $return[$name] = $this->encodeObject($members[$raw_name], $objectDepth + 1);
                     } else {
-                        if (method_exists($property, 'setAccessible')) {
-                            $property->setAccessible(true);
-                            $return[$name] = $this->encodeObject($property->getValue($object), $objectDepth + 1);
-                        } elseif ($property->isPublic()) {
-                            $return[$name] = $this->encodeObject($property->getValue($object), $objectDepth + 1);
-                        } else {
-                            $return[$name] = '** Need PHP 5.3 to get value **';
-                        }
+                        // Since PHP 8.1 reflection reads non-public properties without setAccessible().
+                        $return[$name] = $this->encodeObject($property->getValue($object), $objectDepth + 1);
                     }
                 } else {
                     $return[$name] = '** Excluded by Filter **';

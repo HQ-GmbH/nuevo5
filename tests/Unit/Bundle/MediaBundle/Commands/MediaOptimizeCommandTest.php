@@ -72,7 +72,6 @@ class MediaOptimizeCommandTest extends TestCase
 
         $mediaCommand = new ReflectionClass(MediaOptimizeCommand::class);
         $mediaCommandMethod = $mediaCommand->getMethod('optimizeFiles');
-        $mediaCommandMethod->setAccessible(true);
 
         $output->method('getVerbosity')->willReturn(null);
 
