@@ -248,6 +248,8 @@
 - Lauffähigkeit: Die Testsuite läuft in der CI auf 8.3 als Pflicht, auf 8.4 und 8.5 als Probe-Jobs (Bericht). Kein Produktivbetrieb (siehe README).
 - Laufzeit-Deprecations (Phase B, B5, seit 13.12.2026 in Arbeit): Der eigene Code (`engine/`, `recovery/` ohne `vendor/`, `tests/`, eingebettete Bibliotheken Zend und Enlight) ruft keine auf PHP 8.4/8.5 veralteten Funktionen mehr auf (Liste in `CHANGELOG.md`). Was noch meldet, kommt aus `vendor/` (Symfony 4.4, Guzzle-Promises 1, beberlei/assert, voku/portable-utf8, Doctrine-Proxys aus `doctrine/common`) und wird mit B7, D1 und D2 behoben.
 - Für Plugin-Anbieter: Plugins müssen auf PHP 8.3 laufen. Generierte Hook-Proxys (`laminas/laminas-code` 4.20) schreiben Rückgabetypen jetzt ohne Leerzeichen vor dem Doppelpunkt (`): string`); funktional gleich.
+- Rundung (Phase B, B5): PHP 8.4 rundet mit `round()` und `number_format()` den exakten Binärwert, bis 8.3 wurde auf 15 Stellen vorgerundet; berechnete Beträge wie 19,95 / 1,2 ergaben dadurch 16,62 statt 16,63. Der Kern rundet Geldbeträge mit `Nuevo5\Math\Rounding::round()` bzw. `::numberFormat()` und erhält so auf 8.4/8.5 die Ergebnisse von 8.3 (Warenkorb, Bestellung, Belege, Preise, Exporte).
+- Für Plugin-Anbieter (Rundung): Wer in einem Plugin Preise, Steuern oder Summen mit `round()` oder `number_format()` berechnet, bekommt auf PHP 8.4/8.5 in seltenen Fällen einen Cent weniger als auf 8.3. Abhilfe: `\Nuevo5\Math\Rounding::round($betrag, 2)` (gleiche Signatur wie `round()`, Rückgabe `float`).
 - Für Plugin-Anbieter (B5): Der Fehlerhandler des Kerns (`Core/ErrorHandler`) registriert sich mit `E_ALL` statt `E_ALL | E_STRICT` und führt `E_STRICT` nicht mehr in seiner Stufenliste (`$_errorLevelList`). Ein nicht aufrufbarer Event-Listener eines Legacy-Plugins meldet `E_USER_WARNING` statt `E_USER_ERROR`; im Shop ändert sich nichts (Meldung im Log, Listener übersprungen). Plugins sollten selbst kein `E_STRICT` und kein `trigger_error(…, E_USER_ERROR)` mehr verwenden.
 - Fundstellen: `composer.json`, `recovery/common/composer.json`, `shopware.php`, `recovery/install/index.php`, `engine/Shopware/Components/Check/Data/System.xml`, `engine/Shopware/Controllers/Backend/Performance.php`.
 
@@ -482,7 +484,7 @@
 
 ### Namespace Nuevo5 für neuen Code
 
-- Was: Neue Kernklassen dieses Projekts liegen im Namespace `Nuevo5\` unter `engine/Nuevo5/` (PSR-4-Eintrag in `composer.json`). Erste Klasse: `Nuevo5\Components\News\NewsProvider`. Bestehende `Shopware\…`-Klassen bleiben, wo sie sind.
+- Was: Neue Kernklassen dieses Projekts liegen im Namespace `Nuevo5\` unter `engine/Nuevo5/` (PSR-4-Eintrag in `composer.json`). Erste Klasse: `Nuevo5\Components\News\NewsProvider`; Hilfsklasse für Rundung von Geldbeträgen: `Nuevo5\Math\Rounding` (seit B5). Bestehende `Shopware\…`-Klassen bleiben, wo sie sind.
 - Für Plugin-Anbieter: Keine Änderung nötig. Neue Dienste des Projekts holt man über den vollen Klassennamen aus dem Container, z. B. `$container->get(\Nuevo5\Components\News\NewsProvider::class)`.
 - Plan: In D6 zieht der ganze Kern nach `Nuevo5\`; eine Brücke leitet die alten `Shopware\…`-Namen weiter, damit Plugins unverändert laufen (Vorbild: Wechsel von Zend Framework zu Laminas).
 - Werkzeuge: PHPStan, PHP-CS-Fixer und die Kopfprüfung schließen `engine/Nuevo5` ein.

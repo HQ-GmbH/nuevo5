@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Compatibility;
@@ -30,6 +33,7 @@ use DateTime;
 use DateTimeInterface;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CategoryServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -367,11 +371,11 @@ class LegacyStructConverter
         if ($price->getCalculatedPseudoPrice()) {
             $discount = 0;
             if ($price->getCalculatedPseudoPrice() != 0) {
-                $discount = round(($price->getCalculatedPrice() / $price->getCalculatedPseudoPrice() * 100) - 100, 2) * -1;
+                $discount = Rounding::round(($price->getCalculatedPrice() / $price->getCalculatedPseudoPrice() * 100) - 100, 2) * -1;
             }
 
             $data['pseudopricePercent'] = [
-                'int' => round($discount),
+                'int' => Rounding::round($discount),
                 'float' => $discount,
             ];
         }
@@ -1167,7 +1171,7 @@ class LegacyStructConverter
 
         $amountStr = $amountStr[0] . '.' . $amountStr[1];
 
-        return round((float) $amountStr, 2);
+        return Rounding::round((float) $amountStr, 2);
     }
 
     /**

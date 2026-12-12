@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -524,7 +525,7 @@ class sArticles implements Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $price = $this->sFormatPrice($price);
         } else {
-            $price = $this->sFormatPrice(round($price * (100 + $tax) / 100, 3));
+            $price = $this->sFormatPrice(Rounding::round($price * (100 + $tax) / 100, 3));
         }
 
         return $price;
@@ -591,7 +592,7 @@ class sArticles implements Enlight_Hook
         }
 
         if ($ignoreTax == true) {
-            return round($price, 2);
+            return Rounding::round($price, 2);
         }
 
         // Show brutto or netto ?
@@ -604,9 +605,9 @@ class sArticles implements Enlight_Hook
             }
         } else {
             if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                $price = round($price, 2);
+                $price = Rounding::round($price, 2);
             } else {
-                $price = round($price * (100 + $tax) / 100, 2);
+                $price = Rounding::round($price * (100 + $tax) / 100, 2);
             }
         }
 
@@ -1203,7 +1204,7 @@ class sArticles implements Enlight_Hook
             return 0;
         }
 
-        return round($value, 2);
+        return Rounding::round($value, 2);
     }
 
     /**

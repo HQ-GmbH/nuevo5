@@ -27,6 +27,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
 use Shopware\Bundle\OrderBundle\Service\OrderListProductServiceInterface;
@@ -416,7 +417,7 @@ class sBasket implements \Enlight_Hook
 
         $discount = $basketAmount / 100 * $basketDiscount;
         $discount *= -1;
-        $discount = round($discount, 2);
+        $discount = Rounding::round($discount, 2);
 
         $taxMode = $this->config->get('sTAXAUTOMODE');
         if (!empty($taxMode)) {
@@ -432,7 +433,7 @@ class sBasket implements \Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $discountNet = $discount;
         } else {
-            $discountNet = round($discount / (100 + $tax) * 100, 3);
+            $discountNet = Rounding::round($discount / (100 + $tax) * 100, 3);
         }
 
         $this->sSYSTEM->sUSERGROUPDATA['basketdiscount'] = $basketDiscount;
@@ -1155,7 +1156,7 @@ class sBasket implements \Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $discountNet = $minimumOrderSurcharge;
         } else {
-            $discountNet = round($minimumOrderSurcharge / (100 + $tax) * 100, 3);
+            $discountNet = Rounding::round($minimumOrderSurcharge / (100 + $tax) * 100, 3);
         }
 
         if ($this->sSYSTEM->sCurrency['factor']) {
@@ -1293,7 +1294,7 @@ class sBasket implements \Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $discountNet = $surcharge;
         } else {
-            $discountNet = round($surcharge / (100 + $tax) * 100, 3);
+            $discountNet = Rounding::round($surcharge / (100 + $tax) * 100, 3);
         }
 
         $params = [
@@ -1483,14 +1484,14 @@ class sBasket implements \Enlight_Hook
         if (!empty($result[CartKey::POSITIONS])) {
             foreach ($result[CartKey::POSITIONS] as $key => $value) {
                 if (!empty($value['amountWithTax'])) {
-                    $t = round((float) str_replace(',', '.', $value['amountWithTax']), 2);
+                    $t = Rounding::round((float) str_replace(',', '.', $value['amountWithTax']), 2);
                 } else {
                     $t = str_replace(',', '.', $value['price']);
-                    $t = (float) round($t * $value['quantity'], 2);
+                    $t = (float) Rounding::round($t * $value['quantity'], 2);
                 }
                 if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
                     $p = (float) $this->moduleManager->Articles()->sRound(
-                        $this->moduleManager->Articles()->sRound(round($value['netprice'], 2) * $value['quantity'])
+                        $this->moduleManager->Articles()->sRound(Rounding::round($value['netprice'], 2) * $value['quantity'])
                     );
                 } else {
                     $p = (float) $this->moduleManager->Articles()->sRound(
@@ -2234,7 +2235,7 @@ class sBasket implements \Enlight_Hook
      */
     private static function roundTotal($total)
     {
-        $roundedTotal = round($total, 2);
+        $roundedTotal = Rounding::round($total, 2);
 
         // -0.0 == 0.0 in PHP
         if (((float) $roundedTotal) == 0.0) {
@@ -2537,14 +2538,14 @@ class sBasket implements \Enlight_Hook
             }
         } else {
             if ($voucherDetails['taxconfig'] === 'default' || empty($voucherDetails['taxconfig'])) {
-                $tax = round($voucherDetails['value'] / (100 + $this->config->get('sVOUCHERTAX')) * 100, 3) * -1;
+                $tax = Rounding::round($voucherDetails['value'] / (100 + $this->config->get('sVOUCHERTAX')) * 100, 3) * -1;
                 $taxRate = $this->config->get('sVOUCHERTAX');
             // Pre 3.5.4 behaviour
             } elseif ($voucherDetails['taxconfig'] === 'auto') {
                 // Check max. used tax-rate from basket
                 $tax = $this->getMaxTax();
                 $taxRate = $tax;
-                $tax = round($voucherDetails['value'] / (100 + $tax) * 100, 3) * -1;
+                $tax = Rounding::round($voucherDetails['value'] / (100 + $tax) * 100, 3) * -1;
             } elseif ((int) $voucherDetails['taxconfig']) {
                 // Fix defined tax
                 $temporaryTax = $voucherDetails['taxconfig'];
@@ -2553,7 +2554,7 @@ class sBasket implements \Enlight_Hook
                     [$temporaryTax]
                 );
                 $taxRate = $getTaxRate;
-                $tax = round($voucherDetails['value'] / (100 + ((float) $getTaxRate)) * 100, 3) * -1;
+                $tax = Rounding::round($voucherDetails['value'] / (100 + ((float) $getTaxRate)) * 100, 3) * -1;
             } else {
                 // No tax
                 $tax = $voucherDetails['value'] * -1;
@@ -2728,10 +2729,10 @@ class sBasket implements \Enlight_Hook
                         $discount += ($getProducts[$key]['amountWithTax'] / 100 * $this->sSYSTEM->sUSERGROUPDATA['basketdiscount']);
                     }
                 } elseif ($getProducts[$key]['modus'] == CartPositionsMode::CUSTOMER_GROUP_DISCOUNT) {
-                    $getProducts[$key]['amountWithTax'] = round(1 * (round($price, 2) / 100 * (100 + $tax)), 2);
+                    $getProducts[$key]['amountWithTax'] = Rounding::round(1 * (Rounding::round($price, 2) / 100 * (100 + $tax)), 2);
                 // Basket discount
                 } elseif ($getProducts[$key]['modus'] == CartPositionsMode::VOUCHER) {
-                    $getProducts[$key]['amountWithTax'] = round(1 * (round($price, 2) / 100 * (100 + $tax)), 2);
+                    $getProducts[$key]['amountWithTax'] = Rounding::round(1 * (Rounding::round($price, 2) / 100 * (100 + $tax)), 2);
 
                     if ($this->sSYSTEM->sUSERGROUPDATA['basketdiscount'] && $this->sCheckForDiscount()) {
                         $discount += ($getProducts[$key]['amountWithTax'] / 100 * $this->sSYSTEM->sUSERGROUPDATA['basketdiscount']);
@@ -2739,14 +2740,14 @@ class sBasket implements \Enlight_Hook
                 } elseif ($getProducts[$key]['modus'] == CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT
                                  || $getProducts[$key]['modus'] == CartPositionsMode::SWAG_BUNDLE_DISCOUNT
                 ) {
-                    $getProducts[$key]['amountWithTax'] = round(1 * ($price / 100 * (100 + $tax)), 2);
+                    $getProducts[$key]['amountWithTax'] = Rounding::round(1 * ($price / 100 * (100 + $tax)), 2);
                     if ($this->sSYSTEM->sUSERGROUPDATA['basketdiscount'] && $this->sCheckForDiscount()) {
                         $discount += ($getProducts[$key]['amountWithTax'] / 100 * $this->sSYSTEM->sUSERGROUPDATA['basketdiscount']);
                     }
                 }
             }
 
-            $getProducts[$key]['amount'] = $quantity * round($price, 2);
+            $getProducts[$key]['amount'] = $quantity * Rounding::round($price, 2);
 
             // reset purchaseunit and save the original value in purchaseunitTemp
             if ($getProducts[$key]['purchaseunit'] > 0) {
@@ -2765,22 +2766,22 @@ class sBasket implements \Enlight_Hook
 
             if ($getProducts[$key]['modus'] == CartPositionsMode::VOUCHER) {
                 if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                    $getProducts[$key]['amountnet'] = $quantity * round($price, 2);
+                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($price, 2);
                 } else {
-                    $getProducts[$key]['amountnet'] = $quantity * round($netprice, 2);
+                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($netprice, 2);
                 }
             } else {
                 if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                    $getProducts[$key]['amountnet'] = $quantity * round($netprice, 2);
+                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($netprice, 2);
                 } else {
                     $getProducts[$key]['amountnet'] = $quantity * $netprice;
                 }
             }
 
-            $totalAmount += round($getProducts[$key]['amount'], 2);
+            $totalAmount += Rounding::round($getProducts[$key]['amount'], 2);
             // Needed if shop is in net-mode
             if (isset($getProducts[$key]['amountWithTax'])) {
-                $totalAmountWithTax += round($getProducts[$key]['amountWithTax'], 2);
+                $totalAmountWithTax += Rounding::round($getProducts[$key]['amountWithTax'], 2);
             }
 
             // Ignore vouchers and premiums by counting products
@@ -2788,7 +2789,7 @@ class sBasket implements \Enlight_Hook
                 ++$totalCount;
             }
 
-            $totalAmountNet += round($getProducts[$key]['amountnet'], 2);
+            $totalAmountNet += Rounding::round($getProducts[$key]['amountnet'], 2);
 
             $getProducts[$key]['priceNumeric'] = $getProducts[$key]['price'];
             $getProducts[$key]['amountNumeric'] = $getProducts[$key]['amount'];
@@ -3130,7 +3131,7 @@ SQL;
         } else {
             // Round to right value, if no purchase unit is set
             if ($queryAdditionalInfo['purchaseunit'] == 1) {
-                $grossPrice = round($grossPrice, 2);
+                $grossPrice = Rounding::round($grossPrice, 2);
             }
             // Consider global discount for net price
             $netPrice = $grossPrice / (100 + $taxRate) * 100;
@@ -3169,7 +3170,7 @@ SQL;
                 );
             } else {
                 $netPrice = $grossPrice / (100 + $taxRate) * 100;
-                $netPrice = number_format($netPrice, 3, '.', '');
+                $netPrice = Rounding::numberFormat($netPrice, 3, '.', '');
             }
         }
 

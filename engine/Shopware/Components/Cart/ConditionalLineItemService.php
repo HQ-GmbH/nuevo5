@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace as Session;
+use Nuevo5\Math\Rounding;
 use Shopware\Components\Cart\Struct\DiscountContext;
 use Shopware_Components_Config as Config;
 use sSystem as System;
@@ -76,7 +80,7 @@ class ConditionalLineItemService implements ConditionalLineItemServiceInterface
         if ($taxFree) {
             $netPrice = $price;
         } else {
-            $netPrice = round($price / (100 + $tax) * 100, 2);
+            $netPrice = Rounding::round($price / (100 + $tax) * 100, 2);
         }
 
         if (!$taxFree && $this->config->get('proportionalTaxCalculation')) {

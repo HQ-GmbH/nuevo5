@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\CartBundle\CartKey;
@@ -413,12 +414,12 @@ class sOrder implements Enlight_Hook
         }
 
         $dispatchId = '0';
-        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
+        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = Rounding::round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
         if ($this->dispatchId) {
             $dispatchId = $this->dispatchId;
         }
 
-        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
+        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = Rounding::round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
 
         if (empty($this->sBasketData[CheckoutKey::CURRENCY_NAME])) {
             $this->sBasketData[CheckoutKey::CURRENCY_NAME] = 'EUR';
@@ -575,7 +576,7 @@ class sOrder implements Enlight_Hook
             $dispatchId = '0';
         }
 
-        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
+        $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC] = Rounding::round($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC], 2);
 
         if (empty($this->sBasketData[CheckoutKey::CURRENCY_NAME])) {
             $this->sBasketData[CheckoutKey::CURRENCY_NAME] = 'EUR';
