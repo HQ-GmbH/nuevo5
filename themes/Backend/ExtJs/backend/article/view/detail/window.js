@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -126,7 +129,7 @@ Ext.define('Shopware.apps.Article.view.detail.Window', {
         cancel: '{s name="cancel_button"}Cancel{/s}',
         categoryNotice: '{s name="category/category_notice"}Please select the category to which the product <strong>[0]</strong> is supposed to be assigned.{/s}',
         categoryNoticeTitle: '{s name="category/category_assignment"}Assign categories{/s}',
-        invalidPlugin: '{s name="window_invalid_plugin"}The plugin [0] is not compatible with Shopware 4.1. Please uninstall the plugin or contact the provider regarding for a compatible version.{/s}',
+        invalidPlugin: '{s name="window_invalid_plugin"}The plugin [0] is not compatible with this version. Please uninstall the plugin or contact the provider regarding for a compatible version.{/s}',
         descriptions: {
             title: '{s name="detail/description/title"}Description{/s}'
         },

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugins\SwagUpdate\Components;
@@ -93,7 +96,7 @@ class PluginCheck
                 'inStore' => false,
                 'success' => false,
                 'name' => 'Error',
-                'message' => 'Could not query plugins which are available for your shopware version',
+                'message' => 'Could not query plugins which are available for this version',
                 'details' => $e->getCode() . ': ' . $e->getMessage(),
                 'errorLevel' => Validation::REQUIREMENT_WARNING,
                 'id' => 'plugin_available_error',
@@ -158,7 +161,7 @@ class PluginCheck
             case $inStore && $available:
                 return $this->getSnippetNamespace()->get('controller/plugin_compatible', 'The author of the plugin marked the plugin as compatible.');
             case $inStore && !$available:
-                return $this->getSnippetNamespace()->get('controller/plugin_not_compatible', 'The author of the plugin did not mark the plugin as compatible with the shopware version');
+                return $this->getSnippetNamespace()->get('controller/plugin_not_compatible', 'The author of the plugin did not mark the plugin as compatible with this version');
             default:
                 return $this->getSnippetNamespace()->get('controller/plugin_not_in_store', 'The plugin is not available in the store.');
         }

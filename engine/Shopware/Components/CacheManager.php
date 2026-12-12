@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -343,7 +346,7 @@ class CacheManager
             $info = $this->getDirectoryInfo($dir);
         }
 
-        $info['name'] = 'Shopware configuration';
+        $info['name'] = 'Configuration';
 
         $backend = \get_class($backendCache);
         $backend = str_replace('Zend_Cache_Backend_', '', $backend);
@@ -361,7 +364,7 @@ class CacheManager
     public function getTemplateCacheInfo()
     {
         $info = $this->getDirectoryInfo($this->templateConfig['compileDir']);
-        $info['name'] = 'Shopware templates';
+        $info['name'] = 'Templates';
 
         return $info;
     }
@@ -375,7 +378,7 @@ class CacheManager
     {
         $dir = $this->themePathResolver->getCacheDirectory();
         $info = $this->getDirectoryInfo($dir);
-        $info['name'] = 'Shopware theme';
+        $info['name'] = 'Theme';
 
         return $info;
     }
@@ -401,7 +404,7 @@ class CacheManager
     public function getShopwareProxyCacheInfo()
     {
         $info = $this->getDirectoryInfo($this->hookProxyDir);
-        $info['name'] = 'Shopware Proxies';
+        $info['name'] = 'Hook proxies';
 
         return $info;
     }

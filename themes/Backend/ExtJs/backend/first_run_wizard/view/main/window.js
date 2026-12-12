@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -67,10 +70,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
     currentStep: 0,
 
     snippets: {
-        title: '{s name="window/title"}Shopware First Run Wizard{/s}',
+        title: '{s name="window/title"}nuevo5 First Run Wizard{/s}',
         close: {
             title: '{s name="window/close/title"}Close wizard?{/s}',
-            message: '{s name="window/close/message"}Are you sure you want to close the configuration wizard? You will not be able to access it later, and must configure Shopware manually.{/s}'
+            message: '{s name="window/close/message"}Are you sure you want to close the configuration wizard? You will not be able to access it later, and must configure nuevo5 manually.{/s}'
         },
         buttons: {
             back: '{s name="window/buttons/back"}Back{/s}',

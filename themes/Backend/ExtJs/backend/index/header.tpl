@@ -1,7 +1,9 @@
 {extends file="backend/base/header.tpl"}
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details. *}
 
 {* Page title *}
-{block name='backend/base/header/title'}Shopware {$SHOPWARE_VERSION} {$SHOPWARE_VERSION_TEXT} (Rev. {$SHOPWARE_REVISION}) - Backend (c) shopware AG{/block}
+{block name='backend/base/header/title'}nuevo5 – Backend{/block}
 
 {block name="backend/base/header/css" append}
 <link rel="stylesheet" type="text/css" href="{link file="backend/_resources/styles/growl.css"}" />
@@ -66,7 +68,7 @@ iframe { border: 0 none !important; width: 100%; height: 100%; }
                 name: "Shopware.apps.{$app|escape}",
                 controller: {$controller},
                 params: {$params},
-                localizedName: 'Shopware',
+                localizedName: 'nuevo5',
                 firstRunWizardEnabled: {$firstRunWizardEnabled|intval},
                 sbpLogin: {$sbpLogin},
                 updateWizardStarted: {$updateWizardStarted|intval},

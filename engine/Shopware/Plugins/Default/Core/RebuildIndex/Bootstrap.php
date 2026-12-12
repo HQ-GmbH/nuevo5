@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer;
@@ -61,7 +64,7 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
      */
     public function getLabel()
     {
-        return 'Shopware Such- und SEO-Index';
+        return 'Such- und SEO-Index';
     }
 
     /**

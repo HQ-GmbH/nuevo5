@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/login/view/main"}
@@ -59,7 +62,7 @@ Ext.define('Shopware.apps.Login.view.main.Form', {
         if (Ext.ieVersion === 0 || Ext.ieVersion >= 9) {
             // Create the headline
             me.headline = Ext.create('Ext.container.Container', {
-                html: '<h1>{s name="title/login"}Login Shopware Backend{/s}</h1>'
+                html: '<h1>{s name="title/login"}nuevo5 Backend Login{/s}</h1>'
             });
 
             // Username field
@@ -110,7 +113,7 @@ Ext.define('Shopware.apps.Login.view.main.Form', {
             }];
         } else {
             me.headline = Ext.create('Ext.container.Container', {
-                html: '<h1>{s name="title/login"}Login Shopware Backend{/s}</h1>'
+                html: '<h1>{s name="title/login"}nuevo5 Backend Login{/s}</h1>'
             });
 
             me.items = [me.headline, {

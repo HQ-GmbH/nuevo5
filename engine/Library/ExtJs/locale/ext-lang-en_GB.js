@@ -1,4 +1,8 @@
 /**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ */
+/**
  * List compiled by mystix on the extjs.com forums.
  * Thank you Mystix!
  *
@@ -396,7 +400,7 @@ Ext.onReady(function() {
 
         snippets: {
             general: {
-                title: 'Shopware Error Reporter',
+                title: 'Error report',
                 error_title: 'Error information',
                 browser_title: 'Browser information',
                 cancel: 'Cancel'

@@ -86,6 +86,20 @@
 - Grenzen: Die alten Demodaten (`_sql/demo/latest.sql`) setzen beim Import einen Teil der alten Texte wieder (Textbausteine, Rechnungstext); ihre Formular-Mails sind seit 2026-12-12 neutral. Der Rest wird mit den eigenen Demodaten behoben. Der relative Bildpfad der Mailvorschau zeigt in Testmails und bei Installation in einem Unterverzeichnis ggf. kein Bild (ohne externe Ladung). Ausgabe im Browser und im versendeten Newsletter zu verifizieren.
 - Fundstellen: `themes/Frontend/Bare/frontend/index/footer.tpl`, `snippets/frontend/index/footer.ini`, `snippets/newsletter/alt/index.ini`, `snippets/newsletter/index/footer.ini`, `_sql/migrations/3004-neutral-mail-preview-data.php`, `_sql/migrations/3005-neutral-storefront-texts.php`, `_sql/migrations/3006-neutral-shop-name.php`, `tests/Unit/NeutralBrandingTest.php`.
 
+<a id="neutrale-backend-texte"></a>
+
+### Neutrale Backend-Texte
+
+- Was: Sichtbare Texte im Backend nennen nicht mehr „Shopware“. Produktname „nuevo5“ (klein, auch am Satzanfang): Browser-Titel und Anmeldung („nuevo5 – Backend“, „nuevo5 Backend-Login“), Ladeanzeige beim Start, Menü „Über nuevo5“, Einrichtungsassistent (Titel, Schließen-Hinweis, Begrüßung, Kachel „nuevo5-Dokumentation“), Systeminfo („nuevo5-Dateien“, „nuevo5-Verzeichnisse“, PHP-Versionshinweis), Update-Hinweise von SwagUpdate („Eine neue Version von nuevo5 ist verfügbar“).
+- Neutral umformuliert: Performance-Modul (Hilfetexte, „Konfiguration“, „eingebaute Statistiken“), Namen im Cache-Bereich („Configuration“, „Templates“, „Theme“, „Hook proxies“), Fehlerfenster „Fehlerbericht“, Baumwurzel in Kategorien, Blog und Performance-Einstellungen „Root“, Banner-Linkziel „Intern“, Beispiel im Hersteller-Formular „Muster GmbH“, Hinweise zu Emotion-Templates, Kundennummer, Desktop-Benachrichtigungen, Plugin-Kompatibilität, Theme-Manager („Verfügbare Themes“), Systemprüfung (`mod_rewrite`, suhosin).
+- Einstellungen und Plugins: Grundeinstellungen „Kundennummern automatisch vergeben“, „shopware.php aus URL entfernen“, „Login-Cookie (SLT) erstellen“, Beschreibungen zu ähnlichen Artikeln und zur PLZ-Reihenfolge (Deutsch und Englisch); Kern-Plugins „Marketing-Aggregatfunktionen“, „Such- und SEO-Index“, „Auto-Update“ und die Beschreibung von „Payment Methods“.
+- Bleibt: Systeminfo führt die Basisversion als „Basis: Shopware“ mit der Versionsnummer 5.7.20 (Herkunftsangabe; eine eigene nuevo5-Version gibt es noch nicht). Der Dialog „Über nuevo5“ behält Urheber-, Herkunfts- und Markenhinweise. Technische Namen bleiben (Snippet-Namen wie `AboutShopware`, Einstellungsnamen, `shopware.php`, CSS-Klassen, Ext-JS-Klassen).
+- Bewusst unverändert: Plugin-Manager mit Plugin-Store, Shopware-Account und Shopware ID, Lizenzformular, Lizenz- und Subscription-Hinweise, Update-Assistent Shopware 4 → 5 sowie die Store-, Account-, Forum-, PayPal- und Demodaten-Teile des Einrichtungsassistenten. Diese Oberflächen sollen durch einen eigenen nuevo5-Store ersetzt werden, nicht umbenannt.
+- Bestehende Shops: Migration 3007 ändert Textbausteine nur, solange sie dem ausgelieferten Wert entsprechen und nicht selbst bearbeitet wurden (`dirty = 0`), gebunden an die Sprache (de_DE, en_GB). Menüname, Einstellungen, Übersetzungen und Plugin-Namen ändert sie ebenfalls nur bei unverändertem Auslieferungswert. Eigene Texte bleiben. Nach der Migration den Cache leeren (Einstellungen > Caches/Performance).
+- Für Plugin-Anbieter: Snippet-Namen und Namespaces sind unverändert. Wer Texte wie den Fenstertitel (`backend/base/header/title`) oder `title/login` prüft oder überschreibt, sieht die neuen Werte. Mink-Tests warten auf „nuevo5 Backend“ bzw. „Fehlerbericht“.
+- Grenzen: Die Bildmarke im Menü-Icon (`sprite-shopware-logo`, `misc--about-shopware`) ist noch das Signet der shopware AG (Bilddatei, eigener Schritt). Installer, Updater und Konsole folgen in einem eigenen PR. Darstellung im Backend ist im Browser zu verifizieren.
+- Fundstellen: 15 Dateien unter `snippets/backend/`, `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini`, `themes/Backend/ExtJs/backend/index/header.tpl`, `themes/Backend/ExtJs/backend/index/auth.tpl`, `engine/Library/ExtJs/locale/ext-lang-de.js`, `engine/Library/ExtJs/locale/ext-lang-en_GB.js`, `engine/Shopware/Components/CacheManager.php`, `engine/Shopware/Controllers/Backend/Systeminfo.php`, `engine/Shopware/Controllers/Backend/Category.php`, `engine/Shopware/Components/Check/Data/System.xml`, `engine/Shopware/Plugins/Default/**/Bootstrap.php`, `_sql/migrations/3007-neutral-backend-texts.php`, `tests/Unit/NeutralBrandingTest.php` (Positivliste `BACKEND_SNIPPETS_KEPT`).
+
 ### Neutrale Grafiken
 
 - Was: Logos der shopware AG sind durch neutrale Grafiken in gleicher Größe ersetzt: Installer, Updater, Backend (Anmeldung, Dialog „Über …“, Einrichtungsassistent, Werkzeugleiste) und die Standard-Favicons des Themes `Responsive`. Titel und Alternativtexte in Installer und Updater nennen das Projekt.
@@ -193,8 +207,8 @@
 
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname).
-- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3002Test.php`.
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte).
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3007-neutral-backend-texts.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3007Test.php`.
 
 ---
 
@@ -257,7 +271,7 @@
 
 ### Tests dieses Projekts
 
-- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`) und Migrationen 3000 bis 3005.
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend (`NeutralBrandingTest`) und Migrationen 3000 bis 3007.
 - Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
 - Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`.
 

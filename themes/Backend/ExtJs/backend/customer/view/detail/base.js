@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/customer/view/detail"}
@@ -92,7 +95,7 @@ Ext.define('Shopware.apps.Customer.view.detail.Base', {
         number: {
             label: '{s name="base/customer_number"}Customer number{/s}',
             helpTitle: '{s name="base/customer_number_help_title"}Customer number generation{/s}',
-            helpText: '{s name="base/customer_number_help_text"}If the parameter sShopwareManagedCustomerNumbers is set to 1 in the shopware configuration, the customer number will be set automatically when the customer is saved and the field is not editable.{/s}'
+            helpText: '{s name="base/customer_number_help_text"}If the parameter sShopwareManagedCustomerNumbers is set to 1 in the configuration, the customer number will be set automatically when the customer is saved and the field is not editable.{/s}'
         }
     },
 

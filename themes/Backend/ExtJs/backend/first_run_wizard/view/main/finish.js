@@ -109,8 +109,8 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 {
                     'link': '{s name="finish/links/docs"}https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems{/s}',
                     'icon': 'help',
-                    'text': '{s name="finish/tile/docs"}Shopware-Dokumentation{/s}',
-                    'description': '{s name="finish/tile/docsDescription"}Von der Installation über die Anwendung bis hin zur Entwicklung, Anpassung und Erweiterung von Shopware findest Du in der Doku alles, was Du für Deine tägliche Arbeit mit Shopware benötigst.{/s}'
+                    'text': '{s name="finish/tile/docs"}nuevo5-Dokumentation{/s}',
+                    'description': '{s name="finish/tile/docsDescription"}Von der Installation über die Anwendung bis hin zur Entwicklung, Anpassung und Erweiterung von nuevo5 findest Du in der Doku alles, was Du für Deine tägliche Arbeit mit nuevo5 benötigst.{/s}'
                 }
 
             ],

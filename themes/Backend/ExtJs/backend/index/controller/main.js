@@ -499,7 +499,7 @@ createShopwareVersionMessage = function() {
                     '<p><strong>Source code</strong><span><a href="https://github.com/HQ-GmbH/nuevo5" target="_blank" rel="noopener">github.com/HQ-GmbH/nuevo5</a> (AGPLv3 section 13). If you modify this program, offer the source code of your version to its users.</span></p>' +
                     '<p><strong>Trademark</strong><span>&quot;Shopware&quot; is a registered trademark of shopware AG. This project is an independent open-source development based on Shopware 5 and not an official product of shopware AG.</span></p>' +
 
-                    '<p><strong>Shopware 5 uses the following components</strong></p>' +
+                    '<p><strong>nuevo5 uses the following components</strong></p>' +
                     '<p><strong>Enlight 2</strong><span>BSD License</span><span>&nbsp;Origin: shopware AG</span></p>' +
                     '<p><strong>Zend Framework</strong><span>New BSD License</span><span>&nbsp;Origin: Zend Technologies</span></p>' +
                     '<p><strong>ExtJS 4</strong><span>GPL v3 License</span><span>&nbsp;Origin: Sencha Corp.</span></p>' +

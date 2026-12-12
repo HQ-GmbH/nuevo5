@@ -1,4 +1,8 @@
 /**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ */
+/**
  * German translation
  * 2007-Apr-07 update by schmidetzki and humpdi
  * 2007-Oct-31 update by wm003
@@ -424,7 +428,7 @@ Ext.onReady(function() {
 
         snippets: {
             general: {
-                title: 'Shopware Fehler Reporter',
+                title: 'Fehlerbericht',
                 error_title: 'Fehlerinformationen',
                 browser_title: 'Browser-Informationen',
                 cancel: 'Abbrechen'
