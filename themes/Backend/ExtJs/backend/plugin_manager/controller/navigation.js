@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage Controller
@@ -107,6 +110,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     filterStoreListing: function(callback) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             storePage = me.getStorePage(),
             storeListing = me.getStoreListing();
@@ -182,6 +189,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     searchPlugins: function(term) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getNavigation(),
             storeListing = me.getStoreListing();
@@ -216,6 +227,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayNewcomer: function() {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             tree = me.getCategoryTree();
 
@@ -225,6 +240,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayHomePage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getNavigation();
 
@@ -241,24 +260,40 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayPremiumPluginsPage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         Shopware.app.Application.fireEvent('enable-premium-plugins-mode');
 
         this.switchView(this.cards.premiumPluginsPage);
     },
 
     displayExpiredPluginsPage: function() {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         Shopware.app.Application.fireEvent('enable-expired-plugins-mode');
 
         this.switchView(this.cards.expiredPluginsPage);
     },
 
     displayImportExportTeaserPage: function() {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         Shopware.app.Application.fireEvent('enable-importexport-teaser-mode');
 
         this.switchView(this.cards.importExportTeaserPage);
     },
 
     displayPluginUpdatesPage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getNavigation();
 
@@ -267,6 +302,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayListingPage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this;
 
         me.switchView(me.cards.listingPage);
@@ -284,6 +323,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayDetailPageByName: function (technicalName) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this;
 
         me.communityStore = Ext.create('Shopware.apps.PluginManager.store.StorePlugin');
@@ -301,6 +344,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayAccountPage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getNavigation();
 
@@ -309,6 +356,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     displayLicencePage: function () {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             page = me.getLicencePage(),
             navigation = me.getNavigation();
@@ -324,6 +375,24 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
             me.switchView(me.cards.licencePage);
             me.setActiveNavigationLink(navigation.accountLicenceLink);
         });
+    },
+
+    /**
+     * nuevo5: store pages (listing, home, updates, account, licences, premium plugins, expired plugins,
+     * import/export teaser) need the store. Without it the local plugins are shown instead.
+     *
+     * @returns { boolean } true if the store is not available
+     */
+    storeUnavailable: function() {
+        if (Shopware.app.Application.sbpAvailable) {
+            return false;
+        }
+
+        if (this.getListingWindow()) {
+            this.displayLocalPluginPage();
+        }
+
+        return true;
     },
 
     setActiveNavigationLink: function(item) {
@@ -373,6 +442,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     selectCategory: function(category) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this;
 
         me.displayListingPage();
@@ -381,6 +454,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     loadListingWithParams: function(filters) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getCategoryTree(),
             storeListing = me.getStoreListing();
@@ -400,6 +477,10 @@ Ext.define('Shopware.apps.PluginManager.controller.Navigation', {
     },
 
     loadStoreListing: function(category) {
+        if (this.storeUnavailable()) {
+            return;
+        }
+
         var me = this,
             navigation = me.getCategoryTree(),
             storeListing = me.getStoreListing();

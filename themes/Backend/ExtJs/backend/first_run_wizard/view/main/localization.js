@@ -215,7 +215,8 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
             buttons.next.text = me.snippets.buttons.skip;
         }
 
-        if (me.firstRunWizardIsConnected === false) {
+        // nuevo5: no retry while the store is disabled on purpose
+        if (me.firstRunWizardIsConnected === false && Shopware.app.Application.storeEnabled === true) {
             buttons.extraButtonSettings = {
                 text: me.snippets.buttons.retry,
                 cls: 'primary',
@@ -240,7 +241,8 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
         var me = this;
         me.loadingIndicator = Ext.create('Ext.ProgressBar', {
             animate: true,
-            hidden: me.firstRunWizardIsConnected !== null,
+            // nuevo5: no connection test while the store is disabled
+            hidden: me.firstRunWizardIsConnected !== null || Shopware.app.Application.storeEnabled !== true,
             style: {
                 marginLeft: '135px',
                 width: '365px'
@@ -279,6 +281,9 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
         if (me.firstRunWizardIsConnected === true) {
             me.loadingResultContainer.hide();
             me.displayLocalizationElements();
+        } else if (me.firstRunWizardIsConnected === false && Shopware.app.Application.storeEnabled !== true) {
+            // nuevo5: the store is disabled on purpose, this is no connection error
+            me.loadingResultContainer.hide();
         } else if (me.firstRunWizardIsConnected === false) {
             me.loadingResultContainer.update(
                 Ext.String.format(

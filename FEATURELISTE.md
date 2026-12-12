@@ -71,6 +71,10 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Store- und Account-Anbindung (`api.shopware.com`) standardmäßig aus, Schalter `store.enabled`, `StoreDisabledException`, Update-Assistent ohne `storeapi.endpoint` | umgesetzt | Betreiber | 2026-12-11 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| Plugin-Manager ohne Store (Etappe E0): nur lokale Plugins und „Plugin hochladen“, Hinweis „nuevo5-Store folgt bald“; Store-Startseite, Suche, Kategorien, Konto, Käufe, Lizenzen, Updates aus dem Store, Premium- und Import/Export-Teaser ausgeblendet; keine Fehlermeldung „Store nicht verfügbar“ (Migration 3009) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| Einrichtungsassistent ohne Store: PayPal- und Empfehlungsschritt ausgeblendet, keine Verbindungsprüfung und kein Fehlerkasten, Demodaten-Schritt nennt `bin/console nuevo5:demodata:install`, Abschluss nur mit nuevo5-Dokumentation | umgesetzt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| Lizenz- und Subscription-Warnungen (`SubscriptionWarning`), Lizenzspalte und „Lizenzen synchronisieren“ ohne Store abgeschaltet; Lizenzprüfung im Update-Assistenten wird übersprungen | umgesetzt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| `sw:store:*`-Befehle als veraltet gekennzeichnet; bei abgeschaltetem Store Meldung „not available in nuevo5“ und Exit-Code 1 | umgesetzt | Betreiber, Entwicklung | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
 | Backend-Update (SwagUpdate) standardmäßig aus, Schalter `update.enabled` und `update.url` | umgesetzt | Betreiber | 2026-12-11 | [Backend-Update abgeschaltet](docs/handbuch/STICHPUNKTE.md#backend-update-abgeschaltet) |
 | Nutzungs-Tracking in Einrichtungsassistent und Installer entfernt (`doTrackEvent()` sendet nichts) | umgesetzt | Betreiber | 2026-12-11 | [Kein Nutzungs-Tracking](docs/handbuch/STICHPUNKTE.md#kein-nutzungs-tracking) |
 | `StoreClient`-Konstruktor ohne `UniqueIdGeneratorInterface` (Plugin-Bruch „gering“) | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch StoreClient](docs/handbuch/STICHPUNKTE.md#plugin-bruch-storeclient) |
@@ -80,6 +84,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
+| CLI-Download aus dem Store (`sw:store:download`) prüft die SHA-1-Prüfsumme vor dem Entpacken wie der Backend-Weg | umgesetzt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
 | Schwachstellenprozess und vertrauliche Meldewege in `SECURITY.md` (CRA-Einordnung) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Support-Regel: gepflegte Release-Linien, Dauer der Sicherheitsupdates, unterstützte PHP-Versionen (gilt ab dem ersten Release) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Support-Zeitraum und PHP-Versionen](docs/handbuch/STICHPUNKTE.md#support-zeitraum-und-php-versionen) |
 
@@ -92,7 +97,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen und SBOM, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
 | Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
-| Neue Tests (Lizenzvorspann, Branding, StoreClient, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3008, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
+| Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3009, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 
 ## Composer und SBOM
@@ -111,6 +116,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | JSMin-Port unter der JSON-Lizenz (ersetzt durch Kompatibilitätsklasse) | entfernt | Plugin-Anbieter | 2026-12-11 | [JSMin-Kompatibilitätsklasse](docs/handbuch/STICHPUNKTE.md#jsmin-kompatibilitaetsklasse) |
 | Installer-Schritt „Shopware-Lizenz“ für kommerzielle Editionen (`edition.php`) | entfernt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
 | Backend-Menüeintrag „Support“ (Shopware-Konto) | entfernt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
+| Grundeinstellung „Shopware-Lizenz“ (`CoreLicense`), Menüeinträge „Premium Plugins“ und „Import/Export“ (Store-Teaser, ausgeblendet), Start des Update-Assistenten Shopware 4 → 5 (Migration 3009) | entfernt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
 | `CLA.md` (Contributor License Agreement der shopware AG) | entfernt | Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Upstream-Workflows, `.danger.php`, `.gitlab-ci.yml`, `.envrc`, `devenv.*` | entfernt | Entwicklung | 2026-12-11 | [Entfernte Upstream-Infrastruktur](docs/handbuch/STICHPUNKTE.md#entfernte-upstream-infrastruktur) |
 
@@ -124,5 +130,6 @@ Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle i
 | Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
 | Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Plugin-Importer für Plugin-Anbieter (Prüfen, Anpassen, Testen eigener Shopware-5-Plugins), siehe `docs/ROADMAP.md` | geplant | Plugin-Anbieter | 2026-12-11 | – |
+| nuevo5-Store: signierter Plugin-Katalog, Prüfen und Installieren per Konsole/Composer, Plugin-Modul im neuen Backend, Hersteller-Portal, später auch kostenpflichtige Plugins; Update-Prüfung nur nach Zustimmung, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-12 | – |
 | KI-Schnittstelle (anbieterunabhängig, standardmäßig aus, Anbieter als Plugins), siehe `docs/ROADMAP.md` Phase K | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | ERP-Plugin (Open Source, Lager, Einkauf, Retouren, E-Rechnung, DATEV-Export als Datei), siehe `docs/ROADMAP.md` Phase E | geplant | Betreiber | 2026-12-11 | – |

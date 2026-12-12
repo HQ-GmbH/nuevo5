@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
+Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
 
 *Non-binding roadmap: planned work and order, no commitment regarding timing or scope. English summary at the end.*
 
@@ -85,6 +85,17 @@ Werkzeug für Hersteller, um **ihre eigenen** Shopware-5-Plugins für nuevo5 zu 
 - Eigenes Paket, vorgesehene Lizenz MIT. Es entschlüsselt keinen Code und entfernt keine Lizenzprüfungen.
 - **Zeitplan:** Prüf-Modus und Testumgebung mit dem ersten Release, Anpassen danach, Regeln je Stufe der Phase D.
 
+## nuevo5-Store
+
+Ziel ist ein vollwertiger nuevo5-Store, in dem Plugin-Anbieter Plugins veröffentlichen, auch kostenpflichtige. Den Verkauf gibt es erst, wenn die rechtlichen und steuerlichen Fragen geklärt sind. Der Plugin-Store der shopware AG bleibt abgeschaltet.
+
+- **E0 – Übergang:** Der Plugin-Manager zeigt nur die lokale Plugin-Verwaltung mit dem Hinweis „nuevo5-Store folgt bald“; Plugins werden als ZIP-Datei über „Plugin hochladen“ installiert. Store-, Konto- und Lizenzansichten der shopware AG sind ausgeblendet. *(umgesetzt, siehe [`CHANGELOG.md`](../CHANGELOG.md))*
+- **E1 – Katalog:** signierter Plugin-Katalog auf einer Subdomain von nuevo5.de, gehostet in der EU, ohne CDN. Installation weiter per Upload.
+- **E2 – Konsole und Composer:** Plugins aus dem Katalog per Konsole oder Composer prüfen und nach `custom/project` installieren, mit Prüfung der Signatur vor dem Entpacken.
+- **E3 – Backend:** Plugin-Modul im neuen Backend (Phase C) mit lokaler Verwaltung, Katalog und Update-Hinweisen.
+- **E4 – Ausbau:** Hersteller-Portal und optionaler Lizenzdienst für kostenpflichtige Plugins.
+- **Update-Prüfung nur nach Zustimmung (Opt-in):** Ohne Zustimmung der Betreiberin oder des Betreibers fragt der Shop den Katalog nicht ab.
+
 ## Phase D – Modernisierung des Stacks
 
 | Stufe | Inhalt | Größe | Plugin-Bruch |
@@ -164,6 +175,7 @@ Termine laut php.net, gelesen am 11.12.2026.
   - Tiptap replaces TinyMCE 3.
 - **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
+- **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
 - **Support:** at most two maintained release lines (latest minor of the current major; security fixes only for the previous major for 12 months); PHP versions follow upstream PHP support dates. Details in SECURITY.md.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage List
@@ -40,14 +43,17 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
     layout: 'anchor',
 
     initComponent: function() {
-        var me = this;
+        var me = this,
+            // nuevo5: without store only the local plugin management is shown; search, account, home, updates and
+            // the store categories ("Discover") are created hidden, so that references to them keep working
+            storeHidden = !Shopware.app.Application.sbpAvailable;
 
         me.items = [
             me.createSearchField(),
             me.createAccountContainer(),
-            { xtype: 'component', margin: 10, cls: 'navigation-headline', html: '{s name="administration"}Management{/s}' },
+            { xtype: 'component', margin: storeHidden ? '20 10 10' : 10, cls: 'navigation-headline', html: '{s name="administration"}Management{/s}' },
             me.createLocalContainer(),
-            { xtype: 'component', margin: 10, cls: 'navigation-headline', html: '{s name="discover"}Discover{/s}' },
+            { xtype: 'component', margin: 10, cls: 'navigation-headline', hidden: storeHidden, html: '{s name="discover"}Discover{/s}' },
             me.createCategoryTree()
         ];
 
@@ -84,6 +90,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
             margin: '10 10 20',
             width: 220,
             disabled: !Shopware.app.Application.sbpAvailable,
+            hidden: !Shopware.app.Application.sbpAvailable,
             emptyText: '{s name="search"}Search{/s} ...',
             enableKeyEvents: true,
             checkChangeBuffer: 500,
@@ -154,6 +161,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
         me.accountContainer = Ext.create('Ext.container.Container', {
             cls: 'account-container',
             margin: '0 0 10',
+            hidden: !Shopware.app.Application.sbpAvailable,
             items: [
                 me.accountAvatar,
                 me.accountLink,
@@ -171,6 +179,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
             cls: 'navigation-item active',
             html: '<div class="content">{s name="home"}Home{/s}</div>',
             disabled: !Shopware.app.Application.sbpAvailable,
+            hidden: !Shopware.app.Application.sbpAvailable,
             handler: function() {
                 me.fireEvent('display-home');
             }
@@ -188,6 +197,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
             cls: 'navigation-item',
             html: '<div class="content">{s name="updates"}Updates{/s}</div>',
             disabled: !Shopware.app.Application.sbpAvailable,
+            hidden: !Shopware.app.Application.sbpAvailable,
             handler: function() {
                 me.fireEvent('display-updates');
             }
@@ -213,10 +223,15 @@ Ext.define('Shopware.apps.PluginManager.view.list.Navigation', {
         var me = this;
 
         me.categoryStore = Ext.create('Shopware.apps.PluginManager.store.Category');
-        me.categoryStore.load();
+
+        // nuevo5: the categories come from the store
+        if (Shopware.app.Application.sbpAvailable) {
+            me.categoryStore.load();
+        }
 
         me.categoryTree = Ext.create('PluginManager.category.Tree', {
             store: me.categoryStore,
+            hidden: !Shopware.app.Application.sbpAvailable,
             flex: 1
         });
 
