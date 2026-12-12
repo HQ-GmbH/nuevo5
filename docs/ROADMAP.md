@@ -34,7 +34,20 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 5 und 6 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
 
-**Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine und Smarty 4. Der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern.
+**Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine und Smarty 4. Der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern. Der Umstieg von Shopware 5 bleibt trotzdem für Betreiber selbst durchführbar (siehe Grundsatz unten).
+
+## Grundsatz: Umstieg von Shopware 5 – immer möglich und selbst durchführbar
+
+**Entschieden am 12.12.2026:** Jede Version von nuevo5 muss einen einfachen Umstieg von Shopware 5 bieten, den Betreiberinnen und Betreiber selbst durchführen können, ohne Agentur und ohne Programmierkenntnisse. Das gilt dauerhaft, auch nach den großen Brüchen (D6, C5).
+
+- **Ausgangsstand:** Shopware 5.7 (bis 5.7.20). Ältere 5.x-Versionen werden zuerst auf 5.7 gebracht; ob nuevo5 dafür einen eigenen Weg anbietet, wird geprüft.
+- **Gleiche Datenbank, keine Datenübertragung:** Der Umstieg arbeitet auf dem bestehenden Shop. Artikel, Kunden, Bestellungen, Medien, Einstellungen und SEO-URLs bleiben erhalten; die Anpassungen laufen als Migrationen.
+- **Prüfung vorab:** Systemvoraussetzungen (PHP, Datenbank), installierte Plugins und Themes (Bewertung mit dem Prüf-Modus des Plugin-Importers) und Änderungen an Kerndateien. Das Ergebnis ist ein verständlicher Bericht mit „geht“, „geht nach Anpassung“ und „blockiert“.
+- **Sicherung zuerst:** Dateien und Datenbank werden vor dem Umstieg gesichert, wo möglich automatisch, sonst mit Schritt-für-Schritt-Anleitung. Der Rückweg zum alten Stand ist dokumentiert.
+- **Durchführung:** im Browser mit einem Assistenten und alternativ per Konsole. Plugins, die nicht passen, werden gemeldet und können vorher abgeschaltet werden; der Shop läuft ohne sie weiter.
+- **Nach dem Umstieg:** Prüfbericht (Shop erreichbar, Bestellung möglich, Themes kompiliert) und Hinweise auf offene Punkte.
+- **Anleitung:** im Handbuch in Alltagssprache, für jede Version aktuell.
+- **Absicherung:** Vor jedem Release wird der Umstieg von einem Shopware-5.7.20-Shop mit Testdaten geprüft (Referenz-Testset und [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md)). Ein Release ohne funktionierenden Umstieg wird nicht veröffentlicht.
 
 ## Phase A – Fundament · S
 
@@ -224,6 +237,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 ## English summary
 
 - **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
+- **Principle (decided 12.12.2026):** every nuevo5 version must offer a simple migration from Shopware 5.7 that shop operators can carry out themselves, without an agency or programming skills: same database (no data transfer), pre-check report on system, plugins and themes, backup first with a documented way back, wizard in the browser and console command, post-check, plain-language guide. Each release is tested with a migration from a Shopware 5.7.20 shop before publication.
 - **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
 - **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.

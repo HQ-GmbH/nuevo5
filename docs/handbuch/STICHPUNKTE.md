@@ -12,6 +12,13 @@
 
 ## 1. Betreiberinnen und Betreiber
 
+### Umstieg von Shopware 5
+
+- Geplant (Grundsatz seit 12.12.2026): Jede nuevo5-Version lässt sich von einem Shop mit Shopware 5.7 aus selbst einrichten, ohne Agentur.
+- Der Umstieg nutzt den bestehenden Shop und seine Datenbank; Artikel, Kunden, Bestellungen und Einstellungen bleiben.
+- Ablauf: Prüfung vorab (System, Plugins, Themes) → Sicherung → Umstieg im Browser oder per Konsole → Prüfbericht. Ein Rückweg über die Sicherung ist beschrieben.
+- Noch nicht umgesetzt; die Anleitung folgt mit der Umsetzung.
+
 ### Lizenz und Herkunft
 
 - Was: nuevo5 ist eine veränderte Fassung von Shopware 5.7.20 und wird ausschließlich unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 weitergegeben. Die proprietäre Lizenz der shopware AG gilt für diese Fassung nicht.
