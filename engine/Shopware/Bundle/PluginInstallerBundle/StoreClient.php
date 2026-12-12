@@ -253,6 +253,14 @@ class StoreClient
     }
 
     /**
+     * nuevo5: config "store.enabled". False means that no request is ever sent to the store.
+     */
+    public function isEnabled(): bool
+    {
+        return $this->enabled;
+    }
+
+    /**
      * @return bool
      */
     public function doPing()
