@@ -25,6 +25,9 @@
  * @subpackage List
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -99,7 +102,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.PremiumPluginsPage', {
             border: false,
             items: [
                 Ext.create('Ext.container.Container', {
-                    html: '{s name="premium_plugins/headline"}Shopware Premium Plugins - Try for free!{/s}',
+                    html: '{s name="premium_plugins/headline"}Premium plugins{/s}',
                     cls: 'headline',
                     padding: '30 30 0 30'
                 }),

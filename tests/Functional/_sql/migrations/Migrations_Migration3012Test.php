@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Doctrine\DBAL\Connection;
 use Migrations_Migration3012;
+use Migrations_Migration3013;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -70,12 +71,18 @@ class Migrations_Migration3012Test extends TestCase
     }
 
     /**
-     * The migration writes the same values as a fresh installation gets from the snippet files, and the new values
-     * no longer name the account, ID or store of shopware AG.
+     * The migration writes the same values as a fresh installation gets from the snippet files, or values that
+     * Migration 3013 (visible texts, links to the Discussions) changes into them afterwards, and the new values no
+     * longer name the account, ID or store of shopware AG.
      */
     public function testNewValuesMatchTheSnippetFiles(): void
     {
         $this->getMigration($this->createPDOConnection(), self::MIGRATION_NUMBER);
+        $this->getMigration($this->createPDOConnection(), 3013);
+        $changedLater = [];
+        foreach (Migrations_Migration3013::SNIPPETS as [$namespace, $name, $locale, $delivered, $new]) {
+            $changedLater[$namespace][$name][$locale][$delivered] = $new;
+        }
         $root = __DIR__ . '/../../../../';
         $files = [
             'backend/swag_update/main' => $root . 'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini',
@@ -85,7 +92,8 @@ class Migrations_Migration3012Test extends TestCase
             $file = $files[$namespace] ?? $root . 'snippets/' . $namespace . '.ini';
             $values = parse_ini_file($file, true);
             static::assertIsArray($values, $file);
-            static::assertSame($new, $values[$locale][$name] ?? null, sprintf('%s [%s] %s', $namespace, $locale, $name));
+            $expected = $changedLater[$namespace][$name][$locale][$new] ?? $new;
+            static::assertSame($expected, $values[$locale][$name] ?? null, sprintf('%s [%s] %s', $namespace, $locale, $name));
             static::assertNotSame($delivered, $new, $name);
             static::assertDoesNotMatchRegularExpression('/\bShopware\b/i', $new, $name);
         }

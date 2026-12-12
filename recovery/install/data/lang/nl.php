@@ -54,14 +54,14 @@ return [
     'select_language_pl' => 'Polski',
 
     'language-selection_select_language' => 'Taal van installatiewizard',
-    'language-selection_header' => 'Jouw Shopware-installatie',
+    'language-selection_header' => 'Jouw nuevo5-installatie',
     'language-selection_info_message' => 'De taal die je hier selecteert, geldt alleen voor de installatiewizard. De taal voor je winkel kun je later instellen.',
     'language-selection_welcome_message' => <<<EOT
 <p>
-    We vinden het ontzettend fijn dat je je bij onze geweldige wereldwijde Shopware-community wilt aansluiten.
+    We vinden het ontzettend fijn dat je je bij onze geweldige wereldwijde nuevo5-community wilt aansluiten.
 </p>
 <p>
-    We begeleiden je nu stapsgewijs door het installatieproces. Heb je vragen, kijk dan op de projectpagina <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
+    We begeleiden je nu stapsgewijs door het installatieproces. Heb je vragen, stel ze dan in de <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">nuevo5-discussies op GitHub</a>.
 </p>
 <p>
     <strong>Daar gaan we</strong>
@@ -76,8 +76,8 @@ EOT
     'requirements_tablefiles_colstatus' => 'Status',
     'requirements_error' => '<h3 class="alert-heading">Let op!</h3>Er is niet aan alle vereisten voor een geslaagde installatie voldaan',
     'requirements_success' => '<h3 class="alert-heading">Gefeliciteerd</h3>Er is aan alle vereisten voor een geslaagde installatie voldaan',
-    'requirements_php_info' => 'Je server moet aan de volgende systeemvereisten voldoen om Shopware te kunnen gebruiken',
-    'requirements_php_max_compatible_version' => 'Deze versie van Shopware ondersteunt PHP tot en met versie %s. Volledige functionaliteit met nieuwere PHP-versies kan niet worden gegarandeerd.',
+    'requirements_php_info' => 'Je server moet aan de volgende systeemvereisten voldoen om nuevo5 te kunnen gebruiken',
+    'requirements_php_max_compatible_version' => 'Deze versie van nuevo5 ondersteunt PHP tot en met versie %s. Volledige functionaliteit met nieuwere PHP-versies kan niet worden gegarandeerd.',
     'requirements_system_colcheck' => 'Vereiste',
     'requirements_system_colrequired' => 'Vereist',
     'requirements_system_colfound' => 'Jouw systeem',
@@ -96,13 +96,13 @@ EOT
     'database-configuration_field_user' => 'Databasegebruiker:',
     'database-configuration_field_password' => 'Databasewachtwoord:',
     'database-configuration_field_database' => 'Databasenaam:',
-    'database-configuration_info' => 'De toegangsgegevens van de database zijn vereist om Shopware op je systeem te installeren. Als je niet zeker weet wat je moet invoeren, neem je contact op met je beheerder/host.',
+    'database-configuration_info' => 'De toegangsgegevens van de database zijn vereist om nuevo5 op je systeem te installeren. Als je niet zeker weet wat je moet invoeren, neem je contact op met je beheerder/host.',
     'database-configuration-create_new_database' => 'Nieuwe database maken',
 
     'database-import_header' => 'Installatie',
     'database-import_skip_import' => 'Overslaan',
     'database-import_progress' => 'Voortgang: ',
-    'database-import-hint' => '<strong>Opmerking: </strong> Als er al Shopware-tabellen in de geconfigureerde database staan, worden deze door de installatie/update verwijderd!',
+    'database-import-hint' => '<strong>Opmerking: </strong> Als er al nuevo5-tabellen in de geconfigureerde database staan, worden deze door de installatie/update verwijderd!',
     'migration_counter_text_migrations' => 'Database wordt bijgewerkt',
     'migration_counter_text_snippets' => 'Sjablonen worden bijgewerkt',
     'migration_update_success' => 'Database is geïmporteerd!',
@@ -129,17 +129,17 @@ EOT
     'configuration_admin_password' => 'Beheerderswachtwoord:',
 
     'finish_header' => 'Installatie afgesloten',
-    'finish_info' => 'Shopware is geïnstalleerd!',
+    'finish_info' => 'nuevo5 is geïnstalleerd!',
     'finish_info_heading' => 'Jippie!',
     'finish_first_steps' => '"Eerste stappen" - gids',
     'finish_frontend' => 'Naar Shop-frontend',
     'finish_backend' => 'Naar Shop-backend (beheer)',
     'finish_message' => '
 <p>
-    <strong>Hartelijk welkom bij Shopware,</strong>
+    <strong>Hartelijk welkom bij nuevo5,</strong>
 </p>
 <p>
-    Fijn dat je je bij onze community hebt aangesloten. Je hebt Shopware geïnstalleerd.
-<p>Je winkel is nu gebruiksklaar. Als je Shopware nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Eerste stappen in Shopware"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
+    Fijn dat je je bij onze community hebt aangesloten. Je hebt nuevo5 geïnstalleerd.
+<p>Je winkel is nu gebruiksklaar. Als je nuevo5 nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Eerste stappen in nuevo5"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
 <p>Veel plezier met je nieuwe online winkel!</p>',
 ];

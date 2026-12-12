@@ -26,6 +26,6 @@ class StoreDisabledException extends RuntimeException
 {
     public function __construct()
     {
-        parent::__construct('The connection to the Shopware store is disabled (config option "store.enabled").');
+        parent::__construct('The connection to the store is disabled (config option "store.enabled").');
     }
 }

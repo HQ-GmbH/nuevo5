@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 return [
-    'title' => 'Shopware 5 - Update Script',
-    'meta_text' => '<strong>Shopware update:</strong>',
+    'title' => 'nuevo5 - Update Script',
+    'meta_text' => '<strong>nuevo5 update:</strong>',
 
     'tab_start' => 'Start update',
     'tab_check' => 'System requirements',
@@ -51,7 +54,7 @@ return [
     'step2_files_info' => 'The following files and directories must exist and be writable',
     'step2_files_delete_info' => 'The following directories have to be <strong>deleted</strong>',
     'step2_error' => 'Some system requirements are not met',
-    'step2_php_info' => 'Your server must meet the following requirements in order to run Shopware',
+    'step2_php_info' => 'Your server must meet the following requirements in order to run nuevo5',
     'step2_system_colcheck' => 'Check',
     'step2_system_colrequired' => 'Required',
     'step2_system_colfound' => 'Found',
@@ -65,7 +68,7 @@ return [
     'migration_update_success' => 'Update complete',
 
     'cleanup_header' => 'File cleanup',
-    'cleanup_disclaimer' => 'The following files belong to your previous Shopware version, but are no longer necessary after this update. Press "Forward" to remove them automatically and finish the update process. We recommend performing a backup before proceeding. <br /><strong>Depending on the amount of files this process may take some time.</strong>',
+    'cleanup_disclaimer' => 'The following files belong to your previous version, but are no longer necessary after this update. Press "Forward" to remove them automatically and finish the update process. We recommend performing a backup before proceeding. <br /><strong>Depending on the amount of files this process may take some time.</strong>',
     'cleanup_error' => 'The following files could not be deleted. Please delete them manually or ensure that your web server user has enough permissions to do so, and press "Forward" to resume the update process.',
 
     'done_title' => 'Finished',
@@ -73,7 +76,7 @@ return [
     'done_delete' => 'Your shop is currently in maintenance mode.<br/>Please delete the updater (/update-assets) from your server via FTP.',
     'done_frontend' => 'Open shop frontend',
     'done_backend' => 'Open shop backend',
-    'done_template_changed' => '<b>Emotion Template has been deactivated!</b><br/>At least one of your shops is currently using an emotion based (document-) template, which is no longer supported in Shopware 5.2. Shops that were using the emotion template have been automatically configured to use the new responsive theme.',
+    'done_template_changed' => '<b>Emotion Template has been deactivated!</b><br/>At least one of your shops is currently using an emotion based (document-) template, which is no longer supported in version 5.2. Shops that were using the emotion template have been automatically configured to use the new responsive theme.',
     'deleted_files' => '&nbsp;deleted files',
     'cache_clear_error' => 'An error has occurred. Please delete the cache after update manually.',
 ];

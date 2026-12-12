@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Commands;
@@ -110,7 +113,7 @@ EOF
                 $this->runSingleCronjob($output, $manager, $cronjob, $force);
             } catch (Exception $e) {
                 $output->writeln('<error>' . $e->getMessage() . '</error>');
-                $output->writeln('Please use the action name of a cronjob. You can see existing cronjobs in shopware backend or via <info>sw:cron:list</info> command.');
+                $output->writeln('Please use the action name of a cronjob. You can see existing cronjobs in the backend or via <info>sw:cron:list</info> command.');
 
                 return 1;
             }

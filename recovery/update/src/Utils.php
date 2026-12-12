@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update;
@@ -200,7 +203,7 @@ class Utils
         if (file_exists($shopPath . '/config.php')) {
             $config = require $shopPath . '/config.php';
         } else {
-            exit('Could not find shopware config');
+            exit('Could not find the nuevo5 configuration (config.php)');
         }
 
         $dbConfig = $config['db'];

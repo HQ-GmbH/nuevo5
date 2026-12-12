@@ -26,46 +26,59 @@ use SplFileInfo;
 
 /**
  * Neutral branding: no logos of shopware AG, no offer of commercial Shopware editions,
- * no document logo loaded from servers of shopware AG, no product name "Shopware" in visible texts of the
- * storefront and of the backend (except views of the disabled store of shopware AG and legal notices), no
- * "Shopware Account", "Shopware ID" or "Community Store" in texts of the store, the account and licenses.
+ * no document logo loaded from servers of shopware AG, no product name "Shopware" in visible texts (snippets,
+ * defaults of the Ext JS views, storefront templates, installer and updater, console), no "Shopware Account",
+ * "Shopware ID" or "Community Store" in texts of the store, the account and licenses. Kept on purpose: notices
+ * of origin and licence, technical names that plugins rely on (namespaces, classes, events, block and snippet
+ * names, config keys, shopware.php), code comments and test fixtures. The installed data is checked by
+ * tests/Functional/NeutralBranding/InstallDataTest.php.
  */
 class NeutralBrandingTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../../';
 
     /**
-     * Backend snippet files and directories that keep "Shopware" on purpose: the plugin store, licenses and the
-     * update wizard Shopware 4 to 5 belong to services of shopware AG that are disabled in nuevo5 and still name
-     * Shopware versions and editions. Texts about the store, the account and licenses themselves are checked
-     * separately by testStoreAccountAndLicenseTextsNameNoServicesOfShopwareAg().
+     * Snippets that keep "Shopware" on purpose: file => [snippet name => reason].
      */
-    private const BACKEND_SNIPPET_PATHS_KEPT = [
-        'snippets/backend/plugin_manager/',
-        'snippets/backend/config/view/core_license.ini',
-        'snippets/backend/update_wizard/',
+    private const SNIPPETS_KEPT = [
+        'snippets/backend/index/controller/main.ini' => [
+            'about/footer' => 'copyright notice of shopware AG in the "About" dialog (notice of origin, required by licence)',
+        ],
+        'snippets/themes/bare/backend/config.ini' => [
+            'author' => 'author of the theme Bare (origin of the theme)',
+        ],
+        'snippets/themes/responsive/backend/config.ini' => [
+            'author' => 'author of the theme Responsive (origin of the theme)',
+        ],
     ];
 
     /**
-     * Single backend snippets that keep "Shopware" on purpose (file => snippet names):
-     * - first run wizard: forum, PayPal teaser and the disclaimer of the demo data of shopware AG,
-     * - "About" dialog: copyright notice of shopware AG (legal notice),
-     * - SwagUpdate: edition name "Shopware CE" of the license check of shopware AG.
+     * Defaults of backend snippets in the Ext JS views that keep "Shopware" on purpose: file => [name => reason].
      */
-    private const BACKEND_SNIPPETS_KEPT = [
-        'snippets/backend/first_run_wizard/main.ini' => [
-            'finish/tile/forum',
-            'finish/tile/forumDescription',
-            'demo_data/disclaimer/text',
-            'pay_pal/start/main_paragraph',
-            'pay_pal/start/sub_paragraph',
-        ],
-        'snippets/backend/index/controller/main.ini' => ['about/footer'],
-        'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini' => [
-            'controller/check_license_nolicense',
+    private const EXTJS_DEFAULTS_KEPT = [
+        'themes/Backend/ExtJs/backend/index/controller/main.js' => [
+            'about/footer' => 'copyright notice of shopware AG in the "About" dialog (notice of origin, required by licence)',
         ],
     ];
 
+    /**
+     * Prose strings of the console commands and of the installer and updater that keep "Shopware" on purpose:
+     * file => [substring => reason].
+     */
+    private const CONSOLE_TEXTS_KEPT = [
+        'engine/Shopware/Commands/GenerateMigrationCommand.php' => [
+            'Copyright (c) shopware AG' => 'licence header of the generated migration file (notice of origin)',
+        ],
+        'recovery/update/src/UpdateHtaccess.php' => [
+            '# BEGIN Shopware' => 'marker of the generated section in .htaccess of existing shops (technical)',
+            '# END Shopware' => 'marker of the generated section in .htaccess of existing shops (technical)',
+        ],
+    ];
+
+    /**
+     * Discussions of the project: questions, help, forum and community.
+     */
+    private const DISCUSSIONS_URL = 'https://github.com/HQ-GmbH/nuevo5/discussions';
     /**
      * Texts that name the account, the ID, the store or licenses of shopware AG ("Shopware Account", "Shopware ID",
      * "Community Store", "Shopware License Manager", "commercial Shopware edition").
@@ -326,14 +339,15 @@ class NeutralBrandingTest extends TestCase
     }
 
     /**
-     * Visible texts of the backend snippets do not name Shopware: values of all .ini files under snippets/backend
-     * and of the snippets of the default plugins. Not visible or technical and therefore removed before the check:
-     * link targets (URLs) and the file name shopware.php. Snippet names are not checked.
+     * Visible texts of the snippets do not name Shopware: values of all .ini files under snippets (backend,
+     * storefront, themes, newsletter, documents) and of the snippets of the default plugins. Not visible or
+     * technical and therefore removed before the check: link targets (URLs) and the file name shopware.php.
+     * Snippet names are not checked. Migrations 3007, 3011, 3012 and 3013 bring the texts into existing shops.
      */
-    public function testBackendSnippetsShowNoShopwareText(): void
+    public function testSnippetsShowNoShopwareText(): void
     {
         $files = array_merge(
-            $this->findProjectFiles('snippets/backend', 'ini'),
+            $this->findProjectFiles('snippets', 'ini'),
             array_values(array_filter(
                 $this->findProjectFiles('engine/Shopware/Plugins/Default', 'ini'),
                 static function (string $file): bool {
@@ -344,10 +358,6 @@ class NeutralBrandingTest extends TestCase
         $found = [];
 
         foreach ($files as $file) {
-            if ($this->isKeptBackendSnippetPath($file)) {
-                continue;
-            }
-
             // Same mode as the snippet reader of the shop (Enlight_Config_Format_Ini)
             $sections = parse_ini_file(self::ROOT . $file, true);
             static::assertIsArray($sections, $file);
@@ -357,8 +367,7 @@ class NeutralBrandingTest extends TestCase
                     $visible = preg_replace(['#https?://[^\s\'"\\\\]+#', '/\bshopware\.php\b/i'], ' ', (string) $value);
                     static::assertIsString($visible, $file);
 
-                    if (!preg_match('/\bShopware\b/i', $visible)
-                        || \in_array((string) $name, self::BACKEND_SNIPPETS_KEPT[$file] ?? [], true)) {
+                    if (!preg_match('/\bShopware\b/i', $visible) || isset(self::SNIPPETS_KEPT[$file][(string) $name])) {
                         continue;
                     }
 
@@ -367,7 +376,140 @@ class NeutralBrandingTest extends TestCase
             }
         }
 
-        static::assertSame([], $found, 'Visible "Shopware" in backend snippets. Replace it or add it with a reason to BACKEND_SNIPPETS_KEPT.');
+        static::assertSame([], $found, 'Visible "Shopware" in snippets. Replace it or add it with a reason to SNIPPETS_KEPT.');
+    }
+
+    /**
+     * The defaults of the backend snippets in the Ext JS views ({s name="..."}default{/s}) do not name Shopware.
+     * They are shown when a snippet is missing in the database and are written into it by the snippet tools.
+     */
+    public function testExtJsSnippetDefaultsShowNoShopwareText(): void
+    {
+        $files = array_merge(
+            $this->findProjectFiles('themes/Backend/ExtJs/backend', 'js'),
+            array_values(array_filter(
+                $this->findProjectFiles('engine/Shopware/Plugins/Default', 'js'),
+                static function (string $file): bool {
+                    return strpos($file, '/Views/') !== false;
+                }
+            ))
+        );
+        $found = [];
+
+        foreach ($files as $file) {
+            preg_match_all('#\{s\s+name=["\']?([^"\'}\s]+)["\']?[^}]*\}(.*?)\{/s\}#s', $this->read($file), $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $name, $default]) {
+                $visible = preg_replace(['#https?://[^\s\'"\\\\]+#', '/\bshopware\.php\b/i'], ' ', $default);
+                static::assertIsString($visible, $file);
+                if (!preg_match('/\bShopware\b/i', $visible) || isset(self::EXTJS_DEFAULTS_KEPT[$file][$name])) {
+                    continue;
+                }
+                $found[] = sprintf('%s {s name="%s"}', $file, $name);
+            }
+        }
+
+        static::assertSame([], $found, 'Visible "Shopware" in a default of an Ext JS view. Replace it or add it with a reason to EXTJS_DEFAULTS_KEPT.');
+    }
+
+    /**
+     * The texts of the web installer and of the updater (all languages) name nuevo5, not Shopware.
+     */
+    public function testInstallerAndUpdaterTextsShowNoShopwareText(): void
+    {
+        $files = array_merge(
+            $this->findProjectFiles('recovery/install/data/lang', 'php'),
+            $this->findProjectFiles('recovery/update/data/lang', 'php')
+        );
+        $found = [];
+
+        foreach ($files as $file) {
+            $texts = require self::ROOT . $file;
+            static::assertIsArray($texts, $file);
+            foreach ($texts as $key => $text) {
+                $visible = preg_replace('#https?://[^\s\'"\\\\]+#', ' ', (string) $text);
+                static::assertIsString($visible, $file);
+                if (preg_match('/\bShopware\b/i', $visible)) {
+                    $found[] = sprintf('%s: %s', $file, $key);
+                }
+            }
+        }
+
+        static::assertSame([], $found, 'Visible "Shopware" in installer or updater texts.');
+    }
+
+    /**
+     * The console (bin/console, installer and updater on the command line) shows nuevo5 as application name, and
+     * descriptions, help and messages of the commands do not name Shopware. Not checked: names of parameters,
+     * services and classes (e.g. shopware.release.version, Shopware_CronJob_*), and the file name shopware.php.
+     */
+    public function testConsoleShowsNoShopwareText(): void
+    {
+        static::assertStringContainsString("parent::__construct('nuevo5', ", $this->read('engine/Shopware/Components/Console/Application.php'));
+        static::assertStringContainsString("parent::__construct('nuevo5 Installer', ", $this->read('recovery/install/src/Console/Application.php'));
+        static::assertStringContainsString("parent::__construct('nuevo5 Update', ", $this->read('recovery/update/src/Console/Application.php'));
+
+        $files = array_merge(
+            $this->findProjectFiles('engine/Shopware/Commands', 'php'),
+            $this->findProjectFiles('engine/Shopware/Components/Console', 'php'),
+            $this->findProjectFiles('recovery/install/src', 'php'),
+            $this->findProjectFiles('recovery/update/src', 'php'),
+            $this->findProjectFiles('recovery/common/src', 'php'),
+            ['recovery/install/index.php']
+        );
+        $found = [];
+
+        foreach ($files as $file) {
+            foreach (token_get_all($this->read($file)) as $token) {
+                if (!\is_array($token) || !\in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
+                    continue;
+                }
+                // a word "Shopware" that is not part of a parameter, service, class or file name
+                if (!preg_match('/(?<![\w.\\\\\/$-])Shopware(?![\w.\\\\\/-])/i', preg_replace('/\bshopware\.php\b/i', ' ', $token[1]) ?? '')) {
+                    continue;
+                }
+                foreach (self::CONSOLE_TEXTS_KEPT[$file] ?? [] as $kept => $reason) {
+                    if (strpos($token[1], $kept) !== false) {
+                        continue 2;
+                    }
+                }
+                $found[] = sprintf('%s:%d', $file, $token[2]);
+            }
+        }
+
+        static::assertSame([], $found, 'Visible "Shopware" in a console text. Replace it or add it with a reason to CONSOLE_TEXTS_KEPT.');
+    }
+
+    /**
+     * Forum, help and questions lead to the GitHub Discussions of the project: the tile of the first run wizard,
+     * the help menu (installation data, Migration 3013 for existing shops) and the welcome text of the installer.
+     * Security notices stay on the project website.
+     */
+    public function testForumHelpAndQuestionsLeadToDiscussions(): void
+    {
+        $wizard = parse_ini_file(self::ROOT . 'snippets/backend/first_run_wizard/main.ini', true);
+        static::assertIsArray($wizard);
+        foreach (['en_GB', 'de_DE'] as $locale) {
+            static::assertSame(self::DISCUSSIONS_URL, $wizard[$locale]['finish/links/forum'] ?? null, $locale);
+        }
+        static::assertStringContainsString('{s name="finish/links/forum"}' . self::DISCUSSIONS_URL . '{/s}', $this->read('themes/Backend/ExtJs/backend/first_run_wizard/view/main/finish.js'));
+
+        $install = $this->read('_sql/install/latest.sql');
+        static::assertStringContainsString("'Zum Forum',\t'window.open(\\'" . self::DISCUSSIONS_URL . "\\')'", $install);
+        static::assertStringContainsString("'Onlinehilfe aufrufen',\t'window.open(\\'" . self::DISCUSSIONS_URL . "\\')'", $install);
+
+        foreach ($this->findProjectFiles('recovery/install/data/lang', 'php') as $file) {
+            static::assertStringContainsString('href="' . self::DISCUSSIONS_URL . '/categories/q-a"', $this->read($file), $file);
+        }
+
+        foreach (['snippets', 'recovery', 'themes/Backend', '_sql/install'] as $directory) {
+            foreach (['ini', 'php', 'js', 'sql'] as $extension) {
+                foreach ($this->findProjectFilesOptional($directory, $extension) as $file) {
+                    static::assertStringNotContainsString('nuevo5.de/#mitwirken', $this->read($file), $file);
+                }
+            }
+        }
+
+        static::assertStringContainsString("'https://www.nuevo5.de/aktuelles/'", $this->read('engine/Shopware/Plugins/Default/Backend/SwagUpdate/Views/backend/swag_update/view/security_update_window.js'));
     }
 
     /**
@@ -729,17 +871,6 @@ class NeutralBrandingTest extends TestCase
     {
         foreach (self::SHOPWARE_SERVICE_TEXT_KEPT[$file] ?? [] as $kept) {
             if (strpos($line, $kept) !== false) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isKeptBackendSnippetPath(string $file): bool
-    {
-        foreach (self::BACKEND_SNIPPET_PATHS_KEPT as $path) {
-            if (strpos($file, $path) === 0) {
                 return true;
             }
         }

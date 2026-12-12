@@ -54,14 +54,14 @@ return [
     'select_language_pl' => 'Polski',
 
     'language-selection_select_language' => 'Assistant d\'installation des langues',
-    'language-selection_header' => 'Ton installation Shopware',
+    'language-selection_header' => 'Ton installation nuevo5',
     'language-selection_info_message' => 'La langue à sélectionner ici se rapporte uniquement aux assistants d\'installation; tu pourras définir la langue de ta boutique ultérieurement.',
     'language-selection_welcome_message' => <<<EOT
 <p>
-    Notre formidable communauté Shopware mondiale se réjouit de ta venue.
+    Notre formidable communauté nuevo5 mondiale se réjouit de ta venue.
 </p>
 <p>
-    Nous t'accompagnons pas à pas tout au long du processus d'installation. Pour toute question, consulte la page du projet <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
+    Nous t'accompagnons pas à pas tout au long du processus d'installation. Pour toute question, pose-la dans les <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">discussions nuevo5 sur GitHub</a>.
 </p>
 <p>
     <strong>C'est parti</strong>
@@ -76,8 +76,8 @@ EOT
     'requirements_tablefiles_colstatus' => 'Statut',
     'requirements_error' => '<h3 class="alert-heading">Attention!</h3>L\'installation ne peut être réalisée car la configuration requise n\'est pas satisfaite',
     'requirements_success' => '<h3 class="alert-heading">Félicitations!</h3>L\'installation peut être réalisée car la configuration requise est satisfaite',
-    'requirements_php_info' => 'Afin que Shopware soit fonctionnel, ton serveur doit disposer de la configuration requise suivante',
-    'requirements_php_max_compatible_version' => 'Cette version de Shopware supporte PHP jusqu\'à la version %s. La fonctionnalité complète avec les plus nouvelles versions de PHP ne peut être garantie.',
+    'requirements_php_info' => 'Afin que nuevo5 soit fonctionnel, ton serveur doit disposer de la configuration requise suivante',
+    'requirements_php_max_compatible_version' => 'Cette version de nuevo5 supporte PHP jusqu\'à la version %s. La fonctionnalité complète avec les plus nouvelles versions de PHP ne peut être garantie.',
     'requirements_system_colcheck' => 'Configuration requise',
     'requirements_system_colrequired' => 'Nécessaire',
     'requirements_system_colfound' => 'Ton système',
@@ -96,13 +96,13 @@ EOT
     'database-configuration_field_user' => 'Utilisateur de la base de données:',
     'database-configuration_field_password' => 'Mot de passe de la base de données:',
     'database-configuration_field_database' => 'Nom de la base de données:',
-    'database-configuration_info' => 'Pour installer Shopware sur ton système, les informations de connexion à la base de données sont nécessaires. Si tu n\'es pas sûr de ce que tu dois saisir, contacte ton administrateur/hôte.',
+    'database-configuration_info' => 'Pour installer nuevo5 sur ton système, les informations de connexion à la base de données sont nécessaires. Si tu n\'es pas sûr de ce que tu dois saisir, contacte ton administrateur/hôte.',
     'database-configuration-create_new_database' => 'Créer une nouvelle base de données',
 
     'database-import_header' => 'Installation',
     'database-import_skip_import' => 'Passer',
     'database-import_progress' => 'Progression: ',
-    'database-import-hint' => '<strong>Remarque: </strong> si des tableaux Shopware se trouvent déjà dans la base de données configurée, ils seront supprimés lors de l\'installation/la mise à jour!',
+    'database-import-hint' => '<strong>Remarque: </strong> si des tableaux nuevo5 se trouvent déjà dans la base de données configurée, ils seront supprimés lors de l\'installation/la mise à jour!',
     'migration_counter_text_migrations' => 'Mise à jour de la base de données',
     'migration_counter_text_snippets' => 'Mise à jour des modules de textes',
     'migration_update_success' => 'Base de données importée!',
@@ -129,17 +129,17 @@ EOT
     'configuration_admin_password' => 'Mot de passe de l\'administrateur:',
 
     'finish_header' => 'Installation terminée',
-    'finish_info' => 'Shopware a été installé!',
+    'finish_info' => 'nuevo5 a été installé!',
     'finish_info_heading' => 'Ouah!',
     'finish_first_steps' => '"Premiers pas" - Guide',
     'finish_frontend' => 'Vers le frontend de la boutique',
     'finish_backend' => 'Vers le backend de la boutique (Administrateur)',
     'finish_message' => '
 <p>
-    <strong>Bienvenue sur Shopware,</strong>
+    <strong>Bienvenue sur nuevo5,</strong>
 </p>
 <p>
-    Nous nous réjouissons de t\'accueillir dans notre communauté. Shopware a été installé.
-<p>Ta boutique est maintenant opérationnelle. Si tu utilises Shopware pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Premiers pas sur Shopware"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
+    Nous nous réjouissons de t\'accueillir dans notre communauté. nuevo5 a été installé.
+<p>Ta boutique est maintenant opérationnelle. Si tu utilises nuevo5 pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Premiers pas sur nuevo5"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
 <p>Profite bien de ta nouvelle boutique en ligne!</p>',
 ];

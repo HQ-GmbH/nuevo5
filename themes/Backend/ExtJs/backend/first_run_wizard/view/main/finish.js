@@ -108,10 +108,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                     'description': '{s name="finish/tile/accountDescription"}Für nuevo5 brauchst Du kein Konto. Ein Konto kommt erst dazu, wenn der nuevo5-Store eines braucht, etwa für kostenpflichtige Plugins.{/s}'
                 },
                 {
-                    'link': '{s name="finish/links/forum"}https://www.nuevo5.de/#mitwirken{/s}',
+                    'link': '{s name="finish/links/forum"}https://github.com/HQ-GmbH/nuevo5/discussions{/s}',
                     'icon': 'forum',
-                    'text': '{s name="finish/tile/forum"}Shopware-Forum{/s}',
-                    'description': '{s name="finish/tile/forumDescription"}Wir leben eine offene Community. Deswegen kannst Du Dich in unserem Forum mit unserer weltweiten Community zu Shopware oder zu allgemeinen eCommerce-Themen austauschen. Ein Archiv von tausenden Beiträgen liefert Dir wertvolle Infos und Antworten auf Deine Fragen.{/s}'
+                    'text': '{s name="finish/tile/forum"}Fragen und Austausch{/s}',
+                    'description': '{s name="finish/tile/forumDescription"}Stelle Fragen und tausche Dich mit anderen in den nuevo5-Discussions auf GitHub aus. Fehler meldest Du als Issue; Sicherheitslücken nie öffentlich, sondern wie in SECURITY.md beschrieben.{/s}'
                 },
                 {
                     'link': '{s name="finish/links/docs"}https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems{/s}',

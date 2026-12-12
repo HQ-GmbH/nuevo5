@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Command;
@@ -76,7 +79,7 @@ class InstallCommand extends Command
     protected function configure()
     {
         $this->setName('install');
-        $this->setDescription('Installs and does the initial configuration of Shopware');
+        $this->setDescription('Installs and does the initial configuration of nuevo5');
 
         $this->addDbOptions();
         $this->addShopOptions();
@@ -371,7 +374,7 @@ class InstallCommand extends Command
         }
 
         $question = new ConfirmationQuestion(
-            'The database already contains shopware tables. Skip import? (yes/no) [yes]',
+            'The database already contains nuevo5 tables. Skip import? (yes/no) [yes]',
             true
         );
         $skipImport = $this->IOHelper->ask($question);
@@ -743,8 +746,8 @@ EOT;
     private function askEdition()
     {
         $choices = [
-            'ce' => 'Shopware Community Edition (License: AGPL)',
-            'cm' => 'Shopware Commercial Version (License: Commercial / License key required) e.g. Professional, Professional Plus, Enterprise',
+            'ce' => 'nuevo5 Community Edition (License: AGPL-3.0)',
+            'cm' => 'Commercial edition (License: Commercial / License key required)',
         ];
 
         $hint = 'For PE/EB/EC a Commercial License key is required)';
@@ -780,7 +783,7 @@ EOT;
 
         $this->IOHelper->cls();
         $this->IOHelper->printBanner();
-        $this->IOHelper->writeln(sprintf('<info>Welcome to the Shopware %s installer</info>', $version));
+        $this->IOHelper->writeln(sprintf('<info>Welcome to the nuevo5 %s installer</info>', $version));
         $this->IOHelper->writeln('');
         $this->IOHelper->ask(new Question('Press return to start installation.', \PHP_EOL));
         $this->IOHelper->cls();

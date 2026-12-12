@@ -46,11 +46,11 @@ Ext.define('Shopware.apps.FirstRunWizard.controller.Localization', {
 
     snippets: {
         isConnected: {
-            text: '{s name="home/is_connected/text"}Connection to Shopware server available{/s}',
+            text: '{s name="home/is_connected/text"}Connection to the nuevo5 Store available{/s}',
             icon: 'tick-circle'
         },
         isNotConnected: {
-            text: '{s name="home/is_not_connected/text"}Could not connect to Shopware server{/s}',
+            text: '{s name="home/is_not_connected/text"}It was not possible to connect to the nuevo5 Store, so some functions are not available. Please check the network settings of your server or try again later.{/s}',
             icon: 'cross-circle'
         },
         switchLocaleError: {
