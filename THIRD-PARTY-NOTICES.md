@@ -28,6 +28,15 @@ Die Standard-Themes von Shopware 5 stehen unter der **MIT-Lizenz**, abweichend v
 
 Die Dateien `Theme.php` der beiden Themes tragen den Dateikopf des Kerns (AGPLv3 oder proprietär). Änderungen dieses Projekts an den Themes stehen unter der Projektlizenz (`AGPL-3.0-only`) und sind in `CHANGELOG.md` vermerkt; die MIT-Hinweise bleiben erhalten.
 
+## 1b. Logo und eigene Grafiken (`build/branding`)
+
+| Pfad | Komponente | Lizenz | Lizenztext im Repository | Bemerkung |
+|---|---|---|---|---|
+| `build/branding/fonts` | Space Grotesk Bold (Schrift, © The Space Grotesk Project Authors) | SIL OFL 1.1 | `build/branding/fonts/OFL.txt` | Quelle `github.com/floriankarsten/space-grotesk`, Commit `03507d024a01282884232081fc6011c09ff4e849`; SHA-256 der Datei `7209bbb75fc0f5c546a5f5773b0db74ffc6abf04c2148c1105cace5765a96bdb`. Nur Werkzeug für die Wortmarke „nuevo5“; nicht in Release-Archiven (`build/` ist `export-ignore`), im Shop keine Webfont |
+| `build/branding/nuevo5-signet.svg`, `build/branding/generate-neutral-images.php` | Signet und Erzeugungsskript dieses Projekts | AGPL-3.0-only | `license.txt` | Das Skript erzeugt Logos, Icons, Vorschaubilder und Testbilder in gleicher Größe wie die ersetzten Dateien von Shopware 5.7.20, ohne fremde Vorlagen; weitere Texte in Open Sans (Apache-2.0) |
+
+Die erzeugten Bilder in Installer, Updater, Backend, Theme `Responsive` und Testfixtures sind eigene Werke dieses Projekts (`AGPL-3.0-only`); welche Dateien das sind, steht im Skript und in `tests/Unit/NeutralBrandingTest.php`.
+
 ## 2. Frontend-Bibliotheken im Theme `Responsive` (`themes/Frontend/Responsive/frontend/_public/vendors`)
 
 Die Dateien werden mit `grunt` aus den in `themes/Frontend/Responsive/package.json` genannten Paketen kopiert. Lizenzangaben, die nicht im Verzeichnis selbst stehen, stammen aus dem Original-Repository bzw. Paket der jeweiligen Version.

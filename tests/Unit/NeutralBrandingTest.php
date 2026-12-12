@@ -79,6 +79,47 @@ class NeutralBrandingTest extends TestCase
     ];
 
     /**
+     * SHA-1 of the image files of Shopware 5.7.20 that are replaced by images of the project
+     * (build/branding/generate-neutral-images.php).
+     */
+    private const UPSTREAM_IMAGE_SHA1 = [
+        'recovery/common/assets/images/favicon.ico' => '34c34a8d4ea07821f10b763c0f18b03670927d39',
+        'recovery/common/assets/images/logo-sw5.png' => '2f9b9247303e13effe0fd0c91561b383fa867366',
+        'recovery/install/assets/images/logo-small.png' => 'c3393c5b4fca7d037d5e743497cc7e900afabaf5',
+        'recovery/install/assets/images/logo.png' => '837de390cdb3f3558112f4470a7bc91d8f76f24c',
+        'recovery/update/assets/images/logo.png' => 'a80d762b6f920feb87ae514b72d8f397715a7dca',
+        'tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg' => 'f652c59fc8e0f6d4d1e3d96f392eddd24c2ea488',
+        'tests/Functional/Bundle/StoreFrontBundle/fixtures/sasse-korn.jpg' => '3d022d47dc9abb9055e1576da7e11b199938873c',
+        'tests/Functional/Bundle/StoreFrontBundle/fixtures/test-spachtelmasse.jpg' => 'f2723aceb3e54d97181bb1ce26a9f4433178dd57',
+        'tests/Functional/Components/Api/fixtures/shopware_logo.png' => '0b8c63cfdb5cd5fa85eba8dd227435c9ef94f4b5',
+        'tests/Functional/Components/Thumbnail/fixtures/sw_icon.png' => 'e33ce69b2110162d195638f841461a730964f517',
+        'tests/Unit/Bundle/MediaBundle/fixtures/sw-icon.png' => 'a05f8141f7f05c6067c4155fe66272b504a51b89',
+        'themes/Backend/ExtJs/backend/_resources/images/index/favicon.ico' => '16371dc12dc2cef0a7b39e0d190e2685b366b167',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/core-icon-set-new.png' => 'b8d318e09245eca94e4f860be2caa1935ddd2708',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/core-icon-set.png' => 'c96480245b29f0675c35b78fa9fa5dc0c7c47d8d',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/32-chrome.png' => '2581bcb1ea2a3f8dea2ecb01636196910529c4c0',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/32-firefox.png' => '2a0ab61ca2787ffacfd640daa4d593416992672c',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/32-ie.png' => '7420f310ed33ed6bae9eb6357596787ee2258276',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/32-safari.png' => 'd3d1b0b12297b8a75ebd36f0562d8c8872a84ba8',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/background-compressed.jpg' => '61ab57fcd62654a372bfffb6d463ecba78753095',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/emotion_preset_teaser_de.png' => '1eef87e561e2df0bd3061463e3c10fa4e1c86783',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/emotion_preset_teaser_en.png' => '87fc02c8b60b8fe061ac3a4d2226cde913935a4a',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/frw-logo.png' => 'bbcc4f9c3bfedbb730a3134df9e88ab42f6c9de3',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/login_background.png' => '39c9573496678b6c527bc64ffc03ad4daaf80d39',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/logo-chrome.png' => '8dab567439acf99f21927318858b310bbe72b03d',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/logo_shopware-blend.png' => '7dcb83926a623a890690cc8851eb9456082d516e',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/plugin_manager/certified_only.png' => '19e009e469df12ef2c36f53b64a8c8e424412cca',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/shopware_about.png' => '08478aee325ebc870a5f2604d757e1f8efa23198',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/sw4_logo-shine.png' => '25820d94e7bec07c07c9ab486f34dcc062e5fdd6',
+        'themes/Frontend/Responsive/frontend/_public/src/img/apple-touch-icon-precomposed.png' => '8da37985437b2bba56c2e7726021b31e6f7cb26b',
+        'themes/Frontend/Responsive/frontend/_public/src/img/favicon.ico' => '16371dc12dc2cef0a7b39e0d190e2685b366b167',
+        'themes/Frontend/Responsive/frontend/_public/src/img/logos/logo--mobile.png' => 'e834d40b06cc202287404def68587f5b7956964d',
+        'themes/Frontend/Responsive/frontend/_public/src/img/logos/logo--tablet.png' => 'f50adaa0ba724f2002b4fed137be7287d44e0acf',
+        'themes/Frontend/Responsive/frontend/_public/src/img/win-tile-image.png' => 'dd0037de7fbd6fdfbcf110b837fad4b30876d9e1',
+        'themes/Frontend/Responsive/preview.png' => 'a3cfaf6bc0e03c8df11da0c73a4d4161feb05d82',
+    ];
+
+    /**
      * Replaced images keep the size of the originals, so that stylesheets and templates still fit.
      *
      * @return iterable<string, array{0: string, 1: int, 2: int}>
@@ -99,6 +140,28 @@ class NeutralBrandingTest extends TestCase
         yield 'login panel' => [$ui . 'login_background.png', 360, 410];
         yield 'apple touch icon' => [$responsive . 'apple-touch-icon-precomposed.png', 180, 180];
         yield 'windows tile' => [$responsive . 'win-tile-image.png', 150, 150];
+        yield 'theme logo tablet and desktop' => [$responsive . 'logos/logo--tablet.png', 186, 50];
+        yield 'theme logo mobile' => [$responsive . 'logos/logo--mobile.png', 129, 28];
+        yield 'theme preview' => ['themes/Frontend/Responsive/preview.png', 133, 98];
+        yield 'backend menu logo' => [$ui . 'nuevo5-menu-logo.png', 38, 40];
+        yield 'backend desktop watermark' => [$ui . 'nuevo5-desktop-watermark.png', 420, 420];
+        yield 'backend desktop IE 9' => [$ui . 'background-compressed.jpg', 1920, 1280];
+        yield 'icon sprite' => ['themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/core-icon-set.png', 82, 2031];
+        yield 'icon sprite new' => ['themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/core-icon-set-new.png', 124, 1600];
+        yield 'browser hint' => [$ui . 'logo-chrome.png', 24, 24];
+        yield 'browser chrome' => [$ui . '32-chrome.png', 32, 32];
+        yield 'browser firefox' => [$ui . '32-firefox.png', 32, 32];
+        yield 'browser ie' => [$ui . '32-ie.png', 32, 32];
+        yield 'browser safari' => [$ui . '32-safari.png', 32, 32];
+        yield 'plugin badge' => [$ui . 'plugin_manager/certified_only.png', 25, 25];
+        yield 'preset teaser de' => [$ui . 'emotion_preset_teaser_de.png', 800, 200];
+        yield 'preset teaser en' => [$ui . 'emotion_preset_teaser_en.png', 800, 200];
+        yield 'fixture api' => ['tests/Functional/Components/Api/fixtures/shopware_logo.png', 500, 500];
+        yield 'fixture thumbnail' => ['tests/Functional/Components/Thumbnail/fixtures/sw_icon.png', 774, 768];
+        yield 'fixture optimizer' => ['tests/Unit/Bundle/MediaBundle/fixtures/sw-icon.png', 32, 32];
+        yield 'fixture cover 1' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg', 242, 175];
+        yield 'fixture cover 2' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/sasse-korn.jpg', 734, 550];
+        yield 'fixture cover 3' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/test-spachtelmasse.jpg', 380, 276];
     }
 
     /**
@@ -232,6 +295,54 @@ class NeutralBrandingTest extends TestCase
 
         static::assertStringNotContainsString('<i class="icon--shopware"></i>', $footer);
         static::assertStringContainsString('{block name="frontend_index_shopware_footer_logo"}', $footer);
+    }
+
+    /**
+     * The replaced images must not be the files of Shopware 5.7.20 any more (SHA-1 of the upstream files:
+     * logos of shopware AG, logos of third parties, screenshots and product photos of unclear origin).
+     */
+    public function testReplacedImagesAreNotTheUpstreamFiles(): void
+    {
+        foreach (self::UPSTREAM_IMAGE_SHA1 as $path => $sha1) {
+            static::assertFileExists(self::ROOT . $path);
+            static::assertNotSame($sha1, sha1_file(self::ROOT . $path), $path . ' is still the upstream file');
+        }
+    }
+
+    public function testBackendStylesContainNoLogoOfShopwareAsDataUri(): void
+    {
+        $files = [
+            'themes/Backend/ExtJs/backend/_resources/resources/css/ext-all.css',
+            'themes/Backend/ExtJs/backend/_resources/resources/css/core-icon-set-new.css',
+            'themes/Backend/ExtJs/backend/_resources/resources/themes/stylesheets/shopware-ui/widgets/_viewport.scss',
+            'themes/Backend/ExtJs/backend/_resources/resources/themes/stylesheets/shopware-ui/variables/_viewport.scss',
+        ];
+        // PNG headers of the former data URIs: menu logo 38 x 40, desktop watermark 420 x 420
+        foreach ($files as $file) {
+            $content = $this->read($file);
+            static::assertStringNotContainsString('iVBORw0KGgoAAAANSUhEUgAAACYAAAAo', $content, $file);
+            static::assertStringNotContainsString('iVBORw0KGgoAAAANSUhEUgAAAaQAAAGk', $content, $file);
+        }
+        static::assertStringNotContainsString('.settings--premium-plugins { background: url("data:', $this->read($files[1]));
+        static::assertSame(5, substr_count($this->read($files[0]), 'nuevo5-menu-logo.png'));
+        static::assertSame(5, substr_count($this->read($files[0]), 'nuevo5-desktop-watermark.png'));
+    }
+
+    public function testNoLogosOfThirdPartiesInTemplates(): void
+    {
+        static::assertStringNotContainsString('data:image', $this->read('themes/Backend/ExtJs/backend/first_run_wizard/template/start.tpl'));
+
+        $bookmarks = $this->read('themes/Frontend/Bare/frontend/blog/bookmarks.tpl');
+        static::assertStringNotContainsString('icon--twitter', $bookmarks);
+        static::assertStringNotContainsString('icon--facebook', $bookmarks);
+        static::assertStringContainsString("{block name='frontend_blog_bookmarks_twitter'}", $bookmarks);
+        static::assertStringContainsString("{block name='frontend_blog_bookmarks_facebook'}", $bookmarks);
+    }
+
+    public function testIconVariableOfShopwareMarkHasNoCharacter(): void
+    {
+        static::assertStringContainsString('@sw-icon-shopware: "";', $this->read('themes/Frontend/Responsive/frontend/_public/src/less/_variables/icons.less'));
+        static::assertStringContainsString('glyph-name="shopware" d=""', $this->read('themes/Frontend/Responsive/frontend/_public/src/fonts/shopware.svg'));
     }
 
     public function testBackendStylesLoadNoPlaceholderImagesFromExternalHosts(): void

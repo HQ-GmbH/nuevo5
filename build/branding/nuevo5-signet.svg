@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  nuevo5 signet (source of the generated logo images, see generate-neutral-images.php)
+  Copyright (c) 2026 HQ GmbH and contributors
+  SPDX-License-Identifier: AGPL-3.0-only
+  Colours: petrol #0B6E69, white #FFFFFF, HQ orange #D33B07 (dot with white ring for contrast on petrol)
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="nuevo5"><rect width="48" height="48" rx="12" fill="#0B6E69"/><path d="M14 35V21a9 9 0 0 1 18 0v14" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><circle cx="36.5" cy="12" r="5.5" fill="#FFFFFF"/><circle cx="36.5" cy="12" r="4" fill="#D33B07"/></svg>
