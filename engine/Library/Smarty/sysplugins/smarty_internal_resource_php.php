@@ -9,6 +9,9 @@
  * @subpackage TemplateResources
  * @author Uwe Tews
  * @author Rodney Rehm
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 class Smarty_Internal_Resource_PHP extends Smarty_Resource_Uncompiled {
     /**
@@ -33,7 +36,7 @@ class Smarty_Internal_Resource_PHP extends Smarty_Resource_Uncompiled {
      * @param Smarty_Internal_Template $_template template object
      * @return void
      */
-    public function populate(Smarty_Template_Source $source, Smarty_Internal_Template $_template=null)
+    public function populate(Smarty_Template_Source $source, ?Smarty_Internal_Template $_template=null)
     {
         $source->filepath = $this->buildFilepath($source, $_template);
 
