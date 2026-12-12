@@ -757,7 +757,7 @@ INSERT INTO `s_billing_template` (`ID`, `name`, `value`, `typ`, `group`, `desc`,
 (17,	'number',	'10',	2,	'content_middle',	'Anzahl angezeigter Postionen',	2,	1),
 (18,	'text',	'',	1,	'content_middle',	'Freitext',	4,	1),
 (19,	'height',	'12cm',	2,	'content_middle',	'Inhaltsabstand zum obigen Seitenrand',	0,	1),
-(20,	'top',	'<p><img src=\"http://www.shopwaredemo.de/eMail_logo.jpg\" alt=\"\" width=\"393\" height=\"78\" /></p>',	1,	'header',	'Logo oben',	7,	1),
+(20,	'top',	'',	1,	'header',	'Logo oben',	7,	1),
 (21,	'top',	'1cm',	2,	'sender',	'Abstand unten zum Logo (negativ Wert möglich)',	0,	1),
 (22,	'margin',	'2.2cm',	2,	'header',	'Abstand rechts (negativ Wert möglich)',	8,	1);
 
