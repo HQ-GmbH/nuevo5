@@ -34,11 +34,18 @@ use Shopware\Components\HttpClient\HttpClientInterface;
 use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\Question;
 
+/**
+ * @deprecated nuevo5: the sw:store:* commands use the store of shopware AG, which is disabled in nuevo5
+ *             (config "store.enabled"). They are kept for compatibility and will be removed in a future major version.
+ */
 abstract class StoreCommand extends ShopwareCommand
 {
+    public const DEPRECATION_NOTE = '[Deprecated, store disabled in nuevo5]';
+
     /**
      * @var OutputInterface
      */
@@ -48,6 +55,37 @@ abstract class StoreCommand extends ShopwareCommand
      * @var InputInterface
      */
     protected $input;
+
+    /**
+     * nuevo5: refuse to run with a clear message and a non-zero exit code while the store is disabled,
+     * instead of failing later with an exception of the store client.
+     */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        if ($this->isStoreEnabled()) {
+            return parent::run($input, $output);
+        }
+
+        $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $errorOutput->writeln(sprintf(
+            '<error>%s is not available in nuevo5: the store is disabled (config "store.enabled").</error>',
+            (string) $this->getName()
+        ));
+        $errorOutput->writeln('The sw:store:* commands are deprecated and will be removed in a future major version.');
+        $errorOutput->writeln('Install plugins as ZIP file in the backend ("Upload plugin") or copy them to custom/plugins and run sw:plugin:refresh.');
+
+        return 1;
+    }
+
+    public function getDescription(): string
+    {
+        return self::DEPRECATION_NOTE . ' ' . parent::getDescription();
+    }
+
+    protected function isStoreEnabled(): bool
+    {
+        return $this->container !== null && (bool) $this->container->getParameter('shopware.store.enabled');
+    }
 
     protected function addConfigureAuth()
     {

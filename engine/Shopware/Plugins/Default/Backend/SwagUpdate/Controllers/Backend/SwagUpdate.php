@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -122,7 +125,7 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
             new EmotionTemplateCheck($conn, $namespace),
             new PHPExtensionCheck($namespace),
             new WritableCheck($fileSystem, $namespace),
-            new LicenseCheck($conn, $endpoint, $this->getShopwareVersion(), $namespace),
+            new LicenseCheck($conn, $endpoint, $this->getShopwareVersion(), $namespace, (bool) $this->container->getParameter('shopware.store.enabled')),
         ];
         $validation = new Validation($checks);
 

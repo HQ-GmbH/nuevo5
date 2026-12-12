@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Controllers\Backend;
@@ -38,6 +41,7 @@ use Shopware\Bundle\PluginInstallerBundle\Context\PluginsByTechnicalNameRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\RangeDownloadRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\UpdateListingRequest;
 use Shopware\Bundle\PluginInstallerBundle\Exception\AuthenticationException;
+use Shopware\Bundle\PluginInstallerBundle\Exception\StoreDisabledException;
 use Shopware\Bundle\PluginInstallerBundle\Exception\StoreException;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginCategoryService;
@@ -241,6 +245,14 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
      */
     public function getPluginInformationAction()
     {
+        // nuevo5: licenses and subscriptions belong to the store of shopware AG. With the store disabled there is
+        // nothing to warn about; an empty result keeps Shopware.notification.SubscriptionWarning silent.
+        if (!$this->get(StoreClient::class)->isEnabled()) {
+            $this->View()->assign(['success' => true, 'data' => []]);
+
+            return;
+        }
+
         $subscriptionService = $this->container->get(SubscriptionService::class);
         $pluginLicenseService = $this->container->get(PluginLicenceService::class);
         $pluginInformation = $subscriptionService->getPluginInformation($this->Response(), $this->Request());
@@ -572,7 +584,7 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
 
             $this->View()->assign(['success' => true, 'data' => array_values($plugins)]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
+            $this->handleException($e);
         }
     }
 
@@ -813,14 +825,12 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
 
     private function checkStoreApi(): bool
     {
-        try {
-            $this->get('shopware_plugininstaller.account_manager_service')->pingServer();
-            $this->get('backendsession')->offsetSet('sbp_available', 1);
-        } catch (Exception $e) {
-            $this->get('backendsession')->offsetSet('sbp_available', 0);
-        }
+        // nuevo5: evaluate the result of the ping. Before, any ping without exception counted as "available",
+        // also the "false" of a disabled store (store.enabled = false), so the store views were shown and failed.
+        $available = $this->get('shopware_plugininstaller.account_manager_service')->isStoreAvailable();
+        $this->get('backendsession')->offsetSet('sbp_available', $available ? 1 : 0);
 
-        return (bool) $this->get('backendsession')->offsetGet('sbp_available');
+        return $available;
     }
 
     private function getCategoryService(): PluginCategoryService
@@ -871,6 +881,18 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
 
     private function handleException(Exception $e): void
     {
+        if ($e instanceof StoreDisabledException) {
+            // nuevo5: no raw English exception text; tell the user how to install plugins without the store
+            $namespace = $this->get('snippets')->getNamespace('backend/plugin_manager/translation');
+            $this->View()->assign([
+                'success' => false,
+                'message' => $namespace->get('nuevo5_store/coming_soon_title', 'nuevo5 store coming soon')
+                    . '<br><br>' . $namespace->get('nuevo5_store/coming_soon_text', 'Until then, install plugins as a ZIP file via "Upload plugin".'),
+            ]);
+
+            return;
+        }
+
         if (!($e instanceof StoreException)) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
 

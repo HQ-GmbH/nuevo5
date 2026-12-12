@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\CSRFWhitelistAware;
@@ -142,6 +145,9 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
         $this->View()->assign('SHOPWARE_VERSION_TEXT', $shopwareRelease->getVersionText());
         $this->View()->assign('SHOPWARE_REVISION', $shopwareRelease->getRevision());
         $this->View()->assign('updateWizardStarted', $config->get('updateWizardStarted'));
+        // nuevo5: tells the ExtJS backend whether the store is enabled (config "store.enabled"), so that store,
+        // account and license views stay hidden without a request (Shopware.app.Application.storeEnabled)
+        $this->View()->assign('storeEnabled', (bool) $this->container->getParameter('shopware.store.enabled'));
         $this->View()->assign('extJsDeveloperModeActive', $this->container->getParameter('shopware.extjs.developer_mode'));
     }
 

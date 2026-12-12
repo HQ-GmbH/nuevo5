@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -57,11 +60,29 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.DemoData', {
         disclaimer: {
             title: '{s name="demo_data/disclaimer/title"}{/s}',
             text: '{s name="demo_data/disclaimer/text"}{/s}'
+        },
+        nuevo5: {
+            commandText: '{s name="demo_data/nuevo5/command_text"}Install the demo data on the command line in the directory of the shop with <code>bin/console nuevo5:demodata:install</code>. <code>bin/console nuevo5:demodata:install --remove</code> removes them again.{/s}'
         }
     },
 
+    /**
+     * nuevo5: the demo data plugins came from the store of shopware AG. While it is disabled, the step explains
+     * the console command nuevo5:demodata:install instead of listing store plugins.
+     */
+    storeDisabled: false,
+
     initComponent: function() {
         var me = this;
+
+        me.storeDisabled = Shopware.app.Application.storeEnabled !== true;
+
+        if (me.storeDisabled) {
+            me.items = me.createCommandItems();
+            me.callParent(arguments);
+
+            return;
+        }
 
         me.items = [
             {
@@ -84,6 +105,38 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.DemoData', {
         ];
 
         me.callParent(arguments);
+    },
+
+    /**
+     * nuevo5: title, message and the console command for the demo data of nuevo5
+     *
+     * @returns { Array }
+     */
+    createCommandItems: function() {
+        var me = this;
+
+        return [
+            {
+                xtype: 'container',
+                border: false,
+                style: 'font-weight: 700; line-height: 20px;',
+                html: '<h1>' + me.snippets.content.title + '</h1>'
+            },
+            {
+                xtype: 'container',
+                border: false,
+                style: 'margin-bottom: 10px;',
+                html: '<p>' + me.snippets.content.message + '</p>'
+            },
+            {
+                xtype: 'container',
+                border: false,
+                cls: 'nuevo5-demo-data-command',
+                style: 'background: #eef5fb; border: 1px solid #b9d3ea; border-radius: 3px; padding: 12px 16px; line-height: 20px;',
+                width: 632,
+                html: '<p>' + me.snippets.nuevo5.commandText + '</p>'
+            }
+        ];
     },
 
     createDisclaimerNotice: function() {
@@ -156,6 +209,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.DemoData', {
 
     refreshData: function() {
         var me = this;
+
+        if (me.storeDisabled) {
+            return;
+        }
 
         me.content.setVisible(true);
         me.noResultMessage.setVisible(false);

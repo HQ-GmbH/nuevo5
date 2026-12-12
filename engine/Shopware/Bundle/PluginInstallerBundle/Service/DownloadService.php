@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
@@ -162,12 +165,35 @@ class DownloadService
         $result = $this->getMetaInformation($metaRequest);
 
         $response = $this->httpClient->get($result->getUri());
-        $file = $this->createDownloadZip($response->getBody());
+        $content = $response->getBody();
 
-        $this->extractPluginZip($file, $metaRequest->getTechnicalName());
-        unlink($file);
+        // nuevo5 (finding B2): verify the checksum like the backend download does (SwagUpdate Download::verifyHash),
+        // before anything is written to disk or extracted
+        $this->assertChecksum($content, (string) $result->getSha1());
+
+        $file = $this->createDownloadZip($content);
+
+        try {
+            $this->extractPluginZip($file, $metaRequest->getTechnicalName());
+        } finally {
+            unlink($file);
+        }
 
         return true;
+    }
+
+    /**
+     * @throws RuntimeException if the store sent no checksum or the content does not match it
+     */
+    private function assertChecksum(string $content, string $expectedSha1): void
+    {
+        if ($expectedSha1 === '') {
+            throw new RuntimeException('Plugin download rejected: the store sent no checksum.');
+        }
+
+        if (!hash_equals(strtolower($expectedSha1), sha1($content))) {
+            throw new RuntimeException('Plugin download rejected: checksum mismatch.');
+        }
     }
 
     /**

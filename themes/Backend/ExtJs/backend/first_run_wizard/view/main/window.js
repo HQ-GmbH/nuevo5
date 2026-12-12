@@ -69,6 +69,12 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
      */
     currentStep: 0,
 
+    /**
+     * nuevo5: store of shopware AG disabled (config "store.enabled"). Steps that need the store (PayPal,
+     * recommendations) are hidden instead of disabled; the demo data step shows the console command instead.
+     */
+    storeDisabled: false,
+
     snippets: {
         title: '{s name="window/title"}nuevo5 First Run Wizard{/s}',
         close: {
@@ -97,6 +103,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
     initComponent: function() {
         var me = this;
 
+        me.storeDisabled = Shopware.app.Application.storeEnabled !== true;
         me.title = me.snippets.title;
 
         if (me.basePath.substr(-1) === '/') {
@@ -192,7 +199,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
             fields: ['name', 'needsConnection'],
             data: [
                 { id: this.navigationIndex.localization, name: '{s name="localization/content/title"}Localization{/s}', needsConnection: false },
-                { id: this.navigationIndex.demo_data, name: '{s name="demo_data/content/title"}Demo Data{/s}', needsConnection: true },
+                { id: this.navigationIndex.demo_data, name: '{s name="demo_data/content/title"}Demo Data{/s}', needsConnection: !this.storeDisabled },
                 { id: this.navigationIndex.paypal, name: '{s name="pay_pal/content/title"}PayPal{/s}', needsConnection: true },
                 { id: this.navigationIndex.recommendation, name: '{s name="recommendation/content/title"}Recommendations{/s}', needsConnection: true },
                 { id: this.navigationIndex.config, name: '{s name="config/content/title"}Configuration{/s}', needsConnection: false },
@@ -221,6 +228,8 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
         me.navigationStore.each(
             function(elem) {
                 elem.set('disabled', (elem.get('needsConnection') === true && me.isConnected !== true));
+                // nuevo5: steps that need the store are not shown while it is disabled
+                elem.set('hidden', (me.storeDisabled === true && elem.get('needsConnection') === true));
                 return true;
             }
         );
@@ -232,6 +241,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
         return new Ext.XTemplate(
             '{literal}',
             '<tpl for=".">',
+            '<tpl if="!hidden">',
             '<tpl if="disabled">',
             '<div class="item disabled"><span>{name}</span></div>',
             '<tpl elseif="this.current() == xindex">',
@@ -240,6 +250,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Window', {
             '<div class="item previous"><span>{name}</span></div>',
             '<tpl elseif="this.current() &lt; xindex">',
             '<div class="item next"><span>{name}</span></div>',
+            '</tpl>',
             '</tpl>',
             '</tpl>',
             '{/literal}',

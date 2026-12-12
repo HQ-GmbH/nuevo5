@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage List
@@ -86,6 +89,8 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
                 },
                 licenceCheck: {
                     flex: 2,
+                    // nuevo5: licenses belong to the store; the column is hidden without store
+                    hidden: !Shopware.app.Application.sbpAvailable,
                     sortable: false,
                     groupable: false,
                     cls: 'licence-column',
@@ -344,7 +349,9 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
             handler: function() {
                 me.refreshPluginLicenses();
             },
-            disabled: !Shopware.app.Application.sbpAvailable
+            disabled: !Shopware.app.Application.sbpAvailable,
+            // nuevo5: synchronizing licenses needs the store
+            hidden: !Shopware.app.Application.sbpAvailable
         });
 
         return me.uploadButton;
