@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Condizioni generali',
 
     'license_incorrect' => 'Il codice di licenza immesso sembra non essere valido',
-    'license_does_not_match' => 'Il codice di licenza immesso non corrisponde a nessuna versione commerciale di Shopware',
+    'license_does_not_match' => 'Il codice di licenza immesso non corrisponde a nessuna versione commerciale',
     'license_domain_error' => 'Il codice di licenza immesso non è valido per il dominio: ',
 
     'version_text' => '<strong>Versione:</strong>',

@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Warunki świadczenia usług',
 
     'license_incorrect' => 'The licence key entered does not appear to be valid',
-    'license_does_not_match' => 'The licence key entered does not match a commercial Shopware version',
+    'license_does_not_match' => 'The licence key entered does not match a commercial version',
     'license_domain_error' => 'The licence key entered is not valid for the domain: ',
 
     'version_text' => '<strong>Wersja:</strong>',

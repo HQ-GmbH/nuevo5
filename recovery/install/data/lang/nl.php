@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Algemene voorwaarden',
 
     'license_incorrect' => 'De ingevoerde licentiesleutel lijkt niet geldig te zijn',
-    'license_does_not_match' => 'De ingevoerde licentiesleutel hoort bij geen enkele commerciële Shopware-versie',
+    'license_does_not_match' => 'De ingevoerde licentiesleutel hoort bij geen enkele commerciële versie',
     'license_domain_error' => 'De ingevoerde licentiesleutel is niet geldig voor het domein: ',
 
     'version_text' => '<strong>Versie:</strong>',

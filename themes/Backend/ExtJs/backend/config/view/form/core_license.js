@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/config/view/core_license"}
@@ -65,7 +68,7 @@ Ext.define('Shopware.apps.Config.view.form.CoreLicense', {
      * Kept in seperate object to easier prevent interference with smarty compiler.
      */
     infoLabels: {
-        heading: '{s name="info/heading"}Add or change and validate your shopware license.{/s}',
+        heading: '{s name="info/heading"}Add, change and validate a license.{/s}',
         license: '{s name="info/license"}License{/s}',
         error: '{s name="errors/common/heading"}Error{/s}',
         registeredTo: '{s name="info/registeredTo"}Registered to{/s}',
@@ -225,7 +228,7 @@ Ext.define('Shopware.apps.Config.view.form.CoreLicense', {
 
         Ext.MessageBox.confirm(
             '{s name="mesagebox/uninstall/title"}Uninstallation confirmation{/s}',
-            '{s name="mesagebox/uninstall/body"}Are you sure you want to remove your license information from this shopware installation?{/s}',
+            '{s name="mesagebox/uninstall/body"}Are you sure you want to remove the license information from this installation?{/s}',
             function (response) {
                 if (response !== 'yes') {
                     return;
@@ -443,7 +446,7 @@ Ext.define('Shopware.apps.Config.view.form.CoreLicense', {
 
         switch (errorType) {
             case 'LicenseProductKeyException':
-                message = '{s name="errors/license/product_key"}License key does not match a commercial shopware edition{/s}';
+                message = '{s name="errors/license/product_key"}The license key does not match a commercial edition.{/s}';
                 break;
             case 'LicenseHostException':
                 message = '{s name="errors/license/host"}License key is not valid for domain{/s}';

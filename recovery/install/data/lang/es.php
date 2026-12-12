@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Términos y condiciones',
 
     'license_incorrect' => 'Parece que la clave de licencia introducida no es válida',
-    'license_does_not_match' => 'La clave de licencia introducida no coincide con ninguna versión comercial de Shopware',
+    'license_does_not_match' => 'La clave de licencia introducida no coincide con ninguna versión comercial',
     'license_domain_error' => 'La clave de licencia introducida no es válida para el dominio: ',
 
     'version_text' => '<strong>Versión:</strong>',

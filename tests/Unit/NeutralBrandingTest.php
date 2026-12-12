@@ -27,16 +27,18 @@ use SplFileInfo;
 /**
  * Neutral branding: no logos of shopware AG, no offer of commercial Shopware editions,
  * no document logo loaded from servers of shopware AG, no product name "Shopware" in visible texts of the
- * storefront and of the backend (except store, account and license views and legal notices).
+ * storefront and of the backend (except views of the disabled store of shopware AG and legal notices), no
+ * "Shopware Account", "Shopware ID" or "Community Store" in texts of the store, the account and licenses.
  */
 class NeutralBrandingTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../../';
 
     /**
-     * Backend snippet files and directories that keep "Shopware" on purpose: the plugin store, the shopware
-     * account, licenses and the update wizard Shopware 4 to 5 belong to services of shopware AG that are disabled in
-     * nuevo5. These views will be replaced by the own nuevo5 store, not renamed.
+     * Backend snippet files and directories that keep "Shopware" on purpose: the plugin store, licenses and the
+     * update wizard Shopware 4 to 5 belong to services of shopware AG that are disabled in nuevo5 and still name
+     * Shopware versions and editions. Texts about the store, the account and licenses themselves are checked
+     * separately by testStoreAccountAndLicenseTextsNameNoServicesOfShopwareAg().
      */
     private const BACKEND_SNIPPET_PATHS_KEPT = [
         'snippets/backend/plugin_manager/',
@@ -46,36 +48,41 @@ class NeutralBrandingTest extends TestCase
 
     /**
      * Single backend snippets that keep "Shopware" on purpose (file => snippet names):
-     * - first run wizard: connection to the community store, store recommendations, shopware account, forum,
-     *   license manager, PayPal teaser and the disclaimer of the demo data of shopware AG (store/account views),
+     * - first run wizard: forum, PayPal teaser and the disclaimer of the demo data of shopware AG,
      * - "About" dialog: copyright notice of shopware AG (legal notice),
-     * - menu: "Register Shopware ID" (shopware account),
-     * - SwagUpdate: license and subscription checks of shopware AG.
+     * - SwagUpdate: edition name "Shopware CE" of the license check of shopware AG.
      */
     private const BACKEND_SNIPPETS_KEPT = [
         'snippets/backend/first_run_wizard/main.ini' => [
-            'home/is_not_connected/text',
-            'home/content/checking_connection',
-            'recommendation/content/other_plugins_message',
-            'finish/content/message',
             'finish/tile/forum',
             'finish/tile/forumDescription',
-            'finish/tile/account',
-            'finish/tile/accountDescription',
-            'finish/shopware_id/text',
-            'licence_plugin_download_and_install',
-            'licence_plugin_install_and_activate',
-            'licence_plugin_activate',
             'demo_data/disclaimer/text',
             'pay_pal/start/main_paragraph',
             'pay_pal/start/sub_paragraph',
         ],
         'snippets/backend/index/controller/main.ini' => ['about/footer'],
-        'snippets/backend/index/view/main.ini' => ['RegisterShopwareID'],
         'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini' => [
-            'controller/check_license_failure',
-            'controller/check_license_success',
             'controller/check_license_nolicense',
+        ],
+    ];
+
+    /**
+     * Texts that name the account, the ID, the store or licenses of shopware AG ("Shopware Account", "Shopware ID",
+     * "Community Store", "Shopware License Manager", "commercial Shopware edition").
+     */
+    private const SHOPWARE_SERVICE_TEXT = '/Shopware[\s-]*(Account|Konto|ID\b|Id\b|Store|Community[\s-]*Store|Lizenz|Licen[cs]e|Subscription)|Community[\s-]*Store|(commercial|kommerziell\w*)\s+Shopware/i';
+
+    /**
+     * Install data that keeps such a text on purpose (file => substring of the line):
+     * - settings form "Shopware-Lizenz" (CoreLicense) with its translation: Migration 3009 removes it from every
+     *   installation and finds it by exactly this label,
+     * - name of an upstream migration in s_schema_version (technical, not visible).
+     */
+    private const SHOPWARE_SERVICE_TEXT_KEPT = [
+        '_sql/install/latest.sql' => [
+            "'CoreLicense',\t'Shopware-Lizenz'",
+            "273,\t2,\t'Shopware license'",
+            "'adds-community-store-resource'",
         ],
     ];
 
@@ -361,6 +368,65 @@ class NeutralBrandingTest extends TestCase
         }
 
         static::assertSame([], $found, 'Visible "Shopware" in backend snippets. Replace it or add it with a reason to BACKEND_SNIPPETS_KEPT.');
+    }
+
+    /**
+     * Texts about the store, the account and licenses name the future nuevo5 store and a nuevo5 account, or are
+     * neutral: values of all snippet files, install data and installer texts, defaults of the backend snippets in
+     * the Ext JS views and the Ext JS locale files. Migration 3012 brings the same texts into existing shops.
+     */
+    public function testStoreAccountAndLicenseTextsNameNoServicesOfShopwareAg(): void
+    {
+        $found = [];
+
+        $snippetFiles = array_merge(
+            $this->findProjectFiles('snippets', 'ini'),
+            array_values(array_filter(
+                $this->findProjectFiles('engine/Shopware/Plugins/Default', 'ini'),
+                static function (string $file): bool {
+                    return strpos($file, '/Snippets/') !== false;
+                }
+            ))
+        );
+        foreach ($snippetFiles as $file) {
+            // Same mode as the snippet reader of the shop (Enlight_Config_Format_Ini)
+            $sections = parse_ini_file(self::ROOT . $file, true);
+            static::assertIsArray($sections, $file);
+
+            foreach ($sections as $locale => $snippets) {
+                foreach ((array) $snippets as $name => $value) {
+                    if (preg_match(self::SHOPWARE_SERVICE_TEXT, (string) $value)) {
+                        $found[] = sprintf('%s [%s] %s', $file, $locale, $name);
+                    }
+                }
+            }
+        }
+
+        foreach ($this->findProjectFiles('themes/Backend/ExtJs/backend', 'js') as $file) {
+            preg_match_all('#\{s name=["\']?([^"\'}\s]+)["\']?[^}]*\}(.*?)\{/s\}#s', $this->read($file), $matches, PREG_SET_ORDER);
+            foreach ($matches as [, $name, $default]) {
+                if (preg_match(self::SHOPWARE_SERVICE_TEXT, $default)) {
+                    $found[] = sprintf('%s {s name="%s"}', $file, $name);
+                }
+            }
+        }
+
+        $lineFiles = array_merge(
+            ['_sql/install/latest.sql', 'engine/Library/ExtJs/locale/ext-lang-de.js', 'engine/Library/ExtJs/locale/ext-lang-en_GB.js'],
+            $this->findProjectFiles('recovery/install/data/sql', 'sql'),
+            $this->findProjectFiles('recovery/install/data/lang', 'php'),
+            $this->findProjectFilesOptional('recovery/update/data/lang', 'php')
+        );
+        foreach ($lineFiles as $file) {
+            foreach (explode("\n", $this->read($file)) as $number => $line) {
+                if (!preg_match(self::SHOPWARE_SERVICE_TEXT, $line) || $this->isKeptServiceText($file, $line)) {
+                    continue;
+                }
+                $found[] = sprintf('%s:%d', $file, $number + 1);
+            }
+        }
+
+        static::assertSame([], $found, 'Text about store, account or licenses of shopware AG. Name the nuevo5 store or a nuevo5 account, phrase it neutrally or add it with a reason to SHOPWARE_SERVICE_TEXT_KEPT.');
     }
 
     /**
@@ -657,6 +723,17 @@ class NeutralBrandingTest extends TestCase
 
             $found[] = sprintf('%s (%s): %s', $file, $context, $line);
         }
+    }
+
+    private function isKeptServiceText(string $file, string $line): bool
+    {
+        foreach (self::SHOPWARE_SERVICE_TEXT_KEPT[$file] ?? [] as $kept) {
+            if (strpos($line, $kept) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isKeptBackendSnippetPath(string $file): bool
