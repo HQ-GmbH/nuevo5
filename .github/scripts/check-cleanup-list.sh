@@ -2,7 +2,7 @@
 # Checks that the cleanup list for updates (.github/deleted_files.php, update-assets/cleanup.txt)
 # contains every file deleted since the upstream import, so updates remove them from installations.
 # Copyright (c) 2026 HQ GmbH and contributors
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

@@ -5,7 +5,7 @@
 # that 2.9 accepted (see CHANGELOG, B1), so this is meant to run with a current libxml2.
 # Usage: check-xsd-schemas.sh [path-to-xmllint]   (default: xmllint from PATH)
 # Copyright (c) 2026 HQ GmbH and contributors
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

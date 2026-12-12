@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # nuevo5 – modified version of Shopware 5
 # Copyright (c) 2026 HQ GmbH and contributors
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 #
 # Reference test set, part 1 (docs/REFERENZ-TESTSET.md): smoke test of a freshly
 # installed shop with demo data ("make init").

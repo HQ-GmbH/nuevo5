@@ -17,7 +17,9 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 |---|---|
 | [CHANGELOG.md](./CHANGELOG.md) | Alle Änderungen gegenüber Upstream 5.7.20, mit Datum |
 | [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) | Eingebettete Bibliotheken mit Herkunft und Lizenz |
-| [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis für Plugins (AGPLv3 § 7) |
+| [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis der shopware AG für Plugins (AGPLv3 § 7) und Erläuterung dazu |
+| [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) | nuevo5-Plugin-Erlaubnis (AGPLv3 § 7) für die Beiträge zu nuevo5, mit Geltungsbereich |
+| [`LICENSES/MIT-0.txt`](./LICENSES/MIT-0.txt) | Lizenz für eigenständige eigene Codebeispiele (Abschnitt 5.4a) |
 | [SECURITY.md](./SECURITY.md) | Umgang mit Sicherheitslücken. Nie öffentlich in Issues oder PRs melden. |
 
 ## 2. Quellen und Faktentreue
@@ -56,11 +58,14 @@ Dieses Repository ist eine **veränderte Fassung** eines Werks der shopware AG. 
 
 ### 5.1 Lizenz des Projekts und der Beiträge
 
-- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben.
+- Das Projekt steht unter **`AGPL-3.0-only`**, so wie es die Dateiköpfe des Upstream-Codes vorsehen („version 3“, ohne „or any later version“). Weder „or later“ ergänzen noch eine andere oder zusätzliche Lizenz angeben (einzige Ausnahme: eigenständige Codebeispiele unter MIT-0 nach Abschnitt 5.4a).
 - Die **proprietäre Lizenz** der shopware AG gilt für dieses Repository nicht und kann von niemandem im Projekt vergeben werden. Formulierungen wie „Dual License“ oder „proprietär“ gehören nicht in eigene Texte oder `composer.json`.
-- **Jeder Beitrag wird unter `AGPL-3.0-only` eingereicht, einschließlich der Zusatzerlaubnis für Plugins aus `license.txt` (AGPLv3 § 7).** So bleibt die Zusatzerlaubnis für das gesamte Werk wirksam und Plugin-Entwickler können sich weiter darauf verlassen.
-- **Ausnahme – Dateien mit eigener Lizenz:** Änderungen an eingebetteten Bibliotheken (`engine/Library/*`, `themes/Frontend/Responsive/frontend/_public/vendors/*`) und an Dateien mit eigenem Lizenzkopf stehen unter der Lizenz der jeweiligen Datei. Insbesondere Änderungen an Code, der auf **Ext JS** beruht oder es verändert (Backend), stehen unter **GPL-3.0** (Lizenz von Ext JS, siehe `engine/Library/ExtJs/license.txt`).
-- Es gibt **keine Rechteübertragung (CLA)**, weder an die HQ GmbH noch an die shopware AG. Die Herkunft jedes Beitrags wird per DCO bestätigt (Abschnitt 8).
+- **Zwei getrennte Plugin-Erlaubnisse (AGPLv3 § 7):**
+  - Die **Zusatzerlaubnis der shopware AG** für vollständig selbst geschriebene Plugins steht in ihrem ursprünglichen Wortlaut unverändert in `license.txt`. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core (Erläuterung in `license.txt`). Sie wird nicht auf Beiträge zu nuevo5 ausgedehnt.
+  - Die **nuevo5-Plugin-Erlaubnis** (*nuevo5 Plugin Exception*) erteilen die HQ GmbH und die Mitwirkenden jeweils für ihre eigenen Beiträge. Wortlaut und Geltungsbereich stehen in [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt); sie gilt nicht für Material der shopware AG und nicht für Material Dritter. Grundlage bei Beiträgen ist die Beitragserklärung (Abschnitt 8).
+- **Jeder Beitrag wird unter `AGPL-3.0-only` eingereicht**; die zusätzliche nuevo5-Plugin-Erlaubnis für den Beitrag ergibt sich aus der Beitragserklärung (Abschnitt 8), nicht aus der Zusatzerlaubnis der shopware AG.
+- **Ausnahme – Dateien mit eigener Lizenz:** Änderungen an eingebetteten Bibliotheken (`engine/Library/*`, `themes/Frontend/Responsive/frontend/_public/vendors/*`) und an Dateien mit eigenem Lizenzkopf stehen unter der Lizenz der jeweiligen Datei. Insbesondere Änderungen an Code, der auf **Ext JS** beruht oder es verändert (Backend), stehen unter **GPL-3.0** (Lizenz von Ext JS, siehe `engine/Library/ExtJs/license.txt`). Wie weit die Plugin-Erlaubnisse bei solchen Dateien tragen, ist zu verifizieren (`docs/ROADMAP.md`, „Lizenz von Backend-Erweiterungen“).
+- Es gibt **keine Übertragung ausschließlicher Nutzungsrechte und keine CLA**, weder an die HQ GmbH noch an die shopware AG. Die Herkunft jedes Beitrags wird per DCO bestätigt, die Lizenz des Beitrags per Beitragserklärung (beides Abschnitt 8).
 
 ### 5.2 Änderungen kennzeichnen (AGPLv3 § 5 a)
 
@@ -79,14 +84,14 @@ Veränderte Fassungen müssen deutlich als verändert gekennzeichnet sein, mit D
 
 ### 5.3 Bestehende Hinweise erhalten (AGPLv3 §§ 4, 5, 7)
 
-- **Nie entfernen oder verändern:** Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in den Dateiköpfen, `license.txt` (inkl. der Zusatzerlaubnis nach § 7) sowie die Lizenzdateien eingebetteter Bibliotheken (z. B. `engine/Library/ExtJs/license.txt`, `engine/Library/Smarty/COPYING.lib`, `engine/Library/TinyMce/license.txt`, `engine/Library/Doctrine/LICENSE`).
+- **Nie entfernen oder verändern:** Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in den Dateiköpfen, `license.txt` (inkl. der Zusatzerlaubnis der shopware AG nach § 7 und der Erläuterung dazu), `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` sowie die Lizenzdateien eingebetteter Bibliotheken (z. B. `engine/Library/ExtJs/license.txt`, `engine/Library/Smarty/COPYING.lib`, `engine/Library/TinyMce/license.txt`, `engine/Library/Doctrine/LICENSE`).
 - Wird Code aus einer Datei in eine andere verschoben, wandern Copyright- und Lizenzhinweise mit.
 - Wird eine Datei gelöscht, bleibt der Hinweis auf ihre Herkunft im Changelog-Eintrag.
 - **Keine zusätzlichen Einschränkungen (AGPLv3 § 10):** Keine Nutzungsbedingungen, Lizenzschlüssel, Geheimhaltungsauflagen, Kopierschutz oder technischen Sperren, die die Rechte aus der AGPL einschränken.
 
 ### 5.4 Neue Dateien
 
-Neue Dateien bekommen einen eigenen Kopf mit SPDX-Kennung. Für PHP:
+Neue Dateien, die vollständig im Projekt entstehen, bekommen einen eigenen Kopf mit der SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` (AGPL-3.0-only mit der nuevo5-Plugin-Erlaubnis). Einen `WITH`-Ausdruck gibt es nicht, weil die Ausnahme nicht in der SPDX-Liste steht. Für PHP:
 
 ```php
 <?php
@@ -94,10 +99,11 @@ Neue Dateien bekommen einen eigenen Kopf mit SPDX-Kennung. Für PHP:
  * nuevo5 – modified version of Shopware 5
  * Copyright (c) YYYY HQ GmbH and contributors
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
  *
- * Licensed under the GNU Affero General Public License, version 3, including
- * the additional permission under section 7 stated in license.txt.
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
  * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
  *
  * "Shopware" is a registered trademark of shopware AG. This project is
@@ -105,7 +111,22 @@ Neue Dateien bekommen einen eigenen Kopf mit SPDX-Kennung. Für PHP:
  */
 ```
 
-Eigene Copyright-Zeilen der beitragenden Person sind zulässig (z. B. `Copyright (c) YYYY Name`). Für andere Dateitypen gilt der Kopf sinngemäß in deren Kommentarsyntax.
+Eigene Copyright-Zeilen der beitragenden Person sind zulässig (z. B. `Copyright (c) YYYY Name`). Für andere Dateitypen (JavaScript, Shell, Smarty, XML …) gilt der Kopf sinngemäß in deren Kommentarsyntax. Die frühere Kennung `AGPL-3.0-only` im Projektkopf ist für neue Dateien nicht mehr zulässig; `.github/scripts/check-php-headers.sh` meldet sie als Fehler.
+
+Nicht betroffen: Upstream-Dateien der shopware AG behalten ihren Kopf (nur Änderungsvermerk nach 5.2); die nuevo5-Plugin-Erlaubnis für die nuevo5-Änderungen darin ergibt sich aus dem Geltungsbereich in der Lizenzdatei. Dateien unter eigener Lizenz (eingebettete Bibliotheken, Themes unter MIT, Ext-JS-Backend unter GPL-3.0) behalten ihre Lizenz; neue Dateien im Ext-JS-Backend siehe `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 3.
+
+### 5.4a Codebeispiele (MIT-0 oder AGPL-3.0)
+
+Für Codebeispiele gilt eine Abgrenzungsregel:
+
+- **MIT-0** (`LICENSES/MIT-0.txt`): ausschließlich eigenständige, von der HQ GmbH oder berechtigten Mitwirkenden geschaffene Codebeispiele (Dokumentation und Handbuch, Beispiel-Plugins, Plugin-Vorlagen).
+- **AGPL-3.0:** übernommene oder abgeleitete Codebestandteile von Shopware.
+- **Gemischte Beispiele:** MIT-0 nur für eindeutig abgrenzbare eigene Bestandteile; Shopware-Anteile bleiben gekennzeichnet und unter der AGPL.
+
+Umsetzung ohne Einzelbewertung jedes Beispiels, durch Kennzeichnung:
+- In der Dokumentation steht direkt am Codeblock ein Hinweis, z. B. „MIT-0: frei kopierbarer eigener Beispielcode“ bzw. „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“.
+- Dateien tragen die SPDX-Kennung `MIT-0` bzw. ihre jeweilige Kennung.
+- **Nicht rückwirkend:** Bestehende Beispiele bleiben ungekennzeichnet und damit unter der AGPL, bis Shopware-Codefragmente darin identifiziert sind (offener Punkt in `docs/ROADMAP.md`, C4).
 
 ### 5.5 Rechtliche Hinweise in Oberflächen (AGPLv3 § 5 d)
 
@@ -117,7 +138,7 @@ Interaktive Oberflächen müssen die rechtlichen Hinweise (Copyright, Gewährlei
 ### 5.6 Quellcode bereitstellen (AGPLv3 §§ 6, 13)
 
 - Jedes Release entsteht **ausschließlich aus einem öffentlichen Tag** dieses Repositorys. Alle Skripte, die zum Bauen und Installieren nötig sind, liegen im Repository; es gibt keine geheimen Build-Schritte und keine Dateien im Release, die nicht aus dem Tag erzeugt werden können.
-- Release-Pakete enthalten `license.txt`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` und einen Hinweis, wo der Quellcode zum Tag zu finden ist.
+- Release-Pakete enthalten `license.txt`, die Lizenzdateien unter `LICENSES/`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` und einen Hinweis, wo der Quellcode zum Tag zu finden ist.
 - Mechanismen, über die Nutzer den Quellcode erhalten können, dürfen nicht entfernt werden. Betreiber, die den Code selbst verändern und als Shop betreiben, sind nach § 13 selbst verpflichtet, den Quellcode ihrer Fassung anzubieten; die README weist darauf hin.
 
 ### 5.7 Marken
@@ -132,7 +153,8 @@ Wer reviewt, prüft und bestätigt im PR ausdrücklich:
 - [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
 - [ ] Changelog-Eintrag mit betroffenen Bereichen (5.2)
 - [ ] keine entfernten oder veränderten Copyright-, Lizenz- oder Markenhinweise (5.3)
-- [ ] Kopf mit SPDX-Kennung in neuen Dateien (5.4)
+- [ ] Kopf mit SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` in neuen Dateien (5.4)
+- [ ] Beitragserklärung abgegeben (Abschnitt 8)
 - [ ] Fremdcode nur mit zulässiger Lizenz und vollständig dokumentiert (Abschnitt 6)
 - [ ] DCO-Sign-off in allen Commits (Abschnitt 8)
 
@@ -204,7 +226,15 @@ Für den Umgang miteinander gelten die [Verhaltensregeln](./CODE_OF_CONDUCT.md).
 - **Wohin womit:** Fragen und Ideen → [GitHub-Discussions](https://github.com/HQ-GmbH/nuevo5/discussions) (Fragen in der Kategorie [Q&A](https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a)); Fehler → [Issues](https://github.com/HQ-GmbH/nuevo5/issues); Sicherheitslücken → nie öffentlich, sondern wie in [SECURITY.md](./SECURITY.md) beschrieben.
 - **Ablauf:** Fork anlegen, Branch nach Abschnitt 3 benennen, Pull Request gegen `main` öffnen. Größere Änderungen vorher in einem Issue abstimmen.
 - **Keine Sicherheitslücken in öffentlichen Issues oder PRs:** ausschließlich wie in [SECURITY.md](./SECURITY.md) beschrieben melden.
-- **Lizenz der Beiträge (Lizenzerklärung):** Wer einen Beitrag einreicht (Pull Request, Patch oder auf anderem Weg), stellt ihn unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 aus `license.txt` zur Verfügung und räumt damit allen Empfängern die Rechte dieser Lizenz ein. Für Dateien mit eigener Lizenz gilt deren Lizenz, insbesondere GPL-3.0 für Ext-JS-basierten Code (Abschnitt 5.1). Diese Lizenzerklärung gilt zusätzlich zur Herkunftsbestätigung per DCO; die DCO ersetzt sie nicht. Eine Rechteübertragung an die HQ GmbH findet nicht statt. Die Contributor License Agreement der shopware AG aus dem Upstream-Repository gilt hier nicht.
+- **Beitragserklärung (Lizenz der Beiträge):** Wer einen Beitrag einreicht (Pull Request, Patch oder auf anderem Weg), erklärt damit:
+  1. Der Beitrag wird unter **`AGPL-3.0-only`** eingereicht; die beitragende Person räumt die dafür erforderlichen Rechte ein. Für Dateien mit eigener Lizenz gilt deren Lizenz, insbesondere GPL-3.0 für Ext-JS-basierten Code (Abschnitt 5.1).
+  2. Die beitragende Person erteilt für ihren eigenen Beitrag zusätzlich die **nuevo5-Plugin-Erlaubnis** nach [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) **oder** räumt der HQ GmbH ausdrücklich das Recht ein, diese Erlaubnis für ihren Beitrag zu erteilen. Die Erlaubnis gilt nur im dort definierten Umfang und nicht für fremde Bestandteile.
+  3. Die beitragende Person bestätigt, die dafür erforderlichen Rechte zu besitzen.
+  4. Es werden keine Rechte an Marken der shopware AG („Shopware“) oder an fremden Bestandteilen übertragen.
+  5. Die Annahme eines Beitrags begründet keine Berechtigung zur proprietären Weiterlizenzierung.
+  6. Die Contributor-Regeln und die Contributor License Agreement der shopware AG aus dem Upstream-Repository gelten für nuevo5 nicht.
+- **Verhältnis zum DCO:** Die Beitragserklärung gilt zusätzlich zur Herkunftsbestätigung per DCO. Das DCO bestätigt die Herkunft des Beitrags und das Recht, ihn einzureichen; es überträgt keine ausschließlichen Nutzungsrechte und ist keine Grundlage für die nuevo5-Plugin-Erlaubnis. Deshalb ist die ausdrückliche Beitragserklärung nötig.
+- **So wird die Beitragserklärung abgegeben:** Die Vorlage für Pull Requests (`.github/PULL_REQUEST_TEMPLATE.md`) enthält sie als Checkbox; wer sie abhakt, gibt sie ausdrücklich ab. Die Einreichung eines Pull Requests oder Patches schließt die Erklärung ein. Ist die Checkbox nicht abgehakt, fragen die Maintainer vor dem Merge nach. Es gibt keine CLA-Bots und keine externen Dienste dafür.
 - **Herkunftsbestätigung (DCO):**
   - Mit jedem Commit bestätigt die beitragende Person das [Developer Certificate of Origin 1.1](https://developercertificate.org/): Sie hat den Beitrag selbst erstellt oder darf ihn unter der Projektlizenz einreichen.
   - Die Bestätigung erfolgt mit `git commit -s`; das ergänzt die Zeile `Signed-off-by: Name <E-Mail>`.

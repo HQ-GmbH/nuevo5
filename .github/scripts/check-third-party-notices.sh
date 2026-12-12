@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that every embedded third-party directory is listed in THIRD-PARTY-NOTICES.md.
 # Copyright (c) 2026 HQ GmbH and contributors
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
 
 notices="THIRD-PARTY-NOTICES.md"
