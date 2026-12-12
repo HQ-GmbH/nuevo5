@@ -24271,11 +24271,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Vote.php
 
 		-
-			message: "#^Method Shopware_Controllers_Backend_Widgets\\:\\:fetchRssFeedData\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Widgets.php
-
-		-
 			message: "#^PHPDoc tag @var for variable \\$fetchAmount has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Widgets.php
@@ -24287,11 +24282,6 @@ parameters:
 
 		-
 			message: "#^PHPDoc tag @var for variable \\$result has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Widgets.php
-
-		-
-			message: "#^Parameter \\#1 \\$data of class SimpleXMLElement constructor expects string, string\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Widgets.php
 

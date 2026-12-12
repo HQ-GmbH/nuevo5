@@ -92,7 +92,10 @@ class Migrations_Migration3004 extends AbstractMigration
     }
 
     /**
-     * @param int|string $key
+     * @param array<mixed>|scalar|object|null $value
+     * @param int|string                      $key
+     *
+     * @return array<mixed>|scalar|object|null
      */
     private static function neutralizeValues($value, $key)
     {
