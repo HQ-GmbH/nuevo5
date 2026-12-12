@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -260,10 +263,10 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
         if (!\is_resource($fp)) {
             throw new RuntimeException('Could not open temporary stream');
         }
-        fputcsv($fp, array_keys($resultArray[0]), ';');
+        fputcsv($fp, array_keys($resultArray[0]), ';', '"', '\\');
 
         foreach ($resultArray as $value) {
-            fputcsv($fp, $value, ';');
+            fputcsv($fp, $value, ';', '"', '\\');
         }
         fclose($fp);
     }

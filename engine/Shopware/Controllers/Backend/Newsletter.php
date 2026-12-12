@@ -379,7 +379,6 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $white = (int) imagecolorallocate($image, 255, 255, 255);
         imagefill($image, 1, 1, $white);
         imagegif($image);
-        imagedestroy($image);
     }
 
     /**

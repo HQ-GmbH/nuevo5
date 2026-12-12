@@ -278,7 +278,6 @@ EOT;
     private function invokeMethod(TestProxyFactory $object, array $parameters = []): string
     {
         $method = (new ReflectionClass($object))->getMethod('generateProxyClass');
-        $method->setAccessible(true);
 
         return $method->invokeArgs($object, $parameters);
     }
