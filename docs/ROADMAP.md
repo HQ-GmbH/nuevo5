@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
+Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
 
 *Non-binding roadmap: planned work and order, no commitment regarding timing or scope. English summary at the end.*
 
@@ -17,20 +17,39 @@ Stand: 11.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 - **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
+## Erstes Release: Umfang und Reihenfolge
+
+**Entschieden am 12.12.2026:** Das erste Release kommt erst mit modernisiertem Stack und neuem Backend. Damit entfällt die Zwischenstufe „altes Backend auf neuem PHP“.
+
+| Schritt | Inhalt | Phase |
+|---|---|---|
+| 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A |
+| 2 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B |
+| 3 | Doctrine DBAL 3 / ORM 2.20 | D1 |
+| 4 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
+| 5 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
+| 6 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F |
+| 7 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
+| 8 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
+
+Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 5 und 6 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
+
+**Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine und Smarty 4. Der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern.
+
 ## Phase A – Fundament · S
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
 - Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen. Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
 
-## Phase B – Erstes Release: PHP 8.3 bis 8.5 · M
+## Phase B – PHP 8.3 bis 8.5 · M
 
 - Unterstützte PHP-Versionen: **8.3, 8.4 und 8.5**. PHP 8.6 läuft in der CI experimentell mit, PHP 8.2 entfällt.
 - Composer-Abhängigkeiten, die PHP 8.3+ blockieren, anheben; `plugin.xsd` für aktuelles libxml2 reparieren; PHP-Deprecations im Kern beseitigen; `symfony/debug` durch `symfony/error-handler` ersetzen.
 - **Sicherheits-Patches:** Alle Abhängigkeiten werden auf die neuesten Versionen innerhalb ihrer Hauptversion angehoben, darunter Guzzle, PSR-7, FPDI, AWS SDK, php-jwt und die Symfony-Komponenten, soweit es Fixes gibt. Lücken, die danach nur noch in Symfony 4.4 stecken, werden in `SECURITY.md` eingeordnet.
-- Ob der Sprung auf Symfony 5.4 schon ins erste Release gehört oder direkt danach kommt, wird anhand des Audits nach dem Update entschieden.
 - Eigenes Versionsschema, das nicht wie ein Upstream-Release aussieht (wird vor dem Release festgelegt).
-- Abnahme: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen; Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
-- **Plugin-Bruch: keiner beabsichtigt.**
+- Abnahme der Phase: Testsuite und Referenz-Testset grün auf allen unterstützten PHP-Versionen. Ein eigenes Release gibt es für diese Phase nicht.
+- **Plugin-Bruch in dieser Phase: keiner beabsichtigt.**
+- Abnahme des ersten Releases zusätzlich: Storefront-Prüfung nach WCAG 2.1 AA ohne offene Befunde der Schwere „hoch“.
 
 ## Phase R – Rechtliche Pflichten für Shops (vorrangig, parallel zu Phase B)
 
@@ -48,13 +67,26 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 
-Reihenfolge: **R3 und R1 zuerst**, dann R2, R4, R7, R8, R5. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
+Reihenfolge: **R5 (Storefront) vor dem ersten Release, nach dem Smarty-Update (D3)**, **R3 und R1 zuerst** unter den übrigen, dann R2, R4, R7, R8.
+
+### R5 Barrierefreiheit – vor dem ersten Release, nach dem Smarty-Update
+
+Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Testshops vom 12.12.2026 hat Befunde in allen folgenden Punkten ergeben. Die Korrekturen sind nicht abschaltbar.
+
+- Dialoge, Bedienelemente und Statusmeldungen werden in den Vue-Komponenten der Phase F umgesetzt.
+- **Tastatur und Fokus:** Menüs (auch mobil), Produktfilter, Warenkorb (Offcanvas als Dialog mit Fokusführung und Escape) und der gesamte Checkout ohne Maus bedienbar; sichtbarer Fokus überall.
+- **Kontraste und Zoom:** Standardfarben des Themes, Badges, Preise, Lieferstatus und Buttons mit mindestens 4,5:1 (große Schrift 3:1); Darstellung bis 200 % ohne abgeschnittene Inhalte.
+- **Alternativtexte und Namen:** Produktbilder mit beschreibenden Alternativtexten aus der Medienbeschreibung, Rückfall auf den Artikelnamen; Icon-Buttons und Auswahlfelder mit eindeutigen Namen.
+- **Formulare:** fest verknüpfte Beschriftungen in Registrierung, Anmeldung, Adressen und Checkout; Fehlermeldungen als Text am Feld und als Zusammenfassung, nicht nur farblich; Statusmeldungen (z. B. „in den Warenkorb gelegt“) für Screenreader.
+- **Dokumente:** Rechnungen, Lieferscheine und Gutschriften als barrierefreie PDFs (PDF/UA). Ob die eingesetzte PDF-Bibliothek das kann, ist zu verifizieren; sonst wird sie ersetzt oder ergänzt.
+- **Erklärung zur Barrierefreiheit:** Vorlage als Shopseite mit Link in der Fußzeile, die Betreiberinnen und Betreiber anpassen. Den Inhalt verantworten sie selbst.
+- **Backend:** keine Pflicht nach dem BFSG. Es kann aber für Betriebe relevant werden, deren Beschäftigte damit arbeiten (zu verifizieren). Ziel ist ein barrierefreies neues Backend in Phase C; das Ext-JS-Backend wird nur bei einfachen Korrekturen nachgebessert. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
 
 ## Phase C – Lizenzen und neues Backend · L–XL
 
 **Entschieden:** Das Ext-JS-Backend wird durch ein neues Backend ersetzt, schrittweise und früh geplant.
 
-- **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository.
+- **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository. Node.js wird nur zum Bauen gebraucht (feste LTS-Version); das Release-Paket enthält die fertig gebauten Dateien, der Server braucht kein Node.js. npm-Abhängigkeiten sind per Lockfile festgeschrieben und werden wie die Composer-Pakete regelmäßig geprüft und in SBOM und Lizenznachweise aufgenommen.
 - **Warum nicht Ext JS weiterführen:** Ext JS 4.1 bekommt keine Updates. Aktuelle Ext-JS-Versionen (8.x) bietet der Hersteller kommerziell an; eine GPL-Fassung ist nicht belegt.
 - **Vorgehen:**
   1. **C0 Inventar:** erledigt, siehe [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). 52 Apps mit rund 238 500 Zeilen JavaScript, 1 775 Erweiterungspunkte.
@@ -65,7 +97,7 @@ Reihenfolge: **R3 und R1 zuerst**, dann R2, R4, R7, R8, R5. Die Umsetzung im Ker
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten
-  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
+  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz MIT, rechtliche Prüfung offen.
   6. **C5 Abschaltung des Ext-JS-Backends:** erst in einer eigenen Major-Version, nach einer Übergangszeit.
 - **Kompatibilitätsmodus für Ext-JS-Plugins:**
   - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
@@ -74,6 +106,24 @@ Reihenfolge: **R3 und R1 zuerst**, dann R2, R4, R7, R8, R5. Die Umsetzung im Ker
 - **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Ext-JS-basierten Backend-Modulen trägt, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
 - **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt.
 - **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt.
+
+## Phase F – Interaktive Storefront-Komponenten mit Vue · M–L
+
+**Entschieden am 12.12.2026:** Die Storefront bleibt server-gerendert (Smarty 4), damit Suchmaschinen, Hosting mit reinem PHP, Themes und Plugins weiter funktionieren. Nur die interaktiven Teile, heute jQuery-Plugins, werden schrittweise zu Vue-3-Komponenten, die in die fertige Seite eingebunden werden.
+
+- **Vor dem ersten Release:** Offcanvas-Warenkorb, Menü und Dialoge; Produktfilter mit Preisregler; Variantenauswahl und Mengenauswahl; Checkout-Schritte (Zahl- und Versandart, Adressen).
+- **Danach:** Live-Suche, Slider, Merkzettel und weitere jQuery-Plugins. jQuery bleibt im ersten Release geladen (Ereignis-Brücke, alte Plugins) und entfällt erst in einer späteren Major-Version.
+- **Barrierefreiheit:** Fokusführung, Escape, Tastaturbedienung und Ansagen für Screenreader stecken in den Komponenten. Die Pakete Dialoge, Bedienelemente und Statusmeldungen aus R5 werden direkt dort umgesetzt, nicht mehr in den jQuery-Plugins.
+- **Technik:** dieselbe Toolchain wie das neue Backend (Vue 3, Vite), alle Dateien lokal ausgeliefert, ohne CDN. Die Seite bleibt ohne JavaScript lesbar; Bestellen setzt wie heute JavaScript voraus (zu verifizieren, ob ein Rückfall ohne JavaScript nötig ist).
+- **Bauprinzip „Vue für das Verhalten, Smarty für den Inhalt“:** Die Komponenten übernehmen Dialog, Fokus, Escape, Tastatur und Ansagen. Der Inhalt bleibt server-gerendertes HTML aus den bisherigen Templates (z. B. `checkout/ajax_cart.tpl`) mit allen Smarty-Blöcken. Damit gilt für bestehende Plugins:
+  - **Warenkorb-Logik in PHP** (`sBasket`, Events, Hooks, Rabatte, eigene Positionen): durch Vue nicht betroffen, nur durch den Stack-Umbau (Phase D).
+  - **Template-Erweiterungen über Smarty-Blöcke:** wirken weiter.
+  - **JavaScript gegen die jQuery-Plugins:** Eine Ereignis-Brücke veröffentlicht übergangsweise dieselben `$.publish`-Ereignisse mit denselben Namen (z. B. `plugin/swAddArticle/onAddArticle`, `plugin/swCollapseCart/onLoadCartFinished`, `plugin/swShippingPayment/onInputChanged`). Plugins, die ein Kern-Plugin mit `$.overridePlugin` ganz ersetzen, müssen angepasst werden.
+  - **Checkout:** bleibt ein echtes Formular mit unveränderten Feldnamen und IDs, das an den Server abgeschickt wird. Vue verbessert nur Bedienung und Barrierefreiheit. Zahlungs-Plugins sind das größte Risiko; die verbreiteten werden vor dem Release im Checkout getestet (Auswahl noch festzulegen).
+- **Themes und Plugins:** Smarty-Blöcke bleiben die Erweiterungspunkte. Für die Komponenten gibt es zusätzlich dokumentierte Erweiterungspunkte (Slots, Ereignisse). Der Plugin-Importer meldet Plugins, die ersetzte jQuery-Plugins überschreiben oder auf DOM-Stellen im Warenkorb und Checkout zugreifen.
+- **Später, optional:** eine Headless-Storefront über eine Store-API als eigenes Projekt.
+- **Node.js nur zum Bauen:** Vite braucht Node.js beim Entwickeln, in der CI und beim Erstellen des Release-Pakets. Das Paket enthält die fertig gebauten Dateien; der Shop-Server bleibt reines PHP, Betreiber brauchen kein Node.js. Theme-Anpassungen über Templates, LESS und Theme-Einstellungen laufen weiter über den PHP-Theme-Compiler. Node.js brauchen nur Entwickler, die Komponenten ändern, und Plugin-Anbieter mit eigenen Komponenten; sie liefern ihre Plugins fertig gebaut aus. Vue-Vorlagen erst im Browser zu übersetzen (ohne Build) ist nicht vorgesehen.
+- **Plugin-Bruch:** für Plugins, die ersetzte jQuery-Plugins mit `$.overridePlugin` überschreiben oder sich auf deren DOM verlassen; im ersten Release zusammen mit den übrigen Brüchen.
 
 ## Plugin-Importer für Plugin-Anbieter
 
@@ -85,18 +135,29 @@ Werkzeug für Hersteller, um **ihre eigenen** Shopware-5-Plugins für nuevo5 zu 
 - Eigenes Paket, vorgesehene Lizenz MIT. Es entschlüsselt keinen Code und entfernt keine Lizenzprüfungen.
 - **Zeitplan:** Prüf-Modus und Testumgebung mit dem ersten Release, Anpassen danach, Regeln je Stufe der Phase D.
 
+## nuevo5-Store
+
+Ziel ist ein vollwertiger nuevo5-Store, in dem Plugin-Anbieter Plugins veröffentlichen, auch kostenpflichtige. Den Verkauf gibt es erst, wenn die rechtlichen und steuerlichen Fragen geklärt sind. Der Plugin-Store der shopware AG bleibt abgeschaltet.
+
+- **E0 – Übergang:** Der Plugin-Manager zeigt nur die lokale Plugin-Verwaltung mit dem Hinweis „nuevo5-Store folgt bald“; Plugins werden als ZIP-Datei über „Plugin hochladen“ installiert. Store-, Konto- und Lizenzansichten der shopware AG sind ausgeblendet. *(umgesetzt, siehe [`CHANGELOG.md`](../CHANGELOG.md))*
+- **E1 – Katalog:** signierter Plugin-Katalog auf einer Subdomain von nuevo5.de, gehostet in der EU, ohne CDN. Installation weiter per Upload.
+- **E2 – Konsole und Composer:** Plugins aus dem Katalog per Konsole oder Composer prüfen und nach `custom/project` installieren, mit Prüfung der Signatur vor dem Entpacken.
+- **E3 – Backend:** Plugin-Modul im neuen Backend (Phase C) mit lokaler Verwaltung, Katalog und Update-Hinweisen.
+- **E4 – Ausbau:** Hersteller-Portal und optionaler Lizenzdienst für kostenpflichtige Plugins.
+- **Update-Prüfung nur nach Zustimmung (Opt-in):** Ohne Zustimmung der Betreiberin oder des Betreibers fragt der Shop den Katalog nicht ab.
+
 ## Phase D – Modernisierung des Stacks
 
 | Stufe | Inhalt | Größe | Plugin-Bruch |
 |---|---|---|---|
 | D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029); 4.4 → 5.4 direkt nach dem ersten Release | L | mittel |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) | L | mittel |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel |
 | D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version |
 
-D1 und D2 können je nach Sicherheitslage getauscht werden.
+D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden.
 
 ## Phase K – KI-Integration
 
@@ -134,7 +195,7 @@ D1 und D2 können je nach Sicherheitslage getauscht werden.
 Ab dem ersten Release gilt die Support-Regel in [`SECURITY.md`](../SECURITY.md), Abschnitt 2. Kurz:
 
 - Gepflegt werden höchstens zwei Linien: die neueste Minor-Version der aktuellen Major-Version (Fehlerbehebungen und Sicherheit) und die neueste Minor-Version der vorigen Major-Version (nur Sicherheit, 12 Monate nach Erscheinen der neuen Major-Version).
-- PHP-Versionen richten sich nach den Terminen des PHP-Projekts. Für Release 1 (Phase B) bedeutet das:
+- PHP-Versionen richten sich nach den Terminen des PHP-Projekts. Für Release 1 bedeutet das (bei späterem Release-Termin wird die Liste angepasst):
 
 | PHP | Sicherheitsupdates des PHP-Projekts bis | Release 1 |
 |---|---|---|
@@ -156,14 +217,18 @@ Termine laut php.net, gelesen am 11.12.2026.
 ## English summary
 
 - **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
-- **Phase B:** first release supporting PHP 8.3–8.5 (8.6 experimental), including security updates of all dependencies within their major versions; no intended plugin break.
+- **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
+- **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
+- **Phase F (decided 12.12.2026):** the storefront stays server-rendered (Smarty 4); interactive parts (off-canvas cart, menus, dialogs, filters, variant and quantity selection, checkout steps) become Vue 3 components before the first release, the rest later. Principle: Vue for behaviour, Smarty for content, so Smarty-block extensions and PHP cart logic keep working; an event bridge keeps the old `$.publish` events; the checkout stays a real form; jQuery stays loaded until a later major version. Node.js is only needed to build; release packages contain built files and shops need PHP only. Accessibility for these parts is built into the components. Optional headless storefront later as a separate project.
+- **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries.
+- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
+- **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
 - **Support:** at most two maintained release lines (latest minor of the current major; security fixes only for the previous major for 12 months); PHP versions follow upstream PHP support dates. Details in SECURITY.md.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.

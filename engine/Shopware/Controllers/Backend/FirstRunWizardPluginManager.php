@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\PluginInstallerBundle\Service\FirstRunWizardPluginStoreService;
@@ -109,6 +112,21 @@ class Shopware_Controllers_Backend_FirstRunWizardPluginManager extends Shopware_
         $this->View()->assign([
             'success' => true,
             'data' => array_values($plugins),
+        ]);
+    }
+
+    /**
+     * nuevo5 (finding B5): the store Shopware.apps.FirstRunWizard.store.LicensePlugin reads this action, which did not
+     * exist upstream. License plugins came from the store of shopware AG; the action answers with an empty list.
+     *
+     * @return void
+     */
+    public function getLicensePluginAction()
+    {
+        $this->View()->assign([
+            'success' => true,
+            'data' => [],
+            'total' => 0,
         ]);
     }
 

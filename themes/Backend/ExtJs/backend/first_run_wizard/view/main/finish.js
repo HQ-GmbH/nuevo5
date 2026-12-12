@@ -50,7 +50,9 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
     name: 'finish',
 
     initComponent: function() {
-        var me = this;
+        var me = this,
+            // nuevo5: without the store of shopware AG the account, store and forum offers are not shown
+            storeDisabled = Shopware.app.Application.storeEnabled !== true;
 
         me.items = [
             {
@@ -60,6 +62,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 html: '<h1>{s name="finish/content/almost_ready"}Fast fertig!{/s}</h1>'
             },
             {
+                hidden: storeDisabled,
                 xtype: 'container',
                 border: false,
                 style: 'margin-bottom: 20px;',
@@ -70,9 +73,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
                 xtype: 'container',
                 border: false,
                 width: '100%',
-                html: me.createTiles()
+                html: me.createTiles(storeDisabled)
             },
             {
+                hidden: storeDisabled,
                 xtype: 'container',
                 border: false,
                 html: Ext.String.format(
@@ -86,7 +90,10 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
         me.callParent(arguments);
     },
 
-    createTiles: function () {
+    /**
+     * @param { boolean } onlyProjectTiles nuevo5: only the tiles of nuevo5 (without store, account and forum of shopware AG)
+     */
+    createTiles: function (onlyProjectTiles) {
         var tileData = [
                 {
                     'link': '{s name="finish/links/store"}https://store.shopware.com/{/s}',
@@ -115,6 +122,12 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Finish', {
 
             ],
             tiles = [];
+
+        if (onlyProjectTiles) {
+            tileData = Ext.Array.filter(tileData, function (tile) {
+                return tile.icon === 'help';
+            });
+        }
 
         Ext.each(tileData, function (tile) {
             tiles.push(Ext.String.format(

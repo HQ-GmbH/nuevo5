@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
@@ -83,6 +86,24 @@ class AccountManagerService
                 ->get('timeout', 'The connection with SBP timed out');
 
             throw new Exception($snippet, $e->getCode(), $e);
+        }
+    }
+
+    /**
+     * nuevo5: Store features are available only if the store is enabled (config "store.enabled") and
+     * answers the ping with a truthy value. A disabled store, a falsy answer and a failed request all
+     * count as "not available"; the caller never sees an exception.
+     */
+    public function isStoreAvailable(): bool
+    {
+        if (!$this->storeClient->isEnabled()) {
+            return false;
+        }
+
+        try {
+            return (bool) $this->storeClient->doPing();
+        } catch (Exception $e) {
+            return false;
         }
     }
 

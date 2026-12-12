@@ -21,6 +21,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    PluginManager
  * @subpackage Controller
@@ -42,7 +45,7 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
     ],
 
     snippets: {
-        'checkingStoreMessage': '{s name="checking_sbp"}Checking Shopware API...{/s}'
+        'checkingStoreMessage': '{s name="checking_sbp"}Loading plugin manager...{/s}'
     },
 
     init: function() {
@@ -64,7 +67,8 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
                 Shopware.app.Application.sbpAvailable = result.success;
 
                 if (me.subApplication.params) {
-                    if (me.subApplication.params.displayPlugin) {
+                    // nuevo5: the detail page by name is loaded from the store
+                    if (me.subApplication.params.displayPlugin && Shopware.app.Application.sbpAvailable) {
                         Shopware.app.Application.fireEvent('display-plugin-by-name', me.subApplication.params.displayPlugin);
                     }
 
@@ -73,11 +77,12 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
                     }
                 }
 
-                if (!Shopware.app.Application.sbpAvailable) {
+                // nuevo5: no error message if the store is disabled on purpose (config "store.enabled")
+                if (!Shopware.app.Application.sbpAvailable && Shopware.app.Application.storeEnabled === true) {
                     Shopware.Notification.createGrowlMessage('', '{s name="sbp_not_available"}Shopware store not available, store features disabled.{/s}');
                 }
                 me.mainWindow = me.getView('list.Window').create();
-                if (me.subApplication.action === 'ImportExport') {
+                if (me.subApplication.action === 'ImportExport' && Shopware.app.Application.sbpAvailable) {
                     return;
                 }
 
@@ -141,6 +146,15 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
             navigation = me.getNavigation(),
             updatePage = me.getUpdatePage();
 
+        // nuevo5: updates are offered by the store; without store there is no update page
+        if (!Shopware.app.Application.sbpAvailable || !updatePage) {
+            if (Ext.isFunction(callback)) {
+                callback([]);
+            }
+
+            return;
+        }
+
         updatePage.listing.resetListing();
 
         updatePage.updateStore.load({
@@ -180,6 +194,14 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
         if (!Shopware.app.Application.sbpAvailable) {
             var navController = me.subApplication.getController('Navigation');
             navController.displayLocalPluginPage();
+
+            // nuevo5: without store only the local plugin management is shown. Store listing, login,
+            // premium plugins, expired plugins and the import/export teaser need the store and are skipped.
+            Ext.Function.defer(function () {
+                localListing.getStore().load();
+            }, 1000);
+
+            return;
         }
 
         if (me.subApplication.action === 'Listing' && me.subApplication.params.filter) {

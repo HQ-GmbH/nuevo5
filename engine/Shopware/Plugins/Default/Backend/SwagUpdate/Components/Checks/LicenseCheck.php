@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace ShopwarePlugins\SwagUpdate\Components\Checks;
@@ -59,15 +62,22 @@ class LicenseCheck implements CheckInterface
     private $endpoint;
 
     /**
+     * nuevo5: config "store.enabled"
+     */
+    private bool $storeEnabled;
+
+    /**
      * @param string $endpoint
      * @param string $shopwareVersion
+     * @param bool   $storeEnabled    nuevo5: config "store.enabled"; when false, the check is skipped without request
      */
-    public function __construct(Connection $connection, $endpoint, $shopwareVersion, SnippetNamespace $namespace)
+    public function __construct(Connection $connection, $endpoint, $shopwareVersion, SnippetNamespace $namespace, bool $storeEnabled = true)
     {
         $this->connection = $connection;
         $this->endpoint = $endpoint;
         $this->shopwareVersion = $shopwareVersion;
         $this->namespace = $namespace;
+        $this->storeEnabled = $storeEnabled;
     }
 
     /**
@@ -85,6 +95,16 @@ class LicenseCheck implements CheckInterface
     {
         if (!\is_array($requirement['value'])) {
             throw new InvalidArgumentException(__CLASS__ . ' needs an array as value for the requirement check');
+        }
+
+        // nuevo5 (finding B4): the license check asks the store of shopware AG. With the store disabled or without
+        // endpoint (relative URL) it is skipped: no request, no license data read, no exception.
+        if (!$this->storeEnabled || trim((string) $this->endpoint) === '') {
+            return [
+                'type' => self::CHECK_TYPE,
+                'errorLevel' => Validation::REQUIREMENT_VALID,
+                'message' => (string) $this->namespace->get('controller/check_license_skipped', 'License check skipped: the store is disabled.'),
+            ];
         }
 
         $licenseKeys = $requirement['value']['licenseKeys'];
