@@ -9,7 +9,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-12
 
 ### Hinzugefügt
-- **CI-Job „Plugin-Schema (libxml2 aktuell)“** (2026-12-12): führt die Tests der Plugin-XML-Leser auf einem macOS-Runner mit aktuellem libxml2 aus, weil die Ubuntu-Runner libxml2 2.9 haben und den in B1 behobenen Fehler in `plugin.xsd` nicht zeigen. Die libxml2-Version steht in der Zusammenfassung; ist sie älter als 2.15, gibt der Job eine Warnung aus. Zunächst keine Pflichtprüfung.
+- **CI-Job „Plugin-Schema (libxml2 aktuell)“** (2026-12-12): kompiliert auf einem macOS-Runner alle XML-Schemata des Kerns (`plugin.xsd`, `config.xsd`, `cronjob.xsd`, `menu.xsd`, `contenttypes.xsd`) mit `xmllint` eines aktuellen libxml2 aus Homebrew und prüft die `plugin.xml`-Beispiele der Tests (`.github/scripts/check-xsd-schemas.sh`). Die Ubuntu-Runner und die PHP-Builds der CI haben libxml2 2.9 (auch auf macOS: 2.9.13) und zeigen den in B1 behobenen Fehler nicht. Die Version steht in der Zusammenfassung; unter 2.15 gibt es eine Warnung. Zunächst keine Pflichtprüfung.
 - **CI-Probe-Matrix für PHP 8.3, 8.4 und 8.5 und Deprecation-Bericht** (2026-12-12, Roadmap Phase B, Schritt B0). Neue Jobs in `.github/workflows/ci.yml`, nur bei Pull Requests und Pushes auf `main`, mit `continue-on-error: true` (entscheiden nicht über den Lauf):
   - „Tests (Probe, PHP 8.3/8.4/8.5)“: Installation mit Demodaten (`make init`), PHPUnit Unit, Functional ohne Elasticsearch und Recovery. Composer ignoriert die PHP-Anforderung (`COMPOSER_IGNORE_PLATFORM_REQ=php`, entspricht `--ignore-platform-req=php`); `require.php` in `composer.json` bleibt bis B2 bei höchstens 8.2.
   - „Referenz-Testset (Probe, PHP 8.3/8.4/8.5)“: Installation und `reference-smoke.sh`.
