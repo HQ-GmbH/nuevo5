@@ -22,7 +22,8 @@ work="$(mktemp -d)"
 tab=$'\t'
 trap 'rm -rf "$work"' EXIT
 
-# Reduces a path to the group it belongs to: engine/<dir>, recovery/<dir>, vendor/<vendor>/<package>, other.
+# Reduces a path to the group it belongs to: engine/Library/<library>, engine/<dir>, recovery/<dir>,
+# vendor/<vendor>/<package>, generated cache files, other.
 group_of() {
     awk -v root="${root%/}/" '{
         f = $0
@@ -30,7 +31,9 @@ group_of() {
         n = split(f, p, "/")
         if (p[1] == "vendor" && n >= 3) { print "vendor/" p[2] "/" p[3] }
         else if (p[1] == "recovery" && p[2] == "common" && p[3] == "vendor" && n >= 5) { print "recovery/common/vendor/" p[4] "/" p[5] }
+        else if (p[1] == "engine" && p[2] == "Library" && n >= 4) { print "engine/Library/" p[3] }
         else if ((p[1] == "engine" || p[1] == "recovery") && n >= 2) { print p[1] "/" p[2] }
+        else if (p[1] == "var" && p[2] == "cache") { print "var/cache (erzeugte Dateien, z. B. Doctrine-Proxys)" }
         else if (p[1] == "tests" || p[1] == "_sql" || p[1] == "themes" || p[1] == "bin") { print p[1] }
         else { print "andere (" f ")" }
     }'
@@ -59,20 +62,20 @@ report() {
         echo
         echo "| Bereich | eindeutige Fundstellen |"
         echo "|---|---|"
-        cut -f1 "$work/unique" | group_of | sort | uniq -c | sort -rn | head -40 \
+        cut -f1 "$work/unique" | group_of | sort | uniq -c | sort -rn 2> /dev/null | head -40 \
             | awk '{ c = $1; $1 = ""; sub(/^ /, ""); printf "| `%s` | %d |\n", $0, c }'
         echo
         echo '<details><summary>Häufigste Dateien (eindeutige Fundstellen)</summary>'
         echo
         echo '```'
-        cut -f1 "$work/unique" | relative | sort | uniq -c | sort -rn | head -50
+        cut -f1 "$work/unique" | relative | sort | uniq -c | sort -rn 2> /dev/null | head -50
         echo '```'
         echo '</details>'
         echo
         echo '<details><summary>Häufigste Meldungen (Anzahl gesamt)</summary>'
         echo
         echo '```'
-        cut -f2 "$findings" | sed -E 's/[[:space:]]+/ /g' | cut -c1-220 | sort | uniq -c | sort -rn | head -50
+        cut -f2 "$findings" | sed -E 's/[[:space:]]+/ /g' | cut -c1-220 | sort | uniq -c | sort -rn 2> /dev/null | head -50
         echo '```'
         echo '</details>'
         echo
