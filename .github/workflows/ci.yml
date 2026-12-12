@@ -84,8 +84,9 @@ jobs:
 
     plugin-schema:
         name: Plugin-Schema (libxml2 aktuell)
-        # Ubuntu runners ship libxml2 2.9.x; the plugin.xsd problem fixed in B1 only shows with current libxml2.
-        # macOS runners (Homebrew PHP) link a current libxml2, so this job runs the plugin XML reader tests there.
+        # Ubuntu runners and the PHP builds of setup-php link libxml2 2.9.x; the plugin.xsd problem fixed in B1
+        # only shows with libxml2 2.15 or later. This job compiles all XML schemas of the core with the xmllint
+        # of a current libxml2 from Homebrew (bottle, preinstalled package manager of the macOS runner).
         runs-on: macos-15
         timeout-minutes: 15
         permissions:
@@ -95,27 +96,24 @@ jobs:
                 with:
                     persist-credentials: false
 
-            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-                with:
-                    php-version: '8.2'
-                    coverage: none
-                    tools: composer:v2
+            -   name: Install current libxml2 (Homebrew)
+                env:
+                    HOMEBREW_NO_AUTO_UPDATE: '1'
+                    HOMEBREW_NO_ANALYTICS: '1'
+                run: |
+                    brew install libxml2
+                    echo "XMLLINT=$(brew --prefix libxml2)/bin/xmllint" >> "$GITHUB_ENV"
 
             -   name: libxml2 version
                 run: |
-                    v=$(php -r 'echo LIBXML_DOTTED_VERSION;')
-                    echo "libxml2 $v" | tee -a "$GITHUB_STEP_SUMMARY"
-                    if php -r 'exit(version_compare(LIBXML_DOTTED_VERSION, "2.15.0", ">=") ? 0 : 1);'; then
-                        echo "libxml2 is current enough to reproduce the plugin.xsd problem."
-                    else
-                        echo "::warning::libxml2 $v is older than 2.15; this job does not prove plugin.xsd works with current libxml2."
+                    v=$("$XMLLINT" --version 2>&1 | head -n 1 | sed -E 's/.*libxml version ([0-9]+).*/\1/')
+                    echo "libxml2 $v (xmllint)" | tee -a "$GITHUB_STEP_SUMMARY"
+                    if [ "$v" -lt 21500 ]; then
+                        echo "::warning::libxml2 $v is older than 2.15; this job does not prove the schemas work with current libxml2."
                     fi
 
-            -   name: Install dependencies (no scripts)
-                run: composer install --no-interaction --no-progress --no-scripts --ignore-platform-reqs
-
-            -   name: PHPUnit (plugin XML readers)
-                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist tests/Unit/Components/Plugin
+            -   name: Compile XML schemas and validate plugin.xml examples
+                run: bash .github/scripts/check-xsd-schemas.sh "$XMLLINT"
 
     audit:
         name: Composer-Audit (Bericht)
