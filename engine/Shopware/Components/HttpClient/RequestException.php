@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpClient;
@@ -34,10 +37,9 @@ class RequestException extends Exception
     private $body;
 
     /**
-     * @param string    $message
-     * @param int       $code
-     * @param Exception $previous
-     * @param string    $body
+     * @param string $message
+     * @param int    $code
+     * @param string $body
      */
     public function __construct($message = '', $code = 0, ?Exception $previous = null, $body = null)
     {

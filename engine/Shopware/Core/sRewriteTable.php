@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -134,17 +137,6 @@ class sRewriteTable implements Enlight_Hook
     private $translationComponent;
 
     /**
-     * @param Enlight_Components_Db_Adapter_Pdo_Mysql $db
-     * @param Shopware_Components_Config              $config
-     * @param ModelManager                            $modelManager
-     * @param sSystem                                 $systemModule
-     * @param Enlight_Template_Manager                $template
-     * @param Shopware_Components_Modules             $moduleManager
-     * @param SlugInterface                           $slug
-     * @param ContextServiceInterface                 $contextService
-     * @param ShopPageServiceInterface                $shopPageService
-     * @param Shopware_Components_Translation         $translationComponent
-     *
      * @throws Exception
      */
     public function __construct(
@@ -992,9 +984,8 @@ class sRewriteTable implements Enlight_Hook
     /**
      * Generates and inserts the form seo urls
      *
-     * @param int                  $offset
-     * @param int                  $limit
-     * @param ShopContextInterface $context
+     * @param int $offset
+     * @param int $limit
      *
      * @throws Exception
      */
@@ -1044,9 +1035,8 @@ class sRewriteTable implements Enlight_Hook
     /**
      * Generates and inserts static page urls
      *
-     * @param int                  $offset
-     * @param int                  $limit
-     * @param ShopContextInterface $context
+     * @param int $offset
+     * @param int $limit
      *
      * @throws Exception
      * @throws SmartyException

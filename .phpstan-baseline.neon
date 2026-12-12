@@ -1367,7 +1367,7 @@ parameters:
 
 		-
 			message: "#^Method Enlight_Components_Cron_Adapter_DBAL\\:\\:updateJob\\(\\) should return Enlight_Components_Cron_Manager but return statement is missing\\.$#"
-			count: 1
+			count: 2
 			path: engine/Library/Enlight/Components/Cron/Adapter/DBAL.php
 
 		-
@@ -2041,6 +2041,11 @@ parameters:
 			path: engine/Library/Enlight/Controller/Plugins/Json/Bootstrap.php
 
 		-
+			message: "#^Method Enlight_Controller_Plugins_Json_Bootstrap\\:\\:convertToUtf8\\(\\) should return array\\|string but returns array\\|string\\|false\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Controller/Plugins/Json/Bootstrap.php
+
+		-
 			message: "#^Method Enlight_Controller_Plugins_Json_Bootstrap\\:\\:init\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Plugins/Json/Bootstrap.php
@@ -2052,6 +2057,11 @@ parameters:
 
 		-
 			message: "#^Method Enlight_Controller_Plugins_Json_Bootstrap\\:\\:onPostDispatch\\(\\) should return bool but return statement is missing\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Controller/Plugins/Json/Bootstrap.php
+
+		-
+			message: "#^Parameter &\\$value by\\-ref type of method Enlight_Controller_Plugins_Json_Bootstrap\\:\\:convertDateTime\\(\\) expects DateTime, string given\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Plugins/Json/Bootstrap.php
 
@@ -2766,6 +2776,11 @@ parameters:
 			path: engine/Library/Enlight/Event/EventHandler.php
 
 		-
+			message: "#^Instanceof between Enlight_Event_EventArgs and Enlight_Event_EventArgs will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Event/EventManager.php
+
+		-
 			message: "#^Method Enlight_Event_EventManager\\:\\:buildEventArgs\\(\\) has parameter \\$eventArgs with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Event/EventManager.php
@@ -3146,6 +3161,11 @@ parameters:
 			path: engine/Library/Enlight/Loader.php
 
 		-
+			message: "#^Parameter \\#2 \\$callback of function array_filter expects \\(callable\\(string\\)\\: bool\\)\\|null, 'strlen' given\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Loader.php
+
+		-
 			message: "#^Property Enlight_Loader\\:\\:\\$namespaces type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Loader.php
@@ -3367,11 +3387,6 @@ parameters:
 
 		-
 			message: "#^Function smarty_block_stripLines\\(\\) has parameter \\$params with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Template/Plugins/block.stripLines.php
-
-		-
-			message: "#^Function smarty_block_stripLines\\(\\) never returns void so it can be removed from the return type\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Template/Plugins/block.stripLines.php
 
@@ -3756,6 +3771,11 @@ parameters:
 			path: engine/Library/Enlight/Template/Plugins/modifier.currency.php
 
 		-
+			message: "#^Parameter \\#1 \\$string of function htmlentities expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Library/Enlight/Template/Plugins/modifier.currency.php
+
+		-
 			message: "#^Parameter \\#3 \\$subject of function str_replace expects array\\|string, float given\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Template/Plugins/modifier.currency.php
@@ -3986,12 +4006,27 @@ parameters:
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
 
 		-
+			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:addCompanyValidation\\(\\) has parameter \\$builder with generic interface Symfony\\\\Component\\\\Form\\\\FormBuilderInterface but does not specify its types\\: TData$#"
+			count: 1
+			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:addCountryStateValidation\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
 
 		-
+			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:addCountryStateValidation\\(\\) has parameter \\$builder with generic interface Symfony\\\\Component\\\\Form\\\\FormBuilderInterface but does not specify its types\\: TData$#"
+			count: 1
+			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:addVatIdValidation\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:addVatIdValidation\\(\\) has parameter \\$builder with generic interface Symfony\\\\Component\\\\Form\\\\FormBuilderInterface but does not specify its types\\: TData$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
 
@@ -6006,6 +6041,11 @@ parameters:
 			path: engine/Shopware/Bundle/ESIndexingBundle/Product/ProductListingVariationLoader.php
 
 		-
+			message: "#^Parameter \\#1 \\$array \\(list\\<\\(int\\|string\\)\\>\\) of array_values is already a list, call has no effect\\.$#"
+			count: 4
+			path: engine/Shopware/Bundle/ESIndexingBundle/Product/ProductListingVariationLoader.php
+
+		-
 			message: "#^Parameter \\#2 \\$variantFacet of method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Product\\\\ProductListingVariationLoader\\:\\:getFilteredGroups\\(\\) expects Shopware\\\\Bundle\\\\SearchBundle\\\\Facet\\\\VariantFacet, Shopware\\\\Bundle\\\\SearchBundle\\\\Facet\\\\VariantFacet\\|null given\\.$#"
 			count: 2
 			path: engine/Shopware/Bundle/ESIndexingBundle/Product/ProductListingVariationLoader.php
@@ -7111,6 +7151,11 @@ parameters:
 			path: engine/Shopware/Bundle/FormBundle/Extension/EventExtension.php
 
 		-
+			message: "#^Argument of an invalid type array\\<int, string\\>\\|null supplied for foreach, only iterables are supported\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/FormBundle/StringRendererService.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\StringRendererService\\:\\:getValue\\(\\) has parameter \\$placeholder with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/FormBundle/StringRendererService.php
@@ -7217,6 +7262,21 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\MailBundle\\\\AutocompleteResolver\\\\ShortForeachResolver\\:\\:completer\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/MailBundle/AutocompleteResolver/ShortForeachResolver.php
+
+		-
+			message: "#^Offset 'arrayName' on array\\{0\\: string, arrayName\\: non\\-empty\\-string, 1\\: non\\-empty\\-string, key\\: string, 2\\: string, 3\\: string, value\\: non\\-empty\\-string, 4\\: non\\-empty\\-string\\} in isset\\(\\) always exists and is not nullable\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/MailBundle/AutocompleteResolver/ShortForeachResolver.php
+
+		-
+			message: "#^Offset 'key' on array\\{0\\: string, arrayName\\: non\\-empty\\-string, 1\\: non\\-empty\\-string, key\\: string, 2\\: string, 3\\: string, value\\: non\\-empty\\-string, 4\\: non\\-empty\\-string\\} in isset\\(\\) always exists and is not nullable\\.$#"
+			count: 2
+			path: engine/Shopware/Bundle/MailBundle/AutocompleteResolver/ShortForeachResolver.php
+
+		-
+			message: "#^Offset 'value' on array\\{0\\: string, arrayName\\: non\\-empty\\-string, 1\\: non\\-empty\\-string, key\\: string, 2\\: string, 3\\: string, value\\: non\\-empty\\-string, 4\\: non\\-empty\\-string\\} in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/MailBundle/AutocompleteResolver/ShortForeachResolver.php
 
@@ -7821,7 +7881,7 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/InstallerService.php
 
 		-
-			message: "#^Cannot access offset 'name' on array\\|false\\.$#"
+			message: "#^Cannot access offset 'name' on array\\{name\\: string, index\\: int, crc\\: int, size\\: int, mtime\\: int, comp_size\\: int, comp_method\\: int, encryption_method\\: int\\}\\|false\\.$#"
 			count: 4
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
 
@@ -8041,7 +8101,7 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.label\" expects value type string, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.label\" expects value type string, got type mixed~null$#"
 			count: 2
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
@@ -8061,13 +8121,18 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.update_version\" expects value type string\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.update_version\" expects value type string\\|null, got type mixed~null$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
 			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed$#"
-			count: 2
+			count: 1
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed~null$#"
+			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
@@ -8126,6 +8191,11 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
 
 		-
+			message: "#^Parameter \\#1 \\$source of method DOMDocument\\:\\:loadHTML\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLocalService.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginStoreService\\:\\:getLicences\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginStoreService.php
@@ -8141,7 +8211,7 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginViewService.php
 
 		-
-			message: "#^Cannot access offset 'name' on array\\|false\\.$#"
+			message: "#^Cannot access offset 'name' on array\\{name\\: string, index\\: int, crc\\: int, size\\: int, mtime\\: int, comp_size\\: int, comp_method\\: int, encryption_method\\: int\\}\\|false\\.$#"
 			count: 2
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginZipDetector.php
 
@@ -8182,6 +8252,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Struct\\\\CategoryStruct\\:\\:setParentId\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Struct/CategoryStruct.php
+
+		-
+			message: "#^Property Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Struct\\\\CategoryStruct\\:\\:\\$name \\(array\\|string\\) is never assigned string so it can be removed from the property type\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Struct/CategoryStruct.php
 
@@ -9016,6 +9091,11 @@ parameters:
 			path: engine/Shopware/Bundle/SearchBundle/ProductSearchResult.php
 
 		-
+			message: "#^Parameter \\#3 \\$subject of function preg_replace expects array\\|string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/SearchBundle/SearchTermPreProcessor.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundle\\\\Sorting\\\\ProductAttributeSorting\\:\\:setField\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundle/Sorting/ProductAttributeSorting.php
@@ -9422,6 +9502,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\SitemapBundle\\\\Provider\\\\StaticUrlProvider\\:\\:getSitesByShopId\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/SitemapBundle/Provider/StaticUrlProvider.php
+
+		-
+			message: "#^Parameter &\\$userParams by\\-ref type of method Shopware\\\\Bundle\\\\SitemapBundle\\\\Provider\\\\StaticUrlProvider\\:\\:filterLink\\(\\) expects array\\<string, mixed\\>, array\\<int\\|string, array\\|string\\> given\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SitemapBundle/Provider/StaticUrlProvider.php
 
@@ -12131,7 +12216,7 @@ parameters:
 			path: engine/Shopware/Bundle/StoreFrontBundle/Struct/ShopPage.php
 
 		-
-			message: "#^Argument of an invalid type Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Struct supplied for foreach, only iterables are supported\\.$#"
+			message: "#^Argument of an invalid type \\$this\\(Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Struct\\) supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/StoreFrontBundle/Struct/Struct.php
 
@@ -12316,7 +12401,7 @@ parameters:
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
 			count: 1
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
@@ -12331,7 +12416,7 @@ parameters:
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
 			count: 1
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
 
@@ -13141,6 +13226,11 @@ parameters:
 			path: engine/Shopware/Components/AddLinkHeaderSubscriber.php
 
 		-
+			message: "#^Instanceof between iterable\\<Psr\\\\Link\\\\LinkInterface\\>&Traversable and Traversable will always evaluate to true\\.$#"
+			count: 1
+			path: engine/Shopware/Components/AddLinkHeaderSubscriber.php
+
+		-
 			message: "#^Cannot call method setAcl\\(\\) on object\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Manager.php
@@ -13841,11 +13931,6 @@ parameters:
 			path: engine/Shopware/Components/Api/Resource/Media.php
 
 		-
-			message: "#^Parameter \\#1 \\$filename of function unlink expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Api/Resource/Media.php
-
-		-
 			message: "#^Parameter \\#1 \\$path of method Shopware\\\\Models\\\\Media\\\\Media\\:\\:setPath\\(\\) expects string, string\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Resource/Media.php
@@ -13999,6 +14084,26 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Api\\\\Resource\\\\Translation\\:\\:updateByNumber\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Resource/Translation.php
+
+		-
+			message: "#^Cannot access offset 'apiKey' on array\\<string, mixed\\>\\|Shopware\\\\Models\\\\User\\\\User\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/User.php
+
+		-
+			message: "#^Cannot access offset 'encoder' on array\\<string, mixed\\>\\|Shopware\\\\Models\\\\User\\\\User\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/User.php
+
+		-
+			message: "#^Cannot access offset 'password' on array\\<string, mixed\\>\\|Shopware\\\\Models\\\\User\\\\User\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/User.php
+
+		-
+			message: "#^Cannot access offset 'sessionId' on array\\<string, mixed\\>\\|Shopware\\\\Models\\\\User\\\\User\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Api/Resource/User.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Api\\\\Resource\\\\User\\:\\:create\\(\\) has parameter \\$params with no value type specified in iterable type array\\.$#"
@@ -14406,6 +14511,11 @@ parameters:
 			path: engine/Shopware/Components/BasketSignature/BasketPersister.php
 
 		-
+			message: "#^Parameter \\#1 \\$array \\(list\\<mixed\\>\\) of array_values is already a list, call has no effect\\.$#"
+			count: 1
+			path: engine/Shopware/Components/BasketSignature/BasketSignatureGenerator.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\BasketSignature\\\\CleanupSignatureSubscriber\\:\\:cleanup\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/BasketSignature/CleanupSignatureSubscriber.php
@@ -14556,6 +14666,21 @@ parameters:
 			path: engine/Shopware/Components/CacheSubscriber.php
 
 		-
+			message: "#^Parameter \\#2 \\$red of function imagecolorallocate expects int\\<0, 255\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
+
+		-
+			message: "#^Parameter \\#3 \\$green of function imagecolorallocate expects int\\<0, 255\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
+
+		-
+			message: "#^Parameter \\#4 \\$blue of function imagecolorallocate expects int\\<0, 255\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Cart\\\\BasketHelper\\:\\:getPositionPrices\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Cart/BasketHelper.php
@@ -14601,7 +14726,7 @@ parameters:
 			path: engine/Shopware/Components/Cart/CartPersistService.php
 
 		-
-			message: "#^Query error\\: Column \"s_order_basket\\.currencyFactor\" expects value type float\\|int, got type mixed~0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null$#"
+			message: "#^Query error\\: Column \"s_order_basket\\.currencyFactor\" expects value type float\\|int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
 			count: 1
 			path: engine/Shopware/Components/Cart/ConditionalLineItemService.php
 
@@ -14802,6 +14927,16 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Cart\\\\TaxAggregator\\:\\:positionsTaxSum\\(\\) has parameter \\$cart with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Cart/TaxAggregator.php
+
+		-
+			message: "#^Offset 'taxPercent' does not exist on array\\{tax_rate\\?\\: float\\|string, taxRate\\?\\: float\\|string, tax\\: float\\|string\\|null, modus\\: string, ordernumber\\: string\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Cart/TaxAggregator.php
+
+		-
+			message: "#^PHPDoc tag @var with type numeric\\-string is not subtype of native type non\\-empty\\-string\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Cart/TaxAggregator.php
 
@@ -15122,6 +15257,11 @@ parameters:
 
 		-
 			message: "#^Parameter \\#1 \\$manufacturer of method Shopware\\\\Components\\\\Compatibility\\\\LegacyStructConverter\\:\\:getSupplierListingLink\\(\\) expects Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\Manufacturer, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\Manufacturer\\|null given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Compatibility/LegacyStructConverter.php
+
+		-
+			message: "#^Parameter \\#1 \\$string of function strlen expects string, string\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Compatibility/LegacyStructConverter.php
 
@@ -17196,6 +17336,31 @@ parameters:
 			path: engine/Shopware/Components/Log/Handler/DoctrineDBALHandler.php
 
 		-
+			message: "#^Offset 'channel' might not exist on array\\{0\\?\\: string, date\\: string, 1\\?\\: string, channel\\?\\: non\\-empty\\-string, 2\\?\\: non\\-empty\\-string, level\\?\\: non\\-empty\\-string, 3\\?\\: non\\-empty\\-string, message\\?\\: non\\-empty\\-string, \\.\\.\\.\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Log/Parser/LogfileParser.php
+
+		-
+			message: "#^Offset 'context' might not exist on array\\{0\\?\\: string, date\\: string, 1\\?\\: string, channel\\?\\: non\\-empty\\-string, 2\\?\\: non\\-empty\\-string, level\\?\\: non\\-empty\\-string, 3\\?\\: non\\-empty\\-string, message\\?\\: non\\-empty\\-string, \\.\\.\\.\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Log/Parser/LogfileParser.php
+
+		-
+			message: "#^Offset 'extra' might not exist on array\\{0\\?\\: string, date\\: string, 1\\?\\: string, channel\\?\\: non\\-empty\\-string, 2\\?\\: non\\-empty\\-string, level\\?\\: non\\-empty\\-string, 3\\?\\: non\\-empty\\-string, message\\?\\: non\\-empty\\-string, \\.\\.\\.\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Log/Parser/LogfileParser.php
+
+		-
+			message: "#^Offset 'level' might not exist on array\\{0\\?\\: string, date\\: string, 1\\?\\: string, channel\\?\\: non\\-empty\\-string, 2\\?\\: non\\-empty\\-string, level\\?\\: non\\-empty\\-string, 3\\?\\: non\\-empty\\-string, message\\?\\: non\\-empty\\-string, \\.\\.\\.\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Log/Parser/LogfileParser.php
+
+		-
+			message: "#^Offset 'message' might not exist on array\\{0\\?\\: string, date\\: string, 1\\?\\: string, channel\\?\\: non\\-empty\\-string, 2\\?\\: non\\-empty\\-string, level\\?\\: non\\-empty\\-string, 3\\?\\: non\\-empty\\-string, message\\?\\: non\\-empty\\-string, \\.\\.\\.\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Log/Parser/LogfileParser.php
+
+		-
 			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Log/Processor/ShopwareEnvironmentProcessor.php
@@ -17284,6 +17449,16 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\ManualSorting\\\\ProductLoaderInterface\\:\\:load\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/ManualSorting/ProductLoaderInterface.php
+
+		-
+			message: "#^Offset 0 might not exist on array\\{0\\?\\: string\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Migrations/AbstractMigration.php
+
+		-
+			message: "#^Offset 1 might not exist on array\\{0\\?\\: string, 1\\?\\: non\\-empty\\-string\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Migrations/AbstractMigration.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Migrations\\\\AbstractPluginMigration\\:\\:down\\(\\) has no return type specified\\.$#"
@@ -18481,7 +18656,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php
 
 		-
-			message: "#^Query error\\: Column \"s_crontab\\.id\" expects value type int, got type mixed~0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null$#"
+			message: "#^Query error\\: Column \"s_crontab\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php
 
@@ -18646,7 +18821,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.author\" expects value type string\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.author\" expects value type string\\|null, got type mixed~null$#"
 			count: 2
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
@@ -18696,7 +18871,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.source\" expects value type string, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.source\" expects value type string, got type mixed~null$#"
 			count: 2
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
@@ -18721,7 +18896,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed~null$#"
 			count: 2
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
@@ -19397,6 +19572,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Snippet\\\\Writer\\\\QueryWriter\\:\\:write\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Snippet/Writer/QueryWriter.php
+
+		-
+			message: "#^Parameter \\#1 \\$array \\(array\\{non\\-falsy\\-string, non\\-falsy\\-string, non\\-falsy\\-string\\}\\) of array_values is already a list, call has no effect\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Snippet/Writer/QueryWriter.php
 
@@ -20401,6 +20581,16 @@ parameters:
 			path: engine/Shopware/Components/Theme/Util.php
 
 		-
+			message: "#^Parameter \\#1 \\$x_size of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
+			message: "#^Parameter \\#2 \\$y_size of function imagecreatetruecolor expects int\\<1, max\\>, int given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Thumbnail\\\\Manager\\:\\:createMediaThumbnail\\(\\) has parameter \\$thumbnailSizes with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Thumbnail/Manager.php
@@ -20561,6 +20751,11 @@ parameters:
 			path: engine/Shopware/Components/Translation.php
 
 		-
+			message: "#^Parameter \\#1 \\$variable_representation of function unserialize expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Translation.php
+
+		-
 			message: "#^Parameter \\#2 \\$data of method Shopware_Components_Translation\\:\\:filterData\\(\\) expects array, array\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Translation.php
@@ -20679,6 +20874,16 @@ parameters:
 			message: "#^Method Shopware_Controllers_Api_Translations\\:\\:putAction\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Api/Translations.php
+
+		-
+			message: "#^Method Shopware_Controllers_Backend_Address\\:\\:getQueryPaginator\\(\\) should return Doctrine\\\\ORM\\\\Tools\\\\Pagination\\\\Paginator\\<array\\<string, mixed\\>\\|Shopware\\\\Models\\\\Customer\\\\Address\\> but returns Doctrine\\\\ORM\\\\Tools\\\\Pagination\\\\Paginator\\<Shopware\\\\Models\\\\Customer\\\\Address\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Address.php
+
+		-
+			message: "#^Parameter \\#1 \\$array \\(list\\<array\\{host\\: string, orderCount\\: int\\<1, max\\>, turnover\\: \\(float\\|int\\), average\\: 0, newCustomers\\: int\\<0, max\\>, turnoverNewCustomer\\: \\(float\\|int\\), averageNewCustomer\\: 0, regularCustomers\\: int\\<0, max\\>, \\.\\.\\.\\}\\>\\) of array_values is already a list, call has no effect\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Analytics.php
 
 		-
 			message: "#^Strict comparison using \\!\\=\\= between int\\<1, max\\> and 0 will always evaluate to true\\.$#"
@@ -21077,6 +21282,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware_Controllers_Backend_Article\\:\\:getEsdListingAttributes\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Article.php
+
+		-
+			message: "#^Method Shopware_Controllers_Backend_Article\\:\\:getFreeSerialCount\\(\\) should return int but returns bool\\|float\\|int\\|string\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Article.php
 
@@ -22516,6 +22726,11 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/CustomerQuickView.php
 
 		-
+			message: "#^Parameter \\#1 \\$array \\(list\\<mixed\\>\\) of array_values is already a list, call has no effect\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/CustomerQuickView.php
+
+		-
 			message: "#^Access to an undefined property Enlight_Controller_Request_RequestHttp\\:\\:\\$bid\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Document.php
@@ -22717,6 +22932,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware_Controllers_Backend_Export\\:\\:sendHeaders\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Export.php
+
+		-
+			message: "#^Parameter \\#2 \\.\\.\\.\\$values of function sprintf expects bool\\|float\\|int\\|string\\|null, resource\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Export.php
 
@@ -23646,16 +23866,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
 
 		-
-			message: "#^Parameter \\#1 \\$path of function realpath expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
-
-		-
-			message: "#^Parameter \\#2 \\$name of method Symfony\\\\Component\\\\HttpFoundation\\\\File\\\\UploadedFile\\:\\:move\\(\\) expects string\\|null, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
-
-		-
 			message: "#^Query error\\: Column \"s_core_licenses\\.module\" expects value type string, got type mixed$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/PluginInstaller.php
@@ -24006,6 +24216,11 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Snippet.php
 
 		-
+			message: "#^Method Shopware_Controllers_Backend_Snippet\\:\\:getFormatSnippetForExport\\(\\) should return string but returns string\\|false\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Snippet.php
+
+		-
 			message: "#^Method Shopware_Controllers_Backend_Snippet\\:\\:getLocaleId\\(\\) should return string but returns string\\|false\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Snippet.php
@@ -24101,6 +24316,11 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Snippet.php
 
 		-
+			message: "#^Parameter \\#1 \\$string of function html_entity_decode expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Snippet.php
+
+		-
 			message: "#^Method Shopware_Controllers_Backend_Supplier\\:\\:getAllSupplier\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Supplier.php
@@ -24142,6 +24362,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware_Controllers_Backend_UpdateWizard\\:\\:updateAction\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/UpdateWizard.php
+
+		-
+			message: "#^Parameter \\#2 \\$callback of function array_filter expects \\(callable\\(array\\<string, bool\\|int\\|string\\>\\)\\: bool\\)\\|null, Closure\\(mixed\\)\\: \\(bool\\|int\\|string\\) given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/UpdateWizard.php
 
@@ -24582,6 +24807,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware_Controllers_Frontend_Forms\\:\\:translateForm\\(\\) has parameter \\$fields with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Frontend/Forms.php
+
+		-
+			message: "#^Parameter \\#1 \\$str of function trim expects string, string\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Frontend/Forms.php
 
@@ -25691,11 +25921,6 @@ parameters:
 			path: engine/Shopware/Core/sAdmin.php
 
 		-
-			message: "#^Binary operation \"\\-\" between int\\|string and 1 results in an error\\.$#"
-			count: 1
-			path: engine/Shopware/Core/sArticles.php
-
-		-
 			message: "#^Cannot call method getId\\(\\) on Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Media\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Core/sArticles.php
@@ -25941,6 +26166,21 @@ parameters:
 			path: engine/Shopware/Core/sArticles.php
 
 		-
+			message: "#^Offset 1 might not exist on array\\{0\\?\\: string, 1\\?\\: string, 2\\?\\: string\\}\\.$#"
+			count: 1
+			path: engine/Shopware/Core/sArticles.php
+
+		-
+			message: "#^Offset 2 might not exist on array\\{0\\?\\: string, 1\\?\\: string, 2\\?\\: string\\}\\.$#"
+			count: 2
+			path: engine/Shopware/Core/sArticles.php
+
+		-
+			message: "#^Parameter \\#1 \\$string of function strlen expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Core/sArticles.php
+
+		-
 			message: "#^Parameter \\#2 \\$orderNumber of method sArticles\\:\\:getArticleCover\\(\\) expects string, string\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Core/sArticles.php
@@ -26012,6 +26252,11 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property sSystem\\:\\:\\$sLanguage\\.$#"
+			count: 2
+			path: engine/Shopware/Core/sBasket.php
+
+		-
+			message: "#^Binary operation \"\\+\" between 100 and string\\|false results in an error\\.$#"
 			count: 2
 			path: engine/Shopware/Core/sBasket.php
 
@@ -26251,7 +26496,7 @@ parameters:
 			path: engine/Shopware/Core/sBasket.php
 
 		-
-			message: "#^Parameter \\#1 \\$moneyfloat of method sArticles\\:\\:sRound\\(\\) expects float\\|string\\|null, array\\|float\\|void\\|false given\\.$#"
+			message: "#^Parameter \\#1 \\$moneyfloat of method sArticles\\:\\:sRound\\(\\) expects float\\|string\\|null, array\\|float\\|false\\|null given\\.$#"
 			count: 2
 			path: engine/Shopware/Core/sBasket.php
 
@@ -28496,6 +28741,11 @@ parameters:
 			path: engine/Shopware/Models/Blog/Repository.php
 
 		-
+			message: "#^Method Shopware\\\\Models\\\\Blog\\\\Repository\\:\\:getAverageVoteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Blog\\\\Comment\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, string\\|null\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Blog/Repository.php
+
+		-
 			message: "#^Method Shopware\\\\Models\\\\Blog\\\\Repository\\:\\:getBackedDetailQueryBuilder\\(\\) has parameter \\$filter with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Blog/Repository.php
@@ -28732,6 +28982,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Models\\\\Category\\\\Repository\\:\\:getCategoryPathBefore\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Category/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\Category\\\\Repository\\:\\:getChildrenCountList\\(\\) should return int but returns bool\\|float\\|int\\|string\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Category/Repository.php
 
@@ -30386,6 +30641,11 @@ parameters:
 			path: engine/Shopware/Models/Emotion/PresetTranslation.php
 
 		-
+			message: "#^Method Shopware\\\\Models\\\\Emotion\\\\Repository\\:\\:getElementDataQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Emotion\\\\Data\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\|string\\|null\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Emotion/Repository.php
+
+		-
 			message: "#^Method Shopware\\\\Models\\\\Emotion\\\\Repository\\:\\:getListingQuery\\(\\) has parameter \\$filter with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Emotion/Repository.php
@@ -31986,6 +32246,11 @@ parameters:
 			path: engine/Shopware/Models/Partner/Partner.php
 
 		-
+			message: "#^Method Shopware\\\\Models\\\\Partner\\\\Repository\\:\\:getCustomerForMappingQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Customer\\\\Customer\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\|string\\|null\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Partner/Repository.php
+
+		-
 			message: "#^Method Shopware\\\\Models\\\\Partner\\\\Repository\\:\\:getDetailQuery\\(\\) has parameter \\$filter with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Partner/Repository.php
@@ -31996,7 +32261,17 @@ parameters:
 			path: engine/Shopware/Models/Partner/Repository.php
 
 		-
+			message: "#^Method Shopware\\\\Models\\\\Partner\\\\Repository\\:\\:getStatisticChartQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Order\\\\Order\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Partner/Repository.php
+
+		-
 			message: "#^Method Shopware\\\\Models\\\\Partner\\\\Repository\\:\\:getStatisticListQuery\\(\\) has parameter \\$order with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Partner/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\Partner\\\\Repository\\:\\:getValidateTrackingCodeQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Partner\\\\Partner\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\>\\>\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Partner/Repository.php
 
@@ -32792,6 +33067,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Models\\\\Property\\\\Repository\\:\\:getSetsQueryBuilder\\(\\) has parameter \\$filter with no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Property/Repository.php
+
+		-
+			message: "#^Parameter \\#1 \\$query of method Shopware\\\\Models\\\\Property\\\\Repository\\:\\:getForceIndexQuery\\(\\) expects Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Property\\\\Option\\>, Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\|string\\|null\\>\\> given\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Property/Repository.php
 
@@ -33881,6 +34161,46 @@ parameters:
 			path: engine/Shopware/Models/User/Privilege.php
 
 		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getAdminRuleDeleteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Rule\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getPrivilegeDeleteByResourceIdQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Privilege\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getPrivilegeDeleteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Privilege\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getResourceDeleteQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Resource\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getResourcesWithAdminRuleQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Rule\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\|null\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getRuleDeleteByPrivilegeIdQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Rule\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getRuleDeleteByResourceIdQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Rule\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getRuleDeleteByRoleIdQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\User\\\\Rule\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/User/Repository.php
+
+		-
 			message: "#^Method Shopware\\\\Models\\\\User\\\\Repository\\:\\:getUsersQuery\\(\\) has parameter \\$orderBy with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Models/User/Repository.php
@@ -34024,6 +34344,16 @@ parameters:
 			message: "#^Method Shopware\\\\Models\\\\Voucher\\\\Code\\:\\:setVoucher\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Voucher/Code.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\Voucher\\\\Repository\\:\\:getVoucherCodeDeleteByVoucherIdQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Voucher\\\\Code\\> but returns Doctrine\\\\ORM\\\\Query\\<void, void\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Voucher/Repository.php
+
+		-
+			message: "#^Method Shopware\\\\Models\\\\Voucher\\\\Repository\\:\\:getVoucherCodeListQuery\\(\\) should return Doctrine\\\\ORM\\\\Query\\<null, Shopware\\\\Models\\\\Voucher\\\\Code\\> but returns Doctrine\\\\ORM\\\\Query\\<null, array\\<string, int\\|string\\|null\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Models/Voucher/Repository.php
 
 		-
 			message: "#^Method Shopware\\\\Models\\\\Voucher\\\\Voucher\\:\\:getCodes\\(\\) return type with generic class Doctrine\\\\Common\\\\Collections\\\\ArrayCollection does not specify its types\\: TKey, T$#"
@@ -34471,6 +34801,11 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Validation.php
 
 		-
+			message: "#^Method Shopware_Controllers_Backend_SwagUpdate\\:\\:getUserLanguage\\(\\) should return string but returns string\\|false\\.$#"
+			count: 1
+			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Controllers/Backend/SwagUpdate.php
+
+		-
 			message: "#^Call to an undefined method Enlight_Event_EventArgs\\:\\:getSubject\\(\\)\\.$#"
 			count: 4
 			path: engine/Shopware/Plugins/Default/Core/ControllerBase/Bootstrap.php
@@ -34629,6 +34964,11 @@ parameters:
 			message: "#^Static property Shopware_Plugins_Core_ErrorHandler_Bootstrap\\:\\:\\$_origErrorHandler \\(callable\\(\\)\\: mixed\\) does not accept \\(callable\\(\\)\\: mixed\\)\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Plugins/Default/Core/ErrorHandler/Bootstrap.php
+
+		-
+			message: "#^Call to Enlight_Plugin_Bootstrap\\:\\:afterInit\\(\\) on a separate line has no effect\\.$#"
+			count: 1
+			path: engine/Shopware/Plugins/Default/Core/HttpCache/Bootstrap.php
 
 		-
 			message: "#^Method Shopware_Plugins_Core_HttpCache_Bootstrap\\:\\:addContextCookie\\(\\) has no return type specified\\.$#"
@@ -35241,6 +35581,11 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Core/PaymentMethods/Components/SepaPaymentMethod.php
 
 		-
+			message: "#^Parameter \\#1 \\$email of method Zend_Mail\\:\\:addTo\\(\\) expects array\\|string, bool\\|float\\|int\\|string\\|null given\\.$#"
+			count: 1
+			path: engine/Shopware/Plugins/Default/Core/PaymentMethods/Components/SepaPaymentMethod.php
+
+		-
 			message: "#^Call to an undefined method Enlight_Event_EventArgs\\:\\:getSubject\\(\\)\\.$#"
 			count: 2
 			path: engine/Shopware/Plugins/Default/Core/PostFilter/Bootstrap.php
@@ -35461,11 +35806,6 @@ parameters:
 			path: engine/Shopware/Plugins/Default/Core/RestApi/Bootstrap.php
 
 		-
-			message: "#^Parameter \\#1 \\$encodedValue of static method Zend_Json\\:\\:decode\\(\\) expects string, string\\|false given\\.$#"
-			count: 1
-			path: engine/Shopware/Plugins/Default/Core/RestApi/Bootstrap.php
-
-		-
 			message: "#^Parameter \\#1 \\$request of method ShopwarePlugins\\\\RestApi\\\\Components\\\\Router\\:\\:assembleRoute\\(\\) expects Enlight_Controller_Request_RequestHttp, Enlight_Controller_Request_Request\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Plugins/Default/Core/RestApi/Bootstrap.php
@@ -35504,6 +35844,11 @@ parameters:
 			message: "#^Method Shopware_Plugins_Core_ViewportForward_Bootstrap\\:\\:onPreDispatch\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Plugins/Default/Core/ViewportForward/Bootstrap.php
+
+		-
+			message: "#^Method Shopware_Plugins_Frontend_AdvancedMenu_Bootstrap\\:\\:onCollectJavascriptFiles\\(\\) should return Doctrine\\\\Common\\\\Collections\\\\ArrayCollection\\<int, string\\> but returns Doctrine\\\\Common\\\\Collections\\\\ArrayCollection\\<int, literal\\-string&non\\-falsy\\-string\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Plugins/Default/Frontend/AdvancedMenu/Bootstrap.php
 
 		-
 			message: "#^Method Shopware_Plugins_Frontend_CronRefresh_Bootstrap\\:\\:onCronJobClearing\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -36156,6 +36501,16 @@ parameters:
 			path: tests/Functional/Bundle/CustomerSearchBundleDBAL/TestCase.php
 
 		-
+			message: "#^Call to function array_key_exists\\(\\) with 'addresses' and array will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/CustomerSearchBundleDBAL/TestCase.php
+
+		-
+			message: "#^Call to function array_key_exists\\(\\) with 'details' and non\\-empty\\-array will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/CustomerSearchBundleDBAL/TestCase.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Bundle\\\\CustomerSearchBundleDBAL\\\\TestCase\\:\\:createCustomer\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/CustomerSearchBundleDBAL/TestCase.php
@@ -36631,7 +36986,7 @@ parameters:
 			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_filter_values\\.position\" expects value type int, got type int\\|string$#"
+			message: "#^Query error\\: Column \"s_filter_values\\.position\" expects value type int, got type \\(int\\|string\\)$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
 
@@ -36921,6 +37276,26 @@ parameters:
 			path: tests/Functional/Bundle/StoreFrontBundle/Helper.php
 
 		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertInstanceOf\\(\\) with 'Shopware\\\\\\\\Bundle\\\\\\\\StoreFrontBundle\\\\\\\\Struct\\\\\\\\Product\\\\\\\\Manufacturer' and Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\Manufacturer will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/StoreFrontBundle/ListProductTest.php
+
+		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertInstanceOf\\(\\) with 'Shopware\\\\\\\\Bundle\\\\\\\\StoreFrontBundle\\\\\\\\Struct\\\\\\\\Product\\\\\\\\Price' and Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\Price will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/StoreFrontBundle/ListProductTest.php
+
+		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertInstanceOf\\(\\) with 'Shopware\\\\\\\\Bundle\\\\\\\\StoreFrontBundle\\\\\\\\Struct\\\\\\\\Product\\\\\\\\PriceRule' and Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\PriceRule will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/StoreFrontBundle/ListProductTest.php
+
+		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertInstanceOf\\(\\) with 'Shopware\\\\\\\\Bundle\\\\\\\\StoreFrontBundle\\\\\\\\Struct\\\\\\\\Product\\\\\\\\Unit' and Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\Unit will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/StoreFrontBundle/ListProductTest.php
+
+		-
 			message: "#^Cannot call method getMedia\\(\\) on Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\|null\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/StoreFrontBundle/ProductMediaTest.php
@@ -37018,6 +37393,11 @@ parameters:
 		-
 			message: "#^Cannot access offset 'id' on array\\|Shopware\\\\Models\\\\Category\\\\Category\\.$#"
 			count: 1
+			path: tests/Functional/Components/Api/CategoryTest.php
+
+		-
+			message: "#^Cannot access offset 'translations' on array\\|Shopware\\\\Models\\\\Category\\\\Category\\.$#"
+			count: 3
 			path: tests/Functional/Components/Api/CategoryTest.php
 
 		-
@@ -37699,6 +38079,11 @@ parameters:
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Privacy\\\\ConfigDependentIpAnonymizerTest\\:\\:testDispatchLogLocalhostIpv4\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: tests/Functional/Components/Privacy/ConfigDependentIpAnonymizerTest.php
+
+		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertNotEmpty\\(\\) with non\\-empty\\-array will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Functional/Components/Privacy/CookieRemoveSubscriberTest.php
 
 		-
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Privacy\\\\IpAnonymizerTest\\:\\:testIpAnonymizer\\(\\) has no return type specified\\.$#"
@@ -38534,6 +38919,16 @@ parameters:
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Controllers\\\\Widgets\\\\IndexTest\\:\\:testShopMenu\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: tests/Functional/Controllers/Widgets/IndexTest.php
+
+		-
+			message: "#^Offset 1 might not exist on array\\{0\\?\\: string, 1\\?\\: string\\}\\.$#"
+			count: 1
+			path: tests/Functional/Controllers/Widgets/ListingTest.php
+
+		-
+			message: "#^Anonymous function should never return but return statement found\\.$#"
+			count: 2
+			path: tests/Functional/Core/AdminTest.php
 
 		-
 			message: "#^Query error\\: Argument \\#1 is not a constant array, got array\\<string, mixed\\>$#"
@@ -39976,6 +40371,11 @@ parameters:
 			path: tests/Mink/Page/Frontend/Checkout/CheckoutConfirm.php
 
 		-
+			message: "#^Offset 0 might not exist on array\\{0\\?\\: string\\}\\.$#"
+			count: 1
+			path: tests/Mink/Page/Frontend/Checkout/CheckoutConfirm.php
+
+		-
 			message: "#^Parameter \\#1 \\$url of method Behat\\\\Mink\\\\Session\\:\\:visit\\(\\) expects string, string\\|null given\\.$#"
 			count: 1
 			path: tests/Mink/Page/Frontend/Checkout/CheckoutConfirm.php
@@ -40217,6 +40617,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Tests\\\\Mink\\\\Page\\\\Frontend\\\\Homepage\\\\Elements\\\\SliderElement\\:\\:getSlides\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: tests/Mink/Page/Frontend/Homepage/Elements/SliderElement.php
+
+		-
+			message: "#^Offset 1 might not exist on array\\{\\}\\|array\\{0\\?\\: string, 1\\?\\: non\\-falsy\\-string\\}\\.$#"
 			count: 1
 			path: tests/Mink/Page/Frontend/Homepage/Elements/SliderElement.php
 
@@ -40616,6 +41021,11 @@ parameters:
 			path: tests/Mink/Page/Helper/Elements/MultipleElement.php
 
 		-
+			message: "#^Offset 1 might not exist on array\\{\\}\\|array\\{0\\?\\: string, 1\\?\\: non\\-falsy\\-string\\}\\.$#"
+			count: 1
+			path: tests/Mink/Page/Helper/Elements/MultipleElement.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Mink\\\\Tests\\\\Backend\\\\Export\\\\bootstrap\\\\ExportContext\\:\\:assertKeyExists\\(\\) has parameter \\$row with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Mink/Tests/Backend/Export/bootstrap/ExportContext.php
@@ -40791,6 +41201,11 @@ parameters:
 			path: tests/Mink/Tests/General/Helpers/Helper.php
 
 		-
+			message: "#^Offset 0 might not exist on array\\{0\\?\\: string, 1\\?\\: non\\-empty\\-string\\}\\.$#"
+			count: 1
+			path: tests/Mink/Tests/General/Helpers/Helper.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Mink\\\\Tests\\\\General\\\\Helpers\\\\SubContext\\:\\:setMinkParameters\\(\\) has parameter \\$parameters with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Mink/Tests/General/Helpers/SubContext.php
@@ -40834,6 +41249,11 @@ parameters:
 			message: "#^Method Shopware\\\\Tests\\\\Unit\\\\Bundle\\\\ContentTypeBundle\\\\Field\\\\Shopware\\\\AbstractSingleSelectionFieldTest\\:\\:fieldProvider\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Unit/Bundle/ContentTypeBundle/Field/Shopware/AbstractSingleSelectionFieldTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$type of method Shopware\\\\Bundle\\\\ContentTypeBundle\\\\Services\\\\TypeBuilder\\:\\:createType\\(\\) expects array, array\\|ArrayAccess given\\.$#"
+			count: 1
+			path: tests/Unit/Bundle/ContentTypeBundle/XmlReaderTest.php
 
 		-
 			message: "#^Cannot call method getLabel\\(\\) on Shopware\\\\Bundle\\\\CookieBundle\\\\Structs\\\\CookieStruct\\|null\\.$#"
@@ -41321,6 +41741,11 @@ parameters:
 			path: tests/Unit/Bundle/SitemapBundle/Service/UrlFilterTest.php
 
 		-
+			message: "#^Call to static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertInstanceOf\\(\\) with 'Shopware\\\\\\\\Bundle\\\\\\\\SitemapBundle\\\\\\\\Struct\\\\\\\\Sitemap' and Shopware\\\\Bundle\\\\SitemapBundle\\\\Struct\\\\Sitemap will always evaluate to true\\.$#"
+			count: 1
+			path: tests/Unit/Bundle/SitemapBundle/SitemapListenerTest.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Unit\\\\Bundle\\\\SitemapBundle\\\\SitemapLockTest\\:\\:testAcquireLockDefaultFalse\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: tests/Unit/Bundle/SitemapBundle/SitemapLockTest.php
@@ -41601,12 +42026,12 @@ parameters:
 			path: tests/Unit/Components/DependencyInjection/ContainerTest.php
 
 		-
-			message: "#^Call to an undefined method Prophecy\\\\Prophecy\\\\ObjectProphecy\\:\\:notify\\(\\)\\.$#"
+			message: "#^Call to an undefined method Prophecy\\\\Prophecy\\\\ObjectProphecy\\<Enlight_Event_EventManager\\>\\:\\:notify\\(\\)\\.$#"
 			count: 7
 			path: tests/Unit/Components/DependencyInjection/ContainerTest.php
 
 		-
-			message: "#^Call to an undefined method Prophecy\\\\Prophecy\\\\ObjectProphecy\\:\\:notifyUntil\\(\\)\\.$#"
+			message: "#^Call to an undefined method Prophecy\\\\Prophecy\\\\ObjectProphecy\\<Enlight_Event_EventManager\\>\\:\\:notifyUntil\\(\\)\\.$#"
 			count: 4
 			path: tests/Unit/Components/DependencyInjection/ContainerTest.php
 
@@ -42317,12 +42742,12 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property sSystem\\:\\:\\$_GET\\.$#"
-			count: 11
+			count: 12
 			path: tests/Unit/Components/LegacyRequestWrapper/GetWrapperTest.php
 
 		-
 			message: "#^Access to an undefined property sSystem\\:\\:\\$_POST\\.$#"
-			count: 11
+			count: 12
 			path: tests/Unit/Components/LegacyRequestWrapper/PostWrapperTest.php
 
 		-
@@ -42406,8 +42831,13 @@ parameters:
 			path: tests/Unit/Components/Model/CategoryDenormalizationTest.php
 
 		-
+			message: "#^Cannot call method getDescription\\(\\) on Shopware\\\\Models\\\\Article\\\\Supplier\\|null\\.$#"
+			count: 2
+			path: tests/Unit/Components/Model/ModelEntityTest.php
+
+		-
 			message: "#^Cannot call method getName\\(\\) on Shopware\\\\Models\\\\Article\\\\Supplier\\|null\\.$#"
-			count: 1
+			count: 3
 			path: tests/Unit/Components/Model/ModelEntityTest.php
 
 		-

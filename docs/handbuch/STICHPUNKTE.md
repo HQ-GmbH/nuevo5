@@ -473,7 +473,10 @@
 ### Werkzeugkonfiguration
 
 - Was: `.php-cs-fixer.php`: Regel `header_comment` entfernt (sie würde Änderungsvermerk und Dateikopf entfernen), Regel `no_blank_lines_after_phpdoc` abgeschaltet. `.gitattributes`: `README.md`, `CHANGELOG.md` und `THIRD-PARTY-NOTICES.md` sind in Archiven enthalten, weil sie Pflichthinweise tragen; übrige `*.md` und `.github/` bleiben `export-ignore`.
-- Fundstellen: `.php-cs-fixer.php`, `.gitattributes`.
+- Werkzeugversionen (Phase B, B3, 2026-12-12): PHPStan 1.12 mit den Erweiterungen für Doctrine, PHPUnit und Symfony sowie `staabm/phpstan-dba` 0.2, PHPUnit 9.6, Prophecy 1.27, PHP-CS-Fixer 3.95 (in `vendor-bin/cs-fixer`). Alle laufen auf PHP 8.2 bis 8.5. Grundsatz: Werkzeuge nur innerhalb ihrer Hauptversion; PHPStan 2 und PHPUnit 10 ff. sind eigene Schritte.
+- PHP-CS-Fixer: Regeln, deren Vorgaben sich nach 3.18 geändert haben, sind in beiden Konfigurationen auf das bisherige Verhalten festgelegt (Kommentar „pinned to the previous behaviour“); `sprintf` ist von `native_function_invocation` ausgenommen. So formatiert ein Werkzeug-Update den Upstream-Code nicht massenhaft um.
+- PHPStan-Baseline: neu erzeugen mit `make generate-phpstan-baseline` auf einem frisch installierten Shop (`make init`), weil PHPStan den Container (`var/cache/…/container.xml`) und die Doctrine-Proxys liest.
+- Fundstellen: `.php-cs-fixer.php`, `engine/Library/Enlight/.php-cs-fixer.php`, `.phpstan.neon`, `.phpstan-baseline.neon`, `composer.json` (`require-dev`), `vendor-bin/cs-fixer/composer.json`, `.gitattributes`.
 
 ### Tests dieses Projekts
 

@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
 use Shopware\Components\Model\ModelManager;
@@ -238,7 +241,6 @@ abstract class Enlight_Controller_Action extends Enlight_Class implements Enligh
      * @param string $action
      * @param string $controller
      * @param string $module
-     * @param array  $params
      */
     public function forward($action, $controller = null, $module = null, ?array $params = null)
     {
@@ -294,9 +296,6 @@ abstract class Enlight_Controller_Action extends Enlight_Class implements Enligh
         return $this;
     }
 
-    /**
-     * @param Container $loader
-     */
     public function setContainer(?Container $loader = null)
     {
         $this->container = $loader;
@@ -304,8 +303,6 @@ abstract class Enlight_Controller_Action extends Enlight_Class implements Enligh
 
     /**
      * Set front instance
-     *
-     * @param Enlight_Controller_Front $front
      *
      * @throws Exception
      *
