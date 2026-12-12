@@ -4,7 +4,7 @@
 # are not part of the pull request) needs a line "Signed-off-by: Name <email>" whose email matches the
 # author email of the commit. Merge commits are excluded. See CONTRIBUTING.md, section 8.
 # Copyright (c) 2026 HQ GmbH and contributors
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

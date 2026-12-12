@@ -1,6 +1,6 @@
 # Programmieranweisungen – lizenzrechtliche Vorgaben
 
-Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben oder ändern, ob Mensch oder Werkzeug (Code-Assistenten, Generatoren, Skripte). Sie fasst die lizenzrechtlichen Pflichten als Handlungsanweisung zusammen. Maßgeblich bleiben [`CONTRIBUTING.md`](../CONTRIBUTING.md) (Abschnitte 5–9), [`license.txt`](../license.txt) und [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md). Bei Widerspruch gilt `CONTRIBUTING.md`; der Widerspruch wird per PR behoben.
+Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben oder ändern, ob Mensch oder Werkzeug (Code-Assistenten, Generatoren, Skripte). Sie fasst die lizenzrechtlichen Pflichten als Handlungsanweisung zusammen. Maßgeblich bleiben [`CONTRIBUTING.md`](../CONTRIBUTING.md) (Abschnitte 5–9), [`license.txt`](../license.txt), [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](../LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) und [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md). Bei Widerspruch gilt `CONTRIBUTING.md`; der Widerspruch wird per PR behoben.
 
 > Diese Datei liegt unter `.github/` und ist damit per `.gitattributes` (`.github/ export-ignore`) **nicht Teil von Release-Archiven** (`git archive`, GitHub-ZIP, Composer-Dist). Im Git-Klon ist sie enthalten.
 >
@@ -10,7 +10,7 @@ Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben
 
 1. Welche Lizenz hat die Datei, die ich ändere? → Abschnitt 1
 2. Ist es eine Upstream-Datei, die ich zum ersten Mal ändere? → Änderungsvermerk, Abschnitt 2
-3. Lege ich eine neue Datei an? → Projektkopf mit SPDX, Abschnitt 3
+3. Lege ich eine neue Datei an? → Projektkopf mit SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception`, Abschnitt 3
 4. Übernehme ich fremden Code, eine Bibliothek, ein Bild, eine Schrift oder einen Text? → Abschnitt 4
 5. Berühre ich Lizenz-, Copyright-, Marken- oder Quellcodehinweise? → nicht entfernen, Abschnitte 5–7
 6. Baue ich eine Verbindung nach außen, eine Sperre oder etwas Kostenpflichtiges ein? → verboten ohne Freigabe, Abschnitte 8–9
@@ -21,16 +21,23 @@ Verbindliche Arbeitsanweisung für alle, die Code in diesem Repository schreiben
 
 | Bereich | Lizenz für eigene Änderungen | Grundlage |
 |---|---|---|
-| Kern (`engine/Shopware`, `_sql`, `recovery`, `bin`, `tests` …) | `AGPL-3.0-only` mit Zusatzerlaubnis nach § 7 aus `license.txt` | Dateiköpfe Upstream, `license.txt` |
+| Kern (`engine/Shopware`, `engine/Nuevo5`, `_sql`, `recovery`, `bin`, `tests` …) | `AGPL-3.0-only` mit der nuevo5-Plugin-Erlaubnis (neue Dateien: SPDX `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception`); für das Material der shopware AG darin gilt deren Zusatzerlaubnis aus `license.txt` | Dateiköpfe Upstream, `license.txt`, `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` |
 | Backend auf Basis von Ext JS (`themes/Backend/ExtJs`, `engine/Library/ExtJs`) | **GPL-3.0** | `engine/Library/ExtJs/license.txt` |
 | Themes `Bare` und `Responsive` (`themes/Frontend`) | Originalteile **MIT** (Hinweise bleiben); Änderungen dieses Projekts `AGPL-3.0-only` | `LICENSE-MIT` der Themes |
 | Eingebettete Bibliotheken (`engine/Library/*`, `themes/Frontend/Responsive/frontend/_public/vendors/*`) | Lizenz der jeweiligen Bibliothek (Smarty/TinyMCE LGPL, Zend/Enlight BSD-3-Clause, Doctrine MIT …) | `THIRD-PARTY-NOTICES.md` Abschnitte 1, 2 |
 | Dateien mit eigenem Lizenzkopf | Lizenz dieses Kopfs | Dateikopf |
+| Eigenständige eigene Codebeispiele (Dokumentation/Handbuch, Beispiel-Plugins, Plugin-Vorlagen) der HQ GmbH oder berechtigter Mitwirkender | **MIT-0** (SPDX `MIT-0`, Hinweis am Codeblock „MIT-0: frei kopierbarer eigener Beispielcode“) | `LICENSES/MIT-0.txt`, `CONTRIBUTING.md` 5.4a |
+| Codebeispiele mit übernommenen oder abgeleiteten Shopware-Bestandteilen | **AGPL-3.0** (Hinweis „AGPL-3.0: Shopware-basierter Code, bleibt unter der AGPL“); bei gemischten Beispielen MIT-0 nur für eindeutig abgrenzbare eigene Teile | `CONTRIBUTING.md` 5.4a |
 
 Regeln:
-- **Nur `AGPL-3.0-only`**, nie „or later“, nie „Dual License“, nie „proprietär“, keine zusätzliche Lizenz. Die proprietäre Lizenz der shopware AG gilt hier nicht und kann nicht vergeben werden.
-- Die **Zusatzerlaubnis nach § 7** (Plugins dürfen unter eigenen Bedingungen weitergegeben werden) ist wortgleich zu erhalten und gilt für jeden Beitrag. Code darf nie so gebaut werden, dass Plugins dafür zwingend AGPL-Code kopieren müssen, wo vorher eine Schnittstelle genügte.
-- `composer.json`: `"license": "AGPL-3.0-only"`.
+- **Codebeispiele:** MIT-0 nur nach der Abgrenzungsregel (`CONTRIBUTING.md` 5.4a), keine Einzelbewertung, sondern Kennzeichnung am Codeblock bzw. per SPDX. Bestehende Beispiele nicht pauschal umkennzeichnen; sie bleiben AGPL, bis Shopware-Fragmente identifiziert sind.
+- **Nur `AGPL-3.0-only`** (Ausnahme: Codebeispiele nach 5.4a), nie „or later“, nie „Dual License“, nie „proprietär“, keine zusätzliche Lizenz. Die proprietäre Lizenz der shopware AG gilt hier nicht und kann nicht vergeben werden.
+- **Zwei getrennte Plugin-Erlaubnisse nach § 7**, nie vermischen:
+  - Die **Zusatzerlaubnis der shopware AG** in `license.txt` ist wortgleich zu erhalten, ebenso die Erläuterung dazu. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und wird **nicht** auf Beiträge zu nuevo5 ausgedehnt.
+  - Die **nuevo5-Plugin-Erlaubnis** in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` erteilen die HQ GmbH und die Mitwirkenden für ihre eigenen Beiträge (Beitragserklärung, `CONTRIBUTING.md` Abschnitt 8). Sie gilt nicht für Material der shopware AG und nicht für Material Dritter.
+  - In eigenen Texten nie schreiben, eine Erlaubnis gelte „pauschal für alle Beiträge“ oder „für das gesamte Werk“.
+- Code darf nie so gebaut werden, dass Plugins dafür zwingend AGPL-Code kopieren müssen, wo vorher eine Schnittstelle genügte.
+- `composer.json`: `"license": "AGPL-3.0-only"` (bleibt so: Composer und die CycloneDX-SBOM erwarten dort eine Kennung aus der SPDX-Liste; die Plugin-Erlaubnisse stehen in `license.txt` und `LICENSES/`).
 
 ## 2. Upstream-Dateien ändern (AGPLv3 § 5 a)
 
@@ -47,7 +54,7 @@ Regeln:
 
 ## 3. Neue Dateien
 
-Jede neue Datei bekommt den Projektkopf mit SPDX-Kennung (PHP-Beispiel, andere Typen sinngemäß):
+Jede neue Datei bekommt den Projektkopf mit der SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` (PHP-Beispiel; JavaScript, Shell, Smarty, XML, Markdown sinngemäß in deren Kommentarsyntax). Kein `WITH`-Ausdruck, die Ausnahme steht nicht in der SPDX-Liste:
 
 ```php
 <?php
@@ -55,10 +62,11 @@ Jede neue Datei bekommt den Projektkopf mit SPDX-Kennung (PHP-Beispiel, andere T
  * nuevo5 – modified version of Shopware 5
  * Copyright (c) YYYY HQ GmbH and contributors
  *
- * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
  *
- * Licensed under the GNU Affero General Public License, version 3, including
- * the additional permission under section 7 stated in license.txt.
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
  * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
  *
  * "Shopware" is a registered trademark of shopware AG. This project is
@@ -66,6 +74,7 @@ Jede neue Datei bekommt den Projektkopf mit SPDX-Kennung (PHP-Beispiel, andere T
  */
 ```
 
+- Die frühere Kennung `AGPL-3.0-only` im Projektkopf neuer Dateien ist ein Fehler (`check-php-headers.sh` prüft alle Dateitypen darauf). Upstream-Dateien behalten ihren Kopf; die nuevo5-Plugin-Erlaubnis für die nuevo5-Änderungen darin ergibt sich aus dem Geltungsbereich der Lizenzdatei. Köpfe von Upstream-Dateien deshalb nicht umschreiben.
 - Neue Dateien im Ext-JS-Backend: `SPDX-License-Identifier: GPL-3.0-only` statt AGPL (zu verifizieren: ob `GPL-3.0-only` oder `GPL-3.0-or-later` der Ext-JS-Lizenz entspricht; bis zur Klärung vor dem Anlegen die Maintainer fragen).
 - Ausgenommen sind Dateien in Plugin-Verzeichnissen Dritter (`Plugins/Community`, `Plugins/Local`) und `vendor/`.
 - Code-Kommentare auf Englisch.
@@ -100,7 +109,7 @@ Was nur als Referenz gelesen wird, wird mit Fundstelle zitiert, nicht kopiert.
 
 Nie entfernen oder inhaltlich verändern:
 - Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in Dateiköpfen
-- `license.txt` einschließlich Vorspann und Zusatzerlaubnis nach § 7 (per `tests/Unit/LegalNoticesTest.php` abgesichert)
+- `license.txt` einschließlich Vorspann, Zusatzerlaubnis der shopware AG nach § 7 und Erläuterung dazu sowie `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` (beides per `tests/Unit/LegalNoticesTest.php` abgesichert)
 - Lizenzdateien eingebetteter Bibliotheken, `LICENSE-MIT` der Themes, `LICENSES/*`, `engine/Library/DejaVu/ORIGIN.md`
 - Lizenzdateien in `vendor/` (auch nicht in Post-Install-Skripten)
 

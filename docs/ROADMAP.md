@@ -120,7 +120,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten
-  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz MIT, rechtliche Prüfung offen. Anforderungen aus Anbindungen an externe Systeme (siehe unten), die SDK und Admin-API abdecken sollen:
+  5. **C4 Plugin-SDK:** Erweiterungspunkte für Plugins mit Dokumentation und Beispiel, dazu eine Build-Vorlage für eigene Komponenten in Backend und Storefront. Vorgesehene Lizenz der SDK-Pakete MIT, rechtliche Prüfung offen. Beispiele und Plugin-Vorlagen unter MIT-0 nach der Abgrenzungsregel für Codebeispiele (`CONTRIBUTING.md` Abschnitt 5.4a). Offen: Bestandsprüfung der vorhandenen Codebeispiele in der Dokumentation auf Shopware-Codefragmente; bis dahin bleiben sie ungekennzeichnet und unter der AGPL. Anforderungen aus Anbindungen an externe Systeme (siehe unten), die SDK und Admin-API abdecken sollen:
      - Ereignisse nach dem Speichern für Bestellung (inkl. Zahlungs-, Liefer- und Bestellstatus), Kunde, Artikel/Variante, Hersteller und Einstellungen, mit den IDs der Datensätze, auch bei Massenänderungen (Import, API), und mit einer Kennzeichnung eigener Schreibvorgänge eines Plugins gegen Rückschreib-Schleifen.
      - Lesen, Anlegen und Ändern der Stammdaten und Bestellungen über eine stabile PHP-API und die Admin-API; Statuswechsel über die Statusverwaltung statt direkter Feldänderung; Bestand je Variante setzen; Freitextfelder an Bestellung, Kunde und Artikel; Liste der verfügbaren Felder je Entität mit Typ (für frei konfigurierbare Zuordnungen); eigene Belegtypen und Belege an Bestellungen.
      - Hintergrundverarbeitung: zeitgesteuerte Aufgaben mit zur Laufzeit einstellbarem Intervall, eine Warteschlange im Kern, Sperren gegen parallele Läufe.
@@ -131,7 +131,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   - Eigene Plugin-Module laufen im neuen Backend in einem eingebetteten Bereich mit der alten Ext-JS-Laufzeit weiter.
   - Für Plugins, die Kern-Module erweitern, bleibt die klassische Ansicht dieser Module befristet erreichbar.
   - Der Modus ist nur aktiv, wenn ein installiertes Plugin ihn braucht. Später soll er als eigenes, optionales Paket ausgelagert werden.
-- **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Ext-JS-basierten Backend-Modulen trägt, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
+- **Lizenz von Backend-Erweiterungen:** Die Plugin-Erlaubnisse (AGPLv3 § 7: Zusatzerlaubnis der shopware AG in `license.txt`, nuevo5-Plugin-Erlaubnis in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`) beziehen sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Erlaubnisse bei Ext-JS-basierten Backend-Modulen tragen, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
 - **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt.
 - **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt.
 

@@ -1,4 +1,4 @@
-<!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Verhaltensregeln / Code of Conduct
 
 Stand: 12.12.2026
