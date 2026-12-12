@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details. */
 /*
 Blog
 ================================================
@@ -253,6 +255,13 @@ More precise designations are commented inside the document.
 
     .blog--bookmark {
         .unitize(font-size, 40);
+    }
+
+    // nuevo5: share links as text instead of the logos of third parties
+    .blog--bookmark.blog--bookmark-text {
+        .unitize(font-size, 14);
+        .unitize(margin-left, 10);
+        text-decoration: underline;
     }
 
     // Thumbnails & Image
