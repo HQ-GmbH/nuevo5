@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -46,8 +49,8 @@ use Shopware\Models\Site\Site;
 
 class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Backend_ExtJs
 {
-    public const PHP_RECOMMENDED_VERSION = '8.0.0';
-    public const PHP_MINIMUM_VERSION = '7.4.0';
+    public const PHP_RECOMMENDED_VERSION = '8.4.0';
+    public const PHP_MINIMUM_VERSION = '8.3.0';
 
     public const PERFORMANCE_VALID = 1;
     public const PERFORMANCE_WARNING = 2;
