@@ -16,10 +16,12 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 |---|---|---|---|---|
 | Lizenz `AGPL-3.0-only` mit Zusatzerlaubnis nach § 7, neuer Vorspann in `license.txt`, proprietäre Lizenz der shopware AG gilt nicht | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Lizenz und Herkunft](docs/handbuch/STICHPUNKTE.md#lizenz-und-herkunft) |
 | Änderungsvermerk nach AGPLv3 § 5 a (`CHANGELOG.md`, Vermerke in geänderten Dateien) | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
-| Fremdlizenzen: `THIRD-PARTY-NOTICES.md`, Lizenztexte (Zend, Enlight, Open Sans, DejaVu) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Fremdlizenzen: `THIRD-PARTY-NOTICES.md`, Lizenztexte (Zend, Enlight, Open Sans, DejaVu, Inter im Captcha), Namensnennung Fugue Icons (CC BY 3.0) im Backend | umgesetzt | Betreiber, Entwicklung | 2026-12-11, erweitert 2026-12-12 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Dialog „Über …“ im Backend mit Lizenz, Gewährleistungsausschluss, Quellcode-Link und Markenhinweis (AGPLv3 §§ 5 d, 13) | umgesetzt | Betreiber | 2026-12-11 | [Backend-Infodialog](docs/handbuch/STICHPUNKTE.md#backend-infodialog) |
-| Logo nuevo5 und eigene Grafiken statt der Logos der shopware AG und Dritter (Installer, Updater, Backend, Standard-Logos, Favicons und Vorschau des Themes, Browser-, PayPal- und Teilen-Logos, Testfixtures) | umgesetzt | Betreiber | 2026-12-11, erweitert 2026-12-12 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
+| Logo nuevo5 und eigene Grafiken statt der Logos der shopware AG und Dritter (Installer, Updater, Backend, Standard-Logos, Favicons und Vorschau des Themes, Browser-, PayPal- und Teilen-Logos, Testfixtures); dazu eigene Symbole der Standard-Plugins, Gerätesymbole der Einkaufswelten, Teaser im Plugin-Manager, Bilder des Update-Assistenten und Platzhalter im Editor; Logo-Symbole in den Backend-Icon-Sprites neutral; Icon-Schrift des Themes ohne Logo-Glyphen | umgesetzt | Betreiber | 2026-12-11, erweitert 2026-12-12 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
 | Projektdokumentation: README (de/en), CONTRIBUTING (DCO statt CLA), SECURITY (Schwachstellenprozess nach CRA Art. 24), Issue- und PR-Vorlagen, Release-Checkliste | umgesetzt | Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Backend lädt nur den GPL-3.0-Build von Ext JS (`ext-all.js`); Entwickler-Build `ext-all-dev.js` mit kommerziellem Lizenzkopf entfernt, Einstellung `extjs.developer_mode` ohne Wirkung | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Ext JS nur als GPL-Build](docs/handbuch/STICHPUNKTE.md#ext-js-nur-als-gpl-build) |
+| Verhaltensregeln für die Mitarbeit (`CODE_OF_CONDUCT.md`) | umgesetzt | Entwicklung | 2026-12-12 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Programmieranweisungen für Mitwirkende und Code-Werkzeuge (nicht in Release-Archiven) | umgesetzt | Entwicklung | 2026-12-11 | [Programmieranweisungen](docs/handbuch/STICHPUNKTE.md#programmieranweisungen) |
 
 ## Installer
@@ -27,6 +29,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Schritt „Lizenz“ zeigt die lokale `license.txt`, keine Zustimmung nötig, Texte in acht Sprachen angepasst | umgesetzt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
+| Installer und Updater in den Farben des Projekts (Petrol statt Blau); Pfeile, Häkchen und Hinweissymbol als Zeichen der Systemschriften statt der Icon-Schrift `scc.woff` | umgesetzt | Betreiber | 2026-12-12 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
 
 ## Backend
 
@@ -46,7 +49,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 |---|---|---|---|---|
 | PDF-Erzeugung mit Dompdf (Dienst `shopware.pdf.html_renderer`), Einstellungen `pdf.renderer`, `pdf.tempDir`, `pdf.fontCache`, `pdf.allowedRemoteHosts` | umgesetzt | Betreiber | 2026-12-11 | [PDF-Belege mit Dompdf](docs/handbuch/STICHPUNKTE.md#pdf-belege-mit-dompdf) |
 | Kompatibilität zu mPDF-Konfiguration und Event, optionaler Wechsel zu eigener mPDF-Installation | umgesetzt | Plugin-Anbieter | 2026-12-11 | [Plugin-Bruch mPDF](docs/handbuch/STICHPUNKTE.md#plugin-bruch-mpdf) |
-| Belegvorlagen laden kein Logo mehr von Servern der shopware AG (Migration 3002) | umgesetzt | Betreiber | 2026-12-11 | [Belegvorlagen ohne externes Logo](docs/handbuch/STICHPUNKTE.md#belegvorlagen-ohne-externes-logo) |
+| Belegvorlagen laden kein Logo mehr von Servern der shopware AG (Migration 3002); die alte Tabelle `s_billing_template` enthält kein Bild von shopwaredemo.de mehr (Migration 3010) | umgesetzt | Betreiber | 2026-12-11, erweitert 2026-12-12 | [Belegvorlagen ohne externes Logo](docs/handbuch/STICHPUNKTE.md#belegvorlagen-ohne-externes-logo) |
 
 ## Themes und Frontend
 
@@ -86,6 +89,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 |---|---|---|---|---|
 | CLI-Download aus dem Store (`sw:store:download`) prüft die SHA-1-Prüfsumme vor dem Entpacken wie der Backend-Weg | umgesetzt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
 | Schwachstellenprozess und vertrauliche Meldewege in `SECURITY.md` (CRA-Einordnung) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
+| Bekannte Schwachstellen der Abhängigkeiten in `SECURITY.md` eingeordnet (Abschnitt 7.1: Paket, Schwere, Behebung in Phase B bzw. D); Hinweis „Vorabversion, nicht für den Produktivbetrieb“ oben in `README.md` | umgesetzt | Betreiber, Entwicklung | 2026-12-12 | [Bekannte Schwachstellen der Abhängigkeiten](docs/handbuch/STICHPUNKTE.md#bekannte-schwachstellen-der-abhaengigkeiten) |
 | Support-Regel: gepflegte Release-Linien, Dauer der Sicherheitsupdates, unterstützte PHP-Versionen (gilt ab dem ersten Release) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Support-Zeitraum und PHP-Versionen](docs/handbuch/STICHPUNKTE.md#support-zeitraum-und-php-versionen) |
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
@@ -97,7 +101,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | CI-Workflow: PHP-Lint, `composer audit`, Shop-Installation, PHPUnit, PHPStan, PHP-CS-Fixer, Prüfung von Dateiköpfen, Fremdlizenzen und SBOM, Actions auf Commit-SHAs | umgesetzt | Entwicklung | 2026-12-11 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
 | Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
-| Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3009, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
+| Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3010, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 
 ## Composer und SBOM
@@ -117,6 +121,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | Installer-Schritt „Shopware-Lizenz“ für kommerzielle Editionen (`edition.php`) | entfernt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
 | Backend-Menüeintrag „Support“ (Shopware-Konto) | entfernt | Betreiber | 2026-12-11 | [Hilfelinks und Feedback-Eintrag](docs/handbuch/STICHPUNKTE.md#hilfelinks-und-feedback-eintrag) |
 | Grundeinstellung „Shopware-Lizenz“ (`CoreLicense`), Menüeinträge „Premium Plugins“ und „Import/Export“ (Store-Teaser, ausgeblendet), Start des Update-Assistenten Shopware 4 → 5 (Migration 3009) | entfernt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
+| Ext JS `ext-all-dev.js` (Dateikopf der kommerziellen Lizenz) und `bootstrap.js`; Icon-Schrift `scc.woff` (Backend, Installer, Updater); `shopware.woff2` im Theme `Responsive`; ungenutzte Bildschirmfotos `images/customer_stream/*.jpg` | entfernt | Betreiber, Plugin-Anbieter | 2026-12-12 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
 | `CLA.md` (Contributor License Agreement der shopware AG) | entfernt | Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Upstream-Workflows, `.danger.php`, `.gitlab-ci.yml`, `.envrc`, `devenv.*` | entfernt | Entwicklung | 2026-12-11 | [Entfernte Upstream-Infrastruktur](docs/handbuch/STICHPUNKTE.md#entfernte-upstream-infrastruktur) |
 

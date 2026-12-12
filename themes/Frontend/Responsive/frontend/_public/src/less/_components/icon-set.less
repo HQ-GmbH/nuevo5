@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details. */
 /*
 Icon set
 ============================================
@@ -1290,15 +1292,14 @@ Example: `<i class="icon--cart"></i>`
 */
 
 @font-face {
-    @hash-shopware-woff-2: swhash('@{font-directory}/shopware.woff2');
+    // nuevo5: no WOFF2 file; glyphs with logos are empty (build/branding/empty-icon-font-glyphs.php writes TTF and WOFF)
     @hash-shopware-woff: swhash('@{font-directory}/shopware.woff');
     @hash-shopware-ttf: swhash('@{font-directory}/shopware.ttf');
     @hash-shopware-svg: swhash('@{font-directory}/shopware.svg');
 
     font-family: @sw-icon-fontname;
     font-display: block;
-    src:url('@{font-directory}/shopware.woff2?@{hash-shopware-woff-2}') format('woff2'),
-        url('@{font-directory}/shopware.woff?@{hash-shopware-woff}') format('woff'),
+    src:url('@{font-directory}/shopware.woff?@{hash-shopware-woff}') format('woff'),
         url('@{font-directory}/shopware.ttf?@{hash-shopware-ttf}') format('truetype'),
         url('@{font-directory}/shopware.svg?@{hash-shopware-svg}') format('svg');
     font-weight: normal;

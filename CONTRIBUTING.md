@@ -199,6 +199,8 @@ Freigegeben sind die öffentlichen Firmenangaben aus Impressum und README sowie 
 
 Beiträge von außerhalb der HQ GmbH sind willkommen. Bis weitere Maintainer hinzukommen, prüft und mergt die HQ GmbH als Maintainerin.
 
+Für den Umgang miteinander gelten die [Verhaltensregeln](./CODE_OF_CONDUCT.md).
+
 - **Ablauf:** Fork anlegen, Branch nach Abschnitt 3 benennen, Pull Request gegen `main` öffnen. Größere Änderungen vorher in einem Issue abstimmen.
 - **Keine Sicherheitslücken in öffentlichen Issues oder PRs:** ausschließlich wie in [SECURITY.md](./SECURITY.md) beschrieben melden.
 - **Lizenz der Beiträge (Lizenzerklärung):** Wer einen Beitrag einreicht (Pull Request, Patch oder auf anderem Weg), stellt ihn unter `AGPL-3.0-only` einschließlich der Zusatzerlaubnis nach § 7 aus `license.txt` zur Verfügung und räumt damit allen Empfängern die Rechte dieser Lizenz ein. Für Dateien mit eigener Lizenz gilt deren Lizenz, insbesondere GPL-3.0 für Ext-JS-basierten Code (Abschnitt 5.1). Diese Lizenzerklärung gilt zusätzlich zur Herkunftsbestätigung per DCO; die DCO ersetzt sie nicht. Eine Rechteübertragung an die HQ GmbH findet nicht statt. Die Contributor License Agreement der shopware AG aus dem Upstream-Repository gilt hier nicht.
