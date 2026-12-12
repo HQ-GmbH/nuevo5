@@ -28,7 +28,7 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 | 3 | Doctrine DBAL 3 / ORM 2.20 | D1 |
 | 4 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
 | 5 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
-| 6 | Barrierefreiheit der Storefront, nach dem Smarty-Update | R5 |
+| 6 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F |
 | 7 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
 | 8 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
 
@@ -73,6 +73,7 @@ Reihenfolge: **R5 (Storefront) vor dem ersten Release, nach dem Smarty-Update (D
 
 Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Testshops vom 12.12.2026 hat Befunde in allen folgenden Punkten ergeben. Die Korrekturen sind nicht abschaltbar.
 
+- Dialoge, Bedienelemente und Statusmeldungen werden in den Vue-Komponenten der Phase F umgesetzt.
 - **Tastatur und Fokus:** Menüs (auch mobil), Produktfilter, Warenkorb (Offcanvas als Dialog mit Fokusführung und Escape) und der gesamte Checkout ohne Maus bedienbar; sichtbarer Fokus überall.
 - **Kontraste und Zoom:** Standardfarben des Themes, Badges, Preise, Lieferstatus und Buttons mit mindestens 4,5:1 (große Schrift 3:1); Darstellung bis 200 % ohne abgeschnittene Inhalte.
 - **Alternativtexte und Namen:** Produktbilder mit beschreibenden Alternativtexten aus der Medienbeschreibung, Rückfall auf den Artikelnamen; Icon-Buttons und Auswahlfelder mit eindeutigen Namen.
@@ -105,6 +106,18 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 - **Lizenz von Backend-Erweiterungen:** Die Zusatzerlaubnis für Plugins (AGPLv3 § 7, `license.txt`) bezieht sich auf das AGPL-Programm, Ext JS steht unter GPL-3.0 ohne entsprechende Ausnahme. Wie weit die Zusatzerlaubnis bei Ext-JS-basierten Backend-Modulen trägt, wird geklärt. Im neuen Backend mit SDK stellt sich die Frage nicht.
 - **Eingebettete, gepatchte Bibliotheken** (Smarty, Zend Framework 1) werden in Phase D durch Composer-Pakete ersetzt.
 - **Quellcodehinweis nach AGPLv3 § 13:** Ob zusätzlich ein Hinweis im Shop-Frontend nötig ist, wird geklärt.
+
+## Phase F – Interaktive Storefront-Komponenten mit Vue · M–L
+
+**Entschieden am 12.12.2026:** Die Storefront bleibt server-gerendert (Smarty 4), damit Suchmaschinen, Hosting mit reinem PHP, Themes und Plugins weiter funktionieren. Nur die interaktiven Teile, heute jQuery-Plugins, werden schrittweise zu Vue-3-Komponenten, die in die fertige Seite eingebunden werden.
+
+- **Vor dem ersten Release:** Offcanvas-Warenkorb, Menü und Dialoge; Produktfilter mit Preisregler; Variantenauswahl und Mengenauswahl; Checkout-Schritte (Zahl- und Versandart, Adressen).
+- **Danach:** Live-Suche, Slider, Merkzettel und weitere jQuery-Plugins; jQuery entfällt, sobald kein Kernteil es mehr braucht.
+- **Barrierefreiheit:** Fokusführung, Escape, Tastaturbedienung und Ansagen für Screenreader stecken in den Komponenten. Die Pakete Dialoge, Bedienelemente und Statusmeldungen aus R5 werden direkt dort umgesetzt, nicht mehr in den jQuery-Plugins.
+- **Technik:** dieselbe Toolchain wie das neue Backend (Vue 3, Vite), alle Dateien lokal ausgeliefert, ohne CDN. Die Seite bleibt ohne JavaScript lesbar; Bestellen setzt wie heute JavaScript voraus (zu verifizieren, ob ein Rückfall ohne JavaScript nötig ist).
+- **Themes und Plugins:** Smarty-Blöcke bleiben die Erweiterungspunkte. Für die Komponenten gibt es dokumentierte Erweiterungspunkte (Slots, Ereignisse). Die bisherigen jQuery-Plugin-Namen bleiben für eine Übergangszeit als Hülle erhalten, soweit möglich.
+- **Später, optional:** eine Headless-Storefront über eine Store-API als eigenes Projekt.
+- **Plugin-Bruch:** für Plugins, die die ersetzten jQuery-Plugins überschreiben; im ersten Release zusammen mit den übrigen Brüchen.
 
 ## Plugin-Importer für Plugin-Anbieter
 
@@ -201,6 +214,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 - **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
 - **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
+- **Phase F (decided 12.12.2026):** the storefront stays server-rendered (Smarty 4); interactive parts (off-canvas cart, menus, dialogs, filters, variant and quantity selection, checkout steps) become Vue 3 components before the first release, the rest later, then jQuery is dropped. Accessibility for these parts is built into the components. Optional headless storefront later as a separate project.
 - **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.

@@ -127,6 +127,7 @@ Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle i
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Unterstützung PHP 8.3 bis 8.5 (Phase B, Teil des ersten Releases zusammen mit modernisiertem Stack und neuem Backend; PHP 8.6 experimentell in der CI), Sicherheits-Patches der Abhängigkeiten, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
+| Interaktive Storefront-Teile (Warenkorb, Dialoge, Filter, Varianten, Checkout) als Vue-3-Komponenten mit eingebauter Barrierefreiheit; Storefront bleibt server-gerendert, siehe `docs/ROADMAP.md` Phase F | geplant | Betreiber, Theme- und Plugin-Anbieter | 2026-12-12 | – |
 | Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
 | Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Plugin-Importer für Plugin-Anbieter (Prüfen, Anpassen, Testen eigener Shopware-5-Plugins), siehe `docs/ROADMAP.md` | geplant | Plugin-Anbieter | 2026-12-11 | – |
