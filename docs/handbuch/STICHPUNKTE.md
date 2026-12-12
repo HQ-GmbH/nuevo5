@@ -169,6 +169,33 @@
 - Was: `sAdmin::sNewsletterSubscription()` liefert die Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp. Sichtbare Wirkung für Betreiber: zu verifizieren (vermutlich keine).
 - Fundstelle: `engine/Shopware/Core/sAdmin.php` (`sNewsletterSubscription`).
 
+### Eigene Demodaten
+
+- Was: neutrale Demodaten von nuevo5 für Demo- und Testshops, mit eigenen Bildern: 5 Kategorien (Küche, Wohnen, Büro, Garten, Freizeit), 24 Artikel mit Kurz- und Langbeschreibung, Preis, Lagerbestand und Gewicht, davon ein Variantenartikel „Leinenkissen“ (Bezugsfarbe × Kissenmaß, 6 Varianten, je Farbe ein Variantenbild), Eigenschaftengruppe „nuevo5 Demo-Eigenschaften“ mit dem Filter „Material“, Zubehör und ähnliche Artikel, 3 erfundene Hersteller (Tannolin Haushaltswaren, Brisolo Studio, Feldkant Gartenbedarf), eine Einkaufswelt für die Startseite (Banner und Artikel-Slider) und ein Blogbeitrag in der Blog-Kategorie „Ratgeber“. Texte auf Deutsch und Englisch, ohne Werbung, ohne externe Links.
+- Befehl: `bin/console nuevo5:demodata:install` legt an, was fehlt; ein zweiter Lauf legt nichts doppelt an. Danach `bin/console sw:rebuild:seo:index`, `bin/console sw:refresh:search:index` und `bin/console sw:cache:clear`, damit SEO-URLs, Suche und Cache stimmen. Mit `-v` nennt der Befehl jeden angelegten Artikel. Im Entwicklungs-Checkout erledigt `make demo-nuevo5` alle vier Schritte.
+- Ziel: Hauptkategorie des Standard-Shops. Englische Texte gehen in einen Sprachshop mit Locale `en_GB`, wenn es einen gibt (sonst nur Deutsch). Sichtbar sind sie dort nur, wenn der Sprachshop dieselbe Hauptkategorie nutzt wie der Standard-Shop (üblich bei Sprachshops). In einem Shop mit den alten Demodaten hat der Sprachshop „English“ einen eigenen Baum (Kategorie 39); dann in den Shopeinstellungen die Kategorie des Standard-Shops wählen. Preise sind Bruttopreise der Kundengruppe „Shopkunden“ (EK), Steuersätze 19 % und 7 % aus den vorhandenen Steuersätzen (fehlt ein Satz, gilt der erste vorhandene).
+- Neben alten Demodaten: Die Artikelnummern beginnen mit `N5-`, die alten Demodaten nutzen `SW…`, es gibt keine Kollision. Hat die Startseite schon eine aktive Einkaufswelt (z. B. die der alten Demodaten), legt der Befehl keine zweite an.
+- Neuinstallation ohne alte Demodaten (Konsole, im Shop-Verzeichnis):
+  1. `bin/console sw:database:setup --steps=drop,create,import` (leert die Datenbank, importiert `_sql/install/latest.sql` und alle Migrationen, ohne `importDemodata`)
+  2. `bin/console sw:cache:clear`
+  3. `bin/console sw:database:setup --steps=setupShop --shop-url=https://shop.example` (Host und Pfad des Shops)
+  4. `bin/console sw:snippets:to:db --include-plugins`
+  5. `bin/console sw:theme:initialize`
+  6. `bin/console sw:firstrunwizard:disable` (optional)
+  7. `bin/console sw:admin:create --name="…" --email="…" --username="…" -n` (Passwort wird abgefragt oder mit `--password` gesetzt)
+  8. `bin/console nuevo5:demodata:install`, danach `sw:rebuild:seo:index`, `sw:refresh:search:index`, `sw:cache:clear`
+  - Die Reihenfolge entspricht `make init` (`Makefile`, Ziel `.make.install`), nur ohne `importDemodata`. Der Web-Installer bietet keine Demodaten an; nach einer Installation mit dem Web-Installer genügt Schritt 8. Eine frische Installation hat nur den Shop „Deutsch“, die englischen Texte werden dann übersprungen.
+- Entfernen: `bin/console nuevo5:demodata:install --remove` entfernt genau die angelegten Daten: Artikel (nur die Nummern aus dem Katalog), Kategorien mit der Markierung `nuevo5-demodata:…` im Freitextfeld 1 (`attribute1`), Bilder mit dem Namen `nuevo5-demo-…` in den Alben Artikel, Einkaufswelten und Blog samt Dateien und Thumbnails, die Einkaufswelt „nuevo5 Demo-Startseite“, den Blogbeitrag, die Eigenschaftengruppe und die Übersetzungen. Hersteller und Konfigurator-Gruppen „Bezugsfarbe“ und „Kissenmaß“ werden nur entfernt, wenn sie nichts anderes mehr nutzt. Danach Cache leeren und SEO-Index neu aufbauen.
+- Erkennung: Artikelnummern aus dem Katalog (Präfix `N5-`), Kategorie-Freitextfeld 1, Bildname `nuevo5-demo-`, Namen von Herstellern, Eigenschaftengruppe, Konfigurator-Sets (`nuevo5-demo-set-…`) und Einkaufswelt. Wer diese Markierungen ändert (z. B. das Freitextfeld 1 der Demo-Kategorien), verhindert das Wiedererkennen; dann legt der Befehl Kategorien neu an bzw. entfernt sie nicht.
+- Grenzen:
+  - Keine Kunden, Bestellungen, Gutscheine, Shopseiten oder Versandarten; dafür bleiben die Grunddaten der Installation.
+  - Gibt es schon eine Konfigurator-Gruppe „Bezugsfarbe“ oder „Kissenmaß“ (Name gleich), nutzt der Befehl sie mit; beim Entfernen bleiben Gruppen und Optionen, die andere Artikel nutzen.
+  - Kategorie-Freitextfeld 1 wird als Markierung belegt; Shops, die dieses Feld anders nutzen, sehen dort den Wert `nuevo5-demodata:…`.
+  - Banner der Einkaufswelt ohne Verlinkung und ohne Text; Einkaufswelt und Blog werden per SQL angelegt (es gibt dafür keine API-Resource). Darstellung in der Storefront, Varianten-Bilder, Thumbnails und englische Texte im Sprachshop sind in einem Testshop zu verifizieren.
+- Bilder: selbst erzeugt mit `build/demodata/generate-images.php` (PHP-GD, nur geometrische Formen, keine Schriften, keine Marken), Lizenz wie das Projekt; 26 Produktbilder 1200 × 1200 und 2 Banner 1920 × 640, zusammen unter 1 MB. Neu erzeugen: `php build/demodata/generate-images.php` (Ausgabe deterministisch).
+- Einordnung der alten Demodaten: `_sql/demo/latest.sql` (Upstream, Import mit `sw:database:setup --steps=importDemodata` bzw. `make init`) bleibt unverändert als **Testdaten der CI**: Funktionstests und das Referenz-Testset hängen an deren Artikelnummern und Kunden. Diese Daten stammen aus Upstream und sind nicht für Demoshops gedacht (Inhalte und Bilder der shopware AG, Marken- und Personenbezüge); für Demoshops die eigenen Demodaten nutzen.
+- Fundstellen: `engine/Nuevo5/Commands/DemoDataInstallCommand.php`, `engine/Nuevo5/DemoData/DemoDataInstaller.php`, `engine/Nuevo5/DemoData/DemoDataCatalog.php`, `engine/Nuevo5/DemoData/catalog.php` (Katalog, lesbar und erweiterbar), `engine/Nuevo5/DemoData/images/`, `engine/Shopware/Components/DependencyInjection/commands.xml`, `Makefile` (Ziel `demo-nuevo5`), Tests `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -271,9 +298,9 @@
 
 ### Tests dieses Projekts
 
-- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend (`NeutralBrandingTest`) und Migrationen 3000 bis 3007.
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend (`NeutralBrandingTest`) und Migrationen 3000 bis 3007; eigene Demodaten (`DemoDataCatalogTest` für Katalog und Bilder, `DemoDataInstallCommandTest` für Installation, zweiten Lauf und `--remove` gegen die Test-Datenbank).
 - Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
-- Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`.
+- Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`, `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 
 ### Entfernte Upstream-Infrastruktur
 

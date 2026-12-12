@@ -1,3 +1,6 @@
+# Modified by the nuevo5 project (HQ GmbH and contributors)
+# since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 SHELL := bash
 .ONESHELL:
 .SHELLFLAGS := -eu -o pipefail -c
@@ -11,7 +14,7 @@ endif
 
 -include $(ENV_FILE)
 
-.PHONY: init clear-cache check-code test-mink elasticsearch-populate test-phpunit test-phpunit-coverage-cobertura test-phpunit-coverage-statistic test-phpunit-elasticsearch debug-config clean-make-config clean check-config-variables
+.PHONY: init demo-nuevo5 clear-cache check-code test-mink elasticsearch-populate test-phpunit test-phpunit-coverage-cobertura test-phpunit-coverage-statistic test-phpunit-elasticsearch debug-config clean-make-config clean check-config-variables
 
 init: .make.init
 
@@ -22,6 +25,13 @@ clean-setup:
 	rm -rf web/sitemap/shop*
 
 clear-cache: .make.console.executable
+	./bin/console sw:cache:clear
+
+# nuevo5: neutral demo data with own images on an installed shop (remove: ./bin/console nuevo5:demodata:install --remove)
+demo-nuevo5: .make.console.executable
+	./bin/console nuevo5:demodata:install
+	./bin/console sw:rebuild:seo:index
+	./bin/console sw:refresh:search:index
 	./bin/console sw:cache:clear
 
 check-code: check-phpstan check-php-cs-fixer
