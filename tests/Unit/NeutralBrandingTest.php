@@ -25,11 +25,58 @@ use SplFileInfo;
 
 /**
  * Neutral branding: no logos of shopware AG, no offer of commercial Shopware editions,
- * no document logo loaded from servers of shopware AG.
+ * no document logo loaded from servers of shopware AG, no product name "Shopware" in visible texts of the
+ * storefront and of the backend (except store, account and license views and legal notices).
  */
 class NeutralBrandingTest extends TestCase
 {
     private const ROOT = __DIR__ . '/../../';
+
+    /**
+     * Backend snippet files and directories that keep "Shopware" on purpose: the plugin store, the shopware
+     * account, licenses and the update wizard Shopware 4 to 5 belong to services of shopware AG that are disabled in
+     * nuevo5. These views will be replaced by the own nuevo5 store, not renamed.
+     */
+    private const BACKEND_SNIPPET_PATHS_KEPT = [
+        'snippets/backend/plugin_manager/',
+        'snippets/backend/config/view/core_license.ini',
+        'snippets/backend/update_wizard/',
+    ];
+
+    /**
+     * Single backend snippets that keep "Shopware" on purpose (file => snippet names):
+     * - first run wizard: connection to the community store, store recommendations, shopware account, forum,
+     *   license manager, PayPal teaser and the disclaimer of the demo data of shopware AG (store/account views),
+     * - "About" dialog: copyright notice of shopware AG (legal notice),
+     * - menu: "Register Shopware ID" (shopware account),
+     * - SwagUpdate: license and subscription checks of shopware AG.
+     */
+    private const BACKEND_SNIPPETS_KEPT = [
+        'snippets/backend/first_run_wizard/main.ini' => [
+            'home/is_not_connected/text',
+            'home/content/checking_connection',
+            'recommendation/content/other_plugins_message',
+            'finish/content/message',
+            'finish/tile/forum',
+            'finish/tile/forumDescription',
+            'finish/tile/account',
+            'finish/tile/accountDescription',
+            'finish/shopware_id/text',
+            'licence_plugin_download_and_install',
+            'licence_plugin_install_and_activate',
+            'licence_plugin_activate',
+            'demo_data/disclaimer/text',
+            'pay_pal/start/main_paragraph',
+            'pay_pal/start/sub_paragraph',
+        ],
+        'snippets/backend/index/controller/main.ini' => ['about/footer'],
+        'snippets/backend/index/view/main.ini' => ['RegisterShopwareID'],
+        'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini' => [
+            'controller/check_license_failure',
+            'controller/check_license_success',
+            'controller/check_license_nolicense',
+        ],
+    ];
 
     /**
      * Replaced images keep the size of the originals, so that stylesheets and templates still fit.
@@ -124,6 +171,61 @@ class NeutralBrandingTest extends TestCase
         static::assertSame([], $found, 'Visible "Shopware" in storefront or newsletter texts. Replace it or add it with a reason to getStorefrontShopwareAllowed().');
     }
 
+    /**
+     * Visible texts of the backend snippets do not name Shopware: values of all .ini files under snippets/backend
+     * and of the snippets of the default plugins. Not visible or technical and therefore removed before the check:
+     * link targets (URLs) and the file name shopware.php. Snippet names are not checked.
+     */
+    public function testBackendSnippetsShowNoShopwareText(): void
+    {
+        $files = array_merge(
+            $this->findProjectFiles('snippets/backend', 'ini'),
+            array_values(array_filter(
+                $this->findProjectFiles('engine/Shopware/Plugins/Default', 'ini'),
+                static function (string $file): bool {
+                    return strpos($file, '/Snippets/') !== false;
+                }
+            ))
+        );
+        $found = [];
+
+        foreach ($files as $file) {
+            if ($this->isKeptBackendSnippetPath($file)) {
+                continue;
+            }
+
+            // Same mode as the snippet reader of the shop (Enlight_Config_Format_Ini)
+            $sections = parse_ini_file(self::ROOT . $file, true);
+            static::assertIsArray($sections, $file);
+
+            foreach ($sections as $locale => $snippets) {
+                foreach ((array) $snippets as $name => $value) {
+                    $visible = preg_replace(['#https?://[^\s\'"\\\\]+#', '/\bshopware\.php\b/i'], ' ', (string) $value);
+                    static::assertIsString($visible, $file);
+
+                    if (!preg_match('/\bShopware\b/i', $visible)
+                        || \in_array((string) $name, self::BACKEND_SNIPPETS_KEPT[$file] ?? [], true)) {
+                        continue;
+                    }
+
+                    $found[] = sprintf('%s [%s] %s', $file, $locale, $name);
+                }
+            }
+        }
+
+        static::assertSame([], $found, 'Visible "Shopware" in backend snippets. Replace it or add it with a reason to BACKEND_SNIPPETS_KEPT.');
+    }
+
+    public function testBackendWindowTitleNamesProject(): void
+    {
+        foreach (['themes/Backend/ExtJs/backend/index/header.tpl', 'themes/Backend/ExtJs/backend/index/auth.tpl'] as $file) {
+            $template = $this->read($file);
+
+            static::assertStringContainsString("{block name='backend/base/header/title'}nuevo5 – Backend{/block}", $template, $file);
+            static::assertStringNotContainsString('(c) shopware AG', $template, $file);
+        }
+    }
+
     public function testFooterShowsNoShopwareFigurativeMark(): void
     {
         $footer = $this->read('themes/Frontend/Bare/frontend/index/footer.tpl');
@@ -191,6 +293,17 @@ class NeutralBrandingTest extends TestCase
 
             $found[] = sprintf('%s (%s): %s', $file, $context, $line);
         }
+    }
+
+    private function isKeptBackendSnippetPath(string $file): bool
+    {
+        foreach (self::BACKEND_SNIPPET_PATHS_KEPT as $path) {
+            if (strpos($file, $path) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

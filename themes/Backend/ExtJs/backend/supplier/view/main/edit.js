@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/supplier/view/edit"}*/
@@ -285,7 +288,7 @@ Ext.define('Shopware.apps.Supplier.view.main.Edit', {
                 allowBlank: false,
                 anchor: '95%',
                 fieldLabel: '{s name="name"}Supplier name{/s}',
-                supportText: '{s name="name_support"}Name of the supplier e.g. Shopware AG{/s}'
+                supportText: '{s name="name_support"}Name of the supplier e.g. Example Ltd.{/s}'
             },
             {
                 xtype: 'textfield',

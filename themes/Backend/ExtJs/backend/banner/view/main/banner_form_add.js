@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/banner/view/main"}*/
@@ -104,7 +107,7 @@ Ext.define('Shopware.apps.Banner.view.main.BannerFormAdd', {
             fields: ['id', 'value', 'display'],
             data: [
                 { value: '_blank', display: '{s name="form_add/link_target/external"}External{/s}' },
-                { value: '_parent', display: '{s name="form_add/link_target/internal"}Shopware{/s}' }
+                { value: '_parent', display: '{s name="form_add/link_target/internal"}Internal{/s}' }
             ]
         });
 

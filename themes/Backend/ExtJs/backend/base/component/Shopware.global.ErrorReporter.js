@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name=backend/base/component/Shopware.global.ErrorReporter}
@@ -61,7 +64,7 @@ Ext.define('Shopware.global.ErrorReporter', {
          * @type Object
          */
         general: {
-            title: '{s name="general/title"}Shopware Error Reporter{/s}',
+            title: '{s name="general/title"}Error report{/s}',
             error_title: '{s name="general/error_title"}Error information{/s}',
             browser_title: '{s name="general/browser_title"}Browser information{/s}',
             cancel: '{s name="general/cancel"}Cancel{/s}'

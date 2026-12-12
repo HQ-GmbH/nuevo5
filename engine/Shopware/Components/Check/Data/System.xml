@@ -1,11 +1,13 @@
 <?xml version="1.0"?>
+<!-- Modified by the nuevo5 project (HQ GmbH and contributors)
+     since 2026-12-12; see CHANGELOG.md and the Git history for details. -->
 <requirements>
     <requirement>
         <name>php</name><group>core</group><required>7.4.2</required><maxCompatibleVersion>8.2.99</maxCompatibleVersion>
     </requirement>
     <requirement>
         <name>mod_rewrite</name><group>core</group><required>1</required>
-        <notice>The Apache Module "mod_rewrite" should be active when using Shopware with the Apache Server.</notice>
+        <notice>The Apache Module "mod_rewrite" should be active when using the Apache web server.</notice>
     </requirement>
     <requirement>
         <name>database</name>
@@ -103,7 +105,7 @@
     </requirement>
     <requirement>
         <name>suhosin.get.max_value_length</name><group>config</group><required>2000</required>
-        <notice>When the "suhosin" PHP extension is loaded and the "get.max_value_length" is less than 2000, the Ext JS files cannot be loaded via GET request in the Shopware backend. This means that the Shopware backend can be partially uncached.</notice>
+        <notice>When the "suhosin" PHP extension is loaded and the "get.max_value_length" is less than 2000, the Ext JS files cannot be loaded via GET request in the backend. This means that the backend can be partially uncached.</notice>
     </requirement>
     <requirement>
         <name>parse_ini_file</name><group>config</group><required>1</required>
