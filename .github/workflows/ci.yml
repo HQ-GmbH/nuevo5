@@ -82,6 +82,41 @@ jobs:
                     DCO_BASE_REF: ${{ github.base_ref }}
                 run: bash .github/scripts/check-dco.sh
 
+    plugin-schema:
+        name: Plugin-Schema (libxml2 aktuell)
+        # Ubuntu runners ship libxml2 2.9.x; the plugin.xsd problem fixed in B1 only shows with current libxml2.
+        # macOS runners (Homebrew PHP) link a current libxml2, so this job runs the plugin XML reader tests there.
+        runs-on: macos-15
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.2'
+                    coverage: none
+                    tools: composer:v2
+
+            -   name: libxml2 version
+                run: |
+                    v=$(php -r 'echo LIBXML_DOTTED_VERSION;')
+                    echo "libxml2 $v" | tee -a "$GITHUB_STEP_SUMMARY"
+                    if php -r 'exit(version_compare(LIBXML_DOTTED_VERSION, "2.15.0", ">=") ? 0 : 1);'; then
+                        echo "libxml2 is current enough to reproduce the plugin.xsd problem."
+                    else
+                        echo "::warning::libxml2 $v is older than 2.15; this job does not prove plugin.xsd works with current libxml2."
+                    fi
+
+            -   name: Install dependencies (no scripts)
+                run: composer install --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+
+            -   name: PHPUnit (plugin XML readers)
+                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist tests/Unit/Components/Plugin
+
     audit:
         name: Composer-Audit (Bericht)
         runs-on: ubuntu-24.04
