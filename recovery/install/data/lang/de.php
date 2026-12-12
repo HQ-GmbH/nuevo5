@@ -61,7 +61,7 @@ return [
     Wir freuen uns, dass Du Teil unserer großartigen, weltweiten Shopware Community werden möchtest.
 </p>
 <p>
-    Schritt für Schritt begleiten wir Dich jetzt durch Deinen Installationsprozess. Solltest Du Fragen haben, schaue einfach in unser <a href="https://forum.shopware.com" target="_blank">Forum</a> oder kontaktiere uns telefonisch unter <a href="tel:+492555928850">(+49) 2555 928850</a> oder per <a href="mailto:info@shopware.com">E-Mail</a>.
+    Schritt für Schritt begleiten wir Dich jetzt durch Deinen Installationsprozess. Hinweise zu Fragen und Problemen findest Du auf der Projektseite <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
 </p>
 <p>
     <strong>Los geht's</strong>

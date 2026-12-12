@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 // {namespace name="backend/plugin_manager/translation"}
 
@@ -182,7 +185,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Prices', {
             cls: 'button contact',
             html: '<div class="text">{s name="contact_text"}Contact producer{/s}</div>',
             handler: function() {
-                var link = '{s name="contact_link"}http://store.shopware.com/en/contact-producer{/s}?technicalName=' + me.plugin.get('technicalName');
+                var link = '{s name="contact_link"}https://www.nuevo5.de/{/s}?technicalName=' + me.plugin.get('technicalName');
                 window.open(link);
             }
         });
