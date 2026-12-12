@@ -857,10 +857,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/laminas/laminas-code@4.7.1",
+            "bom-ref": "pkg:composer/laminas/laminas-code@4.11.0",
             "name": "laminas/laminas-code",
-            "version": "4.7.1",
-            "purl": "pkg:composer/laminas/laminas-code@4.7.1",
+            "version": "4.11.0",
+            "purl": "pkg:composer/laminas/laminas-code@4.11.0",
             "licenses": [
                 {
                     "license": {
@@ -872,7 +872,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/laminas/laminas-code.git",
-                    "comment": "reference 91aabc066d5620428120800c0eafc0411e441a62"
+                    "comment": "reference 169123b3ede20a9193480c53de2a8194f8c073ec"
                 },
                 {
                     "type": "website",
