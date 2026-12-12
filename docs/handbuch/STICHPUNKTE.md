@@ -255,6 +255,7 @@
 
 - Was: `SECURITY.md`, Abschnitt 7.1, ordnet die Funde von `composer audit --locked` ein: je Paket Version, Anzahl und Schwere der Hinweise, Version mit Fix, Behebung laut Roadmap (Phase B innerhalb der Hauptversion, Phase D bei nötigem Hauptversionswechsel, vor allem Symfony 4.4) und wo das Paket im Kern eingebunden ist. Stand 12.12.2026: 56 Hinweise, davon 49 in Laufzeit-Abhängigkeiten (1 kritisch, 10 hoch, 28 mittel, 10 niedrig).
 - Erreichbarkeit: Ob eine Lücke in einem Shop ausnutzbar ist, ist nicht geprüft (zu verifizieren).
+- Geplant (seit 12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases): Vor den Paket-Upgrades werden alle Lücken geschlossen, für die es eine Korrektur innerhalb der genutzten Hauptversion gibt (PHP-Pakete, npm-Werkzeuge zum Bauen der Themes, Entwicklungswerkzeuge). GitHub meldete am 12.12.2026 dazu 104 Dependabot-Warnungen (42 PHP-Pakete, 60 npm-Werkzeuge der Themes, 2 Entwicklungswerkzeuge).
 - Hinweis für Betreiber: `README.md` weist oben darauf hin, dass nuevo5 eine Vorabversion ist und nicht für den Produktivbetrieb gedacht ist.
 - Aktualisieren: bei jeder Änderung an `composer.lock` und vor jedem Release; der CI-Job „Composer-Audit (Bericht)“ zeigt die aktuelle Liste.
 - Fundstellen: `SECURITY.md`, `README.md`, `docs/ROADMAP.md` (Phasen A, B, D), `.github/workflows/ci.yml` (Job `audit`).

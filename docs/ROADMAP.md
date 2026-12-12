@@ -24,15 +24,16 @@ Stand: 12.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 | Schritt | Inhalt | Phase |
 |---|---|---|
 | 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A |
-| 2 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B |
-| 3 | Doctrine DBAL 3 / ORM 2.20 | D1 |
-| 4 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
-| 5 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
-| 6 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F |
-| 7 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
-| 8 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
+| 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A |
+| 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B |
+| 4 | Doctrine DBAL 3 / ORM 2.20 | D1 |
+| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS | D2 |
+| 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 |
+| 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F |
+| 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 |
+| 9 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – |
 
-Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 5 und 6 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
+Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
 
 **Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine und Smarty 4. Der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern. Der Umstieg von Shopware 5 bleibt trotzdem für Betreiber selbst durchführbar (siehe Grundsatz unten).
 
@@ -52,7 +53,13 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 ## Phase A – Fundament · S
 
 - Referenz-Testset in der CI wieder grün (Kompilieren der Themes).
-- Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen (erledigt am 12.12.2026, Abschnitt 7.1). Behoben werden sie mit der Anhebung der Abhängigkeiten in Phase B, nicht in einem eigenen Zwischenschritt.
+- Bekannte Sicherheitslücken der Abhängigkeiten in [`SECURITY.md`](../SECURITY.md) einordnen (erledigt am 12.12.2026, Abschnitt 7.1).
+- **Sicherheitsupdates innerhalb der Hauptversion, vor den Paket-Upgrades** (entschieden am 12.12.2026): Alle bekannten Lücken, für die es eine Korrektur in der bereits genutzten Hauptversion gibt, werden vor Phase B und D geschlossen, in einem eigenen PR ohne Plugin-Bruch.
+  - PHP-Pakete (`composer.lock`): Fehlerbehebungs-Versionen innerhalb der Hauptversion, etwa Symfony 5.4.x, Guzzle 7.x, aws-sdk-php 3.x, setasign/fpdi 2.x. Die Grenze setzt die unterstützte PHP-Version.
+  - npm-Werkzeuge zum Bauen der Themes (`themes/package-lock.json`, `themes/Frontend/Responsive/package-lock.json`): `npm audit fix` ohne Hauptversionssprünge; vorher prüfen, ob Teile davon an Shopbesucher ausgeliefert werden.
+  - Werkzeuge der Entwicklung (`vendor-bin/`): ebenso.
+  - Was erst eine neue Hauptversion behebt, bleibt mit Begründung in `SECURITY.md` Abschnitt 7.1 und wird in Phase B oder D geschlossen.
+  - Abnahme: CI grün, Referenz-Testset grün, Testshop geprüft; Zahl der offenen Warnungen vorher und nachher im Changelog.
 
 ## Phase B – PHP 8.3 bis 8.5 · M
 
@@ -228,7 +235,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 
 ## Laufend
 
-- Wöchentlich `composer audit`; Sicherheits-Patches unabhängig von den Phasen.
+- Wöchentlich `composer audit` und Blick auf die Dependabot-Warnungen; Sicherheits-Patches innerhalb der Hauptversion werden unabhängig von den Phasen eingespielt, gebündelt in eigenen PRs.
 - Schwachstellenprozess nach [`SECURITY.md`](../SECURITY.md).
 - Plugin-Schnittstellen bleiben in den Phasen A, B, R und D1–D5 so weit wie möglich unverändert. Brüche werden angekündigt und in einer eigenen Major-Version gebündelt.
 
@@ -236,7 +243,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 
 ## English summary
 
-- **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md.
+- **Phase A:** green CI; known dependency vulnerabilities documented in SECURITY.md; before the package upgrades, all vulnerabilities that have a fix within the major version already in use are closed in a separate change without plugin break (PHP packages, npm build tools for the themes, development tools); the rest stays documented in SECURITY.md and is fixed in Phase B or D.
 - **Principle (decided 12.12.2026):** every nuevo5 version must offer a simple migration from Shopware 5.7 that shop operators can carry out themselves, without an agency or programming skills: same database (no data transfer), pre-check report on system, plugins and themes, backup first with a documented way back, wizard in the browser and console command, post-check, plain-language guide. Each release is tested with a migration from a Shopware 5.7.20 shop before publication.
 - **First release (decided 12.12.2026):** ships only with the modernised stack and the new backend: PHP 8.3–8.5, Doctrine, Symfony 7.4 LTS, Smarty 4 and further libraries, storefront accessibility (after the Smarty update), and the new Vue backend with admin API and plugin SDK. Plugins break; the plugin importer and the compatibility mode help with the transition.
 - **Phase B:** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release.
