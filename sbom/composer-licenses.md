@@ -40,7 +40,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `guzzlehttp/guzzle` | 7.9.3 | MIT |
 | `guzzlehttp/promises` | 1.5.3 | MIT |
 | `guzzlehttp/psr7` | 2.13.7 | MIT |
-| `laminas/laminas-code` | 4.7.1 | BSD-3-Clause |
+| `laminas/laminas-code` | 4.11.0 | BSD-3-Clause |
 | `laminas/laminas-escaper` | 2.12.0 | BSD-3-Clause |
 | `league/flysystem` | 1.1.10 | MIT |
 | `league/flysystem-aws-s3-v3` | 1.0.30 | MIT |
