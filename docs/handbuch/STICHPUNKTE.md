@@ -158,6 +158,19 @@
 - Rechtlich: Die Änderung an dieser Ext-JS-basierten Datei steht unter GPL-3.0. Der Dialog darf nicht entfernt werden, weil er Pflichthinweise trägt (siehe `.github/PROGRAMMIERANWEISUNGEN.md`).
 - Fundstellen: `themes/Backend/ExtJs/backend/index/controller/main.js` (`aboutWindow`, Snippet `about/footer`), Migration 3001 (Fußzeile bei bestehenden Shops).
 
+<a id="links-auf-nuevo5de"></a>
+
+### Links auf nuevo5.de
+
+- Was: Links auf Websites der shopware AG (Forum, Wiki, Store, Konto, AGB, Update-API, Issue-Tracker) zeigen auf die Projekt-Website oder sind entfernt. Ziele: `https://www.nuevo5.de/` (Startseite), `https://www.nuevo5.de/#mitwirken` (Fragen und Mitwirken), `https://www.nuevo5.de/aktuelles/` (Neuigkeiten). Andere Seiten gibt es auf nuevo5.de derzeit nicht.
+- Entfernt (Text bleibt, nur der Link fällt weg): Links auf Konto, Store, AGB und Sicherheits-Plugin der shopware AG in Texten des Plugin-Managers, des Einrichtungsassistenten, der Lizenzhinweise und von SwagUpdate. Diese Funktionen sind ohne Store bzw. Update abgeschaltet.
+- Auf nuevo5.de umgestellt: Kacheln Forum/Store/Konto des Einrichtungsassistenten (nur bei eingeschaltetem Store sichtbar), „Passwort vergessen“, „Registrieren“, Herstellerkontakt im Plugin-Manager, Produkttour des Update-Assistenten, Menü „Zum Forum“, Support und Link der Standard-Plugins, Abschluss-Text des Installers (ohne Telefonnummer und E-Mail der shopware AG), Sicherheitsupdate-Fenster (`/aktuelles/`).
+- Einstellungen: „SEO-Follow Backlinks“ (`seobacklinkwhitelist`) enthält `www.nuevo5.de`; die Update-API-Adressen sind leer.
+- Bleibt: Herkunftsangaben (Copyright, `@license`, `@link` in Dateiköpfen, Autor „shopware AG“ der Standard-Plugins, Plugin-Angaben im TinyMCE-Plugin `media_selection`), `THIRD-PARTY-NOTICES.md`, `license.txt`, `UPGRADE-*.md`, alte Migrationen und Code-Kommentare (`Shopware.Notification.js`, `_variables/icons.less`).
+- Bestehende Shops: Migration 3011 ändert nur genau ausgelieferte Werte. Textbausteine nur bei `dirty = 0`, Plugins nur mit Autor „shopware AG“, gespeicherte Werte der Grundeinstellungen (`s_core_config_values`) nicht. Wer „SEO-Follow Backlinks“ selbst gespeichert hat, behält den alten Wert.
+- Hinweis: Die Startseite nuevo5.de enthält noch keine Anleitung für Store, Konto oder Passwort; die betroffenen Links erscheinen nur bei eingeschaltetem Store (`store.enabled`).
+- Fundstellen: `_sql/migrations/3011-links-to-nuevo5.php`, `_sql/install/latest.sql`, `_sql/demo/latest.sql`, `recovery/install/data/lang/*.php`, `recovery/install/data/sql/en.sql`, `snippets/backend/first_run_wizard/main.ini`, `snippets/backend/plugin_manager/translation.ini`, `snippets/backend/plugin_manager/exceptions.ini`, `snippets/backend/update_wizard/translation.ini`, `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini`, `engine/Library/ExtJs/locale/ext-lang-de.js`, `engine/Library/ExtJs/locale/ext-lang-en_GB.js`, Templates unter `themes/Backend/ExtJs/backend/plugin_manager/`, `first_run_wizard/view/main/finish.js`, `update_wizard/view/start.js`, `tests/Functional/_sql/migrations/Migrations_Migration3011Test.php`, `tests/Unit/NeutralBrandingTest.php` (`testNoLinksToShopwareDomains`).
+
 ### Hilfelinks und Feedback-Eintrag
 
 - Was: Links auf die nicht mehr erreichbare Shopware-5-Anwenderdoku (Snippets, Backend-JS, Installer) zeigen auf den Abschnitt „Fragen und Probleme“ der `README.md`; Links auf die Entwicklerdoku zeigen auf das öffentliche Archiv `shopware5/devdocs`. „Feedback senden“ im Backend-Menü öffnet die Issues dieses Projekts; der Menüeintrag „Support“ (Shopware-Konto) entfällt.
@@ -310,12 +323,23 @@
 - Rechtlich: Nur AGPL-kompatible Lizenzen sind erlaubt (Richtlinie `.github/license-policy.json`, `CONTRIBUTING.md` Abschnitt 6).
 - Fundstellen: `.github/scripts/sbom.php`, `.github/license-policy.json`, `sbom/`, `docs/RELEASE-CHECKLISTE.md`.
 
+<a id="aufraeumliste-fuer-updates"></a>
+
+### Aufräumliste für Updates
+
+- Was: Beim Update entfernt der Updater (`recovery/update`) Dateien, die das neue Release nicht mehr enthält, nur über die Liste `update-assets/cleanup.txt` im Update-Paket. Fehlt sie, bleiben die Dateien liegen, ohne Fehlermeldung (`recovery/update/src/CleanupFilesFinder.php`).
+- Erzeugung: `php .github/deleted_files.php --input="$PWD" > update-assets/cleanup.txt` aus der vollständigen Git-Historie (bricht bei einem flachen Klon ab), danach die Liste gelöschter Composer-Pakete (`.github/deleted_files_vendor.sh`). Schritte in `docs/RELEASE-CHECKLISTE.md`, Abschnitt 2a.
+- Prüfung: `bash .github/scripts/check-cleanup-list.sh` (CI) stellt sicher, dass jede seit der Upstream-Basis gelöschte Datei oder ihr Verzeichnis in der Liste steht, z. B. `engine/Library/ExtJs/ext-all-dev.js`, `bootstrap.js`, `shopware.woff2`, die Verzeichnisse mit `scc.woff` und `customer_stream`.
+- Ablauf im Updater: Browser-Updater zeigt die Liste unter „Aufräumen“ an und löscht nach Bestätigung; der Konsolen-Updater löscht ohne Rückfrage. Ganze Verzeichnisse werden samt Inhalt gelöscht.
+- Zu verifizieren: echter Update-Lauf von Shopware 5.7.20 auf ein nuevo5-Release mit dieser Liste; übrige Inhalte des Update-Pakets (Version, Migrationen, Textbausteine) legt das erste Release fest.
+- Fundstellen: `.github/deleted_files.php`, `.github/deleted_files_vendor.sh`, `.github/scripts/check-cleanup-list.sh`, `.github/workflows/ci.yml`, `docs/RELEASE-CHECKLISTE.md`, `recovery/update/src/CleanupFilesFinder.php`, `recovery/update/src/Controller/CleanupController.php`, `recovery/update/src/Command/UpdateCommand.php`.
+
 ### CI-Workflow
 
 - Was: Ein Workflow `CI` prüft jede Änderung.
 - Enthalten (aus `.github/workflows/ci.yml`):
   - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`)
-  - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`)
+  - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`), Aufräumliste für Updates (`check-cleanup-list.sh`)
   - `composer audit` als Bericht (auch für `recovery/common`)
   - Shop-Installation mit Demodaten (`make init`), PHPStan (`.phpstan.neon`), PHP-CS-Fixer, PHPUnit (Unit, Functional ohne Elasticsearch, Recovery)
   - Job „Referenz-Testset“
@@ -354,7 +378,7 @@
 
 ### Tests dieses Projekts
 
-- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend sowie Grafiken, Icon-Schriften, Ext-JS-Build und Installationsdaten ohne Logos und externe Bilder (`NeutralBrandingTest`) und Migrationen 3000 bis 3010; Store abgeschaltet (`AccountManagerServiceStoreAvailabilityTest`, `DownloadServiceChecksumTest`, `LicenseCheckStoreDisabledTest`, `StoreCommandDisabledTest`, Textbausteine zu Migration 3009 in `NeutralBrandingTest`); Filter- und Sortiernamen im Sprachshop (`CustomListingHydratorTest`); eigene Demodaten (`DemoDataCatalogTest` für Katalog und Bilder, `DemoDataInstallCommandTest` für Installation, zweiten Lauf und `--remove` gegen die Test-Datenbank).
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend sowie Grafiken, Icon-Schriften, Ext-JS-Build und Installationsdaten ohne Logos und externe Bilder (`NeutralBrandingTest`) und Migrationen 3000 bis 3011; Store abgeschaltet (`AccountManagerServiceStoreAvailabilityTest`, `DownloadServiceChecksumTest`, `LicenseCheckStoreDisabledTest`, `StoreCommandDisabledTest`, Textbausteine zu Migration 3009 in `NeutralBrandingTest`); Filter- und Sortiernamen im Sprachshop (`CustomListingHydratorTest`); eigene Demodaten (`DemoDataCatalogTest` für Katalog und Bilder, `DemoDataInstallCommandTest` für Installation, zweiten Lauf und `--remove` gegen die Test-Datenbank).
 - Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
 - Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`, `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 
