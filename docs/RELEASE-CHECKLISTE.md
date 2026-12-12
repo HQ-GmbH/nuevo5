@@ -20,6 +20,17 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] `php .github/scripts/sbom.php notices THIRD-PARTY-LICENSES.txt` erzeugen. Das Skript bricht ab, wenn einem Paket in `vendor/` die Lizenzdatei fehlt, außer bei den in `packagesWithoutLicenseFile` dokumentierten Paketen.
 - [ ] Das Archiv enthält `license.txt`, `README.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` (siehe `.gitattributes`), `THIRD-PARTY-LICENSES.txt`, die Lizenzdateien unter `engine/Library/*/` und `vendor/*/*/`.
 
+## 2a. Update-Paket: gelöschte Dateien entfernen
+
+Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht mehr zum Release gehören, nur über die Liste `update-assets/cleanup.txt` im Update-Paket (`recovery/update/src/CleanupFilesFinder.php`). Fehlt die Liste, bleiben gelöschte Dateien in bestehenden Installationen liegen, ohne Fehlermeldung. Das betrifft z. B. `engine/Library/ExtJs/ext-all-dev.js` (Lizenzkopf der kommerziellen Lizenz) und die entfernten Schriften.
+
+- [ ] Vollständiger Klon: `git rev-parse --is-shallow-repository` gibt `false` aus (sonst `git fetch --unshallow`). `.github/deleted_files.php` bricht bei einem flachen Klon ab.
+- [ ] `bash .github/scripts/check-cleanup-list.sh` ist grün (läuft auch in der CI): Die Liste enthält jede seit der Upstream-Basis gelöschte Datei oder ihr Verzeichnis.
+- [ ] Liste erzeugen: `mkdir -p update-assets && php .github/deleted_files.php --input="$PWD" > update-assets/cleanup.txt`.
+- [ ] Gelöschte Composer-Pakete anhängen: `.github/deleted_files_vendor.sh -o <vendor des Vorgänger-Release> -n "$PWD/vendor" "$PWD" >> update-assets/cleanup.txt`; Vorgänger des ersten Releases ist Shopware 5.7.20.
+- [ ] `update-assets/cleanup.txt` durchsehen: keine Pfade mit eigenen Daten der Betreiber (z. B. `files/`, `media/`, `custom/plugins/`), keine zusammengezogenen Zeilen. Ganze Verzeichnisse in der Liste löscht der Updater samt Inhalt.
+- [ ] Übrige Inhalte von `update-assets/` (Version, Migrationen, Textbausteine) und den Ablauf des Updates festlegen und mit einem Testshop prüfen: Update von 5.7.20 bzw. vom Vorgänger-Release, danach sind die Pfade aus `cleanup.txt` entfernt. Bis zum ersten Release zu verifizieren.
+
 ## 3. Nachweise am Release ablegen
 
 Als Anhang des GitHub-Releases:
