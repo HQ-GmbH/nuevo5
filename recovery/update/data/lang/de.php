@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 return [
-    'title' => 'Shopware 5 - Update Script',
-    'meta_text' => '<strong>Shopware-Update:</strong>',
+    'title' => 'nuevo5 - Update Script',
+    'meta_text' => '<strong>nuevo5-Update:</strong>',
 
     'tab_start' => 'Aktualisierung starten',
     'tab_check' => 'Systemvoraussetzungen',
@@ -51,7 +54,7 @@ return [
     'step2_files_info' => 'Die nachfolgenden Dateien und Verzeichnisse müssen vorhanden sein und Schreibrechte besitzen',
     'step2_files_delete_info' => 'Die nachfolgenden Verzeichnisse müssen <strong>gelöscht</strong> sein.',
     'step2_error' => 'Einige Voraussetzungen werden nicht erfüllt',
-    'step2_php_info' => 'Ihr Server muss die folgenden Systemvoraussetzungen erfüllen, damit Shopware lauffähig ist',
+    'step2_php_info' => 'Ihr Server muss die folgenden Systemvoraussetzungen erfüllen, damit nuevo5 lauffähig ist',
     'step2_system_colcheck' => 'Voraussetzung',
     'step2_system_colrequired' => 'Erforderlich',
     'step2_system_colfound' => 'Ihr System',
@@ -65,7 +68,7 @@ return [
     'migration_update_success' => 'Das Update wurde erfolgreich durchgeführt',
 
     'cleanup_header' => 'Aufräumen',
-    'cleanup_disclaimer' => 'Die folgenden Dateien gehören zu einer früheren Shopware Version und werden nach diesem Update nicht länger benötigt. Drücken Sie "Weiter" um die Dateien automatisch zu löschen und das Update zu beenden. Wir empfehlen vorher ein Backup anzulegen. <br /><strong>Abhänging von der Menge der aufzuräumenden Dateien kann dieser Prozess einige Zeit in Anspruch nehmen.</strong>',
+    'cleanup_disclaimer' => 'Die folgenden Dateien gehören zu einer früheren Version und werden nach diesem Update nicht länger benötigt. Drücken Sie "Weiter" um die Dateien automatisch zu löschen und das Update zu beenden. Wir empfehlen vorher ein Backup anzulegen. <br /><strong>Abhänging von der Menge der aufzuräumenden Dateien kann dieser Prozess einige Zeit in Anspruch nehmen.</strong>',
     'cleanup_error' => 'Die folgenden Dateien konnten nicht gelöscht werden. Bitte löschen Sie dieser per Hand, oder stellen Sie sicher, dass Ihr Webserver genug Rechte besitzt diese Dateien zu löschen. Drücken Sie "Weiter" um den Update Vorgang fortzusetzen.',
 
     'done_title' => 'Aktualisierung abgeschlossen',
@@ -73,7 +76,7 @@ return [
     'done_delete' => 'Ihr Shop befindet sich zurzeit im Wartungsmodus.<br/>Bitte löschen Sie den Updater (/update-assets) nun via FTP vom Server.',
     'done_frontend' => 'Zum Shop-Frontend',
     'done_backend' => 'Zum Shop-Backend (Administration)',
-    'done_template_changed' => '<b>Emotion Template wurde deaktiviert!</b><br/>Zum Zeitpunkt der Aktualisierung wurde festegestellt, dass Sie noch ein (Dokumenten-) Template auf Emotion-Basis verwendet haben. Dieses Template ist ab Shopware 5.2 nicht mehr kompatibel. Aus diesem Grund wurden nun Ihre Shops, die noch das alte Template verwendet haben, auf das neue Responsive Theme umgestellt.',
+    'done_template_changed' => '<b>Emotion Template wurde deaktiviert!</b><br/>Zum Zeitpunkt der Aktualisierung wurde festegestellt, dass Sie noch ein (Dokumenten-) Template auf Emotion-Basis verwendet haben. Dieses Template ist ab Version 5.2 nicht mehr kompatibel. Aus diesem Grund wurden nun Ihre Shops, die noch das alte Template verwendet haben, auf das neue Responsive Theme umgestellt.',
     'deleted_files' => '&nbsp;entfernte Dateien',
     'cache_clear_error' => 'Es ist ein Fehler aufgetreten. Bitte löschen Sie den Cache nach dem Update manuell.',
 ];

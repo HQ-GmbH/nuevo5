@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Commands;
@@ -35,7 +38,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Migrates article attribute translations from Shopware 5.1 to Shopware 5.2.
+ * Migrates article attribute translations from version 5.1 to version 5.2.
  */
 class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
 {
@@ -60,8 +63,8 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
     protected function configure()
     {
         $this->setName('sw:migrate:article:attribute:translations');
-        $this->setDescription('Migrates product attribute translations from Shopware 5.1 to Shopware 5.2');
-        $this->setHelp('The <info>%command.name%</info> migrates article attribute translations from Shopware 5.1 to Shopware 5.2.');
+        $this->setDescription('Migrates product attribute translations from version 5.1 to version 5.2');
+        $this->setHelp('The <info>%command.name%</info> migrates article attribute translations from version 5.1 to version 5.2.');
     }
 
     /**

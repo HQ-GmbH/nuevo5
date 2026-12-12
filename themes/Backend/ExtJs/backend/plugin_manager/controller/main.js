@@ -79,7 +79,7 @@ Ext.define('Shopware.apps.PluginManager.controller.Main', {
 
                 // nuevo5: no error message if the store is disabled on purpose (config "store.enabled")
                 if (!Shopware.app.Application.sbpAvailable && Shopware.app.Application.storeEnabled === true) {
-                    Shopware.Notification.createGrowlMessage('', '{s name="sbp_not_available"}Shopware store not available, store features disabled.{/s}');
+                    Shopware.Notification.createGrowlMessage('', '{s name="sbp_not_available"}nuevo5 Store not available, store features disabled.{/s}');
                 }
                 me.mainWindow = me.getView('list.Window').create();
                 if (me.subApplication.action === 'ImportExport' && Shopware.app.Application.sbpAvailable) {

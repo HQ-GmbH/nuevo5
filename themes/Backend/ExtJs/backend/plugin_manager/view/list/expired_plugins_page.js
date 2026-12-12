@@ -25,6 +25,9 @@
  * @subpackage List
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -56,7 +59,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.ExpiredPluginsPage', {
                     padding: '30 30 0 30'
                 }),
                 Ext.create('Ext.container.Container', {
-                    html: '{s name="expired_plugins/description_text"}The test phase for the following plugins is expired. You can now easily buy the plugins via Plugin Manager. If you did not like the plugin you can easily uninstall it.{/s}',
+                    html: '{s name="expired_plugins/description_text"}The free trial of the following plugins has <b>expired</b>. To keep using them, you need a license from the provider of the plugin. Alternatively, you can <b>delete</b> them.{/s}',
                     padding: '10 30 0 30'
                 })
             ]

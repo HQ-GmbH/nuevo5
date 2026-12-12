@@ -63,7 +63,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
             retry: '{s name="home/buttons/retry"}Retry{/s}'
         },
         isNotConnected: {
-            text: '{s name="home/is_not_connected/text"}Could not connect to the Shopware Community Store{/s}',
+            text: '{s name="home/is_not_connected/text"}It was not possible to connect to the nuevo5 Store, so some functions are not available. Please check the network settings of your server or try again later.{/s}',
             icon: 'cross-circle'
         }
     },
@@ -250,7 +250,7 @@ Ext.define('Shopware.apps.FirstRunWizard.view.main.Localization', {
         });
 
         me.loadingIndicator.wait({
-            text: '{s name="home/content/checking_connection"}Checking Shopware server connection{/s}',
+            text: '{s name="home/content/checking_connection"}Checking the connection to the nuevo5 Store{/s}',
             scope: this
         });
 

@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Términos y condiciones',
 
     'license_incorrect' => 'Parece que la clave de licencia introducida no es válida',
-    'license_does_not_match' => 'La clave de licencia introducida no coincide con ninguna versión comercial de Shopware',
+    'license_does_not_match' => 'La clave de licencia introducida no coincide con ninguna versión comercial',
     'license_domain_error' => 'La clave de licencia introducida no es válida para el dominio: ',
 
     'version_text' => '<strong>Versión:</strong>',
@@ -54,14 +54,14 @@ return [
     'select_language_pl' => 'Polski',
 
     'language-selection_select_language' => 'Asistente de instalación de idioma',
-    'language-selection_header' => 'Tu instalación de Shopware',
+    'language-selection_header' => 'Tu instalación de nuevo5',
     'language-selection_info_message' => 'El idioma que debe seleccionarse aquí es únicamente para el asistente de instalación; el idioma de tu tienda puedes definirlo en otro momento.',
     'language-selection_welcome_message' => <<<EOT
 <p>
-    Nos alegramos de que quieras formar parte de la fantástica comunidad mundial de Shopware.
+    Nos alegramos de que quieras formar parte de la fantástica comunidad mundial de nuevo5.
 </p>
 <p>
-    Te acompañaremos paso a paso por el proceso de instalación. Si tienes preguntas, consulta la página del proyecto <a href="https://www.nuevo5.de/#mitwirken" target="_blank">nuevo5.de</a>.
+    Te acompañaremos paso a paso por el proceso de instalación. Si tienes preguntas, plantéalas en las <a href="https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a" target="_blank">discusiones de nuevo5 en GitHub</a>.
 </p>
 <p>
     <strong>Vamos allá</strong>
@@ -76,8 +76,8 @@ EOT
     'requirements_tablefiles_colstatus' => 'Estado',
     'requirements_error' => '<h3 class="alert-heading">¡Atención!</h3>No se cumplen todos los requisitos necesarios para una instalación correcta',
     'requirements_success' => '<h3 class="alert-heading">¡Felicidades!</h3>Se cumplen todos los requisitos necesarios para una instalación correcta',
-    'requirements_php_info' => 'Tu servidor debe cumplir los siguientes requisitos del sistema para que Shopware sea ejecutable',
-    'requirements_php_max_compatible_version' => 'sta versión de Shopware soporta PHP hasta la versión %s. No se puede garantizar la funcionalidad completa con las versiones más nuevas de PHP.',
+    'requirements_php_info' => 'Tu servidor debe cumplir los siguientes requisitos del sistema para que nuevo5 sea ejecutable',
+    'requirements_php_max_compatible_version' => 'Esta versión de nuevo5 soporta PHP hasta la versión %s. No se puede garantizar la funcionalidad completa con las versiones más nuevas de PHP.',
     'requirements_system_colcheck' => 'Requisito',
     'requirements_system_colrequired' => 'Obligatorio',
     'requirements_system_colfound' => 'Tu sistema',
@@ -96,13 +96,13 @@ EOT
     'database-configuration_field_user' => 'Usuario de la base de datos:',
     'database-configuration_field_password' => 'Contraseña de la base de datos:',
     'database-configuration_field_database' => 'Nombre de la base de datos:',
-    'database-configuration_info' => 'Para poder instalar Shopware en tu sistema se requieren los datos de acceso a la base de datos. Si no estás seguro de los datos que debes introducir, ponte en contacto con tu administrador o proveedor de servicios de hosting.',
+    'database-configuration_info' => 'Para poder instalar nuevo5 en tu sistema se requieren los datos de acceso a la base de datos. Si no estás seguro de los datos que debes introducir, ponte en contacto con tu administrador o proveedor de servicios de hosting.',
     'database-configuration-create_new_database' => 'Crear nueva base de datos',
 
     'database-import_header' => 'Instalación',
     'database-import_skip_import' => 'Omitir',
     'database-import_progress' => 'Progreso: ',
-    'database-import-hint' => '<strong>Nota: </strong> En el caso de que ya haya tablas de Shopware en la base de datos configurada, estas se eliminarán con la instalación o actualización.',
+    'database-import-hint' => '<strong>Nota: </strong> En el caso de que ya haya tablas de nuevo5 en la base de datos configurada, estas se eliminarán con la instalación o actualización.',
     'migration_counter_text_migrations' => 'Se actualizará la base de datos',
     'migration_counter_text_snippets' => 'Se actualizarán los bloques de texto',
     'migration_update_success' => 'La base de datos se ha importado correctamente.',
@@ -129,17 +129,17 @@ EOT
     'configuration_admin_password' => 'Contraseña del administrador:',
 
     'finish_header' => 'Instalación finalizada',
-    'finish_info' => 'Has instalado Shopware correctamente.',
+    'finish_info' => 'Has instalado nuevo5 correctamente.',
     'finish_info_heading' => '¡Hurra!',
     'finish_first_steps' => 'Guía de "primeros pasos"',
     'finish_frontend' => 'Ir al front-end de la tienda',
     'finish_backend' => 'Ir al back-end de la tienda (administración)',
     'finish_message' => '
 <p>
-    <strong>Bienvenido a Shopware:</strong>
+    <strong>Bienvenido a nuevo5:</strong>
 </p>
 <p>
-    Nos complace poder darte la bienvenida a nuestra comunidad. Has instalado Shopware correctamente.
-<p>Ya puedes empezar a utilizar tu tienda. Si eres nuevo en Shopware, te recomendamos que leas la guía <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primeros pasos en Shopware"</a>. Cuando te registres por primera vez en el back-end de la tienda, nuestro asistente de instalación te guiará para que definas los ajustes básicos.</p>
+    Nos complace poder darte la bienvenida a nuestra comunidad. Has instalado nuevo5 correctamente.
+<p>Ya puedes empezar a utilizar tu tienda. Si eres nuevo en nuevo5, te recomendamos que leas la guía <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primeros pasos en nuevo5"</a>. Cuando te registres por primera vez en el back-end de la tienda, nuestro asistente de instalación te guiará para que definas los ajustes básicos.</p>
 <p>¡Disfruta mucho de tu nueva tienda online!</p>',
 ];
