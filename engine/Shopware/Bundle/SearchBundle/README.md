@@ -1,8 +1,9 @@
+<!-- Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-12; see CHANGELOG.md and the Git history for details. -->
 # SearchBundle
 
 - **License**: Dual license AGPL v3 / Proprietary
 - **Github Repository**: <https://github.com/ShopwareAG/shopware-4>
-- **Issue-Tracker**: <https://issues.shopware.com>
+- **Issue-Tracker**: <https://github.com/HQ-GmbH/nuevo5/issues> (nuevo5)
 
 ## How to use
 The usage of the Shopware\Bundle\SearchBundle\ProductSearch and Shopware\Bundle\SearchBundle\ProductNumberSearch are equal. Only the result object is different.

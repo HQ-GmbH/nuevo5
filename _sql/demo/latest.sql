@@ -3678,7 +3678,7 @@ INSERT INTO `s_articles_similar` (`id`, `articleID`, `relatedarticle`) VALUES
 
 TRUNCATE TABLE `s_articles_supplier`;
 INSERT INTO `s_articles_supplier` (`id`, `name`, `img`, `link`, `description`) VALUES
-(1, 'shopware AG', '', 'http://www.shopware.de', ''),
+(1, 'shopware AG', '', '', ''),
 (2, 'Feinbrennerei Sasse', 'media/image/sasse.png', 'http://www.sassekorn.de', ''),
 (3, 'Teapavilion', 'media/image/tea.png', 'http://www.teapavilion.com', ''),
 (4, 'The Deli Garage', 'media/image/deligarage.png', 'http://the-deli-garage.de/', ''),
@@ -7091,7 +7091,7 @@ INSERT INTO `s_emotion_element_value` (`id`, `emotionID`, `elementID`, `componen
 (3843, 12, 1375, 7, 17, '500'),
 (3844, 12, 1375, 7, 18, '1'),
 (3845, 12, 1375, 7, 19, '4000'),
-(3846, 12, 1375, 7, 20, '[{"position":0,"path":"media\\/image\\/Abo-Commerce50406b845929a.jpg","mediaId":752,"link":"http:\\/\\/store.shopware.de\\/shopware-premium-plugins\\/abo-commerce"},{"position":1,"path":"media\\/image\\/rich-cms.jpg","mediaId":753,"link":"http:\\/\\/store.shopware.de\\/shopware-premium-plugins\\/rich-cms?c=2156"},{"position":2,"path":"media\\/image\\/Reservation.jpg","mediaId":754,"link":"http:\\/\\/store.shopware.de\\/shopware-premium-plugins\\/reservations?c=2156"},{"position":3,"path":"media\\/image\\/groupshopping.jpg","mediaId":755,"link":"http:\\/\\/store.shopware.de\\/shopware-premium-plugins\\/group-shopping?c=2156"}]'),
+(3846, 12, 1375, 7, 20, '[{"position":0,"path":"media\\/image\\/Abo-Commerce50406b845929a.jpg","mediaId":752,"link":""},{"position":1,"path":"media\\/image\\/rich-cms.jpg","mediaId":753,"link":""},{"position":2,"path":"media\\/image\\/Reservation.jpg","mediaId":754,"link":""},{"position":3,"path":"media\\/image\\/groupshopping.jpg","mediaId":755,"link":""}]'),
 (3847, 12, 1376, 2, 4, '<p><br></p><p>Hier erhalten Sie weitere Informationen zu den Shopware Premium-Plugins, die wir in Kürze zur Verfügung stellen werden. Dazu gehören die Funktionen „Abo Commerce“, „Rich CMS“, „Reservations“ und "Groupshopping". Erfahren Sie mehr über diese tollen Zusatzfeatures, indem Sie einfach auf die jeweilige Abbildung klicken!</p>'),
 (3848, 12, 1376, 2, 6, 'Brandneu und bald verfügbar!'),
 (3849, 4, 1377, 3, 3, 'media/image/wohnwelten_top_banner.jpg'),
