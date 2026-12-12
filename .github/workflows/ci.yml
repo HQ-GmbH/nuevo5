@@ -270,3 +270,185 @@ jobs:
             # docs/REFERENZ-TESTSET.md: default plugins, theme Responsive, storefront and order process.
             -   name: Referenz-Testset (Teil 1)
                 run: bash .github/scripts/reference-smoke.sh
+
+    # Probe jobs (Roadmap Phase B, B0): the test suite and the reference test set on the PHP versions that
+    # composer.json does not allow yet (require.php <= 8.2, raised in B2). Report only: continue-on-error,
+    # Composer ignores the PHP requirement (COMPOSER_IGNORE_PLATFORM_REQ=php, equivalent to
+    # --ignore-platform-req=php for every composer call of "make init"). The jobs collect compile-time
+    # deprecations in vendor/ and runtime deprecations (PHP error log) for the step summary.
+    probe-tests:
+        name: Tests (Probe, PHP ${{ matrix.php }})
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        continue-on-error: true
+        permissions:
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                php: [ '8.3', '8.4', '8.5' ]
+                mysql: [ '8.0' ]
+        services:
+            mysql:
+                image: mysql:${{ matrix.mysql }}
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+            COMPOSER_IGNORE_PLATFORM_REQ: php
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    # log_errors/error_log: runtime messages of all PHP processes end up in one file for the report.
+                    # display_errors=Off (as in production): with On, every deprecation is printed before the HTTP
+                    # headers and breaks the session start ("headers already sent"), which hides real breakage.
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off, log_errors=On, error_log=${{ runner.temp }}/php-errors.log
+
+            -   name: Environment
+                run: |
+                    php -v
+                    php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-probe-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-probe-${{ matrix.php }}-
+
+            -   name: Install shop with demo data (make init)
+                id: init
+                run: make init
+
+            -   name: Lint vendor/ (Bericht)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: bash .github/scripts/deprecation-report.sh lint vendor recovery/common/vendor
+
+            -   name: PHPUnit (unit)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist
+
+            -   name: PHPUnit (functional, without Elasticsearch)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+
+            -   name: PHPUnit (recovery)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: ./vendor/bin/phpunit --config recovery/common/phpunit.xml.dist
+
+            -   name: Laufzeit-Deprecations (Bericht)
+                if: ${{ always() }}
+                run: bash .github/scripts/deprecation-report.sh log "$RUNNER_TEMP/php-errors.log" "Laufzeit-Deprecations (Installation und Tests)"
+
+    probe-reference:
+        name: Referenz-Testset (Probe, PHP ${{ matrix.php }})
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        continue-on-error: true
+        permissions:
+            contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                php: [ '8.3', '8.4', '8.5' ]
+                mysql: [ '8.0' ]
+        services:
+            mysql:
+                image: mysql:${{ matrix.mysql }}
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+            COMPOSER_IGNORE_PLATFORM_REQ: php
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: ${{ matrix.php }}
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off, log_errors=On, error_log=${{ runner.temp }}/php-errors.log
+
+            -   name: Environment
+                run: |
+                    php -v
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-probe-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-probe-${{ matrix.php }}-
+
+            -   name: Install shop with demo data (make init)
+                id: init
+                run: make init
+
+            # reference-smoke.sh reports the deprecations of its own PHP processes in the step summary.
+            -   name: Referenz-Testset (Teil 1)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: bash .github/scripts/reference-smoke.sh
+
+            -   name: Laufzeit-Deprecations (Bericht)
+                if: ${{ always() }}
+                run: bash .github/scripts/deprecation-report.sh log "$RUNNER_TEMP/php-errors.log" "Laufzeit-Deprecations (Installation und Referenz-Testset)"

@@ -413,7 +413,9 @@
   - Job „DCO“ (nur bei Pull Requests, `check-dco.sh`): Jeder Commit des PRs außer Merge-Commits braucht `Signed-off-by: Name <E-Mail>` mit der E-Mail des Commit-Autors. Commits, die schon auf dem Zielbranch liegen (etwa nach einem Merge von `main`), zählen nicht. Bei Fehlern nennt der Job die Commits und die Befehle zum Nachtragen (`git commit --amend -s --no-edit`, `git rebase --signoff origin/main`), siehe `CONTRIBUTING.md` Abschnitt 8.
   - `composer audit` als Bericht (auch für `recovery/common`)
   - Shop-Installation mit Demodaten (`make init`), PHPStan (`.phpstan.neon`), PHP-CS-Fixer, PHPUnit (Unit, Functional ohne Elasticsearch, Recovery)
-  - Job „Referenz-Testset“
+  - Job „Referenz-Testset“; `reference-smoke.sh` berichtet zusätzlich die Deprecations seiner eigenen PHP-Prozesse (eigenes Fehlerlog, nur Bericht) und sucht Fatal Errors im Server-Log und in diesem Fehlerlog
+  - Probe-Jobs „Tests (Probe, PHP 8.3/8.4/8.5)“ und „Referenz-Testset (Probe, PHP 8.3/8.4/8.5)“ (Phase B, B0): nur bei Pull Requests und Pushes auf `main`, `continue-on-error: true`, also nur Bericht. Composer mit `COMPOSER_IGNORE_PLATFORM_REQ=php`, weil `composer.json` noch höchstens PHP 8.2 erlaubt (Anhebung in B2). Ein roter Probe-Job zeigt, was auf der Version bricht, blockiert aber keinen Merge.
+  - Deprecation-Bericht der Probe-Jobs in der Zusammenfassung des Laufs (`.github/scripts/deprecation-report.sh`): `lint` prüft `vendor/` und `recovery/common/vendor/` mit `php -l`, `log` wertet das PHP-Fehlerlog aus (`log_errors=On`, `display_errors=Off`, `error_log` in `$RUNNER_TEMP/php-errors.log`); gruppiert nach `engine/Library/<Bibliothek>`, `engine/…`, `recovery/…`, `vendor/<Paket>`, mit den häufigsten Dateien und Meldungen. Grundlage für das Beseitigen der Laufzeit-Deprecations (B5).
 - Grenzen: Externe Actions sind auf Commit-SHAs festgelegt.
 - Fundstellen: `.github/workflows/ci.yml`, `.github/scripts/`.
 
