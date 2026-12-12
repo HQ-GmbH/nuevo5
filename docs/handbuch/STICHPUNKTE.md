@@ -169,6 +169,15 @@
 - Was: `sAdmin::sNewsletterSubscription()` liefert die Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp. Sichtbare Wirkung für Betreiber: zu verifizieren (vermutlich keine).
 - Fundstelle: `engine/Shopware/Core/sAdmin.php` (`sNewsletterSubscription`).
 
+### Filter- und Sortiernamen im Sprachshop
+
+- Was: Die ausgelieferten Filter (Kategorien, Sofort lieferbar, Hersteller, Preis, Versandkostenfrei, Bewertung, Gewicht, Breite, Höhe, Länge) und Sortierungen (Erscheinungsdatum, Beliebtheit, Niedrigster Preis, Höchster Preis, Artikelbezeichnung, Beste Ergebnisse) erscheinen in jedem Shop in dessen Sprache. In Shopware 5.7.20 standen sie nur auf Deutsch in der Datenbank; ein englischer Sprachshop zeigte „Sofort lieferbar“ usw., bis der Betreiber jeden Namen im Backend übersetzte.
+- Regel: Nur unveränderte Standardnamen werden ersetzt, und nur, wenn es für den Shop keine eigene Übersetzung gibt. Wer einen Namen geändert oder übersetzt hat, sieht weiter seinen Text. Die Texte selbst sind Textbausteine im Namespace `frontend/listing/nuevo5_default_labels` und lassen sich in der Textbaustein-Verwaltung anpassen.
+- Sprachen: Deutsch und Englisch. Für weitere Sprachen die Textbausteine dieses Namespace für die jeweilige Locale anlegen; fehlt einer, bleibt der deutsche Name.
+- Backend: Die Verwaltung der Filter und Sortierungen zeigt weiterhin die gespeicherten deutschen Namen.
+- Bestehende Shops: Migration 3008 legt die Textbausteine an; vorhandene Bausteine gleichen Namens bleiben unverändert.
+- Fundstellen: `engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/Hydrator/CustomListingHydrator.php`, `engine/Shopware/Bundle/StoreFrontBundle/DependencyInjection/services.xml`, `snippets/frontend/listing/nuevo5_default_labels.ini`, `_sql/migrations/3008-default-listing-labels.php`, Tests `tests/Unit/Bundle/StoreFrontBundle/Gateway/Dbal/CustomListingHydratorTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3008Test.php`.
+
 ### Eigene Demodaten
 
 - Was: neutrale Demodaten von nuevo5 für Demo- und Testshops, mit eigenen Bildern: 5 Kategorien (Küche, Wohnen, Büro, Garten, Freizeit), 24 Artikel mit Kurz- und Langbeschreibung, Preis, Lagerbestand und Gewicht, davon ein Variantenartikel „Leinenkissen“ (Bezugsfarbe × Kissenmaß, 6 Varianten, je Farbe ein Variantenbild), Eigenschaftengruppe „nuevo5 Demo-Eigenschaften“ mit dem Filter „Material“, Zubehör und ähnliche Artikel, 3 erfundene Hersteller (Tannolin Haushaltswaren, Brisolo Studio, Feldkant Gartenbedarf), eine Einkaufswelt für die Startseite (Banner und Artikel-Slider) und ein Blogbeitrag in der Blog-Kategorie „Ratgeber“. Texte auf Deutsch und Englisch, ohne Werbung, ohne externe Links.
@@ -234,8 +243,8 @@
 
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte).
-- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3007-neutral-backend-texts.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3007Test.php`.
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte), 3008 (Filter- und Sortiernamen).
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3008-default-listing-labels.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3008Test.php`.
 
 ---
 
@@ -298,7 +307,7 @@
 
 ### Tests dieses Projekts
 
-- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend (`NeutralBrandingTest`) und Migrationen 3000 bis 3007; eigene Demodaten (`DemoDataCatalogTest` für Katalog und Bilder, `DemoDataInstallCommandTest` für Installation, zweiten Lauf und `--remove` gegen die Test-Datenbank).
+- Was: neue Tests für Lizenzvorspann, Branding, StoreClient (abgeschaltet), PDF-Renderer, JS-Komprimierung, SwagUpdate-Quelle, Installer-Benachrichtigung, Store-API des Update-Assistenten, News-Dienst (`NewsProviderTest`), sichtbare Texte ohne „Shopware“ in Storefront und Backend (`NeutralBrandingTest`) und Migrationen 3000 bis 3008; Filter- und Sortiernamen im Sprachshop (`CustomListingHydratorTest`); eigene Demodaten (`DemoDataCatalogTest` für Katalog und Bilder, `DemoDataInstallCommandTest` für Installation, zweiten Lauf und `--remove` gegen die Test-Datenbank).
 - Wo: `vendor/bin/phpunit --config tests/phpunit_unit.xml.dist` (Unit), `--config tests/phpunit.xml.dist` (Functional, braucht installierten Shop), `--config recovery/common/phpunit.xml.dist` (Recovery).
 - Fundstellen: `tests/Unit/LegalNoticesTest.php`, `tests/Unit/NeutralBrandingTest.php`, `tests/Unit/Bundle/PluginInstallerBundle/StoreClientDisabledTest.php`, `tests/Unit/Components/Pdf/HtmlToPdfRendererTest.php`, `tests/Unit/Components/Theme/Compressor/JsTest.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`, `recovery/tests/Unit/NotificationTest.php`, `recovery/tests/Unit/StoreApiTest.php`, `tests/Functional/_sql/migrations/`, `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 

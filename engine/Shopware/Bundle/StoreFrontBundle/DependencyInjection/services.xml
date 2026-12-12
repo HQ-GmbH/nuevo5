@@ -1,4 +1,6 @@
 <?xml version="1.0" ?>
+<!-- Modified by the nuevo5 project (HQ GmbH and contributors)
+     since 2026-12-12; see CHANGELOG.md and the Git history for details. -->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -501,6 +503,8 @@
 
         <service id="shopware_storefront.custom_listing_hydrator" class="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CustomListingHydrator">
             <argument type="service" id="shopware.logaware_reflection_helper" />
+            <!-- nuevo5: default labels of filters and sortings in the shop language -->
+            <argument type="service" id="snippets" />
         </service>
 
         <service id="customer_search.dbal.gateway.service" class="Shopware\Bundle\StoreFrontBundle\Service\Core\CustomerService">
