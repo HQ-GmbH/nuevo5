@@ -3,6 +3,11 @@
 **Unabhängige Open-Source-Fortentwicklung auf Basis von Shopware 5**
 *Independent open-source further development based on Shopware 5*
 
+> [!WARNING]
+> **Vorabversion – nicht für den Produktivbetrieb.** nuevo5 ist eine Entwicklungs- und Testversion ohne Release. Die Abhängigkeiten enthalten bekannte Sicherheitslücken, die erst mit späteren Phasen der Roadmap behoben werden; Einzelheiten und der Meldeweg für Sicherheitslücken stehen in [`SECURITY.md`](./SECURITY.md). Bitte nur in Testumgebungen einsetzen.
+>
+> ***Pre-release – not for production use.** nuevo5 is a development and test version without a release. Its dependencies contain known security vulnerabilities that will only be fixed in later phases of the roadmap; see [`SECURITY.md`](./SECURITY.md) for details and for how to report vulnerabilities. Use it in test environments only.*
+
 > **Hinweis:** Dieses Projekt ist eine von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5. Es ist kein offizielles Produkt der shopware AG. Die Nennung der Marke Shopware dient der Beschreibung der Herkunft und, soweit nachgewiesen, der Kompatibilität der Software.
 >
 > ***Notice:** This project is an open-source further development based on Shopware 5, initiated and independently maintained by HQ GmbH. It is not an official product of shopware AG. The trademark Shopware is mentioned to describe the origin and, where demonstrated, the compatibility of the software.*

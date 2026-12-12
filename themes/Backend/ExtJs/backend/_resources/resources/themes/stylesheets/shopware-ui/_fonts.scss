@@ -1,9 +1,6 @@
-@font-face {
-  font-family: 'scc';
-  src: url('../themes/fonts/shopware/scc.woff?tyxaom') format('woff');
-  font-weight: normal;
-  font-style: normal;
-}
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details.
+   nuevo5: the icon font "scc" (scc.woff) is removed; see modules/_first_run_wizard.scss. */
 
 $OpenSansPath: "../themes/fonts/open-sans" !default;
 

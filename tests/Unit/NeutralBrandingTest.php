@@ -118,6 +118,73 @@ class NeutralBrandingTest extends TestCase
         'themes/Frontend/Responsive/frontend/_public/src/img/logos/logo--tablet.png' => 'f50adaa0ba724f2002b4fed137be7287d44e0acf',
         'themes/Frontend/Responsive/frontend/_public/src/img/win-tile-image.png' => 'dd0037de7fbd6fdfbcf110b837fad4b30876d9e1',
         'themes/Frontend/Responsive/preview.png' => 'a3cfaf6bc0e03c8df11da0c73a4d4161feb05d82',
+        'engine/Library/TinyMce/plugins/media_selection/assets/inbox-image.png' => '509e5d1ecb12e8aeb33589c1f358f42ce0b37714',
+        'engine/Library/TinyMce/plugins/media_selection/assets/placeholder-image.png' => '9a3f904c196a27eee51ec1653cba2eed5c356c2c',
+        'engine/Library/TinyMce/themes/advanced/img/flash.gif' => '0ad488033c7ee1601f0f4952f1232295518f3a46',
+        'engine/Library/TinyMce/themes/advanced/img/quicktime.gif' => '483931a3bb4e936eeee064b4847775f9b17ce391',
+        'engine/Library/TinyMce/themes/advanced/img/realmedia.gif' => '127aa3f90532a8b0cd5cb34fcdedb9c2d1faa48f',
+        'engine/Library/TinyMce/themes/advanced/img/shockwave.gif' => '1c5f8b45e775e848a1b7aa38b626869493baee7c',
+        'engine/Library/TinyMce/themes/advanced/img/windowsmedia.gif' => '24d7807c33c70c39963ac197e7a472c2a784eded',
+        'engine/Shopware/Plugins/Default/Backend/SwagUpdate/plugin.png' => '7f3e22804d56c5b0e5f5924dd204ee8206058c21',
+        'engine/Shopware/Plugins/Default/Core/Cron/plugin.png' => '8bf98016cb1d1b269996025e00d266562eacc473',
+        'engine/Shopware/Plugins/Default/Core/CronBirthday/plugin.png' => '976435cb8c3bab7b5a4ca81de5a5d9ed73ee51cd',
+        'engine/Shopware/Plugins/Default/Core/CronProductExport/plugin.png' => '35dd1b242ddb9381f9cf7c98afc6f1b0d53b1b59',
+        'engine/Shopware/Plugins/Default/Core/CronRating/plugin.png' => 'a22d1e91258c79949260d36df58ef7181bbfb14f',
+        'engine/Shopware/Plugins/Default/Core/CronStock/plugin.png' => '662cd04486bb52b01053621b17b853178ffd0092',
+        'engine/Shopware/Plugins/Default/Core/HttpCache/plugin.png' => '8960434a05768403ded563d25144094b361c6dec',
+        'engine/Shopware/Plugins/Default/Core/RestApi/plugin.png' => '9ed41ea8cc9fd5134b6a67f0c3fdf91ff2760f87',
+        'engine/Shopware/Plugins/Default/Frontend/AdvancedMenu/plugin.png' => 'f87d631f5a8e21b33c9e77a195298f7cb5d4708b',
+        'engine/Shopware/Plugins/Default/Frontend/CronRefresh/plugin.png' => '8774fd11b103398fdf9f0e8534700c000c367fec',
+        'engine/Shopware/Plugins/Default/Frontend/InputFilter/plugin.png' => 'a7f0d12208c2842a5b7dd5ea2fc54cc7215ccd4f',
+        'engine/Shopware/Plugins/Default/Frontend/Notification/plugin.png' => 'e6dc745ae80aca635e750fdc15f57c5c4274d9e4',
+        'engine/Shopware/Plugins/Default/Frontend/RouterRewrite/plugin.png' => 'c7b67d58eeae4c13f5193d95a46c50081d44db55',
+        'engine/Shopware/Plugins/Default/Frontend/Seo/plugin.png' => '9561bb6042eb66db59a036403d401f335b864a07',
+        'engine/Shopware/Plugins/Default/Frontend/Statistics/plugin.png' => '083176202be3dbaa8bd146c6edb22705433f20bf',
+        'engine/Shopware/Plugins/Default/Frontend/TagCloud/plugin.png' => 'e652e89f48b60d006ab5c453812c43119ce67554',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-01.png' => '2f77eda2c5f1efefa23be515056381afd2d5b2b4',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-02.png' => '1f6beb753d7377fd4a94144246a7aa85a2da25e0',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-03.png' => '201fb125f16b095c3548457ea288631720a2e3a2',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-04.png' => '74daadbea0044f4ea4c2dc58250b1a0e8ea94b92',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-05.png' => 'bd953648648116e3c49a63ce2a2949c825bf27e7',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-06.png' => 'bd953648648116e3c49a63ce2a2949c825bf27e7',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-07.png' => 'fe4e08efb2731ad0b101c3678cfacac42bfffc6c',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-08.png' => '28668e5b9831cc66cb8e80a891edabab6999c668',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-devices.png' => '13bc3aacb894b6ede4f0cc2a1d23869e07262852',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-keys.png' => 'fce34ee4443b1b042e5dd83a0ab7dc0635c092eb',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/importexport_plugin.png' => 'f597fe245c53a2ded2bdaa9f703eeb392bcefe1f',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/migration_plugin.png' => '62b99a9213199468a7d9e597b148ef71fba2e1a7',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/update_wizard/ekw.jpg' => '1ef9b874ce20fc10c550d3617043b21313808560',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/update_wizard/filter.jpg' => 'd645355e2576de32e1f72a278c0b8416822045bf',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/images/shopware-ui/update_wizard/responsive.jpg' => '0da713900b965882d5ae8edee27c572557e6158e',
+    ];
+
+    /**
+     * SHA-1 of the icon font files of Shopware 5.7.20 whose glyphs with logos are emptied
+     * (build/branding/empty-icon-font-glyphs.php).
+     */
+    private const UPSTREAM_FONT_SHA1 = [
+        'themes/Frontend/Responsive/frontend/_public/src/fonts/shopware.ttf' => '3309b26384e419cb606e45970c0c292a1c1c186e',
+        'themes/Frontend/Responsive/frontend/_public/src/fonts/shopware.woff' => 'a48c594de61b757fd989eaffff3650054c0099c5',
+    ];
+
+    /**
+     * Files of Shopware 5.7.20 removed because of their licence or because they show logos or photos of unclear
+     * origin: Ext JS developer build with a commercial licence header (and its loader), the icon font scc.woff
+     * (export with logos of third parties, licence not documented), the WOFF2 file of the icon font of the theme
+     * "Responsive" (replaced by TTF and WOFF without logos) and unused screenshots with photos of unclear origin.
+     */
+    private const REMOVED_FILES = [
+        'engine/Library/ExtJs/ext-all-dev.js',
+        'engine/Library/ExtJs/bootstrap.js',
+        'recovery/common/assets/fonts/scc.woff',
+        'themes/Backend/ExtJs/backend/_resources/resources/themes/fonts/shopware/scc.woff',
+        'themes/Frontend/Responsive/frontend/_public/src/fonts/shopware.woff2',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/ekw_usage.jpg',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/ekw_usage_de.jpg',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/quick_view.jpg',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/quick_view_de.jpg',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/stream_view.jpg',
+        'themes/Backend/ExtJs/backend/_resources/images/customer_stream/stream_view_de.jpg',
     ];
 
     /**
@@ -163,6 +230,22 @@ class NeutralBrandingTest extends TestCase
         yield 'fixture cover 1' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg', 242, 175];
         yield 'fixture cover 2' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/sasse-korn.jpg', 734, 550];
         yield 'fixture cover 3' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/test-spachtelmasse.jpg', 380, 276];
+        yield 'icon sprite devices' => ['themes/Backend/ExtJs/backend/_resources/resources/themes/images/icons/extra-icon-set-devices.png', 16, 280];
+        yield 'teaser import/export' => [$ui . 'importexport_plugin.png', 128, 128];
+        yield 'teaser migration' => [$ui . 'migration_plugin.png', 128, 128];
+        yield 'update wizard responsive' => [$ui . 'update_wizard/responsive.jpg', 278, 195];
+        yield 'update wizard shopping worlds' => [$ui . 'update_wizard/ekw.jpg', 278, 195];
+        yield 'update wizard filter' => [$ui . 'update_wizard/filter.jpg', 278, 195];
+        yield 'editor media selection icon' => ['engine/Library/TinyMce/plugins/media_selection/assets/inbox-image.png', 20, 20];
+        yield 'editor image placeholder' => ['engine/Library/TinyMce/plugins/media_selection/assets/placeholder-image.png', 259, 259];
+        yield 'editor media flash' => ['engine/Library/TinyMce/themes/advanced/img/flash.gif', 20, 20];
+        yield 'editor media quicktime' => ['engine/Library/TinyMce/themes/advanced/img/quicktime.gif', 16, 16];
+        yield 'editor media realmedia' => ['engine/Library/TinyMce/themes/advanced/img/realmedia.gif', 37, 18];
+        yield 'editor media shockwave' => ['engine/Library/TinyMce/themes/advanced/img/shockwave.gif', 21, 16];
+        yield 'editor media windows media' => ['engine/Library/TinyMce/themes/advanced/img/windowsmedia.gif', 15, 15];
+        foreach (['Backend/SwagUpdate', 'Core/Cron', 'Core/CronBirthday', 'Core/CronProductExport', 'Core/CronRating', 'Core/CronStock', 'Core/HttpCache', 'Core/RestApi', 'Frontend/AdvancedMenu', 'Frontend/CronRefresh', 'Frontend/InputFilter', 'Frontend/Notification', 'Frontend/RouterRewrite', 'Frontend/Seo', 'Frontend/Statistics', 'Frontend/TagCloud'] as $plugin) {
+            yield 'plugin icon ' . $plugin => ['engine/Shopware/Plugins/Default/' . $plugin . '/plugin.png', 16, 16];
+        }
     }
 
     /**
@@ -345,6 +428,97 @@ class NeutralBrandingTest extends TestCase
         foreach (self::UPSTREAM_IMAGE_SHA1 as $path => $sha1) {
             static::assertFileExists(self::ROOT . $path);
             static::assertNotSame($sha1, sha1_file(self::ROOT . $path), $path . ' is still the upstream file');
+        }
+    }
+
+    public function testIconFontsWithLogosAreNotTheUpstreamFiles(): void
+    {
+        foreach (self::UPSTREAM_FONT_SHA1 as $path => $sha1) {
+            static::assertFileExists(self::ROOT . $path);
+            static::assertNotSame($sha1, sha1_file(self::ROOT . $path), $path . ' is still the upstream file');
+        }
+    }
+
+    public function testRemovedFilesAreGone(): void
+    {
+        foreach (self::REMOVED_FILES as $path) {
+            static::assertFileDoesNotExist(self::ROOT . $path);
+        }
+    }
+
+    /**
+     * The backend loads only the GPL-3.0 build of Ext JS; the developer build carried a commercial licence header.
+     */
+    public function testBackendLoadsOnlyTheGplBuildOfExtJs(): void
+    {
+        foreach (['themes/Backend/ExtJs/backend/base/header.tpl', 'themes/Backend/ExtJs/backend/ext_js/index.tpl'] as $template) {
+            // Smarty comments may explain the removal; only the markup counts.
+            $markup = (string) preg_replace('/\{\*.*?\*\}/s', '', $this->read($template));
+            static::assertStringNotContainsString('ext-all-dev', $markup, $template);
+            static::assertStringContainsString("ExtJs/ext-all.js'", $markup, $template);
+        }
+        static::assertStringContainsString('GNU General Public License Usage', substr($this->read('engine/Library/ExtJs/ext-all.js'), 0, 1000));
+    }
+
+    /**
+     * Glyphs with logos of shopware AG and of third parties draw nothing in the icon font of the theme "Responsive";
+     * installer, updater and backend no longer use the icon font scc.woff.
+     */
+    public function testIconFontsShowNoLogos(): void
+    {
+        $script = $this->read('build/branding/empty-icon-font-glyphs.php');
+        static::assertSame(1, preg_match('/const MARK_GLYPHS = \[(.*?)\];/s', $script, $match));
+        static::assertSame(69, preg_match_all("/0x([0-9A-F]{4}) => '([a-z0-9-]+)'/", $match[1], $glyphs, PREG_SET_ORDER));
+        $names = array_column($glyphs, 2);
+        foreach (['shopware', 'facebook', 'twitter', 'paypal', 'xing', 'youtube', 'instagram', 'github', 'danielbruce'] as $name) {
+            static::assertContains($name, $names);
+        }
+
+        $svg = $this->read('themes/Frontend/Responsive/frontend/_public/src/fonts/shopware.svg');
+        foreach ($glyphs as [, $codePoint, $name]) {
+            static::assertMatchesRegularExpression(
+                sprintf('/<glyph unicode="&#x%s;" glyph-name="%s"[^>]*? d=""/', strtolower($codePoint), preg_quote($name, '/')),
+                $svg,
+                $name
+            );
+        }
+
+        static::assertStringNotContainsString('shopware.woff2', $this->read('themes/Frontend/Responsive/frontend/_public/src/less/_components/icon-set.less'));
+        foreach ([
+            'recovery/common/assets/styles/icons.css',
+            'recovery/common/assets/styles/style.css',
+            'themes/Backend/ExtJs/backend/_resources/resources/css/ext-all.css',
+            'themes/Backend/ExtJs/backend/_resources/resources/themes/stylesheets/shopware-ui/_fonts.scss',
+            'themes/Backend/ExtJs/backend/_resources/resources/themes/stylesheets/shopware-ui/modules/_first_run_wizard.scss',
+        ] as $file) {
+            static::assertStringNotContainsString('scc.woff?', $this->read($file), $file);
+            static::assertDoesNotMatchRegularExpression('/font-family:\s*["\']scc["\']/', $this->read($file), $file);
+        }
+    }
+
+    public function testInstallerUsesProjectColours(): void
+    {
+        $style = $this->read('recovery/common/assets/styles/style.css');
+
+        foreach (['#2db3f7', '#1886d7', '#1fb3fb', '#1491e7', '#08a1e0'] as $upstreamBlue) {
+            static::assertStringNotContainsStringIgnoringCase($upstreamBlue, $style);
+        }
+        static::assertStringContainsStringIgnoringCase('#0b6e69', $style);
+    }
+
+    public function testCaptchaFontShipsWithItsLicence(): void
+    {
+        $licence = $this->read('themes/Frontend/Responsive/frontend/_public/src/fonts/captcha-OFL.txt');
+
+        static::assertStringContainsString('Copyright 2016 The Inter Project Authors', $licence);
+        static::assertStringContainsString('SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007', $licence);
+        static::assertFileExists(self::ROOT . 'themes/Frontend/Responsive/frontend/_public/src/fonts/captcha.ttf');
+    }
+
+    public function testInstallDataLoadsNoImageFromShopwareDomains(): void
+    {
+        foreach (['_sql/install/latest.sql', '_sql/demo/latest.sql'] as $file) {
+            static::assertDoesNotMatchRegularExpression('/<img[^>]+src=\\\\?["\']https?:\/\/[^"\'\\\\]*shopware/i', $this->read($file), $file);
         }
     }
 

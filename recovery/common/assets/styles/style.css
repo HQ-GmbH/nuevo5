@@ -1,3 +1,7 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-12; see CHANGELOG.md and the Git history for details.
+   nuevo5: colours of the project (petrol) instead of the upstream blue; arrows and check marks as
+   characters of the system fonts instead of the removed icon font scc.woff. */
 /** General styling & helper classes */
 *, *:before, *:after {
     -moz-box-sizing: border-box;
@@ -23,7 +27,7 @@ h3,
 h4,
 h5,
 h6 {
-    color: #0e384f;
+    color: #0f2524;
     margin-top: 15px;
 }
 h1 {
@@ -60,7 +64,7 @@ h6 {
 }
 
 a {
-    color: #1491e7;
+    color: #095c58;
 }
 
 /** Input fields */
@@ -96,7 +100,7 @@ input[type="tel"]:focus,
 input[type="number"]:focus,
 input[type="password"]:focus,
 select:focus {
-    border-color: #1fb3fb;
+    border-color: #0b6e69;
     outline: 0;
 }
 
@@ -104,7 +108,7 @@ select:focus {
 input[type="radio"]:focus,
 input[type="checkbox"]:focus {
     outline: none;
-    box-shadow: 0 0 1px 1px #1fb3fb;
+    box-shadow: 0 0 1px 1px #0b6e69;
 }
 
 .is--submitted input:invalid {
@@ -249,7 +253,7 @@ label.width-auto {
     -ms-transition: all ease-in-out 0.2s;
     -o-transition: all ease-in-out 0.2s;
     transition: all ease-in-out 0.2s;
-    border-color: #1fb3fb;
+    border-color: #0b6e69;
     outline: 0;
 }
 
@@ -272,20 +276,20 @@ label.width-auto {
     font-size: 13px;
 }
 .btn-default:hover {
-    color: #1491e7;
-    border-color: #1fb3fb;
+    color: #095c58;
+    border-color: #0b6e69;
     background: #fff;
 }
 .btn-primary {
     border: 2px solid transparent;
-    background: -moz-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -webkit-gradient(left top, right top, color-stop(0, #1fb3fb), color-stop(100%, #1491e7));
-    background: -webkit-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -o-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -ms-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: linear-gradient(to right, #1fb3fb 0, #1491e7 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#1491e7, endColorstr=#1fb3fb, GradientType=1);
-    background-color: #1491e7;
+    background: -moz-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -webkit-gradient(left top, right top, color-stop(0, #0b6e69), color-stop(100%, #095c58));
+    background: -webkit-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -o-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -ms-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: linear-gradient(to right, #0b6e69 0, #095c58 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#095c58, endColorstr=#0b6e69, GradientType=1);
+    background-color: #095c58;
     background-clip: padding-box;
     background-repeat: no-repeat;
     color: #fff;
@@ -295,7 +299,7 @@ label.width-auto {
     color: #fff;
 }
 .btn-primary:focus {
-    border-color: #2794C9;
+    border-color: #095c58;
 }
 .btn-lg {
     padding: 18px 25px;
@@ -311,8 +315,8 @@ label.width-auto {
 }
 /* ARROW BUTTONS */
 .btn-arrow-left:before {
-    font-family: "scc";
-    content: "\e6cd";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2190";
     display: inline-block;
     margin-right: 10px;
     margin-left: -5px;
@@ -320,8 +324,8 @@ label.width-auto {
     top: 1px;
 }
 .btn-arrow-right:after {
-    font-family: "scc";
-    content: "\e6d0";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2192";
     display: inline-block;
     margin-right: -5px;
     margin-left: 10px;
@@ -329,8 +333,8 @@ label.width-auto {
     top: 1px;
 }
 .btn-arrow-left-up:before {
-    font-family: "scc";
-    content: "\e6cf";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2191";
     display: inline-block;
     margin-right: 10px;
     margin-left: -5px;
@@ -338,8 +342,8 @@ label.width-auto {
     top: 1px;
 }
 .btn-arrow-left-down:before {
-    font-family: "scc";
-    content: "\e6ce";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2193";
     display: inline-block;
     margin-right: 10px;
     margin-left: -5px;
@@ -347,8 +351,8 @@ label.width-auto {
     top: 1px;
 }
 .btn-arrow-right-up:after {
-    font-family: "scc";
-    content: "\e6cf";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2191";
     display: inline-block;
     margin-right: -5px;
     margin-left: 10px;
@@ -356,8 +360,8 @@ label.width-auto {
     top: 1px;
 }
 .btn-arrow-right-down:after {
-    font-family: "scc";
-    content: "\e6ce";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: "\2193";
     display: inline-block;
     margin-right: -5px;
     margin-left: 10px;
@@ -366,8 +370,8 @@ label.width-auto {
 }
 /* IMPORT DB BUTTON */
 .btn-database-right:after {
-    font-family: "scc";
-    content: "\f1c0";
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: none;
     display: inline-block;
     font-weight: normal;
     margin-right: -2px;
@@ -438,7 +442,7 @@ label.width-auto {
     background: rgba(55, 208, 70, 0.2);
 }
 .alert-info {
-    color: #02567f;
+    color: #095c58;
     border-color: rgba(31, 179, 251, 0.4);
     background: rgba(31, 179, 251, 0.2);
 }
@@ -545,13 +549,13 @@ table .error {
     position: relative;
     padding: 18px 25px 10px;
     padding: 1.125rem 1.563rem 0.625rem;
-    background: #2db3f7;
-    background: -moz-linear-gradient(top, #2db3f7 0%, #1886d7 100%);
-    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%, #2db3f7), color-stop(100%, #1886d7));
-    background: -webkit-linear-gradient(top, #2db3f7 0%, #1886d7 100%);
-    background: -o-linear-gradient(top, #2db3f7 0%, #1886d7 100%);
-    background: -ms-linear-gradient(top, #2db3f7 0%, #1886d7 100%);
-    background: linear-gradient(to bottom, #2db3f7 0%, #1886d7 100%);
+    background: #0b6e69;
+    background: -moz-linear-gradient(top, #0b6e69 0%, #095c58 100%);
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%, #0b6e69), color-stop(100%, #095c58));
+    background: -webkit-linear-gradient(top, #0b6e69 0%, #095c58 100%);
+    background: -o-linear-gradient(top, #0b6e69 0%, #095c58 100%);
+    background: -ms-linear-gradient(top, #0b6e69 0%, #095c58 100%);
+    background: linear-gradient(to bottom, #0b6e69 0%, #095c58 100%);
 }
 .version--notice {
     position: absolute;
@@ -616,15 +620,15 @@ table .error {
     height: 10px;
     width: 10px;
     margin-left: 0;
-    background: #08a1e0;
+    background: #0b6e69;
 }
 .navigation--main .is--complete:after {
     height: 10px;
     width: 10px;
     margin-left: 0;
     color: #3fcf29;
-    font-family: "scc";
-    content: '\e677';
+    font-family: "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    content: '\2713';
 }
 .navigation--link {
     display: inline-block;
@@ -678,7 +682,7 @@ table .error {
     color: #fff;
 }
 .is--checked .checkbox {
-    background: #08a1e0;
+    background: #0b6e69;
     color: #fff;
 }
 .list--entry {
@@ -778,14 +782,14 @@ table .error {
     line-height: 20px;
     color: #fff;
     text-align: center;
-    background: #2db3f7;
-    background: -moz-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -webkit-gradient(left top, right top, color-stop(0, #1fb3fb), color-stop(100%, #1491e7));
-    background: -webkit-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -o-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: -ms-linear-gradient(left, #1fb3fb 0, #1491e7 100%);
-    background: linear-gradient(to right, #1fb3fb 0, #1491e7 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#1491e7, endColorstr=#1fb3fb, GradientType=1);
+    background: #0b6e69;
+    background: -moz-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -webkit-gradient(left top, right top, color-stop(0, #0b6e69), color-stop(100%, #095c58));
+    background: -webkit-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -o-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: -ms-linear-gradient(left, #0b6e69 0, #095c58 100%);
+    background: linear-gradient(to right, #0b6e69 0, #095c58 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr=#095c58, endColorstr=#0b6e69, GradientType=1);
 
     -webkit-transition: width .6s ease;
     -o-transition: width .6s ease;

@@ -445,6 +445,7 @@ return array_replace_recursive([
         'level' => $this->Environment() !== 'production' ? Logger::DEBUG : Logger::ERROR,
     ],
     'extjs' => [
+        // nuevo5: kept for compatibility only; ext-all-dev.js is no longer shipped, the backend always loads ext-all.js
         'developer_mode' => false,
     ],
 ], $customConfig);
