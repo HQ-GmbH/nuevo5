@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 /**
  * Event handler for Enlight plugins.
  *
@@ -148,6 +151,7 @@ class Enlight_Event_Handler_Plugin extends Enlight_Event_Handler
         if (!method_exists($plugin, $this->listener)) {
             $name = $this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin;
             trigger_error('Listener "' . $this->listener . '" in "' . $name . '" is not callable.', E_USER_ERROR);
+
             // throw new Enlight_Exception('Listener "' . $this->listener . '" in "' . $name . '" is not callable.');
             return;
         }

@@ -248,9 +248,8 @@ class StoreDownloadCommand extends StoreCommand implements CompletionAwareInterf
     }
 
     /**
-     * @param string            $domain
-     * @param string            $version
-     * @param AccessTokenStruct $token
+     * @param string $domain
+     * @param string $version
      *
      * @throws Exception
      */
@@ -276,9 +275,8 @@ class StoreDownloadCommand extends StoreCommand implements CompletionAwareInterf
     }
 
     /**
-     * @param string            $domain
-     * @param string            $version
-     * @param AccessTokenStruct $token
+     * @param string $domain
+     * @param string $version
      */
     private function handleLicenceInstall(PluginStruct $plugin, $domain, $version, ?AccessTokenStruct $token = null)
     {

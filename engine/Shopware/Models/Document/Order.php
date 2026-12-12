@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\CartBundle\CartKey;
@@ -629,7 +632,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 if (empty($position['tax_rate'])) {
                     if ($ticketResult['taxconfig'] === 'default' || empty($ticketResult['taxconfig'])) {
                         $position['tax'] = Shopware()->Config()->get('sVOUCHERTAX');
-                        // Pre 3.5.4 behaviour
+                    // Pre 3.5.4 behaviour
                     } elseif ($ticketResult['taxconfig'] === 'auto') {
                         // Check max. used tax-rate from basket
                         $position['tax'] = $this->getMaxTaxRate();
@@ -962,17 +965,17 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 ';
 
         $taxRate = Shopware()->Db()->fetchOne($sql, [
-                $approximateTaxRate, // p.e. 19.971195391 (approx. 20% VAT)
-                $approximateTaxRate,
-                $maxDiff, // default: 0.1
-                $approximateTaxRate,
-                $approximateTaxRate,
-                $maxDiff,
-                $areaId, // p.e. 3 (Europe)
-                $countryId, // p.e. 23 (AT)
-                $stateId, // p.e. 0
-                $customerGroupId, // p.e. 1 (EK)
-            ]);
+            $approximateTaxRate, // p.e. 19.971195391 (approx. 20% VAT)
+            $approximateTaxRate,
+            $maxDiff, // default: 0.1
+            $approximateTaxRate,
+            $approximateTaxRate,
+            $maxDiff,
+            $areaId, // p.e. 3 (Europe)
+            $countryId, // p.e. 23 (AT)
+            $stateId, // p.e. 0
+            $customerGroupId, // p.e. 1 (EK)
+        ]);
 
         if ($taxRate === false) {
             $taxRate = round($approximateTaxRate);

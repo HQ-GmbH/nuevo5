@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 use Doctrine\DBAL\Connection;
 
 /**
@@ -49,9 +52,6 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
      */
     private $overdueJobsList;
 
-    /**
-     * @param Connection $connection
-     */
     public function __construct(Doctrine\DBAL\Connection $connection)
     {
         $this->connection = $connection;

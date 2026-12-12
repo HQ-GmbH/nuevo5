@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\CartBundle\CartKey;
@@ -88,10 +91,10 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
             AND status!=-1 AND userID=?
         ';
         $orderNumber = Shopware()->Db()->fetchOne($sql, [
-                $transactionId,
-                $paymentUniqueId,
-                Shopware()->Session()->get('sUserId'),
-            ]);
+            $transactionId,
+            $paymentUniqueId,
+            Shopware()->Session()->get('sUserId'),
+        ]);
 
         if (empty($orderNumber)) {
             $user = $this->getUser();
@@ -141,9 +144,9 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
             AND status!=-1
         ';
         $orderId = (int) Shopware()->Db()->fetchOne($sql, [
-                $transactionId,
-                $paymentUniqueId,
-            ]);
+            $transactionId,
+            $paymentUniqueId,
+        ]);
         $order = Shopware()->Modules()->Order();
         $order->setPaymentStatus($orderId, $paymentStatusId, $sendStatusMail);
     }

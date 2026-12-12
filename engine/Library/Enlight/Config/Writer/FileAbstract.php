@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 /**
  * Enlight
  *
@@ -80,9 +83,8 @@ class Enlight_Config_Writer_FileAbstract extends Enlight_Config_Writer_Writer
     /**
      * Write configuration to file.
      *
-     * @param string         $filename
-     * @param Enlight_Config $config
-     * @param bool           $exclusiveLock
+     * @param string $filename
+     * @param bool   $exclusiveLock
      *
      * @return void
      */

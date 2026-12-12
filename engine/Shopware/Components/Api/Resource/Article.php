@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Api\Resource;
@@ -1650,7 +1653,7 @@ class Article extends Resource implements BatchInterface
                 if (!$value instanceof Value) {
                     throw new CustomValidationException(sprintf('Property value by id "%s" not found', $valueData['id']));
                 }
-                // Get / create value by name
+            // Get / create value by name
             } elseif (isset($valueData['value'])) {
                 // Get option
                 if (isset($valueData['option'])) {
@@ -1669,7 +1672,7 @@ class Article extends Resource implements BatchInterface
                         if (!$relation instanceof Relation) {
                             $propertyGroup->addOption($option);
                         }
-                        // Get/create option depending on associated filter groups
+                    // Get/create option depending on associated filter groups
                     } elseif (isset($valueData['option']['name'])) {
                         // If a name is passed and there is a matching option/group relation, get this option
                         // If only a name is passed, create a new option

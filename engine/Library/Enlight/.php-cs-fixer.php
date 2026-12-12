@@ -60,6 +60,18 @@ return (new Config())
         '@PSR12' => true,
         '@Symfony' => true,
 
+        // Rules whose defaults changed between php-cs-fixer 3.18 and current 3.x: pinned to the previous
+        // behaviour so the tool update does not reformat the code base (Roadmap Phase B, B3).
+        'blank_line_after_opening_tag' => false,
+        'blank_line_before_statement' => ['statements' => ['return']],
+        'fully_qualified_strict_types' => false,
+        'new_with_parentheses' => ['anonymous_class' => true, 'named_class' => true],
+        'no_unneeded_control_parentheses' => ['statements' => ['break', 'clone', 'continue', 'echo_print', 'others', 'return', 'switch_case', 'yield', 'yield_from']],
+        'no_whitespace_before_comma_in_array' => ['after_heredoc' => false],
+        'phpdoc_scalar' => ['types' => ['boolean', 'callback', 'double', 'integer', 'real', 'str']],
+        'phpdoc_separation' => ['groups' => [['deprecated', 'link', 'see', 'since'], ['author', 'copyright', 'license'], ['category', 'package', 'subpackage'], ['property', 'property-read', 'property-write']]],
+        'trailing_comma_in_multiline' => ['elements' => ['arrays']],
+
         'class_attributes_separation' => ['elements' => ['method' => 'one', 'property' => 'one']],
         'concat_space' => ['spacing' => 'one'],
         'doctrine_annotation_indentation' => true,
@@ -67,7 +79,9 @@ return (new Config())
         'global_namespace_import' => true,
         'header_comment' => ['header' => $header, 'separate' => 'bottom', 'comment_type' => 'PHPDoc'],
         'modernize_types_casting' => true,
-        'native_function_invocation' => true,
+        // sprintf: compiler-optimised since PHP 8.4 and therefore part of "@compiler_optimized" in current
+        // php-cs-fixer versions; excluded to keep the code unchanged (Roadmap Phase B, B3).
+        'native_function_invocation' => ['exclude' => ['sprintf']],
         'no_alias_functions' => true,
         'no_useless_else' => true,
         'no_useless_return' => true,
