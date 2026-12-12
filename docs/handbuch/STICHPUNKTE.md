@@ -320,6 +320,12 @@
 - Grenzen: Die Ausgabe ist anders formatiert als beim früheren JSMin-Port, bleibt gültiges JavaScript.
 - Fundstellen: `engine/Library/minify/JSMin.php`, `engine/Shopware/Components/Theme/Compressor/Js.php`.
 
+### Anbindungen an externe Systeme
+
+- Geplant (seit 12.12.2026): ERP- und Warenwirtschafts-Anbindungen kommen als eigenständige Plugins von Anbietern, nicht im Kern.
+- Odoo: Die HQ GmbH portiert ihre Odoo-Anbindung nach dem ersten Release als separat lizenziertes nuevo5-Plugin.
+- Für Plugin-Anbieter: Die Anforderungen an Ereignisse, Admin-API, Hintergrundaufgaben, Webhooks und Konfiguration stehen in `docs/ROADMAP.md` bei C4 (Plugin-SDK). Weitere Anforderungen gern als Discussion im Repository.
+
 ### Plugin-Autor ohne Angabe
 
 - Legacy-Plugins, die keinen Autor angeben, erscheinen im Plugin-Manager mit dem Autor „unbekannt“ und ohne Copyright (vorher: „shopware AG“, „Copyright © 2012, shopware AG“).
