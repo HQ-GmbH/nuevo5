@@ -159,6 +159,13 @@ Ziel ist ein vollwertiger nuevo5-Store, in dem Plugin-Anbieter Plugins veröffen
 
 D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden.
 
+**Technische Namen in D6:** Mit derselben Major-Version werden die technischen Namen umgestellt, ohne Plugins zu brechen. Vorbild ist der Wechsel von Zend Framework zu Laminas.
+
+- **Namespace:** Der Kern zieht von `Shopware\` nach `Nuevo5\` (automatisiert mit Rector). Eine Brücke leitet die alten Namen weiter: Autoloader mit `class_alias`, Aliase für Service-IDs im DI-Container, Doctrine-Entitäten unter beiden Namen, Controller-Klassen `Shopware_Controllers_*` und die Funktion `Shopware()` bleiben aufrufbar. Die alten Namen gelten als veraltet, funktionieren aber weiter; über das Entfernen der Brücke wird frühestens eine Major-Version später entschieden. Neuer Code liegt schon jetzt in `Nuevo5\`.
+- **Bleiben unverändert:** Event-Namen, Smarty-Blöcke und Snippet-Namespaces (reine Textschlüssel, an denen Plugins und Themes hängen).
+- **Header und Cookies:** `x-shopware-*` (HTTP-Cache, Varnish), `Shopware-Listing-Total` und der Backend-Cookie `SHOPWAREBACKEND` bekommen nuevo5-Namen. Während einer Übergangsfrist werden die alten Header zusätzlich gesendet bzw. gelesen; die Umstellung des Cookies meldet einmalig alle Backend-Benutzer ab und wird angekündigt.
+- **Risiken:** Plugins, die Klassennamen als Text vergleichen (`get_class()`), und serialisierte Daten mit alten Klassennamen; beides wird vor dem Release mit dem Referenz-Testset und dem Plugin-Importer geprüft.
+
 ## Phase K – KI-Integration
 
 - **Im Kern nur eine KI-Schnittstelle, die an keinen Anbieter gebunden ist.** Standardmäßig ist keine KI aktiv und es gibt keine Verbindung nach außen.
@@ -226,7 +233,7 @@ Termine laut php.net, gelesen am 11.12.2026.
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later.
+- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
