@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'AGB',
 
     'license_incorrect' => 'Der eingegebene Lizenzschlüssel scheint nicht gültig zu sein',
-    'license_does_not_match' => 'Der eingegebene Lizenzschlüssel passt zu keiner kommerziellen Shopware Version',
+    'license_does_not_match' => 'Der eingegebene Lizenzschlüssel passt zu keiner kommerziellen Version',
     'license_domain_error' => 'Der eingegebene Lizenzschlüssel ist nicht gültig für die Domain: ',
 
     'version_text' => '<strong>Version:</strong>',

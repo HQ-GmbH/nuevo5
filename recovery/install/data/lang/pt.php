@@ -35,7 +35,7 @@ return [
     'menuitem_license' => 'Termos e Condições ',
 
     'license_incorrect' => 'Aparentemente o código da licença introduzido não é válido',
-    'license_does_not_match' => 'O código de licença introduzido não corresponde a qualquer versão de Shopware comercial',
+    'license_does_not_match' => 'O código de licença introduzido não corresponde a qualquer versão comercial',
     'license_domain_error' => 'O código de licença introduzido não é válido para o domínio: ',
 
     'version_text' => '<strong>Versão:</strong>',
