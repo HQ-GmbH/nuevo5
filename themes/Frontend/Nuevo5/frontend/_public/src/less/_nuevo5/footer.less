@@ -1,0 +1,93 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Footer: petrol-dark surface with light text.
+Contrasts on #0F2524: #FFFFFF 16.0:1, #DCE4E2 12.3:1, #FF8A5B 6.8:1 (focus outline).
+*/
+.footer-main {
+    background: @n5-petrol-dark;
+    color: @n5-on-dark-muted;
+
+    .container {
+        background: transparent;
+    }
+
+    .footer--phone-link,
+    .column--headline,
+    .column--headline::after {
+        color: @n5-on-dark;
+    }
+
+    .column--headline {
+        font-family: @n5-display-stack;
+        font-weight: 600;
+    }
+
+    .footer--column,
+    .footer--column.is--last {
+        border-color: fade(@n5-on-dark, 18%);
+    }
+
+    .column--desc,
+    .content,
+    p {
+        color: @n5-on-dark-muted;
+    }
+
+    a,
+    .navigation--link {
+        color: @n5-on-dark-muted;
+
+        &:hover,
+        &:focus {
+            color: @n5-on-dark;
+            text-decoration: underline;
+        }
+    }
+
+    a,
+    button,
+    input,
+    .btn,
+    .navigation--link,
+    .column--headline {
+        &:focus-visible {
+            outline-color: @n5-focus-color-on-dark !important;
+        }
+    }
+
+    .newsletter--field {
+        .border-radius-multi(@n5-radius-small, 0, 0, @n5-radius-small);
+        border-color: @n5-on-dark;
+    }
+
+    .newsletter--button {
+        .border-radius-multi(0, @n5-radius, @n5-radius, 0);
+        background: @n5-surface;
+        color: @n5-petrol;
+        border-color: @n5-on-dark;
+
+        &:hover {
+            background: @n5-surface-alt;
+            color: @n5-petrol;
+        }
+    }
+
+    .footer--bottom,
+    .footer--vat-info,
+    .footer--copyright,
+    .footer--logo {
+        color: @n5-on-dark-muted;
+    }
+}
+
+.footer-vat {
+    color: @n5-on-dark-muted;
+}
+
+@media screen and (min-width: @tabletViewportWidth) {
+    .footer-main .footer--column {
+        border: 0 none;
+    }
+}

@@ -38,6 +38,7 @@ Thumbs.db
 !/themes/Frontend/.eslintrc.js
 !/themes/Frontend/Bare
 !/themes/Frontend/Responsive
+!/themes/Frontend/Nuevo5
 
 # Userconfigurations
 /config.php

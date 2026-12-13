@@ -9,7 +9,7 @@ Ausgeführt im CI-Job „Referenz-Testset“ über [`.github/scripts/reference-s
 | Bereich | Prüfung |
 |---|---|
 | Default-Plugins | Alle Plugins unter `engine/Shopware/Plugins/Default` (in 5.7.20: 27) lassen sich installieren und aktivieren und sind danach installiert und aktiv. |
-| Theme `Responsive` | `sw:theme:cache:generate` erzeugt CSS und JavaScript. Keine Datei ist leer, jede JavaScript-Datei besteht `node --check`. |
+| Theme des Standard-Shops (`nuevo5`, erbt von `Responsive`; seit 2026-12-13) | `sw:theme:cache:generate` erzeugt CSS und JavaScript. Keine Datei ist leer, jede JavaScript-Datei besteht `node --check`. |
 | Storefront | Startseite, Suche und Warenkorb antworten mit HTTP 200 und vollständigem HTML. |
 | Bestellprozess | Der Demo-Kunde meldet sich über HTTP an, legt einen Artikel in den Warenkorb, öffnet die Bestellbestätigung und schickt die Bestellung ab. Danach muss eine neue Bestellung in `s_order` stehen. |
 | Server-Log | Keine „Fatal error“- oder „Uncaught“-Meldungen. |

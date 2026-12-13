@@ -1,0 +1,47 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Variables of the nuevo5 design that are not part of the theme configuration.
+Colours that the theme configuration provides are referenced, so changes in the theme manager apply here too.
+*/
+
+// Colours (nuevo5 CI)
+@n5-petrol: @brand-primary;                 // #0B6E69
+@n5-petrol-dark: @brand-secondary;          // #0F2524
+@n5-orange: @badge-discount-bg;             // #D33B07, only on light surfaces
+@n5-orange-light: #FF8A5B;                  // only on @n5-petrol-dark
+@n5-surface: #FFFFFF;
+@n5-surface-alt: @gray;                     // #F4F7F6
+@n5-ink: @text-color;                       // #0F2524
+@n5-ink-muted: #4A5A58;
+@n5-line: @border-color;                    // #DCE4E2
+@n5-on-dark: #FFFFFF;
+@n5-on-dark-muted: #DCE4E2;
+
+// Focus outline: at least 2px, contrast >= 3:1 to the adjacent colours
+@n5-focus-width: 2px;
+@n5-focus-color: @n5-petrol;
+@n5-focus-color-on-dark: @n5-orange-light;
+
+// Spacings
+@n5-space-1: 4px;
+@n5-space-2: 8px;
+@n5-space-3: 12px;
+@n5-space-4: 16px;
+@n5-space-5: 24px;
+@n5-space-6: 32px;
+@n5-space-7: 48px;
+@n5-space-8: 64px;
+
+// Radii
+@n5-radius-small: 4px;     // input fields, badges
+@n5-radius: 8px;           // buttons, cards, product images
+@n5-radius-large: 12px;    // large tiles, dialogs
+@n5-radius-pill: 999px;    // chips, quantity selection
+
+// Calm shadow, only for hover and focus
+@n5-shadow-hover: 0 4px 16px rgba(15, 37, 36, 0.12);
+
+// Headline and price font
+@n5-display-stack: @font-headline-stack;
