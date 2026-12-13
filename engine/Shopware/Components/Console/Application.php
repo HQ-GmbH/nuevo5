@@ -107,7 +107,7 @@ class Application extends BaseApplication
     /**
      * {@inheritdoc}
      */
-    protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output)
+    protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
     {
         $eventManager = $this->kernel->getContainer()->get('events');
 

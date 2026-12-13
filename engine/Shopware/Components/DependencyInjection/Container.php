@@ -28,12 +28,22 @@
 namespace Shopware\Components\DependencyInjection;
 
 use Enlight_Event_EventArgs;
+use Enlight_Event_EventManager;
 use Shopware;
 use Symfony\Component\DependencyInjection\Container as BaseContainer;
 use Symfony\Component\DependencyInjection\Exception\ServiceCircularReferenceException;
+use UnexpectedValueException;
 
 class Container extends BaseContainer
 {
+    /**
+     * Resources that are not objects (e.g. "sessionid" as string). Symfony 6 only allows objects in
+     * Container::set() and Container::get() (native return type ?object), so they are kept here.
+     *
+     * @var array<string, mixed>
+     */
+    private array $values = [];
+
     /**
      * @return Container
      */
@@ -62,16 +72,17 @@ class Container extends BaseContainer
         if (isset($this->services[$name])) {
             unset($this->services[$name]);
         }
+        unset($this->values[$name]);
 
         if ($resource === null || \is_object($resource)) {
             parent::set($name, $resource);
         } else {
-            // Symfony 5 only accepts objects and null. Shopware has always allowed other values as
-            // resources (e.g. "sessionid" as string), so these are stored directly as before.
-            $this->services[$name] = $resource;
+            // Symfony only accepts objects and null. Shopware has always allowed other values as
+            // resources (e.g. "sessionid" as string); read them with getValue().
+            $this->values[$name] = $resource;
         }
 
-        parent::get('events')->notify(
+        $this->getEventManager()->notify(
             'Enlight_Bootstrap_AfterRegisterResource_' . $name,
             [
                 'subject' => $this,
@@ -84,32 +95,24 @@ class Container extends BaseContainer
 
     /**
      * Checks if the given resource name is already registered. If not the resource is loaded.
-     *
-     * @param string $name
-     *
-     * @return bool
      */
-    public function has($name)
+    public function has(string $name): bool
     {
         $fallbackName = $name;
         $name = $this->getNormalizedId($name);
 
-        return isset($this->services[$name]) || $this->doLoad($name, $fallbackName);
+        return isset($this->services[$name]) || \array_key_exists($name, $this->values) || $this->doLoad($name, $fallbackName) !== null;
     }
 
     /**
      * Checks if the given resource name is already registered.
      * Unlike as the hasResource method is, if the resource does not exist the resource will not even loaded.
-     *
-     * @param string $name
-     *
-     * @return bool
      */
-    public function initialized($name)
+    public function initialized(string $name): bool
     {
         $name = $this->getNormalizedId($name);
 
-        return isset($this->services[$name]);
+        return isset($this->services[$name]) || \array_key_exists($name, $this->values);
     }
 
     /**
@@ -130,14 +133,52 @@ class Container extends BaseContainer
      * Getter method for a single resource. If the source is not already registered, this function will
      * load the resource automatically. In case the resource is not found the status STATUS_NOT_FOUND is
      * set and an \Exception is thrown.
+     *
+     * Resources that are not objects (e.g. "sessionid") cannot be returned here since Symfony 6
+     * (native return type ?object); use getValue() for them.
+     *
+     * @param self::*_REFERENCE $invalidBehavior
+     *
+     * @throws UnexpectedValueException if the resource is not an object
      */
-    public function get($name, $invalidBehavior = self::EXCEPTION_ON_INVALID_REFERENCE)
+    public function get(string $name, int $invalidBehavior = self::EXCEPTION_ON_INVALID_REFERENCE): ?object
     {
         $fallbackName = $name;
         $name = $this->getNormalizedId($name);
 
         if (isset($this->services[$name])) {
             return $this->services[$name];
+        }
+
+        if (\array_key_exists($name, $this->values)) {
+            throw $this->createNonObjectException($name);
+        }
+
+        $resource = $this->doLoad($name, $fallbackName, $invalidBehavior);
+        if ($resource !== null && !\is_object($resource)) {
+            throw $this->createNonObjectException($name);
+        }
+
+        return $resource;
+    }
+
+    /**
+     * Returns a resource of any type, including values that are not objects (e.g. "sessionid" as string).
+     * nuevo5 addition (Symfony 6.4); for objects it behaves like get().
+     *
+     * @param self::*_REFERENCE $invalidBehavior
+     */
+    public function getValue(string $name, int $invalidBehavior = self::EXCEPTION_ON_INVALID_REFERENCE): mixed
+    {
+        $fallbackName = $name;
+        $name = $this->getNormalizedId($name);
+
+        if (isset($this->services[$name])) {
+            return $this->services[$name];
+        }
+
+        if (\array_key_exists($name, $this->values)) {
+            return $this->values[$name];
         }
 
         return $this->doLoad($name, $fallbackName, $invalidBehavior);
@@ -173,6 +214,7 @@ class Container extends BaseContainer
     {
         if ($name === null) {
             parent::reset();
+            $this->values = [];
 
             return $this;
         }
@@ -182,20 +224,21 @@ class Container extends BaseContainer
         if (isset($this->services[$name])) {
             unset($this->services[$name]);
         }
+        unset($this->values[$name]);
 
         return $this;
     }
 
     /**
-     * @param string $id              already normalized
-     * @param string $fallbackName    already normalized, to fire Events for the original servicename
-     * @param int    $invalidBehavior
+     * @param string            $id              already normalized
+     * @param string            $fallbackName    already normalized, to fire Events for the original servicename
+     * @param self::*_REFERENCE $invalidBehavior
      *
      * @throws ServiceCircularReferenceException
      */
     private function doLoad($id, $fallbackName = null, $invalidBehavior = self::NULL_ON_INVALID_REFERENCE)
     {
-        $eventManager = parent::get('events');
+        $eventManager = $this->getEventManager();
 
         /** @var Enlight_Event_EventArgs|null $event */
         $event = $eventManager->notifyUntil(
@@ -213,10 +256,11 @@ class Container extends BaseContainer
         $circularReference = false;
 
         try {
-            if ($event) {
-                $this->services[$id] = $event->getReturn();
+            $resource = $event ? $event->getReturn() : parent::get($id, $invalidBehavior);
+            if ($resource === null || \is_object($resource)) {
+                $this->services[$id] = $resource;
             } else {
-                $this->services[$id] = parent::get($id, $invalidBehavior);
+                $this->values[$id] = $resource;
             }
         } catch (ServiceCircularReferenceException $e) {
             $circularReference = true;
@@ -237,6 +281,19 @@ class Container extends BaseContainer
             }
         }
 
-        return $this->services[$id];
+        return $this->services[$id] ?? $this->values[$id] ?? null;
+    }
+
+    private function getEventManager(): Enlight_Event_EventManager
+    {
+        $eventManager = parent::get('events');
+        \assert($eventManager instanceof Enlight_Event_EventManager);
+
+        return $eventManager;
+    }
+
+    private function createNonObjectException(string $name): UnexpectedValueException
+    {
+        return new UnexpectedValueException(sprintf('The resource "%s" is not an object. Since Symfony 6, Container::get() only returns objects; use Container::getValue("%s") instead.', $name, $name));
     }
 }

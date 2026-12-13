@@ -313,6 +313,16 @@
 - Aktualisieren: bei jeder Änderung an `composer.lock` oder den `package-lock.json` der Themes und vor jedem Release; der CI-Job „Composer-Audit (Bericht)“ zeigt die aktuelle Liste der PHP-Pakete, die Dependabot-Warnungen stehen im Reiter „Security“ des Repositorys.
 - Fundstellen: `SECURITY.md`, `README.md`, `docs/ROADMAP.md` (Phasen A, B, D), `.github/workflows/ci.yml` (Job `audit`), `composer.lock`, `vendor-bin/cs-fixer/composer.lock`, `themes/package.json` (`overrides`), `themes/package-lock.json`, `themes/Frontend/Responsive/package-lock.json`.
 
+<a id="symfony-6474-hinweise-fuer-betreiber"></a>
+
+### Symfony 6.4/7.4: Hinweise für Betreiber
+
+- Was: Seit Phase D, Schritt D2b (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony 6.4 LTS statt 5.4 (Shop, Konsole, Installer und Updater). Am Bedienfeld ändert sich nichts.
+- E-Mail-Adressen: Wo der Kern E-Mail-Adressen über das Modell `Customer` prüft (z. B. REST-API), gilt jetzt der Modus `html5` von Symfony: Umlaute oder andere Nicht-ASCII-Zeichen im lokalen Teil werden abgelehnt, Umlautdomains nur als Punycode angenommen. Ob Registrierung und Konto im Shop davon berührt sind, ist zu verifizieren.
+- Elasticsearch: Die Abfragebibliothek kommt jetzt aus `handcraftedinthealps/elasticsearch-dsl` (gleicher Namensraum, Elasticsearch 7). Ob die Suche mit Elasticsearch unverändert arbeitet, ist zu verifizieren (die Tests mit Elasticsearch laufen derzeit weder lokal noch in der CI).
+- Nach dem Einspielen den Cache leeren (`bin/console sw:cache:clear`), weil der Dienstcontainer neu erzeugt werden muss.
+- Fundstellen: `engine/Shopware/Bundle/FormBundle/DependencyInjection/Factory/ConstraintValidatorFactory.php`, `engine/Shopware/Models/Customer/Customer.php`, `composer.lock`.
+
 <a id="symfony-54-hinweise-fuer-betreiber"></a>
 
 ### Symfony 5.4: Hinweise für Betreiber
@@ -541,6 +551,74 @@
 - Weitere Pakete (B7, Teil 2), für Plugins relevant: `voku/anti-xss` entfernt seit 4.1.50 alle Attribute `on` + Buchstaben, auch wenn ein Plugin sie über `removeEvilAttributes()` erlauben wollte (laut CHANGELOG bleibt nur `removeNeverAllowedOnEventsAfterwards()` dafür); `ramsey/uuid` 4.10 akzeptiert in `Uuid::fromString()` und den Prüfungen nur noch die Standardformen einer UUID; `wikimedia/less.php` 4.3 erklärt `Less_Parser::SetInput()`, `CacheFile()`, `AllParsedFiles()` und die Option `import_callback` für veraltet (der Theme-Compiler nutzt sie nicht).
 - Einstufung: kein beabsichtigter Plugin-Bruch des Kerns, aber Bruch für Plugins, die die entfernten Funktionen direkt aufrufen. Kern und übrige Pakete der Sperrdatei rufen sie nicht auf.
 - Fundstellen: `composer.json`, `composer.lock`, `vendor/guzzlehttp/promises/CHANGELOG.md`, `vendor/guzzlehttp/promises/UPGRADING.md`.
+
+<a id="symfony-6474-aenderungen-fuer-plugins"></a>
+
+### Symfony 6.4/7.4: Änderungen für Plugins
+
+- Was: Seit Phase D, Schritt D2b (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony **6.4 LTS** statt 5.4, auch in `recovery/common` (`symfony/console`, `symfony/finder`). 6.4 ist ein Zwischenschritt ohne eigenes Release; es folgt 7.4 LTS (D2c). Grundlage: `UPGRADE-6.0.md` bis `UPGRADE-6.4.md` von Symfony, die Meldungen des `DebugClassLoader` von Symfony („might add native return type“) und die Tests des Kerns. Dieser Abschnitt ist zugleich die Regelliste für das Plugin-Migrationstool (gemeinsame Regel-Engine).
+- Unverändert für Plugins: Service-IDs, Enlight-Events, Hook-Proxys, `Shopware()`, `Shopware()->Container()->get('…')` für Dienste, Controller-Tags `shopware.controller`, `Shopware\Components\Plugin` (Methoden `build()`, `boot()`, `registerCommands()`, `install()` usw. ohne Rückgabetypen; `Bundle` hat in 6.4 dort noch keine nativen Typen), `Shopware\Components\DependencyInjection\ContainerAwareInterface` (eigene Schnittstelle von Shopware, nicht die in 6.4 veraltete von Symfony), Enlight-`SubscriberInterface`, Namensraum `ONGR\ElasticsearchDSL` (jetzt aus `handcraftedinthealps/elasticsearch-dsl` 7.5.0, das laut seiner `composer.json` `ongr/elasticsearch-dsl` ersetzt), `Stecman\…\CompletionAwareInterface` (0.15.0, unverändert).
+- Brücken im Kern (Plugins müssen nichts ändern):
+  - Die Dienste `Psr\Container\ContainerInterface` und `Symfony\Component\DependencyInjection\ContainerInterface` zeigen weiter auf `service_container` (Aliase in `engine/Shopware/Components/DependencyInjection/services.xml`). Symfony 6.0 hat diese Aliase entfernt (`UPGRADE-6.0.md`, DependencyInjection); Plugins, die den Container per Typ-Autowiring oder über diese IDs bekommen, laufen weiter.
+  - `Container::set()` nimmt weiter beliebige Werte an, nicht nur Objekte (Brücke aus D2a). Werte, die keine Objekte sind, liegen getrennt von den Diensten; `has()` und `initialized()` berücksichtigen sie.
+  - Argument-Resolver des Kerns (`RequestParameterResolver`, `ShopContextResolver`) implementieren `ValueResolverInterface` (seit 6.2) statt des in 6.2 veralteten und in 7.0 entfernten `ArgumentValueResolverInterface`; die öffentliche Methode `supports()` bleibt für bisherige Aufrufer.
+  - `LegacyPhpDumper` (Kopie des Symfony-4.4-Dumpers, nötig für die Enlight-Events `Enlight_Bootstrap_InitResource_*`) übersetzt die Ausdrücke `parameter('…')` und `env('…')` in Dienstdefinitionen selbst; Plugins mit `@=parameter("…")` in `services.xml` laufen weiter.
+- Brüche für Plugins (Vorher → Nachher):
+  - `Container::get()` liefert seit Symfony 6 nur noch Objekte (nativer Rückgabetyp `?object`). Für Werte, die keine Objekte sind, gibt es die neue Methode `Container::getValue()`; `get()` wirft für sie `UnexpectedValueException`. Betroffen im Kern: `sessionid` (Zeichenkette) und `shopware_searchdbal.facet_handlers` (Array).
+    ```php
+    // vorher
+    $sessionId = Shopware()->Container()->get('sessionid');
+    // nachher (nuevo5 ab D2b)
+    $sessionId = Shopware()->Container()->getValue('sessionid');
+    ```
+    Eigene Werte, die ein Plugin mit `set()` ablegt (z. B. Zeichenketten, Arrays), ebenfalls mit `getValue()` lesen. Rector kennt `getValue()` nicht; eigene nuevo5-Regel: `->get('<id>')` am Shopware-Container → `->getValue('<id>')`, wenn das Ergebnis kein Objekt ist (statisch nur für bekannte IDs entscheidbar).
+  - Native Rückgabetypen an Kernklassen: Der Kern ergänzt an allen Unterklassen von Symfony-Klassen die Rückgabetypen, die Symfony für die nächste Hauptversion ankündigt. Plugin-Klassen, die eine solche **Kernklasse** ableiten und die Methode überschreiben, brechen ohne denselben Typ mit einem Fatal Error („must be compatible“). Betroffen u. a.: Konsolenbefehle des Kerns (`configure(): void`, `execute(): int`, `interact(): void`), Compiler-Pässe (`process(): void`), Validatoren (`validate(): void`), Formulartypen (`buildForm(): void`, `configureOptions(): void`), Daten-Transformer (`transform(): mixed`, `reverseTransform(): mixed`), `Shopware\Kernel`, `Shopware\Components\HttpCache\AppCache` (`handle()`, `invalidate()`, `lookup()`, `forward()`: `Response`), `Store` (`write(): string`, `generateCacheKey(): string`), `BlackHoleStore`, `Enlight_Controller_Request_RequestHttp` (`get(): mixed`, `getBaseUrl(): string`, `getMethod(): string`, `getHttpHost(): string`), `Enlight_Components_Session_Namespace` (`start(): bool`, `clear(): void`).
+    ```php
+    // vorher (Plugin leitet einen Kernbefehl ab)
+    protected function execute(InputInterface $input, OutputInterface $output) { …; return 0; }
+    // nachher
+    protected function execute(InputInterface $input, OutputInterface $output): int { …; return 0; }
+    ```
+    Rector: `AddReturnTypeDeclarationRector` bzw. die Symfony-Regeln für Rückgabetypen; eigene nuevo5-Regel für die Enlight- und Shopware-Klassen oben (Liste der Methoden aus diesem Abschnitt).
+  - Plugin-Klassen, die Symfony-Klassen **direkt** ableiten, brauchen in 6.4 die nativen Typen der Symfony-Elternklassen: u. a. `Request::get(string $key, mixed $default = null): mixed`, `getMethod(): string`, `Container::get(): ?object`, `has(string $id): bool`, `HttpCache\StoreInterface` (`lookup(): ?Response`, `write(): string`, `invalidate(): void`, `lock(): bool|string`, `unlock(): bool`, `isLocked(): bool`, `purge(): bool`, `cleanup(): void`). Konsolenbefehle, Compiler-Pässe und Validatoren haben in 6.4 noch keine nativen Typen; jetzt ergänzen, in 7.4 sind sie Pflicht (siehe D2c).
+  - `psr/container` 2.0: Eigene Implementierungen von `Psr\Container\ContainerInterface` brauchen `get(string $id)` und `has(string $id): bool`. `symfony/service-contracts` 3: `ServiceSubscriberInterface::getSubscribedServices(): array`.
+  - Validator-Constraints an Plugin-Modellen: Der Validator liest Constraints nur noch aus PHP-Attributen (`enableAttributeMapping()`). Doctrine-Annotationen `@Assert\…` sind in Symfony 6.4 veraltet und in 7.0 entfernt (`UPGRADE-6.4.md`, `UPGRADE-7.0.md`, Validator); der Kern liest sie deshalb schon jetzt nicht mehr. Eigene Constraint-Klassen brauchen `#[Attribute]`.
+    ```php
+    // vorher
+    /**
+     * @Assert\NotBlank()
+     * @Assert\Email()
+     * @ORM\Column(name="email", type="string")
+     */
+    protected $email;
+    // nachher
+    /**
+     * @ORM\Column(name="email", type="string")
+     */
+    #[Assert\NotBlank]
+    #[Assert\Email]
+    protected $email;
+    ```
+    Rector: `AnnotationToAttributeRector` (Satz für `symfony/validator`). Doctrine-ORM-Annotationen bleiben bis D1b.
+  - E-Mail-Prüfung: `Assert\Email` prüft im Kern im Modus `html5` statt `loose` (`loose` ist seit 6.2 veraltet und in 7.0 entfernt). Erlaubt sind im lokalen Teil nur ASCII-Zeichen ``a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-``, im Domainteil nur ASCII mit mindestens einem Punkt (Umlautdomains nur als Punycode).
+  - Argument-Resolver von Plugins: `ArgumentValueResolverInterface` ist veraltet (entfällt in 7.0); `ValueResolverInterface::resolve(): iterable` gibt `[]` zurück, wenn der Resolver nicht zuständig ist.
+    ```php
+    // vorher
+    class MyResolver implements ArgumentValueResolverInterface {
+        public function supports(Request $r, ArgumentMetadata $a) { return $a->getType() === Foo::class; }
+        public function resolve(Request $r, ArgumentMetadata $a) { yield new Foo(); }
+    }
+    // nachher
+    class MyResolver implements ValueResolverInterface {
+        public function resolve(Request $r, ArgumentMetadata $a): iterable { return $a->getType() === Foo::class ? [new Foo()] : []; }
+    }
+    ```
+  - Jetzt wirksam (in D2a als veraltet angekündigt, in 6.0 entfernt): `HttpKernelInterface::MASTER_REQUEST`, `isMasterRequest()`, `getMasterRequest()`; die alten Ereignisklassen (`PostResponseEvent`, `FilterResponseEvent`, `GetResponseEvent` …); `NamespacedAttributeBag`; `InputBag::get()` mit Array-Werten wirft `BadRequestException`; `<deprecated>` ohne `package`/`version` bricht das Laden des Containers ab; `Definition::getDeprecationMessage()`. Vorher/Nachher siehe [Symfony 5.4: Änderungen für Plugins](#symfony-54-aenderungen-fuer-plugins).
+  - `Kernel::registerContainerConfiguration()` gibt keinen `ContainerBuilder` mehr zum Zusammenführen zurück (`UPGRADE-6.0.md`, HttpKernel); `Kernel::stripComments()` ist veraltet (entfällt in 7.0).
+  - `ContainerAwareInterface`/`ContainerAwareTrait` von **Symfony** sind veraltet (entfallen in 7.0); `BundleInterface` erweitert sie nicht mehr. Plugins nutzen die gleichnamige Schnittstelle von Shopware oder Konstruktor-Injektion.
+- Deprecations: Kern, Konsole und Referenz-Testset lösen auf PHP 8.3 keine Symfony-Deprecations aus. Der `DebugClassLoader` meldet für Kernklassen keine fehlenden Rückgabetypen mehr.
+- Rector (für das Plugin-Migrationstool, nicht im Projekt installiert): wie bei Symfony 5.4 über `RectorConfig::configure()->withComposerBased(symfony: true)` gegen eine nuevo5-Installation mit Symfony 6.4; die Regeln richten sich nach den installierten Paketversionen. Eigene nuevo5-Regeln nötig für `Container::getValue()`, die Rückgabetypen an Shopware- und Enlight-Kernklassen und die E-Mail-Prüfung. Ob die Regeln auf echte Plugins fehlerfrei anwendbar sind, ist zu verifizieren.
+- Fundstellen: `composer.json`, `composer.lock`, `recovery/common/composer.json`, `engine/Shopware/Components/DependencyInjection/Container.php`, `engine/Shopware/Components/DependencyInjection/services.xml`, `engine/Shopware/Components/DependencyInjection/LegacyPhpDumper.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Validator.php`, `engine/Shopware/Bundle/ControllerBundle/ArgumentResolver/`, `engine/Shopware/Kernel.php`, Liste aller Änderungen in `CHANGELOG.md`.
 
 <a id="symfony-54-aenderungen-fuer-plugins"></a>
 

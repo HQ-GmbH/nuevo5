@@ -31,7 +31,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 | 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A | ✓ erledigt am 12.12.2026 |
 | 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B | ✓ erledigt am 13.12.2026 |
 | 4 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke (Zwischenschritt ohne eigenes Release) | D1 | in Arbeit (D1a) seit 13.12.2026 |
-| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | in Arbeit (D2a) seit 13.12.2026 |
+| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | in Arbeit (D2b) seit 13.12.2026 |
 | 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | in Arbeit (D3) seit 13.12.2026 |
 | 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
 | 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 | offen |
@@ -228,7 +228,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 | Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
 |---|---|---|---|---|
 | D1 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke; D1a: DBAL 2.13 → 3.10 und ORM 2.15 → 2.20 (Brücke, Plugin-Änderungen in `docs/handbuch/STICHPUNKTE.md`), D1b: ORM 3 / DBAL 4 | L | hoch | in Arbeit (D1a) seit 13.12.2026 |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | in Arbeit (D2a) seit 13.12.2026 |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | in Arbeit (D2b) seit 13.12.2026 |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | ✓ erledigt am 13.12.2026 |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit | M | gering–mittel | offen |

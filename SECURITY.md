@@ -136,6 +136,8 @@ Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr ben
 
 **Phase D, Schritt D2a (13.12.2026, in Arbeit):** Symfony 4.4 → 5.4 LTS, auch in `recovery/common`, und damit `aws/aws-sdk-php` 3.365.0 → 3.413.2 (Versionen mit Fix verlangen `symfony/filesystem` ab 5.4.45). `composer audit --locked`: 24 → 2 Hinweise (Laufzeit 18 → 2, Entwicklung 6 → 0); behoben sind alle Hinweise zu `symfony/http-foundation`, `symfony/http-kernel`, `symfony/expression-language`, `symfony/process`, `symfony/validator`, `symfony/config`, `symfony/yaml`, `symfony/dom-crawler` und zum AWS SDK. `recovery/common/composer.lock` hat weiter keine Funde. Dependabot nach dem Merge zu verifizieren. Liste der Paketversionen in `CHANGELOG.md`.
 
+**Phase D, Schritt D2b (13.12.2026, in Arbeit):** Symfony 5.4 → 6.4 LTS, auch in `recovery/common`. Wegen `symfony/serializer` 6.4 ersetzt `handcraftedinthealps/elasticsearch-dsl` 7.5.0 (MIT, gleicher Namensraum `ONGR\ElasticsearchDSL`, laut `composer.json` des Pakets Ersatz für `ongr/elasticsearch-dsl`) `ongr/elasticsearch-dsl` 7.2.2, das `symfony/serializer` ^5.0 verlangt. `composer audit --locked`: unverändert 2 Hinweise (`firebase/php-jwt`, `league/flysystem`, je 1 niedrig); `recovery/common/composer.lock` ohne Funde. Die Hinweise zu `symfony/serializer`, die in 6.4.51 behoben sind, betreffen die eingesetzte 6.4.52 nicht.
+
 Verbleibende Funde in `composer.lock`:
 
 | Paket | Version | Hinweise (Schwere) | Fix laut Hinweis | Warum nicht jetzt | Behebung | Verwendung |

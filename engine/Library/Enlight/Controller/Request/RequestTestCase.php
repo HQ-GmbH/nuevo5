@@ -197,12 +197,10 @@ class Enlight_Controller_Request_RequestTestCase extends Enlight_Controller_Requ
 
     /**
      * Get request method
-     *
-     * @return string|null
      */
-    public function getMethod()
+    public function getMethod(): string
     {
-        return $this->method;
+        return (string) $this->method;
     }
 
     /**
@@ -320,10 +318,7 @@ class Enlight_Controller_Request_RequestTestCase extends Enlight_Controller_Requ
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    public function getClientIp()
+    public function getClientIp(): ?string
     {
         if ($this->clientIp) {
             return $this->clientIp;

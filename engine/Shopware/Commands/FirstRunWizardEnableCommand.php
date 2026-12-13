@@ -35,7 +35,7 @@ class FirstRunWizardEnableCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:firstrunwizard:enable')
@@ -46,7 +46,7 @@ class FirstRunWizardEnableCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $conn = $this->container->get(\Doctrine\DBAL\Connection::class);
         $elementId = $conn->fetchOne('SELECT id FROM s_core_config_elements WHERE name LIKE "firstRunWizardEnabled"');

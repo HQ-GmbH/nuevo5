@@ -36,7 +36,7 @@ class StoreListDomainsCommand extends StoreCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         parent::addConfigureAuth();
 
@@ -49,7 +49,7 @@ class StoreListDomainsCommand extends StoreCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $token = $this->setupAuth($input, $output);
 

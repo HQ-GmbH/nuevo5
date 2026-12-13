@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -67,9 +70,9 @@ class Preset extends ModelEntity
      *
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[Assert\NotBlank]
     private $name;
 
     /**
@@ -113,9 +116,9 @@ class Preset extends ModelEntity
      *
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="preset_data", type="text", nullable=false)
      */
+    #[Assert\NotBlank]
     private $presetData;
 
     /**

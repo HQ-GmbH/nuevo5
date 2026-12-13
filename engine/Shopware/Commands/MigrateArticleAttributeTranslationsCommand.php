@@ -53,7 +53,7 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('sw:migrate:article:attribute:translations');
         $this->setDescription('Migrates product attribute translations from version 5.1 to version 5.2');
@@ -63,7 +63,7 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
 

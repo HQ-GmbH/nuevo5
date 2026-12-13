@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Shopware\Bundle\AccountBundle\Service\Validator;
@@ -34,7 +37,6 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Models\Customer\Customer;
 use Shopware_Components_Config;
-use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ContextualValidatorInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -92,12 +94,15 @@ class CustomerValidatorTest extends TestCase
         $contextValidatorMock = $this->createMock(ContextualValidatorInterface::class);
         $contextValidatorMock->method('atPath')->willReturnSelf();
         $contextValidatorMock->method('getViolations')->willReturn($violationsMock);
-        $contextValidatorMock->expects(static::exactly($expectedValidateCallAmount))->method('validate')->willReturnMap([
-            [self::CUSTOMER_FIRSTNAME, $this->getNotBlankConstraints(), null, $contextValidatorMock],
-            [self::CUSTOMER_LASTNAME, $this->getNotBlankConstraints(), null, $contextValidatorMock],
-            [$salutation, $this->getNotBlankConstraints(), null, $contextValidatorMock],
-            [self::CUSTOMER_EMAIL, $this->getNotBlankConstraints(), null, $contextValidatorMock],
-        ]);
+        // validate() returns static since Symfony 6 (native return type); a return value map compares the
+        // constraint objects by identity and never matched, so the mock returns itself and checks the values.
+        $contextValidatorMock->expects(static::exactly($expectedValidateCallAmount))->method('validate')->willReturnCallback(
+            static function ($value) use ($salutation, $contextValidatorMock) {
+                static::assertContains($value, [self::CUSTOMER_FIRSTNAME, self::CUSTOMER_LASTNAME, $salutation, self::CUSTOMER_EMAIL]);
+
+                return $contextValidatorMock;
+            }
+        );
 
         $validatorMock = $this->createMock(ValidatorInterface::class);
         $validatorMock->expects(static::once())->method('startContext')->willReturn($contextValidatorMock);
@@ -142,13 +147,5 @@ class CustomerValidatorTest extends TestCase
         $customer->setSalutation($salutation);
 
         return $customer;
-    }
-
-    /**
-     * @return array<int,NotBlank>
-     */
-    private function getNotBlankConstraints(): array
-    {
-        return [new NotBlank()];
     }
 }

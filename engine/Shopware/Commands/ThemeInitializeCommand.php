@@ -42,7 +42,7 @@ class ThemeInitializeCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:theme:initialize')
@@ -52,7 +52,7 @@ class ThemeInitializeCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         /** @var Installer $themeInstaller */
         $themeInstaller = $this->container->get(\Shopware\Components\Theme\Installer::class);

@@ -39,7 +39,7 @@ class BlackHoleStore implements StoreInterface
     /**
      * {@inheritdoc}
      */
-    public function lookup(Request $request)
+    public function lookup(Request $request): ?Response
     {
         return null;
     }
@@ -47,7 +47,7 @@ class BlackHoleStore implements StoreInterface
     /**
      * {@inheritdoc}
      */
-    public function write(Request $request, Response $response)
+    public function write(Request $request, Response $response): string
     {
         return 'dummy';
     }
@@ -55,22 +55,14 @@ class BlackHoleStore implements StoreInterface
     /**
      * {@inheritdoc}
      */
-    public function invalidate(Request $request)
+    public function invalidate(Request $request): void
     {
     }
 
     /**
      * {@inheritdoc}
      */
-    public function lock(Request $request)
-    {
-        return true;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function unlock(Request $request)
+    public function lock(Request $request): bool|string
     {
         return true;
     }
@@ -78,17 +70,23 @@ class BlackHoleStore implements StoreInterface
     /**
      * {@inheritdoc}
      */
-    public function isLocked(Request $request)
+    public function unlock(Request $request): bool
+    {
+        return true;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isLocked(Request $request): bool
     {
         return false;
     }
 
     /**
      * {@inheritdoc}
-     *
-     * @param string $url
      */
-    public function purge($url)
+    public function purge(string $url): bool
     {
         return true;
     }
@@ -96,7 +94,7 @@ class BlackHoleStore implements StoreInterface
     /**
      * {@inheritdoc}
      */
-    public function cleanup()
+    public function cleanup(): void
     {
     }
 }

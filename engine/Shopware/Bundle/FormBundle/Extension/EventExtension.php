@@ -49,7 +49,7 @@ class EventExtension extends AbstractTypeExtension
     /**
      * {@inheritdoc}
      */
-    public function buildForm(FormBuilderInterface $builder, array $options)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $this->eventManager->notify('Shopware_Form_BuildForm', [
             'reference' => $builder->getForm()->getConfig()->getType()->getBlockPrefix(),

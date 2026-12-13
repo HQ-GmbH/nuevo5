@@ -96,7 +96,7 @@ class CloneCategoryTreeCommand extends ShopwareCommand implements CompletionAwar
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:clone:category:tree')
@@ -122,7 +122,7 @@ class CloneCategoryTreeCommand extends ShopwareCommand implements CompletionAwar
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->input = $input;
         $this->output = $output;

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services\XmlReader;
@@ -168,8 +171,8 @@ class ContentTypesReader extends XmlReaderBase
 
         $item['name'] = $element->getAttribute('name');
         $item['type'] = $element->getAttribute('type');
-        $item['translatable'] = XmlUtils::phpize($element->getAttribute('translatable') ?: false);
-        $item['required'] = XmlUtils::phpize($element->getAttribute('required') ?: false);
+        $item['translatable'] = XmlUtils::phpize($element->getAttribute('translatable') ?: '');
+        $item['required'] = XmlUtils::phpize($element->getAttribute('required') ?: '');
         $item['custom'] = self::parseCustom($element);
         $item['options'] = self::parseCustom($element, 'options');
 
