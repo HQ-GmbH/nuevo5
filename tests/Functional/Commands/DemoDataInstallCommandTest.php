@@ -23,6 +23,8 @@ use Nuevo5\Commands\DemoDataInstallCommand;
 use Nuevo5\DemoData\DemoDataCatalog;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -31,13 +33,15 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Runs nuevo5:demodata:install against the test database (which contains the old demo data used by the CI):
- * install, second run without duplicates, --remove. The database changes are rolled back afterwards, the media
- * files are removed by --remove.
+ * install, second run without duplicates, --remove. Also covers the premiums and the handling of the premiums of the
+ * old demo data. The database changes are rolled back afterwards, the media files are removed by --remove.
  */
 class DemoDataInstallCommandTest extends TestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
+
+    private const OPERATOR_PREMIUM_START_PRICE = 300.0;
 
     private DemoDataCatalog $catalog;
 
@@ -55,12 +59,13 @@ class DemoDataInstallCommandTest extends TestCase
         $this->runCommand(['--remove' => true]);
         $articlesBefore = $this->countRows('SELECT COUNT(*) FROM s_articles');
         $mediaBefore = $this->countRows('SELECT COUNT(*) FROM s_media');
+        $this->prepareUpstreamPremiums();
 
         $output = $this->runCommand([]);
         static::assertStringContainsString('nuevo5 demo data installed', $output);
 
         $snapshot = $this->snapshot();
-        $articleCount = \count($this->catalog->getArticles());
+        $articleCount = \count($this->catalog->getArticles()) + \count($this->catalog->getPremiums());
         static::assertSame(\count($this->catalog->getAllNumbers()), $snapshot['details']);
         static::assertSame($articlesBefore + $articleCount, $this->countRows('SELECT COUNT(*) FROM s_articles'));
         static::assertSame(\count($this->catalog->getCategories()) + 1, $snapshot['categories'], 'Catalogue categories and the blog category');
@@ -70,6 +75,8 @@ class DemoDataInstallCommandTest extends TestCase
         static::assertSame($mediaBefore + $snapshot['media'], $this->countRows('SELECT COUNT(*) FROM s_media'));
 
         $this->assertArticlesAreComplete();
+        $this->assertPremiumsAreComplete();
+        $this->assertUpstreamPremiumsAfterInstall();
         $this->assertVariantImagesExist();
         $mediaPaths = $this->assertMediaFilesAndThumbnailsExist();
 
@@ -81,11 +88,13 @@ class DemoDataInstallCommandTest extends TestCase
         // Remove: everything created above is gone, including the files.
         $this->runCommand(['--remove' => true]);
         static::assertSame(
-            ['details' => 0, 'categories' => 0, 'manufacturers' => 0, 'media' => 0, 'blog' => 0, 'propertyGroups' => 0, 'configuratorSets' => 0, 'emotions' => 0],
+            ['details' => 0, 'categories' => 0, 'manufacturers' => 0, 'media' => 0, 'blog' => 0, 'propertyGroups' => 0, 'configuratorSets' => 0, 'emotions' => 0, 'premiums' => 0],
             $this->snapshot()
         );
         static::assertSame($articlesBefore, $this->countRows('SELECT COUNT(*) FROM s_articles'));
         static::assertSame($mediaBefore, $this->countRows('SELECT COUNT(*) FROM s_media'));
+        // Removed premiums of the old demo data are not restored, premiums of the operator stay.
+        $this->assertUpstreamPremiumsAfterInstall();
         static::assertSame(0, $this->countRows(
             'SELECT COUNT(*) FROM s_article_configurator_groups WHERE name IN (:names)',
             ['names' => ['Bezugsfarbe', 'Kissenmaß']],
@@ -142,8 +151,109 @@ class DemoDataInstallCommandTest extends TestCase
                 ['type' => 'article', 'shop' => (int) $englishShop, 'numbers' => $this->catalog->getAllNumbers()],
                 ['numbers' => Connection::PARAM_STR_ARRAY]
             );
-            static::assertSame(\count($this->catalog->getArticles()), $translations);
+            static::assertSame(\count($this->catalog->getArticles()) + \count($this->catalog->getPremiums()), $translations);
         }
+    }
+
+    /**
+     * Premium articles: inactive and without category (not shown in the store front, offered in the basket by
+     * sMarketing::sGetPremiums()), normal price, one image, one entry in s_addon_premiums for all shops.
+     */
+    private function assertPremiumsAreComplete(): void
+    {
+        $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->createShopContext($shopId);
+        $listProductService = $this->getContainer()->get(ListProductServiceInterface::class);
+        foreach ($this->catalog->getPremiums() as $premium) {
+            $row = $this->connection->fetchAssociative(
+                'SELECT a.id, a.name, a.active, d.active AS detailActive, p.price
+                 FROM s_articles_details d
+                 INNER JOIN s_articles a ON a.id = d.articleID AND a.main_detail_id = d.id
+                 INNER JOIN s_articles_prices p ON p.articledetailsID = d.id AND p.pricegroup = :group
+                 WHERE d.ordernumber = :number',
+                ['number' => $premium['number'], 'group' => 'EK']
+            );
+            static::assertIsArray($row, $premium['number']);
+            static::assertSame($premium['name']['de'], $row['name']);
+            static::assertSame(0, (int) $row['active'], $premium['number']);
+            static::assertSame(1, (int) $row['detailActive'], $premium['number']);
+            static::assertGreaterThan(0, (float) $row['price']);
+            static::assertLessThan($premium['price'], (float) $row['price'], $premium['number']);
+
+            $id = (int) $row['id'];
+            static::assertSame(0, $this->countRows('SELECT COUNT(*) FROM s_articles_categories WHERE articleID = :id', ['id' => $id]), $premium['number']);
+            static::assertSame(1, $this->countRows('SELECT COUNT(*) FROM s_articles_img WHERE articleID = :id', ['id' => $id]), $premium['number']);
+            static::assertSame(1, $this->countRows('SELECT COUNT(*) FROM s_filter_articles WHERE articleID = :id', ['id' => $id]), $premium['number']);
+
+            static::assertNull($listProductService->get($premium['number'], $context), $premium['number'] . ' is not shown in the store front');
+
+            $entries = $this->connection->fetchAllAssociative(
+                'SELECT startprice, ordernumber_export, subshopID FROM s_addon_premiums WHERE ordernumber = :number',
+                ['number' => $premium['number']]
+            );
+            static::assertCount(1, $entries, $premium['number']);
+            static::assertEqualsWithDelta($premium['startprice'], (float) $entries[0]['startprice'], 0.001);
+            static::assertSame($premium['number'], $entries[0]['ordernumber_export']);
+            static::assertSame(0, (int) $entries[0]['subshopID']);
+        }
+    }
+
+    /**
+     * Premiums as in the old demo data: SW10209 with an inactive but renamed article (premium of the operator),
+     * SW10238 with an active article, SW10221 with an inactive main variant of the unchanged old demo article, plus a
+     * premium of the operator for SW10221 with another basket value.
+     */
+    private function prepareUpstreamPremiums(): void
+    {
+        $numbers = ['SW10209', 'SW10238', 'SW10221'];
+        $this->connection->executeStatement(
+            'DELETE FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
+            ['numbers' => $numbers],
+            ['numbers' => Connection::PARAM_STR_ARRAY]
+        );
+        foreach (['SW10209' => 50, 'SW10238' => 100, 'SW10221' => 250] as $number => $startPrice) {
+            $this->connection->insert('s_addon_premiums', ['startprice' => $startPrice, 'ordernumber' => $number, 'ordernumber_export' => $number, 'subshopID' => 0]);
+        }
+        $this->connection->insert('s_addon_premiums', ['startprice' => self::OPERATOR_PREMIUM_START_PRICE, 'ordernumber' => 'SW10221', 'ordernumber_export' => 'SW10221', 'subshopID' => 0]);
+
+        $this->connection->executeStatement(
+            'UPDATE s_articles a INNER JOIN s_articles_details d ON d.articleID = a.id SET a.active = 0, a.name = :name WHERE d.ordernumber = :number',
+            ['number' => 'SW10209', 'name' => 'Eigener Prämienartikel']
+        );
+        static::assertSame(
+            1,
+            $this->countRows('SELECT COUNT(*) FROM s_articles_details WHERE ordernumber = :number', ['number' => 'SW10238']),
+            'The test database contains the old demo article SW10238'
+        );
+        $this->connection->executeStatement(
+            'UPDATE s_articles a
+             INNER JOIN s_articles_details d ON d.articleID = a.id
+             INNER JOIN s_articles_details main ON main.id = a.main_detail_id
+             SET a.active = 1, main.active = 1
+             WHERE d.ordernumber = :number',
+            ['number' => 'SW10238']
+        );
+        $this->connection->executeStatement(
+            'UPDATE s_articles_details main
+             INNER JOIN s_articles a ON a.main_detail_id = main.id
+             INNER JOIN s_articles_details d ON d.articleID = a.id
+             SET main.active = 0
+             WHERE d.ordernumber = :number',
+            ['number' => 'SW10221']
+        );
+    }
+
+    private function assertUpstreamPremiumsAfterInstall(): void
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT ordernumber, startprice FROM s_addon_premiums WHERE ordernumber IN (:numbers) ORDER BY startprice',
+            ['numbers' => ['SW10209', 'SW10238', 'SW10221']],
+            ['numbers' => Connection::PARAM_STR_ARRAY]
+        );
+        $entries = array_map(static function (array $row): string {
+            return $row['ordernumber'] . '@' . (int) $row['startprice'];
+        }, $rows);
+        static::assertSame(['SW10209@50', 'SW10238@100', 'SW10221@' . (int) self::OPERATOR_PREMIUM_START_PRICE], $entries);
     }
 
     private function assertVariantImagesExist(): void
@@ -192,7 +302,7 @@ class DemoDataInstallCommandTest extends TestCase
     }
 
     /**
-     * @return array{details: int, categories: int, manufacturers: int, media: int, blog: int, propertyGroups: int, configuratorSets: int, emotions: int}
+     * @return array{details: int, categories: int, manufacturers: int, media: int, blog: int, propertyGroups: int, configuratorSets: int, emotions: int, premiums: int}
      */
     private function snapshot(): array
     {
@@ -220,6 +330,11 @@ class DemoDataInstallCommandTest extends TestCase
             'propertyGroups' => $this->countRows('SELECT COUNT(*) FROM s_filter WHERE name = :name', ['name' => $this->catalog->getPropertyGroup()['name']['de']]),
             'configuratorSets' => $this->countRows('SELECT COUNT(*) FROM s_article_configurator_sets WHERE name LIKE :name', ['name' => 'nuevo5-demo-set-%']),
             'emotions' => $this->countRows('SELECT COUNT(*) FROM s_emotion WHERE name = :name', ['name' => $this->catalog->getEmotion()['name']]),
+            'premiums' => $this->countRows(
+                'SELECT COUNT(*) FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
+                ['numbers' => array_column($this->catalog->getPremiums(), 'number')],
+                ['numbers' => Connection::PARAM_STR_ARRAY]
+            ),
         ];
     }
 

@@ -48,6 +48,20 @@ use RuntimeException;
  *     highlight?: bool,
  *     configurator?: Configurator
  * }
+ * @phpstan-type Premium array{
+ *     number: string,
+ *     manufacturer: string,
+ *     name: Texts,
+ *     description: Texts,
+ *     descriptionLong: Texts,
+ *     price: float,
+ *     taxRate: float,
+ *     stock: int,
+ *     weight: float,
+ *     material: Texts,
+ *     images: list<string>,
+ *     startprice: float
+ * }
  * @phpstan-type Emotion array{name: string, banner: string, sliderTitle: Texts, sliderArticles: list<string>}
  * @phpstan-type Blog array{category: Texts, title: Texts, shortDescription: Texts, description: Texts, image: string, articles: list<string>}
  * @phpstan-type Catalog array{
@@ -55,6 +69,7 @@ use RuntimeException;
  *     categories: array<string, Category>,
  *     propertyGroup: array{name: Texts, option: Texts},
  *     articles: list<Article>,
+ *     premiums: list<Premium>,
  *     emotion: Emotion,
  *     blog: Blog
  * }
@@ -139,6 +154,16 @@ class DemoDataCatalog
     }
 
     /**
+     * Premium articles (free gifts from a basket value, s_addon_premiums).
+     *
+     * @return list<Premium>
+     */
+    public function getPremiums(): array
+    {
+        return $this->getCatalog()['premiums'];
+    }
+
+    /**
      * @return Emotion
      */
     public function getEmotion(): array
@@ -155,7 +180,7 @@ class DemoDataCatalog
     }
 
     /**
-     * All order numbers of the catalogue (main and variant numbers).
+     * All order numbers of the catalogue (main and variant numbers, premium articles).
      *
      * @return list<string>
      */
@@ -170,6 +195,9 @@ class DemoDataCatalog
                 }
             }
         }
+        foreach ($this->getPremiums() as $premium) {
+            $numbers[] = $premium['number'];
+        }
 
         return $numbers;
     }
@@ -182,7 +210,7 @@ class DemoDataCatalog
     public function getAllImages(): array
     {
         $images = [];
-        foreach ($this->getArticles() as $article) {
+        foreach (array_merge($this->getArticles(), $this->getPremiums()) as $article) {
             foreach ($article['images'] as $image) {
                 $images[] = $image;
             }
