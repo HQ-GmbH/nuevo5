@@ -27,8 +27,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Installs the neutral nuevo5 demo data (categories, articles with images, manufacturers, a shopping world and a
- * blog post) or removes them again with --remove. Running the command twice does not create anything twice.
+ * Installs the neutral nuevo5 demo data (categories, articles with images, manufacturers, a shopping world, a
+ * blog post, the theme nuevo5 with the conversion header) or removes them again with --remove. Running the command
+ * twice does not create anything twice.
  */
 class DemoDataInstallCommand extends ShopwareCommand
 {
@@ -41,7 +42,8 @@ class DemoDataInstallCommand extends ShopwareCommand
             ->setHelp(<<<'EOF'
 The <info>%command.name%</info> command creates neutral demo data with own images below the main category of
 the default shop. English texts are written to a language shop with locale en_GB, if one exists.
-Existing demo data is detected and not created twice.
+Existing demo data is detected and not created twice. The default shop gets the theme nuevo5 with the
+conversion header switched on (neutral demo texts); --remove keeps the theme and removes the demo texts.
 
   <info>php %command.full_path%</info>
   <info>php %command.full_path% --remove</info>
