@@ -171,7 +171,9 @@ Schritte:
      php8.4 recovery/update/index.php
      ```
 
-     Der Updater fragt vor dem Start nach einer Bestätigung und meldet am Ende „The update has been finished succesfuly.“
+     Den Befehl genau so aufrufen, **ohne weiteres Argument**: Ein Zusatz wie `update` wird mit „No arguments expected, got "update".“ abgelehnt. `php8.4 recovery/update/index.php --help` zeigt die Optionen, ohne etwas zu ändern. Findet der Updater kein Update-Paket (`update-assets/` bzw. `files/update/`), meldet er „No update files found.“ und bricht ab.
+
+     Der Updater fragt vor dem Start nach einer Bestätigung und meldet am Ende „The update has been finished succesfuly.“ Mit der Option `-n` (`--no-interaction`) entfällt die Bestätigung und das Update startet sofort.
 6. **Ordner `update-assets/` löschen.** Erst dann zeigt der Shop wieder die Storefront statt der Wartungsseite.
 7. **Cache leeren und Themes neu kompilieren:**
 

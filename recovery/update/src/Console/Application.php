@@ -27,8 +27,8 @@
 
 namespace Shopware\Recovery\Update\Console;
 
-use ErrorException;
 use Shopware\Recovery\Common\DependencyInjection\ContainerInterface;
+use Shopware\Recovery\Common\ErrorHandler;
 use Shopware\Recovery\Update\Command\UpdateCommand;
 use Shopware\Recovery\Update\DependencyInjection\Container;
 use Symfony\Component\Console\Application as BaseApplication;
@@ -107,15 +107,12 @@ class Application extends BaseApplication
         return $defaultCommands;
     }
 
+    /**
+     * Deprecations and messages suppressed with the @ operator are not converted into exceptions (PHP 8.4 and later:
+     * compile-time deprecations of the bundled libraries), see ErrorHandler.
+     */
     private function registerErrorHandler()
     {
-        set_error_handler(function ($errno, $errstr, $errfile, $errline) {
-            // error was suppressed with the @-operator
-            if (error_reporting() === 0 || $errno === E_USER_DEPRECATED) {
-                return false;
-            }
-
-            throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
-        });
+        ErrorHandler::register();
     }
 }
