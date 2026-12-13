@@ -306,7 +306,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 
 - Wöchentlich `composer audit` und Blick auf die Dependabot-Warnungen; Sicherheits-Patches innerhalb der Hauptversion werden unabhängig von den Phasen eingespielt, gebündelt in eigenen PRs.
 - Schwachstellenprozess nach [`SECURITY.md`](../SECURITY.md).
-- Plugin-Schnittstellen bleiben in den Phasen A, B, R und D1–D5 so weit wie möglich unverändert. Brüche werden angekündigt und in einer eigenen Major-Version gebündelt.
+- Plugin-Schnittstellen bleiben so weit wie möglich unverändert. Unvermeidbare Brüche (Symfony 7.4, Doctrine ORM 3 / DBAL 4, Smarty 4) werden angekündigt, im ersten Release gebündelt und vom Plugin-Migrationstool abgedeckt. Weitere Brüche (D6) folgen gebündelt in einer späteren Major-Version.
 
 ---
 
