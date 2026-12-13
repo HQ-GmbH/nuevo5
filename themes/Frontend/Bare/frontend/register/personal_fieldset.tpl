@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-13; see CHANGELOG.md and the Git history for details. *}
 <div class="panel register--personal">
     {block name='frontend_register_personal_fieldset_panel'}
         {block name='frontend_register_personal_fieldset_title'}

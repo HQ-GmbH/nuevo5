@@ -290,7 +290,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - `sAdmin::sNewsletterSubscription()`: Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp.
 
 ### Entfernt
-- **Eingebettete Kopie von Smarty 3.1.12** (`engine/Library/Smarty`, mit Patches von Shopware), ersetzt durch `smarty/smarty` 4.6.1 aus Composer, siehe „Geändert – Smarty 4.6.1“ (2026-12-13). Das Update entfernt das Verzeichnis aus bestehenden Installationen.
+- **Eingebettete Kopie von Smarty 3.1.12** (`engine/Library/Smarty`; Herkunft: Smarty-Projekt, LGPL, mit Patches von Shopware), ersetzt durch `smarty/smarty` 4.6.1 aus Composer, siehe „Geändert – Smarty 4.6.1“ (2026-12-13). Das Update entfernt das Verzeichnis aus bestehenden Installationen.
 - **Ext-JS-Entwickler-Build** `engine/Library/ExtJs/ext-all-dev.js` (Dateikopf der kommerziellen Lizenz von Sencha) und der ungenutzte Loader `engine/Library/ExtJs/bootstrap.js` (2026-12-12).
 - **Icon-Schrift `scc.woff`** in Installer/Updater und Backend (Export mit Logos Dritter, Lizenz nicht belegt) sowie `shopware.woff2` im Theme `Responsive` (2026-12-12).
 - **Ungenutzte Bildschirmfotos** `themes/Backend/ExtJs/backend/_resources/images/customer_stream/*.jpg` (6 Dateien, Herkunft unklar, 2026-12-12).
