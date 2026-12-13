@@ -20,11 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
-use Doctrine\DBAL\Schema\Comparator;
 use Shopware\Bundle\ContentTypeBundle\Structs\Field;
 use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Components\Model\ModelManager;
@@ -111,12 +113,18 @@ class SynchronizerService implements SynchronizerServiceInterface
     private function createTables(array $types, bool $destructive): void
     {
         $con = $this->modelManager->getConnection();
-        $currentSchema = $con->getSchemaManager()->createSchema();
+        $schemaManager = $con->createSchemaManager();
+        $currentSchema = $schemaManager->introspectSchema();
         $schema = clone $currentSchema;
 
-        // Mark all content type to be deleted, hopefully they will be redefined in the next step
+        $definedTables = array_map(static function ($type): string {
+            return $type->getTableName();
+        }, $types);
+
+        // Mark the content type tables to be deleted, the defined ones are recreated in the next step. Without
+        // $destructive only the defined tables are recreated and no table is dropped (formerly SchemaDiff::toSaveSql()).
         foreach ($schema->getTables() as $table) {
-            if (strpos($table->getName(), 's_custom_') === 0) {
+            if (strpos($table->getName(), 's_custom_') === 0 && ($destructive || \in_array($table->getName(), $definedTables, true))) {
                 $schema->dropTable($table->getName());
             }
         }
@@ -136,12 +144,9 @@ class SynchronizerService implements SynchronizerServiceInterface
             $myTable->addColumn('updated_at', 'datetime', []);
         }
 
-        $platform = $this->modelManager->getConnection()->getDatabasePlatform();
-        $sqls = (new Comparator())->compare($currentSchema, $schema)->toSaveSql($platform);
-
-        if ($destructive) {
-            $sqls = (new Comparator())->compare($currentSchema, $schema)->toSql($platform);
-        }
+        $sqls = $con->getDatabasePlatform()->getAlterSchemaSQL(
+            $schemaManager->createComparator()->compareSchemas($currentSchema, $schema)
+        );
 
         foreach ($sqls as $sql) {
             $con->executeQuery($sql);

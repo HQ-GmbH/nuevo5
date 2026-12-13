@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Provider;
 
 use DateTime;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Driver\Connection as ConnectionInterface;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection as ConnectionInterface;
 use Shopware\Bundle\SearchBundle\Condition\LastProductIdCondition;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
 use Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface;
@@ -96,12 +99,12 @@ class ProductUrlProvider implements UrlProviderInterface
             ->from('s_articles', 'product')
             ->select('id, changetime')
             ->where('id IN(:productIds)')
-            ->setParameter('productIds', $productIds, Connection::PARAM_INT_ARRAY)
-            ->execute();
+            ->setParameter('productIds', $productIds, ArrayParameterType::INTEGER)
+            ->executeQuery();
 
         $products = [];
         // Enrich product ids with date of last modification
-        while ($product = $statement->fetch()) {
+        while ($product = $statement->fetchAssociative()) {
             $product['urlParams'] = [
                 'sViewport' => 'detail',
                 'sArticle' => $product['id'],

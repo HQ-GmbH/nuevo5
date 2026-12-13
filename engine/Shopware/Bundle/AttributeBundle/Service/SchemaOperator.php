@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Service;
@@ -54,7 +57,7 @@ class SchemaOperator implements SchemaOperatorInterface
     /**
      * {@inheritdoc}
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      * @throws Exception
      */
     public function createColumn($table, $column, $type, $defaultValue = null)
@@ -80,7 +83,7 @@ class SchemaOperator implements SchemaOperatorInterface
     /**
      * {@inheritdoc}
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      * @throws Exception
      */
     public function changeColumn($table, $originalName, $newName, $type, $defaultValue = null)
@@ -112,7 +115,7 @@ class SchemaOperator implements SchemaOperatorInterface
     /**
      * {@inheritdoc}
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      * @throws Exception
      */
     public function dropColumn($table, $column)
@@ -130,7 +133,7 @@ class SchemaOperator implements SchemaOperatorInterface
     /**
      * {@inheritdoc}
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      * @throws Exception
      */
     public function resetColumn($table, $column)
@@ -142,7 +145,7 @@ class SchemaOperator implements SchemaOperatorInterface
         }
 
         $sql = sprintf('UPDATE `%s` SET `%s` = NULL', $table, $column);
-        $this->connection->executeUpdate($sql);
+        $this->connection->executeStatement($sql);
     }
 
     /**

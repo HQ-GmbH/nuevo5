@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace as Session;
-use PDO;
 
 class CartPersistService implements CartPersistServiceInterface
 {
@@ -58,8 +60,8 @@ class CartPersistService implements CartPersistServiceInterface
             ->andWhere('cart.modus = 0')
             ->andWhere('cart.sessionId = :sessionId')
             ->setParameter('sessionId', $this->session->get('sessionId'))
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociativeIndexed();
 
         if (empty($this->cart)) {
             return;
@@ -74,8 +76,8 @@ class CartPersistService implements CartPersistServiceInterface
             ->andWhere(
                 $qb->expr()->in('cartAttributes.basketID', $ids)
             )
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociativeIndexed();
     }
 
     public function persist(): void

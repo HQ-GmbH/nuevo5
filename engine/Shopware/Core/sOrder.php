@@ -1080,24 +1080,24 @@ class sOrder implements Enlight_Hook
             ['subject' => $this, 'address' => $address, 'id' => $id]
         );
         $array = [
-            ':userID' => $address['userID'],
-            ':orderID' => $id,
-            ':customernumber' => $customer->getNumber(),
-            ':company' => (string) $address['company'],
-            ':department' => (string) $address['department'],
-            ':salutation' => (string) $address['salutation'],
-            ':firstname' => (string) $address['firstname'],
-            ':lastname' => (string) $address['lastname'],
-            ':street' => (string) $address['street'],
-            ':zipcode' => (string) $address['zipcode'],
-            ':city' => (string) $address['city'],
-            ':phone' => (string) $address['phone'],
-            ':countryID' => $address['countryID'],
-            ':stateID' => $address['stateID'],
-            ':ustid' => $address['ustid'],
-            ':additional_address_line1' => $address['additional_address_line1'],
-            ':additional_address_line2' => $address['additional_address_line2'],
-            ':title' => $address['title'],
+            'userID' => $address['userID'],
+            'orderID' => $id,
+            'customernumber' => $customer->getNumber(),
+            'company' => (string) $address['company'],
+            'department' => (string) $address['department'],
+            'salutation' => (string) $address['salutation'],
+            'firstname' => (string) $address['firstname'],
+            'lastname' => (string) $address['lastname'],
+            'street' => (string) $address['street'],
+            'zipcode' => (string) $address['zipcode'],
+            'city' => (string) $address['city'],
+            'phone' => (string) $address['phone'],
+            'countryID' => $address['countryID'],
+            'stateID' => $address['stateID'],
+            'ustid' => $address['ustid'],
+            'additional_address_line1' => $address['additional_address_line1'],
+            'additional_address_line2' => $address['additional_address_line2'],
+            'title' => $address['title'],
         ];
         $array = $this->eventManager->filter(
             'Shopware_Modules_Order_SaveBilling_FilterArray',
@@ -1190,22 +1190,22 @@ class sOrder implements Enlight_Hook
             ['subject' => $this, 'address' => $address, 'id' => $id]
         );
         $array = [
-            ':userID' => $address['userID'],
-            ':orderID' => $id,
-            ':company' => (string) $address['company'],
-            ':department' => (string) $address['department'],
-            ':salutation' => (string) $address['salutation'],
-            ':firstname' => (string) $address['firstname'],
-            ':lastname' => (string) $address['lastname'],
-            ':street' => (string) $address['street'],
-            ':zipcode' => (string) $address['zipcode'],
-            ':city' => (string) $address['city'],
-            ':phone' => (string) $address['phone'],
-            ':countryID' => $address['countryID'],
-            ':stateID' => $address['stateID'],
-            ':additional_address_line1' => (string) $address['additional_address_line1'],
-            ':additional_address_line2' => (string) $address['additional_address_line2'],
-            ':title' => (string) $address['title'],
+            'userID' => $address['userID'],
+            'orderID' => $id,
+            'company' => (string) $address['company'],
+            'department' => (string) $address['department'],
+            'salutation' => (string) $address['salutation'],
+            'firstname' => (string) $address['firstname'],
+            'lastname' => (string) $address['lastname'],
+            'street' => (string) $address['street'],
+            'zipcode' => (string) $address['zipcode'],
+            'city' => (string) $address['city'],
+            'phone' => (string) $address['phone'],
+            'countryID' => $address['countryID'],
+            'stateID' => $address['stateID'],
+            'additional_address_line1' => (string) $address['additional_address_line1'],
+            'additional_address_line2' => (string) $address['additional_address_line2'],
+            'title' => (string) $address['title'],
         ];
         $array = $this->eventManager->filter(
             'Shopware_Modules_Order_SaveShipping_FilterArray',
@@ -1457,10 +1457,10 @@ class sOrder implements Enlight_Hook
         ';
 
         $this->db->executeUpdate($sql, [
-            ':previousStatus' => $previousStatusId,
-            ':currentStatus' => $paymentStatusId,
-            ':comment' => $comment,
-            ':orderId' => $orderId,
+            'previousStatus' => $previousStatusId,
+            'currentStatus' => $paymentStatusId,
+            'comment' => $comment,
+            'orderId' => $orderId,
         ]);
 
         if ($sendStatusMail) {
@@ -1489,7 +1489,7 @@ class sOrder implements Enlight_Hook
 
         $this->db->executeUpdate(
             'UPDATE s_order SET status = :status WHERE id = :orderId;',
-            [':status' => $orderStatusId, ':orderId' => $orderId]
+            ['status' => $orderStatusId, 'orderId' => $orderId]
         );
 
         $sql = '
@@ -1500,10 +1500,10 @@ class sOrder implements Enlight_Hook
         ';
 
         $this->db->executeUpdate($sql, [
-            ':previousStatus' => $previousStatusId,
-            ':currentStatus' => $orderStatusId,
-            ':comment' => $comment,
-            ':orderId' => $orderId,
+            'previousStatus' => $previousStatusId,
+            'currentStatus' => $orderStatusId,
+            'comment' => $comment,
+            'orderId' => $orderId,
         ]);
 
         if ($sendStatusMail) {
@@ -1785,7 +1785,7 @@ EOT;
             WHERE s_articles_esd.articleID = s_articles_details.articleID
             AND   articledetailsID = s_articles_details.id
             AND   s_articles_details.ordernumber= :orderNumber',
-            [':orderNumber' => $orderNumber]
+            ['orderNumber' => $orderNumber]
         );
     }
 
@@ -1909,7 +1909,7 @@ EOT;
              SET sales = sales + :quantity,
                  instock = instock - :quantity
              WHERE ordernumber = :number',
-            [':quantity' => $quantity, ':number' => $orderNumber]
+            ['quantity' => $quantity, 'number' => $orderNumber]
         );
 
         $this->eventManager->notify(
@@ -2080,7 +2080,7 @@ EOT;
     {
         return $this->db->fetchOne(
             'SELECT `cleared` FROM `s_order` WHERE `id`=:orderId;',
-            [':orderId' => $orderId]
+            ['orderId' => $orderId]
         );
     }
 
@@ -2096,7 +2096,7 @@ EOT;
     {
         return $this->db->fetchOne(
             'SELECT status FROM s_order WHERE id= :orderId;',
-            [':orderId' => $orderId]
+            ['orderId' => $orderId]
         );
     }
 

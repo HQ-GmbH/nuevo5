@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Search\CustomSorting;
@@ -37,17 +40,17 @@ class Shopware_Controllers_Backend_CustomSorting extends Shopware_Controllers_Ba
 
         $connection = $this->container->get(\Doctrine\DBAL\Connection::class);
 
-        $data = $connection->fetchAssoc(
+        $data = $connection->fetchAssociative(
             'SELECT `hide_sortings`, `sorting_ids` FROM s_categories WHERE id = :id',
-            [':id' => $categoryId]
+            ['id' => $categoryId]
         );
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_categories SET `hide_sortings` = :hideSortings, `sorting_ids` = :sortingIds WHERE path LIKE :path',
             [
-                ':hideSortings' => (int) $data['hide_sortings'],
-                ':sortingIds' => (string) $data['sorting_ids'],
-                ':path' => '%|' . $categoryId . '|%',
+                'hideSortings' => (int) $data['hide_sortings'],
+                'sortingIds' => (string) $data['sorting_ids'],
+                'path' => '%|' . $categoryId . '|%',
             ]
         );
 
@@ -61,14 +64,14 @@ class Shopware_Controllers_Backend_CustomSorting extends Shopware_Controllers_Ba
 
         $connection = $this->container->get(\Doctrine\DBAL\Connection::class);
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_search_custom_sorting SET position = position - 1 WHERE position <= :position',
-            [':position' => $position]
+            ['position' => $position]
         );
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_search_custom_sorting SET position = :position WHERE id = :id',
-            [':position' => $position, ':id' => $id]
+            ['position' => $position, 'id' => $id]
         );
 
         $this->View()->assign('success', true);

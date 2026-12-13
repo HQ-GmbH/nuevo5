@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Customer\Group;
@@ -134,16 +137,16 @@ class CheapestPriceESGateway extends CheapestPriceGateway
          * select multiple cheapest product prices.
          */
         $query = $this->connection->createQueryBuilder();
-        $query->setParameter(':customerGroup', $customerGroup->getKey());
+        $query->setParameter('customerGroup', $customerGroup->getKey());
 
         $query->select('(' . $subQuery->getSQL() . ') as priceId')
             ->from('s_articles_prices', 'outerPrices')
             ->where('outerPrices.articleID IN (:products)')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':priceGroupCustomerGroup', $customerGroup->getId())
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER)
+            ->setParameter('priceGroupCustomerGroup', $customerGroup->getId())
             ->groupBy('outerPrices.articleID')
             ->having('priceId IS NOT NULL');
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 }

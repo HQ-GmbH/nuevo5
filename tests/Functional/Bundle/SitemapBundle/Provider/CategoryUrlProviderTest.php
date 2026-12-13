@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\SitemapBundle\Provider;
@@ -43,15 +46,15 @@ class CategoryUrlProviderTest extends TestCase
     {
         $dbConnection = $this->getContainer()->get('dbal_connection');
 
-        $dbConnection->exec('DELETE FROM s_categories');
+        $dbConnection->executeStatement('DELETE FROM s_categories');
         $sql = file_get_contents(__DIR__ . '/assets/categories.sql');
         static::assertIsString($sql);
-        $dbConnection->exec($sql);
+        $dbConnection->executeStatement($sql);
 
-        $dbConnection->exec('DELETE FROM s_core_shops');
+        $dbConnection->executeStatement('DELETE FROM s_core_shops');
         $sql = file_get_contents(__DIR__ . '/assets/shops.sql');
         static::assertIsString($sql);
-        $dbConnection->exec($sql);
+        $dbConnection->executeStatement($sql);
     }
 
     public function testGetUrls(): void

@@ -260,7 +260,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
         $hash = $this->Request()->get('sConfirmation');
 
         $sql = "SELECT `data` FROM `s_core_optin` WHERE `hash` = ? AND type = 'swRegister'";
-        $result = $connection->fetchColumn($sql, [$hash]);
+        $result = $connection->fetchOne($sql, [$hash]);
 
         // Triggers an Error-Message, which tells the customer that his confirmation link was invalid
         if (empty($result)) {
@@ -461,7 +461,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
     private function getCustomerGroupKey(): ?string
     {
         $customerGroupKey = $this->request->getParam('sValidation');
-        $customerGroupId = $this->get(Connection::class)->fetchColumn(
+        $customerGroupId = $this->get(Connection::class)->fetchOne(
             'SELECT id FROM s_core_customergroups WHERE `groupkey` = ?',
             [$customerGroupKey]
         );

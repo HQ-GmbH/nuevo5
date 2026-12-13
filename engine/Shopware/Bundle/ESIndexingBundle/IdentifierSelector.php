@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ShopGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 
@@ -65,8 +67,8 @@ class IdentifierSelector
         return $this->connection->createQueryBuilder()
             ->select('id')
             ->from('s_core_shops', 'shop')
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
     }
 
     /**
@@ -77,8 +79,8 @@ class IdentifierSelector
         return $this->connection->createQueryBuilder()
             ->select('groupkey')
             ->from('s_core_customergroups', 'customerGroups')
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
     }
 
     /**
@@ -92,9 +94,9 @@ class IdentifierSelector
             ->select('currency_id')
             ->from('s_core_shop_currencies', 'currency')
             ->andWhere('currency.shop_id = :id')
-            ->setParameter(':id', $shopId)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->setParameter('id', $shopId)
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         $ids = array_map('intval', $ids);
 

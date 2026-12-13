@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Repository\Searcher;
@@ -44,7 +47,7 @@ class CustomerSearcher extends GenericSearcher
 
         if ($criteria->params && $criteria->params['streamId']) {
             $builder->innerJoin(Mapping::class, 'mapping', 'WITH', 'mapping.customerId = entity.id AND mapping.streamId = :streamId');
-            $builder->setParameter(':streamId', $criteria->params['streamId']);
+            $builder->setParameter('streamId', $criteria->params['streamId']);
         }
 
         return $builder;

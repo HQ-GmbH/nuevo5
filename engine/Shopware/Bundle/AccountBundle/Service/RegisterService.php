@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AccountBundle\Service;
@@ -228,7 +231,7 @@ class RegisterService implements RegisterServiceInterface
 
     private function getPartnerId(Customer $customer): int
     {
-        return (int) $this->connection->fetchColumn('SELECT id FROM s_emarketing_partner WHERE idcode = ?', [$customer->getAffiliate()]);
+        return (int) $this->connection->fetchOne('SELECT id FROM s_emarketing_partner WHERE idcode = ?', [$customer->getAffiliate()]);
     }
 
     private function doubleOptInVerificationMail(ShopStruct $shop, Customer $customer, string $hash): void
@@ -337,7 +340,7 @@ class RegisterService implements RegisterServiceInterface
 
         $this->connection->executeQuery($sql, [$customer->getDoubleOptinEmailSentDate()->format('Y-m-d H:i:s'), $hash, serialize($storedData)]);
 
-        return (int) $this->connection->fetchColumn('SELECT id FROM `s_core_optin` WHERE `hash` = :hash', [':hash' => $hash]);
+        return (int) $this->connection->fetchOne('SELECT id FROM `s_core_optin` WHERE `hash` = :hash', ['hash' => $hash]);
     }
 
     private function saveOptinIdToCustomer(int $optinId, Customer $customer): void

@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
-use Doctrine\DBAL\Connection;
-use PDO;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
@@ -103,7 +105,7 @@ class VariantFacetHandler implements PartialFacetHandlerInterface
         $query = $this->queryBuilderFactory->createQuery($queryCriteria, $context);
         $this->rebuildQuery($queryCriteria, $query, $facet);
 
-        $valueIds = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $valueIds = $query->executeQuery()->fetchFirstColumn();
 
         if (empty($valueIds)) {
             return null;
@@ -130,11 +132,11 @@ class VariantFacetHandler implements PartialFacetHandlerInterface
 
         $query->innerJoin($variantAlias, 's_article_configurator_option_relations', 'variantOptions', 'variantOptions.article_id = ' . $variantAlias . '.id');
 
-        $query->resetQueryPart('orderBy');
+        $query->resetOrderBy();
         $query->innerJoin('variantOptions', 's_article_configurator_options', 'options', 'options.id = variantOptions.option_id AND options.group_id IN (:variantGroupIds)');
         $query->addGroupBy('variantOptions.option_id');
         $query->select('variantOptions.option_id as id');
-        $query->setParameter('variantGroupIds', $facet->getGroupIds(), Connection::PARAM_INT_ARRAY);
+        $query->setParameter('variantGroupIds', $facet->getGroupIds(), ArrayParameterType::INTEGER);
     }
 
     /**

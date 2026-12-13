@@ -27,7 +27,7 @@
 
 namespace Shopware\Components\MultiEdit\Resource\Product;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use Enlight_Event_EventManager;
 use PDO;
@@ -369,10 +369,10 @@ class DqlHelper
             WHERE s_articles_details.id IN (:ids)
         ";
 
-        $products = $this->em->getConnection()->fetchAll(
+        $products = $this->em->getConnection()->fetchAllAssociative(
             $sql,
             ['ids' => $ids],
-            ['ids' => Connection::PARAM_INT_ARRAY]
+            ['ids' => ArrayParameterType::INTEGER]
         );
 
         return $this->addInfo($products);
@@ -1055,17 +1055,17 @@ class DqlHelper
             ->where('img.articleID IN (:ids)')
             ->andWhere('img.main = 1')
             ->andWhere('img.article_detail_id IS NULL')
-            ->setParameter('ids', $implode, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_KEY_PAIR);
+            ->setParameter('ids', $implode, ArrayParameterType::INTEGER)
+            ->executeQuery()
+            ->fetchAllKeyValue();
 
         $qb = $this->em->getConnection()->createQueryBuilder();
         $categories = $qb->from('s_articles_categories_ro', 'cat')
             ->addSelect('DISTINCT articleID')
             ->where('cat.articleID IN (:ids)')
-            ->setParameter('ids', $implode, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->setParameter('ids', $implode, ArrayParameterType::INTEGER)
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         foreach ($articles as &$product) {
             $id = $product['Article_id'];

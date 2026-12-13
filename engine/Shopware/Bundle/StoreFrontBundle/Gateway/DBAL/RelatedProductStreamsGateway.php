@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ProductStreamHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\RelatedProductStreamsGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -79,11 +83,11 @@ class RelatedProductStreamsGateway implements RelatedProductStreamsGatewayInterf
             ->innerJoin('relation', 's_product_streams', 'stream', 'stream.id = relation.stream_id')
             ->leftJoin('stream', 's_product_streams_attributes', 'productStreamAttribute', 'productStreamAttribute.streamID = stream.id')
             ->where('relation.article_id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         $this->fieldHelper->addProductStreamTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $related = [];
         foreach ($data as $productId => $productData) {

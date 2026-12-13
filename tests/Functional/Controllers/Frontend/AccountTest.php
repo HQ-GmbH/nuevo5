@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Request_RequestTestCase;
@@ -278,8 +279,8 @@ class AccountTest extends ControllerTestCase
 
         return $this->connection->fetchOne(
             'SELECT `hash` FROM `s_core_optin` WHERE `type` IN (:types) ORDER BY `datum` DESC LIMIT 1',
-            [':types' => ['password', 'swPassword']],
-            [':types' => Connection::PARAM_STR_ARRAY]
+            ['types' => ['password', 'swPassword']],
+            ['types' => ArrayParameterType::STRING]
         );
     }
 

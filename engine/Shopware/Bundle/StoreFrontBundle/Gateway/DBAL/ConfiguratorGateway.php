@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ConfiguratorGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ConfiguratorHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\MediaGatewayInterface;
@@ -81,9 +83,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
         $this->fieldHelper->addConfiguratorOptionTranslation($query, $context);
 
         $query->where('products.id = :id')
-            ->setParameter(':id', $product->getId());
+            ->setParameter('id', $product->getId());
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         return $this->configuratorHydrator->hydrate($data);
     }
@@ -116,9 +118,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
             ->innerJoin('product', 's_article_configurator_set_option_relations', 'optionRelation', 'product.configurator_set_id = optionRelation.set_id')
             ->where('product.id = :articleId')
             ->groupBy('optionRelation.option_id')
-            ->setParameter(':articleId', $product->getId());
+            ->setParameter('articleId', $product->getId());
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $data = $query->executeQuery()->fetchAllKeyValue();
         $data = array_filter($data);
 
         $media = $this->mediaGateway->getList($data, $context);
@@ -158,9 +160,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
             )
             ->leftJoin('relations', 's_article_configurator_option_relations', 'assignedRelations', 'assignedRelations.article_id = relations.article_id AND assignedRelations.option_id != relations.option_id')
             ->groupBy('relations.option_id')
-            ->setParameter(':articleId', $product->getId());
+            ->setParameter('articleId', $product->getId());
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $data = $query->executeQuery()->fetchAllKeyValue();
 
         foreach ($data as &$row) {
             $row = explode('|', $row);
@@ -189,9 +191,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
             ->leftJoin('variant', 's_article_configurator_option_relations', 'relations', 'variant.id = relations.article_id')
             ->where('variant.active = 1')
             ->groupBy('variant.id')
-            ->setParameter(':productId', $product->getId());
+            ->setParameter('productId', $product->getId());
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $data = $query->executeQuery()->fetchFirstColumn();
 
         $result = [];
         foreach ($data as $row) {

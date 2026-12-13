@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Blog;
 
 use DateTime;
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Shopware\Components\Model\ModelRepository;
@@ -106,7 +109,7 @@ class Repository extends ModelRepository
 
         if (!empty($blogCategoryIds)) {
             $builder->andWhere('blog.categoryId IN (:categoryIds)')
-                ->setParameter('categoryIds', $blogCategoryIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('categoryIds', $blogCategoryIds, ArrayParameterType::INTEGER);
         }
 
         if ($shopId && Shopware()->Config()->get('displayOnlySubShopBlogComments')) {
@@ -344,7 +347,7 @@ class Repository extends ModelRepository
 
         if (!empty($categoryIds)) {
             $builder->andWhere('blog.categoryId IN (:categoryIds)')
-                ->setParameter('categoryIds', $categoryIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('categoryIds', $categoryIds, ArrayParameterType::INTEGER);
         }
 
         if (!empty($filter)) {
@@ -406,7 +409,7 @@ class Repository extends ModelRepository
 
         if (!empty($blogCategoryIds)) {
             $builder->where('blog.categoryId IN (:blogCategoryIds)')
-                ->setParameter('blogCategoryIds', $blogCategoryIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('blogCategoryIds', $blogCategoryIds, ArrayParameterType::INTEGER);
         }
 
         if (!empty($filter) && $filter[0]['property'] === 'filter' && !empty($filter[0]['value'])) {

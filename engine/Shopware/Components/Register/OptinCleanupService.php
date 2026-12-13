@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Register;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
-use PDO;
+use Doctrine\DBAL\Exception as DBALException;
 use Shopware_Components_Config;
 
 class OptinCleanupService implements OptinCleanupServiceInterface
@@ -63,9 +66,9 @@ class OptinCleanupService implements OptinCleanupServiceInterface
                 ->where('type != "swRegister"')
                 ->andWhere('type LIKE "sw%"')
                 ->andWhere('datum < NOW() - INTERVAL :interval DAY')
-                ->setParameter(':interval', $interval)
-                ->execute()
-                ->fetchAll(PDO::FETCH_COLUMN);
+                ->setParameter('interval', $interval)
+                ->executeQuery()
+                ->fetchFirstColumn();
 
             if (!$ids) {
                 $this->connection->commit();
@@ -76,15 +79,15 @@ class OptinCleanupService implements OptinCleanupServiceInterface
             $queryBuilder = $this->connection->createQueryBuilder();
             $queryBuilder->delete('s_core_optin')
                 ->where('id IN (:groupIds)')
-                ->setParameter(':groupIds', $ids, Connection::PARAM_INT_ARRAY)
-                ->execute();
+                ->setParameter('groupIds', $ids, ArrayParameterType::INTEGER)
+                ->executeStatement();
 
             $queryBuilder = $this->connection->createQueryBuilder();
             $queryBuilder->update('s_user', 'user')
                 ->set('register_opt_in_id', 'NULL')
                 ->where('register_opt_in_id IN (:groupIds)')
-                ->setParameter(':groupIds', $ids, Connection::PARAM_INT_ARRAY)
-                ->execute();
+                ->setParameter('groupIds', $ids, ArrayParameterType::INTEGER)
+                ->executeStatement();
 
             $this->connection->commit();
         } catch (DBALException $exp) {

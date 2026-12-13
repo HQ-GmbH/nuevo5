@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Service;
 
+use Doctrine\DBAL\Types\Type;
 use Exception;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
@@ -181,7 +185,7 @@ class CrudService implements CrudServiceInterface
                 $item->setCustom((bool) $config['custom']);
                 $item->setTranslatable((bool) $config['translatable']);
                 $item->setConfigured(true);
-                $item->setDbalType($column->getType()->getName());
+                $item->setDbalType(Type::getTypeRegistry()->lookupName($column->getType()));
                 $item->setSqlType($this->typeMapping->unifiedToSQL($item->getColumnType()));
                 $item->setEntity($config['entity']);
                 $item->setArrayStore($config['arrayStore']);

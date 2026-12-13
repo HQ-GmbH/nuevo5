@@ -85,11 +85,7 @@ parameters:
                 - engine/Shopware/Controllers/Backend/Search.php
 
         # Some day this should be specified
-        - '#type specified in iterable type Doctrine\\DBAL\\#'
         - '#generic class PDOStatement .*does not specify its types: rowType#'
-
-        # Needs some improvements in the doctrine PHPStan extensions: see https://github.com/phpstan/phpstan-doctrine/pull/167
-        - '#Cannot call method (fetch.*|rowCount)\(\) on Doctrine\\DBAL\\.*\|int#'
 
         - # This property contains many repositories, so we do not specify the type
             message: '#with generic class Shopware\\Components\\Model\\ModelRepository does not specify its types: TEntityClass#'

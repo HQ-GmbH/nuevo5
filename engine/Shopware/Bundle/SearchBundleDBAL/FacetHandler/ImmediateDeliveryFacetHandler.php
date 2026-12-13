@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
 use Enlight_Components_Snippet_Namespace;
-use PDO;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\ImmediateDeliveryFacet;
 use Shopware\Bundle\SearchBundle\FacetInterface;
@@ -84,8 +86,8 @@ class ImmediateDeliveryFacetHandler implements PartialFacetHandlerInterface
         ShopContextInterface $context
     ): ?BooleanFacetResult {
         $query = $this->queryBuilderFactory->createQuery($reverted, $context);
-        $query->resetQueryPart('orderBy');
-        $query->resetQueryPart('groupBy');
+        $query->resetOrderBy();
+        $query->resetGroupBy();
 
         $this->variantHelper->joinVariants($query);
         if (!$query->hasState(ImmediateDeliveryConditionHandler::STATE_INCLUDES_IMMEDIATE_DELIVERY_VARIANTS)) {
@@ -96,7 +98,7 @@ class ImmediateDeliveryFacetHandler implements PartialFacetHandlerInterface
         $query->select('product.id')
             ->setMaxResults(1);
 
-        $total = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $total = $query->executeQuery()->fetchOne();
 
         if ($total <= 0) {
             return null;

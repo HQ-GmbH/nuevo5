@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Commands;
@@ -125,10 +128,10 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
             ->from('s_core_snippets', 's')
             ->where('s.localeID = :locale')
             ->setParameter('locale', $locale->getId())
-            ->execute()
+            ->executeQuery()
         ;
 
-        $localeSnippets = $statement->fetchAll();
+        $localeSnippets = $statement->fetchAllAssociative();
 
         $statement = $filteredQueryBuilder
             ->select('DISTINCT CONCAT(s.namespace, s.name) as hash, s.namespace', 's.name')
@@ -166,7 +169,7 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
             ;
         }
 
-        $snippets = $statement->execute()->fetchAll();
+        $snippets = $statement->executeQuery()->fetchAllAssociative();
 
         $output->writeln('<info></info>');
         $output->writeln('<info>' . \count($snippets) . ' missing snippets detected</info>');

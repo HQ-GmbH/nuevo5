@@ -186,6 +186,12 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
             throw new RuntimeException(sprintf('Class can only be constructed using %s::createFromDbalConnectionAndConfig().', __CLASS__));
         }
 
-        $this->_connection = $this->dbalConnection->getWrappedConnection();
+        // DBAL 3: getWrappedConnection() returns the driver connection, the PDO instance comes from getNativeConnection().
+        $native = $this->dbalConnection->getNativeConnection();
+        if (!$native instanceof PDO) {
+            throw new RuntimeException(sprintf('%s requires a PDO-based DBAL connection.', __CLASS__));
+        }
+
+        $this->_connection = $native;
     }
 }

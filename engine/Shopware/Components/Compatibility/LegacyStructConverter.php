@@ -1105,7 +1105,7 @@ class LegacyStructConverter
      */
     private function getCategoryChildrenCount(int $id): int
     {
-        return (int) $this->connection->fetchColumn(
+        return (int) $this->connection->fetchOne(
             'SELECT count(category.id) FROM s_categories category WHERE parent = :id',
             ['id' => $id]
         );
