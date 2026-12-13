@@ -14,10 +14,34 @@
 
 ### Umstieg von Shopware 5
 
-- Geplant (Grundsatz seit 12.12.2026): Jede nuevo5-Version lässt sich von einem Shop mit Shopware 5.7 aus selbst einrichten, ohne Agentur.
+- Grundsatz seit 12.12.2026: Jede nuevo5-Version lässt sich von einem Shop mit Shopware 5.7 aus selbst einrichten, ohne Agentur.
 - Der Umstieg nutzt den bestehenden Shop und seine Datenbank; Artikel, Kunden, Bestellungen und Einstellungen bleiben.
 - Ablauf: Prüfung vorab (System, Plugins, Themes) → Sicherung → Umstieg im Browser oder per Konsole → Prüfbericht. Ein Rückweg über die Sicherung ist beschrieben.
-- Noch nicht umgesetzt; die Anleitung folgt mit der Umsetzung.
+- Software und PHP-Version wechseln in einem Schritt: Shopware 5.7.20 läuft offiziell bis PHP 8.2, nuevo5 braucht PHP 8.3 bis 8.5 (empfohlen 8.4). PHP 8.3 bleibt Mindestversion (Entscheidung der Projektleitung vom 13.12.2026).
+- Anleitung in Alltagssprache: [`docs/handbuch/umstieg-von-shopware-5.md`](./umstieg-von-shopware-5.md) (Voraussetzungen, Check, Sicherung und ihre Prüfung, Wartungsmodus, Wechsel von Code und PHP, Updater, Prüfung danach, Rückweg). Seit 13.12.2026 in Arbeit.
+- Updater im Code: `recovery/update`; startet, wenn `update-assets/` im Shop liegt (`recovery/update/index.php`, manueller Modus), im Browser unter `/recovery/update/` oder per Konsole `php recovery/update/index.php` (Befehl `update`: `.htaccess`, Migrationen aus `update-assets/migrations/`, Textbausteine aus `update-assets/snippets.sql`, Aufräumen nach `update-assets/cleanup.txt`, Theme-Abgleich, Sperrdatei des Installers). Solange `update-assets/` existiert, zeigt `shopware.php` die Wartungsseite. Inhalt des Release-Pakets: zu verifizieren, wird mit dem ersten Release festgelegt (`docs/RELEASE-CHECKLISTE.md` 2a).
+- Wartungsmodus im Backend: Einstellungen > Grundeinstellungen > System > Wartung, „Shop wegen Wartung sperren“ (`setoffline`), Ausnahme „Von der Sperrung ausgeschlossene IP“ (`offlineip`).
+- Danach: `bin/console sw:cache:clear`, `bin/console sw:theme:cache:generate`.
+
+<a id="umstiegs-check"></a>
+
+### Umstiegs-Check
+
+- Was: einzelne PHP-Datei, die Betreiber in das Wurzelverzeichnis des bestehenden Shops (Shopware 5.6/5.7) legen und vor dem Umstieg ausführen. Nur lesend (SELECT/SHOW, Sitzung `READ ONLY`, wo der Server es kann), keine Netzaufrufe, keine Composer-Abhängigkeiten, kein Start des Shopware-Kernels. Liest die Datenbank-Zugangsdaten aus `config.php`; das Passwort erscheint nie in der Ausgabe (Fehlermeldungen werden um Benutzer, Host, Datenbankname und Passwort bereinigt).
+- Wo: `tools/umstiegs-check/nuevo5-umstiegs-check.php`; Aufruf `php nuevo5-umstiegs-check.php` im Shop-Verzeichnis. Optionen: `--json`, `--bericht=DATEI` (einzige Schreiboperation, überschreibt keine vorhandene Datei), `--shop=PFAD`, `--ohne-groesse`, `--hilfe`. Exit-Code 0 (Umstieg möglich), 1 (mit Warnungen), 2 (nicht empfohlen oder Check nicht möglich).
+- Voraussetzungen: PHP 7.4 bis 8.5 auf der Kommandozeile, `pdo_mysql`. Läuft nur mit `PHP_SAPI === 'cli'`; im Browser HTTP 403 und Abbruch ohne Prüfung.
+- Prüfungen (je OK, WARNUNG oder FEHLER mit Empfehlung):
+  - Shop-Verzeichnis, Reste eines unfertigen Updates (`update-assets/`, `files/update/update.json`).
+  - Shopware-Version aus `engine/Shopware/Kernel.php`, sonst aus `s_schema_version` (ab 1700 = 5.7, 1726 = höchste Migration von 5.7.20); 5.7.20 OK, ältere 5.7 WARNUNG, 5.6 und älter FEHLER; abgebrochene Migrationen; bereits vorhandene nuevo5-Migrationen (ab 3000).
+  - Datenbank: Server und Version gegen `System.xml` (MySQL ab 5.7.0, MariaDB ab 10.1.0; nicht MySQL 8.0 = WARNUNG „nicht in der CI geprüft“), Rechte laut `SHOW GRANTS` (SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX), Größe.
+  - PHP: Version des Prüflaufs, Erweiterungen aus `composer.json` und `System.xml` (ctype, curl, date, dom, fileinfo, filter, ftp, gd mit JPEG und FreeType, hash, iconv, intl, json, libxml, mbstring, openssl, pdo, pdo_mysql, session, SimpleXML, xml, zip, zlib), empfohlen OPcache und APCu, Einstellungen (`memory_limit` 256M, `upload_max_filesize` 6M, `post_max_size` 8M, `allow_url_fopen`, `session.auto_start`); `php8.3`/`php8.4`/`php8.5` bzw. `php83`/`php84`/`php85` im `PATH` mit `-v` und `-m` (Erweiterungen und Loader für verschlüsselte Plugins).
+  - Plugins (`s_core_plugins`, installiert): Liste ohne mitgelieferte Standard-Plugins mit Version, Hersteller und Quelle (`custom/plugins`, `custom/project`, Community, Local); je Plugin: Dateien fehlen, verschlüsselte Dateien (ionCube, SourceGuardian, Zend Guard, phpBolt; erste 4 KB je PHP-Datei, höchstens 3 000 Dateien), `maxVersion` in `plugin.xml`/`maximumVersion` in `plugin.json` unter 5.7.20 bzw. Sperrliste, `require.php` in `composer.json` ohne 8.3/8.4/8.5, direkte Nutzung von mPDF, Klassen im Namensraum `Shopware\Bundle|Components|Models|Core|Controllers`, Dienste mit Kern-ID ohne `decorates` in `services.xml`. WARNUNG nur für aktive Plugins.
+  - Themes: Theme je Hauptshop, eigene Themes mit Vererbung, Templates aus Shopware 4 (WARNUNG).
+  - Speicherplatz (frei gegen Shop-Dateien + Datenbank + 1 GB; Messung höchstens 30 Sekunden) und Schreibrechte der Programmverzeichnisse, Hinweis bei anderem Dateieigentümer.
+  - Änderungen in nuevo5 für Betreiber (Store, Update-Assistent, Tracking, News-Widget, Dompdf, neutrale Texte, Grundeinstellung „Shopware-Lizenz“); aktive Lizenzen in `s_core_licenses` (WARNUNG).
+  - Nicht geprüft: eigene Änderungen an Kerndateien (Abgleich mit Prüfsummen als späterer Ausbau).
+- Hinweise: Datei nach dem Prüflauf löschen. Ergebnis gilt für die PHP-Version der Kommandozeile; für den Shop zählt die neue PHP-Version im Webserver.
+- Fundstellen: `tools/umstiegs-check/nuevo5-umstiegs-check.php`, Test `tests/Unit/Tools/UmstiegsCheckTest.php` (Versionsbedingungen, Erkennung verschlüsselter Dateien, `plugin.xml`/`plugin.json`/`composer.json`, `SHOW GRANTS`, Bereinigung von Fehlermeldungen, Abgleich mit `composer.json`, `System.xml` und `_sql/migrations`, keine Syntax neuer als PHP 7.4, nur lesende Abfragen).
 
 ### Lizenz und Herkunft
 
@@ -476,7 +500,7 @@
 ### Lizenz-Dateiköpfe prüfen
 
 - Was: Prüft, dass seit der Upstream-Basis hinzugefügte PHP-Dateien den Projektkopf mit der SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` tragen und geänderte Upstream-Dateien den Änderungsvermerk (AGPLv3 § 5 a). Seit 2026-12-12 meldet es außerdem neu hinzugefügte Dateien aller Typen, deren Projektkopf noch die frühere Kennung `AGPL-3.0-only` trägt. Ersetzt die Regel `header_comment` des PHP-CS-Fixers.
-- Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Nuevo5`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`.
+- Wo: `bash .github/scripts/check-php-headers.sh`; Basis ist standardmäßig der erste Commit des Repositorys, überschreibbar mit der Umgebungsvariable `HEADER_CHECK_BASE`. Geprüfte Pfade: `_sql/migrations`, `engine/Nuevo5`, `engine/Shopware`, `tests`, `recovery`, `themes/Frontend`, `tools` (seit 13.12.2026).
 - Zusätzlich: `bash .github/scripts/check-third-party-notices.sh` prüft, dass jedes eingebettete Fremdverzeichnis in `THIRD-PARTY-NOTICES.md` steht.
 - Fundstellen: `.github/scripts/check-php-headers.sh`, `.github/scripts/check-third-party-notices.sh`, `CONTRIBUTING.md` (Abschnitte 5.2, 5.4).
 
@@ -495,6 +519,7 @@
 - Was: `.php-cs-fixer.php`: Regel `header_comment` entfernt (sie würde Änderungsvermerk und Dateikopf entfernen), Regel `no_blank_lines_after_phpdoc` abgeschaltet. `.gitattributes`: `README.md`, `CHANGELOG.md` und `THIRD-PARTY-NOTICES.md` sind in Archiven enthalten, weil sie Pflichthinweise tragen; übrige `*.md` und `.github/` bleiben `export-ignore`.
 - Werkzeugversionen (Phase B, B3, 2026-12-12): PHPStan 1.12 mit den Erweiterungen für Doctrine, PHPUnit und Symfony sowie `staabm/phpstan-dba` 0.2, PHPUnit 9.6, Prophecy 1.27, PHP-CS-Fixer 3.95 (in `vendor-bin/cs-fixer`). Alle laufen auf PHP 8.2 bis 8.5. Grundsatz: Werkzeuge nur innerhalb ihrer Hauptversion; PHPStan 2 und PHPUnit 10 ff. sind eigene Schritte.
 - PHP-CS-Fixer: Regeln, deren Vorgaben sich nach 3.18 geändert haben, sind in beiden Konfigurationen auf das bisherige Verhalten festgelegt (Kommentar „pinned to the previous behaviour“); `sprintf` ist von `native_function_invocation` ausgenommen. So formatiert ein Werkzeug-Update den Upstream-Code nicht massenhaft um.
+- Werkzeuge unter `tools/` (seit 13.12.2026, Umstiegs-Check): PHPStan (`.phpstan.neon`, `paths`), PHP-CS-Fixer (`.php-cs-fixer.php`, Finder) und die Kopfprüfung schließen `tools` ein. Der Umstiegs-Check muss trotz `phpVersion` 80300 in PHPStan auf PHP 7.4 lauffähig bleiben; das sichert `tests/Unit/Tools/UmstiegsCheckTest.php` ab (Tokens und Funktionen ab PHP 8.0).
 - PHPStan-Baseline: neu erzeugen mit `make generate-phpstan-baseline` auf einem frisch installierten Shop (`make init`), weil PHPStan den Container (`var/cache/…/container.xml`) und die Doctrine-Proxys liest.
 - Fundstellen: `.php-cs-fixer.php`, `engine/Library/Enlight/.php-cs-fixer.php`, `.phpstan.neon`, `.phpstan-baseline.neon`, `composer.json` (`require-dev`), `vendor-bin/cs-fixer/composer.json`, `.gitattributes`.
 
