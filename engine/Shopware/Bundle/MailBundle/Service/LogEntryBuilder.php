@@ -22,16 +22,18 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\Service;
 
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Enlight_Components_Mail;
-use PDO;
 use Shopware\Models\Mail\Contact;
 use Shopware\Models\Mail\Log;
 use Shopware\Models\Mail\Mail;
@@ -128,7 +130,7 @@ class LogEntryBuilder implements LogEntryBuilderInterface
         }
 
         if ($mail->getAssociation(self::SHOP_ID_ASSOCIATION) !== null) {
-            $shop = $this->entityManager->getPartialReference(
+            $shop = $this->entityManager->getReference(
                 Shop::class,
                 $mail->getAssociation(self::SHOP_ID_ASSOCIATION)
             );
@@ -154,7 +156,7 @@ class LogEntryBuilder implements LogEntryBuilderInterface
         $orderId = $mail->getAssociation(self::ORDER_ID_ASSOCIATION);
 
         if ($orderId !== null) {
-            $order = $this->entityManager->getPartialReference(
+            $order = $this->entityManager->getReference(
                 Order::class,
                 $orderId
             );
@@ -186,7 +188,7 @@ class LogEntryBuilder implements LogEntryBuilderInterface
         $context = $type->getContext();
 
         if (isset($context['sOrder']['orderID'])) {
-            $order = $this->entityManager->getPartialReference(
+            $order = $this->entityManager->getReference(
                 Order::class,
                 $context['sOrder']['orderID']
             );
@@ -253,9 +255,9 @@ class LogEntryBuilder implements LogEntryBuilderInterface
         $qb->select('*')
             ->from($tableName)
             ->add('where', $qb->expr()->in('mail_address', ':recipients'))
-            ->setParameter('recipients', $recipients, Connection::PARAM_STR_ARRAY);
+            ->setParameter('recipients', $recipients, ArrayParameterType::STRING);
 
-        return $qb->execute()->fetchAll(PDO::FETCH_ASSOC);
+        return $qb->executeQuery()->fetchAllAssociative();
     }
 
     protected function persistContact(Contact $contact): void
@@ -283,7 +285,7 @@ class LogEntryBuilder implements LogEntryBuilderInterface
 
         foreach ($mail->getParts() as $part) {
             if (isset($filenameIdMap[$part->filename])) {
-                $document = $this->entityManager->getPartialReference(
+                $document = $this->entityManager->getReference(
                     Document::class,
                     $filenameIdMap[$part->filename]
                 );

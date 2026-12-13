@@ -114,15 +114,15 @@ class KeywordFinder implements KeywordFinderInterface
             WHERE keyword = ?
         ';
 
-        $directMatches = $this->connection->fetchAll($sql, [$term]);
+        $directMatches = $this->connection->fetchAllAssociative($sql, [$term]);
 
         $results = [];
         foreach ($directMatches as $keyword) {
             $results[] = new Keyword(
-                $keyword['id'],
+                (int) $keyword['id'],
                 $this->config->get('fuzzySearchExactMatchFactor', 100),
                 $term,
-                $keyword
+                $keyword['keyword']
             );
         }
 
@@ -143,11 +143,11 @@ class KeywordFinder implements KeywordFinderInterface
             OR keyword LIKE CONCAT(LEFT(?,2),\'%\')
         ';
 
-        $fuzzyMatches = $this->connection->fetchAll($sql, [$term, $term]);
+        $fuzzyMatches = $this->connection->fetchAllAssociative($sql, [$term, $term]);
 
         $results = [];
         foreach ($fuzzyMatches as $keyword) {
-            $keywordID = $keyword['id'];
+            $keywordID = (int) $keyword['id'];
             $keyword = $keyword['keyword'];
 
             if (\strlen($term) < \strlen($keyword)) {

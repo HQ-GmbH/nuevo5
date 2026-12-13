@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\CustomerSearchBundleDBAL\Commands;
@@ -55,7 +58,7 @@ class SearchIndexPopulateCommand extends ShopwareCommand
 
         $this->container->get(\Doctrine\DBAL\Connection::class)->transactional(
             function () use ($helper, $query) {
-                $this->container->get(\Doctrine\DBAL\Connection::class)->executeUpdate('DELETE FROM s_customer_search_index');
+                $this->container->get(\Doctrine\DBAL\Connection::class)->executeStatement('DELETE FROM s_customer_search_index');
 
                 $indexer = $this->container->get(\Shopware\Bundle\CustomerSearchBundleDBAL\Indexing\SearchIndexerInterface::class);
 
@@ -77,7 +80,7 @@ class SearchIndexPopulateCommand extends ShopwareCommand
         $query->select(['id', 'id']);
         $query->from('s_user', 'u');
         $query->where('u.id > :lastId');
-        $query->setParameter(':lastId', 0);
+        $query->setParameter('lastId', 0);
         $query->orderBy('u.id', 'ASC');
         $query->setMaxResults(100);
 

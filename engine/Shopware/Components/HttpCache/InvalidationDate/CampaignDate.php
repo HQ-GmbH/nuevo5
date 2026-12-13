@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\InvalidationDate;
@@ -56,7 +59,7 @@ class CampaignDate implements InvalidationDateInterface
     public function getInvalidationDate(Request $request)
     {
         $emotionId = $request->getParam('emotionId');
-        $emotions = $this->getNextDateQuery($emotionId)->execute()->fetchAll();
+        $emotions = $this->getNextDateQuery($emotionId)->executeQuery()->fetchAllAssociative();
 
         if (empty($emotions)) {
             return null;
@@ -84,7 +87,7 @@ class CampaignDate implements InvalidationDateInterface
             ->andWhere('emotion.is_landingpage = 1')
             ->andWhere('(emotion.valid_from IS NOT NULL OR emotion.valid_to IS NOT NULL)');
 
-        $query->setParameter(':resourceId', $resourceId);
+        $query->setParameter('resourceId', $resourceId);
 
         return $query;
     }

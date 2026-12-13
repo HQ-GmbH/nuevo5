@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Commands;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Commands\DemoDataInstallCommand;
 use Nuevo5\DemoData\DemoDataCatalog;
@@ -98,7 +99,7 @@ class DemoDataInstallCommandTest extends TestCase
         static::assertSame(0, $this->countRows(
             'SELECT COUNT(*) FROM s_article_configurator_groups WHERE name IN (:names)',
             ['names' => ['Bezugsfarbe', 'Kissenmaß']],
-            ['names' => Connection::PARAM_STR_ARRAY]
+            ['names' => ArrayParameterType::STRING]
         ));
 
         $mediaService = $this->getContainer()->get(MediaServiceInterface::class);
@@ -149,7 +150,7 @@ class DemoDataInstallCommandTest extends TestCase
                  INNER JOIN s_articles_details d ON d.articleID = t.objectkey AND d.kind = 1
                  WHERE t.objecttype = :type AND t.objectlanguage = :shop AND d.ordernumber IN (:numbers)',
                 ['type' => 'article', 'shop' => (int) $englishShop, 'numbers' => $this->catalog->getAllNumbers()],
-                ['numbers' => Connection::PARAM_STR_ARRAY]
+                ['numbers' => ArrayParameterType::STRING]
             );
             static::assertSame(\count($this->catalog->getArticles()) + \count($this->catalog->getPremiums()), $translations);
         }
@@ -209,7 +210,7 @@ class DemoDataInstallCommandTest extends TestCase
         $this->connection->executeStatement(
             'DELETE FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
             ['numbers' => $numbers],
-            ['numbers' => Connection::PARAM_STR_ARRAY]
+            ['numbers' => ArrayParameterType::STRING]
         );
         foreach (['SW10209' => 50, 'SW10238' => 100, 'SW10221' => 250] as $number => $startPrice) {
             $this->connection->insert('s_addon_premiums', ['startprice' => $startPrice, 'ordernumber' => $number, 'ordernumber_export' => $number, 'subshopID' => 0]);
@@ -248,7 +249,7 @@ class DemoDataInstallCommandTest extends TestCase
         $rows = $this->connection->fetchAllAssociative(
             'SELECT ordernumber, startprice FROM s_addon_premiums WHERE ordernumber IN (:numbers) ORDER BY startprice',
             ['numbers' => ['SW10209', 'SW10238', 'SW10221']],
-            ['numbers' => Connection::PARAM_STR_ARRAY]
+            ['numbers' => ArrayParameterType::STRING]
         );
         $entries = array_map(static function (array $row): string {
             return $row['ordernumber'] . '@' . (int) $row['startprice'];
@@ -314,7 +315,7 @@ class DemoDataInstallCommandTest extends TestCase
             'details' => $this->countRows(
                 'SELECT COUNT(*) FROM s_articles_details WHERE ordernumber IN (:numbers)',
                 ['numbers' => $this->catalog->getAllNumbers()],
-                ['numbers' => Connection::PARAM_STR_ARRAY]
+                ['numbers' => ArrayParameterType::STRING]
             ),
             'categories' => $this->countRows(
                 'SELECT COUNT(*) FROM s_categories_attributes WHERE attribute1 LIKE :marker',
@@ -323,7 +324,7 @@ class DemoDataInstallCommandTest extends TestCase
             'manufacturers' => $this->countRows(
                 'SELECT COUNT(*) FROM s_articles_supplier WHERE name IN (:names)',
                 ['names' => $names],
-                ['names' => Connection::PARAM_STR_ARRAY]
+                ['names' => ArrayParameterType::STRING]
             ),
             'media' => $this->countRows('SELECT COUNT(*) FROM s_media WHERE name LIKE :name', ['name' => '%' . DemoDataCatalog::MEDIA_PREFIX . '%']),
             'blog' => $this->countRows('SELECT COUNT(*) FROM s_blog WHERE title = :title', ['title' => $this->catalog->getBlog()['title']['de']]),
@@ -333,7 +334,7 @@ class DemoDataInstallCommandTest extends TestCase
             'premiums' => $this->countRows(
                 'SELECT COUNT(*) FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
                 ['numbers' => array_column($this->catalog->getPremiums(), 'number')],
-                ['numbers' => Connection::PARAM_STR_ARRAY]
+                ['numbers' => ArrayParameterType::STRING]
             ),
         ];
     }

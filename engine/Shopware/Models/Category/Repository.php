@@ -725,7 +725,7 @@ class Repository extends ModelRepository
         if ($shopId) {
             $builder
                 ->andWhere('c.shops IS NULL OR c.shops LIKE :shopLike')
-                ->setParameter(':shopLike', '%|' . $shopId . '|%');
+                ->setParameter('shopLike', '%|' . $shopId . '|%');
         }
 
         $builder = $this->addArticleCountSelect($builder, true);

@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Schema\Column;
 use InvalidArgumentException;
 use RuntimeException;
@@ -64,7 +67,7 @@ trait DynamicConditionParserTrait
          * Verify the table effectively has the column/field that is being queried
          */
         $columns = $query->getConnection()
-            ->getSchemaManager()
+            ->createSchemaManager()
             ->listTableColumns($table);
 
         if (empty($columns)) {
@@ -154,7 +157,7 @@ trait DynamicConditionParserTrait
                 $query->setParameter(
                     $boundParamName,
                     !\is_array($value) ? [(string) $value] : $value,
-                    Connection::PARAM_STR_ARRAY
+                    ArrayParameterType::STRING
                 );
                 break;
 
@@ -163,7 +166,7 @@ trait DynamicConditionParserTrait
                 $query->setParameter(
                     $boundParamName,
                     !\is_array($value) ? [(string) $value] : $value,
-                    Connection::PARAM_STR_ARRAY
+                    ArrayParameterType::STRING
                 );
                 break;
 

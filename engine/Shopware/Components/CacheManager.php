@@ -30,7 +30,6 @@ namespace Shopware\Components;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request;
 use Enlight_Event_EventManager;
-use PDO;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Redis;
@@ -211,15 +210,14 @@ class CacheManager
             ->select(['v.shop_id', 'v.value', 'e.id as element_id'])
             ->where($builder->expr()->like('e.name', $builder->expr()->literal('routerlastupdate')));
 
-        $values = $builder->execute()->fetchAll(PDO::FETCH_ASSOC);
-        $stmt = $this->db->prepare('UPDATE s_core_config_values SET value=? WHERE shop_id=? AND element_id=?');
+        $values = $builder->executeQuery()->fetchAllAssociative();
 
         foreach ($values as $rawValue) {
             $value = unserialize($rawValue['value'], ['allowed_classes' => false]);
             $value = min(strtotime($value), time() - $cache);
             $value = date('Y-m-d H:i:s', $value);
             $value = serialize($value);
-            $stmt->execute([$value, $rawValue['shop_id'], $rawValue['element_id']]);
+            $this->db->executeStatement('UPDATE s_core_config_values SET value=? WHERE shop_id=? AND element_id=?', [$value, $rawValue['shop_id'], $rawValue['element_id']]);
         }
     }
 
@@ -267,9 +265,9 @@ class CacheManager
     {
         $configuration = $this->emConfig;
 
-        $metaDataCache = $configuration->getMetadataCacheImpl();
-        if ($metaDataCache !== null && method_exists($metaDataCache, 'deleteAll')) {
-            $metaDataCache->deleteAll();
+        $metaDataCache = $configuration->getMetadataCache();
+        if ($metaDataCache !== null) {
+            $metaDataCache->clear();
         }
 
         // Clear the APCu cache because this may cause problems when attributes are removed

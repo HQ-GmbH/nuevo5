@@ -126,7 +126,7 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         $rows = $this->get(Connection::class)->createQueryBuilder()
             ->select(['version', 'name', 'namespace', 'source'])
             ->from('s_core_plugins')
-            ->execute()
+            ->executeQuery()
             ->fetchAllAssociative();
 
         foreach ($rows as $key => $row) {

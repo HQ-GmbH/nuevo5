@@ -106,7 +106,7 @@ class DatabaseHandler
         $finder->files()->in($snippetsDir);
         $defaultLocale = $localeRepository->findOneBy(['locale' => 'en_GB']);
 
-        $snippetCount = $this->em->getConnection()->fetchArray('SELECT * FROM s_core_snippets LIMIT 1');
+        $snippetCount = $this->em->getConnection()->fetchNumeric('SELECT * FROM s_core_snippets LIMIT 1');
         $databaseWriter->setUpdate((bool) $snippetCount);
 
         foreach ($finder as $file) {

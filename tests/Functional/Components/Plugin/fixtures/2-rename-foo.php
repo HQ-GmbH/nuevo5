@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace SwagTest\Migrations;
 
-use Doctrine\DBAL\Platforms\MySqlPlatform;
+use Doctrine\DBAL\Platforms\MySQLPlatform;
 use Doctrine\DBAL\Schema\Comparator;
 use Doctrine\DBAL\Schema\Schema;
 use Shopware\Components\Migrations\AbstractPluginMigration;
@@ -33,7 +36,7 @@ class Migration2 extends AbstractPluginMigration
 {
     public function up($modus): void
     {
-        $this->addSql(implode(';', (new Comparator())->compare($this->getOldSchema(), $this->getSchema())->toSql(new MySqlPlatform())));
+        $this->addSql(implode(';', $this->getDiffSql($this->getOldSchema(), $this->getSchema())));
     }
 
     public function down(bool $keepUserData): void
@@ -42,7 +45,17 @@ class Migration2 extends AbstractPluginMigration
             return;
         }
 
-        $this->addSql(implode(';', (new Comparator())->compare($this->getSchema(), $this->getOldSchema())->toSql(new MySqlPlatform())));
+        $this->addSql(implode(';', $this->getDiffSql($this->getSchema(), $this->getOldSchema())));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getDiffSql(Schema $from, Schema $to): array
+    {
+        $platform = new MySQLPlatform();
+
+        return $platform->getAlterSchemaSQL((new Comparator($platform))->compareSchemas($from, $to));
     }
 
     private function getOldSchema(): Schema

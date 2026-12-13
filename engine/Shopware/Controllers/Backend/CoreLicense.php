@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -181,7 +184,7 @@ class Shopware_Controllers_Backend_CoreLicense extends Shopware_Controllers_Back
     {
         $sql = 'SELECT license FROM s_core_licenses WHERE active=1 AND module = "SwagCommercial"';
 
-        return $this->container->get(Connection::class)->query($sql)->fetchColumn();
+        return (string) $this->container->get(Connection::class)->executeQuery($sql)->fetchOne();
     }
 
     /**
@@ -216,7 +219,7 @@ class Shopware_Controllers_Backend_CoreLicense extends Shopware_Controllers_Back
     {
         try {
             $sql = "DELETE FROM s_core_licenses WHERE module = 'SwagCommercial'";
-            $this->container->get(Connection::class)->query($sql);
+            $this->container->get(Connection::class)->executeQuery($sql);
         } catch (PDOException $e) {
             throw new RuntimeException('Could not remove license from database', 0, $e);
         }

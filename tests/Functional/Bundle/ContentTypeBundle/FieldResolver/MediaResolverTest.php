@@ -20,11 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\ContentTypeBundle\FieldResolver;
 
-use PDO;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaField;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
@@ -53,7 +55,7 @@ class MediaResolverTest extends TestCase
 
     public function testResolve(): void
     {
-        $id = (string) Shopware()->Models()->getConnection()->fetchColumn('SELECT id from s_media LIMIT 1');
+        $id = (string) Shopware()->Models()->getConnection()->fetchOne('SELECT id from s_media LIMIT 1');
 
         $this->service->add($id, $this->field);
         $this->service->resolve();
@@ -65,7 +67,7 @@ class MediaResolverTest extends TestCase
 
     public function testMultiResolve(): void
     {
-        $idsArray = Shopware()->Models()->getConnection()->executeQuery('SELECT id from s_media LIMIT 5')->fetchAll(PDO::FETCH_COLUMN);
+        $idsArray = Shopware()->Models()->getConnection()->executeQuery('SELECT id from s_media LIMIT 5')->fetchFirstColumn();
         $ids = implode('|', $idsArray);
         $this->field->setType(new MediaGrid());
 

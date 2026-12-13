@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\InvalidationDate;
@@ -66,7 +69,7 @@ class ListingDateFrontpage implements InvalidationDateInterface
     public function getInvalidationDate(Request $request)
     {
         $categoryId = (int) $this->shop->getCategory()->getId();
-        $emotions = $this->getNextDateQuery($categoryId)->execute()->fetchAll();
+        $emotions = $this->getNextDateQuery($categoryId)->executeQuery()->fetchAllAssociative();
         $dates = array_filter(
             array_merge(
                 array_column($emotions, 'valid_from'),
@@ -94,7 +97,7 @@ class ListingDateFrontpage implements InvalidationDateInterface
         );
         $query->where('emotion.active = 1');
         $query->andWhere('(emotion.valid_from IS NOT NULL OR emotion.valid_to IS NOT NULL)');
-        $query->setParameter(':resourceId', $resourceId);
+        $query->setParameter('resourceId', $resourceId);
 
         return $query;
     }

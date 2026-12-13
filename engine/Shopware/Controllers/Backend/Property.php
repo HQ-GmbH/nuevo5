@@ -584,6 +584,6 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
     private function removeSetRelationsFromProducts($filterSetId)
     {
         $sql = 'UPDATE s_articles SET filtergroupID = null WHERE filtergroupID = ?';
-        $this->get(\Doctrine\DBAL\Connection::class)->executeUpdate($sql, [$filterSetId]);
+        $this->get(\Doctrine\DBAL\Connection::class)->executeStatement($sql, [$filterSetId]);
     }
 }

@@ -23,9 +23,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use setasign\Fpdi\Fpdi;
@@ -232,8 +237,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $builder->leftJoin('orders.documents', 'documents')
             ->where('documents.typeId = :type')
             ->andWhere('orders.id IN (:orderIds)')
-            ->setParameter('orderIds', $orderIds, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':type', $docType);
+            ->setParameter('orderIds', $orderIds, ArrayParameterType::INTEGER)
+            ->setParameter('type', $docType);
 
         return $builder->getQuery();
     }
@@ -1102,14 +1107,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 ->from('s_order_documents')
                 ->where('id = :documentId')
                 ->setParameter('documentId', $documentId)
-                ->execute()
+                ->executeQuery()
                 ->fetchOne();
 
             $queryBuilder = $connection->createQueryBuilder();
             $queryBuilder->delete('s_order_documents')
                 ->where('id = :documentId')
                 ->setParameter('documentId', $documentId)
-                ->execute();
+                ->executeStatement();
 
             $file = sprintf('documents/%s.pdf', $documentHash);
             if ($filesystem->has($file)) {
@@ -1331,7 +1336,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->groupBy('orders.partnerID')
             ->setFirstResult($offset)
             ->setMaxResults($limit)
-            ->execute()
+            ->executeQuery()
             ->fetchAllAssociative();
 
         $total = (int) $this->get(Connection::class)->fetchOne('SELECT FOUND_ROWS()');
@@ -1776,9 +1781,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->join('doc', 's_core_documents', 'template', 'doc.type = template.id')
             ->where('doc.orderID = :orderId')
             ->andWhere('doc.type = :type')
-            ->setParameter('orderId', $orderId, PDO::PARAM_INT)
-            ->setParameter('type', $documentTypeId, PDO::PARAM_INT)
-            ->execute()
+            ->setParameter('orderId', $orderId, ParameterType::INTEGER)
+            ->setParameter('type', $documentTypeId, ParameterType::INTEGER)
+            ->executeQuery()
             ->fetchAssociative();
 
         if (\is_array($queryResult)) {
@@ -1867,7 +1872,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->from('s_order')
             ->where('id = :orderId')
             ->setParameter('orderId', $orderId)
-            ->execute()
+            ->executeQuery()
             ->fetchOne();
     }
 
@@ -1880,7 +1885,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->from('s_core_documents')
             ->where('`id` = :typeId')
             ->setParameter('typeId', $typeId)
-            ->execute()
+            ->executeQuery()
             ->fetchOne();
     }
 
@@ -2287,10 +2292,10 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query->select(['variant.ordernumber', 'variant.instock']);
         $query->from('s_articles_details', 'variant');
         $query->where('variant.ordernumber IN (:numbers)');
-        $query->setParameter(':numbers', $numbers, Connection::PARAM_STR_ARRAY);
+        $query->setParameter('numbers', $numbers, ArrayParameterType::STRING);
 
         $variantInStock = [];
-        foreach ($query->execute()->fetchAllKeyValue() as $number => $stock) {
+        foreach ($query->executeQuery()->fetchAllKeyValue() as $number => $stock) {
             $variantInStock[(string) $number] = (int) $stock;
         }
 
@@ -2415,7 +2420,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 )';
         $statement = $this->container->get(Connection::class)->prepare($sql);
 
-        $statement->bindValue('documentTypeId', $documentTypeId, PDO::PARAM_INT);
+        $statement->bindValue('documentTypeId', $documentTypeId, ParameterType::INTEGER);
         $result = $statement->executeQuery()->fetchAssociative();
 
         if (\is_array($result) && \array_key_exists('name', $result)) {

@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Api\Resource;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
-use PDO;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -314,9 +317,9 @@ class EmotionPreset extends Resource
         ]);
         $query->from('s_core_plugins', 'plugin');
         $query->where('plugin.name IN (:names)');
-        $query->setParameter(':names', $technicalNames, Connection::PARAM_STR_ARRAY);
+        $query->setParameter('names', $technicalNames, ArrayParameterType::STRING);
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 
     /**

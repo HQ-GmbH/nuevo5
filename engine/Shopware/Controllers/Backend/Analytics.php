@@ -186,8 +186,8 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
     public function shopListAction()
     {
         $builder = $this->getShopsQueryBuilder();
-        $statement = $builder->execute();
-        $data = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $statement = $builder->executeQuery();
+        $data = $statement->fetchAllAssociative();
 
         $this->View()->assign([
             'data' => $data,
@@ -1175,7 +1175,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
             ->orderBy('s.default', 'DESC')
             ->addOrderBy('s.name');
 
-        return $builder->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $builder->executeQuery()->fetchAllKeyValue();
     }
 
     private function getCsvFileName(): string

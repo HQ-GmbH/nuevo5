@@ -20,11 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
-use PDO;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface;
@@ -85,8 +87,8 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
         ShopContextInterface $context
     ): ?FacetResultInterface {
         $query = $this->queryBuilderFactory->createQuery($reverted, $context);
-        $query->resetQueryPart('orderBy');
-        $query->resetQueryPart('groupBy');
+        $query->resetOrderBy();
+        $query->resetGroupBy();
 
         $sqlField = 'productAttribute.' . $facet->getField();
         $query->andWhere($sqlField . ' IS NOT NULL')
@@ -147,7 +149,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
 
         $this->addTranslations($query, $context);
 
-        $result = $query->execute()->fetchAll();
+        $result = $query->executeQuery()->fetchAllAssociative();
         if (empty($result)) {
             return null;
         }
@@ -203,7 +205,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
             'MAX(' . $sqlField . ') as maxValues',
         ]);
 
-        $result = $query->execute()->fetch(PDO::FETCH_ASSOC);
+        $result = $query->executeQuery()->fetchAssociative();
 
         if (empty($result)) {
             return null;
@@ -256,7 +258,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
 
         $query->select('COUNT(' . $sqlField . ')');
 
-        $result = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $result = $query->executeQuery()->fetchOne();
 
         if (empty($result)) {
             return null;
@@ -285,7 +287,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
                 'attributeTranslations.objectkey = product.id AND attributeTranslations.objecttype = "article" AND attributeTranslations.objectlanguage = :language'
             )
         ;
-        $query->setParameter(':language', $context->getShop()->getId());
+        $query->setParameter('language', $context->getShop()->getId());
 
         if (!$context->getShop()->getFallbackId() || $context->getShop()->getFallbackId() === $context->getShop()->getId()) {
             return;
@@ -300,7 +302,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
                 'attributeTranslations_fallback.objectkey = product.id AND attributeTranslations_fallback.objecttype = "article" AND attributeTranslations_fallback.objectlanguage = :languageFallback'
             )
         ;
-        $query->setParameter(':languageFallback', $context->getShop()->getFallbackId());
+        $query->setParameter('languageFallback', $context->getShop()->getFallbackId());
     }
 
     /**

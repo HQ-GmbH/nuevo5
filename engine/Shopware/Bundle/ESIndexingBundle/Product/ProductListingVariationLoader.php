@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\Product;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\ESIndexingBundle\IdentifierSelector;
 use Shopware\Bundle\ESIndexingBundle\Struct\Product;
 use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
@@ -431,18 +435,18 @@ class ProductListingVariationLoader
         $query->andWhere('prices.articleID IN (:products)');
 
         $query->setParameter('to', 'beliebig');
-        $query->setParameter('products', $ids, Connection::PARAM_INT_ARRAY);
-        $query->setParameter('variants', $variantIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('products', $ids, ArrayParameterType::INTEGER);
+        $query->setParameter('variants', $variantIds, ArrayParameterType::INTEGER);
 
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
 
         if ($context->getCurrentCustomerGroup()->getId() !== $context->getFallbackCustomerGroup()->getId()) {
-            $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
 
         /** @var array[] $prices */
-        $prices = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $prices = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         foreach ($prices as &$productPrices) {
             $priceResult = [];
@@ -475,7 +479,7 @@ class ProductListingVariationLoader
         }, $products);
 
         $query = $this->connection->createQueryBuilder();
-        $query->setParameter('variants', $variantIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('variants', $variantIds, ArrayParameterType::INTEGER);
 
         $query->addSelect([
             'availableVariant.articleID',
@@ -492,7 +496,7 @@ class ProductListingVariationLoader
         $query->andWhere('availableVariant.id IN (:variants)');
 
         /** @var array[] $availability */
-        $availability = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $availability = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         foreach ($availability as &$productAvailability) {
             $availabilityResult = [];

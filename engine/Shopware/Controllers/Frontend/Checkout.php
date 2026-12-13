@@ -2162,8 +2162,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             ->from($sourceTable, 'address')
             ->join('address', 's_order', '', 'address.orderID = s_order.id AND s_order.ordernumber = :orderNumber')
             ->setParameter('orderNumber', $orderNumber)
-            ->execute()
-            ->fetch();
+            ->executeQuery()
+            ->fetchAssociative();
 
         $countryStruct = $this->get(CountryGatewayInterface::class)->getCountry($address['countryID'], $context);
         $stateStruct = $this->get(CountryGatewayInterface::class)->getState($address['stateID'], $context);
@@ -2250,8 +2250,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $allowedByDefault = (bool) $queryBuilder->select('allow_shipping')
             ->from('s_core_countries', 'countries')
             ->where('countries.id = :countryId')
-            ->setParameter(':countryId', $countryId)
-            ->execute()
+            ->setParameter('countryId', $countryId)
+            ->executeQuery()
             ->fetchOne();
 
         $countryTranslations = $this->get('modules')->sAdmin()->sGetCountryTranslation();

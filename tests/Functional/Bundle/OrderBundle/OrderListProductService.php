@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\OrderBundle;
@@ -83,7 +86,7 @@ class OrderListProductService extends TestCase
 
     public function testEqualsToCoreClass(): void
     {
-        $someProductNumber = Shopware()->Container()->get('dbal_connection')->fetchColumn('SELECT ordernumber FROM s_articles_details WHERE active = 1 LIMIT 1');
+        $someProductNumber = Shopware()->Container()->get('dbal_connection')->fetchOne('SELECT ordernumber FROM s_articles_details WHERE active = 1 LIMIT 1');
 
         $context = Shopware()->Container()->get('shopware_storefront.context_service')->getContext();
 

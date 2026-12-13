@@ -302,7 +302,7 @@
         </service>
 
         <service id="models_metadata_cache" class="Doctrine\Common\Cache\Cache">
-            <factory service="Shopware\Components\Model\Configuration" method="getMetadataCacheImpl"/>
+            <factory service="Shopware\Components\Model\Configuration" method="getDoctrineCache"/>
         </service>
 
         <service id="models.annotations_reader" class="\Doctrine\Common\Annotations\Reader">

@@ -65,7 +65,7 @@ class MySQLVersionCheck implements CheckInterface
         }
 
         $conn = Shopware()->Container()->get(Connection::class);
-        $version = $conn->fetchColumn('SELECT VERSION()');
+        $version = (string) $conn->fetchOne('SELECT VERSION()');
 
         $minMySQLVersion = $requirement['value'];
 

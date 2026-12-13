@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Migrations;
@@ -184,10 +187,10 @@ ENGINE=InnoDB
         $sql = 'REPLACE s_plugin_schema_version (plugin_name, version, start_date, name) VALUES (:plugin_name, :version, :date, :name)';
         $stmt = $this->connection->prepare($sql);
         $stmt->execute([
-            ':plugin_name' => $this->plugin->getName(),
-            ':version' => $migration->getVersion(),
-            ':date' => date('Y-m-d H:i:s'),
-            ':name' => $migration->getLabel(),
+            'plugin_name' => $this->plugin->getName(),
+            'version' => $migration->getVersion(),
+            'date' => date('Y-m-d H:i:s'),
+            'name' => $migration->getLabel(),
         ]);
     }
 
@@ -196,9 +199,9 @@ ENGINE=InnoDB
         $sql = 'UPDATE s_plugin_schema_version SET complete_date = :date WHERE plugin_name = :plugin_name AND version = :version';
         $stmt = $this->connection->prepare($sql);
         $stmt->execute([
-            ':plugin_name' => $this->plugin->getName(),
-            ':version' => $migration->getVersion(),
-            ':date' => date('Y-m-d H:i:s'),
+            'plugin_name' => $this->plugin->getName(),
+            'version' => $migration->getVersion(),
+            'date' => date('Y-m-d H:i:s'),
         ]);
     }
 
@@ -207,9 +210,9 @@ ENGINE=InnoDB
         $updateVersionSql = 'UPDATE s_plugin_schema_version SET error_msg = :msg WHERE plugin_name = :plugin_name AND version = :version';
         $stmt = $this->connection->prepare($updateVersionSql);
         $stmt->execute([
-            ':plugin_name' => $this->plugin->getName(),
-            ':version' => $migration->getVersion(),
-            ':msg' => $e->getMessage(),
+            'plugin_name' => $this->plugin->getName(),
+            'version' => $migration->getVersion(),
+            'msg' => $e->getMessage(),
         ]);
     }
 
@@ -218,8 +221,8 @@ ENGINE=InnoDB
         $updateVersionSql = 'DELETE FROM s_plugin_schema_version WHERE plugin_name = :plugin_name AND version = :version';
         $stmt = $this->connection->prepare($updateVersionSql);
         $stmt->execute([
-            ':plugin_name' => $this->plugin->getName(),
-            ':version' => $migration->getVersion(),
+            'plugin_name' => $this->plugin->getName(),
+            'version' => $migration->getVersion(),
         ]);
     }
 

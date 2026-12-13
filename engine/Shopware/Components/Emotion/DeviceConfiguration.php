@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion;
@@ -105,7 +108,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
             ->addOrderBy('emotion.position', 'ASC')
             ->addOrderBy('emotion.id', 'ASC')
             ->groupBy('emotion.id')
-            ->setParameter(':categoryId', $categoryId)
+            ->setParameter('categoryId', $categoryId)
             ->innerJoin(
                 'emotion',
                 's_emotion_categories',
@@ -113,7 +116,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
                 'category.emotion_id = emotion.id
              AND category.category_id = :categoryId'
             )
-            ->execute()
+            ->executeQuery()
             ->fetchAllAssociative();
 
         $emotions = array_map(function ($emotion) {
@@ -139,8 +142,8 @@ class DeviceConfiguration implements DeviceConfigurationInterface
             ])
             ->from('s_emotion', 'emotion')
             ->where('emotion.id = :emotionId')
-            ->setParameter(':emotionId', $emotionId)
-            ->execute()
+            ->setParameter('emotionId', $emotionId)
+            ->executeQuery()
             ->fetchAssociative();
 
         if (!\is_array($emotion)) {
@@ -181,8 +184,8 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     public function getLandingPageShops($emotionId)
     {
         return $this->getLandingPageShopsQuery()
-            ->setParameter(':id', $emotionId)
-            ->execute()
+            ->setParameter('id', $emotionId)
+            ->executeQuery()
             ->fetchFirstColumn();
     }
 
@@ -194,7 +197,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
         $landingPage = $this->getLandingPageQuery()
             ->andWhere('emotion.id = :id')
             ->setParameter('id', $id)
-            ->execute()
+            ->executeQuery()
             ->fetchAssociative();
 
         if (!\is_array($landingPage)) {
@@ -211,8 +214,8 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     {
         $emotions = $this->getLandingPageQuery()
             ->andWhere('emotion.parent_id = :id')
-            ->setParameter(':id', $parentId)
-            ->execute()
+            ->setParameter('id', $parentId)
+            ->executeQuery()
             ->fetchAllAssociative();
 
         return $this->sortEmotionsByPositionAndId($emotions);

@@ -316,9 +316,9 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
             ->from('s_categories', 'category')
             ->where('category.parent = :parentId')
             ->andWhere('category.active = 1')
-            ->setParameter(':parentId', $categoryId);
+            ->setParameter('parentId', $categoryId);
 
-        return array_map('\intval', $query->execute()->fetchFirstColumn());
+        return array_map('\intval', $query->executeQuery()->fetchFirstColumn());
     }
 
     private function setSearchResultResponse(ProductSearchResult $result): void

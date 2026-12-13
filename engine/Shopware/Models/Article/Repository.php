@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Expr\OrderBy;
@@ -1021,7 +1024,7 @@ class Repository extends ModelRepository
             }
 
             $builder->andWhere('configuratorSet.id NOT IN (:ids)')
-                ->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         }
 
         return $builder;
@@ -1821,7 +1824,7 @@ class Repository extends ModelRepository
 
         if (!empty($ids)) {
             $builder->where('articles.id NOT IN (:articleIds)')
-                ->setParameter('articleIds', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('articleIds', $ids, ArrayParameterType::INTEGER);
         }
 
         if (!empty($filter) && $filter[0]['property'] === 'filter' && !empty($filter[0]['value'])) {
@@ -1939,7 +1942,7 @@ class Repository extends ModelRepository
         $builder->from(Supplier::class, 'suppliers');
         if (!empty($ids)) {
             $builder->where('suppliers.id NOT IN (:ids)')
-                ->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         }
         if (!empty($filter) && $filter[0]['property'] === 'filter' && !empty($filter[0]['value'])) {
             $builder->andWhere('suppliers.name LIKE ?1')

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL;
@@ -28,7 +31,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Enlight_Event_EventManager;
 use Exception;
 use IteratorAggregate;
-use PDO;
 use RuntimeException;
 use Shopware\Bundle\SearchBundle;
 use Shopware\Bundle\StoreFrontBundle\Struct\Attribute;
@@ -98,7 +100,7 @@ class ProductNumberSearch implements SearchBundle\ProductNumberSearchInterface
      */
     private function getProducts(QueryBuilder $query)
     {
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
         $products = [];
 
         foreach ($data as $row) {
@@ -124,7 +126,7 @@ class ProductNumberSearch implements SearchBundle\ProductNumberSearchInterface
      */
     private function getTotalCount($query)
     {
-        return $query->getConnection()->fetchColumn('SELECT FOUND_ROWS()');
+        return (int) $query->getConnection()->fetchOne('SELECT FOUND_ROWS()');
     }
 
     /**

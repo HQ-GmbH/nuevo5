@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Service;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\PrepareDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\SearchBundle\BatchProductSearch;
@@ -105,9 +108,9 @@ class DataCollectionResolver implements DataCollectionResolverInterface
             ->select(['id'])
             ->from('s_media')
             ->where('path in (:paths)')
-            ->setParameter('paths', $mediaPaths, Connection::PARAM_STR_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->setParameter('paths', $mediaPaths, ArrayParameterType::STRING)
+            ->executeQuery()
+            ->fetchFirstColumn();
     }
 
     private function resolveBatchRequest(PrepareDataCollection $prepareDataCollection, ShopContextInterface $context): BatchProductSearchResult

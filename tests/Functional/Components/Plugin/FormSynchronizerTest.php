@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Plugin;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Driver\ResultStatement;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\EntityRepository;
 use Shopware\Components\Plugin\FormSynchronizer;
@@ -118,8 +120,8 @@ class FormSynchronizerTest extends Base
             ->willReturn($this->form);
 
         $queryBuilder = $this->createMock(QueryBuilder::class);
-        $queryBuilder->method('execute')
-            ->willReturn($this->createMock(ResultStatement::class));
+        $queryBuilder->method('executeStatement')
+            ->willReturn(0);
 
         $connection = $this->createMock(Connection::class);
         $connection->method('createQueryBuilder')
