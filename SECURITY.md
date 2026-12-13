@@ -161,7 +161,7 @@ Verbleibende Dependabot-Warnungen der npm-Werkzeuge (nur Bauen und Testen der Th
 | `themes/Frontend/Responsive/package-lock.json` | `linkify-it` | 3.0.3 | 1 hoch | 5.0.2 (über `markdown-it`) | wie oben |
 | `themes/Frontend/Responsive/package-lock.json` | `glob` | 7.x | 1 mittel | 14.0.6 (über Grunt, Modernizr und Jest 28) | wie oben |
 
-Außerdem meldet `composer audit` das Paket `symfony/debug` als aufgegeben (Nachfolger `symfony/error-handler`); der Ersatz ist für Phase B geplant.
+Außerdem meldet `composer audit` das Paket `symfony/debug` als aufgegeben (Nachfolger `symfony/error-handler`). Seit Phase B, Schritt B6 (13.12.2026) verweist der Kern nicht mehr darauf; das Paket bleibt aber als Unterabhängigkeit von `symfony/error-handler` 4.4 in der Sperrdatei, weil Symfony 4.4 darauf aufbaut (ein `replace` würde benötigte Klassen entfernen). Es entfällt mit Symfony 5.4+ in Phase D (D2).
 
 ## 8. Sichere Entwicklung
 
