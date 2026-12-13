@@ -145,6 +145,7 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 
 - Keine Funktionen, Releases oder Sicherheitsupdates nur gegen Bezahlung, Registrierung oder Spende; keine „Pro“-/„Enterprise“-Variante des Kerns.
 - Keine Werbung, keine Lizenzprüfung und keine Verbindung zu einem Dienstleister (auch nicht zur HQ GmbH) in der Software. Der News-Feed von nuevo5.de (Abschnitt 8) ist ein Kanal des Projekts: Er enthält nur Projektnachrichten wie Releases und Sicherheitshinweise, keine Werbung für Dienstleistungen, auch nicht der HQ GmbH.
+  - Einzige Ausnahme (entschieden am 13.12.2026, `CONTRIBUTING.md` Abschnitt 9): Eintrag „nuevo5-Store einrichten“ im Plugin-Manager. Erst nach dem Klick der Betreiberin bzw. des Betreibers lädt der Kern das optionale Plugin „nuevo5-Store-Anbindung“, prüft die Signatur und installiert es; vorher keine Verbindung, auch nicht für Update-Prüfung oder Statistik. Kein Code des Store-Plugins im Release-Paket, Eintrag ausblendbar. Werbung, Lizenzprüfung im Kern und automatische Verbindungen bleiben ausgeschlossen.
 - Grund und Ausnahmen: `CONTRIBUTING.md` Abschnitt 9. Änderung nur nach Entscheidung der Projektleitung.
 
 ## 10. Pflichtschritte je Commit und PR
