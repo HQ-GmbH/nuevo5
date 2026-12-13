@@ -145,7 +145,7 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 
 - Keine Funktionen, Releases oder Sicherheitsupdates nur gegen Bezahlung, Registrierung oder Spende; keine „Pro“-/„Enterprise“-Variante des Kerns.
 - Keine Werbung, keine Lizenzprüfung und keine Verbindung zu einem Dienstleister (auch nicht zur HQ GmbH) in der Software. Der News-Feed von nuevo5.de (Abschnitt 8) ist ein Kanal des Projekts: Er enthält nur Projektnachrichten wie Releases und Sicherheitshinweise, keine Werbung für Dienstleistungen, auch nicht der HQ GmbH.
-- Grund und Ausnahmen: `CONTRIBUTING.md` Abschnitt 9. Änderung nur nach Entscheidung der Projektleitung mit rechtlicher Prüfung.
+- Grund und Ausnahmen: `CONTRIBUTING.md` Abschnitt 9. Änderung nur nach Entscheidung der Projektleitung.
 
 ## 10. Pflichtschritte je Commit und PR
 
