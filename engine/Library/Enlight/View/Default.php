@@ -155,7 +155,7 @@ class Enlight_View_Default extends Enlight_View implements Enlight_View_Cache
      */
     public function loadTemplate($template_name)
     {
-        $this->template = $this->engine->createTemplate($template_name, null, null, $this->engine, false);
+        $this->template = $this->toEnlightTemplate($this->engine->createTemplate($template_name, null, null, $this->engine, false));
 
         return $this;
     }
@@ -169,7 +169,7 @@ class Enlight_View_Default extends Enlight_View implements Enlight_View_Cache
      */
     public function createTemplate($template_name)
     {
-        return $this->engine->createTemplate($template_name, $this->template);
+        return $this->toEnlightTemplate($this->engine->createTemplate($template_name, $this->template));
     }
 
     /**
@@ -336,7 +336,7 @@ class Enlight_View_Default extends Enlight_View implements Enlight_View_Cache
      */
     public function setCaching($value = true)
     {
-        $this->Template()->caching = (bool) $value;
+        $this->Template()->caching = $value ? Smarty::CACHING_LIFETIME_CURRENT : Smarty::CACHING_OFF;
 
         return $this;
     }
@@ -389,5 +389,18 @@ class Enlight_View_Default extends Enlight_View implements Enlight_View_Cache
     public function getCacheId()
     {
         return $this->Template()->cache_id;
+    }
+
+    /**
+     * The template manager creates templates of the class Enlight_Template_Default (property
+     * $template_class); Smarty 4 declares the return type Smarty_Internal_Template.
+     */
+    private function toEnlightTemplate(Smarty_Internal_Template $template): Enlight_Template_Default
+    {
+        if (!$template instanceof Enlight_Template_Default) {
+            throw new Enlight_Exception(sprintf('Template class %s is not supported', \get_class($template)));
+        }
+
+        return $template;
     }
 }

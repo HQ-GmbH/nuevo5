@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 /**
  * The Enlight_Template_Default class is an extension of Smarty_Internal_Template to extend the
  * template via smarty blocks.
@@ -46,6 +49,49 @@ class Enlight_Template_Default extends Smarty_Internal_Template
      * Constant to add a content after the smarty block
      */
     public const BLOCK_PREPEND = 'prepend';
+
+    /**
+     * Names of the blocks added with extendsBlock(), see \Nuevo5\Components\Template\ExtendsBlockResource.
+     *
+     * @var list<string>
+     */
+    private array $extendedBlocks = [];
+
+    /**
+     * Object id of the template object that owns the loaded source, see claimSource().
+     */
+    private ?int $sourceOwner = null;
+
+    /**
+     * Template resource, added blocks and template directories at the time the source was loaded.
+     */
+    private ?string $loadedSourceKey = null;
+
+    /**
+     * @param string                    $template_resource template resource string
+     * @param Smarty                    $smarty            Smarty instance
+     * @param Smarty_Internal_Data|null $_parent           back pointer to parent object with variables or null
+     * @param mixed                     $_cache_id         cache   id or null
+     * @param mixed                     $_compile_id       compile id or null
+     * @param bool|int|null             $_caching          use caching?
+     * @param int|null                  $_cache_lifetime   cache life-time in seconds
+     * @param bool                      $_isConfig
+     *
+     * @throws SmartyException
+     */
+    public function __construct(
+        $template_resource,
+        Smarty $smarty,
+        ?Smarty_Internal_Data $_parent = null,
+        $_cache_id = null,
+        $_compile_id = null,
+        $_caching = null,
+        $_cache_lifetime = null,
+        $_isConfig = false
+    ) {
+        parent::__construct($template_resource, $smarty, $_parent, $_cache_id, $_compile_id, $_caching, $_cache_lifetime, $_isConfig);
+        $this->loadedSourceKey = $this->getSourceKey();
+    }
 
     /**
      * Assigns a smarty variable.
@@ -112,55 +158,155 @@ class Enlight_Template_Default extends Smarty_Internal_Template
     }
 
     /**
+     * @param string            $type
+     * @param string            $name
+     * @param callable          $callback
+     * @param bool              $cacheable
+     * @param array<mixed>|null $cache_attr
+     *
+     * @throws SmartyException
+     *
+     * @return Smarty_Internal_TemplateBase
+     */
+    public function registerPlugin($type, $name, $callback, $cacheable = true, $cache_attr = null)
+    {
+        $smarty = $this->_getSmartyObj();
+        if ($smarty instanceof Enlight_Template_Manager) {
+            $smarty->releasePhpFunctionModifier((string) $type, (string) $name);
+        }
+
+        return parent::registerPlugin($type, $name, $callback, $cacheable, $cache_attr);
+    }
+
+    /**
+     * Uses the template inheritance of Enlight, see \Nuevo5\Components\Template\Inheritance.
+     *
+     * @return void
+     */
+    public function _loadInheritance()
+    {
+        if (!$this->inheritance instanceof Smarty_Internal_Runtime_Inheritance) {
+            $this->inheritance = new \Nuevo5\Components\Template\Inheritance();
+        }
+    }
+
+    /**
      * Extends a template block by name.
      *
-     * @param string $mode
+     * Smarty 4 resolves the template inheritance at runtime. The block is therefore added as its
+     * own small template "{block name=... append|prepend}...{/block}" at the end of the
+     * inheritance chain (resource "extendsblock", see \Nuevo5\Components\Template\ExtendsBlockResource),
+     * i.e. it extends the block of all templates, as before.
+     *
+     * @param string      $spec    name of the block
+     * @param string      $content template source of the block
+     * @param string|null $mode    self::BLOCK_REPLACE, self::BLOCK_APPEND or self::BLOCK_PREPEND
+     *
+     * @return void
      */
     public function extendsBlock($spec, $content, $mode = self::BLOCK_REPLACE)
     {
-        if ($mode === null) {
+        if ($mode !== self::BLOCK_APPEND && $mode !== self::BLOCK_PREPEND) {
             $mode = self::BLOCK_REPLACE;
         }
-        $complete = $this->smarty->left_delimiter . '$smarty.block.child' . $this->smarty->right_delimiter;
+        $left = $this->smarty->left_delimiter;
+        $right = $this->smarty->right_delimiter;
 
-        if (strpos($content, $complete) !== false) {
-            if (isset($this->block_data[$spec])) {
-                $content = str_replace(
-                    $complete,
-                    $this->block_data[$spec]['source'],
-                    $content
-                );
-                unset($this->block_data[$spec]);
-            } else {
-                $content = str_replace($complete, '', $content);
-            }
-        }
-        if (isset($this->block_data[$spec])) {
-            if (strpos($this->block_data[$spec]['source'], '%%%%SMARTY_PARENT%%%%') !== false) {
-                $content = str_replace('%%%%SMARTY_PARENT%%%%', $content, $this->block_data[$spec]['source']);
-            } elseif ($this->block_data[$spec]['mode'] == 'prepend') {
-                $content = $this->block_data[$spec]['source'] . $content;
-            } elseif ($this->block_data[$spec]['mode'] == 'append') {
-                $content .= $this->block_data[$spec]['source'];
-            }
-        }
-        $this->block_data[$spec] = ['source' => $content, 'mode' => $mode, 'file' => null];
+        $source = $left . 'block name=' . var_export((string) $spec, true)
+            . ($mode === self::BLOCK_REPLACE ? '' : ' ' . $mode) . $right
+            . $content
+            . $left . '/block' . $right;
+
+        $this->extendedBlocks[] = \Nuevo5\Components\Template\ExtendsBlockResource::register($source);
+        $this->claimSource();
     }
 
     /**
      * This function extends the whole template file.
      *
      * @param string $templateName
+     *
+     * @return void
      */
     public function extendsTemplate($templateName)
     {
         $this->template_resource .= '|' . $templateName;
+        $this->claimSource();
+    }
+
+    /**
+     * Marks this template object as owner of its source: before rendering, the source is loaded
+     * again if the template resource, the blocks added with extendsBlock() or the template
+     * directories changed since it was loaded. Smarty 3.1 loaded the source only when rendering;
+     * Smarty 4 loads it in the constructor of the template object.
+     *
+     * Copies of the template object that Smarty creates for sub-templates keep their own source.
+     *
+     * @return void
+     */
+    public function claimSource()
+    {
+        $this->sourceOwner = spl_object_id($this);
+        if ($this->loadedSourceKey === null) {
+            $this->loadedSourceKey = $this->getSourceKey();
+        }
+    }
+
+    /**
+     * Loads the source again if it is out of date, see claimSource().
+     *
+     * @throws SmartyException
+     *
+     * @return void
+     */
+    public function refreshSource()
+    {
+        if ($this->sourceOwner !== spl_object_id($this)) {
+            return;
+        }
+        $key = $this->getSourceKey();
+        if ($key === $this->loadedSourceKey) {
+            return;
+        }
+
+        $templateResource = $this->template_resource;
+        foreach ($this->extendedBlocks as $name) {
+            $this->template_resource .= '|' . \Nuevo5\Components\Template\ExtendsBlockResource::TYPE . ':' . $name;
+        }
+        try {
+            $this->source = Smarty_Template_Source::load($this);
+            $this->templateId = $this->smarty->_getTemplateId(
+                $this->template_resource,
+                $this->cache_id,
+                $this->compile_id
+            );
+        } finally {
+            $this->template_resource = $templateResource;
+        }
+        unset($this->compiled, $this->cached);
+        $this->loadedSourceKey = $key;
+    }
+
+    /**
+     * @param bool      $no_output_filter if true do not run output filter
+     * @param bool|null $display          true: display, false: fetch null: sub-template
+     *
+     * @throws Exception
+     * @throws SmartyException
+     *
+     * @return string
+     */
+    public function render($no_output_filter = true, $display = null)
+    {
+        $this->refreshSource();
+
+        return parent::render($no_output_filter, $display);
     }
 
     /**
      * Sets the cache id.
      *
-     * @param null $cacheId
+     * @param string|array<string>|null $cacheId
      *
      * @return Enlight_Template_Default
      */
@@ -215,5 +361,11 @@ class Enlight_Template_Default extends Smarty_Internal_Template
     public function Template()
     {
         return $this;
+    }
+
+    private function getSourceKey(): string
+    {
+        return $this->template_resource . '|' . implode('|', $this->extendedBlocks)
+            . '#' . implode('#', (array) $this->smarty->getTemplateDir());
     }
 }
