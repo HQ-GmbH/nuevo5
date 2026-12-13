@@ -38,10 +38,18 @@ Schriften im Theme `Responsive` (`themes/Frontend/Responsive/frontend/_public/sr
 
 | Pfad | Komponente | Lizenz | Lizenztext im Repository | Bemerkung |
 |---|---|---|---|---|
-| `build/branding/fonts` | Space Grotesk Bold (Schrift, © The Space Grotesk Project Authors) | SIL OFL 1.1 | `build/branding/fonts/OFL.txt` | Quelle `github.com/floriankarsten/space-grotesk`, Commit `03507d024a01282884232081fc6011c09ff4e849`; SHA-256 der Datei `7209bbb75fc0f5c546a5f5773b0db74ffc6abf04c2148c1105cace5765a96bdb`. Nur Werkzeug für die Wortmarke „nuevo5“; nicht in Release-Archiven (`build/` ist `export-ignore`), im Shop keine Webfont |
+| `build/branding/fonts` | Space Grotesk Bold (Schrift, © The Space Grotesk Project Authors) | SIL OFL 1.1 | `build/branding/fonts/OFL.txt` | Quelle `github.com/floriankarsten/space-grotesk`, Commit `03507d024a01282884232081fc6011c09ff4e849`; SHA-256 der Datei `7209bbb75fc0f5c546a5f5773b0db74ffc6abf04c2148c1105cace5765a96bdb`. Nur Werkzeug für die Wortmarke „nuevo5“; nicht in Release-Archiven (`build/` ist `export-ignore`). Die Webfont des Themes `Nuevo5` steht in Abschnitt 1d |
 | `build/branding/nuevo5-signet.svg`, `build/branding/generate-neutral-images.php` | Signet und Erzeugungsskript dieses Projekts | AGPL-3.0-only | `license.txt` | Das Skript erzeugt Logos, Icons, Vorschaubilder und Testbilder in gleicher Größe wie die ersetzten Dateien von Shopware 5.7.20, ohne fremde Vorlagen; weitere Texte in Open Sans (Apache-2.0) |
 
 Die erzeugten Bilder in Installer, Updater, Backend, Theme `Responsive`, TinyMCE und Testfixtures sind eigene Werke dieses Projekts (`AGPL-3.0-only`); welche Dateien das sind, steht im Skript und in `tests/Unit/NeutralBrandingTest.php`. Dazu gehören auch die Symbole der Standard-Plugins (`engine/Shopware/Plugins/Default/*/*/plugin.png`), die Gerätesymbole der Einkaufswelten (`extra-icon-set-devices.png`), die Teaser im Plugin-Manager und die Bilder des Update-Assistenten. `build/branding/empty-icon-font-glyphs.php` (`AGPL-3.0-only`) leert die Glyphen mit Logos in der Icon-Schrift des Themes `Responsive`.
+
+## 1d. Theme `Nuevo5` (`themes/Frontend/Nuevo5`)
+
+Das Theme ist ein eigenes Werk dieses Projekts (`AGPL-3.0-only` mit der nuevo5-Plugin-Erlaubnis, Dateiköpfe mit SPDX-Kennung). Es erweitert das Theme `Responsive` (MIT, siehe 1a), ohne dessen Dateien zu ändern. Enthaltene Fremdschrift:
+
+| Datei | Komponente | Lizenz | Lizenztext im Repository | Bemerkung |
+|---|---|---|---|---|
+| `frontend/_public/src/fonts/space-grotesk/SpaceGrotesk-wght.woff2` | Space Grotesk, variable Schrift (Achse `wght` 300–700, © The Space Grotesk Project Authors) | SIL OFL 1.1 | `frontend/_public/src/fonts/space-grotesk/OFL.txt` (gleich `build/branding/fonts/OFL.txt`) | Unverändert aus `github.com/floriankarsten/space-grotesk`, Commit `03507d024a01282884232081fc6011c09ff4e849`, Datei `fonts/woff2/SpaceGrotesk[wght].woff2` (Git-Blob `0c4d65824309f9107f096fb4421e14782cb3ec81`); SHA-256 `8e085aa438094f11487a836652edd5c054fa6a96f63fc7c282105ee3a4b08c07`. Im Theme unter dem Dateinamen `SpaceGrotesk-wght.woff2` abgelegt, Inhalt unverändert. Wird nur vom eigenen Shop-Server geladen (`@font-face`, kein Webfont-Dienst) |
 
 ## 1c. Backend-Theme (`themes/Backend/ExtJs/backend/_resources`)
 

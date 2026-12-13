@@ -22,11 +22,13 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Commands\DemoDataInstallCommand;
 use Nuevo5\DemoData\DemoDataCatalog;
+use Nuevo5\DemoData\DemoTheme;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Theme\Installer as ThemeInstaller;
 use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -80,6 +82,7 @@ class DemoDataInstallCommandTest extends TestCase
         $this->assertUpstreamPremiumsAfterInstall();
         $this->assertVariantImagesExist();
         $mediaPaths = $this->assertMediaFilesAndThumbnailsExist();
+        $this->assertDemoThemeIsInstalled();
 
         // Second run: nothing is created twice.
         $output = $this->runCommand([]);
@@ -106,6 +109,94 @@ class DemoDataInstallCommandTest extends TestCase
         foreach ($mediaPaths as $path) {
             static::assertFalse($mediaService->has($path), $path . ' should be deleted');
         }
+
+        // The theme stays, the demo texts of the conversion header are gone.
+        static::assertSame(DemoTheme::TEMPLATE, $this->getDefaultShopTemplate());
+        static::assertSame([], $this->getHeaderValues());
+        static::assertSame(0, $this->countRows(
+            'SELECT COUNT(*) FROM s_core_snippets WHERE `namespace` = :namespace AND `value` IN (:values)',
+            ['namespace' => DemoTheme::SNIPPET_NAMESPACE, 'values' => array_values(DemoTheme::ENGLISH_SNIPPETS)],
+            ['values' => Connection::PARAM_STR_ARRAY]
+        ));
+    }
+
+    public function testDemoThemeKeepsValuesOfTheOperator(): void
+    {
+        $demoTheme = new DemoTheme($this->connection, $this->getContainer()->get(ThemeInstaller::class));
+        $demoTheme->remove();
+        $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
+        $this->connection->insert('s_core_templates_config_values', [
+            'element_id' => $this->getHeaderElementId('n5Usp2Text'),
+            'shop_id' => $shopId,
+            'value' => serialize('Eigener Text'),
+        ]);
+
+        $demoTheme->install($shopId, null);
+        $values = $this->getHeaderValues();
+        static::assertSame('Eigener Text', $values['n5Usp2Text']);
+        static::assertSame(DemoTheme::CONFIG_VALUES['n5Usp1Text'], $values['n5Usp1Text']);
+        static::assertTrue($values['n5UspActive']);
+
+        $demoTheme->remove();
+        static::assertSame(['n5Usp2Text' => 'Eigener Text'], $this->getHeaderValues());
+    }
+
+    private function assertDemoThemeIsInstalled(): void
+    {
+        static::assertSame(DemoTheme::TEMPLATE, $this->getDefaultShopTemplate());
+        static::assertEquals(DemoTheme::CONFIG_VALUES, $this->getHeaderValues());
+
+        // The old demo data of the CI has the language shop "English" (en_GB): it gets the English texts.
+        $englishShopId = $this->connection->fetchOne(
+            "SELECT s.id FROM s_core_shops s JOIN s_core_locales l ON l.id = s.locale_id WHERE l.locale = 'en_GB' AND s.`default` = 0 LIMIT 1"
+        );
+        if ($englishShopId === false) {
+            return;
+        }
+        foreach (DemoTheme::ENGLISH_SNIPPETS as $name => $value) {
+            static::assertSame($value, $this->connection->fetchOne(
+                'SELECT `value` FROM s_core_snippets WHERE `namespace` = ? AND `name` = ? AND shopID = ?',
+                [DemoTheme::SNIPPET_NAMESPACE, $name, $englishShopId]
+            ), $name);
+        }
+    }
+
+    private function getDefaultShopTemplate(): string
+    {
+        return (string) $this->connection->fetchOne(
+            'SELECT t.template FROM s_core_shops s JOIN s_core_templates t ON t.id = s.template_id WHERE s.`default` = 1'
+        );
+    }
+
+    /**
+     * @return array<string, mixed> conversion header values of the default shop (element name => value)
+     */
+    private function getHeaderValues(): array
+    {
+        $rows = $this->connection->fetchAllKeyValue(
+            'SELECT e.name, v.value FROM s_core_templates_config_values v
+             JOIN s_core_templates_config_elements e ON e.id = v.element_id
+             JOIN s_core_templates t ON t.id = e.template_id
+             JOIN s_core_shops s ON s.id = v.shop_id AND s.`default` = 1
+             WHERE t.template = :template AND e.name LIKE :prefix',
+            ['template' => DemoTheme::TEMPLATE, 'prefix' => 'n5Usp%']
+        );
+
+        $values = [];
+        foreach ($rows as $name => $value) {
+            $values[(string) $name] = unserialize((string) $value, ['allowed_classes' => false]);
+        }
+
+        return $values;
+    }
+
+    private function getHeaderElementId(string $name): int
+    {
+        return (int) $this->connection->fetchOne(
+            'SELECT e.id FROM s_core_templates_config_elements e JOIN s_core_templates t ON t.id = e.template_id
+             WHERE t.template = ? AND e.name = ?',
+            [DemoTheme::TEMPLATE, $name]
+        );
     }
 
     private function assertArticlesAreComplete(): void

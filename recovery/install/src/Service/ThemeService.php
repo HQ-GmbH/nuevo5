@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Service;
@@ -46,44 +49,41 @@ class ThemeService
         $this->conn = $conn;
     }
 
+    /**
+     * nuevo5: new installations use the theme nuevo5 (falls back to Responsive if the theme is missing);
+     * documents keep the templates of Responsive/Bare. The method name is kept for compatibility.
+     */
     public function activateResponsiveTheme()
     {
         $this->themeInstaller->synchronize();
 
-        $templateId = $this->getResponsiveTemplateId();
-
-        $this->updateDefaultTemplateId($templateId);
-    }
-
-    /**
-     * @return int
-     */
-    private function getResponsiveTemplateId()
-    {
-        $statement = $this->conn->query('SELECT id FROM s_core_templates WHERE template LIKE "Responsive"');
-        $statement->execute();
-        $templateId = $statement->fetchColumn(0);
-
-        if (!$templateId) {
+        $responsiveId = $this->getTemplateId('Responsive');
+        if ($responsiveId === null) {
             throw new RuntimeException('Could not get id for default template');
         }
 
-        return (int) $templateId;
+        $this->updateDefaultTemplateId($this->getTemplateId('Nuevo5') ?? $responsiveId, $responsiveId);
     }
 
-    /**
-     * @param int $templateId
-     */
-    private function updateDefaultTemplateId($templateId)
+    private function getTemplateId(string $template): ?int
+    {
+        $statement = $this->conn->prepare('SELECT id FROM s_core_templates WHERE template = :template');
+        $statement->execute(['template' => $template]);
+        $templateId = $statement->fetchColumn(0);
+
+        return $templateId ? (int) $templateId : null;
+    }
+
+    private function updateDefaultTemplateId(int $templateId, int $documentTemplateId): void
     {
         $sql = <<<'EOF'
 UPDATE s_core_shops
 SET template_id = :templateId,
-    document_template_id = :templateId
+    document_template_id = :documentTemplateId
 WHERE `default` = 1
 EOF;
 
         $statement = $this->conn->prepare($sql);
-        $statement->execute(['templateId' => $templateId]);
+        $statement->execute(['templateId' => $templateId, 'documentTemplateId' => $documentTemplateId]);
     }
 }

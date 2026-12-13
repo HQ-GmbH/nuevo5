@@ -381,6 +381,7 @@
   - Preis: Die Artikel haben wie die Prämienartikel der alten Demodaten einen normalen Preis. Er gilt nur, wenn ein Betreiber den Artikel aktiviert und einzeln verkauft; ein Preis von 0 € würde einen aktivierten Artikel einzeln für 0 € kaufbar machen.
   - Ein vorhandener Prämieneintrag für eine der Nummern bleibt, wie er ist (z. B. ein geänderter Warenkorbwert); fehlt er, legt der nächste Lauf ihn wieder an.
   - Prämien der alten Demodaten (`SW10209` ab 50, `SW10238` ab 100, `SW10221` ab 250): Der Befehl entfernt einen solchen Eintrag nur, wenn er genau diesen Werten entspricht (Bestellnummer, Exportnummer, Warenkorbwert, alle Shops) und sein Artikel fehlt oder inaktiv ist (Artikel oder Hauptvariante) und noch den Namen des alten Demo-Artikels trägt („Prämienartikel ab 50 Euro Warenkorb Wert“ usw.), etwa nach dem Deaktivieren der alten Demodaten. Sonst stünde im Warenkorb neben den neuen Prämien ein alter Demo-Artikel, dessen Bilder womöglich fehlen. Einträge mit anderen Werten gelten als Prämien des Betreibers und bleiben unberührt, ebenso Einträge mit aktivem oder umbenanntem Artikel (inaktive Prämienartikel sind üblich, ein umbenannter Artikel gilt als eigener Prämienartikel). `--remove` stellt entfernte Alt-Einträge nicht wieder her.
+- Theme und Conversion-Header (seit 2026-12-13): Der Befehl setzt das Theme „nuevo5“ für den Standard-Shop und schaltet den Conversion-Header mit drei neutralen Texten ein („Versand in 1–3 Werktagen“ mit Lieferwagen, „Sichere Zahlung“ mit Schloss, „Persönliche Beratung“ mit Service-Symbol). Ein Sprachshop `en_GB` bekommt die englischen Texte als Textbausteine (`UspText1`–`UspText3`). Werte, die der Betreiber schon gesetzt hat, bleiben. `--remove` entfernt nur Werte und Textbausteine, die noch den Demotexten entsprechen; das Theme bleibt aktiv. Fundstelle: `engine/Nuevo5/DemoData/DemoTheme.php`.
 - Befehl: `bin/console nuevo5:demodata:install` legt an, was fehlt; ein zweiter Lauf legt nichts doppelt an. Danach `bin/console sw:rebuild:seo:index`, `bin/console sw:refresh:search:index` und `bin/console sw:cache:clear`, damit SEO-URLs, Suche und Cache stimmen. Mit `-v` nennt der Befehl jeden angelegten Artikel. Im Entwicklungs-Checkout erledigt `make demo-nuevo5` alle vier Schritte.
 - Ziel: Hauptkategorie des Standard-Shops. Englische Texte gehen in einen Sprachshop mit Locale `en_GB`, wenn es einen gibt (sonst nur Deutsch). Sichtbar sind sie dort nur, wenn der Sprachshop dieselbe Hauptkategorie nutzt wie der Standard-Shop (üblich bei Sprachshops). In einem Shop mit den alten Demodaten hat der Sprachshop „English“ einen eigenen Baum (Kategorie 39); dann in den Shopeinstellungen die Kategorie des Standard-Shops wählen. Preise sind Bruttopreise der Kundengruppe „Shopkunden“ (EK), Steuersätze 19 % und 7 % aus den vorhandenen Steuersätzen (fehlt ein Satz, gilt der erste vorhandene).
 - Neben alten Demodaten: Die Artikelnummern beginnen mit `N5-`, die alten Demodaten nutzen `SW…`, es gibt keine Kollision. Hat die Startseite schon eine aktive Einkaufswelt (z. B. die der alten Demodaten), legt der Befehl keine zweite an.
@@ -389,7 +390,7 @@
   2. `bin/console sw:cache:clear`
   3. `bin/console sw:database:setup --steps=setupShop --shop-url=https://shop.example` (Host und Pfad des Shops)
   4. `bin/console sw:snippets:to:db --include-plugins`
-  5. `bin/console sw:theme:initialize`
+  5. `bin/console sw:theme:initialize` (setzt seit 2026-12-13 das Theme „nuevo5“, siehe [nuevo5-Theme](#nuevo5-theme))
   6. `bin/console sw:firstrunwizard:disable` (optional)
   7. `bin/console sw:admin:create --name="…" --email="…" --username="…" -n` (Passwort wird abgefragt oder mit `--password` gesetzt)
   8. `bin/console nuevo5:demodata:install`, danach `sw:rebuild:seo:index`, `sw:refresh:search:index`, `sw:cache:clear`
@@ -404,6 +405,55 @@
 - Bilder: selbst erzeugt mit `build/demodata/generate-images.php` (PHP-GD, nur geometrische Formen, keine Schriften, keine Marken), Lizenz wie das Projekt; 29 Produktbilder 1200 × 1200 (davon 3 Prämienbilder `nuevo5-demo-praemie-*.jpg`) und 2 Banner 1920 × 640, zusammen unter 1 MB. Neu erzeugen: `php build/demodata/generate-images.php` (Ausgabe deterministisch; byteweise gleich unter PHP 8.4 und 8.5, unter PHP 8.3 weichen einzelne Bilder minimal ab).
 - Einordnung der alten Demodaten: `_sql/demo/latest.sql` (Upstream, Import mit `sw:database:setup --steps=importDemodata` bzw. `make init`) bleibt unverändert als **Testdaten der CI**: Funktionstests und das Referenz-Testset hängen an deren Artikelnummern und Kunden. Diese Daten stammen aus Upstream und sind nicht für Demoshops gedacht (Inhalte und Bilder der shopware AG, Marken- und Personenbezüge); für Demoshops die eigenen Demodaten nutzen.
 - Fundstellen: `engine/Nuevo5/Commands/DemoDataInstallCommand.php`, `engine/Nuevo5/DemoData/DemoDataInstaller.php`, `engine/Nuevo5/DemoData/DemoDataCatalog.php`, `engine/Nuevo5/DemoData/catalog.php` (Katalog, lesbar und erweiterbar), `engine/Nuevo5/DemoData/images/`, `engine/Shopware/Components/DependencyInjection/commands.xml`, `Makefile` (Ziel `demo-nuevo5`), Tests `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
+
+### nuevo5-Theme
+
+- Was (seit 2026-12-13): Storefront-Theme „nuevo5“ im Design des Projekts (Verzeichnis `themes/Frontend/Nuevo5`). Es erweitert das Theme „Responsive“ und ändert nur die Optik über Theme-Variablen und eigene LESS-Dateien; die Template-Struktur von Bare und Responsive bleibt (Umbau erst mit der Barrierefreiheit, R5).
+- Vererbung: Bare → Responsive → Nuevo5 → eigene Themes. Bare und Responsive sind unverändert. Die Theme-Einstellungen von Responsive und Bare erscheinen in nuevo5 mit eigenen Standardwerten (`$inheritanceConfig = true`); Logos, Favicon und Icon-Schrift kommen aus Responsive (nuevo5-Logos).
+- Optik:
+  - Farben: Petrol `#0B6E69` (Hauptfarbe, Primär-Buttons, Links), Petrol dunkel `#0F2524` (Schrift, Fußzeile, Conversion-Header), Orange `#D33B07` nur für Aktionspreis und Rabatt-Badge (nie auf Petrol), Orange hell `#FF8A5B` nur auf Petrol dunkel (Symbole, Fokusrahmen), Flächen `#FFFFFF` und `#F4F7F6`, Nebentext und Feldrahmen `#4A5A58`, Linien `#DCE4E2`, Fehler `#B42318`, Erfolg `#1B7F3B`. Farbset „nuevo5“ in den Theme-Einstellungen.
+  - Schrift: Fließtext Systemschrift (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`), 16/24 px; Überschriften und Preise Space Grotesk (h1 36/42 700, h2 28/34 600, h3 22/28 600, Preis 24/28 700), klein 14/20, Beschriftung 14/20 600. Space Grotesk liegt als variable woff2 (300–700, SIL OFL 1.1) im Theme und wird vom Shop-Server geladen, kein Webfont-Dienst (`THIRD-PARTY-NOTICES.md`, 1d).
+  - Formen: flache Buttons ohne Verläufe, Rundungen 4 px (Felder, Badges), 8 px (Buttons, Karten, Produktbilder), 12 px (Dialoge, große Kacheln), 999 px (Filter-Chips, Mengenauswahl); Produktkacheln mit 1-px-Rahmen; Schatten nur bei Hover und Fokus; Kopfbereich hell, Fußzeile dunkel mit heller Schrift.
+  - Fokus: Rahmen 2 px in Petrol mit 2 px Abstand an Links, Buttons, Feldern und Navigationspunkten (`:focus-visible`, also bei Tastaturbedienung); auf dunklem Grund in Orange hell.
+- Kontraste (WCAG 2.1 AA: Text 4,5:1, große Schrift und Bedienelemente 3:1; berechnet nach WCAG-Formel, abgerundet):
+
+  | Vordergrund | Hintergrund | Kontrast | Verwendung |
+  |---|---|---|---|
+  | `#0F2524` | `#FFFFFF` | 16,02:1 | Fließtext, Überschriften |
+  | `#0F2524` | `#F4F7F6` | 14,86:1 | Text auf Top-Bar, Panelköpfen |
+  | `#4A5A58` | `#FFFFFF` | 7,25:1 | Nebentext, Platzhalter, Feld- und Button-Rahmen |
+  | `#4A5A58` | `#F4F7F6` | 6,73:1 | Nebentext auf heller Fläche |
+  | `#0B6E69` | `#FFFFFF` | 6,08:1 | Links, Fokusrahmen |
+  | `#0B6E69` | `#F4F7F6` | 5,64:1 | Links auf heller Fläche |
+  | `#FFFFFF` | `#0B6E69` | 6,08:1 | Primär-Button, aktiver Menüpunkt, Badge „Neu“ |
+  | `#FFFFFF` | `#08524E` | 9,02:1 | Primär-Button bei Hover |
+  | `#FFFFFF` | `#0F2524` | 16,02:1 | Conversion-Header, Überschriften der Fußzeile, Sekundär-Button, Tabellenkopf |
+  | `#DCE4E2` | `#0F2524` | 12,39:1 | Text und Links der Fußzeile |
+  | `#FF8A5B` | `#0F2524` | 6,89:1 | Symbole im Conversion-Header, Fokusrahmen auf dunklem Grund |
+  | `#D33B07` | `#FFFFFF` | 4,77:1 | Aktionspreis |
+  | `#FFFFFF` | `#D33B07` | 4,77:1 | Rabatt-Badge |
+  | `#FFFFFF` | `#1B7F3B` | 5,06:1 | Badge „Tipp“ |
+  | `#1B7F3B` | `#FFFFFF` | 5,06:1 | Lieferstatus „sofort lieferbar“ |
+  | `#B42318` | `#FFFFFF` | 6,57:1 | Fehlertexte, Rahmen fehlerhafter Felder |
+  | `#0F2524` | `#E8F2EB` / `#E7F1F0` / `#FBEBE6` / `#F8E9E8` | 13,98 / 13,91 / 13,83 / 13,59:1 | Hinweise Erfolg / Info / Warnung / Fehler |
+  | `#DCE4E2` | `#FFFFFF` | 1,2:1 | nur Kachelrahmen und Trennlinien (dekorativ, keine Information) |
+
+- Standard-Theme: Neue Installationen (`bin/console sw:theme:initialize`, Web-Installer) und der Demoshop (`nuevo5:demodata:install`) nutzen „nuevo5“. Belege (PDF) bleiben beim Theme „Responsive“ (Feld „Dokument-Template“ des Shops).
+- Bestehende Shops: Keine Migration, das aktive Theme bleibt. Nach dem Update ist „nuevo5“ im Theme-Manager verfügbar (der Theme-Manager gleicht die Themes beim Öffnen ab; auf der Konsole `bin/console sw:theme:synchronize`).
+  - Umschalten: Backend > Einstellungen > Theme Manager, Shop wählen, „nuevo5“ auswählen und zuweisen, danach Theme kompilieren (`bin/console sw:theme:cache:generate`) und Cache leeren. Eigene Anpassungen am bisherigen Theme werden nicht übernommen; ein eigenes Theme, das von Responsive erbt, kann auf `$extend = 'Nuevo5'` umgestellt werden (siehe unten).
+  - Vor dem Umschalten in einer Testumgebung prüfen, ob Plugins mit eigenen Styles zum neuen Aussehen passen. Templates und Blöcke sind dieselben wie in Responsive.
+- Conversion-Header (schmale Leiste über der Top-Bar):
+  - Einrichten: Theme Manager > „nuevo5“ > Theme konfigurieren > Reiter „Conversion-Header“: „Anzeigen“ einschalten, je Vorteil (1 bis 3) Text (bis 80 Zeichen), optional Link und Symbol wählen; speichern, Cache leeren. Standard bei neuen Installationen: aus und leer.
+  - Angezeigt werden nur Vorteile mit Text, als Liste mit der Beschriftung „Vorteile dieses Shops“ für Screenreader; die Symbole sind für Screenreader ausgeblendet. Kein automatisch wechselndes Karussell. Auf Smartphones (unter 768 px) erscheint nur Vorteil 1.
+  - Links: nur relative Pfade im Shop (`/versand`) oder Adressen mit `http://`/`https://`; anderes (z. B. `javascript:`) wird verworfen, der Text erscheint dann ohne Link.
+  - Symbole: Auswahl aus der Icon-Schrift von Responsive (Haken, Lieferwagen, Paket, Schloss, Kreditkarte, Service, Sprechblase, Telefon, Briefumschlag, Uhr, Standort, Stern, Daumen hoch, Herz, Etikett, Information).
+  - Sprachshops: Die Textbausteine `UspText1` bis `UspText3` im Namespace `themes/nuevo5/frontend/index/nuevo5_usp` (Einstellungen > Textbausteine) haben Vorrang vor dem Text der Theme-Einstellung, wenn sie gefüllt sind; so bekommt jeder Sprachshop eigene Texte. Die Beschriftung der Liste ist der Baustein `UspListLabel`.
+  - Inhalt: Die Aussagen (z. B. Lieferzeit, Versandkosten) verantwortet der Betreiber; das Theme liefert bewusst keine Werbeaussagen mit.
+  - Ausgeblendet wie die Top-Bar: in den Checkout-Schritten mit eigenem Kopf (Einstellung „Checkout-Header“) und auf Fehlerseiten.
+  - Technik: `themes/Frontend/Nuevo5/frontend/index/topbar-navigation.tpl` hängt `frontend/index/nuevo5-usp-bar.tpl` per `{block name='frontend_index_top_bar_main' prepend}` vor die Top-Bar; kein bestehender Block wird ersetzt. Bewusst nicht am Block `frontend_index_top_bar_container` in `index.tpl`: Checkout, Registrierung, Fehlerseiten und `minimal.tpl` überschreiben diesen Block, um die Top-Bar auszublenden; ein `append`/`prepend` desselben Blocks in einem Theme zwischen Bare und diesen Seiten macht die Top-Bar dort wieder sichtbar; auf der Seite „Versand und Zahlung“ erscheint dann umgekehrt die Leiste ohne Top-Bar. Getestet unter Smarty 3.1 und unter Smarty 4.6 mit der Vererbung von nuevo5 (`Nuevo5\Components\Template\Inheritance`), Stand 13.12.2026, über HTTP auf Bestellung prüfen, Bestellabschluss, Versand und Zahlung, Registrierung im Checkout, Fehlerseite und Wartungsseite. Für eigene Themes, die diesen Block erweitern, gilt dasselbe; sie hängen Inhalte besser an Blöcke innerhalb von `frontend/index/topbar-navigation.tpl`. Eigene Blöcke zum Erweitern: `frontend_index_nuevo5_usp_bar`, `frontend_index_nuevo5_usp_bar_list`, `frontend_index_nuevo5_usp_bar_entry`. Konfigurationsfelder `n5UspActive`, `n5Usp1Text`–`n5Usp3Text`, `n5Usp1Link`–`n5Usp3Link`, `n5Usp1Icon`–`n5Usp3Icon` (nicht an LESS übergeben). CSS-Klassen `n5-usp-bar…`.
+- Eigene Themes: Für neue Themes wird `protected $extend = 'Nuevo5';` in `Theme.php` empfohlen (statt `'Responsive'`). Das eigene Theme erbt Templates, LESS, JavaScript und die Theme-Einstellungen (mit `$inheritanceConfig = true`) einschließlich Conversion-Header. LESS-Hilfsvariablen von nuevo5 (`@n5-…`, z. B. `@n5-radius-md`, `@n5-space-4`, `@n5-focus-color`) stehen in `frontend/_public/src/less/_nuevo5/variables.less`. Wer nur Farben ändern will, setzt die Theme-Variablen in den Theme-Einstellungen oder in `createConfig()`.
+- Grenzen: Darstellung in Shops mit Plugins, Einkaufswelten mit eigenen Farben nicht geprüft. Kein SVG-Logo (es bleiben die PNG-Logos von Responsive). Prüfung auf einem Entwicklungsserver zu verifizieren.
+- Fundstellen: `themes/Frontend/Nuevo5/Theme.php`, `themes/Frontend/Nuevo5/frontend/_public/src/less/`, `themes/Frontend/Nuevo5/frontend/index/`, `themes/Frontend/Nuevo5/_private/snippets/`, `engine/Shopware/Commands/ThemeInitializeCommand.php`, `recovery/install/src/Service/ThemeService.php`, `engine/Nuevo5/DemoData/DemoTheme.php`, Tests `tests/Functional/Components/Theme/Nuevo5ThemeTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 
 ---
 
