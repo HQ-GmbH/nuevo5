@@ -208,7 +208,7 @@ XML;
      */
     public function grantProvider(): Generator
     {
-        yield 'all privileges on database' => [["GRANT USAGE ON *.* TO `shop`@`localhost`", 'GRANT ALL PRIVILEGES ON `shop_db`.* TO `shop`@`localhost`'], []];
+        yield 'all privileges on database' => [['GRANT USAGE ON *.* TO `shop`@`localhost`', 'GRANT ALL PRIVILEGES ON `shop_db`.* TO `shop`@`localhost`'], []];
         yield 'all on everything' => [["GRANT ALL PRIVILEGES ON *.* TO 'root'@'localhost' WITH GRANT OPTION"], []];
         yield 'escaped pattern' => [['GRANT ALL PRIVILEGES ON `shop\\_%`.* TO `shop`@`%`'], []];
         yield 'list of privileges' => [['GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, INDEX, ALTER, CREATE TEMPORARY TABLES, LOCK TABLES ON `shop_db`.* TO `shop`@`localhost`'], []];
