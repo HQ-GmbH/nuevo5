@@ -1,54 +1,53 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8b46715c3a61798cdd7becefd8ebd0a9`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `38ad1f45a54ddd377ce03ce774d20f86`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
 |---|---|---|
 | `aws/aws-crt-php` | 1.2.7 | Apache-2.0 |
-| `aws/aws-sdk-php` | 3.337.3 | Apache-2.0 |
+| `aws/aws-sdk-php` | 3.365.0 | Apache-2.0 |
 | `bcremer/line-reader` | 1.3.0 | MIT |
-| `beberlei/assert` | 3.3.2 | BSD-2-Clause |
-| `beberlei/doctrineextensions` | 1.3.0 | BSD-3-Clause |
+| `beberlei/assert` | 3.3.4 | BSD-2-Clause |
+| `beberlei/doctrineextensions` | 1.4.0 | BSD-3-Clause |
 | `brick/math` | 0.9.3 | MIT |
 | `cocur/slugify` | 4.8.0 | MIT |
-| `doctrine/annotations` | 1.14.3 | MIT |
+| `doctrine/annotations` | 1.14.4 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
 | `doctrine/collections` | 1.8.0 | MIT |
 | `doctrine/common` | 3.4.3 | MIT |
 | `doctrine/dbal` | 2.13.9 | MIT |
-| `doctrine/deprecations` | 1.0.0 | MIT |
+| `doctrine/deprecations` | 1.2.0 | MIT |
 | `doctrine/event-manager` | 1.2.0 | MIT |
-| `doctrine/inflector` | 2.0.4 | MIT |
+| `doctrine/inflector` | 2.1.1 | MIT |
 | `doctrine/instantiator` | 1.5.0 | MIT |
-| `doctrine/lexer` | 2.1.0 | MIT |
+| `doctrine/lexer` | 2.1.1 | MIT |
 | `doctrine/orm` | 2.15.2 | MIT |
-| `doctrine/persistence` | 3.2.0 | MIT |
+| `doctrine/persistence` | 3.4.5 | MIT |
 | `dompdf/dompdf` | 3.1.6 | LGPL-2.1 |
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later |
 | `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later |
-| `elasticsearch/elasticsearch` | 7.17.2 | Apache-2.0 oder LGPL-2.1-only |
+| `elasticsearch/elasticsearch` | 7.17.3 | Apache-2.0 oder LGPL-2.1-only |
 | `ezimuel/guzzlestreams` | 3.1.0 | MIT |
-| `ezimuel/ringphp` | 1.2.2 | MIT |
-| `fig/link-util` | 1.1.2 | MIT |
-| `firebase/php-jwt` | 6.5.0 | BSD-3-Clause |
-| `friendsofphp/proxy-manager-lts` | 1.0.16 | MIT |
-| `google/auth` | 1.28.0 | Apache-2.0 |
-| `google/cloud-core` | 1.51.2 | Apache-2.0 |
-| `google/cloud-storage` | 1.31.2 | Apache-2.0 |
-| `google/crc32` | 0.2.0 | Apache-2.0 |
-| `guzzlehttp/guzzle` | 7.9.3 | MIT |
-| `guzzlehttp/promises` | 1.5.3 | MIT |
+| `ezimuel/ringphp` | 1.4.1 | MIT |
+| `fig/link-util` | 1.2.0 | MIT |
+| `firebase/php-jwt` | 6.11.1 | BSD-3-Clause |
+| `friendsofphp/proxy-manager-lts` | 1.0.19 | MIT |
+| `google/auth` | 1.37.2 | Apache-2.0 |
+| `google/cloud-core` | 1.53.1 | Apache-2.0 |
+| `google/cloud-storage` | 1.38.0 | Apache-2.0 |
+| `guzzlehttp/guzzle` | 7.18.0 | MIT |
+| `guzzlehttp/promises` | 2.6.2 | MIT |
 | `guzzlehttp/psr7` | 2.13.7 | MIT |
 | `laminas/laminas-code` | 4.20.0 | BSD-3-Clause |
 | `laminas/laminas-escaper` | 2.19.0 | BSD-3-Clause |
 | `league/flysystem` | 1.1.10 | MIT |
 | `league/flysystem-aws-s3-v3` | 1.0.30 | MIT |
-| `league/mime-type-detection` | 1.11.0 | MIT |
-| `masterminds/html5` | 2.12.0 | MIT |
+| `league/mime-type-detection` | 1.17.0 | MIT |
+| `masterminds/html5` | 2.13.0 | MIT |
 | `matthiasmullie/minify` | 1.3.76 | MIT |
 | `matthiasmullie/path-converter` | 1.1.3 | MIT |
-| `monolog/monolog` | 2.9.1 | MIT |
+| `monolog/monolog` | 2.11.1 | MIT |
 | `mtdowling/jmespath.php` | 2.11.0 | MIT |
 | `ongr/elasticsearch-dsl` | 7.2.2 | MIT |
 | `psr/cache` | 1.0.1 | MIT |
@@ -56,15 +55,15 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `psr/http-client` | 1.0.3 | MIT |
 | `psr/http-factory` | 1.1.0 | MIT |
 | `psr/http-message` | 1.1 | MIT |
-| `psr/link` | 1.0.0 | MIT |
+| `psr/link` | 1.1.1 | MIT |
 | `psr/log` | 1.1.4 | MIT |
 | `ralouphie/getallheaders` | 3.0.3 | MIT |
 | `ramsey/collection` | 1.3.0 | MIT |
-| `ramsey/uuid` | 4.2.3 | MIT |
-| `react/promise` | 2.10.0 | MIT |
-| `rize/uri-template` | 0.3.5 | MIT |
+| `ramsey/uuid` | 4.10.0 | MIT |
+| `react/promise` | 2.11.0 | MIT |
+| `rize/uri-template` | 0.3.8 | MIT |
 | `sabberworm/php-css-parser` | 9.5.0 | MIT |
-| `setasign/fpdf` | 1.8.5 | MIT |
+| `setasign/fpdf` | 1.9.0 | MIT |
 | `setasign/fpdi` | 2.6.11 | MIT |
 | `stecman/symfony-console-completion` | 0.11.0 | MIT |
 | `superbalist/flysystem-google-storage` | 7.2.2 | MIT |
@@ -102,7 +101,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `symfony/var-dumper` | 5.4.57 | MIT |
 | `symfony/var-exporter` | 5.4.45 | MIT |
 | `symfony/web-link` | 4.4.37 | MIT |
-| `voku/anti-xss` | 4.1.41 | MIT |
-| `voku/portable-ascii` | 2.0.1 | MIT |
-| `voku/portable-utf8` | 6.0.13 | (Apache-2.0 or GPL-2.0) |
-| `wikimedia/less.php` | 4.1.0 | Apache-2.0 |
+| `voku/anti-xss` | 4.1.50 | MIT |
+| `voku/portable-ascii` | 2.1.1 | MIT |
+| `voku/portable-utf8` | 6.1.2 | (Apache-2.0 or GPL-2.0) |
+| `wikimedia/less.php` | 4.4.1 | Apache-2.0 |
