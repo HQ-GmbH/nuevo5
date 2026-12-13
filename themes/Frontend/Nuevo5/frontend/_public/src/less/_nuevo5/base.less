@@ -1,0 +1,132 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Base: typography, links, focus outline and page frame.
+Sizes: h1 36/42 700, h2 28/34 600, h3 22/28 600, body 16/24, small 14/20, label 14/20 600, caption 12/16 500.
+*/
+body {
+    .unitize(line-height, 24);
+    color: @n5-ink;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: @n5-display-stack;
+    color: @n5-ink;
+    letter-spacing: -0.01em;
+}
+
+h1 {
+    .unitize(@font-size-h1, 16, font-size);
+    .unitize(line-height, 42);
+    font-weight: 700;
+}
+
+h2 {
+    .unitize(@font-size-h2, 16, font-size);
+    .unitize(line-height, 34);
+    font-weight: 600;
+}
+
+h3 {
+    .unitize(@font-size-h3, 16, font-size);
+    .unitize(line-height, 28);
+    font-weight: 600;
+}
+
+h4, h5, h6 {
+    font-weight: 600;
+}
+
+small,
+.is--small {
+    .unitize(font-size, 14);
+    .unitize(line-height, 20);
+}
+
+label,
+.label {
+    font-weight: 600;
+}
+
+// Links are recognisable without colour (WCAG 1.4.1) inside running text
+a {
+    color: @link-color;
+    text-underline-offset: 0.15em;
+
+    &:hover {
+        color: @link-hover-color;
+    }
+}
+
+.product--description p a,
+.blog--detail-description p a,
+.content--custom p a,
+.forms--text p a,
+.alert--content a {
+    text-decoration: underline;
+}
+
+/*
+Focus outline: clearly visible on all interactive elements (at least 2px, contrast at least 3:1).
+"Responsive" removes the outline in several places; the outline is restored for keyboard focus.
+*/
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[tabindex],
+[role="button"],
+.btn,
+.navigation--link,
+.filter-panel--title {
+    &:focus-visible {
+        outline: @n5-focus-width solid @n5-focus-color !important;
+        outline-offset: 2px;
+    }
+}
+
+// Fields with their own frame: outline directly on the frame, inside clipped containers
+input,
+select,
+textarea {
+    &:focus-visible {
+        outline-offset: 0;
+        box-shadow: @n5-shadow-hover;
+    }
+}
+
+.select-field select:focus-visible,
+.js--fancy-select select:focus-visible {
+    outline-offset: -3px;
+}
+
+// Page frame: white surface, more white space, no frame shadow
+.content-main {
+    box-shadow: none;
+}
+
+@media screen and (min-width: @tabletLandscapeViewportWidth) {
+    .content-main {
+        .unitize(margin-top, 24);
+        .unitize(margin-bottom, 48);
+    }
+}
+
+.content--breadcrumb,
+.breadcrumb--list {
+    .unitize(font-size, 14);
+    .unitize(line-height, 20);
+}
+
+.breadcrumb--link,
+.breadcrumb--title {
+    color: @n5-ink-muted;
+}
+
+.breadcrumb--link:hover {
+    color: @n5-petrol;
+}

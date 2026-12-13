@@ -1,0 +1,155 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Components: flat buttons, form fields with a clear frame, panels, alerts, badges, dialogs and chips.
+*/
+
+// Buttons: flat surfaces, 8px radius, no gradients
+.btn {
+    .border-radius(@n5-radius);
+    background-image: none;
+    box-shadow: none;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+
+    &:hover {
+        background-image: none;
+    }
+}
+
+.btn.is--primary,
+.btn.is--secondary {
+    background-image: none;
+    border-color: transparent;
+
+    &:hover {
+        background-image: none;
+        box-shadow: @n5-shadow-hover;
+    }
+}
+
+.btn.is--primary {
+    background-color: @btn-primary-bottom-bg;
+
+    &:hover {
+        background-color: @btn-primary-hover-bg;
+    }
+}
+
+.btn.is--secondary {
+    background-color: @btn-secondary-bottom-bg;
+
+    &:hover {
+        background-color: @btn-secondary-hover-bg;
+    }
+}
+
+// Form fields: white surface, frame in ink-muted (contrast 7.2:1), 4px radius
+textarea,
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="number"],
+input[type="email"],
+input[type="tel"],
+input[type="date"] {
+    .border-radius(@n5-radius-small);
+    box-shadow: none;
+    border-color: @input-border;
+    color: @input-color;
+
+    &:focus {
+        border-color: @input-focus-border;
+    }
+
+    &::placeholder {
+        color: @input-placeholder-color;
+        opacity: 1;
+    }
+}
+
+.select-field select,
+.js--fancy-select select {
+    .border-radius(@n5-radius-small);
+    background-image: none;
+    background-color: @input-bg;
+    border-color: @input-border;
+    color: @input-color;
+}
+
+.select-field::after,
+.js--fancy-select::after {
+    color: @n5-ink;
+}
+
+// Panels and cards
+.panel.has--border {
+    .border-radius(@n5-radius);
+    border-color: @n5-line;
+    overflow: hidden;
+}
+
+.panel--title {
+    font-family: @n5-display-stack;
+    font-weight: 600;
+}
+
+.panel--title.is--underline {
+    border-bottom-color: @n5-line;
+}
+
+// Alerts: calm tint of the state colour, text in ink (contrast at least 13.5:1), icon white on the state colour
+.alert {
+    .border-radius(@n5-radius);
+    overflow: hidden;
+
+    &.is--success {
+        color: @n5-ink;
+        background: mix(@highlight-success, #FFFFFF, 10%);
+    }
+
+    &.is--info {
+        color: @n5-ink;
+        background: mix(@highlight-info, #FFFFFF, 10%);
+    }
+
+    &.is--warning {
+        color: @n5-ink;
+        background: mix(@highlight-notice, #FFFFFF, 10%);
+    }
+
+    &.is--error {
+        color: @n5-ink;
+        background: mix(@highlight-error, #FFFFFF, 10%);
+    }
+}
+
+// Badges: 4px radius
+.product--badge,
+.badge {
+    .border-radius(@n5-radius-small);
+}
+
+// Dialogs and large tiles: 12px radius
+.js--modal {
+    .border-radius(@n5-radius-large);
+    overflow: hidden;
+}
+
+.emotion--banner,
+.emotion--element .banner--content {
+    .border-radius(@n5-radius-large);
+    overflow: hidden;
+}
+
+// Chips: active filters
+.filter--active,
+.filter--active-container .filter--active {
+    .border-radius(@n5-radius-pill);
+}
+
+// Tables
+.panel--table .panel--tr,
+.panel--table .panel--th {
+    border-color: @n5-line;
+}

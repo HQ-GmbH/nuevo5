@@ -13106,11 +13106,6 @@ parameters:
 			path: engine/Shopware/Commands/ThemeInitializeCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeInitializeCommand\\:\\:updateDefaultTemplateId\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeInitializeCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\ThemeSynchronizeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ThemeSynchronizeCommand.php

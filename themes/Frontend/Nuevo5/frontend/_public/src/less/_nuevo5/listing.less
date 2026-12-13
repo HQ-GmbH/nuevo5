@@ -1,0 +1,74 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Listing: product tiles with a 1px frame in the line colour, 8px radius and a calm shadow on hover and focus.
+Prices in Space Grotesk 24/28 700; the promotional price uses hq-orange (4.8:1 on white).
+*/
+.product--box {
+    .box--content {
+        .unitize-padding(16, 16);
+        .border-radius(@n5-radius);
+        border: 1px solid @n5-line;
+        background: @n5-surface;
+        transition: box-shadow 0.15s, border-color 0.15s;
+    }
+
+    &:hover .box--content,
+    &:focus-within .box--content {
+        box-shadow: @n5-shadow-hover;
+        border-color: darken(@n5-line, 8%);
+    }
+
+    .product--image {
+        .border-radius(@n5-radius);
+        overflow: hidden;
+    }
+
+    .product--title {
+        font-weight: 600;
+        color: @n5-ink;
+
+        &:hover {
+            color: @n5-petrol;
+        }
+    }
+
+    .product--price .price--default {
+        .unitize(font-size, 24);
+        .unitize(line-height, 28);
+        font-family: @n5-display-stack;
+        font-weight: 700;
+    }
+
+    .product--price .price--discount,
+    .product--price .price--pseudo {
+        color: @n5-ink-muted;
+    }
+
+    .product--badges {
+        .unitize(top, 12);
+        .unitize(left, 12);
+    }
+
+    .product--badge {
+        .border-radius(@n5-radius-small);
+        font-weight: 600;
+    }
+}
+
+// Emotion tiles without frame keep their layout; product sliders get the same frame
+.product-slider--item .product--box .box--content {
+    .border-radius(@n5-radius);
+}
+
+// Listing actions and filter panels
+.listing--actions .action--filter-btn,
+.filter-panel {
+    .border-radius(@n5-radius);
+}
+
+.listing--sort .sort--select select,
+.listing--paging .paging--link {
+    .border-radius(@n5-radius-small);
+}
