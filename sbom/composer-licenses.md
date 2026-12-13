@@ -1,12 +1,12 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `38ad1f45a54ddd377ce03ce774d20f86`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8952e35a608fa58ffd849005d8acd754`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
 |---|---|---|
 | `aws/aws-crt-php` | 1.2.7 | Apache-2.0 |
-| `aws/aws-sdk-php` | 3.365.0 | Apache-2.0 |
+| `aws/aws-sdk-php` | 3.413.2 | Apache-2.0 |
 | `bcremer/line-reader` | 1.3.0 | MIT |
 | `beberlei/assert` | 3.3.4 | BSD-2-Clause |
 | `beberlei/doctrineextensions` | 1.4.0 | BSD-3-Clause |
@@ -50,8 +50,9 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `monolog/monolog` | 2.11.1 | MIT |
 | `mtdowling/jmespath.php` | 2.11.0 | MIT |
 | `ongr/elasticsearch-dsl` | 7.2.2 | MIT |
-| `psr/cache` | 1.0.1 | MIT |
+| `psr/cache` | 3.0.0 | MIT |
 | `psr/container` | 1.1.2 | MIT |
+| `psr/event-dispatcher` | 1.0.0 | MIT |
 | `psr/http-client` | 1.0.3 | MIT |
 | `psr/http-factory` | 1.1.0 | MIT |
 | `psr/http-message` | 1.1 | MIT |
@@ -67,40 +68,37 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `setasign/fpdi` | 2.6.11 | MIT |
 | `stecman/symfony-console-completion` | 0.11.0 | MIT |
 | `superbalist/flysystem-google-storage` | 7.2.2 | MIT |
-| `symfony/cache` | 5.4.57 | MIT |
-| `symfony/cache-contracts` | 2.5.4 | MIT |
-| `symfony/config` | 4.4.44 | MIT |
-| `symfony/console` | 4.4.49 | MIT |
-| `symfony/debug` | 4.4.44 | MIT |
-| `symfony/dependency-injection` | 4.4.49 | MIT |
-| `symfony/deprecation-contracts` | 2.5.4 | MIT |
-| `symfony/error-handler` | 4.4.44 | MIT |
-| `symfony/event-dispatcher` | 4.4.44 | MIT |
-| `symfony/event-dispatcher-contracts` | 1.10.0 | MIT |
-| `symfony/expression-language` | 4.4.47 | MIT |
-| `symfony/filesystem` | 4.4.42 | MIT |
-| `symfony/finder` | 4.4.44 | MIT |
-| `symfony/form` | 4.4.48 | MIT |
-| `symfony/http-client-contracts` | 2.5.5 | MIT |
-| `symfony/http-foundation` | 4.4.49 | MIT |
-| `symfony/http-kernel` | 4.4.51 | MIT |
-| `symfony/intl` | 5.4.47 | MIT |
+| `symfony/cache` | 6.4.52 | MIT |
+| `symfony/cache-contracts` | 3.8.1 | MIT |
+| `symfony/config` | 5.4.56 | MIT |
+| `symfony/console` | 5.4.55 | MIT |
+| `symfony/dependency-injection` | 5.4.48 | MIT |
+| `symfony/deprecation-contracts` | 3.8.1 | MIT |
+| `symfony/error-handler` | 5.4.46 | MIT |
+| `symfony/event-dispatcher` | 5.4.45 | MIT |
+| `symfony/event-dispatcher-contracts` | 3.8.1 | MIT |
+| `symfony/expression-language` | 5.4.57 | MIT |
+| `symfony/filesystem` | 5.4.56 | MIT |
+| `symfony/finder` | 5.4.45 | MIT |
+| `symfony/form` | 5.4.45 | MIT |
+| `symfony/http-foundation` | 5.4.57 | MIT |
+| `symfony/http-kernel` | 5.4.58 | MIT |
 | `symfony/mime` | 5.4.57 | MIT |
-| `symfony/options-resolver` | 4.4.44 | MIT |
+| `symfony/options-resolver` | 5.4.45 | MIT |
 | `symfony/polyfill-intl-grapheme` | 1.44.1 | MIT |
 | `symfony/polyfill-intl-idn` | 1.43.0 | MIT |
 | `symfony/polyfill-intl-normalizer` | 1.43.0 | MIT |
-| `symfony/process` | 4.4.44 | MIT |
-| `symfony/property-access` | 5.4.57 | MIT |
-| `symfony/property-info` | 5.4.57 | MIT |
+| `symfony/process` | 5.4.54 | MIT |
+| `symfony/property-access` | 6.4.51 | MIT |
+| `symfony/property-info` | 6.4.51 | MIT |
 | `symfony/serializer` | 5.4.58 | MIT |
 | `symfony/service-contracts` | 2.5.4 | MIT |
-| `symfony/string` | 5.4.47 | MIT |
-| `symfony/translation-contracts` | 2.5.4 | MIT |
-| `symfony/validator` | 4.4.48 | MIT |
-| `symfony/var-dumper` | 5.4.57 | MIT |
-| `symfony/var-exporter` | 5.4.45 | MIT |
-| `symfony/web-link` | 4.4.37 | MIT |
+| `symfony/string` | 6.4.49 | MIT |
+| `symfony/translation-contracts` | 3.8.1 | MIT |
+| `symfony/validator` | 5.4.57 | MIT |
+| `symfony/var-dumper` | 6.4.51 | MIT |
+| `symfony/var-exporter` | 7.4.22 | MIT |
+| `symfony/web-link` | 5.4.45 | MIT |
 | `voku/anti-xss` | 4.1.50 | MIT |
 | `voku/portable-ascii` | 2.1.1 | MIT |
 | `voku/portable-utf8` | 6.1.2 | (Apache-2.0 or GPL-2.0) |

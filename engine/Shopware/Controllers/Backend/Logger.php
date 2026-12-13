@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Controllers\Backend;
@@ -60,7 +63,7 @@ class Logger extends Enlight_Controller_Action
 
         try {
             $params = $request->request->all();
-            $params['key'] = html_entity_decode($params['key']);
+            $params['key'] = html_entity_decode(\is_scalar($params['key'] ?? null) ? (string) $params['key'] : '');
 
             $ip = $this->ipAnonymizer->anonymize($request->getClientIp());
 
