@@ -15,7 +15,7 @@ Keine Zugangsdaten, personenbezogenen oder vertraulichen Informationen in Titel,
 
 ### Beitragserklärung (CONTRIBUTING.md Abschnitt 8)
 <!-- Die Einreichung dieses Pull Requests schließt die Erklärung ein; bitte trotzdem ausdrücklich abhaken. -->
-- [ ] Ich gebe für meinen Beitrag die Beitragserklärung nach CONTRIBUTING.md Abschnitt 8 ab: Der Beitrag steht unter `AGPL-3.0-only` und ich räume die dafür erforderlichen Rechte ein. Für meinen eigenen Beitrag erteile ich zusätzlich die nuevo5-Plugin-Erlaubnis (`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`) oder räume der HQ GmbH ausdrücklich das Recht ein, sie dafür zu erteilen; sie gilt nur im dort definierten Umfang und nicht für fremde Bestandteile. Ich besitze die dafür erforderlichen Rechte. Rechte an Shopware-Marken oder fremden Bestandteilen werden nicht übertragen.
+- [ ] Ich gebe für meinen Beitrag die Beitragserklärung nach CONTRIBUTING.md Abschnitt 8 ab: Der Beitrag steht unter `AGPL-3.0-only` und ich räume die dafür erforderlichen Rechte ein. Für meinen eigenen Beitrag erteile ich zusätzlich die nuevo5-Plugin-Erlaubnis für Plugins und Themes (`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`) oder räume der HQ GmbH ausdrücklich das Recht ein, sie dafür zu erteilen; sie gilt nur im dort definierten Umfang und nicht für fremde Bestandteile. Ich besitze die dafür erforderlichen Rechte. Rechte an Shopware-Marken oder fremden Bestandteilen werden nicht übertragen.
 
 ### Prüfliste (CONTRIBUTING.md Abschnitt 5.8)
 - [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
