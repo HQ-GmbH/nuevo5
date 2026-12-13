@@ -213,9 +213,9 @@ class DownloadService
         $query->select(['plugin.source'])
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name = :name')
-            ->setParameter(':name', $name)
+            ->setParameter('name', $name)
             ->setMaxResults(1);
 
-        return (string) $query->execute()->fetchOne();
+        return (string) $query->executeQuery()->fetchOne();
     }
 }

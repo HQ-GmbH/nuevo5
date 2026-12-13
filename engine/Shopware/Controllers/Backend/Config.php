@@ -27,7 +27,7 @@
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
+use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -676,7 +676,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 }
                 $connection = $this->container->get(Connection::class);
 
-                $currentKey = $connection->fetchColumn('SELECT `key` FROM s_cms_static_groups WHERE id = ?', [
+                $currentKey = $connection->fetchOne('SELECT `key` FROM s_cms_static_groups WHERE id = ?', [
                     (int) $this->Request()->getParam('id'),
                 ]);
 
@@ -687,7 +687,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     ->addSelect('sites.grouping')
                     ->from('s_cms_static', 'sites')
                     ->andWhere(
-                        $qb->expr()->orX(
+                        $qb->expr()->or(
                             $qb->expr()->eq('sites.grouping', ':g1'),   //  = bottom
                             $qb->expr()->like('sites.grouping', ':g2'), // like 'bottom|%
                             $qb->expr()->like('sites.grouping', ':g3'), // like '|bottom
@@ -697,8 +697,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     ->setParameter('g2', $currentKey . '|%')
                     ->setParameter('g3', '%|' . $currentKey)
                     ->setParameter('g4', '%|' . $currentKey . '|%')
-                    ->execute()
-                    ->fetchAll();
+                    ->executeQuery()
+                    ->fetchAllAssociative();
 
                 foreach ($sites as $site) {
                     $groups = array_filter(explode('|', $site['grouping']));
@@ -709,8 +709,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     $site['grouping'] = implode('|', $groups);
 
                     $sql = 'UPDATE s_cms_static SET `grouping` = :grouping WHERE id = :id';
-                    $statement = $connection->prepare($sql);
-                    $statement->execute(
+                    $connection->executeStatement(
+                        $sql,
                         [
                             'grouping' => $site['grouping'],
                             'id' => $site['id'],
@@ -1367,7 +1367,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $query->where('s_core_shops.default = 1');
         $query->setMaxResults(1);
 
-        return $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $query->executeQuery()->fetchAllKeyValue();
     }
 
     /**
@@ -1381,7 +1381,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         $shops = $this->getShopLocaleMapping();
 
-        $query = $connection->prepare('INSERT IGNORE INTO s_core_snippets (namespace, shopID, localeID, name, created) VALUES (:namespace, :shopId, :localeId, :name, :created)');
+        $insertSql = 'INSERT IGNORE INTO s_core_snippets (namespace, shopID, localeID, name, created) VALUES (:namespace, :shopId, :localeId, :name, :created)';
 
         $salutations = [];
         foreach ($elementData['values'] as $value) {
@@ -1396,12 +1396,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     continue;
                 }
 
-                $query->execute([
-                    ':created' => $date->format('Y-m-d H:i:s'),
-                    ':namespace' => 'frontend/salutation',
-                    ':name' => trim($salutation),
-                    ':shopId' => $shopId,
-                    ':localeId' => $localeId,
+                $connection->executeStatement($insertSql, [
+                    'created' => $date->format('Y-m-d H:i:s'),
+                    'namespace' => 'frontend/salutation',
+                    'name' => trim($salutation),
+                    'shopId' => $shopId,
+                    'localeId' => $localeId,
                 ]);
             }
         }
@@ -1514,7 +1514,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             return 1;
         }
 
-        return (int) $this->container->get(Connection::class)->fetchColumn(
+        return (int) $this->container->get(Connection::class)->fetchOne(
             "SELECT id FROM s_core_locales WHERE locale = 'en_GB'"
         );
     }

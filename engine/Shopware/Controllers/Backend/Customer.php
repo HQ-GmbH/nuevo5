@@ -200,7 +200,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
         }
 
         $data = $this->getCustomer($customerId);
-        $data['serverTime'] = new DateTime($this->get(Connection::class)->fetchColumn('SELECT NOW()'));
+        $data['serverTime'] = new DateTime($this->get(Connection::class)->fetchOne('SELECT NOW()'));
 
         $this->View()->assign(['success' => true, 'data' => $data, 'total' => 1]);
     }
@@ -466,10 +466,10 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
     public function performOrderAction()
     {
         $userId = $this->Request()->getParam('id');
-        $user = $this->get(Connection::class)->fetchAssoc(
+        $user = $this->get(Connection::class)->fetchAssociative(
             'SELECT id, email, password, subshopID, language FROM s_user WHERE id = :userId',
             [
-                ':userId' => $userId,
+                'userId' => $userId,
             ]
         );
 
@@ -866,9 +866,9 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
             ->innerJoin('mapping', 's_customer_streams', 'streams', 'streams.id = mapping.stream_id')
             ->where('mapping.customer_id = :id')
             ->addOrderBy('streams.name', 'ASC')
-            ->setParameter(':id', $id)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->setParameter('id', $id)
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         return implode('|', $ids);
     }

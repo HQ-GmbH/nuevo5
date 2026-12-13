@@ -127,8 +127,8 @@ class OrderTest extends TestCase
         Shopware()->Db()->query(
             'UPDATE s_order SET transactionID = :transaction WHERE id = :id',
             [
-                ':id' => $orderId,
-                ':transaction' => $transaction,
+                'id' => $orderId,
+                'transaction' => $transaction,
             ]
         );
 
@@ -155,7 +155,7 @@ class OrderTest extends TestCase
 
         $this->invokeMethod($this->module, 'refreshOrderedVariant', [$detail['ordernumber'], 10]);
 
-        $updated = Shopware()->Db()->fetchRow('SELECT * FROM s_articles_details WHERE id = :id', [':id' => $detail['id']]);
+        $updated = Shopware()->Db()->fetchRow('SELECT * FROM s_articles_details WHERE id = :id', ['id' => $detail['id']]);
 
         static::assertSame((int) $updated['sales'], $detail['sales'] + 10);
         static::assertSame((int) $updated['instock'], $detail['instock'] - 10);
@@ -830,7 +830,7 @@ class OrderTest extends TestCase
             AND   s.from <= :amount
             ORDER BY s.from DESC
             LIMIT 1',
-            [':id' => $id, ':amount' => $amount]
+            ['id' => $id, 'amount' => $amount]
         );
     }
 
@@ -892,37 +892,37 @@ class OrderTest extends TestCase
 
         $billing = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_user_addresses WHERE user_id = :id',
-            [':id' => $user['id']]
+            ['id' => $user['id']]
         );
 
         $billing = $this->convertToLegacyAddressArray($billing);
 
         $shipping = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_user_addresses WHERE user_id = :id',
-            [':id' => $user['id']]
+            ['id' => $user['id']]
         );
 
         $shipping = $this->convertToLegacyAddressArray($shipping);
 
         $country = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_core_countries WHERE id = :id',
-            [':id' => $billing['countryID']]
+            ['id' => $billing['countryID']]
         );
         $state = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_core_countries_states WHERE id = :id',
-            [':id' => $billing['stateID']]
+            ['id' => $billing['stateID']]
         );
         $countryShipping = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_core_countries WHERE id = :id',
-            [':id' => $shipping['countryID']]
+            ['id' => $shipping['countryID']]
         );
         $payment = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_core_paymentmeans WHERE id = :id',
-            [':id' => $user['paymentID']]
+            ['id' => $user['paymentID']]
         );
         $customerGroup = Shopware()->Db()->fetchRow(
             'SELECT * FROM s_core_customergroups WHERE groupkey = :key',
-            [':key' => $user['customergroup']]
+            ['key' => $user['customergroup']]
         );
 
         $taxFree = (bool) $countryShipping['taxfree'];

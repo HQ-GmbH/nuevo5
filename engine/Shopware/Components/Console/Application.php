@@ -28,8 +28,8 @@
 namespace Shopware\Components\Console;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\DBAL\Tools\Console\Helper\ConnectionHelper;
 use Doctrine\ORM\Tools\Console\ConsoleRunner as DoctrineConsoleRunner;
+use Doctrine\ORM\Tools\Console\EntityManagerProvider\SingleManagerProvider;
 use Doctrine\ORM\Tools\Console\Helper\EntityManagerHelper;
 use Exception;
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
@@ -143,12 +143,12 @@ class Application extends BaseApplication
             try {
                 $em = $this->kernel->getContainer()->get(ModelManager::class);
 
-                // Setup doctrine commands
-                $helperSet = $this->getHelperSet();
-                $helperSet->set(new EntityManagerHelper($em), 'em');
-                $helperSet->set(new ConnectionHelper($em->getConnection()), 'db');
+                // Setup doctrine commands. The helper "db" (ConnectionHelper) no longer exists in DBAL 3; the helper "em"
+                // is kept for plugin commands until ORM 3 removes EntityManagerHelper. The Doctrine commands get the
+                // entity manager from the provider.
+                $this->getHelperSet()->set(new EntityManagerHelper($em), 'em');
 
-                DoctrineConsoleRunner::addCommands($this);
+                DoctrineConsoleRunner::addCommands($this, new SingleManagerProvider($em));
 
                 $this->registerEventCommands();
 

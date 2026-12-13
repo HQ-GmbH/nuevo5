@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Service;
@@ -123,7 +126,7 @@ class TableMapping implements TableMappingInterface
      */
     public function isTableColumn($table, $column)
     {
-        $columns = $this->connection->getSchemaManager()->listTableColumns($table);
+        $columns = $this->connection->createSchemaManager()->listTableColumns($table);
         $names = array_map(function (Column $schemaColumn) {
             return strtolower($schemaColumn->getName());
         }, $columns);
@@ -150,6 +153,6 @@ class TableMapping implements TableMappingInterface
      */
     public function getTableColumns($table)
     {
-        return $this->connection->getSchemaManager()->listTableColumns($table);
+        return $this->connection->createSchemaManager()->listTableColumns($table);
     }
 }

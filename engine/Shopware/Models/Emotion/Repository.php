@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
 
 use DateTime;
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
 use Doctrine\ORM\Query;
 use Shopware\Components\Model\ModelRepository;
@@ -105,7 +108,7 @@ class Repository extends ModelRepository
         // Filter by search
         if (!empty($filter) && $filter[0]['property'] === 'filter' && !empty($filter[0]['value'])) {
             $builder->andWhere('emotions.name LIKE :search OR categories.description LIKE :search')
-                ->setParameter(':search', '%' . $filter[0]['value'] . '%');
+                ->setParameter('search', '%' . $filter[0]['value'] . '%');
         }
 
         // Filter by desktop devices
@@ -172,8 +175,8 @@ class Repository extends ModelRepository
                 ->leftJoin('emotions', 's_emotion_categories', 'selectedCategory', 'emotions.id = selectedCategory.emotion_id AND selectedCategory.category_id = :categoryId')
                 ->andWhere('categories.path LIKE :category OR categories.id = :categoryId')
                 ->andWhere('emotions.is_landingpage = 0')
-                ->setParameter(':category', $path)
-                ->setParameter(':categoryId', $categoryId);
+                ->setParameter('category', $path)
+                ->setParameter('categoryId', $categoryId);
         } else {
             $builder->addSelect(
                 '(CASE
@@ -501,7 +504,7 @@ class Repository extends ModelRepository
         $builder->select(['viewports'])
             ->from(ElementViewport::class, 'viewports')
             ->where('viewports.elementId IN (?1)')
-            ->setParameter(1, $elementIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter(1, $elementIds, ArrayParameterType::INTEGER);
 
         return $builder;
     }

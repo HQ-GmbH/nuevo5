@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CustomSortingGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CustomListingHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Search\CustomSorting;
@@ -63,9 +66,9 @@ class CustomSortingGateway implements CustomSortingGatewayInterface
         $ids = array_keys(array_flip($ids));
         $query = $this->createQuery($context);
         $query->andWhere('customSorting.id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $sortings = $this->hydrate($query->execute()->fetchAll(PDO::FETCH_ASSOC));
+        $sortings = $this->hydrate($query->executeQuery()->fetchAllAssociative());
 
         return $this->getAndSortElementsByIds($ids, $sortings);
     }
@@ -116,7 +119,7 @@ class CustomSortingGateway implements CustomSortingGatewayInterface
         $query->from('s_search_custom_sorting', 'customSorting');
         $query->andWhere('customSorting.display_in_categories = 1');
         $query->addOrderBy('customSorting.position', 'ASC');
-        $ids = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $query->executeQuery()->fetchFirstColumn();
 
         $default = $this->config->get('defaultListingSorting', 1);
         $ids = array_unique(array_merge([$default], $ids));
@@ -183,9 +186,9 @@ class CustomSortingGateway implements CustomSortingGatewayInterface
         $query->select(['id', 'sorting_ids'])
             ->from('s_categories', 'categories')
             ->where('categories.id IN (:ids)')
-            ->setParameter(':ids', $categoryIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $categoryIds, ArrayParameterType::INTEGER);
 
-        $mapping = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $mapping = $query->executeQuery()->fetchAllKeyValue();
 
         $allSortingIds = [];
         if (\count(array_filter($mapping)) !== \count($mapping)) {

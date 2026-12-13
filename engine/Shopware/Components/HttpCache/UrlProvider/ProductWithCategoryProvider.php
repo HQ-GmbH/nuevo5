@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\UrlProvider;
@@ -48,14 +51,14 @@ class ProductWithCategoryProvider extends ProductProvider
             ->andWhere('details.kind = 1')
             ->addOrderBy('details.articleID', 'ASC')
             ->addOrderBy('cat.id', 'ASC')
-            ->setParameter(':shop', $context->getShopId());
+            ->setParameter('shop', $context->getShopId());
 
         if ($limit !== null && $offset !== null) {
             $qb->setFirstResult($offset)
                 ->setMaxResults($limit);
         }
 
-        $result = $qb->execute()->fetchAll();
+        $result = $qb->executeQuery()->fetchAllAssociative();
 
         if (!\count($result)) {
             return [];
@@ -80,8 +83,8 @@ class ProductWithCategoryProvider extends ProductProvider
         return (int) $this->getBaseQuery()
             ->addSelect(['COUNT(DISTINCT details.articleID, cat.id)'])
             ->andWhere('details.kind = 1')
-            ->setParameter(':shop', $context->getShopId())
-            ->execute()
-            ->fetchColumn();
+            ->setParameter('shop', $context->getShopId())
+            ->executeQuery()
+            ->fetchOne();
     }
 }

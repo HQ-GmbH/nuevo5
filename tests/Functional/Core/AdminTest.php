@@ -1542,7 +1542,7 @@ class AdminTest extends TestCase
         );
 
         static::assertTrue($this->module->sManageRisks(2, $basket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskZONEIS
         $this->connection->insert(
@@ -1603,7 +1603,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $basket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskORDERPOSITIONSMORE
         $this->connection->insert(
@@ -1631,7 +1631,7 @@ class AdminTest extends TestCase
 
         $fullBasket = $this->basketModule->sGetBasket();
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         $this->basketModule->sAddArticle('SW10118.8');
         // sRiskATTRISNOT
@@ -1695,7 +1695,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskARTICLESFROM
         $this->connection->insert(
@@ -1729,7 +1729,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskLASTORDERSLESS
         $this->connection->insert(
@@ -1752,7 +1752,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskPREGSTREET
         $this->connection->insert(
@@ -1796,7 +1796,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskCUSTOMERNR
         $this->connection->insert(
@@ -1819,7 +1819,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskLASTNAME
         $this->connection->insert(
@@ -1842,7 +1842,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskSUBSHOP
         $this->connection->insert(
@@ -1865,7 +1865,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskSUBSHOPNOT
         $this->connection->insert(
@@ -1888,7 +1888,7 @@ class AdminTest extends TestCase
             ]
         );
         static::assertTrue($this->module->sManageRisks(2, $fullBasket, $customerData));
-        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->execute();
+        $this->connection->createQueryBuilder()->delete('s_core_rulesets')->where('id >= ' . $firstTestRuleId)->executeStatement();
 
         // sRiskCURRENCIESISOIS
         $this->connection->insert(

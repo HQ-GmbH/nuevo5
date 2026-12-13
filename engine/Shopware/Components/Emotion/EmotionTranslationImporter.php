@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion;
 
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Components\Emotion\Exception\MappingRequiredException;
 use Shopware_Components_Translation;
 
@@ -65,12 +68,11 @@ class EmotionTranslationImporter
      */
     public function getLocaleMapping()
     {
-        $shops = $this->connection->createQueryBuilder()
+        $shops = GroupedResult::fetchAllAssociativeGrouped($this->connection->createQueryBuilder()
             ->select('locale.locale, shop.id, shop.name')
             ->from('s_core_shops', 'shop')
             ->leftJoin('shop', 's_core_locales', 'locale', 'locale.id = shop.locale_id')
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP);
+            ->executeQuery());
 
         foreach ($shops as $key => $shopData) {
             $shops[$key] = array_combine(array_column($shopData, 'name'), array_column($shopData, 'id'));
@@ -92,8 +94,8 @@ class EmotionTranslationImporter
             ->from('s_emotion_element', 'e')
             ->where('e.emotionID = :id')
             ->setParameter('id', $emotionId)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         foreach ($translations as &$translation) {
             $translation['objectdata'] = unserialize($translation['objectdata'], ['allowed_classes' => false]);

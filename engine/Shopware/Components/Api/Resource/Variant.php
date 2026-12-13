@@ -511,7 +511,7 @@ class Variant extends Resource implements BatchInterface
             // Number changed, hence make sure it does not already exist in another variant
             $exists = $this->getContainer()
                 ->get(Connection::class)
-                ->fetchColumn('SELECT id FROM s_articles_details WHERE ordernumber = ?', [$data['number']]);
+                ->fetchOne('SELECT id FROM s_articles_details WHERE ordernumber = ?', [$data['number']]);
             if ($exists) {
                 throw new CustomValidationException(sprintf('A variant with the given order number "%s" already exists.', $data['number']));
             }
@@ -836,7 +836,7 @@ class Variant extends Resource implements BatchInterface
                      INNER JOIN s_articles
                          ON s_articles.taxID = s_core_tax.id
                          AND s_articles.id = :articleId',
-            [':articleId' => $variant['articleId']]
+            ['articleId' => $variant['articleId']]
         );
 
         if (empty($tax)) {

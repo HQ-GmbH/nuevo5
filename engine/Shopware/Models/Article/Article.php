@@ -203,10 +203,13 @@ class Article extends ModelEntity
      *
      * @var Detail|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @Assert\NotBlank()
      * @Assert\Valid()
      * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail", cascade={"persist", "remove"})
-     * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $mainDetail;
 

@@ -20,15 +20,19 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\CustomerStream;
 
 use DateInterval;
 use DateTime;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 
 class CustomerStreamRepository implements CustomerStreamRepositoryInterface
 {
@@ -49,7 +53,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
      */
     public function hasCustomerStreamEmotions($categoryId)
     {
-        return $this->connection->fetchColumn(
+        $emotionId = $this->connection->fetchOne(
             'SELECT emotion.id 
             FROM s_emotion emotion 
             INNER JOIN s_emotion_categories categories 
@@ -57,8 +61,10 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
                 AND categories.category_id = :id
             WHERE emotion.customer_stream_ids IS NOT NULL AND emotion.active = 1
             LIMIT 1',
-            [':id' => $categoryId]
+            ['id' => $categoryId]
         );
+
+        return $emotionId === false ? false : (int) $emotionId;
     }
 
     /**
@@ -73,9 +79,9 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->select('*');
         $query->from('s_customer_search_index', 'search_index');
         $query->where('search_index.id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $dataRows = $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        $dataRows = $query->executeQuery()->fetchAllAssociativeIndexed();
 
         $sorted = [];
         foreach ($ids as $id) {
@@ -111,10 +117,10 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->leftJoin('mapping', 's_user', 'customer', 'customer.id = mapping.customer_id');
         $query->leftJoin('mapping', 's_campaigns_mailaddresses', 'campaign', 'campaign.email = customer.email');
         $query->where('mapping.stream_id IN (:ids)');
-        $query->setParameter(':ids', $streamIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $streamIds, ArrayParameterType::INTEGER);
         $query->groupBy('stream_id');
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 
     /**
@@ -124,7 +130,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
     {
         $now = new DateTime();
 
-        return (int) $this->connection->fetchColumn(
+        return (int) $this->connection->fetchOne(
             'SELECT COUNT(customers.id)
              FROM s_user customers
              WHERE customers.id NOT IN (
@@ -132,7 +138,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
                  FROM s_customer_search_index search_index
                  WHERE search_index.index_time >= :indexTime
              )',
-            [':indexTime' => $now->format('Y-m-d')]
+            ['indexTime' => $now->format('Y-m-d')]
         );
     }
 
@@ -141,7 +147,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
      */
     public function getCustomerCount()
     {
-        return (int) $this->connection->fetchColumn('SELECT COUNT(id) FROM s_user');
+        return (int) $this->connection->fetchOne('SELECT COUNT(id) FROM s_user');
     }
 
     /**
@@ -157,7 +163,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
 
         if ($full) {
             $query->andWhere('user.id > :lastId');
-            $query->setParameter(':lastId', $offset);
+            $query->setParameter('lastId', $offset);
         } else {
             $query->andWhere(
                 'user.id NOT IN (
@@ -166,12 +172,12 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
                 WHERE search_index.index_time >= :indexTime)'
             );
             $now = new DateTime();
-            $query->setParameter(':indexTime', $now->format('Y-m-d'));
+            $query->setParameter('indexTime', $now->format('Y-m-d'));
         }
 
         $query->setMaxResults(self::INDEXING_LIMIT);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     /**
@@ -184,7 +190,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
 
         $query = $this->createStreamAmountQuery($date, $streamId);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        $data = $query->executeQuery()->fetchAllAssociativeIndexed();
         $diff = $now->diff($date);
         $total = $diff->m + ($diff->y * 12);
 
@@ -222,7 +228,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
             ->createQueryBuilder()
             ->select(['id', 'name'])
             ->from('s_customer_streams')
-            ->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+            ->executeQuery()->fetchAllKeyValue();
 
         $date = (new DateTime())->sub(new DateInterval('P' . (int) 12 . 'M'));
 
@@ -230,11 +236,11 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->addSelect('stream_mapping.stream_id as stream');
         $query->innerJoin('orders', 's_customer_streams_mapping', 'stream_mapping', 'stream_mapping.customer_id = orders.userID');
         $query->addGroupBy('stream_mapping.stream_id');
-        $streamAmount = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $streamAmount = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $query = $this->createAmountPerMonthQuery($date);
         $query->andWhere('orders.userID NOT IN (SELECT DISTINCT customer_id FROM s_customer_streams_mapping)');
-        $amount = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $amount = $query->executeQuery()->fetchAllKeyValue();
 
         $default = ['unassigned' => 0];
         foreach (array_keys($streams) as $id) {
@@ -278,7 +284,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->select('MIN(index_time)');
         $query->from('s_customer_search_index', 'search_index');
 
-        return $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchOne();
     }
 
     /**
@@ -290,9 +296,9 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->select(['customer_id', 'stream_id']);
         $query->from('s_customer_streams_mapping');
         $query->where('customer_id IN (:ids)');
-        $query->setParameter(':ids', $customerIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $customerIds, ArrayParameterType::INTEGER);
 
-        $mapping = $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+        $mapping = GroupedResult::fetchAllColumnGrouped($query->executeQuery());
 
         if (empty($mapping)) {
             return [];
@@ -308,8 +314,8 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->select(['streams.id as array_key', 'streams.id', 'streams.name']);
         $query->from('s_customer_streams', 'streams');
         $query->where('streams.id IN (:ids)');
-        $query->setParameter(':ids', $streamIds, Connection::PARAM_INT_ARRAY);
-        $streams = $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        $query->setParameter('ids', $streamIds, ArrayParameterType::INTEGER);
+        $streams = $query->executeQuery()->fetchAllAssociativeIndexed();
 
         $result = [];
         foreach ($mapping as $customerId => $row) {
@@ -338,8 +344,8 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->andWhere('orders.ordernumber IS NOT NULL');
         $query->andWhere('orders.ordertime >= :orderTime');
         $query->andWhere('orders.ordernumber != 0');
-        $query->setParameter(':cancelStatus', -1);
-        $query->setParameter(':orderTime', $date->format('Y-m-01'));
+        $query->setParameter('cancelStatus', -1);
+        $query->setParameter('orderTime', $date->format('Y-m-01'));
         $query->addGroupBy($format);
 
         return $query;
@@ -370,13 +376,13 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $query->andWhere('orders.ordernumber IS NOT NULL');
         $query->andWhere('orders.ordertime >= :orderTime');
         $query->andWhere('orders.ordernumber != 0');
-        $query->setParameter(':cancelStatus', -1);
-        $query->setParameter(':orderTime', $date->format('Y-m-01'));
+        $query->setParameter('cancelStatus', -1);
+        $query->setParameter('orderTime', $date->format('Y-m-01'));
         $query->groupBy("DATE_FORMAT(orders.ordertime,'%Y-%m')");
 
         if ($streamId) {
             $query->innerJoin('orders', 's_customer_streams_mapping', 'stream', 'stream.customer_id = orders.userID AND stream.stream_id = :streamId');
-            $query->setParameter(':streamId', $streamId);
+            $query->setParameter('streamId', $streamId);
         }
 
         return $query;

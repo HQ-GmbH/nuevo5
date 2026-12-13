@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Models\Article\Vote;
 
@@ -130,8 +134,8 @@ class Shopware_Controllers_Backend_Vote extends Shopware_Controllers_Backend_App
         $query->select('*');
         $query->from('s_core_shops', 'shops');
         $query->where('shops.id IN (:ids)');
-        $query->setParameter(':ids', $shopIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $shopIds, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 }

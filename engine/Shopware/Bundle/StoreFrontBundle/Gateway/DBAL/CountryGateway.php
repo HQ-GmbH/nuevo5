@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CountryGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CountryHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Country;
@@ -107,9 +110,9 @@ class CountryGateway implements CountryGatewayInterface
 
         $query->from('s_core_countries_areas', 'countryArea')
             ->where('countryArea.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $areas = [];
         foreach ($data as $row) {
@@ -135,11 +138,11 @@ class CountryGateway implements CountryGatewayInterface
         $query->from('s_core_countries', 'country')
             ->leftJoin('country', 's_core_countries_attributes', 'countryAttribute', 'countryAttribute.countryID = country.id')
             ->where('country.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         $this->fieldHelper->addCountryTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $countries = [];
         foreach ($data as $row) {
@@ -161,7 +164,7 @@ class CountryGateway implements CountryGatewayInterface
 
         $this->fieldHelper->addCountryTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         foreach ($data as $row) {
             $country = $this->countryHydrator->hydrateCountry($row);
@@ -191,9 +194,9 @@ class CountryGateway implements CountryGatewayInterface
         $query = $this->createStateQuery($context);
 
         $query->where('countryState.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $states = [];
         foreach ($data as $row) {
@@ -216,9 +219,9 @@ class CountryGateway implements CountryGatewayInterface
         $query = $this->createStateQuery($context);
 
         $query->where('countryState.countryID IN (:ids)')
-            ->setParameter(':ids', $countryIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $countryIds, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $states = [];
         foreach ($data as $row) {

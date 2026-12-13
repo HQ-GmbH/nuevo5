@@ -21,10 +21,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
+use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Shopware\Components\Model\ModelManager;
@@ -159,16 +163,16 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
 
         try {
             $query = $db->prepare($sql);
-            $query->bindParam('field', $field, PDO::PARAM_STR);
-            $query->bindParam('direction', $direction, PDO::PARAM_STR);
-            $query->bindParam('limit', $limit, PDO::PARAM_INT);
-            $query->bindParam('offset', $offset, PDO::PARAM_INT);
-            $query->execute();
+            $query->bindValue('field', $field, ParameterType::STRING);
+            $query->bindValue('direction', $direction, ParameterType::STRING);
+            $query->bindValue('limit', $limit, ParameterType::INTEGER);
+            $query->bindValue('offset', $offset, ParameterType::INTEGER);
+            $result = $query->executeQuery();
 
             $this->View()->assign([
                 'success' => true,
-                'data' => $query->fetchAll(PDO::FETCH_ASSOC),
-                'total' => $db->fetchColumn('SELECT FOUND_ROWS()'),
+                'data' => $result->fetchAllAssociative(),
+                'total' => $db->fetchOne('SELECT FOUND_ROWS()'),
             ]);
         } catch (DBALException $exception) {
             $this->View()->assign([

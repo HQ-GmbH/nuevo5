@@ -23,14 +23,14 @@ Stand: 13.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 
 **Stack-Ziel des ersten Releases** (entschieden am 13.12.2026): Symfony 7.4 LTS und Doctrine ORM 3 / DBAL 4. Grund: Doctrine ORM 2 (Reihe 2.20) und DBAL 3 (Reihe 3.10) stehen seit dem 07.11.2026 im „Life Support“ und bekommen nur noch Sicherheitskorrekturen und Anpassungen an neue PHP-Versionen, keine neuen Funktionen und keine regulären Fehlerbehebungen (Doctrine-Blog, doctrine-project.org, „ORM 2 and DBAL 3 are now on Life Support“). Technisch geht es über Zwischenschritte: Symfony 5.4 und 6.4, Doctrine ORM 2.20 als Brücke. Ein eigenes Release dazwischen gibt es nicht.
 
-Stand: offen · in Arbeit seit TT.MM.JJJJ · ✓ erledigt am TT.MM.JJJJ.
+Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) seit TT.MM.JJJJ) · ✓ erledigt am TT.MM.JJJJ.
 
 | Schritt | Inhalt | Phase | Stand |
 |---|---|---|---|
 | 1 | Fundament: CI grün, Sicherheitslage eingeordnet | A | ✓ erledigt am 12.12.2026 |
 | 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A | ✓ erledigt am 12.12.2026 |
 | 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B | ✓ erledigt am 13.12.2026 |
-| 4 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke (Zwischenschritt ohne eigenes Release) | D1 | offen |
+| 4 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke (Zwischenschritt ohne eigenes Release) | D1 | in Arbeit (D1a) seit 13.12.2026 |
 | 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | in Arbeit (D2a) seit 13.12.2026 |
 | 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | offen |
 | 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
@@ -214,7 +214,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 | Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
 |---|---|---|---|---|
-| D1 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke | L | hoch | offen |
+| D1 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke; D1a: DBAL 2.13 → 3.10 und ORM 2.15 → 2.20 (Brücke, Plugin-Änderungen in `docs/handbuch/STICHPUNKTE.md`), D1b: ORM 3 / DBAL 4 | L | hoch | in Arbeit (D1a) seit 13.12.2026 |
 | D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | in Arbeit (D2a) seit 13.12.2026 |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | offen |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |

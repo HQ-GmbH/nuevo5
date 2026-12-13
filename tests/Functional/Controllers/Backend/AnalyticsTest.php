@@ -1148,7 +1148,7 @@ class AnalyticsTest extends ControllerTestCase
             ->delete('s_statistics_visitors')
             ->where('shopID = 1')
             ->andWhere('datum = "2013-06-01" OR datum = "2013-06-15"')
-            ->execute();
+            ->executeStatement();
         $this->connection->delete('s_statistics_search', ['searchterm' => 'phpunit search term']);
         $this->connection->delete('s_statistics_referer', ['referer' => 'https://www.google.de/?q=phpunit']);
     }

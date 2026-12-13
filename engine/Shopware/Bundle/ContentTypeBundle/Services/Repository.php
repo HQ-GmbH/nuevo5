@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
@@ -81,17 +84,17 @@ class Repository implements RepositoryInterface
     {
         $query = $this->buildQuery($criteria->offset, $criteria->limit, $criteria->sort, $criteria->filter);
 
-        $items = $query->execute()->fetchAll();
+        $items = $query->executeQuery()->fetchAllAssociative();
 
         $result = new SearchResult();
         $result->type = $this->type;
 
         if ($criteria->calculateTotal) {
-            $result->total = (int) $this->connection->fetchColumn('SELECT FOUND_ROWS()');
+            $result->total = (int) $this->connection->fetchOne('SELECT FOUND_ROWS()');
         }
 
         if ($criteria->loadTranslations) {
-            $items = $this->translateItems($query->execute()->fetchAll());
+            $items = $this->translateItems($query->executeQuery()->fetchAllAssociative());
         }
 
         if ($criteria->loadAssociations) {

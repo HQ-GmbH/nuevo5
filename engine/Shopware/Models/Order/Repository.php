@@ -29,11 +29,10 @@ namespace Shopware\Models\Order;
 
 use DateInterval;
 use DateTime;
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\OrderBy;
-use PDO;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware\Models\Article\Article;
@@ -422,7 +421,7 @@ class Repository extends ModelRepository
     {
         $query = $this->getListQueryBuilder();
         $query->where('orders.id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         return $query->getQuery()->getArrayResult();
     }
@@ -485,7 +484,7 @@ class Repository extends ModelRepository
         $builder->from(OrderDocument::class, 'document');
         $builder->leftJoin('document.type', 'documentType');
         $builder->where('IDENTITY(document.order) IN (:ids)');
-        $builder->setParameter(':ids', $orderIds, Connection::PARAM_INT_ARRAY);
+        $builder->setParameter('ids', $orderIds, ArrayParameterType::INTEGER);
 
         return $builder;
     }
@@ -513,7 +512,7 @@ class Repository extends ModelRepository
         $builder->from(Detail::class, 'details');
         $builder->leftJoin('details.attribute', 'attribute');
         $builder->where('IDENTITY(details.order) IN (:ids)');
-        $builder->setParameter(':ids', $orderIds, Connection::PARAM_INT_ARRAY);
+        $builder->setParameter('ids', $orderIds, ArrayParameterType::INTEGER);
 
         return $builder;
     }
@@ -540,7 +539,7 @@ class Repository extends ModelRepository
         $builder->select(['payments']);
         $builder->from(PaymentInstance::class, 'payments');
         $builder->where('IDENTITY(payments.order) IN (:ids)');
-        $builder->setParameter(':ids', $orderIds, Connection::PARAM_INT_ARRAY);
+        $builder->setParameter('ids', $orderIds, ArrayParameterType::INTEGER);
 
         return $builder;
     }
@@ -572,7 +571,7 @@ class Repository extends ModelRepository
             ->leftJoin('orders.attribute', 'attribute')
             ->andWhere('orders.number IS NOT NULL')
             ->andWhere('orders.status != :cancelStatus')
-            ->setParameter(':cancelStatus', -1);
+            ->setParameter('cancelStatus', -1);
 
         $builder = $this->filterListQuery($builder, $filters);
         $builder = $this->sortListQuery($builder, $sortings);
@@ -640,7 +639,7 @@ class Repository extends ModelRepository
                 case 'free':
                     $orderIds = $this->searchOrderIds($filter['value']);
                     $builder->andWhere('orders.id IN (?4)');
-                    $builder->setParameter(4, $orderIds, Connection::PARAM_INT_ARRAY);
+                    $builder->setParameter(4, $orderIds, ArrayParameterType::INTEGER);
                     break;
 
                 case 'from':
@@ -760,7 +759,7 @@ class Repository extends ModelRepository
 
         $query->setMaxResults(self::SEARCH_TERM_LIMIT);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     /**
@@ -802,7 +801,7 @@ class Repository extends ModelRepository
         ]);
 
         $query->setMaxResults(self::SEARCH_TERM_LIMIT);
-        $ids = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $query->executeQuery()->fetchFirstColumn();
 
         if (empty($ids)) {
             return [];
@@ -812,16 +811,16 @@ class Repository extends ModelRepository
         $query->select(['orders.id']);
         $query->from('s_order', 'orders');
         $query->where('orders.userID IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         if (!empty($excludeOrders)) {
             $query->andWhere('orders.id NOT IN (:exclude)');
-            $query->setParameter(':exclude', $excludeOrders, Connection::PARAM_INT_ARRAY);
+            $query->setParameter('exclude', $excludeOrders, ArrayParameterType::INTEGER);
         }
 
         $query->setMaxResults(self::SEARCH_TERM_LIMIT);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     /**
@@ -846,11 +845,11 @@ class Repository extends ModelRepository
 
         if (!empty($excludedOrderIds)) {
             $query->andWhere('address.orderID NOT IN (:ids)');
-            $query->setParameter(':ids', $excludedOrderIds, Connection::PARAM_INT_ARRAY);
+            $query->setParameter('ids', $excludedOrderIds, ArrayParameterType::INTEGER);
         }
         $query->setMaxResults(self::SEARCH_TERM_LIMIT);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     /**
@@ -870,10 +869,10 @@ class Repository extends ModelRepository
 
         if (!empty($excludedOrderIds)) {
             $query->andWhere('documents.orderID NOT IN (:ids)');
-            $query->setParameter(':ids', $excludedOrderIds, Connection::PARAM_INT_ARRAY);
+            $query->setParameter('ids', $excludedOrderIds, ArrayParameterType::INTEGER);
         }
         $query->setMaxResults(self::SEARCH_TERM_LIMIT);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 }

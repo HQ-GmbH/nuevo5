@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Search\CustomFacet;
@@ -38,14 +41,14 @@ class Shopware_Controllers_Backend_CustomFacet extends Shopware_Controllers_Back
 
         $connection = $this->container->get(\Doctrine\DBAL\Connection::class);
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_search_custom_facet SET position = position - 1 WHERE position <= :position',
-            [':position' => $position]
+            ['position' => $position]
         );
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_search_custom_facet SET position = :position WHERE id = :id',
-            [':position' => $position, ':id' => $id]
+            ['position' => $position, 'id' => $id]
         );
 
         $this->View()->assign('success', true);
@@ -57,17 +60,17 @@ class Shopware_Controllers_Backend_CustomFacet extends Shopware_Controllers_Back
 
         $connection = $this->container->get(\Doctrine\DBAL\Connection::class);
 
-        $data = $connection->fetchAssoc(
+        $data = $connection->fetchAssociative(
             'SELECT `hidefilter`, `facet_ids` FROM s_categories WHERE id = :id',
-            [':id' => $categoryId]
+            ['id' => $categoryId]
         );
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'UPDATE s_categories SET `hidefilter` = :hideFilter, `facet_ids` = :facetIds WHERE path LIKE :path',
             [
-                ':hideFilter' => (int) $data['hideFilter'],
-                ':facetIds' => (string) $data['facet_ids'],
-                ':path' => '%|' . $categoryId . '|%',
+                'hideFilter' => (int) $data['hideFilter'],
+                'facetIds' => (string) $data['facet_ids'],
+                'path' => '%|' . $categoryId . '|%',
             ]
         );
 

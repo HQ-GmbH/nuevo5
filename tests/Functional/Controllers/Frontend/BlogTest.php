@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -46,7 +49,7 @@ class BlogTest extends Enlight_Components_Test_Plugin_TestCase
     {
         $this->expectException('Enlight_Exception');
         $this->expectExceptionCode('404');
-        $this->connection->exec('UPDATE `s_blog` SET `active` = 0 WHERE `id` = 3;');
+        $this->connection->executeStatement('UPDATE `s_blog` SET `active` = 0 WHERE `id` = 3;');
 
         $this->dispatch('/blog/detail/?blogArticle=3');
         static::assertTrue($this->Response()->isRedirect());
@@ -66,7 +69,7 @@ class BlogTest extends Enlight_Components_Test_Plugin_TestCase
     public function testDispatchInactiveCategory()
     {
         // Deactivate blog category
-        $this->connection->exec('UPDATE `s_categories` SET `active` = 0 WHERE `id` = 17');
+        $this->connection->executeStatement('UPDATE `s_categories` SET `active` = 0 WHERE `id` = 17');
 
         // Should be redirected because blog category is inactive
         $ex = null;

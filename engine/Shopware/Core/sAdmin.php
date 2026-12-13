@@ -2378,7 +2378,7 @@ class sAdmin implements \Enlight_Hook
 
             $added = $voteConfirmed ? $this->front->getParam('optinDate') : $now;
             $doubleOptInConfirmed = $voteConfirmed ? $now : null;
-            $mailDataExists = $this->connection->fetchColumn(
+            $mailDataExists = $this->connection->fetchOne(
                 'SELECT 1 FROM s_campaigns_maildata WHERE email = ? AND groupID = ?',
                 [
                     $email,
@@ -2562,7 +2562,7 @@ class sAdmin implements \Enlight_Hook
             ]
         );
 
-        $calculations = $calculationQueryBuilder->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $calculations = $calculationQueryBuilder->executeQuery()->fetchAllKeyValue();
 
         if (!empty($calculations)) {
             foreach ($calculations as $dispatchID => $calculation) {
@@ -2606,7 +2606,7 @@ class sAdmin implements \Enlight_Hook
             ]
         );
 
-        $basket = $queryBuilder->execute()->fetch(PDO::FETCH_ASSOC);
+        $basket = $queryBuilder->executeQuery()->fetchAssociative();
 
         if ($basket === false) {
             return false;
@@ -2712,8 +2712,8 @@ class sAdmin implements \Enlight_Hook
             ->from('s_premium_dispatch')
             ->where('active = 1 AND type IN (0)')
             ->andWhere('bind_sql IS NOT NULL AND bind_sql != ""')
-            ->execute()
-            ->fetchAll(PDO::FETCH_KEY_PAIR);
+            ->executeQuery()
+            ->fetchAllKeyValue();
 
         if (empty($basket)) {
             return [];
@@ -2803,7 +2803,7 @@ class sAdmin implements \Enlight_Hook
             ]
         );
 
-        $dispatches = $queryBuilder->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        $dispatches = $queryBuilder->executeQuery()->fetchAllAssociativeIndexed();
 
         if (empty($dispatches)) {
             $sql = '
@@ -3301,7 +3301,7 @@ class sAdmin implements \Enlight_Hook
                     'attrValue' => $value,
                     'sessionID' => $this->session->offsetGet('sessionId'),
                 ])
-                ->execute()->fetch(PDO::FETCH_ASSOC);
+                ->executeQuery()->fetchAssociative();
 
             $sqlProductId = $this->connection->createQueryBuilder()
                 ->select(['s_articles_attributes.id'])
@@ -3315,7 +3315,7 @@ class sAdmin implements \Enlight_Hook
                     'attrValue' => $value,
                     'sessionID' => $this->session->offsetGet('sessionId'),
                 ])
-                ->execute()->fetch(PDO::FETCH_ASSOC);
+                ->executeQuery()->fetchAssociative();
 
             return (bool) $sqlProductOrderNumber || (bool) $sqlProductId;
         }
@@ -3529,14 +3529,14 @@ SQL;
 
         $userData['additional'][$countryKey] = Shopware()->Container()->get(Connection::class)
             ->executeQuery($sql, [$userData[$addressKey]['countryID']])
-            ->fetch(PDO::FETCH_ASSOC);
+            ->fetchAssociative();
 
         $userData['additional'][$stateKey] = Shopware()->Container()->get(Connection::class)
             ->executeQuery(
                 'SELECT *, name AS statename FROM s_core_countries_states WHERE id = ?',
                 [$userData[$addressKey]['stateID']]
             )
-            ->fetch(PDO::FETCH_ASSOC);
+            ->fetchAssociative();
 
         // Get translations
         $userData['additional'][$countryKey] = $this->sGetCountryTranslation($userData['additional'][$countryKey]);
@@ -4163,7 +4163,7 @@ SQL;
         }
         $dbal = Shopware()->Container()->get(Connection::class);
 
-        return (int) $dbal->fetchColumn(
+        return (int) $dbal->fetchOne(
             'SELECT default_billing_address_id
              FROM s_user WHERE id = :id
             ',
@@ -4181,7 +4181,7 @@ SQL;
         }
         $dbal = Shopware()->Container()->get(Connection::class);
 
-        return (int) $dbal->fetchColumn(
+        return (int) $dbal->fetchOne(
             'SELECT default_shipping_address_id
              FROM s_user WHERE id = :id
             ',

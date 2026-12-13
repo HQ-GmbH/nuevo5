@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model\DBAL\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
 
 class AllowInvalidArrayType extends Type
 {
@@ -56,7 +60,7 @@ class AllowInvalidArrayType extends Type
 
     public function getName()
     {
-        return Type::TARRAY;
+        return Types::ARRAY;
     }
 
     public function requiresSQLCommentHint(AbstractPlatform $platform)
