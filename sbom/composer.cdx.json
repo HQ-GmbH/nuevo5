@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:b39c4882-5e0f-535d-b81e-85364fa4466a",
+    "serialNumber": "urn:uuid:1cd1f635-4c5c-543d-8a7c-60e937dca0de",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "152c8cb69905d2b62d56db1cd9382f0f"
+                "value": "d7adf12c4a04d60a40ab29a7af87cbc3"
             },
             {
                 "name": "scope",
@@ -107,10 +107,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/beberlei/assert@3.3.2",
+            "bom-ref": "pkg:composer/beberlei/assert@3.3.4",
             "name": "beberlei/assert",
-            "version": "3.3.2",
-            "purl": "pkg:composer/beberlei/assert@3.3.2",
+            "version": "3.3.4",
+            "purl": "pkg:composer/beberlei/assert@3.3.4",
             "licenses": [
                 {
                     "license": {
@@ -122,7 +122,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/beberlei/assert.git",
-                    "comment": "reference cb70015c04be1baee6f5f5c953703347c0ac1655"
+                    "comment": "reference f193f4613c7d7fbcee2c05e4daff4061d49c040e"
                 }
             ]
         },
@@ -631,10 +631,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/fig/link-util@1.1.2",
+            "bom-ref": "pkg:composer/fig/link-util@1.2.0",
             "name": "fig/link-util",
-            "version": "1.1.2",
-            "purl": "pkg:composer/fig/link-util@1.1.2",
+            "version": "1.2.0",
+            "purl": "pkg:composer/fig/link-util@1.2.0",
             "licenses": [
                 {
                     "license": {
@@ -646,7 +646,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/php-fig/link-util.git",
-                    "comment": "reference 5d7b8d04ed3393b4b59968ca1e906fb7186d81e8"
+                    "comment": "reference 10e52348a2e9ad4581f2bf3e16458f0861a88c6a"
                 }
             ]
         },
@@ -677,10 +677,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.16",
+            "bom-ref": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.19",
             "name": "friendsofphp/proxy-manager-lts",
-            "version": "1.0.16",
-            "purl": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.16",
+            "version": "1.0.19",
+            "purl": "pkg:composer/friendsofphp/proxy-manager-lts@1.0.19",
             "licenses": [
                 {
                     "license": {
@@ -692,7 +692,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/FriendsOfPHP/proxy-manager-lts.git",
-                    "comment": "reference ecadbdc9052e4ad08c60c8a02268712e50427f7c"
+                    "comment": "reference c20299aa9f48a622052964a75c5a4cef017398b2"
                 },
                 {
                     "type": "website",
@@ -924,10 +924,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/league/mime-type-detection@1.11.0",
+            "bom-ref": "pkg:composer/league/mime-type-detection@1.17.0",
             "name": "league/mime-type-detection",
-            "version": "1.11.0",
-            "purl": "pkg:composer/league/mime-type-detection@1.11.0",
+            "version": "1.17.0",
+            "purl": "pkg:composer/league/mime-type-detection@1.17.0",
             "licenses": [
                 {
                     "license": {
@@ -939,16 +939,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/thephpleague/mime-type-detection.git",
-                    "comment": "reference ff6248ea87a9f116e78edd6002e39e5128a0d4dd"
+                    "comment": "reference f5f47eff7c48ed1003069a2ca67f316fb4021c76"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/masterminds/html5@2.12.0",
+            "bom-ref": "pkg:composer/masterminds/html5@2.13.0",
             "name": "masterminds/html5",
-            "version": "2.12.0",
-            "purl": "pkg:composer/masterminds/html5@2.12.0",
+            "version": "2.13.0",
+            "purl": "pkg:composer/masterminds/html5@2.13.0",
             "licenses": [
                 {
                     "license": {
@@ -960,7 +960,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/Masterminds/html5-php.git",
-                    "comment": "reference 15e16663bd6f512352209d0e3a789c0a691c0d9b"
+                    "comment": "reference a0d4fa584963d60c6abef6606e1f11ad91df07fd"
                 },
                 {
                     "type": "website",
@@ -1020,10 +1020,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/monolog/monolog@2.9.1",
+            "bom-ref": "pkg:composer/monolog/monolog@2.11.1",
             "name": "monolog/monolog",
-            "version": "2.9.1",
-            "purl": "pkg:composer/monolog/monolog@2.9.1",
+            "version": "2.11.1",
+            "purl": "pkg:composer/monolog/monolog@2.11.1",
             "licenses": [
                 {
                     "license": {
@@ -1035,7 +1035,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/Seldaek/monolog.git",
-                    "comment": "reference f259e2b15fb95494c83f52d3caad003bbf5ffaa1"
+                    "comment": "reference bf2403f591c5a431b6e0e1170cbadd3d64499564"
                 },
                 {
                     "type": "website",
@@ -1208,10 +1208,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/psr/link@1.0.0",
+            "bom-ref": "pkg:composer/psr/link@1.1.1",
             "name": "psr/link",
-            "version": "1.0.0",
-            "purl": "pkg:composer/psr/link@1.0.0",
+            "version": "1.1.1",
+            "purl": "pkg:composer/psr/link@1.1.1",
             "licenses": [
                 {
                     "license": {
@@ -1223,7 +1223,11 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/php-fig/link.git",
-                    "comment": "reference eea8e8662d5cd3ae4517c9b864493f59fca95562"
+                    "comment": "reference 846c25f58a1f02b93a00f2404e3626b6bf9b7807"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/php-fig/link"
                 }
             ]
         },
@@ -1296,10 +1300,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/ramsey/uuid@4.2.3",
+            "bom-ref": "pkg:composer/ramsey/uuid@4.10.0",
             "name": "ramsey/uuid",
-            "version": "4.2.3",
-            "purl": "pkg:composer/ramsey/uuid@4.2.3",
+            "version": "4.10.0",
+            "purl": "pkg:composer/ramsey/uuid@4.10.0",
             "licenses": [
                 {
                     "license": {
@@ -1311,7 +1315,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/ramsey/uuid.git",
-                    "comment": "reference fc9bb7fb5388691fd7373cd44dcb4d63bbcf24df"
+                    "comment": "reference f9aa3efc8015fcbc013d84d699583b268ccb593a"
                 }
             ]
         },
@@ -1384,10 +1388,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/setasign/fpdf@1.8.5",
+            "bom-ref": "pkg:composer/setasign/fpdf@1.9.0",
             "name": "setasign/fpdf",
-            "version": "1.8.5",
-            "purl": "pkg:composer/setasign/fpdf@1.8.5",
+            "version": "1.9.0",
+            "purl": "pkg:composer/setasign/fpdf@1.9.0",
             "licenses": [
                 {
                     "license": {
@@ -1399,7 +1403,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/Setasign/FPDF.git",
-                    "comment": "reference f4104a04c9a3f95c4c26a0a0531abebcc980987a"
+                    "comment": "reference 051b70e4c57dedc88df41b1eff1c62894e5f9ed0"
                 },
                 {
                     "type": "website",
@@ -2326,10 +2330,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/anti-xss@4.1.41",
+            "bom-ref": "pkg:composer/voku/anti-xss@4.1.50",
             "name": "voku/anti-xss",
-            "version": "4.1.41",
-            "purl": "pkg:composer/voku/anti-xss@4.1.41",
+            "version": "4.1.50",
+            "purl": "pkg:composer/voku/anti-xss@4.1.50",
             "licenses": [
                 {
                     "license": {
@@ -2341,7 +2345,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/anti-xss.git",
-                    "comment": "reference 55a403436494e44a2547a8d42de68e6cad4bca1d"
+                    "comment": "reference 50c82fd627da92c634bca97e235af71286ecd664"
                 },
                 {
                     "type": "website",
@@ -2351,10 +2355,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/portable-ascii@2.0.1",
+            "bom-ref": "pkg:composer/voku/portable-ascii@2.1.1",
             "name": "voku/portable-ascii",
-            "version": "2.0.1",
-            "purl": "pkg:composer/voku/portable-ascii@2.0.1",
+            "version": "2.1.1",
+            "purl": "pkg:composer/voku/portable-ascii@2.1.1",
             "licenses": [
                 {
                     "license": {
@@ -2366,7 +2370,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/portable-ascii.git",
-                    "comment": "reference b56450eed252f6801410d810c8e1727224ae0743"
+                    "comment": "reference 8e1051fe39379367aecf014f41744ce7539a856f"
                 },
                 {
                     "type": "website",
@@ -2376,10 +2380,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/portable-utf8@6.0.13",
+            "bom-ref": "pkg:composer/voku/portable-utf8@6.1.2",
             "name": "voku/portable-utf8",
-            "version": "6.0.13",
-            "purl": "pkg:composer/voku/portable-utf8@6.0.13",
+            "version": "6.1.2",
+            "purl": "pkg:composer/voku/portable-utf8@6.1.2",
             "licenses": [
                 {
                     "expression": "(Apache-2.0 OR GPL-2.0)"
@@ -2389,7 +2393,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/portable-utf8.git",
-                    "comment": "reference b8ce36bf26593e5c2e81b1850ef0ffb299d2043f"
+                    "comment": "reference c072f687403282e752fba14e432127ed9b6013cb"
                 },
                 {
                     "type": "website",
@@ -2399,10 +2403,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/wikimedia/less.php@4.1.0",
+            "bom-ref": "pkg:composer/wikimedia/less.php@4.4.1",
             "name": "wikimedia/less.php",
-            "version": "4.1.0",
-            "purl": "pkg:composer/wikimedia/less.php@4.1.0",
+            "version": "4.4.1",
+            "purl": "pkg:composer/wikimedia/less.php@4.4.1",
             "licenses": [
                 {
                     "license": {
@@ -2414,7 +2418,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/wikimedia/less.php.git",
-                    "comment": "reference 80694e356d0ea4237e7643d90e60a772b0fe4214"
+                    "comment": "reference 7d66ab6d38af72f80a0c0a3598d7feac04bbc7b7"
                 },
                 {
                     "type": "website",
