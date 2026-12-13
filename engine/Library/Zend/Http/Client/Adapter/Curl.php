@@ -19,6 +19,9 @@
  * @version    $Id$
  * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -453,9 +456,7 @@ class Zend_Http_Client_Adapter_Curl implements Zend_Http_Client_Adapter_Interfac
      */
     public function close()
     {
-        if(is_resource($this->_curl)) {
-            curl_close($this->_curl);
-        }
+        // Since PHP 8.0 the CurlHandle is freed when the last reference is gone (curl_close() is deprecated in PHP 8.5).
         $this->_curl         = null;
         $this->_connected_to = array(null, null);
     }

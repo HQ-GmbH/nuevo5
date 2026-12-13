@@ -290,14 +290,14 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
             throw new RuntimeException('Could not open temporary stream');
         }
         if (\is_array($resultArray[0])) {
-            fputcsv($fp, array_keys($resultArray[0]), ';');
+            fputcsv($fp, array_keys($resultArray[0]), ';', '"', '\\');
         }
 
         foreach ($resultArray as $value) {
             $value['orderTime'] = $value['orderTime']->format('d-m-Y');
             $value['netTurnOver'] = number_format((float) $value['netTurnOver'], 2, ',', '.');
             $value['provision'] = number_format((float) $value['provision'], 2, ',', '.');
-            fputcsv($fp, $value, ';');
+            fputcsv($fp, $value, ';', '"', '\\');
         }
         fclose($fp);
     }

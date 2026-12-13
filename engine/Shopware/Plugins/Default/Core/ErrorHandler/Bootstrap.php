@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Monolog\Handler\BufferHandler;
@@ -69,7 +72,6 @@ class Shopware_Plugins_Core_ErrorHandler_Bootstrap extends Shopware_Components_P
         E_USER_ERROR => 'E_USER_ERROR',
         E_USER_WARNING => 'E_USER_WARNING',
         E_USER_NOTICE => 'E_USER_NOTICE',
-        E_STRICT => 'E_STRICT',
         E_RECOVERABLE_ERROR => 'E_RECOVERABLE_ERROR',
         E_DEPRECATED => 'E_DEPRECATED',
         E_USER_DEPRECATED => 'E_USER_DEPRECATED',
@@ -123,8 +125,8 @@ class Shopware_Plugins_Core_ErrorHandler_Bootstrap extends Shopware_Components_P
         $this->throwOnRecoverableError = $parameters['throwOnRecoverableError'];
         $this->ignoredExceptionClasses = $parameters['ignoredExceptionClasses'];
 
-        // Register ErrorHandler for all errors, including strict
-        $this->registerErrorHandler(E_ALL | E_STRICT);
+        // Register ErrorHandler for all errors (E_ALL; the former E_STRICT level no longer exists since PHP 8.0)
+        $this->registerErrorHandler(E_ALL);
 
         if ($this->Config()->get('logMail')) {
             $this->get('corelogger')->pushHandler($this->createMailHandler());
@@ -208,7 +210,6 @@ class Shopware_Plugins_Core_ErrorHandler_Bootstrap extends Shopware_Components_P
             case E_DEPRECATED:
             case E_NOTICE:
             case E_WARNING:
-            case E_STRICT:
             case E_USER_NOTICE:
             case E_CORE_WARNING:
             case E_USER_WARNING:

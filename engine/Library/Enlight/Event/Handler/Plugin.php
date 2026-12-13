@@ -150,7 +150,9 @@ class Enlight_Event_Handler_Plugin extends Enlight_Event_Handler
         $plugin = $this->Plugin();
         if (!method_exists($plugin, $this->listener)) {
             $name = $this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin;
-            trigger_error('Listener "' . $this->listener . '" in "' . $name . '" is not callable.', E_USER_ERROR);
+            // E_USER_WARNING instead of E_USER_ERROR (deprecated for trigger_error() since PHP 8.4). Shopware's error
+            // handler logs both levels and continues, so the listener is skipped as before.
+            trigger_error('Listener "' . $this->listener . '" in "' . $name . '" is not callable.', E_USER_WARNING);
 
             // throw new Enlight_Exception('Listener "' . $this->listener . '" in "' . $name . '" is not callable.');
             return;
