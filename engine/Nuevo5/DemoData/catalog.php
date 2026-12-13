@@ -645,6 +645,75 @@ return [
         ],
     ],
 
+    /*
+     * Premium articles: free gifts the customer can choose in the basket from a basket value of "startprice" (gross,
+     * default currency; s_addon_premiums). Like in the old demo data they have a normal price, which applies only if
+     * the article is activated and bought on its own; as a premium the basket adds it for 0. They are created inactive
+     * and without category, as usual for premium articles (see DemoDataInstaller::installPremiums()).
+     */
+    'premiums' => [
+        [
+            'number' => 'N5-9001',
+            'manufacturer' => 'tannolin',
+            'name' => ['de' => 'Korkuntersetzer, 4er-Set', 'en' => 'Cork coasters, set of 4'],
+            'description' => [
+                'de' => 'Vier runde Untersetzer aus Naturkork, Durchmesser 10 cm. Prämie ab 50 € Warenkorbwert.',
+                'en' => 'Four round coasters made of natural cork, diameter 10 cm. Free gift from a basket value of 50 €.',
+            ],
+            'descriptionLong' => [
+                'de' => '<p>Die Untersetzer aus gepresstem Naturkork schützen Tisch und Arbeitsplatte vor Wasserrändern und Wärme.</p><p>Im Demoshop gibt es das Set ab einem Warenkorbwert von 50 € als Prämie gratis dazu.</p>',
+                'en' => '<p>The coasters made of pressed natural cork protect tables and worktops from water rings and heat.</p><p>In the demo shop, the set is a free gift from a basket value of 50 €.</p>',
+            ],
+            'price' => 9.90,
+            'taxRate' => 19.0,
+            'stock' => 100,
+            'weight' => 0.1,
+            'material' => ['de' => 'Kork', 'en' => 'Cork'],
+            'images' => ['nuevo5-demo-praemie-untersetzer.jpg'],
+            'startprice' => 50.0,
+        ],
+        [
+            'number' => 'N5-9002',
+            'manufacturer' => 'brisolo',
+            'name' => ['de' => 'Einkaufsbeutel aus Baumwolle', 'en' => 'Cotton shopping bag'],
+            'description' => [
+                'de' => 'Fester Beutel aus Baumwolle mit zwei langen Henkeln. Prämie ab 100 € Warenkorbwert.',
+                'en' => 'Sturdy cotton bag with two long handles. Free gift from a basket value of 100 €.',
+            ],
+            'descriptionLong' => [
+                'de' => '<p>Der Beutel aus fester Baumwolle trägt den Wocheneinkauf und lässt sich klein zusammenfalten. Die Henkel passen auch über die Schulter.</p><p>Im Demoshop gibt es den Beutel ab einem Warenkorbwert von 100 € als Prämie gratis dazu.</p>',
+                'en' => '<p>The bag made of sturdy cotton carries the weekly shopping and folds up small. The handles also fit over the shoulder.</p><p>In the demo shop, the bag is a free gift from a basket value of 100 €.</p>',
+            ],
+            'price' => 12.90,
+            'taxRate' => 19.0,
+            'stock' => 80,
+            'weight' => 0.2,
+            'material' => ['de' => 'Baumwolle', 'en' => 'Cotton'],
+            'images' => ['nuevo5-demo-praemie-baumwollbeutel.jpg'],
+            'startprice' => 100.0,
+        ],
+        [
+            'number' => 'N5-9003',
+            'manufacturer' => 'feldkant',
+            'name' => ['de' => 'Picknickdecke mit Tragegurt', 'en' => 'Picnic blanket with carrying strap'],
+            'description' => [
+                'de' => 'Karierte Decke mit wasserabweisender Unterseite, 140 × 170 cm. Prämie ab 250 € Warenkorbwert.',
+                'en' => 'Checked blanket with a water-repellent underside, 140 × 170 cm. Free gift from a basket value of 250 €.',
+            ],
+            'descriptionLong' => [
+                'de' => '<p>Die Oberseite aus Baumwolle ist weich, die beschichtete Unterseite hält Feuchtigkeit vom Rasen ab. Zusammengerollt hält ein Gurt mit Griff die Decke zusammen.</p><p>Im Demoshop gibt es die Decke ab einem Warenkorbwert von 250 € als Prämie gratis dazu.</p>',
+                'en' => '<p>The cotton top is soft, the coated underside keeps moisture from the lawn away. When rolled up, a strap with a handle holds the blanket together.</p><p>In the demo shop, the blanket is a free gift from a basket value of 250 €.</p>',
+            ],
+            'price' => 39.90,
+            'taxRate' => 19.0,
+            'stock' => 40,
+            'weight' => 0.9,
+            'material' => ['de' => 'Baumwolle', 'en' => 'Cotton'],
+            'images' => ['nuevo5-demo-praemie-picknickdecke.jpg'],
+            'startprice' => 250.0,
+        ],
+    ],
+
     'emotion' => [
         'name' => 'nuevo5 Demo-Startseite',
         'banner' => 'nuevo5-demo-banner-startseite.jpg',
