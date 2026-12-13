@@ -30,6 +30,9 @@
     <services>
         <defaults public="true"/>
         <service id="kernel" class="Shopware\Kernel" synthetic="true"/>
+        <!-- Symfony 6 no longer registers these aliases of service_container itself (bridge for plugins) -->
+        <service id="Symfony\Component\DependencyInjection\ContainerInterface" alias="service_container" public="false"/>
+        <service id="Psr\Container\ContainerInterface" alias="service_container" public="false"/>
         <service id="application" class="Shopware" synthetic="true"/>
         <service id="passwordencoder" class="Shopware\Components\Password\Manager" synthetic="true"/>
         <service id="db_connection" class="PDO" synthetic="true"/>

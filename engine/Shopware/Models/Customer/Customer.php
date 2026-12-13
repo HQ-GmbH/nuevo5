@@ -130,9 +130,9 @@ class Customer extends LazyFetchModelEntity
      *
      * @var CustomerAttribute|null
      *
-     * @Assert\Valid()
      * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Customer", mappedBy="customer", orphanRemoval=true, cascade={"persist"})
      */
+    #[Assert\Valid]
     protected $attribute;
 
     /**
@@ -316,10 +316,10 @@ class Customer extends LazyFetchModelEntity
      *
      * @var string
      *
-     * @Assert\Email
-     * @Assert\NotBlank()
      * @ORM\Column(name="email", type="string", length=70, nullable=false)
      */
+    #[Assert\Email]
+    #[Assert\NotBlank]
     private $email;
 
     /**
@@ -457,9 +457,9 @@ class Customer extends LazyFetchModelEntity
     /**
      * @var string|null
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="salutation", type="text", nullable=true)
      */
+    #[Assert\NotBlank]
     private $salutation = 'not_defined';
 
     /**
@@ -472,17 +472,17 @@ class Customer extends LazyFetchModelEntity
     /**
      * @var string|null
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="firstname", type="text", nullable=true)
      */
+    #[Assert\NotBlank]
     private $firstname;
 
     /**
      * @var string|null
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="lastname", type="text", nullable=true)
      */
+    #[Assert\NotBlank]
     private $lastname;
 
     /**

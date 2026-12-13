@@ -74,7 +74,7 @@ class StreamIndexPopulateCommand extends ShopwareCommand implements CompletionAw
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:customer:stream:index:populate')
@@ -86,7 +86,7 @@ class StreamIndexPopulateCommand extends ShopwareCommand implements CompletionAw
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $streamIds = [];
         if ($streamId = $input->getOption('streamId')) {

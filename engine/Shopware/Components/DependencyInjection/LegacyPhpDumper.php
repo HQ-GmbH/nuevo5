@@ -145,7 +145,7 @@ class LegacyPhpDumper extends Dumper
      *
      * @throws EnvParameterException When an env var exists but has not been dumped
      */
-    public function dump(array $options = [])
+    public function dump(array $options = []): array|string
     {
         $this->locatedIds = [];
         $this->targetDirRegex = null;
@@ -2031,6 +2031,19 @@ EOF;
                 }
 
                 return sprintf('$this->get(%s)', $arg);
+            });
+
+            // nuevo5: since Symfony 6 the default provider compiles parameter() and env() to "$container->...";
+            // the methods generated here are not static and use "$this".
+            $this->expressionLanguage->register('parameter', static function ($arg) {
+                return sprintf('$this->getParameter(%s)', $arg);
+            }, static function (array $variables, $value) {
+                return $variables['container']->getParameter($value);
+            });
+            $this->expressionLanguage->register('env', static function ($arg) {
+                return sprintf('$this->getEnv(%s)', $arg);
+            }, static function (array $variables, $value) {
+                throw new LogicException('The "env" function can only be compiled.');
             });
 
             if ($this->container->isTrackingResources()) {

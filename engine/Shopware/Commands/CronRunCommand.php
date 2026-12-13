@@ -70,7 +70,7 @@ class CronRunCommand extends ShopwareCommand implements CompletionAwareInterface
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:cron:run')
@@ -97,7 +97,7 @@ EOF
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->registerErrorHandler($output);
         $this->container->load('plugins');

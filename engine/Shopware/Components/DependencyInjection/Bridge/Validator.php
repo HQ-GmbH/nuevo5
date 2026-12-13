@@ -33,11 +33,15 @@ use Symfony\Component\Validator\Validation;
 
 class Validator
 {
+    /**
+     * Constraints are read from PHP attributes (#[Assert\NotBlank]). Doctrine annotations (@Assert\NotBlank) are
+     * deprecated since Symfony 6.4 and no longer supported in 7.0; $annotationsReader is kept for the service definition.
+     */
     public static function create(Reader $annotationsReader, ConstraintValidatorFactory $validatorFactory)
     {
         $validatorBuilder = Validation::createValidatorBuilder();
 
-        $validatorBuilder->enableAnnotationMapping(true)->setDoctrineAnnotationReader($annotationsReader);
+        $validatorBuilder->enableAttributeMapping();
         $validatorBuilder->setConstraintValidatorFactory($validatorFactory);
 
         return $validatorBuilder->getValidator();

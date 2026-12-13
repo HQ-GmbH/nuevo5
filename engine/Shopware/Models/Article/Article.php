@@ -57,11 +57,11 @@ class Article extends ModelEntity
      *
      * @var Tax|null
      *
-     * @Assert\NotBlank()
-     * @Assert\Valid()
      * @ORM\OneToOne(targetEntity="Shopware\Models\Tax\Tax")
      * @ORM\JoinColumn(name="taxID", referencedColumnName="id")
      */
+    #[Assert\NotBlank]
+    #[Assert\Valid]
     protected $tax;
 
     /**
@@ -181,10 +181,10 @@ class Article extends ModelEntity
      *
      * @var Supplier|null
      *
-     * @Assert\Valid()
      * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Supplier", inversedBy="articles", cascade={"persist"})
      * @ORM\JoinColumn(name="supplierID", referencedColumnName="id")
      */
+    #[Assert\Valid]
     protected $supplier;
 
     /**
@@ -192,10 +192,10 @@ class Article extends ModelEntity
      *
      * @var ArrayCollection<Detail>
      *
-     * @Assert\Valid()
      * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Detail", mappedBy="article", cascade={"persist"})
      * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[Assert\Valid]
     protected $details;
 
     /**
@@ -206,11 +206,11 @@ class Article extends ModelEntity
      * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
      * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
      *
-     * @Assert\NotBlank()
-     * @Assert\Valid()
      * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail", cascade={"persist", "remove"})
      * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id", onDelete="SET NULL")
      */
+    #[Assert\NotBlank]
+    #[Assert\Valid]
     protected $mainDetail;
 
     /**
@@ -218,9 +218,9 @@ class Article extends ModelEntity
      *
      * @var ArrayCollection<Link>
      *
-     * @Assert\Valid()
      * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Link", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
+    #[Assert\Valid]
     protected $links;
 
     /**
@@ -228,9 +228,9 @@ class Article extends ModelEntity
      *
      * @var ArrayCollection<array-key, Download>
      *
-     * @Assert\Valid()
      * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Download", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
+    #[Assert\Valid]
     protected $downloads;
 
     /**
@@ -238,10 +238,10 @@ class Article extends ModelEntity
      *
      * @var ArrayCollection<array-key, Image>
      *
-     * @Assert\Valid()
      * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[Assert\Valid]
     protected $images;
 
     /**
@@ -360,9 +360,9 @@ class Article extends ModelEntity
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="name", type="string", length=100, nullable=false)
      */
+    #[Assert\NotBlank]
     private $name;
 
     /**
@@ -382,9 +382,9 @@ class Article extends ModelEntity
     /**
      * @var DateTimeInterface|null
      *
-     * @Assert\Type("DateTimeInterface")
      * @ORM\Column(name="datum", type="date", nullable=true)
      */
+    #[Assert\Type('DateTimeInterface')]
     private $added;
 
     /**

@@ -58,7 +58,7 @@ class SyncBacklogCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setDescription('Synchronize events from the backlog to the live index.');
     }
@@ -66,7 +66,7 @@ class SyncBacklogCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $backlogService = $this->container->get('shopware_bundle_es_backend.backlog_service');
         $backlogs = $backlogService->read($this->batchSize);

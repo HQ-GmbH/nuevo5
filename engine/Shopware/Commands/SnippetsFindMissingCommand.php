@@ -81,7 +81,7 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:snippets:find:missing')
@@ -111,7 +111,7 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $locale = $this->container->get(ModelManager::class)->getRepository(Locale::class)->findOneByLocale($input->getArgument('locale'));
         if (!$locale) {

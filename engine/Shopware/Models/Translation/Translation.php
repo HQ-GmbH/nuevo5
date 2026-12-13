@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Translation;
@@ -55,25 +58,25 @@ class Translation extends ModelEntity
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="objecttype", type="string", nullable=false)
      */
+    #[Assert\NotBlank]
     private $type;
 
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="objectdata", type="string", nullable=false)
      */
+    #[Assert\NotBlank]
     private $data;
 
     /**
      * @var int
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="objectkey", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $key;
 
     /**
@@ -82,9 +85,9 @@ class Translation extends ModelEntity
      *
      * @var int
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="objectlanguage", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $shopId;
 
     /**
