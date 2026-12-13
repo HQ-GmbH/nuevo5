@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -29,6 +32,7 @@ use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface as StorefrontMediaServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Media;
 use Shopware\Components\Compatibility\LegacyStructConverter;
@@ -330,7 +334,13 @@ class sMarketing implements Enlight_Hook
     }
 
     /**
-     * @return array<array<string, mixed>>
+     * Returns the premiums for the current basket.
+     *
+     * A premium is only returned if the data of its product could be loaded (key sArticle with at least the
+     * order number). Premium products may be inactive: they are then loaded with their base data (name, number,
+     * cover, variants) for the premium display only and stay hidden in listing, search and detail page.
+     *
+     * @return list<array<string, mixed>>
      */
     public function sGetPremiums()
     {
@@ -383,7 +393,22 @@ class sMarketing implements Enlight_Hook
         $premiums = $this->connection->fetchAllAssociative($sql, [$activeShopId]);
 
         $activeFactor = $context->getCurrency()->getFactor();
-        foreach ($premiums as &$premium) {
+        $result = [];
+        foreach ($premiums as $premium) {
+            $product = $this->productModule->sGetPromotionById(
+                'fix',
+                0,
+                $premium['articleID']
+            );
+            if (!\is_array($product) || empty($product['ordernumber'])) {
+                $product = $this->getInactivePremiumProduct((int) $premium['articleID']);
+            }
+            if ($product === null) {
+                // Product data not available (deleted, without main variant, hidden for the customer group …):
+                // a premium without order number cannot be added to the basket, so it is not shown
+                continue;
+            }
+
             if ($premium['subshopID'] === '0') {
                 $sql = '
                 SELECT factor FROM s_core_currencies
@@ -421,19 +446,16 @@ class sMarketing implements Enlight_Hook
                     $premium['startprice'] - $sBasketAmount
                 );
             }
-            $premium['sArticle'] = $this->productModule->sGetPromotionById(
-                'fix',
-                0,
-                $premium['articleID']
-            );
+            $premium['sArticle'] = $product;
             $premium['startprice'] = $this->productModule->sFormatPrice($premium['startprice']);
             $premium['sVariants'] = $this->getVariantDetailsForPremiumProducts(
                 (int) $premium['articleID'],
                 (int) $premium['main_detail_id']
             );
+            $result[] = $premium;
         }
 
-        return $premiums;
+        return $result;
     }
 
     /**
@@ -786,6 +808,70 @@ SQL;
         }
 
         return null;
+    }
+
+    /**
+     * Loads the base data of an inactive premium product for the premium display.
+     *
+     * The store front services only return active products. Premium products are often set inactive so that
+     * they do not appear on their own in the shop; their data is loaded here without the store front services,
+     * so they stay hidden in listing, search and detail page and cannot be bought on their own
+     * (sBasket::sAddArticle only accepts active products). Active products that the store front does not
+     * return (e.g. not assigned to a category of the shop) are not loaded here. As in the store front, products
+     * blocked for the current customer group and, with "hideNoInStock", products without stock are not returned.
+     *
+     * @return array<string, mixed>|null Subset of the legacy structure of sArticles::sGetPromotionById(), linkDetails empty
+     */
+    private function getInactivePremiumProduct(int $productId): ?array
+    {
+        $context = $this->contextService->getShopContext();
+
+        $stockCondition = '';
+        if ($this->config->get('hideNoInStock')) {
+            $stockCondition = 'AND EXISTS (
+                    SELECT 1 FROM s_articles_details stock
+                    WHERE stock.articleID = product.id
+                        AND (stock.laststock * stock.instock) >= (stock.laststock * stock.minpurchase)
+                )';
+        }
+
+        $data = $this->connection->fetchAssociative(
+            'SELECT product.id AS articleID, variant.id AS articleDetailsID, variant.ordernumber,
+                product.name AS articleName, variant.additionaltext
+            FROM s_articles product
+            INNER JOIN s_articles_details variant
+                ON variant.id = product.main_detail_id
+            WHERE product.id = :productId
+                AND (product.active = 0 OR variant.active = 0)
+                AND NOT EXISTS (
+                    SELECT 1 FROM s_articles_avoid_customergroups blocked
+                    WHERE blocked.articleID = product.id AND blocked.customergroupID = :customerGroupId
+                )
+                ' . $stockCondition,
+            [
+                'productId' => $productId,
+                'customerGroupId' => $context->getCurrentCustomerGroup()->getId(),
+            ]
+        );
+        if (!\is_array($data) || (string) $data['ordernumber'] === '') {
+            return null;
+        }
+
+        $data = $this->productModule->sGetTranslation($data, $productId, 'article');
+
+        $cover = $this->storefrontMediaService->getCover(
+            new BaseProduct($productId, (int) $data['articleDetailsID'], (string) $data['ordernumber']),
+            $context
+        );
+
+        $data['articleID'] = (int) $data['articleID'];
+        $data['articleDetailsID'] = (int) $data['articleDetailsID'];
+        $data['ordernumber'] = (string) $data['ordernumber'];
+        $data['image'] = $this->legacyStructConverter->convertMediaStruct($cover);
+        // The detail page of an inactive product is not available
+        $data['linkDetails'] = '';
+
+        return $data;
     }
 
     /**

@@ -347,6 +347,20 @@
   - Nach der Änderung den Export im Merchant Center neu abrufen lassen und die Diagnose prüfen.
 - Fundstellen: `_sql/install/latest.sql` (`s_export`, IDs 1 und 15), `_sql/migrations/3014-google-product-feed-templates.php`, `engine/Shopware/Core/sExport.php` (verfügbare Variablen `$sArticle`, `$sCurrency`, `$shopData`, `$sSettings`, Modifikatoren `image`, `link`, `category`, `shippingcost`), Tests `tests/Functional/Core/GoogleProductFeedTemplatesTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3014Test.php`.
 
+<a id="praemienartikel-im-warenkorb"></a>
+
+### Prämienartikel im Warenkorb
+
+- Was: Prämienartikel (Gratisartikel ab einem Warenkorbwert) funktionieren auch, wenn der Artikel **inaktiv** ist. Viele Betreiber setzen Prämienartikel inaktiv, damit sie nicht einzeln im Shop erscheinen. In Shopware 5.7.20 zeigte der Warenkorb solche Prämien ohne Bild („Kein Bild vorhanden“) und ohne Bestellnummer; „Prämie auswählen“ meldete dann „Bitte wählen Sie eine Variante aus …“, auch bei Artikeln ohne Varianten, und legte nichts in den Warenkorb.
+- Jetzt: Für inaktive Prämienartikel lädt der Warenkorb Name, Bestellnummer, Vorschaubild und Varianten nur für die Prämienanzeige. Der Artikel bleibt in Kategorien, Suche und Detailseite unsichtbar und lässt sich nicht einzeln kaufen. Das Bild der Prämie ist bei inaktiven Artikeln nicht verlinkt (es gibt keine Detailseite).
+- Hinweis für Betreiber: Prämienartikel dürfen inaktiv sein. Aktive Prämienartikel erscheinen wie bisher nur, wenn der Shop sie anzeigen kann (z. B. einer Kategorie des Shops zugeordnet, Preis für die Kundengruppe vorhanden).
+- Nicht angezeigt werden Prämien, deren Artikel sich nicht laden lässt (Artikel gelöscht, ohne Hauptvariante, für die Kundengruppe gesperrt oder – bei „Abverkaufsartikel ohne Lagerbestand ausblenden“ – ohne Bestand). Vorher erschien dafür eine Prämie mit wirkungslosem Knopf.
+- Meldung: Kommt beim Auswählen keine Prämie an, erscheint „Die Prämie konnte nicht in den Warenkorb gelegt werden. Bitte wählen Sie die Prämie erneut aus.“ (Textbaustein `CheckoutPremiumNotAdded`, Namespace `frontend`). „Bitte wählen Sie eine Variante aus …“ (`CheckoutSelectPremiumVariant`) erscheint nur noch, wenn eine Prämie mit Variantenauswahl angeboten wird.
+- Barrierefreiheit: Variantenauswahl und Pfeil-Knopf der Prämie haben eine Beschriftung für Screenreader („Bitte wählen: Artikelname“, „Prämie auswählen: Artikelname“).
+- Wo: Backend, Marketing > Prämienartikel (Menüpfad zu verifizieren); Storefront im Warenkorb unter „Bitte wählen Sie zwischen den folgenden Prämien“.
+- Bestehende Shops: Migration 3015 legt den neuen Textbaustein auf Deutsch und Englisch an; vorhandene Bausteine gleichen Namens bleiben unverändert.
+- Fundstellen: `engine/Shopware/Core/sMarketing.php` (`sGetPremiums()`, `getInactivePremiumProduct()`), `engine/Shopware/Controllers/Frontend/Checkout.php` (`addPremiumAction()`), `themes/Frontend/Bare/frontend/checkout/premiums.tpl`, `snippets/frontend.ini`, `_sql/migrations/3015-premium-not-added-snippet.php`, Tests `tests/Functional/Core/PremiumsTest.php`, `tests/Functional/Controllers/Frontend/CheckoutPremiumTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3015Test.php`.
+
 ### Eigene Demodaten
 
 - Was: neutrale Demodaten von nuevo5 für Demo- und Testshops, mit eigenen Bildern: 5 Kategorien (Küche, Wohnen, Büro, Garten, Freizeit), 24 Artikel mit Kurz- und Langbeschreibung, Preis, Lagerbestand und Gewicht, davon ein Variantenartikel „Leinenkissen“ (Bezugsfarbe × Kissenmaß, 6 Varianten, je Farbe ein Variantenbild), Eigenschaftengruppe „nuevo5 Demo-Eigenschaften“ mit dem Filter „Material“, Zubehör und ähnliche Artikel, 3 erfundene Hersteller (Tannolin Haushaltswaren, Brisolo Studio, Feldkant Gartenbedarf), eine Einkaufswelt für die Startseite (Banner und Artikel-Slider) und ein Blogbeitrag in der Blog-Kategorie „Ratgeber“. Texte auf Deutsch und Englisch, ohne Werbung, ohne externe Links.
@@ -476,10 +490,20 @@
 - Grenzen: Ob Plugin-Installationen per Composer mit der `replace`-Angabe in allen Konstellationen auflösen, ist zu verifizieren.
 - Fundstellen: `composer.json`, `composer.lock`.
 
+<a id="praemien-rueckgabe-sgetpremiums"></a>
+
+### Prämien: Rückgabe von sGetPremiums
+
+- Was: `sMarketing::sGetPremiums()` (Smarty-Variable `$sPremiums` im Warenkorb) liefert nur noch Prämien, deren Artikeldaten geladen werden konnten. Prämien ohne ladbaren Artikel fehlen in der Liste; vorher enthielten sie `sArticle = false`. Die Liste ist fortlaufend nummeriert (`list`).
+- Inaktive Prämienartikel: `sArticle` enthält dann nur die Grunddaten `articleID`, `articleDetailsID`, `ordernumber`, `articleName`, `additionaltext`, `image` (wie bei `sGetPromotionById()`) und `linkDetails` als leere Zeichenkette (keine Detailseite). Preise, Eigenschaften, Bewertungen und Hersteller fehlen. Aktive Artikel liefern wie bisher die volle Struktur von `sArticles::sGetPromotionById()`.
+- Unverändert: Schlüssel der Prämie (`premium_ordernumber`, `startprice`, `subshopID`, `articleID`, `main_detail_id`, `available`, `sDifference`, `sArticle`, `sVariants`), Smarty-Blöcke und Variablennamen in `premiums.tpl`, Event `Shopware_Modules_Articles_GetPromotionById_Start` (unterdrückt es die Daten eines aktiven Artikels, erscheint die Prämie nicht). Neu in `premiums.tpl`: Bild-Link ohne `href`, wenn `linkDetails` leer ist; `aria-label` an Variantenauswahl und Pfeil-Knopf.
+- Für Plugins: Wer `$sPremiums` oder `linkDetails` in eigenen Templates ausgibt, prüft auf leere Links. Wer `sArticle === false` ausgewertet hat, braucht das nicht mehr.
+- Fundstellen: `engine/Shopware/Core/sMarketing.php`, `themes/Frontend/Bare/frontend/checkout/premiums.tpl`.
+
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte), 3008 (Filter- und Sortiernamen), 3009 (Store abgeschaltet: Hinweis „nuevo5-Store folgt bald“, Menü, Lizenzformular, Update-Assistent).
-- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3009-store-disabled-cleanup.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3009Test.php`.
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte), 3008 (Filter- und Sortiernamen), 3009 (Store abgeschaltet: Hinweis „nuevo5-Store folgt bald“, Menü, Lizenzformular, Update-Assistent), 3010 (Belegvorlage ohne externes Logo), 3011 (Links auf nuevo5.de), 3012 (Store-Texte), 3013 (sichtbare Texte ohne „Shopware“), 3014 (Google-Produktexporte), 3015 (Meldung bei Prämien).
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3015-premium-not-added-snippet.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3015Test.php`.
 
 ---
 
