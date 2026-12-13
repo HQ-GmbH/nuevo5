@@ -99,7 +99,7 @@ class AppCache extends HttpCache
      *
      * @api
      */
-    public function handle(Request $request, $type = HttpKernelInterface::MAIN_REQUEST, $catch = true)
+    public function handle(Request $request, int $type = HttpKernelInterface::MAIN_REQUEST, bool $catch = true): Response
     {
         $this->checkSltCookie($request);
 
@@ -148,7 +148,7 @@ class AppCache extends HttpCache
      *
      * @return Response A Response instance
      */
-    protected function invalidate(Request $request, $catch = false)
+    protected function invalidate(Request $request, bool $catch = false): Response
     {
         if ($request->getMethod() !== 'BAN' && $request->getMethod() !== 'PURGE') {
             return parent::invalidate($request, $catch);
@@ -189,12 +189,8 @@ class AppCache extends HttpCache
      * Lookups a Response from the cache for the given Request.
      *
      * {@inheritdoc}
-     *
-     * @param bool $catch
-     *
-     * @return Response
      */
-    protected function lookup(Request $request, $catch = false)
+    protected function lookup(Request $request, bool $catch = false): Response
     {
         $response = parent::lookup($request, $catch);
 
@@ -263,7 +259,7 @@ class AppCache extends HttpCache
      *
      * @return Response A Response instance
      */
-    protected function forward(Request $request, $raw = false, ?Response $entry = null)
+    protected function forward(Request $request, bool $raw = false, ?Response $entry = null): Response
     {
         $this->getKernel()->boot();
 

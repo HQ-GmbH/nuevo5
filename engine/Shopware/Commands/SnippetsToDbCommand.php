@@ -68,7 +68,7 @@ class SnippetsToDbCommand extends ShopwareCommand implements CompletionAwareInte
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:snippets:to:db')
@@ -98,7 +98,7 @@ class SnippetsToDbCommand extends ShopwareCommand implements CompletionAwareInte
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         /** @var DatabaseHandler $databaseLoader */
         $databaseLoader = $this->container->get(DatabaseHandler::class);

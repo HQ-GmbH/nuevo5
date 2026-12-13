@@ -20,12 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\FormBundle\DependencyInjection\Factory;
 
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Validator\Constraint;
+use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\EmailValidator;
 use Symfony\Component\Validator\ConstraintValidatorFactoryInterface;
 use Symfony\Component\Validator\ConstraintValidatorInterface;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -79,12 +84,14 @@ class ConstraintValidatorFactory implements ConstraintValidatorFactoryInterface
      *
      * @return ConstraintValidatorInterface A validator for the supplied constraint
      */
-    public function getInstance(Constraint $constraint)
+    public function getInstance(Constraint $constraint): ConstraintValidatorInterface
     {
         $name = $constraint->validatedBy();
 
         if (!isset($this->validators[$name])) {
-            $this->validators[$name] = new $name();
+            // The "loose" mode of the email validator is deprecated since Symfony 6.2 and removed in 7.0;
+            // "html5" is the default of Symfony 7.
+            $this->validators[$name] = $name === EmailValidator::class ? new EmailValidator(Email::VALIDATION_MODE_HTML5) : new $name();
         } elseif (\is_string($this->validators[$name])) {
             $this->validators[$name] = $this->container->get($this->validators[$name]);
         }

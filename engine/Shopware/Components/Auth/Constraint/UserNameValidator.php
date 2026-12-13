@@ -75,7 +75,7 @@ class UserNameValidator extends ConstraintValidator
     /**
      * @param string $userName
      */
-    public function validate($userName, Constraint $constraint)
+    public function validate($userName, Constraint $constraint): void
     {
         if (!$constraint instanceof UserName) {
             return;

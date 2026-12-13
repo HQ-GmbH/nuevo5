@@ -1576,11 +1576,6 @@ parameters:
 			path: engine/Library/Enlight/Components/Session/Namespace.php
 
 		-
-			message: "#^Method Enlight_Components_Session_Namespace\\:\\:clear\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Components/Session/Namespace.php
-
-		-
 			message: "#^Method Enlight_Components_Session_Namespace\\:\\:ensureBackendSessionClosed\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Components/Session/Namespace.php
@@ -2452,11 +2447,6 @@ parameters:
 
 		-
 			message: "#^Method Enlight_Controller_Request_RequestTestCase\\:\\:clearAll\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Controller/Request/RequestTestCase.php
-
-		-
-			message: "#^Method Enlight_Controller_Request_RequestTestCase\\:\\:getClientIp\\(\\) should return string but returns string\\|null\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Request/RequestTestCase.php
 
@@ -3881,11 +3871,6 @@ parameters:
 			path: engine/Shopware/Bundle/AccountBundle/Constraint/CurrentPasswordValidator.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\CurrentPasswordValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Constraint/CurrentPasswordValidator.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\CustomerEmailValidator\\:\\:addError\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Constraint/CustomerEmailValidator.php
@@ -3896,17 +3881,7 @@ parameters:
 			path: engine/Shopware/Bundle/AccountBundle/Constraint/CustomerEmailValidator.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\CustomerEmailValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Constraint/CustomerEmailValidator.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\PasswordValidator\\:\\:getSnippet\\(\\) has parameter \\$snippet with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Constraint/PasswordValidator.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\PasswordValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Constraint/PasswordValidator.php
 
@@ -3941,79 +3916,14 @@ parameters:
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AddressFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AddressFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\AttributeFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/AttributeFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\EmailUpdateFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/EmailUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\EmailUpdateFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/EmailUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\PasswordUpdateFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/PasswordUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\PasswordUpdateFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/PasswordUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\PersonalFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/PersonalFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\PersonalFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/PersonalFormType.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\PersonalFormType\\:\\:getSnippet\\(\\) has parameter \\$snippet with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/PersonalFormType.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\ProfileUpdateFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/ProfileUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\ProfileUpdateFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/ProfileUpdateFormType.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\ProfileUpdateFormType\\:\\:getSnippet\\(\\) has parameter \\$snippet with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Form/Account/ProfileUpdateFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\ResetPasswordFormType\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/ResetPasswordFormType.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Form\\\\Account\\\\ResetPasswordFormType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Form/Account/ResetPasswordFormType.php
 
 		-
 			message: "#^Cannot call method getId\\(\\) on Shopware\\\\Models\\\\Customer\\\\Address\\|null\\.$#"
@@ -4059,11 +3969,6 @@ parameters:
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Service\\\\StoreFrontCustomerGreetingServiceInterface\\:\\:fetch\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Service/StoreFrontCustomerGreetingServiceInterface.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Type\\\\SalutationType\\:\\:configureOptions\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AccountBundle/Type/SalutationType.php
 
 		-
 			message: "#^Method Shopware_Controllers_Backend_AttributeData\\:\\:listAction\\(\\) has no return type specified\\.$#"
@@ -4144,11 +4049,6 @@ parameters:
 			message: "#^Method Shopware_Controllers_Backend_EntitySearch\\:\\:searchAction\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AttributeBundle/Controllers/Backend/EntitySearch.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\AttributeBundle\\\\DependencyInjection\\\\Compiler\\\\StaticResourcesCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/AttributeBundle/DependencyInjection/Compiler/StaticResourcesCompilerPass.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\AttributeBundle\\\\Repository\\\\CustomerRepository\\:\\:getMapping\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -5266,21 +5166,6 @@ parameters:
 			path: engine/Shopware/Bundle/ContentTypeBundle/Subscriber/SyncSubscriber.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\ControllerBundle\\\\ArgumentResolver\\\\RequestParameterResolver\\:\\:resolve\\(\\) return type has no value type specified in iterable type iterable\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ControllerBundle/ArgumentResolver/RequestParameterResolver.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ControllerBundle\\\\DependencyInjection\\\\Compiler\\\\ControllerCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ControllerBundle/DependencyInjection/Compiler/ControllerCompilerPass.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ControllerBundle\\\\DependencyInjection\\\\Compiler\\\\RegisterControllerCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ControllerBundle/DependencyInjection/Compiler/RegisterControllerCompilerPass.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\ControllerBundle\\\\Listener\\\\ControllerPathListener\\:\\:addController\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/ControllerBundle/Listener/ControllerPathListener.php
@@ -5354,11 +5239,6 @@ parameters:
 			message: "#^Property Shopware\\\\Bundle\\\\CustomerSearchBundle\\\\Condition\\\\AgeCondition\\:\\:\\$value type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/CustomerSearchBundle/Condition/AgeCondition.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\CustomerSearchBundleDBAL\\\\Commands\\\\SearchIndexPopulateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/CustomerSearchBundleDBAL/Commands/SearchIndexPopulateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\CustomerSearchBundleDBAL\\\\Commands\\\\SearchIndexPopulateCommand\\:\\:createQuery\\(\\) has no return type specified\\.$#"
@@ -5561,29 +5441,9 @@ parameters:
 			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/AnalyzeCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\AnalyzeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/AnalyzeCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\BacklogClearCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/BacklogClearCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\BacklogSyncCommand\\:\\:__construct\\(\\) has parameter \\$mappings with no value type specified in iterable type Traversable\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/BacklogSyncCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\BacklogSyncCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/BacklogSyncCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\IndexCleanupCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/IndexCleanupCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\IndexPopulateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -5596,22 +5456,12 @@ parameters:
 			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/IndexPopulateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\IndexPopulateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/IndexPopulateCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\SwitchAliasCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/SwitchAliasCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\SwitchAliasCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/SwitchAliasCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\ESIndexingBundle\\\\Commands\\\\SwitchAliasCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/ESIndexingBundle/Commands/SwitchAliasCommand.php
 
@@ -6921,21 +6771,6 @@ parameters:
 			path: engine/Shopware/Bundle/EsBackendBundle/BacklogServiceInterface.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\EsBackendBundle\\\\Commands\\\\IndexCleanupCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/EsBackendBundle/Commands/IndexCleanupCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\EsBackendBundle\\\\Commands\\\\IndexPopulateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/EsBackendBundle/Commands/IndexPopulateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\EsBackendBundle\\\\Commands\\\\SyncBacklogCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/EsBackendBundle/Commands/SyncBacklogCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\EsBackendBundle\\\\Commands\\\\SyncBacklogCommand\\:\\:getIndexName\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/EsBackendBundle/Commands/SyncBacklogCommand.php
@@ -7026,21 +6861,6 @@ parameters:
 			path: engine/Shopware/Bundle/FormBundle/Constraints/Exists.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\Constraints\\\\ExistsValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/FormBundle/Constraints/ExistsValidator.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\Constraints\\\\UniqueValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/FormBundle/Constraints/UniqueValidator.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\DependencyInjection\\\\CompilerPass\\\\AddConstraintValidatorsPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/FormBundle/DependencyInjection/CompilerPass/AddConstraintValidatorsPass.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\DependencyInjection\\\\Factory\\\\ConstraintValidatorFactory\\:\\:__construct\\(\\) has parameter \\$validators with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/FormBundle/DependencyInjection/Factory/ConstraintValidatorFactory.php
@@ -7049,11 +6869,6 @@ parameters:
 			message: "#^Property Shopware\\\\Bundle\\\\FormBundle\\\\DependencyInjection\\\\Factory\\\\ConstraintValidatorFactory\\:\\:\\$validators type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/FormBundle/DependencyInjection/Factory/ConstraintValidatorFactory.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\Extension\\\\EventExtension\\:\\:buildForm\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/FormBundle/Extension/EventExtension.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\FormBundle\\\\Extension\\\\EventExtension\\:\\:triggerEvent\\(\\) has no return type specified\\.$#"
@@ -7376,11 +7191,6 @@ parameters:
 			path: engine/Shopware/Bundle/MediaBundle/Commands/ImageMigrateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\MediaBundle\\\\Commands\\\\ImageMigrateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/Commands/ImageMigrateCommand.php
-
-		-
 			message: "#^PHPDoc tag @var for variable \\$cdnAdapters has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/MediaBundle/Commands/ImageMigrateCommand.php
@@ -7392,11 +7202,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\MediaBundle\\\\Commands\\\\MediaOptimizeCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/Commands/MediaOptimizeCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\MediaBundle\\\\Commands\\\\MediaOptimizeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/MediaBundle/Commands/MediaOptimizeCommand.php
 
@@ -9299,11 +9104,6 @@ parameters:
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundleES\\\\Subscriber\\\\ServiceSubscriber\\:\\:registerProductNumberSearch\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundleES/Subscriber/ServiceSubscriber.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\SitemapBundle\\\\Commands\\\\SitemapGenerateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/SitemapBundle/Commands/SitemapGenerateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\SitemapBundle\\\\ConfigHandler\\\\ConfigHandlerInterface\\:\\:getSitemapConfig\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -12246,21 +12046,6 @@ parameters:
 			path: engine/Shopware/Bundle/StoreFrontBundle/Struct/Template.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\AdminCreateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/AdminCreateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\AdminCreateCommand\\:\\:interact\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/AdminCreateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\CacheClearCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/CacheClearCommand.php
-
-		-
 			message: "#^Cannot call method getId\\(\\) on Shopware\\\\Models\\\\Category\\\\Category\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/CloneCategoryTreeCommand.php
@@ -12276,11 +12061,6 @@ parameters:
 			path: engine/Shopware/Commands/CloneCategoryTreeCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\CloneCategoryTreeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/CloneCategoryTreeCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\CloneCategoryTreeCommand\\:\\:duplicateCategory\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/CloneCategoryTreeCommand.php
@@ -12291,22 +12071,12 @@ parameters:
 			path: engine/Shopware/Commands/CloneCategoryTreeCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\CronListCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/CronListCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\CronRunCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/CronRunCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\CronRunCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/CronRunCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\CronRunCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/CronRunCommand.php
 
@@ -12331,11 +12101,6 @@ parameters:
 			path: engine/Shopware/Commands/DatabaseSetupCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\DatabaseSetupCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/DatabaseSetupCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\DatabaseSetupCommand\\:\\:createConnection\\(\\) has parameter \\$dbConfig with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/DatabaseSetupCommand.php
@@ -12346,11 +12111,6 @@ parameters:
 			path: engine/Shopware/Commands/DatabaseSetupCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\FirstRunWizardDisableCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
-
-		-
 			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 2
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
@@ -12361,11 +12121,6 @@ parameters:
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\FirstRunWizardEnableCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
-
-		-
 			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 2
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
@@ -12374,11 +12129,6 @@ parameters:
 			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type non\\-falsy\\-string&numeric\\-string$#"
 			count: 1
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\GenerateAttributesCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/GenerateAttributesCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\GenerateProductFeedCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -12391,19 +12141,9 @@ parameters:
 			path: engine/Shopware/Commands/GenerateProductFeedCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\GenerateProductFeedCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/GenerateProductFeedCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\GenerateProductFeedCommand\\:\\:generateFeed\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/GenerateProductFeedCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\ListProductFeedCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ListProductFeedCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\ListProductFeedCommand\\:\\:formatInterval\\(\\) has no return type specified\\.$#"
@@ -12414,11 +12154,6 @@ parameters:
 			message: "#^Method Shopware\\\\Commands\\\\ListProductFeedCommand\\:\\:formatInterval\\(\\) has parameter \\$interval with no type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ListProductFeedCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:filter\\(\\) has parameter \\$columns with no value type specified in iterable type array\\.$#"
@@ -12481,22 +12216,12 @@ parameters:
 			path: engine/Shopware/Commands/MigrationsMigrateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\MigrationsMigrateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/MigrationsMigrateCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginActivateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginActivateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginActivateCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginActivateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginActivateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginActivateCommand.php
 
@@ -12511,11 +12236,6 @@ parameters:
 			path: engine/Shopware/Commands/PluginCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginConfigListCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginConfigListCommand.php
@@ -12526,22 +12246,12 @@ parameters:
 			path: engine/Shopware/Commands/PluginConfigListCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginConfigListCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginConfigListCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginConfigSetCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginConfigSetCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginConfigSetCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginConfigSetCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginConfigSetCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginConfigSetCommand.php
 
@@ -12561,22 +12271,12 @@ parameters:
 			path: engine/Shopware/Commands/PluginDeactivateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginDeactivateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginDeactivateCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginDeleteCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginDeleteCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginDeleteCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginDeleteCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginDeleteCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginDeleteCommand.php
 
@@ -12601,11 +12301,6 @@ parameters:
 			path: engine/Shopware/Commands/PluginInstallCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginInstallCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginInstallCommand.php
-
-		-
 			message: "#^Parameter \\#3 \\.\\.\\.\\$contexts of method Shopware\\\\Commands\\\\PluginCommand\\:\\:clearCachesIfRequested\\(\\) expects Shopware\\\\Components\\\\Plugin\\\\Context\\\\InstallContext, Shopware\\\\Components\\\\Plugin\\\\Context\\\\InstallContext\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginInstallCommand.php
@@ -12626,22 +12321,12 @@ parameters:
 			path: engine/Shopware/Commands/PluginListCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginRefreshCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginRefreshCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginReinstallCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginReinstallCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginReinstallCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginReinstallCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginReinstallCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginReinstallCommand.php
 
@@ -12656,11 +12341,6 @@ parameters:
 			path: engine/Shopware/Commands/PluginUninstallCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginUninstallCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginUninstallCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\PluginUpdateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginUpdateCommand.php
@@ -12669,16 +12349,6 @@ parameters:
 			message: "#^Method Shopware\\\\Commands\\\\PluginUpdateCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/PluginUpdateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\PluginUpdateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/PluginUpdateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\RebuildCategoryTreeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/RebuildCategoryTreeCommand.php
 
 		-
 			message: "#^Cannot call method getId\\(\\) on Shopware\\\\Models\\\\Category\\\\Category\\|null\\.$#"
@@ -12696,37 +12366,12 @@ parameters:
 			path: engine/Shopware/Commands/RebuildSeoIndexCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\RebuildSeoIndexCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/RebuildSeoIndexCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\RefreshSearchIndexCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/RefreshSearchIndexCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\RefreshTopsellerCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/RefreshTopsellerCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\SessionCleanupCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SessionCleanupCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\SettingsLabelsFindMissingCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SettingsLabelsFindMissingCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\SettingsLabelsFindMissingCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SettingsLabelsFindMissingCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\SettingsLabelsFindMissingCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SettingsLabelsFindMissingCommand.php
 
@@ -12786,22 +12431,12 @@ parameters:
 			path: engine/Shopware/Commands/SnippetsFindMissingCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsFindMissingCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsFindMissingCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsRemoveCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsRemoveCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsRemoveCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsRemoveCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsRemoveCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsRemoveCommand.php
 
@@ -12816,11 +12451,6 @@ parameters:
 			path: engine/Shopware/Commands/SnippetsToDbCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsToDbCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsToDbCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsToIniCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsToIniCommand.php
@@ -12831,22 +12461,12 @@ parameters:
 			path: engine/Shopware/Commands/SnippetsToIniCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsToIniCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsToIniCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsToSqlCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsToSqlCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsToSqlCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsToSqlCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsToSqlCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsToSqlCommand.php
 
@@ -12877,11 +12497,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\SnippetsValidateCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/SnippetsValidateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\SnippetsValidateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/SnippetsValidateCommand.php
 
@@ -12941,11 +12556,6 @@ parameters:
 			path: engine/Shopware/Commands/StoreDownloadCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\StoreDownloadCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StoreDownloadCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\StoreDownloadCommand\\:\\:getFreePlugin\\(\\) never returns null so it can be removed from the return type\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/StoreDownloadCommand.php
@@ -12986,21 +12596,6 @@ parameters:
 			path: engine/Shopware/Commands/StoreListCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\StoreListCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StoreListCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\StoreListDomainsCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StoreListDomainsCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\StoreListIntegratedCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StoreListIntegratedCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\StoreListUpdatesCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/StoreListUpdatesCommand.php
@@ -13011,22 +12606,12 @@ parameters:
 			path: engine/Shopware/Commands/StoreListUpdatesCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\StoreListUpdatesCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StoreListUpdatesCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\StreamIndexPopulateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/StreamIndexPopulateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\StreamIndexPopulateCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/StreamIndexPopulateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\StreamIndexPopulateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/StreamIndexPopulateCommand.php
 
@@ -13046,11 +12631,6 @@ parameters:
 			path: engine/Shopware/Commands/ThemeCacheGenerateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeCacheGenerateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeCacheGenerateCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\ThemeCreateCommand\\:\\:askForOptionalData\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ThemeCreateCommand.php
@@ -13066,37 +12646,12 @@ parameters:
 			path: engine/Shopware/Commands/ThemeCreateCommand.php
 
 		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeCreateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeCreateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeDumpConfigurationCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeDumpConfigurationCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeInitializeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeInitializeCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\ThemeSynchronizeCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThemeSynchronizeCommand.php
-
-		-
 			message: "#^Method Shopware\\\\Commands\\\\ThumbnailGenerateCommand\\:\\:completeArgumentValues\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ThumbnailGenerateCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\ThumbnailGenerateCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/ThumbnailGenerateCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\ThumbnailGenerateCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ThumbnailGenerateCommand.php
 
@@ -13132,11 +12687,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\WarmUpHttpCacheCommand\\:\\:completeOptionValues\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/WarmUpHttpCacheCommand.php
-
-		-
-			message: "#^Method Shopware\\\\Commands\\\\WarmUpHttpCacheCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/WarmUpHttpCacheCommand.php
 
@@ -14391,22 +13941,12 @@ parameters:
 			path: engine/Shopware/Components/Auth/Constraint/UserEmailValidator.php
 
 		-
-			message: "#^Method Shopware\\\\Components\\\\Auth\\\\Constraint\\\\UserEmailValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Auth/Constraint/UserEmailValidator.php
-
-		-
 			message: "#^Method Shopware\\\\Components\\\\Auth\\\\Constraint\\\\UserNameValidator\\:\\:addError\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Auth/Constraint/UserNameValidator.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Auth\\\\Constraint\\\\UserNameValidator\\:\\:getSnippet\\(\\) has parameter \\$snippet with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Auth/Constraint/UserNameValidator.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\Auth\\\\Constraint\\\\UserNameValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Auth/Constraint/UserNameValidator.php
 
@@ -15606,44 +15146,9 @@ parameters:
 			path: engine/Shopware/Components/DependencyInjection/Bridge/Validator.php
 
 		-
-			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\ConfigureApiResourcesPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Compiler/ConfigureApiResourcesPass.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\ConfigureContainerAwareCommands\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Compiler/ConfigureContainerAwareCommands.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\DoctrineEventSubscriberCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Compiler/DoctrineEventSubscriberCompilerPass.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\EventListenerCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Compiler/EventListenerCompilerPass.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\EventSubscriberCompilerPass\\:\\:process\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Compiler/EventSubscriberCompilerPass.php
-
-		-
 			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Compiler\\\\PluginResourceCompilerPass\\:\\:__construct\\(\\) has parameter \\$plugins with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/DependencyInjection/Compiler/PluginResourceCompilerPass.php
-
-		-
-			message: "#^Cannot call method notify\\(\\) on object\\|null\\.$#"
-			count: 3
-			path: engine/Shopware/Components/DependencyInjection/Container.php
-
-		-
-			message: "#^Cannot call method notifyUntil\\(\\) on object\\|null\\.$#"
-			count: 2
-			path: engine/Shopware/Components/DependencyInjection/Container.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:doLoad\\(\\) has no return type specified\\.$#"
@@ -16779,16 +16284,6 @@ parameters:
 			message: "#^Call to an undefined method Symfony\\\\Component\\\\HttpKernel\\\\HttpKernelInterface\\:\\:getContainer\\(\\)\\.$#"
 			count: 1
 			path: engine/Shopware/Components/HttpCache/AppCache.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\HttpCache\\\\BlackHoleStore\\:\\:cleanup\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/HttpCache/BlackHoleStore.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\HttpCache\\\\BlackHoleStore\\:\\:invalidate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/HttpCache/BlackHoleStore.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\HttpCache\\\\CacheRouteInstaller\\:\\:addHttpCacheRoute\\(\\) has parameter \\$invalidateTags with no value type specified in iterable type array\\.$#"
@@ -27291,16 +26786,6 @@ parameters:
 			path: engine/Shopware/Core/sSystem.php
 
 		-
-			message: "#^Cannot call method get\\(\\) on Shopware\\\\Components\\\\DependencyInjection\\\\Container\\|null\\.$#"
-			count: 2
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Cannot call method setApplication\\(\\) on Shopware\\\\Components\\\\DependencyInjection\\\\Container\\|null\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
 			message: "#^Method Shopware\\\\Kernel\\:\\:addResources\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Kernel.php
@@ -27316,22 +26801,7 @@ parameters:
 			path: engine/Shopware/Kernel.php
 
 		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:boot\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:dumpContainer\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
 			message: "#^Method Shopware\\\\Kernel\\:\\:getConfig\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:getContainer\\(\\) should return Shopware\\\\Components\\\\DependencyInjection\\\\Container but returns Shopware\\\\Components\\\\DependencyInjection\\\\Container\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Kernel.php
 
@@ -27361,11 +26831,6 @@ parameters:
 			path: engine/Shopware/Kernel.php
 
 		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:initializeContainer\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
 			message: "#^Method Shopware\\\\Kernel\\:\\:initializePlugins\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Kernel.php
@@ -27381,17 +26846,7 @@ parameters:
 			path: engine/Shopware/Kernel.php
 
 		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:prepareContainer\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
 			message: "#^Method Shopware\\\\Kernel\\:\\:registerBundles\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:registerContainerConfiguration\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Kernel.php
 
@@ -27406,22 +26861,7 @@ parameters:
 			path: engine/Shopware/Kernel.php
 
 		-
-			message: "#^Method Shopware\\\\Kernel\\:\\:terminate\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Parameter \\#1 \\$container of class Shopware constructor expects Shopware\\\\Components\\\\DependencyInjection\\\\Container, Shopware\\\\Components\\\\DependencyInjection\\\\Container\\|null given\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
 			message: "#^Parameter \\#1 \\$content of method Symfony\\\\Component\\\\Config\\\\ResourceCheckerConfigCache\\:\\:write\\(\\) expects string, array\\|string given\\.$#"
-			count: 1
-			path: engine/Shopware/Kernel.php
-
-		-
-			message: "#^Parameter \\#1 \\$source of static method Symfony\\\\Component\\\\HttpKernel\\\\Kernel\\:\\:stripComments\\(\\) expects string, array\\|string given\\.$#"
 			count: 1
 			path: engine/Shopware/Kernel.php
 
@@ -36127,11 +35567,6 @@ parameters:
 
 		-
 			message: "#^Parameter \\#1 \\$forceStateInRegistration of method Shopware\\\\Models\\\\Country\\\\Country\\:\\:setForceStateInRegistration\\(\\) expects bool, int given\\.$#"
-			count: 1
-			path: tests/Functional/Bundle/AccountBundle/Controller/AddressTest.php
-
-		-
-			message: "#^Parameter \\#1 \\$node of class Symfony\\\\Component\\\\DomCrawler\\\\Crawler constructor expects DOMNode\\|\\(DOMNodeList&iterable\\<DOMNode\\>\\)\\|string\\|null, array\\|string\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/AccountBundle/Controller/AddressTest.php
 

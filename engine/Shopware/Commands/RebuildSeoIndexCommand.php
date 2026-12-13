@@ -124,7 +124,7 @@ class RebuildSeoIndexCommand extends ShopwareCommand implements CompletionAwareI
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:rebuild:seo:index')
@@ -140,7 +140,7 @@ class RebuildSeoIndexCommand extends ShopwareCommand implements CompletionAwareI
      *
      * @throws Exception
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->database = $this->container->get(Connection::class);
         $this->modules = $this->container->get('modules');

@@ -61,9 +61,9 @@ class CustomerStream extends ModelEntity
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[Assert\NotBlank]
     private $name;
 
     /**
@@ -90,9 +90,9 @@ class CustomerStream extends ModelEntity
     /**
      * @var DateTimeInterface|null
      *
-     * @Assert\Type("DateTimeInterface")
      * @ORM\Column(name="freeze_up", type="datetime", nullable=true)
      */
+    #[Assert\Type('DateTimeInterface')]
     private $freezeUp;
 
     /**

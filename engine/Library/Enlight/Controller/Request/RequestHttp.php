@@ -428,7 +428,7 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     /**
      * {@inheritdoc}
      */
-    public function get($key, $default = null)
+    public function get($key, mixed $default = null): mixed
     {
         // Raw values via all(): since Symfony 5.1 InputBag::get() only returns scalar values (arrays are deprecated)
         switch (true) {
@@ -682,7 +682,7 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     /**
      * {@inheritdoc}
      */
-    public function getBaseUrl($raw = false)
+    public function getBaseUrl($raw = false): string
     {
         if ($this->baseUrl === null) {
             $this->baseUrl = $this->prepareBaseUrl();
@@ -789,9 +789,9 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     /**
      * {@inheritdoc}
      */
-    public function getMethod()
+    public function getMethod(): string
     {
-        return $this->getServer('REQUEST_METHOD');
+        return (string) $this->getServer('REQUEST_METHOD');
     }
 
     /**
@@ -896,7 +896,7 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     /**
      * {@inheritdoc}
      */
-    public function getHttpHost()
+    public function getHttpHost(): string
     {
         $host = $this->getServer('HTTP_HOST');
         if (!empty($host)) {

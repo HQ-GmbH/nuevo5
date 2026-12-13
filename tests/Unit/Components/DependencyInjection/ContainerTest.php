@@ -38,6 +38,7 @@ use Shopware\Components\DependencyInjection\Container;
 use stdClass;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\ServiceCircularReferenceException;
+use UnexpectedValueException;
 
 class ContainerTest extends TestCase
 {
@@ -65,16 +66,38 @@ class ContainerTest extends TestCase
     }
 
     /**
-     * Symfony 5 only accepts objects in Container::set(); Shopware keeps accepting other values (e.g. "sessionid").
+     * Symfony only accepts objects in Container::set(); Shopware keeps accepting other values (e.g. "sessionid").
+     * Since Symfony 6 (Container::get(): ?object) they are read with getValue().
      */
     public function testSetNonObjectResource(): void
     {
         $this->container->set('sessionid', 'abc123');
-        static::assertSame('abc123', $this->container->get('sessionid'));
+        static::assertSame('abc123', $this->container->getValue('sessionid'));
         static::assertTrue($this->container->initialized('sessionid'));
+        static::assertTrue($this->container->has('sessionid'));
 
         $this->container->set('sessionid', ['a', 'b']);
-        static::assertSame(['a', 'b'], $this->container->get('sessionid'));
+        static::assertSame(['a', 'b'], $this->container->getValue('sessionid'));
+
+        $this->container->reset('sessionid');
+        static::assertFalse($this->container->initialized('sessionid'));
+    }
+
+    public function testGetNonObjectResourceThrows(): void
+    {
+        $this->container->set('sessionid', 'abc123');
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Container::getValue("sessionid")');
+        $this->container->get('sessionid');
+    }
+
+    public function testGetValueReturnsObjects(): void
+    {
+        $object = new stdClass();
+        $this->container->set('someKey', $object);
+
+        static::assertSame($object, $this->container->getValue('someKey'));
     }
 
     public function testHas(): void

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -98,10 +101,10 @@ class Order extends ModelEntity
     /**
      * @var Payment
      *
-     * @Assert\NotBlank()
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Payment\Payment")
      * @ORM\JoinColumn(name="paymentID", referencedColumnName="id", nullable=false)
      */
+    #[Assert\NotBlank]
     protected $payment;
 
     /**
@@ -109,8 +112,8 @@ class Order extends ModelEntity
      *
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Dispatch\Dispatch")
      * @ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)
-     * @Assert\NotBlank()
      */
+    #[Assert\NotBlank]
     protected $dispatch;
 
     /**
@@ -121,8 +124,8 @@ class Order extends ModelEntity
      *
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Shop\Shop")
      * @ORM\JoinColumn(name="subshopID", referencedColumnName="id", nullable=false)
-     * @Assert\NotBlank()
      */
+    #[Assert\NotBlank]
     protected $shop;
 
     /**
@@ -145,20 +148,19 @@ class Order extends ModelEntity
     /**
      * @var Status
      *
-     * @Assert\NotBlank()
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
      * @ORM\JoinColumn(name="cleared", referencedColumnName="id", nullable=false)
      */
+    #[Assert\NotBlank]
     protected $paymentStatus;
 
     /**
-     * @Assert\NotBlank()
-     *
      * @var Status
      *
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
      * @ORM\JoinColumn(name="status", referencedColumnName="id", nullable=false)
      */
+    #[Assert\NotBlank]
     protected $orderStatus;
 
     /**
@@ -306,33 +308,33 @@ class Order extends ModelEntity
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="invoice_amount", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $invoiceAmount;
 
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="invoice_amount_net", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $invoiceAmountNet;
 
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="invoice_shipping", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $invoiceShipping;
 
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="invoice_shipping_net", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $invoiceShippingNet;
 
     /**
@@ -378,20 +380,19 @@ class Order extends ModelEntity
     private $internalComment;
 
     /**
-     * @Assert\NotBlank()
-     *
      * @var int
      *
      * @ORM\Column(name="net", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $net;
 
     /**
      * @var int
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="taxfree", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $taxFree;
 
     /**
@@ -425,9 +426,9 @@ class Order extends ModelEntity
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="language", type="string", length=10, nullable=false)
      */
+    #[Assert\NotBlank]
     private $languageIso;
 
     /**
@@ -446,16 +447,16 @@ class Order extends ModelEntity
      * @var string
      *
      * @ORM\Column(name="currency", type="string", length=5, nullable=false)
-     * @Assert\NotBlank()
      */
+    #[Assert\NotBlank]
     private $currency;
 
     /**
      * @var float
      *
      * @ORM\Column(name="currencyfactor", type="float", nullable=false)
-     * @Assert\NotBlank()
      */
+    #[Assert\NotBlank]
     private $currencyFactor;
 
     /**

@@ -30,6 +30,7 @@ namespace Shopware;
 use Enlight_Controller_Front;
 use Enlight_Controller_Request_RequestHttp as EnlightRequest;
 use Exception;
+use LogicException;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use PDO;
 use RuntimeException;
@@ -84,6 +85,7 @@ use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\Console\DependencyInjection\AddConsoleCommandPass;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Dumper\XmlDumper;
 use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
@@ -125,11 +127,6 @@ class Kernel extends SymfonyKernel
      * @var array
      */
     protected $config;
-
-    /**
-     * @var Container|null
-     */
-    protected $container;
 
     /**
      * @var array<string, string>
@@ -180,10 +177,8 @@ class Kernel extends SymfonyKernel
      * Shopware instance returns currently the rendered response directly.
      *
      * {@inheritdoc}
-     *
-     * @return SymfonyResponse
      */
-    public function handle(SymfonyRequest $request, $type = HttpKernelInterface::MAIN_REQUEST, $catch = true)
+    public function handle(SymfonyRequest $request, int $type = HttpKernelInterface::MAIN_REQUEST, bool $catch = true): SymfonyResponse
     {
         if ($this->booted === false) {
             $this->boot();
@@ -236,7 +231,7 @@ class Kernel extends SymfonyKernel
      *
      * @throws Exception
      */
-    public function boot($skipDatabase = false)
+    public function boot($skipDatabase = false): void
     {
         if ($this->booted) {
             return;
@@ -324,7 +319,7 @@ class Kernel extends SymfonyKernel
      *
      * @return string The current environment
      */
-    public function getEnvironment()
+    public function getEnvironment(): string
     {
         return $this->environment;
     }
@@ -336,7 +331,7 @@ class Kernel extends SymfonyKernel
      *
      * @api
      */
-    public function isDebug()
+    public function isDebug(): bool
     {
         return $this->debug;
     }
@@ -349,10 +344,7 @@ class Kernel extends SymfonyKernel
         return \dirname(__DIR__, 2);
     }
 
-    /**
-     * @return string
-     */
-    public function getCacheDir()
+    public function getCacheDir(): string
     {
         return $this->getRootDir() . '/var/cache/' . $this->environment . '_' . $this->release['revision'];
     }
@@ -362,7 +354,7 @@ class Kernel extends SymfonyKernel
      *
      * @return string The log directory
      */
-    public function getLogDir()
+    public function getLogDir(): string
     {
         return $this->getRootDir() . '/var/log';
     }
@@ -387,8 +379,12 @@ class Kernel extends SymfonyKernel
      *
      * @return Container
      */
-    public function getContainer()
+    public function getContainer(): ContainerInterface
     {
+        if ($this->container === null) {
+            throw new LogicException('Cannot retrieve the container from a non-booted kernel.');
+        }
+
         return $this->container;
     }
 
@@ -427,7 +423,7 @@ class Kernel extends SymfonyKernel
     /**
      * {@inheritdoc}
      */
-    public function terminate(SymfonyRequest $request, SymfonyResponse $response)
+    public function terminate(SymfonyRequest $request, SymfonyResponse $response): void
     {
         if ($this->container && $this->container->initialized('events')) {
             $this->container->get('events')->notify(KernelEvents::TERMINATE, [
@@ -445,7 +441,7 @@ class Kernel extends SymfonyKernel
     /**
      * {@inheritdoc}
      */
-    public function registerContainerConfiguration(LoaderInterface $loader)
+    public function registerContainerConfiguration(LoaderInterface $loader): void
     {
         $config = $this->config;
         $loader->load(static function (ContainerBuilder $containerBuilder) use ($config) {
@@ -544,7 +540,7 @@ class Kernel extends SymfonyKernel
      * @throws Exception
      * @throws RuntimeException
      */
-    protected function initializeContainer()
+    protected function initializeContainer(): void
     {
         /** @var class-string<Container> $class */
         $class = $this->getContainerClass();
@@ -586,16 +582,13 @@ class Kernel extends SymfonyKernel
      *
      * @throws RuntimeException
      */
-    protected function dumpContainer(ConfigCache $cache, ContainerBuilder $container, $class, $baseClass)
+    protected function dumpContainer(ConfigCache $cache, ContainerBuilder $container, $class, $baseClass): void
     {
         // cache the container
         $dumper = new LegacyPhpDumper($container);
 
+        // Kernel::stripComments() is deprecated since Symfony 6.4 and removed in 7.0; comments stay in the dump.
         $content = $dumper->dump(['class' => $class, 'base_class' => $baseClass]);
-
-        if (!$this->debug) {
-            $content = SymfonyKernel::stripComments($content);
-        }
 
         $cache->write($content, $container->getResources());
 
@@ -613,7 +606,7 @@ class Kernel extends SymfonyKernel
      *
      * @return ContainerBuilder The compiled service container
      */
-    protected function buildContainer()
+    protected function buildContainer(): ContainerBuilder
     {
         $runtimeDirectories = [
             'cache' => $this->getCacheDir(),
@@ -639,9 +632,8 @@ class Kernel extends SymfonyKernel
         $container->addObjectResource($this);
         $this->prepareContainer($container);
 
-        if (null !== $cont = $this->registerContainerConfiguration($this->getContainerLoader($container))) {
-            $container->merge($cont);
-        }
+        // Since Symfony 6 registerContainerConfiguration() no longer returns a ContainerBuilder to merge.
+        $this->registerContainerConfiguration($this->getContainerLoader($container));
 
         return $container;
     }
@@ -653,7 +645,7 @@ class Kernel extends SymfonyKernel
      *
      * @throws Exception
      */
-    protected function prepareContainer(ContainerBuilder $container)
+    protected function prepareContainer(ContainerBuilder $container): void
     {
         $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/Components/DependencyInjection/'));
         $loader->load('services.xml');
@@ -713,10 +705,8 @@ class Kernel extends SymfonyKernel
 
     /**
      * Gets a new ContainerBuilder instance used to build the service container.
-     *
-     * @return ContainerBuilder
      */
-    protected function getContainerBuilder()
+    protected function getContainerBuilder(): ContainerBuilder
     {
         return new ContainerBuilder(
             new ParameterBag(
@@ -730,7 +720,7 @@ class Kernel extends SymfonyKernel
      *
      * @return array An array of kernel parameters
      */
-    protected function getKernelParameters()
+    protected function getKernelParameters(): array
     {
         $bundles = [];
         $bundlesMetadata = [];
@@ -768,7 +758,7 @@ class Kernel extends SymfonyKernel
      *
      * @return string The container class
      */
-    protected function getContainerClass()
+    protected function getContainerClass(): string
     {
         return $this->getName() . ucfirst($this->environment) . $this->pluginHash . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
     }

@@ -20,29 +20,36 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ControllerBundle\ArgumentResolver;
 
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
+use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
-class RequestParameterResolver implements ArgumentValueResolverInterface
+class RequestParameterResolver implements ValueResolverInterface
 {
     /**
-     * {@inheritdoc}
+     * Kept as a public method for callers of the former ArgumentValueResolverInterface (removed in Symfony 7.0).
      */
-    public function supports(Request $request, ArgumentMetadata $argument)
+    public function supports(Request $request, ArgumentMetadata $argument): bool
     {
         return $request->get($argument->getName()) !== null;
     }
 
     /**
-     * {@inheritdoc}
+     * @return iterable<mixed>
      */
-    public function resolve(Request $request, ArgumentMetadata $argument)
+    public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
-        yield $request->get($argument->getName());
+        if (!$this->supports($request, $argument)) {
+            return [];
+        }
+
+        return [$request->get($argument->getName())];
     }
 }

@@ -76,7 +76,7 @@ class InstallCommand extends Command
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('install');
         $this->setDescription('Installs and does the initial configuration of nuevo5');
@@ -89,7 +89,7 @@ class InstallCommand extends Command
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->IOHelper = new IOHelper(
             $input,
