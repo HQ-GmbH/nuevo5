@@ -17,6 +17,15 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
+// Smarty 3.1 defined the constant DS; Smarty 4 no longer does. Kept for plugins, deprecated:
+// use DIRECTORY_SEPARATOR.
+if (!\defined('DS')) {
+    \define('DS', DIRECTORY_SEPARATOR);
+}
+
 /**
  * The Enlight_Template_Manager is an extension of smarty to manually set the config in the class constructor.
  *
@@ -50,6 +59,13 @@ class Enlight_Template_Manager extends Smarty
     protected $eventManager;
 
     /**
+     * Names of the PHP functions registered as modifiers by registerPhpFunctionsAsModifiers().
+     *
+     * @var array<string, true>
+     */
+    private array $phpFunctionModifiers = [];
+
+    /**
      * Class constructor, initializes basic smarty properties:
      * Template, compile, plugin, cache and config directory.
      *
@@ -58,10 +74,13 @@ class Enlight_Template_Manager extends Smarty
      */
     public function __construct($options = null, $backendOptions = [])
     {
-        // Self pointer needed by some other class methods
-        $this->smarty = $this;
-
-        $this->start_time = microtime(true);
+        $hasScriptName = isset(Smarty::$global_tpl_vars['SCRIPT_NAME']);
+        parent::__construct();
+        // The constructor of Smarty 4 assigns $SCRIPT_NAME globally; Enlight never did (views would
+        // pass it on, e.g. into JSON responses).
+        if (!$hasScriptName) {
+            unset(Smarty::$global_tpl_vars['SCRIPT_NAME']);
+        }
 
         if (!isset($backendOptions['cache_file_perm'])) {
             $backendOptions['cache_file_perm'] = 0666 & ~umask();
@@ -79,17 +98,28 @@ class Enlight_Template_Manager extends Smarty
             $backendOptions['hashed_directory_perm'] = octdec($backendOptions['hashed_directory_perm']);
         }
 
-        $this->_file_perms = $backendOptions['cache_file_perm'];
-        $this->_dir_perms = $backendOptions['hashed_directory_perm'];
+        // Smarty 4 no longer knows the properties $_file_perms and $_dir_perms; the configured
+        // permissions are applied by an own file writer instead.
+        $this->ext->_writeFile = new \Nuevo5\Components\Template\WriteFile(
+            (int) $backendOptions['cache_file_perm'],
+            (int) $backendOptions['hashed_directory_perm']
+        );
 
         // Set default dirs
-        $this->setTemplateDir('.' . DS . 'templates' . DS)
-            ->setCompileDir('.' . DS . 'templates_c' . DS)
+        $this->setTemplateDir('.' . DIRECTORY_SEPARATOR . 'templates' . DIRECTORY_SEPARATOR)
+            ->setCompileDir('.' . DIRECTORY_SEPARATOR . 'templates_c' . DIRECTORY_SEPARATOR)
             ->setPluginsDir([\dirname(__FILE__) . '/Plugins/', SMARTY_PLUGINS_DIR])
-            ->setCacheDir('.' . DS . 'cache' . DS)
-            ->setConfigDir('.' . DS . 'configs' . DS);
+            ->setCacheDir('.' . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR)
+            ->setConfigDir('.' . DIRECTORY_SEPARATOR . 'configs' . DIRECTORY_SEPARATOR);
 
-        $this->debug_tpl = 'file:' . SMARTY_DIR . '/debug.tpl';
+        $this->debug_tpl = 'file:' . SMARTY_DIR . 'debug.tpl';
+
+        // Resources for the template inheritance of Enlight (extendsTemplate() and extendsBlock())
+        $this->registerResource(\Nuevo5\Components\Template\ExtendsChildResource::TYPE, new \Nuevo5\Components\Template\ExtendsChildResource());
+        $this->registerResource(\Nuevo5\Components\Template\ExtendsBlockResource::TYPE, new \Nuevo5\Components\Template\ExtendsBlockResource());
+        $this->ext->_codeFrame = new \Nuevo5\Components\Template\CodeFrame();
+        $this->registerFilter(Smarty::FILTER_PRE, [self::class, 'prefilterCompatibility'], 'enlight_compatibility');
+        $this->registerFilter(Smarty::FILTER_POST, [self::class, 'postfilterCompatibility'], 'enlight_compatibility');
 
         $this->setOptions($options);
         $this->setCharset();
@@ -109,11 +139,11 @@ class Enlight_Template_Manager extends Smarty
      */
     public function __clone()
     {
-        parent::__clone();
-
         if ($this->security_policy !== null) {
             $this->security_policy = clone $this->security_policy;
-            $this->security_policy->smarty = $this;
+            if ($this->security_policy instanceof \Shopware\Components\Template\Security) {
+                $this->security_policy->smarty = $this;
+            }
         }
     }
 
@@ -159,11 +189,16 @@ class Enlight_Template_Manager extends Smarty
      * Set template directory
      *
      * @param string|array $template_dir directory(s) of template sources
+     * @param bool         $isConfig     true for config directories (Smarty::setConfigDir())
      *
      * @return Smarty current Smarty instance for chaining
      */
-    public function setTemplateDir($template_dir)
+    public function setTemplateDir($template_dir, $isConfig = false)
     {
+        if ($isConfig) {
+            return parent::setTemplateDir($template_dir, true);
+        }
+
         $template_dir = (array) $template_dir;
 
         foreach ($template_dir as $k => $v) {
@@ -199,14 +234,20 @@ class Enlight_Template_Manager extends Smarty
     /**
      * Add template directory(s)
      *
-     * @param string|string[] $template_dir directory(s) of template sources
-     * @param string          $key          of the array element to assign the template dir to
-     * @param string|null     $position
+     * @param string|string[]  $template_dir directory(s) of template sources
+     * @param string           $key          of the array element to assign the template dir to
+     * @param string|bool|null $position     self::POSITION_PREPEND or null; Smarty itself calls this
+     *                                       method with the boolean $isConfig (Smarty::setTemplateDir(),
+     *                                       Smarty::addConfigDir()), which is passed on unchanged
      *
      * @return Smarty current Smarty instance for chaining
      */
     public function addTemplateDir($template_dir, $key = null, $position = null)
     {
+        if (\is_bool($position)) {
+            return parent::addTemplateDir($template_dir, $key, $position);
+        }
+
         if (\is_array($template_dir)) {
             foreach ($template_dir as $k => $v) {
                 $this->addTemplateDir($v, \is_int($k) ? null : $k);
@@ -322,6 +363,260 @@ class Enlight_Template_Manager extends Smarty
         }
 
         return $folders;
+    }
+
+    /**
+     * Template objects created here may load their source again before rendering, if template
+     * directories or the template resource changed in the meantime (see Enlight_Template_Default).
+     *
+     * @param string                    $template
+     * @param mixed|null                $cache_id
+     * @param mixed|null                $compile_id
+     * @param Smarty_Internal_Data|null $parent
+     * @param bool                      $do_clone
+     *
+     * @return Smarty_Internal_Template
+     */
+    public function createTemplate($template, $cache_id = null, $compile_id = null, $parent = null, $do_clone = true)
+    {
+        $tpl = parent::createTemplate($template, $cache_id, $compile_id, $parent, $do_clone);
+        if ($tpl instanceof Enlight_Template_Default) {
+            $tpl->claimSource();
+        }
+
+        return $tpl;
+    }
+
+    /**
+     * The resource "parent:" resolves relative to the calling template. The same name therefore
+     * stands for different templates along an inheritance chain; the template id includes the
+     * calling template, so that Smarty does not mistake the next level for a recursive call.
+     *
+     * @param string     $template_name
+     * @param mixed|null $cache_id
+     * @param mixed|null $compile_id
+     * @param null       $caching       as declared by Smarty (Smarty itself passes an int)
+     *
+     * @throws SmartyException
+     *
+     * @return string
+     */
+    public function _getTemplateId(
+        $template_name,
+        $cache_id = null,
+        $compile_id = null,
+        $caching = null,
+        ?Smarty_Internal_Template $template = null
+    ) {
+        $templateId = parent::_getTemplateId($template_name, $cache_id, $compile_id, $caching, $template);
+
+        if ($template !== null
+            && strncmp((string) $template_name, 'parent:', 7) === 0
+            && $template->parent instanceof Smarty_Internal_Template
+        ) {
+            $templateId = sha1($templateId . '#' . $template->parent->source->filepath);
+        }
+
+        return $templateId;
+    }
+
+    /**
+     * Registers the PHP functions allowed in templates as modifiers.
+     *
+     * Smarty 4 reports PHP functions that are used as modifiers or in expressions without being
+     * registered as deprecated (Smarty 5 no longer supports them). Functions with a modifier plugin
+     * of the same name in the plugin directories (e.g. date, count, strip_tags) are not registered:
+     * the modifier keeps calling the plugin, and a call in an expression such as {date('Y')} still
+     * calls the PHP function, as with Smarty 3.1 (Smarty 4 reports it as deprecated, except for
+     * compiler modifier plugins).
+     *
+     * @param string[] $functionNames
+     *
+     * @return Enlight_Template_Manager
+     */
+    public function registerPhpFunctionsAsModifiers(array $functionNames)
+    {
+        $modifierPlugins = $this->findModifierPlugins((array) $this->getPluginsDir());
+
+        foreach (array_unique($functionNames) as $name) {
+            if (!\is_string($name) || !\function_exists($name)
+                || isset($this->registered_plugins[Smarty::PLUGIN_MODIFIER][$name])
+            ) {
+                continue;
+            }
+            if (isset($modifierPlugins[strtolower($name)])) {
+                continue;
+            }
+            $this->registered_plugins[Smarty::PLUGIN_MODIFIER][$name] = [$name, true, []];
+            $this->phpFunctionModifiers[$name] = true;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Modifier plugins of later added plugin directories replace the modifiers registered by
+     * registerPhpFunctionsAsModifiers(), as with Smarty 3.1.
+     *
+     * @param string|array<string> $plugins_dir
+     *
+     * @return Smarty current Smarty instance for chaining
+     */
+    public function addPluginsDir($plugins_dir)
+    {
+        parent::addPluginsDir($plugins_dir);
+        foreach (array_keys($this->findModifierPlugins((array) $plugins_dir)) as $name) {
+            foreach (array_keys($this->phpFunctionModifiers) as $modifier) {
+                if (strtolower($modifier) === $name) {
+                    $this->releasePhpFunctionModifier(Smarty::PLUGIN_MODIFIER, $modifier);
+                }
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Prefilter that keeps the behaviour of Smarty 3.1 for core templates and themes: Smarty 4
+     * drops the line break directly after a comment {* ... *}, Smarty 3.1 kept it (relevant for
+     * text mails and product exports). The line break is doubled, so one remains. Comments in
+     * {literal} sections are text and stay unchanged.
+     *
+     * @param string $source template source
+     */
+    public static function prefilterCompatibility($source, Smarty_Internal_Template $template): string
+    {
+        $source = (string) $source;
+        $left = $template->smarty->left_delimiter;
+        $right = $template->smarty->right_delimiter;
+        if (!str_contains($source, $left . '*')) {
+            return $source;
+        }
+
+        $literalStart = $left . 'literal' . $right;
+        $literalEnd = $left . '/literal' . $right;
+        $commentStart = $left . '*';
+        $commentEnd = '*' . $right;
+
+        $result = '';
+        $offset = 0;
+        $length = \strlen($source);
+        while ($offset < $length) {
+            $comment = strpos($source, $commentStart, $offset);
+            if ($comment === false) {
+                break;
+            }
+            $literal = strpos($source, $literalStart, $offset);
+            if ($literal !== false && $literal < $comment) {
+                $end = strpos($source, $literalEnd, $literal);
+                $end = $end === false ? $length : $end + \strlen($literalEnd);
+                $result .= substr($source, $offset, $end - $offset);
+                $offset = $end;
+                continue;
+            }
+            $end = strpos($source, $commentEnd, $comment + \strlen($commentStart));
+            if ($end === false) {
+                break;
+            }
+            $end += \strlen($commentEnd);
+            $result .= substr($source, $offset, $end - $offset);
+            if (($source[$end] ?? '') === "\n") {
+                $result .= "\n";
+            }
+            $offset = $end;
+        }
+
+        return $result . substr($source, $offset);
+    }
+
+    /**
+     * Postfilter that keeps the behaviour of Smarty 3.1 for core templates and themes:
+     *
+     * - Smarty 4 compiles a {block} that is nested in another {block} to a call that passes
+     *   "$this->tplIndex". If the inner block is part of a {function} (e.g.
+     *   frontend/listing/filter/facet-value-tree.tpl), that code ends up in a plain PHP function
+     *   without $this. Without an index, Smarty uses the index of the current template, which
+     *   is the template that defines the function.
+     * - Smarty 3.1 kept the line break after {include ...} and after the closing tag of a block
+     *   plugin ({/snippet}, i.e. {/s}, {/replace}, ...), Smarty 4 drops it, because PHP removes a
+     *   line break directly after "?>". The compiled code gets the line break of Smarty 3.1 back.
+     *
+     * @param string $code compiled template code
+     */
+    public static function postfilterCompatibility($code): string
+    {
+        $code = (string) preg_replace(
+            '/(\$_smarty_tpl->_subTemplateRender\([^\n]*\);\n'
+            . '(?:\$_smarty_tpl->assign\([^\n]*ob_get_clean\(\)\);\n)?'
+            . '(?:[^\n]*array_pop\(\$_compile_id_save\);[^\n]*\n)?)\?>/',
+            "\\1?>\n",
+            (string) $code
+        );
+
+        return str_replace(
+            [
+                ', $this->tplIndex);',
+                "array_pop(\$_smarty_tpl->smarty->_cache['_tag_stack']);?>",
+            ],
+            [
+                ', isset($this) ? $this->tplIndex : null);',
+                "array_pop(\$_smarty_tpl->smarty->_cache['_tag_stack']);?>\n",
+            ],
+            (string) $code
+        );
+    }
+
+    /**
+     * A modifier registered by registerPhpFunctionsAsModifiers() may be replaced by an own
+     * plugin of the same name (e.g. sExport registers "htmlentities"), as with Smarty 3.1.
+     *
+     * @param string            $type
+     * @param string            $name
+     * @param callable          $callback
+     * @param bool              $cacheable
+     * @param array<mixed>|null $cache_attr
+     *
+     * @throws SmartyException
+     *
+     * @return Smarty_Internal_TemplateBase
+     */
+    public function registerPlugin($type, $name, $callback, $cacheable = true, $cache_attr = null)
+    {
+        $this->releasePhpFunctionModifier((string) $type, (string) $name);
+
+        return parent::registerPlugin($type, $name, $callback, $cacheable, $cache_attr);
+    }
+
+    /**
+     * Removes a modifier registered by registerPhpFunctionsAsModifiers(), so that a plugin of the
+     * same name can be registered.
+     */
+    public function releasePhpFunctionModifier(string $type, string $name): void
+    {
+        if ($type === Smarty::PLUGIN_MODIFIER && isset($this->phpFunctionModifiers[$name])) {
+            unset($this->registered_plugins[Smarty::PLUGIN_MODIFIER][$name], $this->phpFunctionModifiers[$name]);
+        }
+    }
+
+    /**
+     * @param array<string> $directories
+     *
+     * @return array<string, string> plugin type ("modifier" or "modifiercompiler") by lower case name
+     */
+    private function findModifierPlugins(array $directories): array
+    {
+        $plugins = [];
+        foreach ($directories as $dir) {
+            $dir = rtrim((string) $dir, '/\\') . DIRECTORY_SEPARATOR;
+            foreach (glob($dir . 'modifier*.*.php') ?: [] as $file) {
+                $parts = explode('.', basename($file));
+                if (\count($parts) === 3 && ($parts[0] === 'modifier' || $parts[0] === 'modifiercompiler')) {
+                    $plugins[strtolower($parts[1])] = $parts[0];
+                }
+            }
+        }
+
+        return $plugins;
     }
 
     /**

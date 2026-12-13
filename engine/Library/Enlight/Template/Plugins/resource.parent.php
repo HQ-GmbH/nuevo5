@@ -17,91 +17,62 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 /**
- * Extension of Smarty_Internal_Resource_File
+ * Resource "parent:": loads the same template from the next template directory after the
+ * directory of the calling template, e.g. {extends file="parent:frontend/index/index.tpl"}.
+ *
+ * For Smarty 4 (nuevo5) the resolution needs no patch of Smarty any more: the resource only
+ * overrides buildFilepath() of the file resource. Enlight_Template_Manager::_getTemplateId()
+ * keeps the levels of an inheritance chain apart.
  */
 class Smarty_Resource_Parent extends Smarty_Internal_Resource_File
 {
-    protected $index;
-
-    /**
-     * populate Source Object with meta data from Resource
-     *
-     * @param Smarty_Template_Source   $source    source object
-     * @param Smarty_Internal_Template $_template template object
-     */
-    public function populate(Smarty_Template_Source $source, ?Smarty_Internal_Template $_template = null)
-    {
-        $filePath = $this->buildFilepath($source, $_template);
-        $s = Smarty_Resource::source(null, $source->smarty, $filePath);
-
-        $source->components = $s;
-        $source->filepath = $s->filepath;
-        $source->uid = $s->uid;
-        if ($_template && $_template->smarty->compile_check) {
-            $source->timestamp = $s->timestamp;
-            $source->exists = $s->exists;
-        }
-        $source->template = $_template;
-    }
-
-    /**
-     * Load template's source from files into current template object
-     *
-     * @param Smarty_Template_Source $source source object
-     *
-     * @throws SmartyException if source cannot be loaded
-     *
-     * @return string template source
-     */
-    public function getContent(Smarty_Template_Source $source)
-    {
-        return $source->components->handler->getContent($source->components);
-    }
-
     /**
      * build template filepath by traversing the template_dir array
      *
      * @param Smarty_Template_Source   $source    source object
      * @param Smarty_Internal_Template $_template template object
      *
-     * @throws SmartyException if default template handler is registered but not callable
+     * @throws SmartyException if the template exists in none of the template directories
      *
-     * @return string fully qualified filepath
+     * @return string|false fully qualified filepath
      */
     protected function buildFilepath(Smarty_Template_Source $source, ?Smarty_Internal_Template $_template = null)
     {
-        ++$this->index;
         $file = $source->name;
-        $hit = false;
+        $caller = null;
+        if ($_template !== null && $_template->parent instanceof Smarty_Internal_Template) {
+            $caller = Enlight_Loader::realpath((string) $_template->parent->source->filepath);
+        }
 
+        $found = false;
+        $hit = false;
         foreach ($source->smarty->getTemplateDir() as $_directory) {
             $_filePath = Enlight_Loader::realpath($_directory . $file);
-            if (\is_string($_filePath) && $this->fileExists($source, $_filePath)) {
-                if ($hit) {
-                    return $_filePath;
-                }
-                if ($_template->parent->source->filepath == $_filePath) {
-                    $hit = true;
-                }
+            if (!\is_string($_filePath) || !is_file($_filePath)) {
+                continue;
+            }
+            $found = true;
+            if ($hit) {
+                return $_filePath;
+            }
+            if ($caller !== null && $caller === $_filePath) {
+                $hit = true;
             }
         }
 
+        if (!$found) {
+            throw new SmartyException(sprintf('Unknown path %s in file %s', $file, $caller ?: $file));
+        }
+
+        if ($hit) {
+            // The calling template is the last one with this name; there is no parent.
+            return false;
+        }
+
         return parent::buildFilepath($source, $_template);
-    }
-
-    /**
-     * modify resource_name according to resource handlers specifications
-     *
-     * @param Smarty $smarty        Smarty instance
-     * @param string $resource_name resource_name to make unique
-     *
-     * @return string unique resource name
-     */
-    protected function buildUniqueResourceName(Smarty $smarty, $resource_name)
-    {
-        $resource_name .= $this->index;
-
-        return \get_class($this) . '#' . $smarty->joined_template_dir . '#' . $resource_name;
     }
 }
