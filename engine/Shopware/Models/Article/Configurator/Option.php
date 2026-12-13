@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article\Configurator;
@@ -29,100 +32,79 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\ConfiguratorOption as ConfiguratorOptionAttribute;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_article_configurator_options")
- */
+#[ORM\Table(name: 's_article_configurator_options')]
+#[ORM\Entity]
 class Option extends ModelEntity
 {
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Detail>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Detail", mappedBy="configuratorOptions")
-     * @ORM\JoinTable(name="s_article_configurator_option_relations",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="article_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="option_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Detail::class, mappedBy: 'configuratorOptions')]
     protected $articles;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Configurator\Set>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Configurator\Set", mappedBy="options")
      */
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Configurator\Set::class, mappedBy: 'options')]
     protected $sets;
 
     /**
      * INVERSE SIDE
      *
      * @var ConfiguratorOptionAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ConfiguratorOption", mappedBy="configuratorOption", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ConfiguratorOption::class, mappedBy: 'configuratorOption', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="group_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'group_id', type: 'integer', nullable: true)]
     private $groupId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * @var Group|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Group", inversedBy="options")
-     * @ORM\JoinColumn(name="group_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'group_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Group::class, inversedBy: 'options')]
     private $group;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Configurator\Dependency>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Configurator\Dependency", mappedBy="parentOption", orphanRemoval=true)
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Configurator\Dependency::class, mappedBy: 'parentOption', orphanRemoval: true)]
     private $dependencyParents;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Configurator\Dependency>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Configurator\Dependency", mappedBy="childOption", orphanRemoval=true)
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Configurator\Dependency::class, mappedBy: 'childOption', orphanRemoval: true)]
     private $dependencyChildren;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="media_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'media_id', type: 'integer', nullable: true)]
     private $mediaId;
 
     public function __construct()

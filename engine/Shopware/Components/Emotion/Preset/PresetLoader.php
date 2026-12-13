@@ -78,7 +78,7 @@ class PresetLoader implements PresetLoaderInterface
             $preset->setAssetsImported(true);
         }
 
-        $this->modelManager->flush($preset);
+        $this->modelManager->flush();
 
         return $this->preparePresetData($presetData);
     }

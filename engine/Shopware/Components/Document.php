@@ -730,7 +730,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                     // Create a new attribute entity for the document
                     $updatedDocument->setAttribute(new DocumentAttribute());
                     // Persist the document
-                    Shopware()->Models()->flush($updatedDocument);
+                    Shopware()->Models()->flush();
                 }
                 // Save all given attributes
                 $documentAttributes = $updatedDocument->getAttribute();
@@ -739,7 +739,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 }
                 $documentAttributes->fromArray($this->_config['attributes']);
                 // Persist the attributes
-                Shopware()->Models()->flush($documentAttributes);
+                Shopware()->Models()->flush();
             }
 
             $rowID = $checkForExistingDocument['id'];
@@ -782,7 +782,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 $createdDocument->getAttribute()->fromArray($this->_config['attributes']);
             }
             // Persist the document
-            Shopware()->Models()->flush($createdDocument);
+            Shopware()->Models()->flush();
 
             // Update numberrange, except for cancellations
             if ($typID != 4) {

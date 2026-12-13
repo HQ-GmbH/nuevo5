@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\DependencyInjection\Container;
@@ -386,3 +389,6 @@ function Shopware($newInstance = null)
 
     return $instance;
 }
+
+// nuevo5: old class names of Doctrine ORM 2 and doctrine/common for plugins (bridge, see LegacyDoctrineClasses)
+Nuevo5\Components\Model\LegacyDoctrineClasses::register();

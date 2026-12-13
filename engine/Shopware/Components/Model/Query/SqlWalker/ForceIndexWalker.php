@@ -20,10 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model\Query\SqlWalker;
 
+use Doctrine\ORM\Query\AST\FromClause;
+use Doctrine\ORM\Query\AST\SelectClause;
 use Doctrine\ORM\Query\SqlWalker;
 
 /**
@@ -37,7 +42,7 @@ class ForceIndexWalker extends SqlWalker
 
     public const HINT_SQL_NO_CACHE = 'SqlNoCacheWalker.SqlNoCache';
 
-    public function walkSelectClause($selectClause)
+    public function walkSelectClause(SelectClause $selectClause): string
     {
         $sql = parent::walkSelectClause($selectClause);
 
@@ -56,12 +61,12 @@ class ForceIndexWalker extends SqlWalker
         return $sql;
     }
 
-    public function walkFromClause($fromClause)
+    public function walkFromClause(FromClause $fromClause): string
     {
         $result = parent::walkFromClause($fromClause);
 
         if ($index = $this->getQuery()->getHint(self::HINT_FORCE_INDEX)) {
-            $result = preg_replace('#(\bFROM\s*\w+\s*\w+)#', '\1 FORCE INDEX (' . $index . ')', $result);
+            $result = (string) preg_replace('#(\bFROM\s*\w+\s*\w+)#', '\1 FORCE INDEX (' . $index . ')', $result);
         }
 
         return $result;

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article\Configurator;
@@ -27,64 +30,55 @@ namespace Shopware\Models\Article\Configurator;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_article_configurator_dependencies")
- */
+#[ORM\Table(name: 's_article_configurator_dependencies')]
+#[ORM\Entity]
 class Dependency extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="configurator_set_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'configurator_set_id', type: 'integer', nullable: false)]
     private $configuratorSetId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="child_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'child_id', type: 'integer', nullable: true)]
     private $childId;
 
     /**
      * @var Option|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Option", inversedBy="dependencyParents")
-     * @ORM\JoinColumn(name="parent_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parent_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Option::class, inversedBy: 'dependencyParents')]
     private $parentOption;
 
     /**
      * @var Option|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Option", inversedBy="dependencyChildren")
-     * @ORM\JoinColumn(name="child_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'child_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Option::class, inversedBy: 'dependencyChildren')]
     private $childOption;
 
     /**
      * @var Set
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Set", inversedBy="dependencies")
-     * @ORM\JoinColumn(name="configurator_set_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'configurator_set_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Set::class, inversedBy: 'dependencies')]
     private $configuratorSet;
 
     /**

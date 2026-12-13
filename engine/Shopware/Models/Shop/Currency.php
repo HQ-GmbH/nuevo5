@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Shop;
@@ -29,68 +32,59 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Default Currency Model Entity
- *
- * @ORM\Table(name="s_core_currencies")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_currencies')]
+#[ORM\Entity]
 class Currency extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="currency", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'currency', type: 'string', length: 255, nullable: false)]
     private $currency;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="standard", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'standard', type: 'integer', nullable: false)]
     private $default = false;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="factor", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'factor', type: 'float', nullable: false)]
     private $factor;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="templatechar", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'templatechar', type: 'string', length: 255, nullable: false)]
     private $symbol = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="symbol_position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'symbol_position', type: 'integer', nullable: false)]
     private $symbolPosition = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**

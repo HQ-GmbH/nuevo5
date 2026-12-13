@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article\Configurator;
@@ -27,55 +30,47 @@ namespace Shopware\Models\Article\Configurator;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_article_configurator_price_variations")
- */
+#[ORM\Table(name: 's_article_configurator_price_variations')]
+#[ORM\Entity]
 class PriceVariation extends ModelEntity
 {
     /**
      * @var Set
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Set", inversedBy="priceVariations")
-     * @ORM\JoinColumn(name="configurator_set_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'configurator_set_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Set::class, inversedBy: 'priceVariations')]
     protected $configuratorSet;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="is_gross", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'is_gross', type: 'integer', nullable: true)]
     protected $isGross;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="options", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'options', type: 'text', nullable: true)]
     private $options;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="variation", type="decimal", precision=10, scale=3, nullable=false)
      */
+    #[ORM\Column(name: 'variation', type: 'decimal', precision: 10, scale: 3, nullable: false)]
     private $variation;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="configurator_set_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'configurator_set_id', type: 'integer', nullable: true)]
     private $configuratorSetId;
 
     /**

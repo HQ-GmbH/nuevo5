@@ -237,7 +237,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
         $code->setCustomerId($this->Request()->getParam('customerId'));
 
         $this->get(ModelManager::class)->persist($code);
-        $this->get(ModelManager::class)->flush($code);
+        $this->get(ModelManager::class)->flush();
 
         $this->View()->assign(['success' => true]);
     }

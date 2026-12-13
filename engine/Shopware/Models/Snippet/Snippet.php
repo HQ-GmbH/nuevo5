@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Snippet;
@@ -37,76 +40,66 @@ use Shopware\Components\Model\ModelEntity;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `namespace` (`namespace`,`shopID`,`name`,`localeID`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="SnippetRepository")
- * @ORM\Table(name="s_core_snippets")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_snippets')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Snippet\SnippetRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Snippet extends ModelEntity
 {
     /**
      * @var bool
-     *
-     * @ORM\Column(name="dirty", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'dirty', type: 'boolean', nullable: false)]
     protected $dirty = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="namespace", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'namespace', type: 'string', length: 255, nullable: false)]
     private $namespace;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="shopID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shopID', type: 'integer', nullable: false)]
     private $shopId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="localeID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'localeID', type: 'integer', nullable: false)]
     private $localeId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="value", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'text', nullable: false)]
     private $value;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="created", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'created', type: 'datetime', nullable: false)]
     private $created;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="updated", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'updated', type: 'datetime', nullable: false)]
     private $updated;
 
     /**
@@ -267,9 +260,8 @@ class Snippet extends ModelEntity
 
     /**
      * Sets created on pre persist
-     *
-     * @ORM\PrePersist()
      */
+    #[ORM\PrePersist]
     public function onPrePersist()
     {
         $this->created = new DateTime('now');
@@ -278,9 +270,8 @@ class Snippet extends ModelEntity
 
     /**
      * Sets update on pre update
-     *
-     * @ORM\PreUpdate()
      */
+    #[ORM\PreUpdate]
     public function onPreUpdate()
     {
         $this->updated = new DateTime('now');

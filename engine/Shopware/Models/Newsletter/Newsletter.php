@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter;
@@ -30,10 +33,9 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware newsletter model represents a newsletter.
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_campaigns_mailings")
  */
+#[ORM\Table(name: 's_campaigns_mailings')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Newsletter\Repository::class)]
 class Newsletter extends ModelEntity
 {
     /**
@@ -43,70 +45,62 @@ class Newsletter extends ModelEntity
      * received the given newsletter.
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Newsletter\Address>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Newsletter\Address", mappedBy="lastNewsletter")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Newsletter\Address::class, mappedBy: 'lastNewsletter')]
     protected $addresses;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Date of the newsletter
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="datum", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'datum', type: 'date', nullable: true)]
     private $date;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`groups`", type="string", nullable=false)
      */
+    #[ORM\Column(name: '`groups`', type: 'string', nullable: false)]
     private $groups = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="subject", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'subject', type: 'string', length: 100, nullable: false)]
     private $subject = '';
 
     /**
      * Mail address of the sender
      *
      * @var string
-     *
-     * @ORM\Column(name="sendermail", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'sendermail', type: 'string', length: 255, nullable: false)]
     private $senderMail = '';
 
     /**
      * Name of the sender
      *
      * @var string
-     *
-     * @ORM\Column(name="sendername", type="string", length=16777215, nullable=false)
      */
+    #[ORM\Column(name: 'sendername', type: 'string', length: 16777215, nullable: false)]
     private $senderName = '';
 
     /**
      * Is this mail a plaintext mail?
      *
      * @var bool
-     *
-     * @ORM\Column(name="plaintext", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'plaintext', type: 'boolean', nullable: false)]
     private $plaintext = false;
 
     /**
@@ -114,88 +108,78 @@ class Newsletter extends ModelEntity
      * Defaults to one as long as templates are not supported by the newsletter backend module
      *
      * @var int
-     *
-     * @ORM\Column(name="templateID", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'templateID', type: 'integer', length: 11, nullable: false)]
     private $templateId = 1;
 
     /**
      * Id of the mail's language
      *
      * @var int
-     *
-     * @ORM\Column(name="languageID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'languageID', type: 'integer', nullable: false)]
     private $languageId = 0;
 
     /**
      * Status of the mail
      *
      * @var int
-     *
-     * @ORM\Column(name="status", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'status', type: 'integer', nullable: false)]
     private $status = 0;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="locked", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'locked', type: 'datetime', nullable: true)]
     private $locked;
 
     /**
      * Number of recipients
      *
      * @var int
-     *
-     * @ORM\Column(name="recipients", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'recipients', type: 'integer', nullable: false)]
     private $recipients = 0;
 
     /**
      * Number of recipients who read the mail
      *
      * @var int
-     *
-     * @ORM\Column(name="`read`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`read`', type: 'integer', nullable: false)]
     private $read = 0;
 
     /**
      * Number of recipients who clicked a link in the mail
      *
      * @var int
-     *
-     * @ORM\Column(name="clicked", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'clicked', type: 'integer', nullable: false)]
     private $clicked = 0;
 
     /**
      * groupkey of the customerGroup this mail was sent to
      *
      * @var string
-     *
-     * @ORM\Column(name="customergroup", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'customergroup', type: 'string', length: 15, nullable: false)]
     private $customerGroup = '';
 
     /**
      * Is this a published mail?
      *
      * @var bool
-     *
-     * @ORM\Column(name="publish", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'publish', type: 'boolean', nullable: false)]
     private $publish = false;
 
     /**
      * Should the mail delivered in future?
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="timed_delivery", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'timed_delivery', type: 'datetime', nullable: true)]
     private $timedDelivery;
 
     /**
@@ -204,9 +188,8 @@ class Newsletter extends ModelEntity
      * Inverse side of the mailing-container association
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Newsletter\Container>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Newsletter\Container", mappedBy="newsletter", cascade={"persist", "remove"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Newsletter\Container::class, mappedBy: 'newsletter', cascade: ['persist', 'remove'])]
     private $containers;
 
     public function __construct()

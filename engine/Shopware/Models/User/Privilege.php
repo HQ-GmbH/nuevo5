@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\User;
@@ -42,34 +45,30 @@ use Shopware\Models\User\Resource as UserResource;
  * <code>
  *   - PRIMARY KEY (`id`, `resourceID`)
  * </code>
- *
- * @ORM\Table(name="s_core_acl_privileges")
- * @ORM\Entity()
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_acl_privileges')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Privilege extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="resourceID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'resourceID', type: 'integer', nullable: false)]
     private $resourceId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
@@ -77,21 +76,18 @@ class Privilege extends ModelEntity
      * The association is joined over the s_core_acl_privileges.resourceID field and the s_core_acl_resources.id
      *
      * @var UserResource
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\User\Resource", inversedBy="privileges")
-     * @ORM\JoinColumn(name="resourceID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'resourceID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\Resource::class, inversedBy: 'privileges')]
     private $resource;
 
     /**
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\User\Privilege")
-     * @ORM\JoinTable(name="s_core_acl_privilege_requirements",
-     *     joinColumns={@ORM\JoinColumn(name="privilege_id", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="required_privilege_id", referencedColumnName="id")}
-     * )
-     *
      * @var ArrayCollection<Privilege>
      */
+    #[ORM\JoinTable(name: 's_core_acl_privilege_requirements')]
+    #[ORM\JoinColumn(name: 'privilege_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'required_privilege_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\User\Privilege::class)]
     private $requirements;
 
     public function __construct()
@@ -196,9 +192,8 @@ class Privilege extends ModelEntity
      * over Shopware()->Models()->persist() / ->flush().
      *
      * Removes the released privileges.
-     *
-     * @ORM\PreRemove()
      */
+    #[ORM\PreRemove]
     public function onRemove()
     {
         $sql = 'DELETE FROM s_core_acl_roles WHERE resourceID = ? AND privilegeID = ?';

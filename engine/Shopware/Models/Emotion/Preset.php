@@ -34,116 +34,103 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Shopware Emotion Model - Template
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_presets")
  */
+#[ORM\Table(name: 's_emotion_presets')]
+#[ORM\Entity]
 class Preset extends ModelEntity
 {
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Emotion\PresetTranslation>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\PresetTranslation", mappedBy="preset", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\PresetTranslation::class, mappedBy: 'preset', orphanRemoval: true, cascade: ['persist'])]
     protected $translations;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="required_plugins", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'required_plugins', type: 'text', nullable: false)]
     protected $requiredPlugins;
 
     /**
      * Unique identifier field for the shopware emotion.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the technical name of the emotion preset.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Indicates if the preset contains elements only available through premium plugins.
      *
      * @var bool
-     *
-     * @ORM\Column(name="premium", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'premium', type: 'boolean', nullable: false)]
     private $premium = false;
 
     /**
      * Indicates if the preset is a custom user created preset.
      *
      * @var bool
-     *
-     * @ORM\Column(name="custom", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'custom', type: 'boolean', nullable: false)]
     private $custom = true;
 
     /**
      * Contains the thumbnail path
      *
      * @var string|null
-     *
-     * @ORM\Column(name="thumbnail", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'thumbnail', type: 'text', nullable: true)]
     private $thumbnail;
 
     /**
      * Contains the preview image path
      *
      * @var string|null
-     *
-     * @ORM\Column(name="preview", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'preview', type: 'text', nullable: true)]
     private $preview;
 
     /**
      * Contains the thumbnail path
      *
      * @var string
-     *
-     * @ORM\Column(name="preset_data", type="text", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'preset_data', type: 'text', nullable: false)]
     private $presetData;
 
     /**
      * Contains the asset data for imports
      *
      * @var bool
-     *
-     * @ORM\Column(name="assets_imported", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'assets_imported', type: 'boolean', nullable: false)]
     private $assetsImported = true;
 
     /**
      * Contains the info if preset is hidden for internal im/export use.
      *
      * @var bool
-     *
-     * @ORM\Column(name="hidden", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'hidden', type: 'boolean', nullable: false)]
     private $hidden = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="emotion_translations", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'emotion_translations', type: 'text', nullable: false)]
     private $emotionTranslations;
 
     public function __construct()

@@ -104,7 +104,7 @@ class EmotionPreset extends Resource
         }
 
         $this->models->remove($preset);
-        $this->models->flush($preset);
+        $this->models->flush();
     }
 
     /**
@@ -143,7 +143,7 @@ class EmotionPreset extends Resource
         }
 
         $preset->getTranslations()->clear();
-        $this->models->flush($preset);
+        $this->models->flush();
 
         return $this->save($data, $preset, $locale);
     }

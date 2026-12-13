@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -28,59 +31,51 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\ArticleDownload as ProductDownloadAttribute;
 
-/**
- * @ORM\Table(name="s_articles_downloads")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_articles_downloads')]
+#[ORM\Entity]
 class Download extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var \Shopware\Models\Article\Article
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="downloads")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'downloads')]
     protected $article;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductDownloadAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleDownload", mappedBy="articleDownload", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleDownload::class, mappedBy: 'articleDownload', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="filename", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'filename', type: 'string', length: 255, nullable: false)]
     private $file;
 
     /**

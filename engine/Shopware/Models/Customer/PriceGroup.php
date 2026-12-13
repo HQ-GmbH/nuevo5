@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -40,19 +43,17 @@ use Shopware\Components\Model\ModelEntity;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_customerpricegroups")
  */
+#[ORM\Table(name: 's_core_customerpricegroups')]
+#[ORM\Entity]
 class PriceGroup extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Customer\Customer>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Customer\Customer", mappedBy="priceGroup")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Customer\Customer::class, mappedBy: 'priceGroup')]
     protected $customers;
 
     /**
@@ -60,38 +61,34 @@ class PriceGroup extends ModelEntity
      * doctrine associations can be defined over this field.
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the customer price group name value.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Flag which indicates a net price.
      *
      * @var int
-     *
-     * @ORM\Column(name="netto", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'netto', type: 'integer', nullable: false)]
     private $netto;
 
     /**
      * Flag which indicates if a price group is active or not.
      *
      * @var int
-     *
-     * @ORM\Column(name="active", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: false)]
     private $active;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Config;
@@ -28,65 +31,56 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Locale;
 
-/**
- * @ORM\Table(name="s_core_config_element_translations")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_config_element_translations')]
+#[ORM\Entity]
 class ElementTranslation extends ModelEntity
 {
     /**
      * @var Element
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Config\Element", inversedBy="translations")
-     * @ORM\JoinColumn(name="element_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'element_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Config\Element::class, inversedBy: 'translations')]
     protected $element;
 
     /**
      * OWNING SIDE
      *
      * @var Locale
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Locale")
-     * @ORM\JoinColumn(name="locale_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'locale_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Locale::class)]
     protected $locale;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="description", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: true)]
     private $description;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: true)]
     private $label;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="element_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'element_id', type: 'integer', nullable: false)]
     private $elementId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="locale_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'locale_id', type: 'integer', nullable: false)]
     private $localeId;
 
     /**

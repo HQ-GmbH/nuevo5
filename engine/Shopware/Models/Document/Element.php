@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Document;
@@ -29,10 +32,9 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware document element model represents an element in a document.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_documents_box")
  */
+#[ORM\Table(name: 's_core_documents_box')]
+#[ORM\Entity]
 class Element extends ModelEntity
 {
     /**
@@ -40,57 +42,51 @@ class Element extends ModelEntity
      * doctrine associations can be defined using this field
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the id of the parent document.
      *
      * @var int
-     *
-     * @ORM\Column(name="documentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'documentID', type: 'integer', nullable: false)]
     private $documentId;
 
     /**
      * Contains the name of the element.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name = '';
 
     /**
      * Contains the style of the element.
      *
      * @var string
-     *
-     * @ORM\Column(name="style", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'style', type: 'string', nullable: false)]
     private $style = '';
 
     /**
      * Contains the value of the element.
      *
      * @var string
-     *
-     * @ORM\Column(name="value", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'string', nullable: false)]
     private $value = '';
 
     /**
      * Owning Side
      *
      * @var Document
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Document\Document", inversedBy="elements")
-     * @ORM\JoinColumn(name="documentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'documentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Document\Document::class, inversedBy: 'elements')]
     private $document;
 
     /**

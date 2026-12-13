@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Category;
@@ -34,122 +37,96 @@ use Shopware\Models\ProductStream\ProductStream;
 
 /**
  * Shopware Categories
- *
- * @ORM\Table(name="s_categories")
- * @ORM\Entity(repositoryClass="Repository")
  */
+#[ORM\Table(name: 's_categories')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Category\Repository::class)]
 class Category extends ModelEntity
 {
     /**
      * @var ArrayCollection<\Shopware\Models\Customer\Group>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Customer\Group")
-     * @ORM\JoinTable(name="s_categories_avoid_customergroups",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="categoryID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="customergroupID", referencedColumnName="id", unique=true)
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_categories_avoid_customergroups')]
+    #[ORM\JoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'customergroupID', referencedColumnName: 'id', unique: true)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Customer\Group::class)]
     protected $customerGroups;
 
     /**
      * INVERSE SIDE
      *
      * @var \Shopware\Models\Attribute\Category|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Category", mappedBy="category", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Category::class, mappedBy: 'category', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Emotion\Emotion>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Emotion\Emotion", mappedBy="categories")
-     * @ORM\JoinTable(name="s_emotion_categories",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="category_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="emotion_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Emotion\Emotion::class, mappedBy: 'categories')]
     protected $emotions;
 
     /**
      * OWNING SIDE
      *
      * @var \Shopware\Models\Media\Media|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Media\Media")
-     * @ORM\JoinColumn(name="mediaID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'mediaID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Media\Media::class)]
     protected $media;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="sorting_ids", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'sorting_ids', type: 'string', nullable: true)]
     protected $sortingIds;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="hide_sortings", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'hide_sortings', type: 'boolean', nullable: false)]
     protected $hideSortings = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="facet_ids", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'facet_ids', type: 'string', nullable: true)]
     protected $facetIds;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="shops", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'shops', type: 'string', length: 255, nullable: false)]
     protected $shops;
 
     /**
      * Identifier for a single category. This is an autoincrement value.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * The id of the parent category
      *
      * @var int|null
-     *
-     * @ORM\Column(name="parent", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="stream_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'stream_id', type: 'integer', nullable: true)]
     private $streamId;
 
     /**
      * @var ProductStream|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\ProductStream\ProductStream")
-     * @ORM\JoinColumn(name="stream_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'stream_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\ProductStream\ProductStream::class)]
     private $stream;
 
     /**
@@ -158,55 +135,49 @@ class Category extends ModelEntity
      * OWNING SIDE
      *
      * @var Category|null
-     *
-     * @ORM\ManyToOne(targetEntity="Category", inversedBy="children", cascade={"persist"})
-     * @ORM\JoinColumn(name="parent", nullable=true, referencedColumnName="id", onDelete="SET NULL")
      */
+    #[ORM\JoinColumn(name: 'parent', nullable: true, referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Category\Category::class, inversedBy: 'children', cascade: ['persist'])]
     private $parent;
 
     /**
      * String representation of the category
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Integer value on which the return values are ordered (asc)
      *
      * @var int|null
-     *
-     * @ORM\Column(name="position", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: true)]
     private $position;
 
     /**
      * SEO friendly title which is displayed in the HTML page.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="meta_title", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'meta_title', type: 'text', nullable: true)]
     private $metaTitle;
 
     /**
      * Keeps the meta keywords which are displayed in the HTML page.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="metakeywords", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'metakeywords', type: 'text', nullable: true)]
     private $metaKeywords;
 
     /**
      * Keeps the meta description which is displayed in the HTML page.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="metadescription", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'metadescription', type: 'text', nullable: true)]
     private $metaDescription;
 
     /**
@@ -215,164 +186,136 @@ class Category extends ModelEntity
      * Max chars: 255
      *
      * @var string|null
-     *
-     * @ORM\Column(name="cmsheadline", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'cmsheadline', type: 'string', length: 255, nullable: true)]
     private $cmsHeadline;
 
     /**
      * Keeps the CMS Text for this category
      *
      * @var string|null
-     *
-     * @ORM\Column(name="cmstext", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'cmstext', type: 'text', nullable: true)]
     private $cmsText;
 
     /**
      * Flag which shows if the category is active or not. 1= active otherwise inactive
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = true;
 
     /**
      * If this field is set the category page will uses this template
      *
      * @var string|null
-     *
-     * @ORM\Column(name="template", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'template', type: 'string', length: 255, nullable: true)]
     private $template;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="product_box_layout", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'product_box_layout', type: 'string', length: 50, nullable: true)]
     private $productBoxLayout;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="blog", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'blog', type: 'boolean', nullable: false)]
     private $blog = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="path", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'path', type: 'string', nullable: false)]
     private $path = '';
 
     /**
      * Is this category based outside from the shop?
      *
      * @var string|null
-     *
-     * @ORM\Column(name="external", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'external', type: 'string', length: 255, nullable: true)]
     private $external;
 
     /**
      * Controls the target attribute if there is an external link set
      *
      * @var string
-     *
-     * @ORM\Column(name="external_target", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'external_target', type: 'text', nullable: false)]
     private $externalTarget = '';
 
     /**
      * Should any filter shown on the category page be hidden?
      *
      * @var bool
-     *
-     * @ORM\Column(name="hidefilter", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'hidefilter', type: 'boolean', nullable: false)]
     private $hideFilter = false;
 
     /**
      * Should the top part of that category be displayed?
      *
      * @var bool
-     *
-     * @ORM\Column(name="hidetop", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'hidetop', type: 'boolean', nullable: false)]
     private $hideTop = false;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Category>
-     *
-     * @ORM\OneToMany(targetEntity="Category", mappedBy="parent", cascade={"all"}))
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Category\Category::class, mappedBy: 'parent', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $children;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Article>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_articles_categories",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="categoryID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_categories')]
+    #[ORM\JoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     private $articles;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Article>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_articles_categories_ro",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="categoryID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_categories_ro')]
+    #[ORM\JoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     private $allArticles;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="changed", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'changed', type: 'datetime', nullable: false)]
     private $changed;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="added", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'added', type: 'datetime', nullable: false)]
     private $added;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="mediaID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'mediaID', type: 'integer', nullable: true)]
     private $mediaId;
 
     /**
      * INVERSE SIDE
      *
      * @var Collection<ManualSorting>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Category\ManualSorting", mappedBy="category", cascade={"all"}, orphanRemoval=true))
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Category\ManualSorting::class, mappedBy: 'category', cascade: ['all'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $manualSorting;
 
     public function __construct()

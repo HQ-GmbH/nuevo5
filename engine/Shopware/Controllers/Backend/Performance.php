@@ -270,7 +270,7 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
         $plugin = $repo->findOneBy(['name' => 'HttpCache']);
         $plugin->setActive($data['enabled']);
 
-        $modelManager->flush($plugin);
+        $modelManager->flush();
 
         $lines = [];
         foreach ($data['cacheControllers'] as $entry) {
@@ -346,7 +346,7 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
             $removedValues[] = $valueModel;
             $modelManager->remove($valueModel);
         }
-        $modelManager->flush($removedValues);
+        $modelManager->flush();
 
         $values = [];
         // Do not save default value
@@ -359,7 +359,7 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
         }
 
         $element->setValues(new ArrayCollection($values));
-        $modelManager->flush($element);
+        $modelManager->flush();
     }
 
     /**

@@ -1446,7 +1446,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $modelManager->remove($value);
             $removedValues[] = $value;
         }
-        $modelManager->flush($removedValues);
+        $modelManager->flush();
 
         $values = [];
         foreach ($elementData['values'] as $valueData) {
@@ -1500,7 +1500,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         $element->setValues(new ArrayCollection($values));
 
-        $modelManager->flush($element);
+        $modelManager->flush();
 
         Shopware()->Events()->notify('Shopware_Controllers_Backend_Config_After_Save_Config_Element', [
             'subject' => $this,

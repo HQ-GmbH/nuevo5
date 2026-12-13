@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Media;
@@ -39,93 +42,83 @@ use Shopware\Components\Model\ModelEntity;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `albumID` (`albumID`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_media_album_settings")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_media_album_settings')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Settings extends ModelEntity
 {
     /**
      * @var Album
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Media\Album", inversedBy="settings")
-     * @ORM\JoinColumn(name="albumID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'albumID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Media\Album::class, inversedBy: 'settings')]
     protected $album;
 
     /**
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Id of the album
      *
      * @var int
-     *
-     * @ORM\Column(name="albumID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'albumID', type: 'integer', nullable: false)]
     private $albumId;
 
     /**
      * Flag whether thumbnails will be created on this album.
      *
      * @var int
-     *
-     * @ORM\Column(name="create_thumbnails", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'create_thumbnails', type: 'integer', nullable: false)]
     private $createThumbnails;
 
     /**
      * Sizes of the thumbnails. Format => WIDTHxHEIGHT;
      *
      * @var string
-     *
-     * @ORM\Column(name="thumbnail_size", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'thumbnail_size', type: 'text', nullable: false)]
     private $thumbnailSize;
 
     /**
      * Css class for the album
      *
      * @var string
-     *
-     * @ORM\Column(name="icon", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'icon', type: 'string', length: 50, nullable: false)]
     private $icon;
 
     /**
      * Generate high dpi thumbnails
      *
      * @var bool|null
-     *
-     * @ORM\Column(name="thumbnail_high_dpi", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'thumbnail_high_dpi', type: 'boolean', nullable: true)]
     private $thumbnailHighDpi;
 
     /**
      * Thumbnail quality
      *
      * @var int|null
-     *
-     * @ORM\Column(name="thumbnail_quality", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'thumbnail_quality', type: 'integer', nullable: true)]
     private $thumbnailQuality;
 
     /**
      * High DPI thumbnails quality
      *
      * @var int|null
-     *
-     * @ORM\Column(name="thumbnail_high_dpi_quality", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'thumbnail_high_dpi_quality', type: 'integer', nullable: true)]
     private $thumbnailHighDpiQuality;
 
     /**

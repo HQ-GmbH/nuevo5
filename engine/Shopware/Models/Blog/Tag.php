@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Blog;
@@ -29,43 +32,38 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Blog Tag Model
- *
- * @ORM\Entity()
- * @ORM\Table(name=" s_blog_tags")
  */
+#[ORM\Table(name: ' s_blog_tags')]
+#[ORM\Entity]
 class Tag extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Blog|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Blog\Blog", inversedBy="tags")
-     * @ORM\JoinColumn(name="blog_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'blog_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Blog\Blog::class, inversedBy: 'tags')]
     protected $blog;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="blog_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'blog_id', type: 'integer', nullable: true)]
     private $blogId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**

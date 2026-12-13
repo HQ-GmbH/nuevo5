@@ -214,7 +214,7 @@ class Installer
                 $this->synchronizeSnippets($template);
             }
 
-            $this->entityManager->flush($template);
+            $this->entityManager->flush();
 
             $themes[] = $theme;
         }

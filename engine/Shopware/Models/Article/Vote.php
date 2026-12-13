@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -36,115 +39,100 @@ use Shopware\Models\Shop\Shop;
  * This is the model for s_articles_vote.
  * The model contains a single row of s_articles_vote, which is a vote of an article.
  * It has a n:1 association to Shopware\Models\Article\Article to get the name of the assigned article.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_articles_vote")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_articles_vote')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Vote extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Article
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="votes", cascade={"persist"})
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'votes', cascade: ['persist'])]
     protected $article;
 
     /**
      * @var Shop|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="shop_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'shop_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="shop_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'shop_id', type: 'integer', nullable: true)]
     private $shopId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="headline", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'headline', type: 'string', length: 255, nullable: false)]
     private $headline;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="comment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'comment', type: 'text', nullable: false)]
     private $comment;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="points", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'points', type: 'float', nullable: false)]
     private $points;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="datum", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'datum', type: 'datetime', nullable: false)]
     private $datum;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', length: 255, nullable: false)]
     private $email;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="answer", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'answer', type: 'text', nullable: false)]
     private $answer;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="answer_date", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'answer_date', type: 'datetime', nullable: true)]
     private $answer_date;
 
     /**

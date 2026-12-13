@@ -30,7 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Service;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\Exception\ORMException;
+use Doctrine\ORM\Exception\ManagerException;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -91,7 +91,7 @@ class RegisterServiceTest extends TestCase
 
     public function testRegisterWithEmptyData(): void
     {
-        $this->expectException(ORMException::class);
+        $this->expectException(ManagerException::class);
         $this->expectExceptionMessage('The identifier id is missing for a query of Shopware\Models\Shop\Shop');
         $shop = new Shop();
         $customer = new Customer();
@@ -102,7 +102,7 @@ class RegisterServiceTest extends TestCase
 
     public function testRegisterWithEmptyShop(): void
     {
-        $this->expectException(ORMException::class);
+        $this->expectException(ManagerException::class);
         $this->expectExceptionMessage('The identifier id is missing for a query of Shopware\Models\Shop\Shop');
         $shop = new Shop();
 
@@ -314,9 +314,9 @@ class RegisterServiceTest extends TestCase
         $country->setForceStateInRegistration(0);
 
         self::$modelManager->persist($country);
-        self::$modelManager->flush($country);
+        self::$modelManager->flush();
 
-        return self::$modelManager->merge($country);
+        return $country;
     }
 
     private function getShop(): Shop
@@ -334,9 +334,9 @@ class RegisterServiceTest extends TestCase
         $state->setShortCode(uniqid((string) rand()));
 
         self::$modelManager->persist($state);
-        self::$modelManager->flush($state);
+        self::$modelManager->flush();
 
-        return self::$modelManager->merge($state);
+        return $state;
     }
 
     private function assertCustomer(array $demoData, Customer $customer): void

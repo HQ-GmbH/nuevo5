@@ -709,7 +709,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
 
         $option = new Value($group, $value);
         $entityManager->persist($option);
-        $entityManager->flush($option);
+        $entityManager->flush();
 
         $this->View()->assign([
             'success' => true,

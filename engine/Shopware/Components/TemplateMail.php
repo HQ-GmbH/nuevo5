@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
@@ -244,7 +247,7 @@ class Shopware_Components_TemplateMail
         $mailContext = json_decode(json_encode($context), true);
 
         $mailModel->setContext($mailContext);
-        $this->getModelManager()->flush($mailModel);
+        $this->getModelManager()->flush();
 
         $this->getStringCompiler()->setContext(array_merge($defaultContext, $context));
 

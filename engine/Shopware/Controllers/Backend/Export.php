@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\CSRFWhitelistAware;
@@ -91,7 +94,7 @@ class Shopware_Controllers_Backend_Export extends Enlight_Controller_Action impl
             // update last refresh
             $productFeed->setCacheRefreshed('now');
             $this->get('models')->persist($productFeed);
-            $this->get('models')->flush($productFeed);
+            $this->get('models')->flush();
         }
 
         if (!file_exists($filePath)) {

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Property;
@@ -29,60 +32,53 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Article Model
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_filter_relations")
  */
+#[ORM\Table(name: 's_filter_relations')]
+#[ORM\Entity]
 class Relation extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * The resource property is the owning side of the association between relation and group.
      *
      * @var \Shopware\Models\Property\Group|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Property\Group", inversedBy="relations")
-     * @ORM\JoinColumn(name="groupID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Property\Group::class, inversedBy: 'relations')]
     private $group;
 
     /**
-     * @ORM\Column(name="groupID", type="integer", nullable=true)
-     *
      * @var int|null
      */
+    #[ORM\Column(name: 'groupID', type: 'integer', nullable: true)]
     private $groupId;
 
     /**
      * The resource property is the owning side of the association between relation and option.
      *
      * @var \Shopware\Models\Property\Option|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Property\Option", inversedBy="relations")
-     * @ORM\JoinColumn(name="optionID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'optionID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Property\Option::class, inversedBy: 'relations')]
     private $option;
 
     /**
-     * @ORM\Column(name="optionID", type="integer", nullable=true)
-     *
      * @var int|null
      */
+    #[ORM\Column(name: 'optionID', type: 'integer', nullable: true)]
     private $optionId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**

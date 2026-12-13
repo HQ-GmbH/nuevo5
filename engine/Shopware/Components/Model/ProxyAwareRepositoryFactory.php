@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Repository\RepositoryFactory;
-use Doctrine\Persistence\ObjectRepository;
 use Enlight_Hook_HookManager;
 
 class ProxyAwareRepositoryFactory implements RepositoryFactory
@@ -34,7 +37,7 @@ class ProxyAwareRepositoryFactory implements RepositoryFactory
     /**
      * The list of EntityRepository instances.
      *
-     * @var ObjectRepository[]
+     * @var EntityRepository<object>[]
      */
     private $repositoryList = [];
 
@@ -53,19 +56,22 @@ class ProxyAwareRepositoryFactory implements RepositoryFactory
      *
      * @param class-string<TEntityClass> $entityName
      *
-     * @return ObjectRepository<TEntityClass>
+     * @return EntityRepository<TEntityClass>
      */
-    public function getRepository(EntityManagerInterface $entityManager, $entityName)
+    public function getRepository(EntityManagerInterface $entityManager, string $entityName): EntityRepository
     {
         /** @var class-string<TEntityClass> $entityName */
         $entityName = ltrim($entityName, '\\');
         $repositoryHash = $entityManager->getClassMetadata($entityName)->getName() . spl_object_hash($entityManager);
 
-        if (isset($this->repositoryList[$repositoryHash])) {
-            return $this->repositoryList[$repositoryHash];
+        if (!isset($this->repositoryList[$repositoryHash])) {
+            $this->repositoryList[$repositoryHash] = $this->createRepository($entityManager, $entityName);
         }
 
-        return $this->repositoryList[$repositoryHash] = $this->createRepository($entityManager, $entityName);
+        /** @var EntityRepository<TEntityClass> $repository */
+        $repository = $this->repositoryList[$repositoryHash];
+
+        return $repository;
     }
 
     /**
@@ -73,19 +79,19 @@ class ProxyAwareRepositoryFactory implements RepositoryFactory
      *
      * @param class-string<TEntityClass> $entityName
      *
-     * @return ObjectRepository<TEntityClass>
+     * @return EntityRepository<TEntityClass>
      */
     private function createRepository(EntityManagerInterface $entityManager, $entityName)
     {
         $metadata = $entityManager->getClassMetadata($entityName);
 
-        /** @var class-string<ObjectRepository<TEntityClass>>|null $repositoryClassName */
+        /** @var class-string<EntityRepository<TEntityClass>>|null $repositoryClassName */
         $repositoryClassName = $metadata->customRepositoryClassName;
         if ($repositoryClassName === null) {
             $repositoryClassName = $entityManager->getConfiguration()->getDefaultRepositoryClassName();
         }
 
-        /** @var class-string<ObjectRepository<TEntityClass>> $repositoryClassName */
+        /** @var class-string<EntityRepository<TEntityClass>> $repositoryClassName */
         $repositoryClassName = $this->hookManager->getProxy($repositoryClassName);
 
         return new $repositoryClassName($entityManager, $metadata);

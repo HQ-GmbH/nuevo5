@@ -35,6 +35,7 @@ use Shopware\Components\Backend\GlobalSearch;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Article\Article as Product;
 use Shopware\Models\Category\Category;
+use Shopware\Models\Emotion\Emotion;
 use Shopware\Models\Emotion\LandingPage;
 use Shopware\Models\Property\Option;
 use Shopware\Models\Property\Value;
@@ -132,7 +133,7 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
     {
         $query = $this->get(ModelManager::class)->createQueryBuilder();
         $query->select('entity')
-            ->from($entity, 'entity');
+            ->from($this->getModelClass($entity), 'entity');
 
         switch ($entity) {
             case Product::class:
@@ -204,10 +205,20 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
         return $data;
     }
 
+    /**
+     * Landing pages are emotions with "isLandingPage = 1". Since Doctrine ORM 3, LandingPage is no longer an entity of
+     * its own (an entity class must not extend another entity class without declared inheritance); the backend store
+     * keeps sending its class name.
+     */
+    private function getModelClass(string $entity): string
+    {
+        return $entity === LandingPage::class ? Emotion::class : $entity;
+    }
+
     private function getEntitySearchFields(string $entity): array
     {
         $entityManager = $this->get(ModelManager::class);
-        $metaData = $entityManager->getClassMetadata($entity);
+        $metaData = $entityManager->getClassMetadata($this->getModelClass($entity));
 
         $fields = array_filter(
             $metaData->getFieldNames(),

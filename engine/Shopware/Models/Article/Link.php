@@ -32,69 +32,60 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\ArticleLink as ProductLinkAttribute;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Table(name="s_articles_information")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_articles_information')]
+#[ORM\Entity]
 class Link extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Article
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="links")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'links')]
     protected $article;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductLinkAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleLink", mappedBy="articleLink", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleLink::class, mappedBy: 'articleLink', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
     #[Assert\Url]
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="target", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'target', type: 'string', nullable: false)]
     private $target = '_blank';
 
     /**

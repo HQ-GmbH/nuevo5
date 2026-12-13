@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -31,29 +34,25 @@ use Shopware\Models\Article\Image\Mapping;
 use Shopware\Models\Attribute\ArticleImage as ProductImageAttribute;
 use Shopware\Models\Media\Media;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_articles_img")
- */
+#[ORM\Table(name: 's_articles_img')]
+#[ORM\Entity]
 class Image extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Article|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="images")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'images')]
     protected $article;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductImageAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleImage", mappedBy="articleImage", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleImage::class, mappedBy: 'articleImage', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
@@ -64,139 +63,121 @@ class Image extends ModelEntity
      * Based on the image mapping, the variant images will be extended from the main image of the article.
      *
      * @var ArrayCollection<Mapping>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image\Mapping", mappedBy="image", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image\Mapping::class, mappedBy: 'image', orphanRemoval: true, cascade: ['persist'])]
     protected $mappings;
 
     /**
      * OWNING SIDE
      *
      * @var Detail|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Detail", inversedBy="images")
-     * @ORM\JoinColumn(name="article_detail_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'article_detail_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Detail::class, inversedBy: 'images')]
     protected $articleDetail;
 
     /**
      * OWNING SIDE
      *
      * @var Media|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Media\Media", inversedBy="articles")
-     * @ORM\JoinColumn(name="media_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'media_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Media\Media::class, inversedBy: 'articles')]
     protected $media;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: true)]
     private $articleId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="article_detail_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'article_detail_id', type: 'integer', nullable: true)]
     private $articleDetailId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $description = '';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="img", type="string", length=100, nullable=true)
      */
+    #[ORM\Column(name: 'img', type: 'string', length: 100, nullable: true)]
     private $path;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="main", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'main', type: 'integer', nullable: false)]
     private $main = 2;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="width", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'width', type: 'integer', nullable: false)]
     private $width = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="height", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'height', type: 'integer', nullable: false)]
     private $height = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="relations", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'relations', type: 'text', nullable: false)]
     private $relations = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="extension", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'extension', type: 'string', length: 255, nullable: false)]
     private $extension = '';
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="media_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'media_id', type: 'integer', nullable: true)]
     private $mediaId;
 
     /**
      * The parent image
      *
      * @var Image|null
-     *
-     * @ORM\ManyToOne(targetEntity="Image", inversedBy="children", cascade={"persist"})
-     * @ORM\JoinColumn(name="parent_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parent_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Image::class, inversedBy: 'children', cascade: ['persist'])]
     private $parent;
 
     /**
      * @var ArrayCollection<Image>
-     *
-     * @ORM\OneToMany(targetEntity="Image", mappedBy="parent", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image::class, mappedBy: 'parent', orphanRemoval: true, cascade: ['persist'])]
     private $children;
 
     public function __construct()

@@ -70,7 +70,7 @@ class DetailTest extends Enlight_Components_Test_TestCase
         $detail->setNumber('SW100066');
 
         $this->em->persist($detail);
-        $this->em->flush($detail);
+        $this->em->flush();
 
         $detail = $this->repo->find(6);
         static::assertInstanceOf(Detail::class, $detail);

@@ -39,92 +39,81 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * This is the model for s_articles_notification table.
  * The model contains a single row of s_articles_notification.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_articles_notification")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_articles_notification')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Notification extends LazyFetchModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Detail
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Detail", inversedBy="notifications")
-     * @ORM\JoinColumn(name="ordernumber", referencedColumnName="ordernumber", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'ordernumber', referencedColumnName: 'ordernumber', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Detail::class, inversedBy: 'notifications')]
     protected $articleDetail;
 
     /**
      * OWNING SIDE
      *
      * @var Customer
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Customer", inversedBy="notifications")
-     * @ORM\JoinColumn(name="mail", referencedColumnName="email", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'mail', referencedColumnName: 'email', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class, inversedBy: 'notifications')]
     protected $customer;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductNotificationAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleNotification", mappedBy="articleNotification", cascade={"persist"})
      */
     #[Assert\Valid]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleNotification::class, mappedBy: 'articleNotification', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ordernumber", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'ordernumber', type: 'string', length: 255, nullable: false)]
     private $articleNumber;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'date', type: 'datetime', nullable: false)]
     private $date;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="mail", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'mail', type: 'string', length: 255, nullable: false)]
     private $mail;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="send", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'send', type: 'integer', nullable: false)]
     private $send;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="language", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'language', type: 'string', length: 255, nullable: false)]
     private $language;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="shoplink", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'shoplink', type: 'string', length: 255, nullable: false)]
     private $shopLink;
 
     /**

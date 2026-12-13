@@ -279,7 +279,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
 
             $plugin->setInstalled(new DateTime());
             $plugin->setUpdated(new DateTime());
-            $em->flush($plugin);
+            $em->flush();
             $this->write();
 
             $em->flush();
@@ -387,7 +387,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
 
         $plugin->setInstalled(null);
         $plugin->setActive(false);
-        $em->flush($plugin);
+        $em->flush();
 
         // Remove event subscribers
         $sql = 'DELETE FROM s_core_subscribes WHERE pluginID = ?';

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Widget;
@@ -29,48 +32,41 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Plugin\Plugin;
 
-/**
- * @ORM\Table(name="s_core_widgets")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_widgets')]
+#[ORM\Entity]
 class Widget extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var ArrayCollection<View>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Widget\View", mappedBy="widget")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Widget\View::class, mappedBy: 'widget')]
     private $views;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="plugin_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'plugin_id', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="widgets")
-     * @ORM\JoinColumn(name="plugin_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'plugin_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'widgets')]
     private $plugin;
 
     /**

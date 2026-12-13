@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Blog;
@@ -28,60 +31,52 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Media\Media as MediaModel;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_blog_media")
- */
+#[ORM\Table(name: 's_blog_media')]
+#[ORM\Entity]
 class Media extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Blog
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Blog\Blog", inversedBy="media")
-     * @ORM\JoinColumn(name="blog_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'blog_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Blog\Blog::class, inversedBy: 'media')]
     protected $blog;
 
     /**
      * OWNING SIDE
      *
      * @var MediaModel
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Media\Media", inversedBy="blogMedia")
-     * @ORM\JoinColumn(name="media_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'media_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Media\Media::class, inversedBy: 'blogMedia')]
     protected $media;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="blog_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'blog_id', type: 'integer', nullable: false)]
     private $blogId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="media_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'media_id', type: 'integer', nullable: false)]
     private $mediaId;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="preview", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'preview', type: 'boolean', nullable: false)]
     private $preview;
 
     /**

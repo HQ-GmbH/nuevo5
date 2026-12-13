@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Shop\TemplateConfig;
@@ -29,131 +32,108 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Template;
 
-/**
- * @ORM\Table(name="s_core_templates_config_elements")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_templates_config_elements')]
+#[ORM\Entity]
 class Element extends ModelEntity
 {
     /**
      * @var Template
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Template", inversedBy="elements")
-     * @ORM\JoinColumn(name="template_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'template_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Template::class, inversedBy: 'elements')]
     protected $template;
 
     /**
      * @var ArrayCollection<Value>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Shop\TemplateConfig\Value",
-     *     mappedBy="element",
-     *     orphanRemoval=true,
-     *     cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Value::class, mappedBy: 'element', orphanRemoval: true, cascade: ['persist'])]
     protected $values;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', nullable: false)]
     protected $type;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     protected $name;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     protected $position = 0;
 
     /**
      * @var array|null
-     *
-     * @ORM\Column(name="default_value", type="array", nullable=true)
      */
+    #[ORM\Column(name: 'default_value', type: 'array', nullable: true)]
     protected $defaultValue;
 
     /**
      * @var array|null
-     *
-     * @ORM\Column(name="selection", type="array", nullable=true)
      */
+    #[ORM\Column(name: 'selection', type: 'array', nullable: true)]
     protected $selection;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="field_label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'field_label', type: 'string', nullable: true)]
     protected $fieldLabel;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="support_text", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'support_text', type: 'string', nullable: true)]
     protected $supportText;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="allow_blank", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'allow_blank', type: 'boolean', nullable: false)]
     protected $allowBlank = true;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="less_compatible", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'less_compatible', type: 'boolean', nullable: false)]
     protected $lessCompatible = true;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="attributes", type="array", nullable=true)
      */
+    #[ORM\Column(name: 'attributes', type: 'array', nullable: true)]
     protected $attributes;
 
     /**
      * @var Layout
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\TemplateConfig\Layout", inversedBy="elements")
-     * @ORM\JoinColumn(name="container_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'container_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\TemplateConfig\Layout::class, inversedBy: 'elements')]
     protected $container;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="container_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'container_id', type: 'integer', nullable: false)]
     protected $containerId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="template_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'template_id', type: 'integer', nullable: false)]
     private $templateId;
 
     public function __construct()

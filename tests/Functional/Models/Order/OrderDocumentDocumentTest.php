@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models\Order;
@@ -70,7 +73,7 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
         $shop->setActive(false);
 
         // Flush changed shop to the database, needed for the Document code
-        $this->modelManager->flush($shop);
+        $this->modelManager->flush();
 
         try {
             /*
@@ -92,7 +95,7 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
         } finally {
             // Make sure we always clean up, since an inactive default shop would otherwise crash the next test execution
             $shop->setActive(true);
-            $this->modelManager->flush($shop);
+            $this->modelManager->flush();
 
             // Check that document was actually created
             static::assertNotNull($document);

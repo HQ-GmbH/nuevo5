@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Mail;
@@ -46,11 +49,10 @@ use Shopware\Models\Order\Status;
  *   - UNIQUE KEY `name` (`name`)
  *   - UNIQUE KEY `stateId` (`stateId`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_core_config_mails")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_config_mails')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Mail\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Mail extends ModelEntity
 {
     /**
@@ -65,96 +67,84 @@ class Mail extends ModelEntity
      * OWNING SIDE
      *
      * @var Status|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Status", inversedBy="mail")
-     * @ORM\JoinColumn(name="stateID", referencedColumnName="id")
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'stateID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class, inversedBy: 'mail')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     protected $status;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Attachment>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Mail\Attachment", mappedBy="mail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Mail\Attachment::class, mappedBy: 'mail', orphanRemoval: true, cascade: ['persist'])]
     protected $attachments;
 
     /**
      * INVERSE SIDE
      *
      * @var \Shopware\Models\Attribute\Mail|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Mail", mappedBy="mail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Mail::class, mappedBy: 'mail', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of Mail
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="frommail", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'frommail', type: 'string', length: 255, nullable: false)]
     private $fromMail = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="fromname", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'fromname', type: 'string', length: 255, nullable: false)]
     private $fromName = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="subject", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'subject', type: 'string', length: 255, nullable: false)]
     private $subject;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="content", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'content', type: 'text', nullable: false)]
     private $content = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="contentHTML", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'contentHTML', type: 'text', nullable: false)]
     private $contentHtml = '';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="ishtml", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'ishtml', type: 'boolean', nullable: false)]
     private $isHtml = false;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="dirty", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'dirty', type: 'boolean', nullable: true)]
     private $dirty = false;
 
     /**
@@ -164,16 +154,14 @@ class Mail extends ModelEntity
      * 3 - State Mail - Can be further differentiated into order-state-mails and payment-state-mails
      *
      * @var int
-     *
-     * @ORM\Column(name="mailtype", type="integer")
      */
+    #[ORM\Column(name: 'mailtype', type: 'integer')]
     private $mailtype = 1;
 
     /**
      * @var array
-     *
-     * @ORM\Column(name="context", type="array")
      */
+    #[ORM\Column(name: 'context', type: 'array')]
     private $context;
 
     /**

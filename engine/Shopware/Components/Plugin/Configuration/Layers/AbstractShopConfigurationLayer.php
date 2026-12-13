@@ -179,7 +179,7 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
 
             $this->modelManager->persist($valueModel);
             try {
-                $this->modelManager->flush($valueModel);
+                $this->modelManager->flush();
             } catch (OptimisticLockException $e) {
                 throw new WriterException('Failed writing to database', 0, $e);
             }
@@ -195,7 +195,7 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
         }
 
         try {
-            $this->modelManager->flush($valueModel);
+            $this->modelManager->flush();
         } catch (OptimisticLockException $e) {
             throw new WriterException('Failed writing to database', 0, $e);
         }

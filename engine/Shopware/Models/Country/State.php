@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Country;
@@ -28,10 +31,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\CountryState as CountryStateAttribute;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_core_countries_states")
- */
+#[ORM\Table(name: 's_core_countries_states')]
+#[ORM\Entity]
 class State extends ModelEntity
 {
     /**
@@ -40,63 +41,55 @@ class State extends ModelEntity
      * The association is joined over the countryID field and the id field of the country.
      *
      * @var Country|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Country\Country", inversedBy="states", cascade={"persist"})
-     * @ORM\JoinColumn(name="countryID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'countryID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Country\Country::class, inversedBy: 'states', cascade: ['persist'])]
     protected $country;
 
     /**
      * INVERSE SIDE
      *
      * @var CountryStateAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\CountryState", mappedBy="countryState", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\CountryState::class, mappedBy: 'countryState', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="countryID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'countryID', type: 'integer', nullable: true)]
     private $countryId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="position", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: true)]
     private $position;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: true)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="shortcode", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'shortcode', type: 'string', length: 255, nullable: false)]
     private $shortCode;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="active", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: true)]
     private $active;
 
     /**

@@ -77,11 +77,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  *    - KEY `ordernumber` (`ordernumber`),
  *    - KEY `transactionID` (`transactionID`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_order")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_order')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Order\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Order extends ModelEntity
 {
     /*
@@ -92,28 +91,25 @@ class Order extends ModelEntity
 
     /**
      * @var Customer|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Customer", inversedBy="orders")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class, inversedBy: 'orders')]
     protected $customer;
 
     /**
      * @var Payment
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Payment\Payment")
-     * @ORM\JoinColumn(name="paymentID", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'paymentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Payment\Payment::class)]
     protected $payment;
 
     /**
      * @var Dispatch
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Dispatch\Dispatch")
-     * @ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Dispatch\Dispatch::class)]
     protected $dispatch;
 
     /**
@@ -121,55 +117,49 @@ class Order extends ModelEntity
      * The association is joined over the order userID field and the id field of the shop.
      *
      * @var Shop
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="subshopID", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'subshopID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * @var Partner|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Partner\Partner", inversedBy="orders")
-     * @ORM\JoinColumn(name="partnerID", referencedColumnName="idcode")
      */
+    #[ORM\JoinColumn(name: 'partnerID', referencedColumnName: 'idcode')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Partner\Partner::class, inversedBy: 'orders')]
     protected $partner;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Order", mappedBy="order", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Order::class, mappedBy: 'order', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var Status
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="cleared", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'cleared', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     protected $paymentStatus;
 
     /**
      * @var Status
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="status", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'status', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     protected $orderStatus;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Detail>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Order\Detail", mappedBy="order", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Order\Detail::class, mappedBy: 'order', orphanRemoval: true, cascade: ['persist'])]
     protected $details;
 
     /**
@@ -178,9 +168,8 @@ class Order extends ModelEntity
      * The association is joined over the billing orderID field and the id field of the order
      *
      * @var Billing|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Billing", mappedBy="order", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Billing::class, mappedBy: 'order', orphanRemoval: true, cascade: ['persist'])]
     protected $billing;
 
     /**
@@ -189,246 +178,214 @@ class Order extends ModelEntity
      * The association is joined over the shipping orderID field and the id field of the order
      *
      * @var Shipping|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Shipping", mappedBy="order", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Shipping::class, mappedBy: 'order', orphanRemoval: true, cascade: ['persist'])]
     protected $shipping;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Document>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Order\Document\Document", mappedBy="order", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Order\Document\Document::class, mappedBy: 'order', orphanRemoval: true, cascade: ['persist'])]
     protected $documents;
 
     /**
      * @var ArrayCollection<array-key, History>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Order\History", mappedBy="order", orphanRemoval=true)
-     * @ORM\JoinColumn(name="id", referencedColumnName="orderID")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'orderID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Order\History::class, mappedBy: 'order', orphanRemoval: true)]
     protected $history;
 
     /**
      * INVERSE SIDE
      *
      * @var Esd|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Esd", mappedBy="order")
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Esd::class, mappedBy: 'order')]
     protected $esd;
 
     /**
      * @var ArrayCollection<array-key, PaymentInstance>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Payment\PaymentInstance", mappedBy="order")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Payment\PaymentInstance::class, mappedBy: 'order')]
     protected $paymentInstances;
 
     /**
      * Unique identifier field.
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
-     * @ORM\Column(name="id", type="integer", nullable=false)
      */
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
     private $id;
 
     /**
      * Time of the last modification of the order
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="changed", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'changed', type: 'datetime', nullable: false)]
     private $changed;
 
     /**
      * Contains the alphanumeric order number. If the
      *
      * @var string|null
-     *
-     * @ORM\Column(name="ordernumber", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'ordernumber', type: 'string', length: 255, nullable: true)]
     private $number;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: false)]
     private $customerId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="status", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'status', type: 'integer', nullable: false)]
     private $status;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cleared", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cleared', type: 'integer', nullable: false)]
     private $cleared;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="paymentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'paymentID', type: 'integer', nullable: false)]
     private $paymentId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="dispatchID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'dispatchID', type: 'integer', nullable: false)]
     private $dispatchId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="partnerID", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'partnerID', type: 'string', length: 255, nullable: false)]
     private $partnerId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="subshopID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'subshopID', type: 'integer', nullable: false)]
     private $shopId;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="invoice_amount", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'invoice_amount', type: 'float', nullable: false)]
     private $invoiceAmount;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="invoice_amount_net", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'invoice_amount_net', type: 'float', nullable: false)]
     private $invoiceAmountNet;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="invoice_shipping", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'invoice_shipping', type: 'float', nullable: false)]
     private $invoiceShipping;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="invoice_shipping_net", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'invoice_shipping_net', type: 'float', nullable: false)]
     private $invoiceShippingNet;
 
     /**
      * @var float|null
-     *
-     * @ORM\Column(name="invoice_shipping_tax_rate", type="float", nullable=true)
      */
+    #[ORM\Column(name: 'invoice_shipping_tax_rate', type: 'float', nullable: true)]
     private $invoiceShippingTaxRate;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="ordertime", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'ordertime', type: 'datetime', nullable: false)]
     private $orderTime;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="transactionID", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'transactionID', type: 'string', length: 255, nullable: false)]
     private $transactionId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="comment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'comment', type: 'text', nullable: false)]
     private $comment;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="customercomment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'customercomment', type: 'text', nullable: false)]
     private $customerComment;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="internalcomment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'internalcomment', type: 'text', nullable: false)]
     private $internalComment;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="net", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'net', type: 'integer', nullable: false)]
     private $net;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="taxfree", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'taxfree', type: 'integer', nullable: false)]
     private $taxFree;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="temporaryID", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'temporaryID', type: 'string', length: 255, nullable: false)]
     private $temporaryId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="referer", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'referer', type: 'text', nullable: false)]
     private $referer;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="cleareddate", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'cleareddate', type: 'datetime', nullable: true)]
     private $clearedDate;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="trackingcode", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'trackingcode', type: 'text', nullable: false)]
     private $trackingCode;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="language", type="string", length=10, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'language', type: 'string', length: 10, nullable: false)]
     private $languageIso;
 
     /**
@@ -437,47 +394,41 @@ class Order extends ModelEntity
      * Used for the language subshop association
      *
      * @var Shop
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="language", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'language', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     private $languageSubShop;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="currency", type="string", length=5, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'currency', type: 'string', length: 5, nullable: false)]
     private $currency;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="currencyfactor", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'currencyfactor', type: 'float', nullable: false)]
     private $currencyFactor;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="remote_addr", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'remote_addr', type: 'string', length: 255, nullable: true)]
     private $remoteAddress;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="deviceType", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'deviceType', type: 'string', length: 50, nullable: true)]
     private $deviceType = 'desktop';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="is_proportional_calculation", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'is_proportional_calculation', type: 'boolean', nullable: false)]
     private $isProportionalCalculation = false;
 
     public function __construct()
@@ -1281,11 +1232,10 @@ class Order extends ModelEntity
     }
 
     /**
-     * @ORM\PrePersist()
-     * @ORM\PreUpdate()
-     *
      * @return void
      */
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
     public function updateChangedTimestamp()
     {
         $this->changed = new DateTime();

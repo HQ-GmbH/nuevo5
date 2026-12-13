@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Search;
@@ -27,68 +30,58 @@ namespace Shopware\Models\Search;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_search_custom_facet")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_search_custom_facet')]
+#[ORM\Entity]
 class CustomFacet extends ModelEntity
 {
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=false)
      */
+    #[ORM\Column(nullable: false)]
     protected $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="unique_key", nullable=true)
      */
+    #[ORM\Column(name: 'unique_key', nullable: true)]
     protected $uniqueKey;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     protected $active;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     protected $deletable;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=false)
      */
+    #[ORM\Column(type: 'integer', nullable: false)]
     protected $position;
 
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=false)
      */
+    #[ORM\Column(nullable: false)]
     protected $facet;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="display_in_categories", type="boolean")
      */
+    #[ORM\Column(name: 'display_in_categories', type: 'boolean')]
     protected $displayInCategories;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**

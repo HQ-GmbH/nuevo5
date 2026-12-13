@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -49,11 +52,10 @@ use Shopware\Models\Customer\Customer;
  *   - UNIQUE KEY `FOREIGN` (`userID`)
  *   - UNIQUE KEY `FOREIGN` (`orderID`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_order_billingaddress")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_order_billingaddress')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Billing extends ModelEntity
 {
     /*
@@ -64,36 +66,32 @@ class Billing extends ModelEntity
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="string", length=100, nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'string', length: 100, nullable: true)]
     protected $title;
 
     /**
      * Contains the additional address line data
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line1", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line1', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine1;
 
     /**
      * Contains the additional address line data 2
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line2", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line2', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine2;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderBillingAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\OrderBilling", mappedBy="orderBilling", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\OrderBilling::class, mappedBy: 'orderBilling', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
@@ -101,11 +99,10 @@ class Billing extends ModelEntity
      * doctrine associations can be defined over this field
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -113,9 +110,8 @@ class Billing extends ModelEntity
      * order - billing association.
      *
      * @var int
-     *
-     * @ORM\Column(name="orderID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'orderID', type: 'integer', nullable: false)]
     private $orderId;
 
     /**
@@ -123,126 +119,112 @@ class Billing extends ModelEntity
      * customer - billing association.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $customerId;
 
     /**
      * Contains the id of the country. Used for the billing - country association.
      *
      * @var int
-     *
-     * @ORM\Column(name="countryID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'countryID', type: 'integer', nullable: false)]
     private $countryId = 0;
 
     /**
      * Contains the id of the state. Used for billing - state association.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="stateID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'stateID', type: 'integer', nullable: true)]
     private $stateId;
 
     /**
      * Contains the name of the billing address company
      *
      * @var string
-     *
-     * @ORM\Column(name="company", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'company', type: 'string', length: 255, nullable: false)]
     private $company = '';
 
     /**
      * Contains the department name of the billing address company
      *
      * @var string
-     *
-     * @ORM\Column(name="department", type="string", length=35, nullable=false)
      */
+    #[ORM\Column(name: 'department', type: 'string', length: 35, nullable: false)]
     private $department = '';
 
     /**
      * Contains the customer salutation (Mr, Ms, Company)
      *
      * @var string
-     *
-     * @ORM\Column(name="salutation", type="string", length=30, nullable=false)
      */
+    #[ORM\Column(name: 'salutation', type: 'string', length: 30, nullable: false)]
     private $salutation = '';
 
     /**
      * Contains the unique customer number
      *
      * @var string|null
-     *
-     * @ORM\Column(name="customernumber", type="string", length=30, nullable=true)
      */
+    #[ORM\Column(name: 'customernumber', type: 'string', length: 30, nullable: true)]
     private $number = '';
 
     /**
      * Contains the first name of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="firstname", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'firstname', type: 'string', length: 50, nullable: false)]
     private $firstName = '';
 
     /**
      * Contains the last name of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="lastname", type="string", length=60, nullable=false)
      */
+    #[ORM\Column(name: 'lastname', type: 'string', length: 60, nullable: false)]
     private $lastName = '';
 
     /**
      * Contains the street name of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="street", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'street', type: 'string', length: 255, nullable: false)]
     private $street = '';
 
     /**
      * Contains the zip code of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="zipcode", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'zipcode', type: 'string', length: 50, nullable: false)]
     private $zipCode = '';
 
     /**
      * Contains the city name of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="city", type="string", length=70, nullable=false)
      */
+    #[ORM\Column(name: 'city', type: 'string', length: 70, nullable: false)]
     private $city = '';
 
     /**
      * Contains the phone number of the billing address
      *
      * @var string
-     *
-     * @ORM\Column(name="phone", type="string", length=40, nullable=false)
      */
+    #[ORM\Column(name: 'phone', type: 'string', length: 40, nullable: false)]
     private $phone = '';
 
     /**
      * Contains the vat id of the billing address
      *
      * @var string|null
-     *
-     * @ORM\Column(name="ustid", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'ustid', type: 'string', length: 50, nullable: true)]
     private $vatId = '';
 
     /**
@@ -250,10 +232,9 @@ class Billing extends ModelEntity
      * The association is joined over the billing userID and the customer id
      *
      * @var Customer|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Customer\Customer")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Customer\Customer::class)]
     private $customer;
 
     /**
@@ -261,26 +242,23 @@ class Billing extends ModelEntity
      * The association is joined over the billing orderID and the order id
      *
      * @var Order
-     *
-     * @ORM\OneToOne(targetEntity="Order", inversedBy="billing")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'billing')]
     private $order;
 
     /**
      * @var Country
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\Country")
-     * @ORM\JoinColumn(name="countryID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'countryID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\Country::class)]
     private $country;
 
     /**
      * @var State|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\State")
-     * @ORM\JoinColumn(name="stateID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'stateID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\State::class)]
     private $state;
 
     /**

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article\Configurator;
@@ -30,91 +33,70 @@ use Shopware\Bundle\StoreFrontBundle\Service\Core\ConfiguratorService;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Article\Article;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_article_configurator_sets")
- */
+#[ORM\Table(name: 's_article_configurator_sets')]
+#[ORM\Entity]
 class Set extends ModelEntity
 {
     /**
      * @var ArrayCollection<Group>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Configurator\Group", inversedBy="sets", cascade={"persist"})
-     * @ORM\JoinTable(name="s_article_configurator_set_group_relations",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="set_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="group_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_article_configurator_set_group_relations')]
+    #[ORM\JoinColumn(name: 'set_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'group_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Configurator\Group::class, inversedBy: 'sets', cascade: ['persist'])]
     protected $groups;
 
     /**
      * @var ArrayCollection<array-key, Option>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Configurator\Option", inversedBy="sets", cascade={"persist"})
-     * @ORM\JoinTable(name="s_article_configurator_set_option_relations",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="set_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="option_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_article_configurator_set_option_relations')]
+    #[ORM\JoinColumn(name: 'set_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'option_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Configurator\Option::class, inversedBy: 'sets', cascade: ['persist'])]
     protected $options;
 
     /**
      * @var ArrayCollection<Article>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Article", mappedBy="configuratorSet")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Article::class, mappedBy: 'configuratorSet')]
     protected $articles;
 
     /**
      * @var ArrayCollection<Dependency>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Configurator\Dependency", mappedBy="configuratorSet", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Configurator\Dependency::class, mappedBy: 'configuratorSet', orphanRemoval: true, cascade: ['persist'])]
     protected $dependencies;
 
     /**
      * @var ArrayCollection<PriceVariation>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Configurator\PriceVariation", mappedBy="configuratorSet", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Configurator\PriceVariation::class, mappedBy: 'configuratorSet', orphanRemoval: true, cascade: ['persist'])]
     protected $priceVariations;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="public", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'public', type: 'boolean', nullable: false)]
     private $public = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="type", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'integer', nullable: false)]
     private $type = 0;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Menu;
@@ -31,120 +34,104 @@ use Shopware\Models\Plugin\Plugin;
 
 /**
  * Shopware Model Menu
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_core_menu")
  */
+#[ORM\Table(name: 's_core_menu')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Menu\Repository::class)]
 class Menu extends ModelEntity
 {
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     public $label;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="onclick", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'onclick', type: 'string', length: 255, nullable: true)]
     public $onclick;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="class", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'class', type: 'string', length: 255, nullable: true)]
     public $class;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="controller", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'controller', type: 'string', length: 255, nullable: true)]
     public $controller;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="action", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'action', type: 'string', length: 255, nullable: true)]
     public $action;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="shortcut", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'shortcut', type: 'string', length: 255, nullable: true)]
     public $shortcut;
 
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="menuItems")
-     * @ORM\JoinColumn(name="pluginID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'pluginID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'menuItems')]
     protected $plugin;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = true;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="pluginID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pluginID', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var Menu|null
-     *
-     * @ORM\ManyToOne(targetEntity="Menu", inversedBy="children", cascade={"persist"})
-     * @ORM\JoinColumn(name="parent", nullable=true, referencedColumnName="id", onDelete="SET NULL")
      */
+    #[ORM\JoinColumn(name: 'parent', nullable: true, referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Menu\Menu::class, inversedBy: 'children', cascade: ['persist'])]
     private $parent;
 
     /**
      * @var ArrayCollection<Menu>
-     *
-     * @ORM\OneToMany(targetEntity="Menu", mappedBy="parent", cascade={"all"}))
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Menu\Menu::class, mappedBy: 'parent', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $children;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="content_type", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'content_type', type: 'string', length: 255, nullable: true)]
     private $contentType;
 
     public function __construct()

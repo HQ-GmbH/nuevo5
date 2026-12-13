@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -29,56 +32,50 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Emotion Model - Preset translation
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_preset_translations")
  */
+#[ORM\Table(name: 's_emotion_preset_translations')]
+#[ORM\Entity]
 class PresetTranslation extends ModelEntity
 {
     /**
      * @var \Shopware\Models\Emotion\Preset
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Emotion\Preset", inversedBy="translations")
-     * @ORM\JoinColumn(name="presetID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'presetID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Preset::class, inversedBy: 'translations')]
     protected $preset;
 
     /**
      * Unique identifier field for the shopware emotion translation.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the name of the emotion preset.
      *
      * @var string
-     *
-     * @ORM\Column(name="label", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'label', type: 'string', length: 255, nullable: false)]
     private $label;
 
     /**
      * Contains the name of the emotion preset.
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: false)]
     private $description;
 
     /**
      * Contains the name of the locale, e.g. `en_GB`.
      *
      * @var string
-     *
-     * @ORM\Column(name="locale", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'locale', type: 'string', length: 15, nullable: false)]
     private $locale;
 
     /**
