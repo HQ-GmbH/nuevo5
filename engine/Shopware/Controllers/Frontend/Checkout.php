@@ -2158,7 +2158,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
 
         $sourceTable = $source === 'billing' ? 's_order_billingaddress' : 's_order_shippingaddress';
 
-        $address = $builder->select(['address.*'])
+        $address = $builder->select('address.*')
             ->from($sourceTable, 'address')
             ->join('address', 's_order', '', 'address.orderID = s_order.id AND s_order.ordernumber = :orderNumber')
             ->setParameter('orderNumber', $orderNumber)

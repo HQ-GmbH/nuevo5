@@ -133,7 +133,7 @@ class CustomSortingGateway implements CustomSortingGatewayInterface
     private function createQuery(ShopContextInterface $context): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getCustomSortingFields());
+        $query->select(...$this->fieldHelper->getCustomSortingFields());
         $query->from('s_search_custom_sorting', 'customSorting');
         $query->andWhere('customSorting.active = 1');
         $this->fieldHelper->addCustomSortingTranslation($query, $context);
@@ -183,7 +183,7 @@ class CustomSortingGateway implements CustomSortingGatewayInterface
     private function getCategoryMapping(array $categoryIds): array
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['id', 'sorting_ids'])
+        $query->select('id', 'sorting_ids')
             ->from('s_categories', 'categories')
             ->where('categories.id IN (:ids)')
             ->setParameter('ids', $categoryIds, ArrayParameterType::INTEGER);

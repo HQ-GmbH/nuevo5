@@ -21,6 +21,7 @@ namespace Nuevo5\DemoData;
 use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use RuntimeException;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Components\Api\Resource\Category as CategoryResource;
@@ -1156,8 +1157,8 @@ class DemoDataInstaller
     }
 
     /**
-     * @param array<string, mixed>      $params
-     * @param array<string, int|string> $types
+     * @param array<string, mixed>                                   $params
+     * @param array<string, ArrayParameterType|ParameterType|string> $types
      *
      * @return list<int>
      */

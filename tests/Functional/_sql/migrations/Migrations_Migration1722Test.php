@@ -92,7 +92,7 @@ class Migrations_Migration1722Test extends TestCase
     private function getDatabaseResult(): string
     {
         $result = $this->getContainer()->get('dbal_connection')->createQueryBuilder()
-            ->select(['value'])
+            ->select('value')
             ->from('s_core_config_elements')
             ->where('name LIKE "botBlackList"')
             ->executeQuery()

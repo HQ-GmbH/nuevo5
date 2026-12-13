@@ -99,6 +99,6 @@ class StoreFrontCustomerGreetingService implements StoreFrontCustomerGreetingSer
         return $this->connection->fetchAssociative(
             'SELECT firstname, lastname, email, salutation, title, birthday, accountmode FROM s_user WHERE id = :id',
             ['id' => $userId]
-        );
+        ) ?: null;
     }
 }

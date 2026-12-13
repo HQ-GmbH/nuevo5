@@ -97,10 +97,8 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
         $this->addToleranceCondition($query);
 
         $query->select(
-            [
-                'a.id as product_id',
-                '(' . $this->getRelevanceSelection() . ') as ranking',
-            ]
+            'a.id as product_id',
+            '(' . $this->getRelevanceSelection() . ') as ranking'
         );
 
         $enableAndSearchLogic = $this->config->get('enableAndSearchLogic', false);
@@ -142,7 +140,7 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
             $query = $this->connection->createQueryBuilder();
             $alias = 'st' . $table['tableID'];
 
-            $query->select(['MAX(sf.relevance * sm.relevance) as relevance', 'sm.keywordID', 'term']);
+            $query->select('MAX(sf.relevance * sm.relevance) as relevance', 'sm.keywordID', 'term');
             $query->from('(' . $keywordSelection . ')', 'sm');
             $query->innerJoin('sm', 's_search_index', 'si', 'sm.keywordID = si.keywordID');
             $query->innerJoin('si', 's_search_fields', 'sf', 'si.fieldID = sf.id AND sf.relevance != 0 AND sf.tableID = ' . $table['tableID']);
@@ -167,7 +165,7 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
         $tablesSql = "\n" . implode("\n     UNION ALL\n", $tablesSql);
 
         $subQuery = $this->connection->createQueryBuilder();
-        $subQuery->select(['srd.articleID', 'SUM(srd.relevance) as relevance', 'COUNT(DISTINCT term) as termCount']);
+        $subQuery->select('srd.articleID', 'SUM(srd.relevance) as relevance', 'COUNT(DISTINCT term) as termCount');
         $subQuery->from('(' . $tablesSql . ')', 'srd')
             ->groupBy('srd.articleID')
             ->orderBy('relevance', 'DESC')

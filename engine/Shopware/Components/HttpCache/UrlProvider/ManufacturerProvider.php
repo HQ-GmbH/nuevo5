@@ -66,7 +66,7 @@ class ManufacturerProvider implements UrlProviderInterface
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['id'])
+            ->addSelect('id')
             ->orderBy('id');
 
         if ($limit !== null && $offset !== null) {
@@ -97,7 +97,7 @@ class ManufacturerProvider implements UrlProviderInterface
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(id)'])
+            ->addSelect('COUNT(id)')
             ->executeQuery()
             ->fetchOne();
     }

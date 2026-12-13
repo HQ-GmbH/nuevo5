@@ -962,7 +962,7 @@ SQL;
     {
         $ids = $this->connection
             ->createQueryBuilder()
-            ->select(['media.id'])
+            ->select('media.id')
             ->from('s_media', 'media')
             ->where('media.path IN (:path)')
             ->setParameter('path', $images, ArrayParameterType::STRING)

@@ -66,7 +66,7 @@ class SimilarProductsGateway implements SimilarProductsGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['product.id', 'similarVariant.ordernumber as number'])
+        $query->select('product.id', 'similarVariant.ordernumber as number')
             ->from('s_articles_similar', 'similar')
             ->innerJoin('similar', 's_articles', 'product', 'product.id = similar.articleID')
             ->innerJoin('similar', 's_articles', 'similarArticles', 'similarArticles.id = similar.relatedArticle')

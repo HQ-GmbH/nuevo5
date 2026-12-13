@@ -57,7 +57,7 @@ class UniqueValidator extends ConstraintValidator
             return;
         }
 
-        $builder = $this->connection->createQueryBuilder()->select(['1'])
+        $builder = $this->connection->createQueryBuilder()->select('1')
             ->from($constraint->table)
             ->where($constraint->column . ' = :value')
             ->setParameter('value', $value);

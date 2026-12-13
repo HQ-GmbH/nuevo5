@@ -30,7 +30,7 @@ namespace Shopware\Components\Model\DBAL\Types;
 use DateTime;
 use DateTimeInterface;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
-use Doctrine\DBAL\Types\ConversionException;
+use Doctrine\DBAL\Types\Exception\InvalidFormat;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 
@@ -39,17 +39,12 @@ use Doctrine\DBAL\Types\Types;
  */
 class DateStringType extends Type
 {
-    public function getName()
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return Types::DATE_MUTABLE;
+        return $platform->getDateTypeDeclarationSQL($column);
     }
 
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
-    {
-        return $platform->getDateTypeDeclarationSQL($fieldDeclaration);
-    }
-
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
         // FIX START
         if (!$value instanceof DateTimeInterface && !empty($value)) {
@@ -64,7 +59,7 @@ class DateStringType extends Type
             ? $value->format($platform->getDateFormatString()) : null;
     }
 
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?DateTime
     {
         if ($value === null) {
             return null;
@@ -72,7 +67,7 @@ class DateStringType extends Type
 
         $val = DateTime::createFromFormat('!' . $platform->getDateFormatString(), $value);
         if (!$val) {
-            throw ConversionException::conversionFailedFormat($value, Types::DATE_MUTABLE, $platform->getDateFormatString());
+            throw InvalidFormat::new((string) $value, Types::DATE_MUTABLE, $platform->getDateFormatString());
         }
 
         return $val;

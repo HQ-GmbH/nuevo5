@@ -65,6 +65,11 @@ class Models
 
         $connection->getDatabasePlatform()->registerDoctrineTypeMapping('enum', 'string');
         $connection->getDatabasePlatform()->registerDoctrineTypeMapping('bit', 'boolean');
+        // Doctrine DBAL 4.6 maps date and time columns to the immutable types on introspection; the attribute
+        // system and the attribute model generator expect the types "date", "datetime" and "time" as before
+        foreach (['date' => 'date', 'year' => 'date', 'datetime' => 'datetime', 'timestamp' => 'datetime', 'time' => 'time'] as $dbType => $doctrineType) {
+            $connection->getDatabasePlatform()->registerDoctrineTypeMapping($dbType, $doctrineType);
+        }
 
         $entityManager = ModelManager::createInstance(
             $connection,

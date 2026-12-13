@@ -1362,7 +1362,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     {
         $connection = Shopware()->Container()->get(Connection::class);
         $query = $connection->createQueryBuilder();
-        $query->select(['locale_id, IFNULL(main_id, id)']);
+        $query->select('locale_id, IFNULL(main_id, id)');
         $query->from('s_core_shops');
         $query->where('s_core_shops.default = 1');
         $query->setMaxResults(1);

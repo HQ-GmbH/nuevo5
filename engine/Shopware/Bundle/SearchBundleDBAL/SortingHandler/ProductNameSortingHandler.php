@@ -80,7 +80,7 @@ class ProductNameSortingHandler implements SortingHandlerInterface
             self::TRANSLATION,
             $query->expr()->and(
                 $query->expr()->eq(self::TRANSLATION . '.articleID', self::PRODUCT . '.id'),
-                $query->expr()->eq(self::TRANSLATION . '.languageID', $context->getShop()->getId()),
+                $query->expr()->eq(self::TRANSLATION . '.languageID', (string) $context->getShop()->getId()),
                 $query->expr()->isNotNull(self::TRANSLATION_NAME),
                 $query->expr()->neq(self::TRANSLATION_NAME, $query->expr()->literal(''))
             )

@@ -71,7 +71,7 @@ class TaxGateway implements TaxGatewayInterface
     public function getRules(Group $customerGroup, ?Area $area = null, ?Country $country = null, ?State $state = null)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getTaxFields())
+        $query->select(...$this->fieldHelper->getTaxFields())
             ->from('s_core_tax', 'tax');
 
         $statement = $query->executeQuery();
@@ -118,7 +118,7 @@ class TaxGateway implements TaxGatewayInterface
         $stateId = $state ? $state->getId() : null;
 
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getTaxRuleFields());
+        $query->select(...$this->fieldHelper->getTaxRuleFields());
 
         $query->from('s_core_tax_rules', 'taxRule')
             ->andWhere('(taxRule.areaID = :area OR taxRule.areaID IS NULL)')

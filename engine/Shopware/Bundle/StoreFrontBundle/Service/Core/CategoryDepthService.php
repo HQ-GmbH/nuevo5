@@ -48,7 +48,7 @@ class CategoryDepthService implements CategoryDepthServiceInterface
     {
         $depth += \count(array_filter($category->getPath()));
         $query = $this->connection->createQueryBuilder();
-        $query->select(['category.id', 'category.path'])
+        $query->select('category.id', 'category.path')
             ->from('s_categories', 'category')
             ->andWhere('ROUND(LENGTH(path) - LENGTH(REPLACE (path, "|", "")) - 1) <= :depth')
             ->andWhere('category.active = 1')

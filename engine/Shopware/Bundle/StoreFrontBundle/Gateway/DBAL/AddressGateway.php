@@ -77,9 +77,9 @@ class AddressGateway implements AddressGatewayInterface
     private function createQuery(): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect($this->fieldHelper->getAddressFields());
-        $query->addSelect($this->fieldHelper->getCountryFields());
-        $query->addSelect($this->fieldHelper->getStateFields());
+        $query->addSelect(...$this->fieldHelper->getAddressFields());
+        $query->addSelect(...$this->fieldHelper->getCountryFields());
+        $query->addSelect(...$this->fieldHelper->getStateFields());
 
         $query->from('s_user_addresses', 'address');
         $query->leftJoin('address', 's_user_addresses_attributes', 'addressAttribute', 'addressAttribute.address_id = address.id');

@@ -86,10 +86,10 @@ class PropertyGateway implements PropertyGatewayInterface
 
         $query
             ->addSelect('relations.position as __relations_position')
-            ->addSelect($this->fieldHelper->getPropertySetFields())
-            ->addSelect($this->fieldHelper->getPropertyGroupFields())
-            ->addSelect($this->fieldHelper->getPropertyOptionFields())
-            ->addSelect($this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getPropertySetFields())
+            ->addSelect(...$this->fieldHelper->getPropertyGroupFields())
+            ->addSelect(...$this->fieldHelper->getPropertyOptionFields())
+            ->addSelect(...$this->fieldHelper->getMediaFields())
         ;
 
         $query->from('s_filter', 'propertySet')

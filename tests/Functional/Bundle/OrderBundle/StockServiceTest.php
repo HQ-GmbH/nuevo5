@@ -68,6 +68,7 @@ class StockServiceTest extends TestCase
         $sql = 'SELECT * FROM s_order WHERE id = :orderId';
         $result = $modelManager->getConnection()->executeQuery($sql, ['orderId' => $order->getId()])->fetchAssociative();
 
+        static::assertIsArray($result);
         static::assertSame(1, (int) $result['userID']);
         static::assertSame(131.81, (float) $result['invoice_amount']);
         static::assertSame(110.76, (float) $result['invoice_amount_net']);

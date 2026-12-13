@@ -348,12 +348,12 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
 
         /** @var QueryBuilder $builder */
         $builder = $this->get(\Doctrine\DBAL\Connection::class)->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'SQL_CALC_FOUND_ROWS articles.id as articleId',
             'articles.name',
             'details.ordernumber as number',
             'suppliers.name as supplierName',
-        ]);
+        );
         $builder->from('s_articles', 'articles')
             ->leftJoin('articles', 's_articles_categories', 'categories', 'articles.id = categories.articleID AND categories.categoryID = :categoryId')
             ->join('articles', 's_articles_supplier', 'suppliers', 'articles.supplierID = suppliers.id')

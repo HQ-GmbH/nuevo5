@@ -861,7 +861,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
     {
         $query = $this->container->get(Connection::class)->createQueryBuilder();
 
-        $ids = $query->select(['mapping.stream_id'])
+        $ids = $query->select('mapping.stream_id')
             ->from('s_customer_streams_mapping', 'mapping')
             ->innerJoin('mapping', 's_customer_streams', 'streams', 'streams.id = mapping.stream_id')
             ->where('mapping.customer_id = :id')

@@ -477,12 +477,12 @@ class Repository
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'COUNT(search.searchterm) AS countRequests',
             'search.searchterm',
             'MAX(search.results) as countResults',
             'GROUP_CONCAT(DISTINCT shops.name SEPARATOR ", ") as shop',
-        ])
+        )
             ->from('s_statistics_search', 'search')
             ->leftJoin('search', 's_core_shops', 'shops', 'search.shop_id = shops.id')
             ->groupBy('search.searchterm')
@@ -1023,7 +1023,7 @@ class Repository
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'DATE(orders.ordertime) as orderTime',
 
             'SUM( IF(
@@ -1035,7 +1035,7 @@ class Repository
                 orders.status = -1,
                 1, 0
             )) as cancelledOrders',
-        ]);
+        );
 
         foreach ($shopIds as $shopId) {
             $shopId = (int) $shopId;
@@ -1077,11 +1077,11 @@ class Repository
     protected function createDailyTurnoverBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'DATE(orders.ordertime) as orderTime',
             'COUNT(orders.id) as orderCount',
             'SUM(orders.invoice_amount / orders.currencyFactor) as turnover',
-        ]);
+        );
 
         $builder->from('s_order', 'orders')
             ->where('orders.status NOT IN (-1, 4)')
@@ -1108,11 +1108,11 @@ class Repository
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'visitor.datum AS date',
             'SUM(visitor.pageimpressions) AS clicks',
             'SUM(visitor.uniquevisits) as visits',
-        ]);
+        );
 
         $builder->from('s_statistics_visitors', 'visitor')
             ->orderBy('visitor.datum', 'DESC')
@@ -1138,11 +1138,11 @@ class Repository
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'firstlogin as firstLogin',
             'COUNT(users.id) as registrations',
             'COUNT(orders.id) as customers',
-        ]);
+        );
 
         $builder->from('s_user', 'users')
             ->leftJoin(
@@ -1171,14 +1171,14 @@ class Repository
     protected function createProductImpressionBuilder($offset, $limit, array $sort = [])
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'articleImpression.articleId',
             'article.name as articleName',
             'SUM(CASE WHEN deviceType = "desktop" THEN impressions ELSE 0 END) as desktopImpressions',
             'SUM(CASE WHEN deviceType = "tablet" THEN impressions ELSE 0 END) as tabletImpressions',
             'SUM(CASE WHEN deviceType = "mobile" THEN impressions ELSE 0 END) as mobileImpressions',
             'SUM(articleImpression.impressions) as totalImpressions',
-        ]);
+        );
 
         $builder->from('s_statistics_article_impression', 'articleImpression')
             ->leftJoin('articleImpression', 's_articles', 'article', 'articleImpression.articleId = article.id')
@@ -1199,10 +1199,10 @@ class Repository
     protected function createProductAmountBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'COUNT(DISTINCT orders.id) AS orderCount',
             'SUM((details.price * details.quantity)/currencyFactor) AS turnover',
-        ])
+        )
             ->from('s_order', 'orders')
             ->innerJoin('orders', 's_order_details', 'details', 'orders.id = details.orderID AND details.modus=0')
             ->innerJoin('details', 's_articles', 'articles', 'details.articleID = articles.id')
@@ -1234,11 +1234,11 @@ class Repository
     protected function createAmountBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, array $shopIds = [])
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'COUNT(orders.id) AS orderCount',
             'SUM(orders.invoice_amount / orders.currencyFactor) AS turnover',
             'Date_Format(orders.ordertime, \'%W\') as displayDate',
-        ]);
+        );
 
         $builder->from('s_order', 'orders')
             ->leftJoin('orders', 's_premium_dispatch', 'dispatch', 'orders.dispatchID = dispatch.id')
@@ -1278,7 +1278,7 @@ class Repository
     protected function createVisitorImpressionBuilder($offset, $limit, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null, array $sort = [])
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'visitors.datum',
             'SUM(CASE WHEN deviceType = "desktop" THEN pageimpressions ELSE 0 END) as desktopImpressions',
             'SUM(CASE WHEN deviceType = "tablet" THEN pageimpressions ELSE 0 END) as tabletImpressions',
@@ -1288,7 +1288,7 @@ class Repository
             'SUM(CASE WHEN deviceType = "tablet" THEN uniquevisits ELSE 0 END) as tabletVisits',
             'SUM(CASE WHEN deviceType = "mobile" THEN uniquevisits ELSE 0 END) as mobileVisits',
             'SUM(visitors.uniquevisits) AS totalVisits',
-        ]);
+        );
 
         $builder->from('s_statistics_visitors', 'visitors')
             ->leftJoin('visitors', 's_core_shops', 'shops', 'visitors.shopID = shops.id')
@@ -1311,10 +1311,10 @@ class Repository
     protected function createAgeOfCustomersBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, array $shopIds = [])
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'users.firstlogin as firstLogin',
             'users.birthday',
-        ])
+        )
             ->from('s_user', 'users')
             ->andWhere('users.birthday IS NOT NULL')
             ->andWhere("users.birthday != '0000-00-00'")
@@ -1343,12 +1343,12 @@ class Repository
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'DATE(orders.ordertime) as orderTime',
             '(DATE(orders.ordertime) = DATE(users.firstlogin)) as isNewCustomerOrder',
             'billing.salutation',
             'orders.userID as userId',
-        ]);
+        );
         $builder->from('s_order', 'orders')
             ->innerJoin('orders', 's_user', 'users', 'orders.userID = users.id')
             ->innerJoin('users', 's_user_addresses', 'billing', 'billing.id = users.default_billing_address_id and billing.user_id = users.id')
@@ -1368,11 +1368,11 @@ class Repository
     protected function createProductSalesBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'SUM(details.quantity) AS sales',
             'articles.name',
             'details.articleordernumber as ordernumber',
-        ])
+        )
             ->from('s_order_details', 'details')
             ->innerJoin('details', 's_articles', 'articles', 'articles.id = details.articleID')
             ->innerJoin('details', 's_order', 'orders', 'orders.id = details.orderID')
@@ -1394,12 +1394,12 @@ class Repository
     protected function createPartnerRevenueBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'SUM(orders.invoice_amount / orders.currencyFactor) AS turnover',
             'partners.company AS partner',
             'orders.partnerID as trackingCode',
             'partners.id as partnerId',
-        ])
+        )
             ->from('s_order', 'orders')
             ->leftJoin('orders', 's_emarketing_partner', 'partners', 'partners.idcode = orders.partnerID')
             ->where('orders.status NOT IN (-1, 4)')
@@ -1420,13 +1420,13 @@ class Repository
     protected function createReferrerRevenueBuilder(?Shop $shop = null, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'ROUND(orders.invoice_amount / orders.currencyFactor, 2) AS turnover',
             'users.id as userID',
             'orders.referer AS referrer',
             'DATE(users.firstlogin) as firstLogin',
             'DATE(orders.ordertime) as orderTime',
-        ])
+        )
             ->from('s_order', 'orders')
             ->innerJoin('orders', 's_user', 'users', 'orders.userID = users.id')
             ->where('orders.status != 4 AND orders.status != -1')
@@ -1451,10 +1451,10 @@ class Repository
     protected function createVisitedReferrerBuilder(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $builder = $this->connection->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'COUNT(referrers.referer) as count',
             'referrers.referer as referrer',
-        ])
+        )
             ->from('s_statistics_referer', 'referrers')
             ->groupBy('referer')
             ->orderBy('count', 'DESC');

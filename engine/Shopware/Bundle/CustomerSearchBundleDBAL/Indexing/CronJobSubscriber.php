@@ -121,7 +121,7 @@ class CronJobSubscriber implements SubscriberInterface
     private function fetchStreams(): array
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['id', 'name', 'conditions', 'freeze_up', 'static']);
+        $query->select('id', 'name', 'conditions', 'freeze_up', 'static');
         $query->from('s_customer_streams', 'streams');
 
         return $query->executeQuery()->fetchAllAssociative();
@@ -130,7 +130,7 @@ class CronJobSubscriber implements SubscriberInterface
     private function createQuery(): LastIdQuery
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['id', 'id']);
+        $query->select('id', 'id');
         $query->from('s_user', 'u');
         $query->where('u.id > :lastId');
         $query->setParameter('lastId', 0);

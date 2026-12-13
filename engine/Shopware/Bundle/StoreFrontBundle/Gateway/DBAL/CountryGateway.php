@@ -106,7 +106,7 @@ class CountryGateway implements CountryGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getAreaFields());
+        $query->select(...$this->fieldHelper->getAreaFields());
 
         $query->from('s_core_countries_areas', 'countryArea')
             ->where('countryArea.id IN (:ids)')
@@ -134,7 +134,7 @@ class CountryGateway implements CountryGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getCountryFields());
+        $query->select(...$this->fieldHelper->getCountryFields());
         $query->from('s_core_countries', 'country')
             ->leftJoin('country', 's_core_countries_attributes', 'countryAttribute', 'countryAttribute.countryID = country.id')
             ->where('country.id IN (:ids)')
@@ -157,7 +157,7 @@ class CountryGateway implements CountryGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getCountryFields());
+        $query->select(...$this->fieldHelper->getCountryFields());
         $query->from('s_core_countries', 'country')
             ->leftJoin('country', 's_core_countries_attributes', 'countryAttribute', 'countryAttribute.countryID = country.id')
             ->orderBy('country.position', 'ASC');
@@ -256,7 +256,7 @@ class CountryGateway implements CountryGatewayInterface
     private function createStateQuery(ShopContextInterface $context): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getStateFields());
+        $query->select(...$this->fieldHelper->getStateFields());
 
         $query->from('s_core_countries_states', 'countryState')
             ->leftJoin('countryState', 's_core_countries_states_attributes', 'countryStateAttribute', 'countryStateAttribute.stateID = countryState.id');

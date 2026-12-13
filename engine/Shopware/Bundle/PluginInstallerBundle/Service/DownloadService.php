@@ -210,7 +210,7 @@ class DownloadService
     private function getPluginSource(string $name): string
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['plugin.source'])
+        $query->select('plugin.source')
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name = :name')
             ->setParameter('name', $name)

@@ -86,7 +86,7 @@ class MediaGateway implements MediaGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getMediaFields());
+        $query->select(...$this->fieldHelper->getMediaFields());
 
         $query->from('s_media', 'media')
             ->innerJoin('media', 's_media_album_settings', 'mediaSettings', 'mediaSettings.albumID = media.albumID')

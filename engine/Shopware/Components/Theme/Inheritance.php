@@ -388,7 +388,7 @@ class Inheritance
     private function fetchTemplates(): array
     {
         $query = $this->entityManager->getConnection()->createQueryBuilder();
-        $query->select([
+        $query->select(
             'template.id',
             'template.id',
             'template.template',
@@ -397,7 +397,7 @@ class Inheritance
             'plugin.name as plugin_name',
             'plugin.namespace as plugin_namespace',
             'plugin.source as plugin_source',
-        ]);
+        );
         $query->leftJoin('template', 's_core_plugins', 'plugin', 'plugin.id = template.plugin_id');
         $query->from('s_core_templates', 'template');
 
@@ -431,13 +431,13 @@ class Inheritance
     {
         $query = $this->entityManager->getConnection()->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'element.template_id',
             'element.name',
             'element_value.value',
             'element.default_value as defaultValue',
             'element.type',
-        ]);
+        );
 
         $query->from('s_core_templates_config_elements', 'element');
         $query->leftJoin('element', 's_core_templates_config_values', 'element_value', 'element_value.element_id = element.id AND element_value.shop_id = :shopId');

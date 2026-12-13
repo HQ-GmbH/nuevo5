@@ -97,8 +97,8 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getPriceFields())
-            ->addSelect($this->fieldHelper->getUnitFields());
+        $query->select(...$this->fieldHelper->getPriceFields())
+            ->addSelect(...$this->fieldHelper->getUnitFields());
 
         $query->from('s_articles_prices', 'price')
             ->innerJoin('price', 's_articles_details', 'variant', 'variant.id = price.articledetailsID')

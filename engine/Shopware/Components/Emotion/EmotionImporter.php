@@ -149,7 +149,7 @@ class EmotionImporter implements EmotionImporterInterface
         $missingPlugins = [];
 
         $plugins = $this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'plugin.name as array_key',
                 '(plugin.id > 0) as plugin_exists',
                 'plugin.name as plugin_name',
@@ -157,7 +157,7 @@ class EmotionImporter implements EmotionImporterInterface
                 'plugin.active',
                 'plugin.installation_date IS NOT NULL as installed',
                 'plugin.version as currentVersion',
-            ])
+            )
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name IN (:names)')
             ->setParameter('names', $technicalNames, ArrayParameterType::STRING)

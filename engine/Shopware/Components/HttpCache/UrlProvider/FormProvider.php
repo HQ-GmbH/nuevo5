@@ -66,7 +66,7 @@ class FormProvider implements UrlProviderInterface
     public function getUrls(Context $context, $limit = null, $offset = null): array
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['id'])
+            ->addSelect('id')
             ->setParameter('shop', $context->getShopId())
             ->orderBy('id');
 
@@ -98,7 +98,7 @@ class FormProvider implements UrlProviderInterface
     public function getCount(Context $context): int
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(id)'])
+            ->addSelect('COUNT(id)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();

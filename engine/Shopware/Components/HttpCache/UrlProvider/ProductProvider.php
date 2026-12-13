@@ -66,7 +66,7 @@ class ProductProvider implements UrlProviderInterface
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['DISTINCT details.articleID'])
+            ->addSelect('DISTINCT details.articleID')
             ->andWhere('details.kind = 1')
             ->orderBy('details.articleID', 'ASC')
             ->setParameter('shop', $context->getShopId());
@@ -99,7 +99,7 @@ class ProductProvider implements UrlProviderInterface
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(DISTINCT details.articleID)'])
+            ->addSelect('COUNT(DISTINCT details.articleID)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();

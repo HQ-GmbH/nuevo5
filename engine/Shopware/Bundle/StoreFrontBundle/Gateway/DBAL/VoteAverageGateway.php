@@ -77,11 +77,11 @@ class VoteAverageGateway implements VoteAverageGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'articleID',
             'COUNT(id) as total',
             'points',
-        ]);
+        );
 
         $query->from('s_articles_vote', 'vote')
             ->where('vote.articleID IN (:products)')

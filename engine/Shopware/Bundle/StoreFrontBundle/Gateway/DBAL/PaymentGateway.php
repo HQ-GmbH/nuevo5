@@ -71,7 +71,7 @@ class PaymentGateway implements PaymentGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->addSelect($this->fieldHelper->getPaymentFields());
+        $query->addSelect(...$this->fieldHelper->getPaymentFields());
 
         $query->from('s_core_paymentmeans', 'payment')
             ->leftJoin('payment', 's_core_paymentmeans_attributes', 'paymentAttribute', 'paymentAttribute.paymentmeanID = payment.id')

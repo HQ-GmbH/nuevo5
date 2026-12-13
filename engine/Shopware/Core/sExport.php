@@ -1739,7 +1739,7 @@ class sExport implements Enlight_Hook
         }
         $sql_basket = [];
         foreach ($basket as $key => $value) {
-            $sql_basket[] = $this->connection->quote($value) . " as `$key`";
+            $sql_basket[] = $this->connection->quote((string) $value) . " as `$key`";
         }
         $sql_basket = implode(', ', $sql_basket);
 

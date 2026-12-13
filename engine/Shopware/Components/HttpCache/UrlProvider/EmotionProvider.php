@@ -48,7 +48,7 @@ class EmotionProvider extends CategoryProvider
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['emo.id', 'emo.is_landingpage', '(cat.path IS NULL) AS isIndex'])
+            ->addSelect('emo.id', 'emo.is_landingpage', '(cat.path IS NULL) AS isIndex')
             ->orderBy('emo.id')
             ->setParameter('shop', $context->getShopId());
 
@@ -88,7 +88,7 @@ class EmotionProvider extends CategoryProvider
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(emo.id)'])
+            ->addSelect('COUNT(emo.id)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();
@@ -119,6 +119,6 @@ class EmotionProvider extends CategoryProvider
     private function prepareSubQuery()
     {
         return parent::getBaseQuery()
-            ->addSelect(['cat.id']);
+            ->addSelect('cat.id');
     }
 }
