@@ -43,13 +43,13 @@ class Shopware_Controllers_Backend_CustomSorting extends Shopware_Controllers_Ba
         $data = $connection->fetchAssociative(
             'SELECT `hide_sortings`, `sorting_ids` FROM s_categories WHERE id = :id',
             ['id' => $categoryId]
-        );
+        ) ?: [];
 
         $connection->executeStatement(
             'UPDATE s_categories SET `hide_sortings` = :hideSortings, `sorting_ids` = :sortingIds WHERE path LIKE :path',
             [
-                'hideSortings' => (int) $data['hide_sortings'],
-                'sortingIds' => (string) $data['sorting_ids'],
+                'hideSortings' => (int) ($data['hide_sortings'] ?? 0),
+                'sortingIds' => (string) ($data['sorting_ids'] ?? ''),
                 'path' => '%|' . $categoryId . '|%',
             ]
         );

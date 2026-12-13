@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `f3924a4d63447f741f5bd8e8da650658`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `f130c5204430daa03102545ec1269b6f`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -15,7 +15,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `doctrine/annotations` | 2.0.2 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
 | `doctrine/collections` | 2.6.0 | MIT |
-| `doctrine/dbal` | 3.10.7 | MIT |
+| `doctrine/dbal` | 4.6.0 | MIT |
 | `doctrine/deprecations` | 1.2.0 | MIT |
 | `doctrine/event-manager` | 2.1.1 | MIT |
 | `doctrine/inflector` | 2.1.1 | MIT |

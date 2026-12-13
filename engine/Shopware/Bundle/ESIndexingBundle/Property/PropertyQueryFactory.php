@@ -60,7 +60,7 @@ class PropertyQueryFactory
     private function createOptionQuery($limit = null)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['propertyGroups.id', 'propertyGroups.id'])
+        $query->select('propertyGroups.id', 'propertyGroups.id')
             ->from('s_filter_options', 'propertyGroups')
             ->where('propertyGroups.id > :lastId')
             ->orderBy('propertyGroups.id', 'ASC')

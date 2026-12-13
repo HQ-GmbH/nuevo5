@@ -106,7 +106,7 @@ class BlogGateway implements BlogGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getBlogFields())
+        $query->select(...$this->fieldHelper->getBlogFields())
             ->addSelect('GROUP_CONCAT(blogTags.name) as __blog_tags');
 
         $query->from('s_blog', 'blog')
@@ -132,7 +132,7 @@ class BlogGateway implements BlogGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['blog_id', 'ordernumber'])
+        $query->select('blog_id', 'ordernumber')
             ->from('s_blog_assigned_articles', 'blogArticles')
             ->innerJoin('blogArticles', 's_articles_details', 'details', 'details.id = blogArticles.article_id')
             ->where('blogArticles.blog_id IN (:blogIds)')
@@ -148,7 +148,7 @@ class BlogGateway implements BlogGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['blog_id', 'media_id'])
+        $query->select('blog_id', 'media_id')
             ->from('s_blog_media', 'blogMedia')
             ->where('blogMedia.blog_id IN (:blogIds)')
             ->orderBy('preview', 'desc')

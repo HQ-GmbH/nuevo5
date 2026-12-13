@@ -76,8 +76,8 @@ class RelatedProductStreamsGateway implements RelatedProductStreamsGatewayInterf
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['relation.article_id'])
-            ->addSelect($this->fieldHelper->getRelatedProductStreamFields());
+        $query->select('relation.article_id')
+            ->addSelect(...$this->fieldHelper->getRelatedProductStreamFields());
 
         $query->from('s_product_streams_articles', 'relation')
             ->innerJoin('relation', 's_product_streams', 'stream', 'stream.id = relation.stream_id')

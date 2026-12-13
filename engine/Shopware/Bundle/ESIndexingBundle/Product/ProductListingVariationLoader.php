@@ -370,13 +370,13 @@ class ProductListingVariationLoader
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->addSelect([
+        $query->addSelect(
             'DISTINCT availableVariant.articleID',
             'relations.article_id as variant_id',
             'prices.price as price',
             'relations.option_id',
             'options.group_id',
-        ]);
+        );
 
         $query->from('s_articles_details', 'availableVariant');
         $query->innerJoin('availableVariant', 's_articles', 'product', 'availableVariant.articleId = product.id');
@@ -481,13 +481,13 @@ class ProductListingVariationLoader
         $query = $this->connection->createQueryBuilder();
         $query->setParameter('variants', $variantIds, ArrayParameterType::INTEGER);
 
-        $query->addSelect([
+        $query->addSelect(
             'availableVariant.articleID',
             'relations.article_id as variant_id',
             'instock >= minpurchase as availability',
             'relations.option_id',
             'options.group_id',
-        ]);
+        );
 
         $query->from('s_articles_details', 'availableVariant');
         $query->innerJoin('availableVariant', 's_article_configurator_option_relations', 'relations', 'relations.article_id = availableVariant.id');

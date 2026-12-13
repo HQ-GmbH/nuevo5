@@ -122,9 +122,9 @@ class PropertyProvider implements ProviderInterface
     {
         $query = $this->connection->createQueryBuilder();
         $query
-            ->addSelect($this->fieldHelper->getPropertyGroupFields())
-            ->addSelect($this->fieldHelper->getPropertyOptionFields())
-            ->addSelect($this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getPropertyGroupFields())
+            ->addSelect(...$this->fieldHelper->getPropertyOptionFields())
+            ->addSelect(...$this->fieldHelper->getMediaFields())
         ;
 
         $query->from('s_filter_options', 'propertyGroup')

@@ -186,7 +186,7 @@ class LicenseCheck implements CheckInterface
     {
         /** @var \Doctrine\DBAL\Query\QueryBuilder $queryBuilder */
         $queryBuilder = $this->connection->createQueryBuilder();
-        $queryBuilder->select(['host', 'license'])
+        $queryBuilder->select('host', 'license')
             ->from('s_core_licenses', 'license')
             ->where('license.active = 1')
             ->andWhere('license.module IN (:modules)')

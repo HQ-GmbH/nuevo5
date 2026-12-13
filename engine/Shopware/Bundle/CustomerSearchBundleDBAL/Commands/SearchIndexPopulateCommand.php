@@ -77,7 +77,7 @@ class SearchIndexPopulateCommand extends ShopwareCommand
     private function createQuery()
     {
         $query = $this->container->get(\Doctrine\DBAL\Connection::class)->createQueryBuilder();
-        $query->select(['id', 'id']);
+        $query->select('id', 'id');
         $query->from('s_user', 'u');
         $query->where('u.id > :lastId');
         $query->setParameter('lastId', 0);

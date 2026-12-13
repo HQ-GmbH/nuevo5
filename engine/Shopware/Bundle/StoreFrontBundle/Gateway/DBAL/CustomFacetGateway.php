@@ -131,7 +131,7 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
     private function createQuery(ShopContextInterface $context)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getCustomFacetFields());
+        $query->select(...$this->fieldHelper->getCustomFacetFields());
         $query->from('s_search_custom_facet', 'customFacet');
         $query->andWhere('customFacet.active = 1');
         $this->fieldHelper->addCustomFacetTranslation($query, $context);
@@ -189,7 +189,7 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
     private function getCategoryMapping(array $categoryIds): array
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['id', 'facet_ids'])
+        $query->select('id', 'facet_ids')
             ->from('s_categories', 'categories')
             ->where('categories.id IN (:ids)')
             ->setParameter('ids', $categoryIds, ArrayParameterType::INTEGER);
@@ -236,11 +236,11 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         }
 
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'streams.id',
             'streams.conditions',
             'GROUP_CONCAT(variant.ordernumber) as numbers',
-        ]);
+        );
         $query->from('s_product_streams', 'streams');
         $query->leftJoin('streams', 's_product_streams_selection', 'articles', 'articles.stream_id = streams.id');
         $query->leftJoin('articles', 's_articles_details', 'variant', 'variant.articleID = articles.article_id AND variant.kind = 1');

@@ -73,7 +73,7 @@ class BacklogReader implements BacklogReaderInterface
     public function read($lastId, $limit)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['id', 'event', 'payload', 'time'])
+        $query->select('id', 'event', 'payload', 'time')
             ->from('s_es_backlog', 'backlog')
             ->andWhere('backlog.id > :lastId')
             ->orderBy('backlog.id', 'ASC')

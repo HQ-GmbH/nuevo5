@@ -130,7 +130,8 @@ class Db
 
         unset($options['username'], $options['adapter']);
 
-        return DriverManager::getConnection($options, $config, $eventManager);
+        // Doctrine DBAL 4 no longer has an event manager; the argument stays for compatibility (used by the ORM only)
+        return DriverManager::getConnection($options, $config);
     }
 
     /**

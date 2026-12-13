@@ -69,7 +69,7 @@ class ListingPriceTable implements ListingPriceTableInterface
 
         $selection = 'MIN(' . $this->listingPriceHelper->getSelection($context) . ') as cheapest_price';
 
-        $query->select(['prices.*', $selection]);
+        $query->select('prices.*', $selection);
         $query->from('s_articles', 'product');
         $query->innerJoin('product', 's_core_tax', 'tax', 'tax.id = product.taxID');
         $query->innerJoin('product', '(' . $priceTable->getSQL() . ')', 'prices', 'product.id = prices.articleID');

@@ -93,7 +93,8 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
             $state ? $state->getId() : null
         );
 
-        $builder = $this->container->get(Connection::class)->createQueryBuilder();
+        $connection = $this->container->get(Connection::class);
+        $builder = $connection->createQueryBuilder();
 
         $fields = [
             'details.id',
@@ -109,7 +110,7 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
             'COALESCE(customer_group_prices.price,default_prices.price) AS price',
         ];
 
-        $builder->select($fields);
+        $builder->select(...$fields);
         $builder->from('s_articles_details', 'details');
         $builder->innerJoin('details', 's_articles', 'product', 'details.articleID = product.id');
         $builder->innerJoin('product', 's_articles_supplier', 'supplier', 'supplier.id = product.supplierID');
@@ -147,7 +148,7 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
 
         $result = $builder->executeQuery()->fetchAllAssociative();
 
-        $total = (int) $builder->getConnection()->fetchOne('SELECT FOUND_ROWS()');
+        $total = (int) $connection->fetchOne('SELECT FOUND_ROWS()');
 
         $result = $this->addAdditionalTextForVariant($result);
 

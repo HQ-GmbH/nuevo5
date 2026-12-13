@@ -93,7 +93,7 @@ class EmotionTemplateCheck implements CheckInterface
     private function getActiveEmotionTemplates()
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['shop.name as shopName', 'template.name as templateName'])
+        $query->select('shop.name as shopName', 'template.name as templateName')
             ->from('s_core_templates', 'template')
             ->innerJoin('template', 's_core_shops', 'shop', 'shop.template_id = template.id')
             ->andWhere('template.version < 3');

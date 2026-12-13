@@ -27,8 +27,7 @@ use Doctrine\DBAL\Types\JsonType;
  * Behaves like the former DBAL 2 type: an empty column value is returned as an
  * empty array. Plugins should switch their mappings to type="json".
  *
- * @deprecated since nuevo5 (Doctrine DBAL 3 upgrade), will be removed together with
- *             the upgrade to Doctrine DBAL 4. Use the type "json" instead.
+ * @deprecated since nuevo5 (Doctrine DBAL 3 upgrade), use the type "json" instead
  */
 class JsonArrayType extends JsonType
 {
@@ -37,7 +36,7 @@ class JsonArrayType extends JsonType
     /**
      * @return array<mixed>
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform): array
+    public function convertToPHPValue(mixed $value, AbstractPlatform $platform): array
     {
         if ($value === null || $value === '') {
             return [];
@@ -46,15 +45,5 @@ class JsonArrayType extends JsonType
         $result = parent::convertToPHPValue($value, $platform);
 
         return \is_array($result) ? $result : [];
-    }
-
-    public function getName(): string
-    {
-        return self::NAME;
-    }
-
-    public function requiresSQLCommentHint(AbstractPlatform $platform): bool
-    {
-        return true;
     }
 }

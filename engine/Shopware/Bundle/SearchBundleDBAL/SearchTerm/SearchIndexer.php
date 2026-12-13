@@ -245,7 +245,7 @@ class SearchIndexer implements SearchIndexerInterface
         $tables = $this->getSearchTables();
         $qb = $this->connection->createQueryBuilder();
         $qb
-            ->select(['si.keywordID', 'si.fieldID', 'sk.keyword'])
+            ->select('si.keywordID', 'si.fieldID', 'sk.keyword')
             ->addSelect('(SELECT tableId FROM s_search_fields WHERE s_search_fields.id = si.fieldID) AS tableId')
             ->addSelect('COUNT(*) AS count_self')
             ->from('s_search_index', 'si')
@@ -357,7 +357,7 @@ class SearchIndexer implements SearchIndexerInterface
         $ids = array_column($keywords, 'id');
 
         $translations = GroupedResult::fetchAllColumnGrouped($this->connection->createQueryBuilder()
-            ->select(['objectkey', 'objectdata'])
+            ->select('objectkey', 'objectdata')
             ->from('s_core_translations')
             ->where('objectkey IN (:ids)')
             ->andWhere('objecttype = :type')

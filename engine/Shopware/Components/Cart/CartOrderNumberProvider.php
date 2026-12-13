@@ -86,7 +86,7 @@ class CartOrderNumberProvider implements CartOrderNumberProviderInterface
         $qb = $this->connection->createQueryBuilder();
         $values = $qb->from('s_core_config_elements', 'elements')
             ->leftJoin('elements', 's_core_config_values', 'elementValues', 'elementValues.element_id = elements.id')
-            ->select(['elements.name', 'CONCAT(elements.value, \'|\', IFNULL(GROUP_CONCAT(elementValues.value SEPARATOR \'|\'), \'\'))'])
+            ->select('elements.name', 'CONCAT(elements.value, \'|\', IFNULL(GROUP_CONCAT(elementValues.value SEPARATOR \'|\'), \'\'))')
             ->where('elements.name IN (:names)')
             ->setParameter('names', self::CONFIG_KEYS, ArrayParameterType::STRING)
             ->groupBy('elements.name')

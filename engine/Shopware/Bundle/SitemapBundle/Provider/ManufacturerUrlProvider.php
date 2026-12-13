@@ -106,7 +106,7 @@ class ManufacturerUrlProvider implements UrlProviderInterface
         $categoryId = $shopContext->getShop()->getCategory()->getId();
 
         return $this->connection->createQueryBuilder()
-            ->select(['manufacturer.id', 'manufacturer.name', 'manufacturer.changed'])
+            ->select('manufacturer.id', 'manufacturer.name', 'manufacturer.changed')
             ->from('s_articles_supplier', 'manufacturer')
             ->innerJoin('manufacturer', 's_articles', 'product', 'product.supplierID = manufacturer.id')
             ->innerJoin('product', 's_articles_categories_ro', 'categories', 'categories.articleID = product.id AND categories.categoryID = :categoryId')

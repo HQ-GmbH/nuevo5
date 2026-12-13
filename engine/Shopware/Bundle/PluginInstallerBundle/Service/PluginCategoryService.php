@@ -190,12 +190,12 @@ class PluginCategoryService
     private function getCategoryDataForLocale($locale)
     {
         return GroupedResult::fetchAllAssociativeGrouped($this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'categories.parent_id',
                 'categories.name',
                 'categories.id as categoryId',
                 'categories.parent_id as parentId',
-            ])
+            )
             ->from('s_core_plugin_categories', 'categories')
             ->where('categories.locale = :locale')
             ->setParameter('locale', $locale)

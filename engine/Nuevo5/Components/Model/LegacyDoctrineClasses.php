@@ -18,7 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Model;
 
-use Doctrine\Deprecations\Deprecation;
+use Nuevo5\Components\BridgeDeprecation;
+use Nuevo5\Doctrine\Dbal\FetchMode;
 
 /**
  * Bridge for plugins: class names of Doctrine ORM 2 and doctrine/common that Doctrine ORM 3 no longer ships.
@@ -51,6 +52,8 @@ final class LegacyDoctrineClasses
     public const LAZY_ALIASES = [
         // doctrine/common is no longer installed (ORM 3 does not need it)
         'Doctrine\Common\Util\ClassUtils' => ClassUtils::class,
+        // removed in DBAL 4.0; fetch modes of the bridges Result::fetch() and fetchAll()
+        'Doctrine\DBAL\FetchMode' => FetchMode::class,
     ];
 
     private static bool $registered = false;
@@ -85,10 +88,9 @@ final class LegacyDoctrineClasses
 
         $replacement = self::LAZY_ALIASES[$className];
 
-        Deprecation::trigger(
-            'nuevo5/nuevo5',
-            'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
-            'The class %s no longer exists with Doctrine ORM 3, nuevo5 provides it as alias of %s. Please use %s.',
+        BridgeDeprecation::trigger(
+            'orm-alias-' . strtolower(str_replace('\\', '-', $className)),
+            'The class %s no longer exists with Doctrine ORM 3 / DBAL 4, nuevo5 provides it as alias of %s. Please use %s.',
             $className,
             $replacement,
             $replacement

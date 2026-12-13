@@ -108,8 +108,8 @@ class EmotionElementGateway
         $builder = $this->connection->createQueryBuilder();
 
         $builder->select('emotionElement.emotionID')
-                ->addSelect($this->fieldHelper->getEmotionElementFields())
-                ->addSelect($this->fieldHelper->getEmotionElementLibraryFields());
+                ->addSelect(...$this->fieldHelper->getEmotionElementFields())
+                ->addSelect(...$this->fieldHelper->getEmotionElementLibraryFields());
 
         $builder->from('s_emotion_element', 'emotionElement')
                 ->innerJoin('emotionElement', 's_library_component', 'emotionLibraryComponent', 'emotionElement.componentID = emotionLibraryComponent.id');
@@ -132,9 +132,9 @@ class EmotionElementGateway
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select(['emotionElementValue.elementID'])
-                ->addSelect($this->fieldHelper->getEmotionElementValueFields())
-                ->addSelect($this->fieldHelper->getEmotionElementLibraryFieldFields());
+        $builder->select('emotionElementValue.elementID')
+                ->addSelect(...$this->fieldHelper->getEmotionElementValueFields())
+                ->addSelect(...$this->fieldHelper->getEmotionElementLibraryFieldFields());
 
         $builder->from('s_emotion_element_value', 'emotionElementValue')
                 ->innerJoin('emotionElementValue', 's_library_component_field', 'emotionLibraryComponentField', 'emotionElementValue.fieldID = emotionLibraryComponentField.id');
@@ -156,8 +156,8 @@ class EmotionElementGateway
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select(['emotionElementViewport.elementID'])
-            ->addSelect($this->fieldHelper->getEmotionElementViewportFields());
+        $builder->select('emotionElementViewport.elementID')
+            ->addSelect(...$this->fieldHelper->getEmotionElementViewportFields());
 
         $builder->from('s_emotion_element_viewports', 'emotionElementViewport');
 

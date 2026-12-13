@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -380,12 +383,12 @@ class WidgetsTest extends Enlight_Components_Test_Controller_TestCase
             'birthday' => '1990-01-01',
         ]);
 
-        $this->userId = (int) $this->connection->lastInsertId('s_user');
+        $this->userId = (int) $this->connection->lastInsertId();
 
         $addressData = array_merge(['user_id' => $this->userId], $addressData);
         $this->connection->insert('s_user_addresses', $addressData);
 
-        $addressId = $this->connection->lastInsertId('s_user_addresses');
+        $addressId = $this->connection->lastInsertId();
 
         /*
          * set default_billing_address_id

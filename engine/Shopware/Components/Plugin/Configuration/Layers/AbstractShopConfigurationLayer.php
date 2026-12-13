@@ -96,10 +96,10 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
 
         $builder = $this->configureQuery($builder, $shopId, $pluginName);
 
-        $values = $builder->select([
+        $values = $builder->select(
             'coreConfigElements.name',
             'coreConfigValues.value',
-        ])
+        )
             ->executeQuery()
             ->fetchAllKeyValue()
         ;

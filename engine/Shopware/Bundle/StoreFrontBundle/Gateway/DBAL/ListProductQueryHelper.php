@@ -70,14 +70,14 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
         $availableVariantQuery = $this->getHasAvailableVariantQuery();
         $fallbackPriceQuery = $this->getPriceCountQuery(':fallback');
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getArticleFields())
-            ->addSelect($this->fieldHelper->getTopSellerFields())
-            ->addSelect($this->fieldHelper->getVariantFields())
-            ->addSelect($this->fieldHelper->getUnitFields())
-            ->addSelect($this->fieldHelper->getTaxFields())
-            ->addSelect($this->fieldHelper->getPriceGroupFields())
-            ->addSelect($this->fieldHelper->getManufacturerFields())
-            ->addSelect($this->fieldHelper->getEsdFields())
+        $query->select(...$this->fieldHelper->getArticleFields())
+            ->addSelect(...$this->fieldHelper->getTopSellerFields())
+            ->addSelect(...$this->fieldHelper->getVariantFields())
+            ->addSelect(...$this->fieldHelper->getUnitFields())
+            ->addSelect(...$this->fieldHelper->getTaxFields())
+            ->addSelect(...$this->fieldHelper->getPriceGroupFields())
+            ->addSelect(...$this->fieldHelper->getManufacturerFields())
+            ->addSelect(...$this->fieldHelper->getEsdFields())
             ->addSelect('(' . $esdQuery->getSQL() . ') as __product_has_esd')
             ->addSelect('(' . $customerGroupQuery->getSQL() . ') as __product_blocked_customer_groups')
             ->addSelect('(' . $availableVariantQuery->getSQL() . ') as __product_has_available_variants')

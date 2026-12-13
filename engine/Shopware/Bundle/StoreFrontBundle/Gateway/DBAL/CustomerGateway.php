@@ -73,9 +73,9 @@ class CustomerGateway implements CustomerGatewayInterface
     private function fetchCustomers(array $ids): array
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect($this->fieldHelper->getCustomerFields());
-        $query->addSelect($this->fieldHelper->getCustomerGroupFields());
-        $query->addSelect($this->fieldHelper->getPaymentFields());
+        $query->addSelect(...$this->fieldHelper->getCustomerFields());
+        $query->addSelect(...$this->fieldHelper->getCustomerGroupFields());
+        $query->addSelect(...$this->fieldHelper->getPaymentFields());
         $query->addSelect('(SELECT 1 FROM s_campaigns_mailaddresses campaign_mail WHERE campaign_mail.email = customer.email LIMIT 1) as __active_campaign');
         $query->from('s_user', 'customer');
         $query->where('customer.id IN (:ids)');

@@ -47,7 +47,7 @@ class ProductWithNumberProvider extends ProductProvider
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['DISTINCT details.articleID', 'details.ordernumber'])
+            ->addSelect('DISTINCT details.articleID', 'details.ordernumber')
             ->orderBy('details.articleID', 'ASC')
             ->setParameter('shop', $context->getShopId());
 
@@ -79,7 +79,7 @@ class ProductWithNumberProvider extends ProductProvider
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(DISTINCT details.ordernumber)'])
+            ->addSelect('COUNT(DISTINCT details.ordernumber)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();

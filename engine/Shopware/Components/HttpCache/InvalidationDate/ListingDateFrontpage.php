@@ -87,7 +87,7 @@ class ListingDateFrontpage implements InvalidationDateInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['valid_from', 'valid_to']);
+        $query->select('valid_from', 'valid_to');
         $query->from('s_emotion', 'emotion');
         $query->innerJoin(
             'emotion',

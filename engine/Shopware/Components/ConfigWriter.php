@@ -93,12 +93,12 @@ class ConfigWriter
     private function getConfigValueByNameQuery($name, $namespace = null, $shopId = 1)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'element.id as elementId',
             'element.value',
             'elementValues.id as valueId',
             'elementValues.value as configured',
-        ]);
+        );
 
         $query->from('s_core_config_elements', 'element')
             ->leftJoin('element', 's_core_config_values', 'elementValues', 'elementValues.element_id = element.id AND elementValues.shop_id = :shopId')

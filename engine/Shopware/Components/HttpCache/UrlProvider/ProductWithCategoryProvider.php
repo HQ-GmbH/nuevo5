@@ -47,7 +47,7 @@ class ProductWithCategoryProvider extends ProductProvider
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['details.articleID', 'cat.id AS catId'])
+            ->addSelect('details.articleID', 'cat.id AS catId')
             ->andWhere('details.kind = 1')
             ->addOrderBy('details.articleID', 'ASC')
             ->addOrderBy('cat.id', 'ASC')
@@ -81,7 +81,7 @@ class ProductWithCategoryProvider extends ProductProvider
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(DISTINCT details.articleID, cat.id)'])
+            ->addSelect('COUNT(DISTINCT details.articleID, cat.id)')
             ->andWhere('details.kind = 1')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()

@@ -58,7 +58,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     {
         if (!$this->variantHelper->getVariantFacet()) {
             $query = $this->connection->createQueryBuilder()
-                ->select(['categories.articleID', 'categories.articleID'])
+                ->select('categories.articleID', 'categories.articleID')
                 ->from('s_articles_categories_ro', 'categories')
                 ->andWhere('categories.articleID > :lastId')
                 ->andWhere('categories.categoryID = :categoryId')
@@ -231,7 +231,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     private function createQuery($limit = null)
     {
         $query = $this->connection->createQueryBuilder()
-            ->select(['variant.id', 'variant.ordernumber'])
+            ->select('variant.id', 'variant.ordernumber')
             ->from('s_articles_details', 'variant')
             ->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID')
             ->andWhere('variant.id > :lastId')

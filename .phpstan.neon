@@ -53,6 +53,7 @@ parameters:
         - engine/Shopware/Plugins/Local
         - engine/Shopware/Components/DependencyInjection/LegacyPhpDumper.php # is copied from Symfony. To keep it comparable, we don't change it
         - tests/Functional/Components/DependencyInjection/LegacyPhpDumperTest.php
+        - tests/Functional/Components/Dbal/Dbal4BridgeTest.php # calls the API of DBAL 3 removed in DBAL 4 on purpose (bridges) and uses a temporary table unknown to phpstan-dba
     ignoreErrors:
         - '#apcu_#'
 
@@ -85,9 +86,6 @@ parameters:
             paths:
                 - engine/Shopware/Controllers/Backend/Search.php
 
-        # Some day this should be specified
-        - '#generic class PDOStatement .*does not specify its types: rowType#'
-
         - # This property contains many repositories, so we do not specify the type
             message: '#with generic class Shopware\\Components\\Model\\ModelRepository does not specify its types: TEntityClass#'
             path: engine/Shopware/Controllers/Backend/Config.php
@@ -102,12 +100,6 @@ parameters:
                 - engine/Shopware/Models/Emotion/Preset.php
                 - engine/Shopware/Models/Emotion/PresetTranslation.php
                 - engine/Shopware/Models/Emotion/Template.php
-
-        - # The config stores values as serialized strings, but the getter of the models return the actual type like bool or int
-            message: '#::\$value type mapping mismatch: database|property can contain #'
-            paths:
-                - engine/Shopware/Models/Config/Element.php
-                - engine/Shopware/Models/Config/Value.php
 
         - # Testing DI container stuff with auto-wiring services into controller actions. No possibility to teach that to PHPStan
             message: '#Service "Shopware\\Tests\\Functional\\Bundle\\ControllerBundle\\TestController\\Test" is not registered in the container#'
@@ -176,11 +168,6 @@ parameters:
             message: '#Query error: Column "s_order_basket_attributes.test_attr" does not exist#'
             count: 1
             path: tests/Functional/Components/Cart/CartToOrderAttributeTest.php
-
-        - # In this case PHPStan does not consider the second parameter flag of \Symfony\Component\DependencyInjection\ContainerInterface::get
-            message: '#Method Shopware\\Tests\\Mink\\Tests\\General\\Helpers\\SubContext::getService\(\) should return TService of object but returns object\|null#'
-            count: 1
-            path: tests/Mink/Tests/General/Helpers/SubContext.php
 
         - # Intentionally pass a wrong value for the test
             message: '#Parameter \#1 \$calculationType of method Shopware\\Bundle\\OrderBundle\\Service\\ShippingCostService::getShippingCostMultiplier\(\) expects 0\|1\|2\|3, 99 given#'

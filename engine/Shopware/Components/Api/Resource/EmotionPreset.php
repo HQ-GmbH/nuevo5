@@ -306,7 +306,7 @@ class EmotionPreset extends Resource
     private function getPlugins($technicalNames)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'plugin.name as array_key',
             '(plugin.id > 0) as plugin_exists',
             'plugin.name as plugin_name',
@@ -314,7 +314,7 @@ class EmotionPreset extends Resource
             'plugin.active',
             'plugin.installation_date IS NOT NULL as installed',
             'plugin.version as current_version',
-        ]);
+        );
         $query->from('s_core_plugins', 'plugin');
         $query->where('plugin.name IN (:names)');
         $query->setParameter('names', $technicalNames, ArrayParameterType::STRING);

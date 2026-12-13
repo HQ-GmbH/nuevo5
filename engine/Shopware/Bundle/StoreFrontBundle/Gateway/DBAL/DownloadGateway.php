@@ -86,7 +86,7 @@ class DownloadGateway implements DownloadGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getDownloadFields());
+        $query->select(...$this->fieldHelper->getDownloadFields());
 
         $query->from('s_articles_downloads', 'download')
             ->leftJoin('download', 's_articles_downloads_attributes', 'downloadAttribute', 'downloadAttribute.downloadID = download.id')

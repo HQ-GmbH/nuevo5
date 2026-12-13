@@ -789,7 +789,7 @@ class Repository extends ModelRepository
     private function searchCustomers(string $term, array $excludeOrders = []): array
     {
         $query = $this->getEntityManager()->getConnection()->createQueryBuilder();
-        $query->select(['DISTINCT customer.id']);
+        $query->select('DISTINCT customer.id');
         $query->from('s_user', 'customer');
 
         $builder = Shopware()->Container()->get('shopware.model.search_builder');
@@ -808,7 +808,7 @@ class Repository extends ModelRepository
         }
 
         $query = $this->getEntityManager()->getConnection()->createQueryBuilder();
-        $query->select(['orders.id']);
+        $query->select('orders.id');
         $query->from('s_order', 'orders');
         $query->where('orders.userID IN (:ids)');
         $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);

@@ -191,7 +191,7 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
         $streamId = $this->Request()->getParam('streamId');
         $query = Shopware()->Container()->get(Connection::class)->createQueryBuilder();
 
-        $query->select(['product.id', 'variant.ordernumber as number', 'product.name'])
+        $query->select('product.id', 'variant.ordernumber as number', 'product.name')
             ->from('s_articles', 'product')
             ->innerJoin('product', 's_product_streams_selection', 'streamProducts', 'streamProducts.article_id = product.id')
             ->innerJoin('product', 's_articles_details', 'variant', 'variant.id = product.main_detail_id')

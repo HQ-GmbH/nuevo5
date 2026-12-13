@@ -27,10 +27,12 @@
 
 namespace Shopware\Components\Model\DBAL;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Result as DbalResult;
 use InvalidArgumentException;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\QueryBuilder as Nuevo5QueryBuilder;
 use PDO;
 
 /**
@@ -91,7 +93,9 @@ class Result
         $this->statement = $builder->executeQuery();
 
         if ($useCountQuery) {
-            $this->totalCount = (int) $builder->getConnection()->fetchOne(
+            // Doctrine DBAL 4 removed QueryBuilder::getConnection(); the core connections share one PDO connection,
+            // so FOUND_ROWS() refers to the query above
+            $this->totalCount = (int) Shopware()->Container()->get(Connection::class)->fetchOne(
                 'SELECT FOUND_ROWS() as count'
             );
         }
@@ -161,9 +165,13 @@ class Result
      */
     private function addTotalCountSelect(QueryBuilder $builder)
     {
-        $select = $builder->getQueryPart('select');
+        // Doctrine DBAL 4 only exposes the select expressions with the query builder of nuevo5
+        if (!$builder instanceof Nuevo5QueryBuilder) {
+            throw new InvalidArgumentException(sprintf('The total count needs a query builder of the core connection (%s); pass $useCountQuery = false for other query builders.', Nuevo5QueryBuilder::class));
+        }
+        $select = $builder->getSelectExpressions();
         $select[0] = ' SQL_CALC_FOUND_ROWS ' . $select[0];
-        $builder->select($select);
+        $builder->select(...$select);
 
         return $this;
     }

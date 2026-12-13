@@ -29,42 +29,33 @@ namespace Shopware\Components\Model\DBAL\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use Doctrine\DBAL\Types\Types;
 
 class AllowInvalidArrayType extends Type
 {
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    public const NAME = 'array';
+
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return $platform->getClobTypeDeclarationSQL($fieldDeclaration);
+        return $platform->getClobTypeDeclarationSQL($column);
     }
 
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): string
     {
         return serialize($value);
     }
 
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue(mixed $value, AbstractPlatform $platform): mixed
     {
         if ($value === null) {
             return null;
         }
 
         $value = (\is_resource($value)) ? stream_get_contents($value) : $value;
-        $val = unserialize($value, ['allowed_classes' => false]);
+        $val = unserialize((string) $value, ['allowed_classes' => false]);
         if ($val === false && $value != 'b:0;') {
             return null;
         }
 
         return $val;
-    }
-
-    public function getName()
-    {
-        return Types::ARRAY;
-    }
-
-    public function requiresSQLCommentHint(AbstractPlatform $platform)
-    {
-        return true;
     }
 }

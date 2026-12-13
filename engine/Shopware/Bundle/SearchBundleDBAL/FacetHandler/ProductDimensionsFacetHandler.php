@@ -70,7 +70,7 @@ class ProductDimensionsFacetHandler implements PartialFacetHandlerInterface
 
         $this->variantHelper->joinVariants($query);
 
-        $query->select([
+        $query->select(
             'MIN(allVariants.height) as minHeight',
             'MAX(allVariants.height) as maxHeight',
             'MIN(allVariants.weight) as minWeight',
@@ -79,7 +79,7 @@ class ProductDimensionsFacetHandler implements PartialFacetHandlerInterface
             'MAX(allVariants.width) as maxWidth',
             'MIN(allVariants.length) as minLength',
             'MAX(allVariants.length) as maxLength',
-        ]);
+        );
 
         $query->setMaxResults(1);
 

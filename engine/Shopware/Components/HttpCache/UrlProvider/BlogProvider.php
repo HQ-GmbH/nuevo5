@@ -48,7 +48,7 @@ class BlogProvider extends CategoryProvider
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['blog.id AS blogID', 'cat.id AS catID'])
+            ->addSelect('blog.id AS blogID', 'cat.id AS catID')
             ->setParameter('shop', $context->getShopId());
 
         if ($limit !== null && $offset !== null) {
@@ -79,7 +79,7 @@ class BlogProvider extends CategoryProvider
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(DISTINCT blog.id, cat.id)'])
+            ->addSelect('COUNT(DISTINCT blog.id, cat.id)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();
@@ -108,6 +108,6 @@ class BlogProvider extends CategoryProvider
     private function prepareSubQuery()
     {
         return parent::getBaseQuery()
-            ->addSelect(['cat.id']);
+            ->addSelect('cat.id');
     }
 }

@@ -61,11 +61,11 @@ class BaseProductFactoryService implements BaseProductFactoryServiceInterface
         }
 
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'variant.id as variantId',
             'variant.ordernumber as number',
             'variant.articleID as productId',
-        ]);
+        );
         $query->from('s_articles_details', 'variant')
             ->where('variant.ordernumber IN(:numbers)')
             ->setParameter('numbers', $numbers, ArrayParameterType::STRING);

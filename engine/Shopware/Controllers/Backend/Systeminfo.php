@@ -124,7 +124,7 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
     public function getVersionListAction()
     {
         $rows = $this->get(Connection::class)->createQueryBuilder()
-            ->select(['version', 'name', 'namespace', 'source'])
+            ->select('version', 'name', 'namespace', 'source')
             ->from('s_core_plugins')
             ->executeQuery()
             ->fetchAllAssociative();

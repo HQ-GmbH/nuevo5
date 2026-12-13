@@ -74,9 +74,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
     public function get(BaseProduct $product, ShopContextInterface $context)
     {
         $query = $this->getQuery();
-        $query->addSelect($this->fieldHelper->getConfiguratorSetFields())
-            ->addSelect($this->fieldHelper->getConfiguratorGroupFields())
-            ->addSelect($this->fieldHelper->getConfiguratorOptionFields())
+        $query->addSelect(...$this->fieldHelper->getConfiguratorSetFields())
+            ->addSelect(...$this->fieldHelper->getConfiguratorGroupFields())
+            ->addSelect(...$this->fieldHelper->getConfiguratorOptionFields())
         ;
 
         $this->fieldHelper->addConfiguratorGroupTranslation($query, $context);
@@ -109,10 +109,10 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'optionRelation.option_id',
             '(' . $subQuery->getSQL() . ') as media_id',
-        ]);
+        );
 
         $query->from('s_articles', 'product')
             ->innerJoin('product', 's_article_configurator_set_option_relations', 'optionRelation', 'product.configurator_set_id = optionRelation.set_id')
@@ -143,10 +143,10 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'relations.option_id',
             "GROUP_CONCAT(DISTINCT assignedRelations.option_id, '' SEPARATOR '|') as combinations",
-        ]);
+        );
 
         $query->from('s_article_configurator_option_relations', 'relations')
             ->innerJoin('relations', 's_articles_details', 'variant', 'variant.id = relations.article_id AND variant.articleID = :articleId AND variant.active = 1')
@@ -175,9 +175,9 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             "GROUP_CONCAT(DISTINCT relations.option_id, '' SEPARATOR '|') as combinations",
-        ]);
+        );
 
         $query->from('s_articles_details', 'variant')
             ->innerJoin(
