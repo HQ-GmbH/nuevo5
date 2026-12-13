@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
@@ -744,8 +745,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             $builder->andWhere('filterOptions.id = :optionId');
             $builder->setParameter('optionId', $optionId);
         }
-        $statement = $builder->execute();
-        $data = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $data = $builder->executeQuery()->fetchAllAssociative();
 
         foreach ($data as &$row) {
             $row['id'] = (int) $row['id'];
@@ -3052,7 +3052,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         $this->get(Connection::class)->createQueryBuilder()
             ->delete('s_article_configurator_option_relations')
             ->where('article_id IN (:detailIds)')
-            ->setParameter('detailIds', $detailIds, Connection::PARAM_INT_ARRAY)
+            ->setParameter('detailIds', $detailIds, ArrayParameterType::INTEGER)
             ->execute();
 
         $builder = $this->get('models')->createQueryBuilder();

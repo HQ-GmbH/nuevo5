@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\DemoData;
 
 use DateTime;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use RuntimeException;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
@@ -282,7 +283,7 @@ class DemoDataInstaller
             $this->connection->executeStatement(
                 'DELETE FROM s_addon_premiums WHERE id IN (:ids)',
                 ['ids' => $ids],
-                ['ids' => Connection::PARAM_INT_ARRAY]
+                ['ids' => ArrayParameterType::INTEGER]
             );
             $this->increment('old demo premiums removed');
             $this->log(sprintf('Premium %s of the old demo data removed, its article is missing or an inactive old demo article.', $number));
@@ -820,7 +821,7 @@ class DemoDataInstaller
             return;
         }
         $params = ['ids' => $blogIds];
-        $types = ['ids' => Connection::PARAM_INT_ARRAY];
+        $types = ['ids' => ArrayParameterType::INTEGER];
         foreach (['s_blog_media', 's_blog_assigned_articles', 's_blog_tags', 's_blog_comments', 's_blog_attributes'] as $table) {
             $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE blog_id IN (:ids)', $params, $types);
         }
@@ -858,7 +859,7 @@ class DemoDataInstaller
         $removed = $this->connection->executeStatement(
             'DELETE FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
             ['numbers' => $numbers],
-            ['numbers' => Connection::PARAM_STR_ARRAY]
+            ['numbers' => ArrayParameterType::STRING]
         );
         if ($removed > 0) {
             $this->stats['premiums'] = (int) $removed;
@@ -870,13 +871,13 @@ class DemoDataInstaller
         $articleIds = $this->fetchIds(
             'SELECT DISTINCT articleID FROM s_articles_details WHERE ordernumber IN (:numbers)',
             ['numbers' => $this->catalog->getAllNumbers()],
-            ['numbers' => Connection::PARAM_STR_ARRAY]
+            ['numbers' => ArrayParameterType::STRING]
         );
         if ($articleIds === []) {
             return;
         }
         $params = ['ids' => $articleIds];
-        $types = ['ids' => Connection::PARAM_INT_ARRAY];
+        $types = ['ids' => ArrayParameterType::INTEGER];
 
         // Image mappings and variant images are not removed by the article resource for the main variant.
         $this->connection->executeStatement(
@@ -927,7 +928,7 @@ class DemoDataInstaller
         );
         if ($setIds !== []) {
             $params = ['ids' => $setIds];
-            $types = ['ids' => Connection::PARAM_INT_ARRAY];
+            $types = ['ids' => ArrayParameterType::INTEGER];
             $this->connection->executeStatement('DELETE FROM s_article_configurator_set_option_relations WHERE set_id IN (:ids)', $params, $types);
             $this->connection->executeStatement('DELETE FROM s_article_configurator_set_group_relations WHERE set_id IN (:ids)', $params, $types);
             $this->connection->executeStatement('DELETE FROM s_article_configurator_sets WHERE id IN (:ids)', $params, $types);
@@ -951,14 +952,14 @@ class DemoDataInstaller
                        AND NOT EXISTS (SELECT 1 FROM s_article_configurator_option_relations r WHERE r.option_id = o.id)
                        AND NOT EXISTS (SELECT 1 FROM s_article_configurator_set_option_relations s WHERE s.option_id = o.id)',
                     ['group' => (int) $groupId, 'names' => $optionNames],
-                    ['names' => Connection::PARAM_STR_ARRAY]
+                    ['names' => ArrayParameterType::STRING]
                 );
                 if ($unused !== []) {
                     $this->deleteTranslations('configuratoroption', $unused);
                     $this->connection->executeStatement(
                         'DELETE FROM s_article_configurator_options WHERE id IN (:ids)',
                         ['ids' => $unused],
-                        ['ids' => Connection::PARAM_INT_ARRAY]
+                        ['ids' => ArrayParameterType::INTEGER]
                     );
                 }
                 $inUse = $this->connection->fetchOne(
@@ -994,14 +995,14 @@ class DemoDataInstaller
         );
         if ($optionIds !== []) {
             $params = ['ids' => $optionIds];
-            $types = ['ids' => Connection::PARAM_INT_ARRAY];
+            $types = ['ids' => ArrayParameterType::INTEGER];
             $valueIds = $this->fetchIds('SELECT id FROM s_filter_values WHERE optionID IN (:ids)', $params, $types);
             if ($valueIds !== []) {
                 $this->deleteTranslations('propertyvalue', $valueIds);
                 $this->connection->executeStatement(
                     'DELETE FROM s_filter_articles WHERE valueID IN (:ids)',
                     ['ids' => $valueIds],
-                    ['ids' => Connection::PARAM_INT_ARRAY]
+                    ['ids' => ArrayParameterType::INTEGER]
                 );
                 $this->connection->executeStatement('DELETE FROM s_filter_values WHERE optionID IN (:ids)', $params, $types);
             }
@@ -1062,7 +1063,7 @@ class DemoDataInstaller
         $mediaIds = $this->fetchIds(
             'SELECT id FROM s_media WHERE name LIKE :name AND albumID IN (:albums)',
             ['name' => '%' . DemoDataCatalog::MEDIA_PREFIX . '%', 'albums' => [self::ALBUM_ARTICLES, self::ALBUM_SHOPPING_WORLDS, self::ALBUM_BLOG]],
-            ['albums' => Connection::PARAM_INT_ARRAY]
+            ['albums' => ArrayParameterType::INTEGER]
         );
         $resource = $this->getMediaResource();
         foreach ($mediaIds as $id) {
@@ -1147,7 +1148,7 @@ class DemoDataInstaller
         $this->connection->executeStatement(
             'DELETE FROM s_core_translations WHERE objecttype = :type AND objectkey IN (:keys)',
             ['type' => $type, 'keys' => $keys],
-            ['keys' => Connection::PARAM_INT_ARRAY]
+            ['keys' => ArrayParameterType::INTEGER]
         );
     }
 

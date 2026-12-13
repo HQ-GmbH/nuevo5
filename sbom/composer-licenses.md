@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8952e35a608fa58ffd849005d8acd754`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `2785470ff29fd0933daaca91394bff55`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -9,20 +9,20 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `aws/aws-sdk-php` | 3.413.2 | Apache-2.0 |
 | `bcremer/line-reader` | 1.3.0 | MIT |
 | `beberlei/assert` | 3.3.4 | BSD-2-Clause |
-| `beberlei/doctrineextensions` | 1.4.0 | BSD-3-Clause |
+| `beberlei/doctrineextensions` | 1.5.0 | BSD-3-Clause |
 | `brick/math` | 0.9.3 | MIT |
 | `cocur/slugify` | 4.8.0 | MIT |
 | `doctrine/annotations` | 1.14.4 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
 | `doctrine/collections` | 1.8.0 | MIT |
 | `doctrine/common` | 3.4.3 | MIT |
-| `doctrine/dbal` | 2.13.9 | MIT |
+| `doctrine/dbal` | 3.10.7 | MIT |
 | `doctrine/deprecations` | 1.2.0 | MIT |
 | `doctrine/event-manager` | 1.2.0 | MIT |
 | `doctrine/inflector` | 2.1.1 | MIT |
-| `doctrine/instantiator` | 1.5.0 | MIT |
+| `doctrine/instantiator` | 2.0.0 | MIT |
 | `doctrine/lexer` | 2.1.1 | MIT |
-| `doctrine/orm` | 2.15.2 | MIT |
+| `doctrine/orm` | 2.20.14 | MIT |
 | `doctrine/persistence` | 3.4.5 | MIT |
 | `dompdf/dompdf` | 3.1.6 | LGPL-2.1 |
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later |

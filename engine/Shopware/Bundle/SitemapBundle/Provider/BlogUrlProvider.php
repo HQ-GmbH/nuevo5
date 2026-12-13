@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Provider;
 
 use DateTime;
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Bundle\SitemapBundle\Struct\Url;
 use Shopware\Bundle\SitemapBundle\UrlProviderInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -86,9 +89,9 @@ class BlogUrlProvider implements UrlProviderInterface
             ->andWhere('category_id IN (:ids)')
             ->andWhere('cat.shops IS NULL OR cat.shops LIKE :shopLike')
             ->andWhere('blog.shop_ids IS NULL OR blog.shop_ids LIKE :shopLike')
-            ->setParameter(':shopLike', '%|' . $shopId . '|%')
-            ->setParameter('ids', $blogIds, Connection::PARAM_INT_ARRAY)
-            ->execute()
+            ->setParameter('shopLike', '%|' . $shopId . '|%')
+            ->setParameter('ids', $blogIds, ArrayParameterType::INTEGER)
+            ->executeQuery()
             ->fetchAllAssociative();
 
         $blogIds = array_column($blogs, 'id');

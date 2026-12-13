@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
@@ -499,9 +503,9 @@ class Helper
             ->groupBy('options.id')
             ->where('options.name IN (:names)')
             ->setParameter('article', $articleId)
-            ->setParameter(':names', $optionNames, Connection::PARAM_STR_ARRAY);
+            ->setParameter('names', $optionNames, ArrayParameterType::STRING);
 
-        return $query->execute()->fetchAllAssociative();
+        return $query->executeQuery()->fetchAllAssociative();
     }
 
     public function getProductData(array $data = []): array
@@ -876,13 +880,13 @@ class Helper
             ->innerJoin('relation', 's_articles_details', 'variant', 'variant.id = relation.article_id')
             ->where('variant.articleID = :article')
             ->groupBy('relation.article_id')
-            ->setParameter(':article', $articleId);
+            ->setParameter('article', $articleId);
 
         foreach ($ids as $id) {
             $query->andHaving("options LIKE '%|" . (int) $id . "|%'");
         }
 
-        $ids = $query->execute()->fetchAllAssociative();
+        $ids = $query->executeQuery()->fetchAllAssociative();
 
         return array_column($ids, 'article_id');
     }

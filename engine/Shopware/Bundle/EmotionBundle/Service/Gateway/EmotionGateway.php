@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Service\Gateway;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\EmotionBundle\Service\Gateway\Hydrator\EmotionHydrator;
 use Shopware\Bundle\EmotionBundle\Struct\Emotion;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper;
@@ -63,7 +66,7 @@ class EmotionGateway
     public function getList(array $emotionIds, ShopContextInterface $context)
     {
         $query = $this->getQuery($emotionIds);
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $emotions = [];
         foreach ($data as $row) {
@@ -95,7 +98,7 @@ class EmotionGateway
                 ->leftJoin('emotion', 's_emotion_templates', 'emotionTemplate', 'emotion.template_id = emotionTemplate.id');
 
         $builder->where('emotion.id IN (:emotionIds)')
-                ->setParameter('emotionIds', $emotionIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('emotionIds', $emotionIds, ArrayParameterType::INTEGER);
 
         $builder->groupBy('emotion.id');
 

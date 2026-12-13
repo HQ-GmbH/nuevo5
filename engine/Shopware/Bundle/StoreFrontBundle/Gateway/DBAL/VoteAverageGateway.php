@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\VoteHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\VoteAverageGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -85,14 +89,14 @@ class VoteAverageGateway implements VoteAverageGatewayInterface
             ->groupBy('vote.articleID')
             ->addGroupBy('vote.points')
             ->orderBy('vote.articleID', 'ASC')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER);
 
         if ($this->config->get('displayOnlySubShopVotes')) {
             $query->andWhere('(vote.shop_id = :shopId OR vote.shop_id IS NULL)');
-            $query->setParameter(':shopId', $context->getShop()->getId());
+            $query->setParameter('shopId', $context->getShop()->getId());
         }
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $result = [];
         foreach ($products as $product) {

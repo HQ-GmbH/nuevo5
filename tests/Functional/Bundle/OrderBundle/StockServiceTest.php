@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\OrderBundle;
@@ -63,7 +66,7 @@ class StockServiceTest extends TestCase
         $modelManager->flush($order);
 
         $sql = 'SELECT * FROM s_order WHERE id = :orderId';
-        $result = $modelManager->getConnection()->executeQuery($sql, ['orderId' => $order->getId()])->fetch();
+        $result = $modelManager->getConnection()->executeQuery($sql, ['orderId' => $order->getId()])->fetchAssociative();
 
         static::assertSame(1, (int) $result['userID']);
         static::assertSame(131.81, (float) $result['invoice_amount']);

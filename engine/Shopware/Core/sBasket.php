@@ -26,7 +26,10 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
@@ -243,7 +246,7 @@ class sBasket implements \Enlight_Hook
             ]
         );
 
-        $result = $queryBuilder->execute()->fetch(\PDO::FETCH_ASSOC);
+        $result = $queryBuilder->executeQuery()->fetchAssociative();
 
         return $result === false ? [] : $result;
     }
@@ -680,7 +683,7 @@ class sBasket implements \Enlight_Hook
             ->select(['product.taxID'])
             ->from('s_order_basket', 'basket')
             ->join('basket', 's_articles', 'product', 'product.id = basket.articleID')
-            ->where($qb->expr()->andX(
+            ->where($qb->expr()->and(
                 $qb->expr()->eq('basket.sessionID', ':sessionId'),
                 $qb->expr()->eq('basket.modus', CartPositionsMode::PRODUCT)
             ))
@@ -697,7 +700,7 @@ class sBasket implements \Enlight_Hook
             ]
         );
 
-        $maxTaxId = $qb->execute()->fetchOne();
+        $maxTaxId = $qb->executeQuery()->fetchOne();
         if (!$maxTaxId) {
             return false;
         }
@@ -1121,10 +1124,10 @@ class sBasket implements \Enlight_Hook
         $this->connection->createQueryBuilder()
             ->where('sessionID = :sessionId')
             ->andWhere('ordernumber IN (:names)')
-            ->setParameter('names', $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::SURCHARGE), Connection::PARAM_STR_ARRAY)
+            ->setParameter('names', $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::SURCHARGE), ArrayParameterType::STRING)
             ->setParameter('sessionId', $this->session->get('sessionId'))
             ->delete('s_order_basket')
-            ->execute();
+            ->executeStatement();
 
         if (!$this->sCountBasket()) {
             return false;
@@ -1257,10 +1260,10 @@ class sBasket implements \Enlight_Hook
         $this->connection->createQueryBuilder()
             ->where('sessionID = :sessionId')
             ->andWhere('ordernumber IN (:names)')
-            ->setParameter('names', $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::PAYMENT_PERCENT), Connection::PARAM_STR_ARRAY)
+            ->setParameter('names', $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::PAYMENT_PERCENT), ArrayParameterType::STRING)
             ->setParameter('sessionId', $this->session->get('sessionId'))
             ->delete('s_order_basket')
-            ->execute();
+            ->executeStatement();
 
         if (!$this->sCountBasket()) {
             return false;
@@ -2327,7 +2330,7 @@ class sBasket implements \Enlight_Hook
             ]
         );
 
-        return $builder->execute()->fetch() ?: [];
+        return $builder->executeQuery()->fetchAssociative() ?: [];
     }
 
     /**
@@ -2935,13 +2938,13 @@ SQL;
                 'mainCategoryId' => $this->contextService->getContext()->getShop()->getCategory()->getId(),
             ],
             [
-                'ids' => Connection::PARAM_INT_ARRAY,
-                'sessionId' => \PDO::PARAM_STR,
-                'mainCategoryId' => \PDO::PARAM_INT,
+                'ids' => ArrayParameterType::INTEGER,
+                'sessionId' => ParameterType::STRING,
+                'mainCategoryId' => ParameterType::INTEGER,
             ]
         );
 
-        $additionalInformation = $stmt->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_UNIQUE);
+        $additionalInformation = $stmt->fetchAllAssociativeIndexed();
         $products = Shopware()->Container()->get(ListProductGatewayInterface::class)->getList(
             array_column($additionalInformation, 'ordernumber'),
             $this->contextService->getShopContext()
@@ -3033,7 +3036,7 @@ SQL;
             ->innerJoin('product', 's_core_tax', 'tax', 'product.taxID = tax.id')
             ->where('order_cart.id IN (:ids) AND order_cart.sessionID = :sessionId')
             ->andWhere('product_price.pricegroup = :pricegroup OR product_price.pricegroup = :defaultPriceGroup')
-            ->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY)
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
             ->setParameter('sessionId', $this->session->get('sessionId'))
             ->setParameter('pricegroup', $this->sSYSTEM->sUSERGROUP)
             ->setParameter('defaultPriceGroup', $defaultPriceGroup);
@@ -3046,7 +3049,7 @@ SQL;
             ]
         );
 
-        $itemPrices = $queryBuilder->execute()->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC);
+        $itemPrices = GroupedResult::fetchAllAssociativeGrouped($queryBuilder->executeQuery());
         $customerPriceGroup = $this->sSYSTEM->sUSERGROUP;
 
         /** @var CartItemStruct $cartItem */
@@ -3197,8 +3200,8 @@ SQL;
             ->setParameter('taxId', $product['taxID'])
             ->setParameter('pricegroup', $this->sSYSTEM->sUSERGROUP)
             ->setParameter('defaultPriceGroup', $defaultPriceGroup)
-            ->execute()
-            ->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_UNIQUE | \PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociativeIndexed();
 
         $price = $prices[$defaultPriceGroup];
 

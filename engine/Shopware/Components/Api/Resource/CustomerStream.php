@@ -22,12 +22,16 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Api\Resource;
 
 use DateTime;
 use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Query;
 use Shopware\Bundle\CustomerSearchBundle\Condition\AssignedToStreamCondition;
@@ -286,7 +290,7 @@ class CustomerStream extends Resource
 
         $this->connection->executeStatement(
             'DELETE FROM s_customer_streams_mapping WHERE stream_id = :id',
-            [':id' => $id]
+            ['id' => $id]
         );
     }
 
@@ -305,8 +309,8 @@ class CustomerStream extends Resource
         if (!empty($ids)) {
             $this->connection->executeStatement(
                 'DELETE FROM s_customer_search_index WHERE id IN (:ids)',
-                [':ids' => $ids],
-                [':ids' => Connection::PARAM_INT_ARRAY]
+                ['ids' => $ids],
+                ['ids' => ArrayParameterType::INTEGER]
             );
         }
 
@@ -425,16 +429,16 @@ class CustomerStream extends Resource
         $connection->transactional(function () use ($connection, $customerIds, $streamId) {
             $connection->executeStatement(
                 'DELETE FROM s_customer_streams_mapping WHERE stream_id = :streamId',
-                [':streamId' => $streamId]
+                ['streamId' => $streamId]
             );
 
-            $insert = $connection->prepare('INSERT INTO s_customer_streams_mapping (stream_id, customer_id) VALUES (:streamId, :customerId)');
+            $insertSql = 'INSERT INTO s_customer_streams_mapping (stream_id, customer_id) VALUES (:streamId, :customerId)';
             $customerIds = array_keys(array_flip($customerIds));
 
             foreach ($customerIds as $customerId) {
-                $insert->executeStatement([
-                    ':streamId' => $streamId,
-                    ':customerId' => (int) $customerId,
+                $connection->executeStatement($insertSql, [
+                    'streamId' => $streamId,
+                    'customerId' => (int) $customerId,
                 ]);
             }
         });

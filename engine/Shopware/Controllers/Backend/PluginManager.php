@@ -28,10 +28,10 @@
 namespace Shopware\Controllers\Backend;
 
 use DateTime;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Exception;
-use PDO;
 use RuntimeException;
 use Shopware\Bundle\PluginInstallerBundle\Context\LicenceRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
@@ -558,9 +558,9 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
         $installDates = $this->get(Connection::class)->createQueryBuilder()->from('s_core_plugins', 'plugins')
             ->addSelect('plugins.name, plugins.installation_date, plugins.capability_secure_uninstall')
             ->andWhere('name IN (:names)')
-            ->setParameter('names', $expiredPlugins, Connection::PARAM_STR_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_ASSOC | PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+            ->setParameter('names', $expiredPlugins, ArrayParameterType::STRING)
+            ->executeQuery()
+            ->fetchAllAssociativeIndexed();
 
         $context = new PluginsByTechnicalNameRequest(
             $this->getLocale(),
@@ -709,8 +709,8 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
             ->from(Plugin::class, 'plugin')
             ->where('plugin.source != :source')
             ->andWhere('plugin.name NOT LIKE :name')
-            ->setParameter(':source', 'Default')
-            ->setParameter(':name', 'Swag%');
+            ->setParameter('source', 'Default')
+            ->setParameter('name', 'Swag%');
     }
 
     /**

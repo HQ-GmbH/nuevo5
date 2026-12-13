@@ -26,7 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\ORMException;
+use Doctrine\ORM\Exception\ORMException;
 use Nuevo5\Components\News\NewsProvider;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\Model\ModelManager;
@@ -557,7 +557,7 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
             ->orderBy('vote.datum', 'ASC')
             ->setMaxResults(10);
 
-        $this->View()->assign(['success' => true, 'data' => $qb->execute()->fetchAll()]);
+        $this->View()->assign(['success' => true, 'data' => $qb->executeQuery()->fetchAllAssociative()]);
     }
 
     /**

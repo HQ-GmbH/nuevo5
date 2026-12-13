@@ -30,7 +30,6 @@ namespace Shopware\Models\Shop;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Enlight_Controller_Request_Request;
-use PDO;
 use RuntimeException;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
@@ -548,7 +547,7 @@ class Repository extends ModelRepository
         }
 
         $query->where('shop.id = :id');
-        $query->setParameter(':id', $shop['id']);
+        $query->setParameter('id', $shop['id']);
         $shop = $query->getQuery()->getOneOrNullResult(AbstractQuery::HYDRATE_OBJECT);
 
         return $this->fixActive($shop);
@@ -559,8 +558,8 @@ class Repository extends ModelRepository
         $query = $this->getDbalShopsQuery();
         $query->andWhere('shop.active = 1');
         $query->andWhere('(shop.host = :host OR (shop.host IS NULL AND main_shop.host = :host))');
-        $query->setParameter(':host', $host);
-        $shops = $query->execute()->fetchAllAssociative();
+        $query->setParameter('host', $host);
+        $shops = $query->executeQuery()->fetchAllAssociative();
 
         usort($shops, function (array $a, array $b): int {
             if ($a['is_main'] && !$b['is_main']) {
@@ -603,7 +602,7 @@ class Repository extends ModelRepository
         $query->addOrderBy('shop.position');
         $query->setMaxResults(1);
 
-        return $query->execute()->fetch(PDO::FETCH_ASSOC);
+        return $query->executeQuery()->fetchAssociative();
     }
 
     /**

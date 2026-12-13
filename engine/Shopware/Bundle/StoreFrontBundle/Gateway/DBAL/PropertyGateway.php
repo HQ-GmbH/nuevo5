@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PropertyHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\PropertyGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -102,11 +105,11 @@ class PropertyGateway implements PropertyGatewayInterface
             ->where('propertyOption.id IN (:ids)')
             ->groupBy('propertyOption.id')
             ->orderBy('propertySet.position')
-            ->setParameter(':ids', $valueIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $valueIds, ArrayParameterType::INTEGER);
 
         if ($filterGroupIds) {
             $query->andWhere('propertySet.id IN (:filterSetIds)')
-                ->setParameter(':filterSetIds', $filterGroupIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('filterSetIds', $filterGroupIds, ArrayParameterType::INTEGER);
         }
 
         $this->fieldHelper->addMediaTranslation($query, $context);
@@ -114,7 +117,7 @@ class PropertyGateway implements PropertyGatewayInterface
         $this->fieldHelper->addPropertyGroupTranslation($query, $context);
         $this->fieldHelper->addPropertyOptionTranslation($query, $context);
 
-        $rows = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $query->executeQuery()->fetchAllAssociative();
 
         return $this->propertyHydrator->hydrateValues($rows);
     }

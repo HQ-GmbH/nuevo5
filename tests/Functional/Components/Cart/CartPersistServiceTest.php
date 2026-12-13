@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Cart;
@@ -54,7 +57,7 @@ class CartPersistServiceTest extends TestCase
         $this->service = Shopware()->Container()->get(CartPersistServiceInterface::class);
         $this->session = Shopware()->Session();
         $this->db = Shopware()->Container()->get('dbal_connection');
-        $this->db->exec('DELETE FROM s_order_basket');
+        $this->db->executeStatement('DELETE FROM s_order_basket');
     }
 
     public function testEmptyCartPersist(): void
@@ -62,7 +65,7 @@ class CartPersistServiceTest extends TestCase
         $this->service->prepare();
         $this->service->persist();
 
-        static::assertEquals(0, $this->db->fetchColumn('SELECT COUNT(*) FROM s_order_basket'));
+        static::assertEquals(0, $this->db->fetchOne('SELECT COUNT(*) FROM s_order_basket'));
     }
 
     public function testWithFilledCart(): void
@@ -79,7 +82,7 @@ class CartPersistServiceTest extends TestCase
         $this->service->prepare();
         $this->service->persist();
 
-        static::assertEquals(2, $this->db->fetchColumn('SELECT COUNT(*) FROM s_order_basket'));
+        static::assertEquals(2, $this->db->fetchOne('SELECT COUNT(*) FROM s_order_basket'));
     }
 
     public function testWithItemsAfterPrepareCart(): void
@@ -97,7 +100,7 @@ class CartPersistServiceTest extends TestCase
 
         $this->service->persist();
 
-        static::assertEquals(1, $this->db->fetchColumn('SELECT COUNT(*) FROM s_order_basket'));
+        static::assertEquals(1, $this->db->fetchOne('SELECT COUNT(*) FROM s_order_basket'));
     }
 
     public function testWithItemsWithoutPersist(): void
@@ -113,7 +116,7 @@ class CartPersistServiceTest extends TestCase
             ]
         );
 
-        static::assertEquals(1, $this->db->fetchColumn('SELECT COUNT(*) FROM s_order_basket'));
+        static::assertEquals(1, $this->db->fetchOne('SELECT COUNT(*) FROM s_order_basket'));
     }
 
     public function testItemsPersistedItemsEquals(): void
@@ -128,15 +131,15 @@ class CartPersistServiceTest extends TestCase
         );
 
         $lastInsertedId = $this->db->lastInsertId();
-        $item = $this->db->fetchAssoc('SELECT * FROM s_order_basket WHERE id = ?', [$lastInsertedId]);
+        $item = $this->db->fetchAssociative('SELECT * FROM s_order_basket WHERE id = ?', [$lastInsertedId]);
         unset($item['id'], $item['sessionID']);
 
         $this->service->prepare();
         $this->service->persist();
 
-        static::assertEquals(2, $this->db->fetchColumn('SELECT COUNT(*) FROM s_order_basket'));
+        static::assertEquals(2, $this->db->fetchOne('SELECT COUNT(*) FROM s_order_basket'));
 
-        $newItem = $this->db->fetchAssoc('SELECT * FROM s_order_basket ORDER BY id DESC');
+        $newItem = $this->db->fetchAssociative('SELECT * FROM s_order_basket ORDER BY id DESC');
         unset($newItem['id'], $newItem['sessionID']);
 
         static::assertEquals($newItem, $item);

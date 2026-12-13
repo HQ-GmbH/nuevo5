@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\RelatedProductsGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 
@@ -68,9 +72,9 @@ class RelatedProductsGateway implements RelatedProductsGatewayInterface
             ->innerJoin('relation', 's_articles', 'relatedArticles', 'relatedArticles.id = relation.relatedArticle')
             ->innerJoin('relatedArticles', 's_articles_details', 'relatedVariant', 'relatedVariant.id = relatedArticles.main_detail_id')
             ->where('product.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $related = [];
         foreach ($data as $productId => $row) {

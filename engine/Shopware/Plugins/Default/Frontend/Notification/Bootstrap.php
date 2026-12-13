@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -110,7 +113,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
 
         if (!empty($notificationProducts)) {
             $sql = 'SELECT `ordernumber` FROM `s_articles_details` WHERE `articleID`=?';
-            $ordernumbers = $this->get(Connection::class)->fetchColumn($sql, [$id]);
+            $ordernumbers = $this->get(Connection::class)->fetchOne($sql, [$id]);
 
             if (!empty($ordernumbers)) {
                 foreach ($ordernumbers as $ordernumber) {
@@ -194,7 +197,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
             $session->set('sNotificatedArticles', $sNotificatedArticles);
 
             if (!$sError) {
-                $AlreadyNotified = $connection->fetchAssoc('
+                $AlreadyNotified = $connection->fetchAssociative('
                     SELECT *  FROM `s_articles_notification`
                     WHERE `ordernumber`=?
                     AND `mail` = ?
@@ -367,8 +370,8 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
             ->from('s_articles_notification n')
             ->where('send=:send')
             ->setParameter('send', 0)
-            ->execute()
-            ->fetchAll();
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         foreach ($notifications as $notify) {
             $queryBuilder = $conn->createQueryBuilder();
@@ -397,7 +400,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 ]
             );
 
-            $product = $queryBuilder->execute()->fetch(PDO::FETCH_ASSOC);
+            $product = $queryBuilder->executeQuery()->fetchAssociative();
 
             if (
                 empty($product)   // No product associated with the specified order number (empty result set)

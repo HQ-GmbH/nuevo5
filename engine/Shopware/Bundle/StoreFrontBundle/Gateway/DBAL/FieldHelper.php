@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
@@ -68,7 +71,7 @@ class FieldHelper
             return $columns;
         }
 
-        $tableColumns = $this->connection->fetchAll('SHOW COLUMNS FROM ' . $table);
+        $tableColumns = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM ' . $table);
         $tableColumns = array_column($tableColumns, 'Field');
 
         $columns = [];
@@ -1389,8 +1392,8 @@ class FieldHelper
             $translationTable . '.objectkey = ' . $joinCondition . ' AND ' .
             $translationTable . '.objectlanguage = :language' . $suffix
         );
-        $query->setParameter(':language' . $suffix, $shopId);
-        $query->setParameter(':' . $translationTable, $translationType);
+        $query->setParameter('language' . $suffix, $shopId);
+        $query->setParameter($translationTable, $translationType);
         $query->addSelect($translationTable . '.objectdata as ' . $selectName);
     }
 }

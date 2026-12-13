@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleES\ConditionHandler;
@@ -30,7 +33,6 @@ use ONGR\ElasticsearchDSL\Query\FullText\MultiMatchQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermQuery;
 use ONGR\ElasticsearchDSL\Query\TermLevel\TermsQuery;
 use ONGR\ElasticsearchDSL\Search;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\SimilarProductCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
@@ -108,8 +110,8 @@ class SimilarProductConditionHandler implements PartialConditionHandlerInterface
             ->select('categoryID')
             ->from('s_articles_categories', 'category')
             ->where('articleID = :productId')
-            ->setParameter(':productId', $productId)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->setParameter('productId', $productId)
+            ->executeQuery()
+            ->fetchFirstColumn();
     }
 }

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use DOMDocument;
@@ -32,7 +36,6 @@ use DOMXPath;
 use Enlight_Controller_Front;
 use Exception;
 use InvalidArgumentException;
-use PDO;
 use Shopware\Bundle\PluginInstallerBundle\Context\BaseRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\PluginsByTechnicalNameRequest;
@@ -81,8 +84,8 @@ class PluginLocalService
 
         $data = $query->setFirstResult($context->getOffset())
             ->setMaxResults($context->getLimit())
-            ->execute()
-            ->fetchAll(PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         $plugins = $this->iteratePlugins($data, $context);
 
@@ -111,12 +114,12 @@ class PluginLocalService
             ->setParameter(
                 ':names',
                 $context->getTechnicalNames(),
-                Connection::PARAM_STR_ARRAY
+                ArrayParameterType::STRING
             );
 
-        $statement = $query->execute();
+        $statement = $query->executeQuery();
 
-        $data = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $data = $statement->fetchAllAssociative();
 
         return $this->iteratePlugins($data, $context);
     }
@@ -130,8 +133,8 @@ class PluginLocalService
             ->select(['plugin.name', 'plugin.version'])
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.capability_update = 1')
-            ->execute()
-            ->fetchAll(PDO::FETCH_KEY_PAIR);
+            ->executeQuery()
+            ->fetchAllKeyValue();
     }
 
     private function addSortings(ListingRequest $context, QueryBuilder $builder): void

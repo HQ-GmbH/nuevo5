@@ -28,7 +28,7 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\ORMException;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
 use RuntimeException;
@@ -736,7 +736,7 @@ class Article extends Resource implements BatchInterface
             ->leftJoin('configuratorSet.groups', 'groups')
             ->addOrderBy('groups.position', 'ASC')
             ->where('article.id = :articleId')
-            ->setParameter(':articleId', $articleId);
+            ->setParameter('articleId', $articleId);
 
         return $this->getSingleResult($builder);
     }
@@ -1516,7 +1516,7 @@ class Article extends Resource implements BatchInterface
             if ($relatedData['number']) {
                 $productId = $this->getManager()->getConnection()->fetchOne(
                     'SELECT articleID FROM s_articles_details WHERE ordernumber = :number',
-                    [':number' => $relatedData['number']]
+                    ['number' => $relatedData['number']]
                 );
 
                 if ($productId) {
@@ -1576,7 +1576,7 @@ class Article extends Resource implements BatchInterface
             if ($similarData['number']) {
                 $productId = $this->getManager()->getConnection()->fetchOne(
                     'SELECT articleID FROM s_articles_details WHERE ordernumber = :number',
-                    [':number' => $similarData['number']]
+                    ['number' => $similarData['number']]
                 );
 
                 if ($productId) {
@@ -2221,12 +2221,12 @@ class Article extends Resource implements BatchInterface
         $connection = $this->manager->getConnection();
         $connection->executeStatement(
             'DELETE FROM s_articles_categories WHERE articleID = :articleId',
-            [':articleId' => $product->getId()]
+            ['articleId' => $product->getId()]
         );
 
         $connection->executeStatement(
             'DELETE FROM s_articles_categories_ro WHERE articleID = :articleId',
-            [':articleId' => $product->getId()]
+            ['articleId' => $product->getId()]
         );
     }
 

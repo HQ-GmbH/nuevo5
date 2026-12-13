@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Mink\Tests\Frontend\Checkout\bootstrap;
@@ -659,7 +662,7 @@ class CheckoutContext extends SubContext
             INSERT INTO s_core_tax_rules (areaID, countryID, stateID, groupID, customer_groupID, tax, name, active)
             VALUES (3, 23, null, 1, 1, 33, 'Austria', 1)
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -672,7 +675,7 @@ EOD;
             DELETE FROM s_core_tax_rules
             WHERE name = 'Austria'
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -686,7 +689,7 @@ EOD;
             VALUES
             (NULL, 'Sonderaufschlag', 2, '', '', 1, 0, 1, 0, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, 'IFNULL(us.zipcode,ub.zipcode) = \'48624\'', '', NULL);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
         $sql = <<<'EOD'
             SET @dispatchId = (SELECT id FROM `s_premium_dispatch` WHERE `name` = 'Sonderaufschlag');
@@ -694,19 +697,19 @@ EOD;
             INSERT INTO `s_premium_dispatch_countries` (`dispatchID`, `countryID`)
             VALUES (@dispatchId, 2);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
         $sql = <<<'EOD'
             INSERT INTO `s_premium_dispatch_paymentmeans` (`dispatchID`, `paymentID`)
             VALUES (@dispatchId, 5);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
         $sql = <<<'EOD'
             INSERT INTO `s_premium_shippingcosts` (`id`, `from`, `value`, `factor`, `dispatchID`)
             VALUES (null, '0.000', '150.00', '0.00', @dispatchId);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -721,19 +724,19 @@ EOD;
             DELETE FROM `s_premium_dispatch`
             WHERE name = 'Sonderaufschlag'
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
         $sql = <<<'EOD'
             DELETE FROM `s_premium_dispatch_countries`
             WHERE dispatchID = '@dispatchId'
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
         $sql = <<<'EOD'
             DELETE FROM `s_premium_dispatch_paymentmeans`
             WHERE dispatchID = '@dispatchId'
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -748,10 +751,10 @@ INSERT INTO `s_user`
 VALUES
 ('a256a310bc1e5db755fd392c524028a8','md5','checkout@adressmanagement.localhost','1','0','','5','2011-11-23','2012-01-04 14:12:05','','0','','0','EK','0','1','1','',NULL,'','0',NULL,'1','3',NULL,'mr','Max','Mustermann',NULL,'20001');
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
-        $userIdQuery = $dbal->query('SELECT LAST_INSERT_ID() AS \'userId\'');
-        $userId = $userIdQuery->fetchColumn();
+        $userIdQuery = $dbal->executeQuery('SELECT LAST_INSERT_ID() AS \'userId\'');
+        $userId = $userIdQuery->fetchOne();
 
         $sql = <<<EOD
 INSERT INTO `s_user_addresses`
@@ -759,10 +762,10 @@ INSERT INTO `s_user_addresses`
 VALUES
 ('$userId','Muster GmbH',NULL,'mr',NULL,'Max','Mustermann','Musterstr. 55','55555','Musterhausen','2','3',NULL,'05555 / 555555',NULL,NULL);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
-        $shippingAddressIdQuery = $dbal->query('SELECT LAST_INSERT_ID() AS \'addressId\'');
-        $shippingAddressId = $shippingAddressIdQuery->fetchColumn();
+        $shippingAddressIdQuery = $dbal->executeQuery('SELECT LAST_INSERT_ID() AS \'addressId\'');
+        $shippingAddressId = $shippingAddressIdQuery->fetchOne();
 
         $sql = <<<EOD
 INSERT INTO `s_user_addresses`
@@ -770,10 +773,10 @@ INSERT INTO `s_user_addresses`
 VALUES
 ('$userId','shopware AG',NULL,'mr',NULL,'Max','Mustermann','Mustermannstraße 92','48624','Schöppingen','2',NULL,NULL,NULL,NULL,NULL);
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
 
-        $billingAddressIdQuery = $dbal->query('SELECT LAST_INSERT_ID() AS \'addressId\'');
-        $billingAddressId = $billingAddressIdQuery->fetchColumn();
+        $billingAddressIdQuery = $dbal->executeQuery('SELECT LAST_INSERT_ID() AS \'addressId\'');
+        $billingAddressId = $billingAddressIdQuery->fetchOne();
 
         $sql = <<<EOD
 UPDATE `s_user`
@@ -783,7 +786,7 @@ SET
 WHERE
 `email` = 'checkout@adressmanagement.localhost';
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -795,7 +798,7 @@ EOD;
         $sql = <<<'EOD'
             UPDATE s_core_paymentmeans SET debit_percent = 10 WHERE id = 5;
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**
@@ -807,7 +810,7 @@ EOD;
         $sql = <<<'EOD'
             UPDATE s_core_paymentmeans SET debit_percent = 0 WHERE id = 5;
 EOD;
-        $dbal->query($sql);
+        $dbal->executeQuery($sql);
     }
 
     /**

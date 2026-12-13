@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Repository\Reader;
 
-use Doctrine\DBAL\Connection;
-use PDO;
+use Doctrine\DBAL\ArrayParameterType;
 
 class CategoryReader extends GenericReader
 {
@@ -75,8 +77,8 @@ class CategoryReader extends GenericReader
         $query->select('category.id', 'category.description');
         $query->from('s_categories', 'category');
         $query->where('category.id IN (:ids)');
-        $query->setParameter(':ids', $parents, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $parents, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $query->executeQuery()->fetchAllKeyValue();
     }
 }

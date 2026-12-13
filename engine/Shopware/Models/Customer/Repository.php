@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Shopware\Components\Model\ModelRepository;
@@ -205,7 +208,7 @@ class Repository extends ModelRepository
             $builder->where('orders.customerId = :customerId')->setParameter('customerId', $customerId);
         }
         $builder->andWhere('orders.status NOT IN (:stati)');
-        $builder->setParameter(':stati', [-1, 4], Connection::PARAM_INT_ARRAY);
+        $builder->setParameter('stati', [-1, 4], ArrayParameterType::INTEGER);
 
         if (\is_array($orderBy)) {
             $this->addOrderBy($builder, $orderBy);
@@ -296,7 +299,7 @@ class Repository extends ModelRepository
         $builder->select(['groups'])->from(Group::class, 'groups');
         if (!empty($usedIds)) {
             $builder->where('groups.id NOT IN (:usedIds)')
-                ->setParameter('usedIds', $usedIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('usedIds', $usedIds, ArrayParameterType::INTEGER);
         }
         if ($limit !== null) {
             $builder->setFirstResult($offset)
