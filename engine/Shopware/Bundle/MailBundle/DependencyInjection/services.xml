@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -16,7 +20,7 @@
         </service>
 
         <service id="Shopware\Bundle\MailBundle\AutoCompleteResolver">
-            <argument type="tagged" tag="shopware_mail.completer"/>
+            <argument type="tagged_iterator" tag="shopware_mail.completer"/>
         </service>
 
         <service id="Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter">
@@ -48,7 +52,7 @@
                  class="Shopware\Bundle\MailBundle\Service\LogService">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="Shopware\Bundle\MailBundle\Service\LogEntryBuilderInterface"/>
-            <argument type="tagged" tag="shopware_mail.filter"/>
+            <argument type="tagged_iterator" tag="shopware_mail.filter"/>
         </service>
 
         <service id="Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailSubscriber">
@@ -78,7 +82,7 @@
             <argument type="service" id="Shopware\Components\ConfigWriter"/>
             <argument type="service" id="Shopware\Components\CacheManager"/>
             <argument type="service" id="Shopware_Components_Snippet_Manager" />
-            <argument type="tagged" tag="shopware_mail.filter"/>
+            <argument type="tagged_iterator" tag="shopware_mail.filter"/>
 
             <tag name="shopware.controller" module="backend" controller="MailLog"/>
         </service>

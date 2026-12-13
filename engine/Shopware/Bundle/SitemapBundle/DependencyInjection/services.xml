@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
@@ -21,7 +25,7 @@
             <argument type="service" id="shopware_bundle_sitemap.service.sitemap_writer" />
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface" />
             <argument type="service" id="Shopware_Components_Config" />
-            <argument type="tagged" tag="sitemap_url_provider" />
+            <argument type="tagged_iterator" tag="sitemap_url_provider" />
             <argument type="service" id="Shopware\Components\ConfigWriter" />
             <argument type="service" id="Shopware\Bundle\SitemapBundle\Service\SitemapLock" />
             <argument type="service" id="Shopware\Bundle\SitemapBundle\Service\UrlFilter"/>
@@ -154,7 +158,7 @@
 
         <service id="shopware_bundle_sitemap.service.url_filter" class="Shopware\Bundle\SitemapBundle\Service\UrlFilter">
             <argument type="service" id="shopware_bundle_sitemap.service.filter_container_factory"/>
-            <argument type="tagged" tag="shopware.sitemap.url_filter"/>
+            <argument type="tagged_iterator" tag="shopware.sitemap.url_filter"/>
         </service>
 
         <service id="shopware_bundle_sitemap.service.filter_container_factory" class="Shopware\Bundle\SitemapBundle\Service\FilterContainerFactory">
@@ -162,7 +166,7 @@
         </service>
 
         <service id="shopware_bundle_sitemap.service.config_handler" class="Shopware\Bundle\SitemapBundle\Service\ConfigHandler">
-            <argument type="tagged" tag="shopware.sitemap.config_handler"/>
+            <argument type="tagged_iterator" tag="shopware.sitemap.config_handler"/>
         </service>
 
         <service id="shopware_bundle_sitemap.config_handler.file" class="Shopware\Bundle\SitemapBundle\ConfigHandler\File">

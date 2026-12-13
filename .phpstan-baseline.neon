@@ -2656,11 +2656,6 @@ parameters:
 			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
 
 		-
-			message: "#^Property Symfony\\\\Component\\\\HttpFoundation\\\\Response\\:\\:\\$content \\(string\\) does not accept null\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
-
-		-
 			message: "#^Method Enlight_Controller_Response_ResponseTestCase\\:\\:getBody\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Response/ResponseTestCase.php
@@ -14902,11 +14897,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Console\\\\Application\\:\\:registerTaggedServiceIds\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Console/Application.php
-
-		-
-			message: "#^Parameter \\#1 \\$command of method Symfony\\\\Component\\\\Console\\\\Application\\:\\:add\\(\\) expects Symfony\\\\Component\\\\Console\\\\Command\\\\Command, object\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Console/Application.php
 
@@ -39681,6 +39671,11 @@ parameters:
 			path: tests/Mink/Extension/ShopwareExtension/Context/KernelAwareContext.php
 
 		-
+			message: "#^Call to method arrayNode\\(\\) on an unknown class Symfony\\\\Component\\\\Config\\\\Definition\\\\Builder\\\\NodeBuilder\\<Symfony\\\\Component\\\\Config\\\\Definition\\\\Builder\\\\ArrayNodeDefinition\\>\\.$#"
+			count: 1
+			path: tests/Mink/Extension/ShopwareExtension/ServiceContainer/ShopwareExtension.php
+
+		-
 			message: "#^Cannot call method click\\(\\) on Behat\\\\Mink\\\\Element\\\\NodeElement\\|null\\.$#"
 			count: 1
 			path: tests/Mink/Page/Backend/Backend/Backend.php
@@ -40799,6 +40794,11 @@ parameters:
 			message: "#^Property Shopware\\\\Tests\\\\Mink\\\\Tests\\\\Frontend\\\\Homepage\\\\bootstrap\\\\SecurityContext\\:\\:\\$testConfig has no type specified\\.$#"
 			count: 1
 			path: tests/Mink/Tests/Frontend/Homepage/bootstrap/SecurityContext.php
+
+		-
+			message: "#^Parameter \\#3 \\$mapping of method Shopware\\\\Tests\\\\Mink\\\\Page\\\\Frontend\\\\Homepage\\\\Homepage\\:\\:checkMappedBanner\\(\\) expects array\\<string\\>, array\\<int, array\\<string, string\\>\\> given\\.$#"
+			count: 1
+			path: tests/Mink/Tests/Frontend/Homepage/bootstrap/ShopwareContext.php
 
 		-
 			message: "#^Method Shopware\\\\Tests\\\\Mink\\\\Tests\\\\General\\\\Helpers\\\\Helper\\:\\:assertElementProperties\\(\\) has parameter \\$properties with no value type specified in iterable type array\\.$#"

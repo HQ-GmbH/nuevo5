@@ -399,7 +399,7 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
 
     private function refreshBlog(Request $request): void
     {
-        $blogArticleId = $request->query->getInt('blogId');
+        $blogArticleId = (int) $request->query->get('blogId');
         if (empty($blogArticleId)) {
             return;
         }

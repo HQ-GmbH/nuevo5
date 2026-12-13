@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -17,7 +21,7 @@
 
         <service id="argument_resolver" class="Symfony\Component\HttpKernel\Controller\ArgumentResolver">
             <argument type="service" id="Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadataFactoryInterface" />
-            <argument type="tagged" tag="controller.argument_value_resolver"/>
+            <argument type="tagged_iterator" tag="controller.argument_value_resolver"/>
         </service>
 
         <service id="argument_resolver.request_value" class="Symfony\Component\HttpKernel\Controller\ArgumentResolver\RequestValueResolver">

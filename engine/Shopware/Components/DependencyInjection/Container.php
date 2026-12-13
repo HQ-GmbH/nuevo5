@@ -58,13 +58,13 @@ class Container extends BaseContainer
      * Adds the given resource to the internal resource list and sets the STATUS_ASSIGNED status.
      * The given name will be used as identifier.
      *
+     * Since Symfony 7 the return type is void; set() can no longer be chained.
+     *
      * @param string $name
      * @param mixed  $resource object, null or (legacy) any other value such as the session id string
      * @param string $scope
-     *
-     * @return Container
      */
-    public function set($name, $resource, $scope = 'container')
+    public function set($name, $resource, $scope = 'container'): void
     {
         $name = $this->getNormalizedId($name);
 
@@ -89,8 +89,6 @@ class Container extends BaseContainer
                 'resource' => $resource,
             ]
         );
-
-        return $this;
     }
 
     /**
@@ -187,11 +185,14 @@ class Container extends BaseContainer
     /**
      * Loads the given resource.
      *
+     * Overrides the protected Symfony\Component\DependencyInjection\Container::load(string $file): mixed
+     * (native return type since Symfony 7); Shopware's public load() keeps its own meaning.
+     *
      * @param string $name
      *
      * @return bool
      */
-    public function load($name)
+    public function load($name): mixed
     {
         $fallbackName = $name;
         $name = $this->getNormalizedId($name);
@@ -206,17 +207,17 @@ class Container extends BaseContainer
     /**
      * If the given resource is set, the resource and the resource status are removed from the list properties.
      *
-     * @param string $name
+     * Since Symfony 7 the return type is void; reset() can no longer be chained.
      *
-     * @return Container
+     * @param string|null $name
      */
-    public function reset($name = null)
+    public function reset($name = null): void
     {
         if ($name === null) {
             parent::reset();
             $this->values = [];
 
-            return $this;
+            return;
         }
 
         $name = $this->getNormalizedId($name);
@@ -225,8 +226,6 @@ class Container extends BaseContainer
             unset($this->services[$name]);
         }
         unset($this->values[$name]);
-
-        return $this;
     }
 
     /**

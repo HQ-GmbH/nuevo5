@@ -630,9 +630,10 @@ abstract class Resource implements ContainerAwareInterface
      */
     protected function resetEntityManager()
     {
-        $this->getContainer()->reset(ModelManager::class)
-            ->reset(Connection::class)
-            ->load('models');
+        // Container::reset() returns void since Symfony 7 and can no longer be chained.
+        $this->getContainer()->reset(ModelManager::class);
+        $this->getContainer()->reset(Connection::class);
+        $this->getContainer()->load('models');
 
         $this->getContainer()->load('dbal_connection');
 

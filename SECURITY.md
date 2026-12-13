@@ -138,6 +138,8 @@ Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr ben
 
 **Phase D, Schritt D2b (13.12.2026, in Arbeit):** Symfony 5.4 → 6.4 LTS, auch in `recovery/common`. Wegen `symfony/serializer` 6.4 ersetzt `handcraftedinthealps/elasticsearch-dsl` 7.5.0 (MIT, gleicher Namensraum `ONGR\ElasticsearchDSL`, laut `composer.json` des Pakets Ersatz für `ongr/elasticsearch-dsl`) `ongr/elasticsearch-dsl` 7.2.2, das `symfony/serializer` ^5.0 verlangt. `composer audit --locked`: unverändert 2 Hinweise (`firebase/php-jwt`, `league/flysystem`, je 1 niedrig); `recovery/common/composer.lock` ohne Funde. Die Hinweise zu `symfony/serializer`, die in 6.4.51 behoben sind, betreffen die eingesetzte 6.4.52 nicht.
 
+**Phase D, Schritt D2c (13.12.2026):** Symfony 6.4 → 7.4 LTS, auch in `recovery/common`; Entwicklungswerkzeuge Behat 3.35 und `friends-of-behat/mink-extension` 2.8. `composer audit --locked`: unverändert 2 Hinweise, aufgegebene Pakete 4 → 3 (`behat/transliterator` entfällt); `recovery/common/composer.lock` ohne Funde. Symfony 7 wirft bei ungültigen Werten in `InputBag::getInt()` eine `BadRequestException`; der Kern liest das Cookie `allowCookie` und zwei weitere Parameter deshalb tolerant, damit manipulierte Cookies keine Fehlerseite auslösen.
+
 Verbleibende Funde in `composer.lock`:
 
 | Paket | Version | Hinweise (Schwere) | Fix laut Hinweis | Warum nicht jetzt | Behebung | Verwendung |

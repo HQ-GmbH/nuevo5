@@ -48,7 +48,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
  *
  * A constraint may then return this alias in its validatedBy() method:
  *
- *     public function validatedBy()
+ *     public function validatedBy(): string
  *     {
  *         return 'some_alias';
  *     }

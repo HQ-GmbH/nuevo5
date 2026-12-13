@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -98,7 +101,9 @@ class PaymentTest extends Enlight_Components_Test_Controller_TestCase
     {
         Shopware()->Db()->exec('DELETE FROM s_core_paymentmeans WHERE name = "New payment"');
 
-        $this->Request()->setMethod('POST')->setPost($this->testDataCreate);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($this->testDataCreate);
         $this->dispatch('backend/payment/createPayments');
 
         static::assertTrue($this->View()->success);
@@ -119,7 +124,8 @@ class PaymentTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testUpdatePayments($data)
     {
-        $this->Request()->setMethod('POST')->setPost(['id' => $data['id'], 'name' => 'Neue Zahlungsart']);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $data['id'], 'name' => 'Neue Zahlungsart']);
 
         /* @var \Enlight_Controller_Response_ResponseTestCase */
         $this->dispatch('backend/payment/updatePayments');
@@ -140,7 +146,8 @@ class PaymentTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testDeletePayment($data)
     {
-        $this->Request()->setMethod('POST')->setPost(['id' => $data['id']]);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $data['id']]);
 
         /* @var \Enlight_Controller_Response_ResponseTestCase */
         $this->dispatch('backend/payment/deletePayment');
