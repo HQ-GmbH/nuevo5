@@ -115,6 +115,11 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 - **Formulare:** fest verknüpfte Beschriftungen in Registrierung, Anmeldung, Adressen und Checkout; Fehlermeldungen als Text am Feld und als Zusammenfassung, nicht nur farblich; Statusmeldungen (z. B. „in den Warenkorb gelegt“) für Screenreader.
 - **Dokumente:** Rechnungen, Lieferscheine und Gutschriften als barrierefreie PDFs (PDF/UA). Ob die eingesetzte PDF-Bibliothek das kann, ist zu verifizieren; sonst wird sie ersetzt oder ergänzt.
 - **Erklärung zur Barrierefreiheit:** Vorlage als Shopseite mit Link in der Fußzeile, die Betreiberinnen und Betreiber anpassen. Den Inhalt verantworten sie selbst.
+- **Automatischer Test der Storefront** (entschieden am 13.12.2026, Stand: offen): Die Storefront des Referenz-Testshops wird automatisch nach WCAG 2.1 A und AA geprüft, z. B. mit axe-core über einen Headless-Browser. Geprüft werden Startseite, Kategorie mit Filter, Produkt mit Varianten, Suche, Warenkorb, Checkout, Anmeldung und Registrierung sowie das Kontaktformular.
+  - Stufe 1: Bericht in der CI, ohne Einfluss auf das Ergebnis des Laufs.
+  - Stufe 2: nach Abschluss von R5 Pflicht im Sammel-Check „CI-Ergebnis“ und Punkt der [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
+  - Der automatische Test ersetzt die manuelle Prüfung nicht. Vor jedem Release wird zusätzlich mit Tastatur, Screenreader und 200 % Zoom geprüft.
+  - Die Werkzeuge werden nur in Entwicklung und CI genutzt und nicht mit dem Shop ausgeliefert. Der Einbau in die CI ist ein eigener, späterer Schritt; die Werkzeuge werden dann festgelegt.
 - **Backend:** keine Pflicht nach dem BFSG. Es kann aber für Betriebe relevant werden, deren Beschäftigte damit arbeiten (zu verifizieren). Ziel ist ein barrierefreies neues Backend in Phase C; das Ext-JS-Backend wird nur bei einfachen Korrekturen nachgebessert. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
 
 ## Phase C – Lizenzen und neues Backend · L–XL
@@ -122,6 +127,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 **Entschieden:** Das Ext-JS-Backend wird durch ein neues Backend ersetzt, schrittweise und früh geplant.
 
 - **Technik:** Vue 3, Vite und Vuetify (alle MIT), dazu eine neue, versionierte Admin-API. Editor: Tiptap (MIT) statt TinyMCE 3. Alle Dateien werden lokal ausgeliefert, ohne CDN. Quellen und Build-Skripte liegen im Repository. Node.js wird nur zum Bauen gebraucht (feste LTS-Version); das Release-Paket enthält die fertig gebauten Dateien, der Server braucht kein Node.js. npm-Abhängigkeiten sind per Lockfile festgeschrieben und werden wie die Composer-Pakete regelmäßig geprüft und in SBOM und Lizenznachweise aufgenommen.
+- **Admin-API für alles, was das neue Backend kann** (entschieden am 13.12.2026, Stand: offen): Jede Funktion des neuen Backends ist auch über die Admin-API erreichbar; es gibt keine Funktion nur im Backend. Die Admin-API ist versioniert und dokumentiert. Eine Store-API für den Shop selbst ist davon getrennt (siehe Phase F und „Einkaufen über KI-Assistenten“).
 - **Warum nicht Ext JS weiterführen:** Ext JS 4.1 bekommt keine Updates. Aktuelle Ext-JS-Versionen (8.x) bietet der Hersteller kommerziell an; eine GPL-Fassung ist nicht belegt.
 - **Vorgehen:**
   1. **C0 Inventar:** erledigt, siehe [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). 52 Apps mit rund 238 500 Zeilen JavaScript, 1 775 Erweiterungspunkte.
@@ -161,7 +167,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   - **JavaScript gegen die jQuery-Plugins:** Eine Ereignis-Brücke veröffentlicht übergangsweise dieselben `$.publish`-Ereignisse mit denselben Namen (z. B. `plugin/swAddArticle/onAddArticle`, `plugin/swCollapseCart/onLoadCartFinished`, `plugin/swShippingPayment/onInputChanged`). Plugins, die ein Kern-Plugin mit `$.overridePlugin` ganz ersetzen, müssen angepasst werden.
   - **Checkout:** bleibt ein echtes Formular mit unveränderten Feldnamen und IDs, das an den Server abgeschickt wird. Vue verbessert nur Bedienung und Barrierefreiheit. Zahlungs-Plugins sind das größte Risiko; die verbreiteten werden vor dem Release im Checkout getestet (Auswahl noch festzulegen).
 - **Themes und Plugins:** Smarty-Blöcke bleiben die Erweiterungspunkte. Für die Komponenten gibt es zusätzlich dokumentierte Erweiterungspunkte (Slots, Ereignisse). Der Plugin-Importer meldet Plugins, die ersetzte jQuery-Plugins überschreiben oder auf DOM-Stellen im Warenkorb und Checkout zugreifen.
-- **Später, optional:** eine Headless-Storefront über eine Store-API als eigenes Projekt.
+- **Später, optional:** eine Headless-Storefront über eine Store-API als eigenes Projekt. Teile der Store-API kommen nach dem ersten Release in den Kern: lesend mit Stufe 2, Checkout mit Stufe 3 des Abschnitts „Einkaufen über KI-Assistenten“. Eine Headless-Storefront kann darauf aufbauen.
 - **Node.js nur zum Bauen:** Vite braucht Node.js beim Entwickeln, in der CI und beim Erstellen des Release-Pakets. Das Paket enthält die fertig gebauten Dateien; der Shop-Server bleibt reines PHP, Betreiber brauchen kein Node.js. Theme-Anpassungen über Templates, LESS und Theme-Einstellungen laufen weiter über den PHP-Theme-Compiler. Node.js brauchen nur Entwickler, die Komponenten ändern, und Plugin-Anbieter mit eigenen Komponenten; sie liefern ihre Plugins fertig gebaut aus. Vue-Vorlagen erst im Browser zu übersetzen (ohne Build) ist nicht vorgesehen.
 - **Plugin-Bruch:** für Plugins, die ersetzte jQuery-Plugins mit `$.overridePlugin` überschreiben oder sich auf deren DOM verlassen; im ersten Release zusammen mit den übrigen Brüchen.
 
@@ -200,13 +206,15 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 | Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
 |---|---|---|---|---|
 | D1 | Doctrine DBAL 3.10 und ORM 2.20 | M | gering | offen |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) | L | mittel | offen |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | offen |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | offen |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |
-| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client, less.php, PHPUnit | M | gering–mittel | offen |
+| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit | M | gering–mittel | offen |
 | D6 | Große Brüche: Doctrine ORM 3 / DBAL 4, Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version | offen |
 
 D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden.
+
+**Abnahme der Phase D** (entschieden am 13.12.2026): Updater, Installer und Konsole geben auf PHP 8.3 bis 8.5 keine Deprecation-Meldungen mehr aus, auch nicht aus Fremdpaketen unter `vendor/` und `recovery/common/vendor/`.
 
 **Technische Namen in D6:** Mit derselben Major-Version werden die technischen Namen umgestellt, ohne Plugins zu brechen. Vorbild ist der Wechsel von Zend Framework zu Laminas.
 
@@ -231,6 +239,29 @@ D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in eine
   6. Chat-Assistent in der Storefront mit Kennzeichnung nach der KI-Verordnung
 - Bewertungen werden nie von KI erzeugt.
 - **Reihenfolge:** Die Schnittstelle frühestens nach dem ersten Release, die Backend-Funktionen im neuen Backend.
+
+## Einkaufen über KI-Assistenten – nach dem ersten Release
+
+**Entschieden am 13.12.2026:** Shops mit nuevo5 sollen von KI-Assistenten gefunden, abgefragt und später auch für Bestellungen genutzt werden können. Gemeint sind Assistenten, die im Auftrag von Kundinnen und Kunden Produkte suchen, vergleichen und bestellen. Der gesamte Abschnitt, auch Stufe 1, folgt **nach dem ersten Release**.
+
+Stand Dezember 2026: Mehrere offene Protokolle für den Einkauf über Assistenten konkurrieren und ändern sich schnell. Ein Kauf direkt im Assistenten ist für Shops in Deutschland und der EU bisher praktisch nicht verfügbar; heute wirkt vor allem, gefunden zu werden.
+
+- **Kern protokollneutral:** Der Kern liefert die Bausteine, die jedes Protokoll braucht: saubere Produktdaten, strukturierte Daten, Feeds zum Abruf und eine Store-API. Anbindungen an einzelne Protokolle (z. B. MCP, UCP) und Zahlungsadapter kommen als Plugins, damit Kern-Releases nicht an den Takt der Protokolle gebunden sind.
+- **Keine Verbindung nach außen ohne Einschalten:** Ausgehende Aufrufe (Webhooks, Übertragung von Feeds, Abruf von Schlüsseln) sind standardmäßig aus. Feeds stellt der Shop nur zum Abruf bereit.
+
+| Stufe | Inhalt | Kern / Plugin | Größe | Stand |
+|---|---|---|---|---|
+| 1 Vorhandenes modernisieren | Shopware 5 bringt schon schema.org-Microdata (u. a. `Product`, `Offer`, `Brand`, `BreadcrumbList`) und Produktexporte mit; die Google-Vorlagen wurden am 13.12.2026 korrigiert (siehe [`CHANGELOG.md`](../CHANGELOG.md)). Ausbau: strukturierte Daten als verknüpfter JSON-LD-Graph (`@graph`) auf Produktseiten mit `Product`/`ProductGroup` für Varianten, `Offer` (Preis, Verfügbarkeit, GTIN, Marke), Versand (`OfferShippingDetails`) und Rückgabe (`MerchantReturnPolicy`); Feed-Vorlage für KI-Assistenten auf Basis der Produktexporte; Pflichtfelder im Backend für GTIN, Marke, Rückgabebedingungen und Kundenservice-Kontakt, Prüfung „Preis im Feed = Preis auf der Seite“; Hinweise in der Dokumentation, damit Bot-Schutz signierte Agenten nicht aussperrt | Kern | S–M | offen |
+| 2 Abfragbar | Lesende Store-API im Kern: Katalogsuche, Produktdetails, Verfügbarkeit, Versandkosten, Angaben zu Rückgabe, AGB und Datenschutz, ohne Anmeldung. Anbindung über MCP oder UCP als Plugin auf dieser API | Kern (API), Plugin (Protokolle) | M | offen |
+| 3 Bestellbar | Im Kern, standardmäßig aus: Checkout-API (Preise, Steuern und Versand serverseitig berechnet, Gastbestellung, Schutz gegen doppelte Bestellungen) und signierte Webhooks für Bestellereignisse. Protokoll- und Zahlungsadapter als Plugins, erst wenn der Kauf über Assistenten in Deutschland bzw. der EU verfügbar ist | Kern (aus), Plugins | L | offen |
+
+- **Anforderungen an Plugins, die Bestellungen über Assistenten annehmen:**
+  - Pflichtinformationen und Widerrufsbelehrung erreichen die Kundin bzw. den Kunden.
+  - Bestellungen über Assistenten sind als solche gekennzeichnet.
+  - Vor der Bestellung gibt es einen Bestätigungsschritt.
+  - Übertragen werden nur die Daten, die für die Bestellung nötig sind.
+- **Sicherheit:** Neue öffentliche Endpunkte (Store-API, Plugin-Endpunkte) bekommen Begrenzungen der Anfragen; Zahlungsdaten bleiben beim Zahlungsanbieter (nur Tokens im Shop); Produkttexte können Anweisungen an Assistenten enthalten (Prompt-Injection) und werden bei der Umsetzung berücksichtigt.
+- **Hinweis:** Ob und wie der Verkauf über KI-Assistenten für ihren Shop zulässig ist, klären Betreiberinnen und Betreiber selbst. Das ist keine Rechtsberatung.
 
 ## Phase E – ERP-Plugin (Open Source)
 
@@ -281,15 +312,17 @@ Termine laut php.net, gelesen am 11.12.2026.
 - **Phase B (done 13.12.2026):** PHP 8.3–8.5 (8.6 experimental), dependencies updated within their major versions; no intended plugin break; no separate release. Test suite and reference test set are required in the CI on PHP 8.3, 8.4 and 8.5. The test suite starts via `tests/phpunit.php`, which keeps deprecations raised while third-party files under `vendor/` are loaded off the test output (they are still logged and reported); deprecations in the project's own code stay visible.
 - **Phase R (priority, parallel to B):** legal requirements for online shops added since the end of Shopware 5 support (withdrawal button, e-invoicing, GPSR, accessibility, 30-day lowest price, review authenticity), as optional core features. Not legal advice.
 - **Phase F (decided 12.12.2026):** the storefront stays server-rendered (Smarty 4); interactive parts (off-canvas cart, menus, dialogs, filters, variant and quantity selection, checkout steps) become Vue 3 components before the first release, the rest later. Principle: Vue for behaviour, Smarty for content, so Smarty-block extensions and PHP cart logic keep working; an event bridge keeps the old `$.publish` events; the checkout stays a real form; jQuery stays loaded until a later major version. Node.js is only needed to build; release packages contain built files and shops need PHP only. Accessibility for these parts is built into the components. Optional headless storefront later as a separate project.
-- **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C).
+- **Accessibility before the first release (after the Smarty update):** storefront and checkout to WCAG 2.1 AA (keyboard and visible focus, contrast and 200 % zoom, alt texts and labels, accessible form errors), accessible PDF documents (PDF/UA, library to be verified) and a template accessibility statement. The backend is not required by law but may matter for employers; target is the new backend (Phase C). Decided 13.12.2026 (open): an automated WCAG 2.1 A/AA test of the reference test shop storefront (e.g. axe-core via a headless browser; home, category with filter, product with variants, search, cart, checkout, login/registration, contact form); stage 1 as a CI report, stage 2 required in the CI result and the release checklist once R5 is done; manual checks with keyboard, screen reader and 200 % zoom before each release. The tools are used in development and CI only; adding them to the CI is a separate later step.
 - **Phase C:**
   - New backend with Vue 3, Vite and Vuetify (MIT) and a new admin API, replacing Ext JS 4.1 module by module. The inventory is in `BACKEND-INVENTAR.md`.
+  - Decided 13.12.2026 (open): the admin API covers everything the new backend can do (no backend-only features), versioned and documented.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
+- **Phase D:** modernise the stack: Doctrine, Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks) follows later. D2 explicitly includes `recovery/common` (own `composer.json`, e.g. `symfony/console` and `symfony/finder` 4.4); D5 includes `react/promise` 3 (pulled in by the Elasticsearch client via `ezimuel/ringphp`). Acceptance of Phase D (decided 13.12.2026): updater, installer and console emit no deprecations on PHP 8.3–8.5. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
 - **Integrations with external systems (vendor plugins):** ERP connectors are not part of the core; they are separate plugins with their own licence and repository, built on the plugin SDK and admin API. Decided 12.12.2026: HQ GmbH ports its Odoo connector to nuevo5 after the first release (licence question for plugins checked first). Requirements for the SDK (events after save with IDs and loop protection, state transitions, stock, custom fields, field introspection, queue, runtime-configurable scheduled tasks, plugin routes with ACL, webhooks, extended config field types) are listed under C4.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.
 - **Phase K:** provider-neutral AI interface in the core, off by default, no outbound connection; providers as opt-in plugins, local models preferred.
+- **Shopping via AI assistants (decided 13.12.2026, after the first release, all stages open):** stage 1 modernises what exists (schema.org microdata and product exports) into a linked JSON-LD graph (Product/ProductGroup, Offer, shipping, returns), a feed template for AI assistants and required fields (S–M); stage 2 adds a read-only store API in the core, with MCP/UCP connections as plugins (M); stage 3 adds a checkout API and signed webhooks in the core (off by default), with protocol and payment adapters as plugins only once available in Germany/the EU (L). The core stays protocol-neutral, with no outbound connection unless switched on. Plugins must deliver mandatory information and the withdrawal notice to the customer, flag agent orders, require a confirmation step and transfer only necessary data. Shop operators clarify the legal admissibility for their shop themselves; not legal advice.
 - **Support:** at most two maintained release lines (latest minor of the current major; security fixes only for the previous major for 12 months); PHP versions follow upstream PHP support dates. Details in SECURITY.md.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.
