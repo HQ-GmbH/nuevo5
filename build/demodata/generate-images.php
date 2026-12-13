@@ -944,6 +944,100 @@ function binoculars(DemoPainter $p): void
 }
 
 /*
+ * Premium articles (free gifts from a basket value)
+ */
+
+function coasters(DemoPainter $p): void
+{
+    $cork = 'C8A27A';
+    // stack of three coasters on the left
+    $p->shadow(470, 925, 520, 80);
+    for ($k = 0; $k < 3; ++$k) {
+        $y = 880 - $k * 46;
+        $p->ellipse(470, $y + 22, 440, 150, DemoPainter::tint($cork, -0.25));
+        $p->rect(250, $y - 2, 690, $y + 22, DemoPainter::tint($cork, -0.18));
+        $p->ellipse(470, $y, 440, 150, $cork);
+    }
+    // cork grain on the top coaster (fixed pattern, no random numbers)
+    for ($i = 0; $i < 36; ++$i) {
+        $a = deg2rad($i * 47);
+        $r = 30 + ($i * 37) % 170;
+        $p->ellipse(470 + cos($a) * $r, 788 + sin($a) * $r * 0.32, 10 + ($i % 3) * 4, 6 + ($i % 2) * 3, DemoPainter::tint($cork, $i % 2 ? -0.2 : 0.18));
+    }
+    $p->ellipse(470, 788, 300, 96, DemoPainter::tint($cork, 0.08), 0.6);
+    // fourth coaster standing on its edge on the right, with a glass on the stack
+    $p->shadow(860, 935, 300, 60);
+    $p->ellipse(860, 700, 300, 440, DemoPainter::tint($cork, -0.22));
+    $p->ellipse(845, 700, 300, 440, $cork);
+    for ($i = 0; $i < 24; ++$i) {
+        $a = deg2rad($i * 61);
+        $r = 20 + ($i * 29) % 120;
+        $p->ellipse(845 + cos($a) * $r * 0.68, 700 + sin($a) * $r, 8 + ($i % 3) * 3, 10 + ($i % 2) * 4, DemoPainter::tint($cork, $i % 2 ? -0.2 : 0.18));
+    }
+    $p->ellipse(845, 700, 230, 350, DemoPainter::tint($cork, -0.08), 0.7);
+    // glass with water on the stack
+    $p->rect(390, 560, 550, 790, 'E9F1F2', 0.35);
+    $p->rect(395, 640, 545, 785, '9FD0E0', 0.45);
+    $p->ellipse(470, 790, 160, 34, 'E9F1F2', 0.35);
+    $p->ellipse(470, 560, 160, 34, 'FFFFFF', 0.5);
+    $p->rect(410, 580, 428, 770, 'FFFFFF', 0.4);
+}
+
+function toteBag(DemoPainter $p): void
+{
+    $p->shadow(600, 935, 640, 80);
+    $col = 'EDE4D3';
+    // handles
+    $p->arc(510, 400, 80, 190, 180, 360, 26, DemoPainter::tint($col, -0.2));
+    $p->arc(690, 400, 80, 190, 180, 360, 26, DemoPainter::tint($col, -0.12));
+    // bag body, slightly wider at the bottom
+    $p->poly([[360, 400], [840, 400], [870, 920], [330, 920]], $col);
+    $p->poly([[700, 400], [840, 400], [870, 920], [740, 920]], DemoPainter::tint($col, -0.07));
+    $p->rect(360, 400, 840, 430, DemoPainter::tint($col, -0.12));
+    // woven band and seams
+    $p->poly([[346, 640], [854, 640], [858, 700], [342, 700]], SAGE);
+    $p->poly([[344, 660], [856, 660], [857, 676], [343, 676]], DemoPainter::tint(SAGE, 0.25));
+    for ($k = 0; $k < 14; ++$k) {
+        $p->rect(375 + $k * 34, 892, 393 + $k * 34, 898, DemoPainter::tint($col, -0.22));
+    }
+    // fold
+    $p->poly([[560, 430], [580, 430], [600, 920], [575, 920]], DemoPainter::tint($col, -0.05));
+    // leaves peeking out
+    $p->leaf(470, 410, 150, 54, -110, LEAF);
+    $p->leaf(500, 410, 130, 48, -70, DemoPainter::tint(LEAF, 0.12));
+    $p->circle(650, 380, 52, MUSTARD);
+    $p->circle(650, 380, 38, DemoPainter::tint(MUSTARD, 0.25));
+}
+
+function picnicBlanket(DemoPainter $p): void
+{
+    $p->shadow(600, 935, 860, 90);
+    $col = TERRACOTTA;
+    // rolled blanket lying, seen from the side
+    $p->circle(300, 730, 170, DemoPainter::tint($col, -0.08));
+    $p->rect(300, 560, 820, 900, $col);
+    for ($k = 0; $k < 6; ++$k) {
+        $p->rect(320 + $k * 86, 560, 362 + $k * 86, 900, CREAM, 0.35);
+    }
+    foreach ([600, 680, 760, 840] as $y) {
+        $p->rect(300, $y, 820, $y + 34, CREAM, 0.35);
+    }
+    $p->rect(300, 860, 820, 900, DemoPainter::tint($col, -0.3), 0.6);
+    // end face with the rolled-up layers, each layer slightly off centre
+    $p->circle(820, 730, 170, DemoPainter::tint($col, -0.12));
+    for ($k = 0; $k < 7; ++$k) {
+        $r = 152 - $k * 21;
+        $p->circle(820 - $k * 3, 730 + $k * 2, $r, $k % 2 ? DemoPainter::tint($col, -0.04) : DemoPainter::tint(CREAM, -0.05));
+    }
+    // carrying strap with handle
+    foreach ([420, 660] as $x) {
+        $p->rect($x, 556, $x + 44, 904, CHARCOAL);
+        $p->roundRect($x - 6, 720, $x + 50, 760, 8, STEEL);
+    }
+    $p->arc(564, 556, 142, 140, 180, 360, 24, CHARCOAL);
+}
+
+/*
  * Banners 1920 x 640 (shopping world, blog)
  */
 function bannerHome(DemoPainter $p): void
@@ -1023,6 +1117,9 @@ $products = [
     'nuevo5-demo-rucksack' => ['leisure', 'backpack'],
     'nuevo5-demo-yogamatte' => ['leisure', 'yogaMat'],
     'nuevo5-demo-fernglas' => ['leisure', 'binoculars'],
+    'nuevo5-demo-praemie-untersetzer' => ['kitchen', 'coasters'],
+    'nuevo5-demo-praemie-baumwollbeutel' => ['leisure', 'toteBag'],
+    'nuevo5-demo-praemie-picknickdecke' => ['garden', 'picnicBlanket'],
 ];
 
 $only = $argv[2] ?? null;

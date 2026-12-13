@@ -75,7 +75,7 @@ class DemoDataCatalogTest extends TestCase
             $total += (int) filesize($path);
         }
 
-        foreach ($this->catalog->getArticles() as $article) {
+        foreach (array_merge($this->catalog->getArticles(), $this->catalog->getPremiums()) as $article) {
             static::assertNotEmpty($article['images'], $article['number']);
             foreach ($article['images'] as $image) {
                 $size = getimagesize($this->catalog->getImagePath($image));
@@ -113,7 +113,7 @@ class DemoDataCatalogTest extends TestCase
             ++$texts;
         }
 
-        foreach ($this->catalog->getArticles() as $article) {
+        foreach (array_merge($this->catalog->getArticles(), $this->catalog->getPremiums()) as $article) {
             foreach (['name', 'description', 'descriptionLong', 'material'] as $field) {
                 static::assertNotSame('', $article[$field]['de'], $article['number'] . ' ' . $field);
                 static::assertNotSame('', $article[$field]['en'], $article['number'] . ' ' . $field);
@@ -145,6 +145,40 @@ class DemoDataCatalogTest extends TestCase
             foreach ($article['configurator']['variants'] ?? [] as $variant) {
                 static::assertGreaterThan(0, $variant['price'], $variant['number']);
                 static::assertGreaterThanOrEqual(0, $variant['stock'], $variant['number']);
+            }
+        }
+    }
+
+    public function testPremiumsAreConsistent(): void
+    {
+        $premiums = $this->catalog->getPremiums();
+        static::assertCount(3, $premiums);
+
+        $articleNumbers = array_column($this->catalog->getArticles(), 'number');
+        $startPrices = [];
+        foreach ($premiums as $premium) {
+            $number = $premium['number'];
+            static::assertMatchesRegularExpression('/^N5-9[0-9]{3}$/', $number, 'Premiums use the number range N5-9xxx');
+            static::assertNotContains($number, $articleNumbers);
+            static::assertContains($number, $this->catalog->getAllNumbers());
+            static::assertArrayHasKey($premium['manufacturer'], $this->catalog->getManufacturers(), $number);
+            static::assertCount(1, $premium['images'], $number);
+            static::assertStringStartsWith(DemoDataCatalog::MEDIA_PREFIX . 'praemie-', $premium['images'][0]);
+            static::assertContains($premium['images'][0], $this->catalog->getAllImages());
+
+            // Normal price for buying the article on its own; the basket adds the premium for 0.
+            static::assertGreaterThan(0, $premium['price'], $number);
+            static::assertLessThan($premium['startprice'], $premium['price'], $number);
+            static::assertContains($premium['taxRate'], [7.0, 19.0], $number);
+            static::assertGreaterThan(0, $premium['stock'], $number);
+            static::assertGreaterThan(0, $premium['weight'], $number);
+            $startPrices[] = $premium['startprice'];
+        }
+        static::assertSame([50.0, 100.0, 250.0], $startPrices, 'Basket values like the premiums of the old demo data');
+
+        foreach (['emotion' => $this->catalog->getEmotion()['sliderArticles'], 'blog' => $this->catalog->getBlog()['articles']] as $area => $numbers) {
+            foreach ($premiums as $premium) {
+                static::assertNotContains($premium['number'], $numbers, 'Premiums are not shown in the ' . $area);
             }
         }
     }
