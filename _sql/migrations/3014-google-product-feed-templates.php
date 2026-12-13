@@ -86,8 +86,8 @@ class Migrations_Migration3014 extends AbstractMigration
         {* Shipping costs: adjust the payment method (name) and the country (ISO code) to your shop *}
         {$shippingCost = $sArticle|@shippingcost:"prepayment":"de"}
         {$sArticle.ordernumber|escape}{#S#}
-        {$sArticle.name|strip_tags|strip|truncate:150:"...":true|escape}{#S#}
-        {$sArticle.description_long|strip_tags|html_entity_decode|strip|truncate:5000:"...":true|escape}{#S#}
+        {$sArticle.name|strip_tags|strip|trim|truncate:150:"...":true|escape}{#S#}
+        {$sArticle.description_long|strip_tags|html_entity_decode|strip|trim|truncate:5000:"...":true|escape}{#S#}
         {$sArticle.articleID|link:$sArticle.name|escape}{#S#}
         {$sArticle.image|image|escape}{#S#}
         {$sArticle.price|string_format:"%.2F"} {$sCurrency.currency}{#S#}
@@ -131,8 +131,8 @@ class Migrations_Migration3014 extends AbstractMigration
         {* Optional: category ID of the Google product taxonomy, e.g. <g:google_product_category>371</g:google_product_category> *}
         <item>
             <g:id>{$sArticle.ordernumber|escape}</g:id>
-            <title>{$sArticle.name|strip_tags|strip|truncate:150:"...":true|escape}</title>
-            <description>{$sArticle.description_long|strip_tags|strip|truncate:5000:"...":true|escape}</description>
+            <title>{$sArticle.name|strip_tags|strip|trim|truncate:150:"...":true|escape}</title>
+            <description>{$sArticle.description_long|strip_tags|strip|trim|truncate:5000:"...":true|escape}</description>
             <g:product_type>{$sArticle.articleID|category:" > "|escape}</g:product_type>
             <link>{$sArticle.articleID|link:$sArticle.name|escape}</link>
             <g:image_link>{$sArticle.image|image|escape}</g:image_link>
