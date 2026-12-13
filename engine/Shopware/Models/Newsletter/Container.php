@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter;
@@ -34,10 +37,9 @@ use Shopware\Models\Newsletter\ContainerType\Text;
 
 /**
  * Shopware container model represents a newsletter container.
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_campaigns_containers")
  */
+#[ORM\Table(name: 's_campaigns_containers')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Newsletter\Repository::class)]
 class Container extends ModelEntity
 {
     public const TYPE_TEXT = 'ctText';
@@ -53,9 +55,8 @@ class Container extends ModelEntity
      * Inverse side of the association between the container and its text-child
      *
      * @var Text|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Newsletter\ContainerType\Text", mappedBy="container", cascade={"persist", "remove"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Newsletter\ContainerType\Text::class, mappedBy: 'container', cascade: ['persist', 'remove'])]
     protected $text;
 
     /**
@@ -64,9 +65,8 @@ class Container extends ModelEntity
      * Inverse side of the association between the container and its banner child
      *
      * @var Banner|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Newsletter\ContainerType\Banner", mappedBy="container", cascade={"persist", "remove"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Newsletter\ContainerType\Banner::class, mappedBy: 'container', cascade: ['persist', 'remove'])]
     protected $banner;
 
     /**
@@ -75,9 +75,8 @@ class Container extends ModelEntity
      * Inverse side of the association between the container and its link children
      *
      * @var ArrayCollection<Link>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Newsletter\ContainerType\Link", mappedBy="container", cascade={"persist", "remove"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Newsletter\ContainerType\Link::class, mappedBy: 'container', cascade: ['persist', 'remove'])]
     protected $links;
 
     /**
@@ -86,9 +85,8 @@ class Container extends ModelEntity
      * Inverse side of the association between the container and its article children
      *
      * @var ArrayCollection<Article>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Newsletter\ContainerType\Article", mappedBy="container", cascade={"persist",  "remove"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Newsletter\ContainerType\Article::class, mappedBy: 'container', cascade: ['persist', 'remove'])]
     protected $articles;
 
     /**
@@ -96,66 +94,59 @@ class Container extends ModelEntity
      * Owning side of the newsletter-container association
      *
      * @var Newsletter|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Newsletter\Newsletter", inversedBy="containers")
-     * @ORM\JoinColumn(name="promotionID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'promotionID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Newsletter\Newsletter::class, inversedBy: 'containers')]
     protected $newsletter;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Newsletter ID
      *
      * @var int|null
-     *
-     * @ORM\Column(name="promotionID", type="integer", length=11, nullable=true)
      */
+    #[ORM\Column(name: 'promotionID', type: 'integer', length: 11, nullable: true)]
     private $newsletterId;
 
     /**
      * value of the container
      *
      * @var string
-     *
-     * @ORM\Column(name="value", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'string', length: 255, nullable: false)]
     private $value;
 
     /**
      * Type of the container (sText, sBanner etc)
      *
      * @var self::TYPE_*
-     *
-     * @ORM\Column(name="type", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', length: 255, nullable: false)]
     private $type;
 
     /**
      * Description of the container
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $description;
 
     /**
      * Position of the container - containers will be selected ordered by position
      *
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', length: 11, nullable: false)]
     private $position = 0;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Voucher;
@@ -165,8 +168,8 @@ class Repository extends ModelRepository
         $builder = $this->getEntityManager()->createQueryBuilder();
         $builder->delete(Code::class, 'code')
             ->where('code.voucherId = ?1')
-            ->setMaxResults(10000)
             ->setParameter(1, $voucherId);
+        // nuevo5: the former setMaxResults(10000) was never applied to DQL DELETE statements; Doctrine ORM 3 throws for it
 
         return $builder;
     }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Premium;
@@ -35,64 +38,56 @@ use Shopware\Models\Shop\Shop;
  *
  * This is the model for the premium-module, which contains a single row from s_addon_premiums.
  * There are two associations to the shop-model(1:1 - Shopware\Models\Shop\Shop) and to the article-model(Shopware\Models\Article\Detail).
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_addon_premiums")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_addon_premiums')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Premium\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Premium extends LazyFetchModelEntity
 {
     /**
      * @var Shop
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="subshopID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'subshopID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * @var Detail
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail")
-     * @ORM\JoinColumn(name="ordernumber", referencedColumnName="ordernumber", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'ordernumber', referencedColumnName: 'ordernumber', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Detail::class)]
     protected $articleDetail;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="startprice", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'startprice', type: 'float', nullable: false)]
     private $startPrice;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ordernumber", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'ordernumber', type: 'string', length: 255, nullable: false)]
     private $orderNumber;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ordernumber_export", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'ordernumber_export', type: 'string', length: 255, nullable: false)]
     private $orderNumberExport;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="subshopID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'subshopID', type: 'integer', nullable: false)]
     private $shopId;
 
     /**

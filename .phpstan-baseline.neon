@@ -13421,7 +13421,7 @@ parameters:
 			path: engine/Shopware/Components/Api/Resource/Media.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Attribute\\\\Media\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Attribute\\\\Media\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Api/Resource/Media.php
 
@@ -17364,16 +17364,6 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Model\\\\ModelManager\\:\\:toArray\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Model/ModelManager.php
-
-		-
-			message: "#^Property Shopware\\\\Components\\\\Model\\\\ProxyAwareRepositoryFactory\\:\\:\\$repositoryList with generic interface Doctrine\\\\Persistence\\\\ObjectRepository does not specify its types\\: TEntityClass$#"
-			count: 1
-			path: engine/Shopware/Components/Model/ProxyAwareRepositoryFactory.php
-
-		-
-			message: "#^Method Shopware\\\\Components\\\\Model\\\\Query\\\\SqlWalker\\\\ForceIndexWalker\\:\\:walkFromClause\\(\\) should return string but returns string\\|null\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Model/Query/SqlWalker/ForceIndexWalker.php
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Model\\\\QueryBuilder\\:\\:addParameters\\(\\) has parameter \\$parameters with no value type specified in iterable type array\\.$#"
@@ -24096,7 +24086,7 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/UserManager.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\User\\\\Role\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\User\\\\Role\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/UserManager.php
 
@@ -39176,7 +39166,7 @@ parameters:
 			path: tests/Functional/Models/Order/BillingTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Order\\\\Billing\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Order\\\\Billing\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Models/Order/BillingTest.php
 
@@ -39246,7 +39236,7 @@ parameters:
 			path: tests/Functional/Models/Order/ShippingTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Order\\\\Shipping\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Order\\\\Shipping\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Models/Order/ShippingTest.php
 
@@ -39501,22 +39491,22 @@ parameters:
 			path: tests/Functional/Plugins/Core/HttpCache/DynamicCacheTimeServiceTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Blog\\\\Blog\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:persist\\(\\) expects object, Shopware\\\\Models\\\\Blog\\\\Blog\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Plugins/Core/HttpCache/DynamicCacheTimeServiceTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Article\\\\Article\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Article\\\\Article\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Plugins/Core/HttpCache/DynamicCacheTimeServiceTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Blog\\\\Blog\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Blog\\\\Blog\\|null given\\.$#"
 			count: 2
 			path: tests/Functional/Plugins/Core/HttpCache/DynamicCacheTimeServiceTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$entity of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Category\\\\Category\\|null given\\.$#"
+			message: "#^Parameter \\#1 \\$object of method Doctrine\\\\ORM\\\\EntityManager\\:\\:remove\\(\\) expects object, Shopware\\\\Models\\\\Category\\\\Category\\|null given\\.$#"
 			count: 1
 			path: tests/Functional/Plugins/Core/HttpCache/DynamicCacheTimeServiceTest.php
 

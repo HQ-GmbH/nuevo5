@@ -62,11 +62,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  *   - PRIMARY KEY (`id`)
  *   - KEY `Album` (`albumID`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_media")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_media')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Media\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Media extends ModelEntity
 {
     /**
@@ -113,32 +112,28 @@ class Media extends ModelEntity
      * INVERSE SIDE
      *
      * @var MediaAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Media", mappedBy="media", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Media::class, mappedBy: 'media', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var ArrayCollection<Image>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image", mappedBy="media")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image::class, mappedBy: 'media')]
     protected $articles;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<BlogMedia>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Blog\Media", mappedBy="media", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Blog\Media::class, mappedBy: 'media', orphanRemoval: true, cascade: ['persist'])]
     protected $blogMedia;
 
     /**
      * @var ArrayCollection<Value>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Property\Value", mappedBy="media")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Property\Value::class, mappedBy: 'media')]
     protected $properties;
 
     /**
@@ -150,83 +145,74 @@ class Media extends ModelEntity
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Id of the assigned album
      *
      * @var int
-     *
-     * @ORM\Column(name="albumID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'albumID', type: 'integer', nullable: false)]
     private $albumId;
 
     /**
      * Name of the media, also used as a file name
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Description for the media.
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: false)]
     private $description;
 
     /**
      * Path of the uploaded file.
      *
      * @var string
-     *
-     * @ORM\Column(name="path", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'path', type: 'string', length: 255, nullable: false)]
     private $path;
 
     /**
      * Flag for the media type.
      *
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', length: 50, nullable: false)]
     private $type;
 
     /**
      * Extension of the uploaded file
      *
      * @var string
-     *
-     * @ORM\Column(name="extension", type="string", length=20, nullable=false)
      */
+    #[ORM\Column(name: 'extension', type: 'string', length: 20, nullable: false)]
     private $extension;
 
     /**
      * Id of the user, who uploaded the file.
      *
      * @var int
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: false)]
     private $userId;
 
     /**
      * Creation date of the media
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="created", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'created', type: 'date', nullable: false)]
     private $created;
 
     /**
@@ -240,27 +226,24 @@ class Media extends ModelEntity
      * Filesize of the file in bytes
      *
      * @var int
-     *
-     * @ORM\Column(name="file_size", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'file_size', type: 'integer', nullable: false)]
     private $fileSize;
 
     /**
      * Width of the file in px if it's an image
      *
      * @var int|null
-     *
-     * @ORM\Column(name="width", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'width', type: 'integer', nullable: true)]
     private $width;
 
     /**
      * Height of the file in px if it's an image
      *
      * @var int|null
-     *
-     * @ORM\Column(name="height", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'height', type: 'integer', nullable: true)]
     private $height;
 
     /**
@@ -268,10 +251,9 @@ class Media extends ModelEntity
      * or if the Query Builder is specified with the association.
      *
      * @var Album
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Media\Album", inversedBy="media")
-     * @ORM\JoinColumn(name="albumID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'albumID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Media\Album::class, inversedBy: 'media')]
     private $album;
 
     /**
@@ -621,15 +603,13 @@ class Media extends ModelEntity
     /****************************************************************
      *                  Lifecycle Callbacks                         *
      ****************************************************************/
-
     /**
      * Moves the uploaded file into the correctly media directory,
      * creates the default thumbnails for image media to display the
      * media in the media manager and creates the thumbnails for the
      * configured album thumbnail sizes.
-     *
-     * @ORM\PrePersist()
      */
+    #[ORM\PrePersist]
     public function onSave()
     {
         // Upload file
@@ -641,9 +621,8 @@ class Media extends ModelEntity
      * has to be renamed.
      * Removes the thumbnail files if the album or the name changed.
      * Creates the default and album thumbnails if the name or the album changed.
-     *
-     * @ORM\PostUpdate()
      */
+    #[ORM\PostUpdate]
     public function onUpdate()
     {
         // Returns a change set for the model, which contains all changed properties with the old and new value.
@@ -700,9 +679,8 @@ class Media extends ModelEntity
 
     /**
      * Model event function, which called when the model is loaded.
-     *
-     * @ORM\PostLoad()
      */
+    #[ORM\PostLoad]
     public function onLoad()
     {
         $this->thumbnails = $this->loadThumbnails();
@@ -710,9 +688,8 @@ class Media extends ModelEntity
 
     /**
      * Removes the media files from the file system
-     *
-     * @ORM\PostRemove()
      */
+    #[ORM\PostRemove]
     public function onRemove()
     {
         $mediaService = Shopware()->Container()->get(MediaServiceInterface::class);

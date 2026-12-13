@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Property;
@@ -32,82 +35,71 @@ use Shopware\Models\Attribute\PropertyGroup as PropertyGroupAttribute;
 
 /**
  * Shopware Article Property Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_filter")
  */
+#[ORM\Table(name: 's_filter')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Property\Repository::class)]
 class Group extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var PropertyGroupAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\PropertyGroup", mappedBy="propertyGroup", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\PropertyGroup::class, mappedBy: 'propertyGroup', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="comparable", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'comparable', type: 'boolean', nullable: false)]
     private $comparable;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="sortMode", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'sortMode', type: 'integer', nullable: false)]
     private $sortMode;
 
     /**
      * @var ArrayCollection<Option>
-     *
-     * @ORM\ManyToMany(targetEntity="Option")
-     * @ORM\JoinTable(name="s_filter_relations",
-     *     joinColumns={@ORM\JoinColumn(name="groupID", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="optionID", referencedColumnName="id")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_filter_relations')]
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'optionID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Property\Option::class)]
     private $options;
 
     /**
      * @var ArrayCollection<Relation>
-     *
-     * @ORM\OneToMany(targetEntity="Relation", mappedBy="group")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Property\Relation::class, mappedBy: 'group')]
     private $relations;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Article\Article>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Article", mappedBy="propertyGroup", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn(name="id", referencedColumnName="filtergroupID")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'filtergroupID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Article::class, mappedBy: 'propertyGroup', fetch: 'EXTRA_LAZY')]
     private $articles;
 
     public function __construct()

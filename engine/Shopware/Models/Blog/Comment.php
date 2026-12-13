@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Blog;
@@ -32,100 +35,87 @@ use Shopware\Models\Shop\Shop;
 
 /**
  * Standard Code Model Entity
- *
- * @ORM\Table(name=" s_blog_comments")
- * @ORM\Entity()
  */
+#[ORM\Table(name: ' s_blog_comments')]
+#[ORM\Entity]
 class Comment extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="blog_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'blog_id', type: 'integer', nullable: true)]
     private $blogId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="headline", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'headline', type: 'string', nullable: false)]
     private $headline;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="comment", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'comment', type: 'string', nullable: false)]
     private $comment;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="creation_date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'creation_date', type: 'datetime', nullable: false)]
     private $creationDate;
 
     /**
      * Flag which shows if the blog comment is active or not. 1= active otherwise inactive
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', nullable: false)]
     private $email;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="points", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'points', type: 'float', nullable: false)]
     private $points;
 
     /**
      * @var Shop|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="shop_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'shop_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     private $shop;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="shop_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'shop_id', type: 'integer', nullable: true)]
     private $shopId;
 
     /**
      * @var Blog|null
-     *
-     * @ORM\ManyToOne(targetEntity="Blog", inversedBy="comments")
-     * @ORM\JoinColumn(name="blog_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'blog_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Blog\Blog::class, inversedBy: 'comments')]
     private $blog;
 
     /**

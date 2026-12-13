@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter;
@@ -32,10 +35,9 @@ use Shopware\Models\Customer\Customer;
 
 /**
  * Shopware Address model represents a mail address.
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_campaigns_mailaddresses")
  */
+#[ORM\Table(name: 's_campaigns_mailaddresses')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Newsletter\Repository::class)]
 class Address extends LazyFetchModelEntity
 {
     /**
@@ -44,10 +46,9 @@ class Address extends LazyFetchModelEntity
      * The association is joined over the newsletter mail address and the customer mail address
      *
      * @var Customer
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Customer\Customer")
-     * @ORM\JoinColumn(name="email", referencedColumnName="email", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'email', referencedColumnName: 'email', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Customer\Customer::class)]
     protected $customer;
 
     /**
@@ -56,57 +57,51 @@ class Address extends LazyFetchModelEntity
      * The association is joined over the address groupId and the group's id
      *
      * @var Group
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Newsletter\Group")
-     * @ORM\JoinColumn(name="groupID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Newsletter\Group::class)]
     protected $newsletterGroup;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Does this address belong to a customer?
      *
      * @var bool
-     *
-     * @ORM\Column(name="customer", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'customer', type: 'boolean', nullable: false)]
     private $isCustomer;
 
     /**
      * ID of the newsletter-group this mail address belongs to
      *
      * @var int
-     *
-     * @ORM\Column(name="groupID", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'groupID', type: 'integer', length: 11, nullable: false)]
     private $groupId = 0;
 
     /**
      * The actual email address
      *
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=90, nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', length: 90, nullable: false)]
     private $email;
 
     /**
      * ID of the last newsletter this user received
      *
      * @var int
-     *
-     * @ORM\Column(name="lastmailing", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'lastmailing', type: 'integer', length: 11, nullable: false)]
     private $lastNewsletterId = 0;
 
     /**
@@ -115,37 +110,33 @@ class Address extends LazyFetchModelEntity
      * The association is joined over the lastNewsletterId and Newsletter.id
      *
      * @var Newsletter
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Newsletter\Newsletter", inversedBy="addresses")
-     * @ORM\JoinColumn(name="lastmailing", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'lastmailing', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Newsletter\Newsletter::class, inversedBy: 'addresses')]
     private $lastNewsletter;
 
     /**
      * ID of the last mailing this user read
      *
      * @var int
-     *
-     * @ORM\Column(name="lastread", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'lastread', type: 'integer', length: 11, nullable: false)]
     private $lastReadId = 0;
 
     /**
      * The Double-Opt-In registration date
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="added", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'added', type: 'datetime', nullable: true)]
     private $added;
 
     /**
      * The Double-Opt-In confirmation date
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="double_optin_confirmed", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'double_optin_confirmed', type: 'datetime', nullable: true)]
     private $doubleOptinConfirmed;
 
     /**

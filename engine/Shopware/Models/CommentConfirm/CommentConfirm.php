@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\CommentConfirm;
@@ -31,47 +34,41 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * CommentConfirm Model Entity
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_core_optin")
  */
+#[ORM\Table(name: 's_core_optin')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\CommentConfirm\Repository::class)]
 class CommentConfirm extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="datum", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'datum', type: 'datetime', nullable: false)]
     private $creationDate;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="type", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'type', type: 'string', length: 255, nullable: true)]
     private $type;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="hash", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'hash', type: 'string', length: 255, nullable: false)]
     private $hash;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="data", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'data', type: 'string', nullable: false)]
     private $data;
 
     public function __construct()

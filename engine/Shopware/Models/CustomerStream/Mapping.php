@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\CustomerStream;
@@ -27,25 +30,21 @@ namespace Shopware\Models\CustomerStream;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_customer_streams_mapping")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_customer_streams_mapping')]
+#[ORM\Entity]
 class Mapping extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="stream_id", type="integer", nullable=false)
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'stream_id', type: 'integer', nullable: false)]
     private $streamId;
 
     /**
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="customer_id", type="integer", nullable=false)
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'customer_id', type: 'integer', nullable: false)]
     private $customerId;
 }

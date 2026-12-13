@@ -225,7 +225,7 @@ class RegisterService implements RegisterServiceInterface
 
         $this->validator->validate($customer);
         $this->modelManager->persist($customer);
-        $this->modelManager->flush($customer);
+        $this->modelManager->flush();
         $this->modelManager->refresh($customer);
     }
 
@@ -347,6 +347,6 @@ class RegisterService implements RegisterServiceInterface
     {
         $customer->setRegisterOptInId($optinId);
         $this->modelManager->persist($customer);
-        $this->modelManager->flush($customer);
+        $this->modelManager->flush();
     }
 }

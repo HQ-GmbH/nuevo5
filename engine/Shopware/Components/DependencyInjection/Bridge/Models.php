@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\DependencyInjection\Bridge;
 
 use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\Mapping\Driver\AnnotationDriver;
+use Doctrine\Persistence\Mapping\Driver\MappingDriver;
 use Enlight_Loader;
 use Shopware\Components\Model\Configuration;
 use Shopware\Components\Model\LazyFetchModelEntity;
@@ -51,8 +54,8 @@ class Models
         Configuration $config,
         Enlight_Loader $loader,
         Connection $connection,
-        // Annotation driver is not really used here but has to be loaded first
-        AnnotationDriver $modelAnnotation,
+        // Mapping driver (service "modelannotations") is not really used here but has to be loaded first
+        MappingDriver $modelAnnotation,
         ?QueryOperatorValidator $operatorValidator = null
     ) {
         $loader->registerNamespace(

@@ -798,7 +798,7 @@
   - `LifecycleEventArgs::getEntity()`, `getEntityManager()` → `getObject()`, `getObjectManager()`.
   - `EntityManager::getPartialReference()` → `getReference()`; `EntityManager::merge()` ohne Ersatz (Objekt neu laden).
   - Caches: `Configuration::setMetadataCacheImpl()`, `setQueryCacheImpl()`, `setResultCacheImpl()` und die `get…Impl()`-Gegenstücke → PSR-6 (`setMetadataCache()`, …). Der Kern übergibt seine Doctrine-Caches jetzt per `Doctrine\Common\Cache\Psr6\CacheAdapter`. Der Dienst `models_metadata_cache` liefert weiter den Doctrine-Cache (`Configuration::getDoctrineCache()`).
-  - Annotationen (`@ORM\…`): unter ORM 3 nur noch Attribute oder XML; Umstellung der Kern-Modelle in D1b.
+  - Annotationen (`@ORM\…`): unter ORM 3 nur noch Attribute oder XML; seit D1b sind die Kern-Modelle umgestellt, Plugin-Modelle mit Annotationen liest eine Brücke (Abschnitt „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“).
   - Reihenfolge beim `flush()` (seit ORM 2.16): Doctrine sortiert Einfügungen und Löschungen pro Objekt statt pro Klasse. Wer in einem `flush()` Objekte löscht, die nur über Fremdschlüssel der Datenbank voneinander abhängen (ohne ORM-Zuordnung), muss in getrennten `flush()`-Aufrufen löschen. Automatisch vergebene IDs können in anderer Reihenfolge entstehen.
   - Gegenseitige Verweise zwischen Objekten (z. B. Artikel ↔ Hauptvariante, Kunde ↔ Standardadresse) meldet ORM 2.16+ beim Löschen als Kreis (`CycleDetectedException`), wenn keine Seite nachgeben kann. Der Kern kennzeichnet dafür `Article::$mainDetail`, `Customer::$defaultBillingAddress` und `Customer::$defaultShippingAddress` mit `onDelete="SET NULL"` (nur Hinweis für die Reihenfolge, die Spalten haben keinen Fremdschlüssel; Datenbankschema unverändert). Eigene Modelle mit gegenseitigen Verweisen brauchen auf einer Seite dasselbe.
 - Beispiele (MIT-0: frei kopierbarer eigener Beispielcode):
@@ -841,9 +841,96 @@
 - Rector (automatische Umstellung, nicht Teil von nuevo5; Stand des Pakets `rector/rector-doctrine`, Regelsatz `Rector\Doctrine\Set\DoctrineSetList::COMPOSER_BASED`, geprüft im Quelltext auf GitHub am 13.12.2026, nicht ausgeführt). Die Regeln greifen je nach der Doctrine-Version, die im untersuchten Projekt installiert ist (Bedingung je Regel, z. B. `doctrine/dbal >=3.6`); ein Plugin muss also gegen die Abhängigkeiten von nuevo5 (DBAL 3.10, ORM 2.20) geprüft werden.
   - Enthalten: `ReplaceFetchAllMethodCallRector` (`fetchAll`/`fetchColumn` mit PDO-Modus), `StatementExecuteToExecuteQueryOrExecuteStatementRector`, `QueryBuilderExecuteToExecuteQueryOrExecuteStatementRector`, `MigrateQueryBuilderResetQueryPartRector`, `PdoParamTypeToParameterTypeRector`, `ExecuteQueryParamsToBindValueRector`, Umbenennungen `fetchAssoc`/`fetchArray`/`fetchColumn`/`fetchAll`/`executeUpdate`/`exec`/`query`/`andX`/`orX`, `getSchemaManager` → `createSchemaManager` (ab DBAL 3.1), `Comparator::compare` → `compareSchemas` (ab 3.2), `listTableDetails` → `introspectTable` (ab 3.5), `Connection::PARAM_*_ARRAY` → `ArrayParameterType` (ab 3.6), `Type::*` → `Types::*`, `DBALException` → `Exception`, `LifecycleEventArgs::getEntity` → `getObject`.
   - Erst ab ORM 3 aktiv (mit nuevo5 D1a also noch nicht): `Doctrine\ORM\ORMException` → `Doctrine\ORM\Exception\ORMException`, Entfernen des Arguments von `flush()`.
-  - Vorsicht: Derselbe Regelsatz wandelt ab ORM 2.9 `@ORM\…`-Annotationen in PHP-Attribute um (`AnnotationToAttributeRector`). nuevo5 liest Modelle bis D1b nur über Annotationen (`AnnotationDriver`); umgewandelte Plugin-Modelle würden nicht mehr erkannt. Diese Regeln bis D1b auslassen (`withSkip`).
+  - Derselbe Regelsatz wandelt ab ORM 2.9 `@ORM\…`-Annotationen in PHP-Attribute um (`AnnotationToAttributeRector`). Bis D1a las nuevo5 nur Annotationen; seit D1b liest es Attribute und Annotationen (Abschnitt „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“).
   - Im Regelsatz nicht gefunden: Parameternamen mit Doppelpunkt, `PDO::FETCH_GROUP`, `json_array`, Typangaben auf `Driver\Connection`, `getPartialReference()`. Rector erkennt Aufrufe nur, wenn der Typ bekannt ist; bei `$this->get(...)` oder `Shopware()->Container()->get(...)` ohne Typangabe greift er nicht.
 - Fundstellen: `composer.json`, `composer.lock`, `engine/Nuevo5/Components/Dbal/`, `engine/Shopware/Components/DependencyInjection/Bridge/Db.php`, `engine/Library/Enlight/Components/Db/Adapter/Pdo/Mysql.php`, `engine/Shopware/Components/Model/Configuration.php`, `engine/Shopware/Components/Model/DBAL/Result.php`, `engine/Library/Doctrine/ORM/Persisters/Entity/BasicEntityPersister.php` (auf ORM 2.20.14 nachgezogen, Shopware-Anpassung erhalten), `vendor/doctrine/dbal/UPGRADE.md`, `vendor/doctrine/orm/UPGRADE.md`.
+
+### Doctrine ORM 3 / DBAL 4: Änderungen für Plugins
+
+- Was: Seit Phase D, D1b (in Arbeit seit 13.12.2026) liefert nuevo5 `doctrine/orm` 3.8 statt 2.20 (Teil 1, D1b-1); `doctrine/dbal` 4 folgt in Teil 2 (D1b-2, Abschnitt wird dann ergänzt). Mit ORM 3 angehoben: `doctrine/persistence` 4, `doctrine/collections` 2, `doctrine/event-manager` 2, `doctrine/lexer` 3, `doctrine/annotations` 2 (nur noch für die Annotation-Brücke, auf Packagist als aufgegeben markiert). `doctrine/common` ist nicht mehr installiert. Einstufung: Bruch für Plugins, die die unten genannten entfernten APIs nutzen; Plugin-Modelle mit Docblock-Annotationen und die Kern-Schnittstellen bleiben nutzbar. Quelle der Doctrine-Angaben: `vendor/doctrine/orm/UPGRADE.md` (Abschnitte „Upgrade to 3.0“ und folgende) und der Quelltext von `doctrine/orm` 3.8.0.
+- Unverändert: `Shopware()->Models()` und der Dienst `models` (`Shopware\Components\Model\ModelManager`, weiter Unterklasse von `Doctrine\ORM\EntityManager`; die Klasse ist in ORM 3 nur per Docblock `@final`, nicht nativ final), Repository-Methoden, Enlight-Ereignisse der Modelle (`<Modellklasse>::prePersist`, `::postUpdate` usw.), Attribut-Modelle (`Shopware\Models\Attribute\*`, werden jetzt mit PHP-Attributen erzeugt), Dienst `modelannotations` (jetzt `Nuevo5\Components\Model\ModelMappingDriver`), Aliase `Doctrine\ORM\Mapping\Driver\AnnotationDriver` und `models.annotations_reader` im Container.
+- Brücken im Kern (funktionieren weiter und melden eine Doctrine-Deprecation mit Paket `nuevo5/nuevo5`; bitte umstellen):
+  - Plugin-Modelle mit Docblock-Annotationen (`@ORM\Entity`, `@ORM\Column`, …): ORM 3 liest nur noch PHP-Attribute und XML. `Nuevo5\Components\Model\ModelMappingDriver` entscheidet je Klasse: Trägt die Klassendeklaration ein Mapping-Attribut (`#[ORM\Entity]`, `#[ORM\MappedSuperclass]`, …), liest der Attribut-Treiber von Doctrine; sonst liest die Annotation-Brücke (`engine/Library/Doctrine/Nuevo5`, MIT) die Docblocks und erzeugt dieselben Metadaten. `@ORM\JoinColumns({…})` und die Optionen `indexes`/`uniqueConstraints` von `@ORM\Table` werden umgesetzt; `@ORM\JoinTable` auf der inversen Seite (`mappedBy`) einer ManyToMany-Zuordnung wird wie in ORM 2 ignoriert (ORM 3 würde es ablehnen). Unbekannte Annotationen außerhalb von `Doctrine\ORM\Mapping` werden übersprungen. Eine Klasse wird entweder über Attribute oder über Annotationen gelesen, nicht gemischt; Elternklassen (`MappedSuperclass`) dürfen die andere Schreibweise nutzen.
+  - `ModelManager::flush($entity)` bzw. `flush([$a, $b])`: ORM 3 kennt nur noch `flush()` ohne Argument und speichert alle Änderungen (UPGRADE.md: „Removed ability to partially flush/commit entity manager and unit of work“). Der `ModelManager` nimmt das Argument weiter an und speichert alles. Achtung: Wer in einem Lifecycle-Ereignis (`postPersist`, `preUpdate`, …) `flush()` aufruft, speichert jetzt auch die übrigen Änderungen des laufenden Vorgangs; dort nicht `flush()` aufrufen (der Kern schreibt den Lagerbestand bei neuen Bestellpositionen deshalb direkt, `StockService::addProductDetail()`).
+  - `ModelManager::clear($entityName)`: ORM 3 wirft bei einem Argument (UPGRADE.md: „Removed ability to partially clear entity manager and unit of work“). Der `ModelManager` löst weiter nur die Objekte dieser Klasse.
+  - Klassennamen, die ORM 3 bzw. `doctrine/common` nicht mehr liefern, gibt es als Alias: `Doctrine\ORM\Event\LifecycleEventArgs` → `Doctrine\Persistence\Event\LifecycleEventArgs` (ORM 3 übergibt `PostLoadEventArgs`, `PrePersistEventArgs` usw., alle Unterklassen davon), `Doctrine\ORM\Mapping\ClassMetadataInfo` → `Doctrine\ORM\Mapping\ClassMetadata`, `Doctrine\ORM\Proxy\Proxy` → `Doctrine\Persistence\Proxy`, `Doctrine\ORM\ORMException` → `Doctrine\ORM\Exception\ORMException` (seit ORM 3 ein Interface; `catch` funktioniert), `Doctrine\Common\Util\ClassUtils` → `Nuevo5\Components\Model\ClassUtils` (`getClass()`, `getRealClass()`, `getParentClass()`, `newReflectionClass()`, `newReflectionObject()`).
+  - Konsole: `Doctrine\ORM\Tools\Console\Helper\EntityManagerHelper` ist entfernt; der Kern registriert `Nuevo5\Components\Console\EntityManagerHelper` unter dem Namen `em` (Methode `getEntityManager()`).
+  - `Shopware\Components\Model\QueryBuilder::setParameters()` nimmt weiter ein Array (war schon seit 5.4 veraltet); der QueryBuilder von Doctrine nimmt nur noch eine `ArrayCollection` (UPGRADE.md: „Enforce ArrayCollection Type on `\Doctrine\ORM\QueryBuilder::setParameters()`“).
+- Entfernt in ORM 3 ohne Brücke (Aufruf führt zu einem Fehler):
+  - `EntityManager::merge()`, Kaskade `merge`, `EntityManager::getPartialReference()`; `detach()` bleibt. Ersatz für `merge()`: das Objekt neu laden (`find()`/`getReference()`) oder, wenn es noch verwaltet ist, direkt weiterverwenden.
+  - `Doctrine\ORM\Mapping\Driver\AnnotationDriver`, `Configuration::newDefaultAnnotationDriver()`, `AnnotationRegistry::registerLoader()` (`doctrine/annotations` 2). Eigene `MappingDriverChain`-Konfigurationen mit Annotationen → `ModelMappingDriver` des Kerns (Dienst `modelannotations`) oder PHP-Attribute.
+  - Mapping-Arrays sind Objekte: `ClassMetadata::getAssociationMapping()`, `getAssociationMappings()`, `$associationMappings`, `getFieldMapping()` und `$fieldMappings` liefern `Doctrine\ORM\Mapping\*Mapping`-Objekte (`FieldMapping`, `ManyToOneAssociationMapping`, `JoinColumnMapping`, …). Lesen per Array-Zugriff (`$mapping['fieldName']`) funktioniert noch, ist aber veraltet; `$mapping['type'] === ClassMetadataInfo::MANY_TO_ONE` → `$mapping->isManyToOne()`, `$mapping['isOwningSide']` → `$mapping->isOwningSide()`, `$mapping['joinColumns'][0]['name']` → `$mapping->joinColumns[0]->name`, ganzes Array → `$mapping->toArray()`. `ClassMetadata::$reflFields` ist veraltet → `getPropertyAccessor($feld)`.
+  - Vererbung: Eine Entity-Klasse, die von einer anderen Entity-Klasse erbt, braucht eine Vererbungsdeklaration (`InheritanceType`), sonst wirft ORM 3 eine `MappingException`. Im Kern betraf das `Shopware\Models\Emotion\LandingPage`; die Klasse ist keine Entity mehr (die Backend-Suche bildet sie auf `Emotion` mit `isLandingPage = 1` ab). Abfragen auf `LandingPage::class` → `Emotion::class` mit dieser Bedingung.
+  - `QueryBuilder::setMaxResults()`/`setFirstResult()` auf `DELETE`- oder `UPDATE`-Abfragen wirft `RuntimeException` („Setting a limit is not supported for delete or update queries“, Quelltext `QueryBuilder.php`); ORM 2 hat die Angabe ignoriert. Aufruf entfernen.
+  - Ausnahmen: Nicht alle Ausnahmen von ORM 3 erfüllen `Doctrine\ORM\Exception\ORMException`. Beispiel: `find()` ohne ID wirft `MissingIdentifierField` (implementiert `ManagerException`, erbt von `LogicException`); `catch (ORMException $e)` fängt sie nicht mehr → `ManagerException` oder `Throwable` fangen.
+  - Proxys: Ab PHP 8.4 nutzt der Kern native Lazy Objects (`Configuration::enableNativeLazyObjects(true)`, ohne das meldet ORM 3.5+ eine Deprecation). Ein noch nicht geladenes Objekt ist dann eine Instanz der Entity-Klasse selbst, keine Proxy-Unterklasse: `instanceof Proxy` ist falsch, `get_parent_class($objekt)` liefert die Elternklasse der Entity, `__load()` und `__isInitialized()` gibt es nicht. Ersatz: `$em->isUninitializedObject($objekt)`, `$em->initializeObject($objekt)`, `ClassUtils::getClass($objekt)`. Auf PHP 8.3 erzeugt ORM 3 weiter Proxy-Klassen (`Proxies\__CG__\…`, Lazy Ghosts aus `symfony/var-exporter`).
+  - Rückgabetypen: Unterklassen von Doctrine-Klassen brauchen die nativen Typen von ORM 3, z. B. `EntityRepository::createQueryBuilder(string $alias, ?string $indexBy = null): QueryBuilder` (gilt für Repositories, die `ModelRepository` erweitern und die Methode überschreiben), `SqlWalker::walkSelectClause(SelectClause $selectClause): string`, `RepositoryFactory::getRepository(EntityManagerInterface $entityManager, string $entityName): EntityRepository`.
+  - `doctrine/collections` 2: Die Methoden `exists()`, `forAll()`, `partition()`, `findFirst()` rufen ihre Closure mit strikten Typen auf. Ein Schlüssel-Parameter `string $key` führt bei numerischen Schlüsseln zu einem `TypeError` → `int|string $key` oder ohne Typ.
+  - PARTIAL in DQL funktioniert mit ORM 3.8 wieder (UPGRADE.md: „PARTIAL DQL syntax is undeprecated“, ab 3.3 für Array- und Objekt-Hydrierung).
+- Beispiele (MIT-0: frei kopierbarer eigener Beispielcode):
+
+  ```php
+  // vorher (Docblock-Annotationen, ORM 2; mit nuevo5 weiter lesbar, aber veraltet)
+  /**
+   * @ORM\Entity(repositoryClass="Repository")
+   * @ORM\Table(name="s_plugin_example")
+   */
+  class Example extends ModelEntity
+  {
+      /**
+       * @ORM\Id
+       * @ORM\Column(name="id", type="integer")
+       * @ORM\GeneratedValue(strategy="IDENTITY")
+       */
+      private $id;
+
+      /**
+       * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article")
+       * @ORM\JoinColumn(name="article_id", referencedColumnName="id", onDelete="CASCADE")
+       */
+      private $article;
+  }
+
+  // nachher (PHP-Attribute, ORM 3)
+  #[ORM\Entity(repositoryClass: Repository::class)]
+  #[ORM\Table(name: 's_plugin_example')]
+  class Example extends ModelEntity
+  {
+      #[ORM\Id]
+      #[ORM\Column(name: 'id', type: 'integer')]
+      #[ORM\GeneratedValue(strategy: 'IDENTITY')]
+      private $id;
+
+      #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class)]
+      #[ORM\JoinColumn(name: 'article_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+      private $article;
+  }
+  ```
+
+  ```php
+  // vorher
+  $this->modelManager->persist($example);
+  $this->modelManager->flush($example);
+  $country = $this->modelManager->merge($country);
+  if ($mapping['type'] === ClassMetadataInfo::MANY_TO_ONE) {
+      $column = $mapping['joinColumns'][0]['name'];
+  }
+  if ($entity instanceof Proxy) {
+      $entity->__load();
+  }
+
+  // nachher
+  $this->modelManager->persist($example);
+  $this->modelManager->flush();
+  $country = $this->modelManager->find(Country::class, $country->getId());
+  if ($mapping->isManyToOne()) {
+      $column = $mapping->joinColumns[0]->name;
+  }
+  $this->modelManager->initializeObject($entity);
+  ```
+
+- Rector: nuevo5 hat die Kern-Modelle mit Rector 2.9.4 umgestellt (`RectorConfig::configure()->withAttributesSets(doctrine: true)`, nicht Teil von nuevo5). Rector setzt relative Klassennamen in `targetEntity` und `repositoryClass` ohne Namensraum ein (`targetEntity="Detail"` wird zu `\Detail::class`); diese Stellen danach von Hand mit dem Namensraum der Modellklasse ergänzen. `JoinTable` auf inversen ManyToMany-Seiten entfernen. Den `flush()`-Aufruf ohne Argument und `Doctrine\ORM\Exception\ORMException` stellen die ORM-3-Regeln von `rector/rector-doctrine` um (siehe Abschnitt „Doctrine DBAL 3 / ORM 2.20“).
+- Fundstellen: `composer.json`, `composer.lock`, `engine/Nuevo5/Components/Model/` (`ModelMappingDriver`, `LegacyDoctrineClasses`, `ClassUtils`), `engine/Nuevo5/Components/Console/EntityManagerHelper.php`, `engine/Library/Doctrine/Nuevo5/` (Annotation-Brücke), `engine/Library/Doctrine/ORM/Proxy/ProxyFactory.php` und `engine/Library/Doctrine/ORM/Persisters/Entity/BasicEntityPersister.php` (Überschreibungen auf ORM 3.8.0 übertragen), `engine/Shopware/Components/Model/` (`Configuration`, `ModelManager`, `QueryBuilder`, `ModelRepository`, `Generator`), `tests/Unit/Components/Model/ModelMappingDriverTest.php`, `vendor/doctrine/orm/UPGRADE.md`.
 
 ---
 

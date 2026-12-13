@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Theme;
@@ -27,54 +30,46 @@ namespace Shopware\Models\Theme;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_core_theme_settings")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_theme_settings')]
+#[ORM\Entity]
 class Settings extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="compiler_force", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'compiler_force', type: 'boolean', nullable: false)]
     private $forceCompile = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="compiler_create_source_map", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'compiler_create_source_map', type: 'boolean', nullable: false)]
     private $createSourceMap = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="compiler_compress_css", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'compiler_compress_css', type: 'boolean', nullable: false)]
     private $compressCss = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="compiler_compress_js", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'compiler_compress_js', type: 'boolean', nullable: false)]
     private $compressJs = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="force_reload_snippets", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'force_reload_snippets', type: 'boolean', nullable: false)]
     private $reloadSnippets = false;
 
     /**

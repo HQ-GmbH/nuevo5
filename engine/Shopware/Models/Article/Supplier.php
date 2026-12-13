@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -46,37 +49,33 @@ use Shopware\Models\Attribute\ArticleSupplier as ProductSupplierAttribute;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="SupplierRepository")
- * @ORM\Table(name="s_articles_supplier")
  */
+#[ORM\Table(name: 's_articles_supplier')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Article\SupplierRepository::class)]
 class Supplier extends ModelEntity
 {
     /**
      * Title for the page - SEO metadata
      *
      * @var string|null
-     *
-     * @ORM\Column(name="meta_title", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'meta_title', type: 'string', nullable: true)]
     protected $metaTitle;
 
     /**
      * Description for the page - SEO metadata
      *
      * @var string|null
-     *
-     * @ORM\Column(name="meta_description", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'meta_description', type: 'string', nullable: true)]
     protected $metaDescription;
 
     /**
      * Meta keywords for the page - SEO metadata
      *
      * @var string|null
-     *
-     * @ORM\Column(name="meta_keywords", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'meta_keywords', type: 'text', nullable: true)]
     protected $metaKeywords;
 
     /**
@@ -84,73 +83,65 @@ class Supplier extends ModelEntity
      * Articles can be bound to a specific supplier
      *
      * @var ArrayCollection<\Shopware\Models\Article\Article>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Article", mappedBy="supplier", fetch="EXTRA_LAZY")
-     * @ORM\JoinColumn(name="id", referencedColumnName="supplierID")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'supplierID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Article::class, mappedBy: 'supplier', fetch: 'EXTRA_LAZY')]
     protected $articles;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductSupplierAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleSupplier", mappedBy="articleSupplier", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleSupplier::class, mappedBy: 'articleSupplier', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of the supplier
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * Logo for that supplier. Utilize the media manager
      *
      * @var string
-     *
-     * @ORM\Column(name="img", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'img', type: 'string', nullable: false)]
     private $image = '';
 
     /**
      * Link to the suppliers homepage
      *
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link = '';
 
     /**
      * Description text which can be used e.g. for a special supplier page
      *
      * @var string|null
-     *
-     * @ORM\Column(name="description", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: true)]
     private $description;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="changed", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'changed', type: 'datetime', nullable: false)]
     private $changed;
 
     public function __construct()

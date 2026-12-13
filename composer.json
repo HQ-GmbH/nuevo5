@@ -37,15 +37,14 @@
         "beberlei/assert": "3.3.4",
         "beberlei/doctrineextensions": "1.5.0",
         "cocur/slugify": "^4.7",
-        "doctrine/annotations": "1.14.4",
+        "doctrine/annotations": "2.0.2",
         "doctrine/cache": "1.13.0",
-        "doctrine/collections": "1.8.0",
-        "doctrine/common": "3.4.3",
+        "doctrine/collections": "2.6.0",
         "doctrine/dbal": "3.10.7",
-        "doctrine/event-manager": "1.2.0",
+        "doctrine/event-manager": "2.1.1",
         "doctrine/inflector": "2.1.1",
-        "doctrine/orm": "2.20.14",
-        "doctrine/persistence": "3.4.5",
+        "doctrine/orm": "3.8.0",
+        "doctrine/persistence": "4.2.1",
         "dompdf/dompdf": "3.1.6",
         "elasticsearch/elasticsearch": "^7",
         "fig/link-util": "1.2.0",
@@ -131,10 +130,11 @@
     ],
     "autoload": {
         "psr-4": {
-            "Nuevo5\\": "engine/Nuevo5/"
+            "Nuevo5\\": "engine/Nuevo5/",
+            "Nuevo5\\Doctrine\\": "engine/Library/Doctrine/Nuevo5/"
         },
         "psr-0": {
-            "Doctrine\\Common\\Proxy\\AbstractProxyFactory": "engine/Library/",
+            "Doctrine\\ORM\\Proxy\\ProxyFactory": "engine/Library/",
             "Doctrine\\ORM\\Persisters\\Entity\\BasicEntityPersister": "engine/Library/",
             "Shopware": "engine/",
             "Enlight": "engine/Library/",

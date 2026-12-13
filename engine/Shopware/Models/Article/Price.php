@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -29,118 +32,101 @@ use Shopware\Components\Model\LazyFetchModelEntity;
 use Shopware\Models\Attribute\ArticlePrice as ProductPriceAttribute;
 use Shopware\Models\Customer\Group as CustomerGroup;
 
-/**
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_articles_prices")
- */
+#[ORM\Table(name: 's_articles_prices')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Article\Repository::class)]
 class Price extends LazyFetchModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Detail
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Detail", inversedBy="prices")
-     * @ORM\JoinColumn(name="articledetailsID", referencedColumnName="id", nullable=false)
-     * @ORM\OrderBy({"customerGroupKey" = "ASC", "from" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'articledetailsID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Detail::class, inversedBy: 'prices')]
+    #[ORM\OrderBy(['customerGroupKey' => 'ASC', 'from' => 'ASC'])]
     protected $detail;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductPriceAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticlePrice", orphanRemoval=true, mappedBy="articlePrice", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticlePrice::class, orphanRemoval: true, mappedBy: 'articlePrice', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * OWNING SIDE
      *
      * @var Article
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Article::class)]
     protected $article;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articledetailsID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articledetailsID', type: 'integer', nullable: false)]
     private $articleDetailsId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="pricegroup", type="string", length=15, nullable=true)
      */
+    #[ORM\Column(name: 'pricegroup', type: 'string', length: 15, nullable: true)]
     private $customerGroupKey = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`from`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`from`', type: 'integer', nullable: false)]
     private $from = 1;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`to`", type="string", nullable=false)
      */
+    #[ORM\Column(name: '`to`', type: 'string', nullable: false)]
     private $to = 'beliebig';
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="price", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'price', type: 'float', nullable: false)]
     private $price = 0.0;
 
     /**
      * @var float|null
-     *
-     * @ORM\Column(name="pseudoprice", type="float", nullable=true)
      */
+    #[ORM\Column(name: 'pseudoprice', type: 'float', nullable: true)]
     private $pseudoPrice = 0.0;
 
-    /**
-     * @ORM\Column(name="regulation_price", type="float", nullable=true)
-     */
+    #[ORM\Column(name: 'regulation_price', type: 'float', nullable: true)]
     private ?float $regulationPrice = null;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="percent", type="decimal", precision=10, scale=2, nullable=true)
      */
+    #[ORM\Column(name: 'percent', type: 'decimal', precision: 10, scale: 2, nullable: true)]
     private $percent = '0.0';
 
     /**
      * @var CustomerGroup|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Customer\Group")
-     * @ORM\JoinColumn(name="pricegroup", referencedColumnName="groupkey", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'pricegroup', referencedColumnName: 'groupkey', nullable: true)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Customer\Group::class)]
     private $customerGroup;
 
     /**

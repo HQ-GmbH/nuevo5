@@ -80,7 +80,7 @@ class MenuSynchronizer implements MenuSynchronizerInterface
             $items[] = $this->createMenuItem($menuItem, $parent);
         }
 
-        $this->em->flush($items);
+        $this->em->flush();
         $this->removeNotExistingEntries($contentTypes);
         $this->cleanupContentTypeEntries();
     }

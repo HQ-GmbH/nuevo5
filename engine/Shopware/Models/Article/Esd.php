@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -32,107 +35,93 @@ use RuntimeException;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\ArticleEsd as ProductEsdAttribute;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_articles_esd")
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 's_articles_esd')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Esd extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var ProductEsdAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ArticleEsd", mappedBy="articleEsd", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ArticleEsd::class, mappedBy: 'articleEsd', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<EsdSerial>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\EsdSerial", mappedBy="esd")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\EsdSerial::class, mappedBy: 'esd')]
     protected $serials;
 
     /**
      * OWNING SIDE
      *
      * @var Article
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="esds")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'esds')]
     protected $article;
 
     /**
      * OWNING SIDE
      *
      * @var Detail
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail", inversedBy="esd")
-     * @ORM\JoinColumn(name="articleDetailsID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleDetailsID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Detail::class, inversedBy: 'esd')]
     protected $articleDetail;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleDetailsID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleDetailsID', type: 'integer', nullable: false)]
     private $articleDetailId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="file", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'file', type: 'string', length: 255, nullable: true)]
     private $file = '';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="serials", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'serials', type: 'boolean', nullable: false)]
     private $hasSerials = false;
 
     /**
      * @var bool notification
-     *
-     * @ORM\Column(name="notification", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'notification', type: 'boolean', nullable: false)]
     private $notification = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="maxdownloads", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'maxdownloads', type: 'integer', nullable: false)]
     private $maxdownloads = 0;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="datum", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'datum', type: 'datetime', nullable: true)]
     private $date;
 
     public function __construct()
@@ -304,9 +293,8 @@ class Esd extends ModelEntity
 
     /**
      * Sets date on pre persist
-     *
-     * @ORM\PrePersist()
      */
+    #[ORM\PrePersist]
     public function onPrePersist()
     {
         $this->date = new DateTime('now');

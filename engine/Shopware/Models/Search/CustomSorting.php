@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Search;
@@ -27,54 +30,46 @@ namespace Shopware\Models\Search;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_search_custom_sorting")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_search_custom_sorting')]
+#[ORM\Entity]
 class CustomSorting extends ModelEntity
 {
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=false)
      */
+    #[ORM\Column(nullable: false)]
     protected $label;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="display_in_categories", type="boolean")
      */
+    #[ORM\Column(name: 'display_in_categories', type: 'boolean')]
     protected $displayInCategories;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean")
      */
+    #[ORM\Column(name: 'active', type: 'boolean')]
     protected $active;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=false)
      */
+    #[ORM\Column(type: 'integer', nullable: false)]
     protected $position;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(nullable=true)
      */
+    #[ORM\Column(nullable: true)]
     protected $sortings;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**

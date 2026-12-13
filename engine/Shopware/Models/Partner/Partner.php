@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Partner;
@@ -33,10 +36,9 @@ use Shopware\Components\Security\AttributeCleanerTrait;
 
 /**
  * Standard Export Model Entity
- *
- * @ORM\Table(name="s_emarketing_partner")
- * @ORM\Entity(repositoryClass="Repository")
  */
+#[ORM\Table(name: 's_emarketing_partner')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Partner\Repository::class)]
 class Partner extends ModelEntity
 {
     /*
@@ -49,152 +51,131 @@ class Partner extends ModelEntity
      * INVERSE SIDE
      *
      * @var \Shopware\Models\Attribute\Partner|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Partner", mappedBy="partner", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Partner::class, mappedBy: 'partner', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="idcode", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'idcode', type: 'string', length: 255, nullable: false)]
     private $idCode;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="datum", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'datum', type: 'date', nullable: false)]
     private $date;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="company", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'company', type: 'string', length: 255, nullable: false)]
     private $company;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="contact", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'contact', type: 'string', length: 255, nullable: false)]
     private $contact;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="street", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'street', type: 'string', length: 255, nullable: false)]
     private $street;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="zipCode", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'zipCode', type: 'string', length: 15, nullable: false)]
     private $zipCode;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="city", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'city', type: 'string', length: 255, nullable: false)]
     private $city;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="phone", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'phone', type: 'string', length: 50, nullable: false)]
     private $phone;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="fax", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'fax', type: 'string', length: 50, nullable: false)]
     private $fax;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="country", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'country', type: 'string', length: 255, nullable: false)]
     private $countryName;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', length: 100, nullable: false)]
     private $email;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="web", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'web', type: 'string', length: 255, nullable: false)]
     private $web;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="profil", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'profil', type: 'text', nullable: false)]
     private $profile;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="fix", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'fix', type: 'float', nullable: false)]
     private $fix = 0;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="percent", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'percent', type: 'float', nullable: false)]
     private $percent = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cookieLifeTime", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cookieLifeTime', type: 'integer', nullable: false)]
     private $cookieLifeTime = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="active", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: false)]
     private $active = 0;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $customerId;
 
     /**
      * @var ArrayCollection<\Shopware\Models\Order\Order>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Order\Order", mappedBy="partner")
-     * @ORM\JoinColumn(name="idcode", referencedColumnName="partnerID")
      */
+    #[ORM\JoinColumn(name: 'idcode', referencedColumnName: 'partnerID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Order\Order::class, mappedBy: 'partner')]
     private $orders;
 
     public function __construct()

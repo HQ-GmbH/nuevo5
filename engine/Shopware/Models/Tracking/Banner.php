@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Tracking;
@@ -44,22 +47,20 @@ use Shopware\Components\Model\ModelEntity;
  *   - UNIQUE (`displayDate`, `bannerID`)
  *   - INDEX (bannerID)
  * </code>
- *
- * @ORM\Table(name="s_emarketing_banners_statistics")
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_emarketing_banners_statistics')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Tracking\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Banner extends ModelEntity
 {
     /**
      * Autoincrement Identifier
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -67,36 +68,32 @@ class Banner extends ModelEntity
      * Part one of the composite primary key
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="display_date", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'display_date', type: 'date', nullable: false)]
     private $displayDate;
 
     /**
      * ID of the banner which should be tracked
      *
      * @var int
-     *
-     * @ORM\Column(name="bannerID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'bannerID', type: 'integer', nullable: false)]
     private $bannerId;
 
     /**
      * Accumulated number of clicks
      *
      * @var int
-     *
-     * @ORM\Column(name="clicks", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'clicks', type: 'integer', nullable: false)]
     private $clicks;
 
     /**
      * Accumulated number of views
      *
      * @var int
-     *
-     * @ORM\Column(name="views", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'views', type: 'integer', nullable: false)]
     private $views;
 
     /**

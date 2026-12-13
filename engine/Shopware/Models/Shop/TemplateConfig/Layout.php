@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Shop\TemplateConfig;
@@ -29,96 +32,80 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Template;
 
-/**
- * @ORM\Table(name="s_core_templates_config_layout")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_templates_config_layout')]
+#[ORM\Entity]
 class Layout extends ModelEntity
 {
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     protected $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', nullable: false)]
     protected $type;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="template_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'template_id', type: 'integer', nullable: false)]
     protected $templateId;
 
     /**
      * @var Template
-     *
-     * @ORM\ManyToOne(
-     *     targetEntity="Shopware\Models\Shop\Template",
-     *     inversedBy="layouts"
-     * )
-     * @ORM\JoinColumn(name="template_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'template_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Template::class, inversedBy: 'layouts')]
     protected $template;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     protected $parentId;
 
     /**
      * @var Layout|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\TemplateConfig\Layout", inversedBy="children")
-     * @ORM\JoinColumn(name="parent_id", nullable=true, referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parent_id', nullable: true, referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\TemplateConfig\Layout::class, inversedBy: 'children')]
     protected $parent;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'string', nullable: true)]
     protected $title;
 
     /**
      * @var string[]|null
-     *
-     * @ORM\Column(name="attributes", type="array", nullable=true)
      */
+    #[ORM\Column(name: 'attributes', type: 'array', nullable: true)]
     protected $attributes;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Layout>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Shop\TemplateConfig\Layout", mappedBy="parent"))
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Layout::class, mappedBy: 'parent')]
     protected $children;
 
     /**
      * @var ArrayCollection<Element>
-     *
-     * @ORM\OneToMany(targetEntity="Element", mappedBy="container"))
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Element::class, mappedBy: 'container')]
     protected $elements;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     public function __construct()

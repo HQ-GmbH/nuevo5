@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\User;
@@ -30,71 +33,63 @@ use Shopware\Models\User\Resource as UserResource;
 
 /**
  * Shopware rule model represents a acl rule in shopware.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_acl_roles")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_acl_roles')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Rule extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * The role property is the owning side of the association between rule and permission.
      *
      * @var Role
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\User\Role", inversedBy="rules", fetch="EAGER")
-     * @ORM\JoinColumn(name="roleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'roleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\Role::class, inversedBy: 'rules', fetch: 'EAGER')]
     private $role;
 
     /**
      * The resource property is the owning side of the association between rule and permission.
      *
      * @var UserResource|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\User\Resource", fetch="EAGER")
-     * @ORM\JoinColumn(name="resourceID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'resourceID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\Resource::class, fetch: 'EAGER')]
     private $resource;
 
     /**
      * The privilege property is the owning side of the association between rule and permission.
      *
      * @var Privilege|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\User\Privilege", fetch="EAGER")
-     * @ORM\JoinColumn(name="privilegeID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'privilegeID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\User\Privilege::class, fetch: 'EAGER')]
     private $privilege;
 
     /**
-     * @ORM\Column(name="privilegeID", type="integer", nullable=true)
-     *
      * @var int|null
      */
+    #[ORM\Column(name: 'privilegeID', type: 'integer', nullable: true)]
     private $privilegeId;
 
     /**
-     * @ORM\Column(name="roleID", type="integer", nullable=false)
-     *
      * @var int
      */
+    #[ORM\Column(name: 'roleID', type: 'integer', nullable: false)]
     private $roleId;
 
     /**
-     * @ORM\Column(name="resourceID", type="integer", nullable=true)
-     *
      * @var int|null
      */
+    #[ORM\Column(name: 'resourceID', type: 'integer', nullable: true)]
     private $resourceId;
 
     /**

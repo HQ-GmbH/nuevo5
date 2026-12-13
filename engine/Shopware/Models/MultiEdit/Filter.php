@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\MultiEdit;
@@ -30,63 +33,55 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware SwagMultiEdit Plugin - Filter Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_multi_edit_filter")
  */
+#[ORM\Table(name: 's_multi_edit_filter')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\MultiEdit\Repository::class)]
 class Filter extends ModelEntity
 {
     /**
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="filter_string", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'filter_string', type: 'string', nullable: false)]
     private $filterString;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="created", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'created', type: 'datetime', nullable: false)]
     private $created;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="is_favorite", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'is_favorite', type: 'boolean', nullable: false)]
     private $isFavorite = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="is_simple", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'is_simple', type: 'boolean', nullable: false)]
     private $isSimple = false;
 
     public function setCreated(?DateTimeInterface $created)

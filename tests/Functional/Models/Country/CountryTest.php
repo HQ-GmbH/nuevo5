@@ -89,7 +89,7 @@ class CountryTest extends Enlight_Components_Test_Controller_TestCase
         // allowShipping not set intentionally
 
         $modelManager->persist($testCountry);
-        $modelManager->flush($testCountry);
+        $modelManager->flush();
 
         $modelManager->refresh($testCountry);
 

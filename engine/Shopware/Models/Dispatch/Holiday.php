@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Dispatch;
@@ -41,48 +44,43 @@ use Shopware\Components\Model\ModelEntity;
  * <code>
  *   - PRIMARY KEY (`dispatchID`,`holidayID`)
  * </code>
- *
- * @ORM\Table(name="s_premium_holidays")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_premium_holidays')]
+#[ORM\Entity]
 class Holiday extends ModelEntity
 {
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of the Holiday
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * SQL Calculation of this holiday
      *
      * @var string
-     *
-     * @ORM\Column(name="calculation", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'calculation', type: 'string', length: 255, nullable: false)]
     private $calculation;
 
     /**
      * Next date on which this is due.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="date", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'date', type: 'date', nullable: false)]
     private $date;
 
     /**

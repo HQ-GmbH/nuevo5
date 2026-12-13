@@ -31,11 +31,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Persistence\Proxy;
 use Exception;
+use Nuevo5\Components\Model\ClassUtils;
+use Throwable;
 
-/**
- * @ORM\MappedSuperclass()
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\MappedSuperclass]
+#[ORM\HasLifecycleCallbacks]
 abstract class LazyFetchModelEntity extends ModelEntity
 {
     /**
@@ -49,16 +49,27 @@ abstract class LazyFetchModelEntity extends ModelEntity
     }
 
     /**
+     * Returns true for proxies and lazy objects of Doctrine (up to PHP 8.3 generated proxy classes, since PHP 8.4
+     * native lazy objects of the entity class) that are not initialized yet.
+     *
      * @param object $object
      *
      * @return bool
      */
     public function isProxy($object)
     {
-        return $object instanceof Proxy;
+        if ($object instanceof Proxy) {
+            return true;
+        }
+
+        return self::$em !== null && self::$em->isUninitializedObject($object);
     }
 
     /**
+     * Loads an association that references a column other than the primary key (e.g. the customer group by its key).
+     * Doctrine creates a proxy (lazy object) without primary key for such references; it is loaded by the given
+     * condition instead.
+     *
      * @template TModel of object
      *
      * @param TModel|null $object
@@ -70,13 +81,7 @@ abstract class LazyFetchModelEntity extends ModelEntity
      */
     public function fetchLazy($object, $condition, ?EntityManagerInterface $em = null)
     {
-        if (!$object instanceof Proxy || $object->__isInitialized() || !$this->getId() || !method_exists($object, 'getId')) {
-            return $object;
-        }
-
-        if ($object->getId()) {
-            $object->__load();
-
+        if ($object === null || !$this->getId() || !method_exists($object, 'getId')) {
             return $object;
         }
 
@@ -85,12 +90,46 @@ abstract class LazyFetchModelEntity extends ModelEntity
         }
 
         if ($em === null) {
+            if (!$object instanceof Proxy || $object->__isInitialized()) {
+                return $object;
+            }
+
             throw new Exception('Lazy fetch class not supported.');
         }
 
+        if (!$em->isUninitializedObject($object)) {
+            return $object;
+        }
+
         /** @var class-string<TModel> $class */
-        $class = get_parent_class($object);
+        $class = ClassUtils::getClass($object);
+
+        if ($this->hasPrimaryKey($em, $object, $class)) {
+            $em->initializeObject($object);
+
+            return $object;
+        }
 
         return $em->getRepository($class)->findOneBy($condition);
+    }
+
+    /**
+     * @param class-string $class
+     */
+    private function hasPrimaryKey(EntityManagerInterface $em, object $object, string $class): bool
+    {
+        try {
+            $identifier = $em->getUnitOfWork()->getEntityIdentifier($object);
+        } catch (Throwable $e) {
+            return false;
+        }
+
+        foreach ($em->getClassMetadata($class)->getIdentifierFieldNames() as $field) {
+            if (!isset($identifier[$field])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

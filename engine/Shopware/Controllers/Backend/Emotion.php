@@ -568,7 +568,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             $previewEmotion = $this->findPreviewEmotion((int) $data['id']);
             if ($previewEmotion) {
                 $previewEmotion->getElements()->clear();
-                $this->getManager()->flush($previewEmotion);
+                $this->getManager()->flush();
 
                 $data['id'] = $previewEmotion->getId();
             } else {
@@ -1609,6 +1609,6 @@ EOD;
         }
 
         $this->getManager()->remove($previewEmotion);
-        $this->getManager()->flush($previewEmotion);
+        $this->getManager()->flush();
     }
 }

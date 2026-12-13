@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -29,89 +32,77 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * @deprecated since 5.2 will be removed in 5.8, use \Shopware\Models\Attribute\Configuration instead
- *
- * @ORM\Table(name="s_core_engine_elements")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_engine_elements')]
+#[ORM\Entity]
 class Element extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', nullable: false)]
     private $type;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="`default`", type="string", nullable=true)
      */
+    #[ORM\Column(name: '`default`', type: 'string', nullable: true)]
     private $default;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="store", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'store', type: 'string', nullable: true)]
     private $store;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: true)]
     private $label;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="required", type="boolean")
      */
+    #[ORM\Column(name: 'required', type: 'boolean')]
     private $required = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="help", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'help', type: 'string', nullable: true)]
     private $help;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="translatable", type="boolean")
      */
+    #[ORM\Column(name: 'translatable', type: 'boolean')]
     private $translatable = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="variantable", type="boolean")
      */
+    #[ORM\Column(name: 'variantable', type: 'boolean')]
     private $variantable = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**

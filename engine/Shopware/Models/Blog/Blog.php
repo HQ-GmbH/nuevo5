@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Blog;
@@ -36,177 +39,154 @@ use Shopware\Models\User\User;
 
 /**
  * Shopware Blog Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_blog")
  */
+#[ORM\Table(name: 's_blog')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Blog\Repository::class)]
 class Blog extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Tag>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Blog\Tag", mappedBy="blog", orphanRemoval=true)
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Blog\Tag::class, mappedBy: 'blog', orphanRemoval: true)]
     protected $tags;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Media>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Blog\Media", mappedBy="blog", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Blog\Media::class, mappedBy: 'blog', orphanRemoval: true, cascade: ['persist'])]
     protected $media;
 
     /**
      * @var ArrayCollection<Article>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_blog_assigned_articles",
-     *     joinColumns={@ORM\JoinColumn(name="blog_id", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="article_id", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_blog_assigned_articles')]
+    #[ORM\JoinColumn(name: 'blog_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'article_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     protected $assignedArticles;
 
     /**
      * INVERSE SIDE
      *
      * @var BlogAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Blog", mappedBy="blog", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Blog::class, mappedBy: 'blog', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Comment>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Blog\Comment", mappedBy="blog", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Blog\Comment::class, mappedBy: 'blog', orphanRemoval: true, cascade: ['persist'])]
     protected $comments;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="title", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'title', type: 'string', nullable: false)]
     private $title;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="author_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'author_id', type: 'integer', nullable: true)]
     private $authorId;
 
     /**
      * Flag which shows if the blog is active or not. 1= active otherwise inactive
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="short_description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'short_description', type: 'string', nullable: false)]
     private $shortDescription;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="views", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'views', type: 'integer', nullable: true)]
     private $views;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="display_date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'display_date', type: 'datetime', nullable: false)]
     private $displayDate;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="category_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'category_id', type: 'integer', nullable: true)]
     private $categoryId;
 
     /**
      * @var Category|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Category\Category")
-     * @ORM\JoinColumn(name="category_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Category\Category::class)]
     private $category;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="template", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'template', type: 'string', nullable: false)]
     private $template;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_keywords", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'meta_keywords', type: 'text', nullable: true)]
     private $metaKeyWords;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_description", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'meta_description', type: 'string', nullable: true)]
     private $metaDescription;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_title", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'meta_title', type: 'string', nullable: true)]
     private $metaTitle;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="shop_ids", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'shop_ids', type: 'string', nullable: true)]
     private $shopIds;
 
     /**
      * INVERSE SIDE
      *
      * @var User|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\User\User", inversedBy="blog")
-     * @ORM\JoinColumn(name="author_id", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'author_id', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\User::class, inversedBy: 'blog')]
     private $author;
 
     public function __construct()

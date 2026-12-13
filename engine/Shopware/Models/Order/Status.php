@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -36,10 +39,9 @@ use Shopware\Models\Mail\Mail;
  * <code>
  *  - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_states")
  */
+#[ORM\Table(name: 's_core_states')]
+#[ORM\Entity]
 class Status extends ModelEntity
 {
     /**
@@ -89,45 +91,39 @@ class Status extends ModelEntity
      * INVERSE SIDE
      *
      * @var Mail|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Mail\Mail", mappedBy="status")
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Mail\Mail::class, mappedBy: 'status')]
     protected $mail;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 50, nullable: false)]
     private $name;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`group`", type="string", length=25, nullable=false)
      */
+    #[ORM\Column(name: '`group`', type: 'string', length: 25, nullable: false)]
     private $group;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="mail", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'mail', type: 'integer', nullable: false)]
     private $sendMail;
 
     /**

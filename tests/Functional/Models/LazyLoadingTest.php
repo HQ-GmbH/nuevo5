@@ -22,11 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models;
 
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Random;
@@ -147,7 +150,7 @@ class LazyLoadingTest extends TestCase
         $this->em->clear();
 
         $query = $this->em->createQuery("SELECT p FROM Shopware\Models\Customer\Customer p WHERE p.id = :customerId");
-        $query->setFetchMode(Customer::class, 'group', ClassMetadataInfo::FETCH_EAGER);
+        $query->setFetchMode(Customer::class, 'group', ClassMetadata::FETCH_EAGER);
         $query->setParameter('customerId', $customerId);
 
         $customer = $query->getOneOrNullResult();

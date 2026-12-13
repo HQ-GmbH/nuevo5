@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `4f06085d20213e7a0ee39c8c688e14b6`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `f3924a4d63447f741f5bd8e8da650658`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -12,18 +12,17 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `beberlei/doctrineextensions` | 1.5.0 | BSD-3-Clause |
 | `brick/math` | 0.9.3 | MIT |
 | `cocur/slugify` | 4.8.0 | MIT |
-| `doctrine/annotations` | 1.14.4 | MIT |
+| `doctrine/annotations` | 2.0.2 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
-| `doctrine/collections` | 1.8.0 | MIT |
-| `doctrine/common` | 3.4.3 | MIT |
+| `doctrine/collections` | 2.6.0 | MIT |
 | `doctrine/dbal` | 3.10.7 | MIT |
 | `doctrine/deprecations` | 1.2.0 | MIT |
-| `doctrine/event-manager` | 1.2.0 | MIT |
+| `doctrine/event-manager` | 2.1.1 | MIT |
 | `doctrine/inflector` | 2.1.1 | MIT |
 | `doctrine/instantiator` | 2.0.0 | MIT |
-| `doctrine/lexer` | 2.1.1 | MIT |
-| `doctrine/orm` | 2.20.14 | MIT |
-| `doctrine/persistence` | 3.4.5 | MIT |
+| `doctrine/lexer` | 3.0.3 | MIT |
+| `doctrine/orm` | 3.8.0 | MIT |
+| `doctrine/persistence` | 4.2.1 | MIT |
 | `dompdf/dompdf` | 3.1.6 | LGPL-2.1 |
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later |
 | `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later |
@@ -91,6 +90,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `symfony/polyfill-intl-normalizer` | 1.43.0 | MIT |
 | `symfony/polyfill-php84` | 1.43.0 | MIT |
 | `symfony/polyfill-php85` | 1.44.0 | MIT |
+| `symfony/polyfill-php86` | 1.44.1 | MIT |
 | `symfony/process` | 7.4.26 | MIT |
 | `symfony/property-access` | 7.4.26 | MIT |
 | `symfony/property-info` | 7.4.26 | MIT |

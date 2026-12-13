@@ -31,63 +31,54 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\User\User;
 
-/**
- * @ORM\Table(name="s_core_widget_views")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_widget_views')]
+#[ORM\Entity]
 class View extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var Widget
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Widget\Widget", inversedBy="views")
-     * @ORM\JoinColumn(name="widget_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'widget_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Widget\Widget::class, inversedBy: 'views')]
     private $widget;
 
     /**
      * @var User
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\User\User")
-     * @ORM\JoinColumn(name="auth_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'auth_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\User::class)]
     private $auth;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="auth_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'auth_id', type: 'integer', nullable: false)]
     private $authId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`column`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`column`', type: 'integer', nullable: false)]
     private $column = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var array|null
-     *
-     * @ORM\Column(name="data", type="json", nullable=true)
      */
+    #[ORM\Column(name: 'data', type: 'json', nullable: true)]
     private $data;
 
     /**

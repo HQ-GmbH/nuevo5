@@ -20,16 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Composer\Autoload\ClassLoader;
-use Doctrine\Common\Annotations\AnnotationRegistry;
 
 /**
  * @var ClassLoader
  */
 $loader = require __DIR__ . '/vendor/autoload.php';
 
-AnnotationRegistry::registerLoader([$loader, 'loadClass']);
+// nuevo5: doctrine/annotations 2 loads annotation classes via the autoloader, AnnotationRegistry::registerLoader() no longer exists
 
 return $loader;

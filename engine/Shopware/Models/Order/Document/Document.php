@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order\Document;
@@ -40,93 +43,81 @@ use Shopware\Models\Order\Order;
  *   - KEY `orderID` (`orderID`),
  *   - KEY `userID` (`userID`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_order_documents")
  */
+#[ORM\Table(name: 's_order_documents')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Order\Document\Repository::class)]
 class Document extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var DocumentAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Document", mappedBy="document", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Document::class, mappedBy: 'document', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="date", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'date', type: 'date', nullable: false)]
     private $date;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="type", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'integer', nullable: false)]
     private $typeId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: false)]
     private $customerId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="orderID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'orderID', type: 'integer', nullable: false)]
     private $orderId;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="amount", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'amount', type: 'float', nullable: false)]
     private $amount;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="docID", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'docID', type: 'string', nullable: false)]
     private $documentId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="hash", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'hash', type: 'string', length: 255, nullable: false)]
     private $hash;
 
     /**
      * @var Order
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Order\Order", inversedBy="documents")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'documents')]
     private $order;
 
     /**
      * @var \Shopware\Models\Document\Document
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Document\Document")
-     * @ORM\JoinColumn(name="type", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'type', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Document\Document::class)]
     private $type;
 
     /**

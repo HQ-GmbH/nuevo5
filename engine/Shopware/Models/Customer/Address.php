@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -54,10 +57,9 @@ use Shopware\Models\Country\State;
  *   - CONSTRAINT `s_user_addresses_ibfk_2` FOREIGN KEY (`state_id`) REFERENCES `s_core_countries_states` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
  *   - CONSTRAINT `s_user_addresses_ibfk_3` FOREIGN KEY (`user_id`) REFERENCES `s_user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
  * </code>
- *
- * @ORM\Entity(repositoryClass="AddressRepository")
- * @ORM\Table(name="s_user_addresses")
  */
+#[ORM\Table(name: 's_user_addresses')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Customer\AddressRepository::class)]
 class Address extends ModelEntity
 {
     /*
@@ -71,144 +73,128 @@ class Address extends ModelEntity
      * doctrine associations can be defined over this field
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     protected $id;
 
     /**
      * Contains the name of the address address company
      *
      * @var string|null
-     *
-     * @ORM\Column(name="company", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'company', type: 'string', length: 255, nullable: true)]
     protected $company;
 
     /**
      * Contains the department name of the address address company
      *
      * @var string|null
-     *
-     * @ORM\Column(name="department", type="string", length=35, nullable=true)
      */
+    #[ORM\Column(name: 'department', type: 'string', length: 35, nullable: true)]
     protected $department;
 
     /**
      * Contains the customer salutation (Mr, Ms, Company)
      *
      * @var string
-     *
-     * @ORM\Column(name="salutation", type="string", length=30, nullable=false)
      */
+    #[ORM\Column(name: 'salutation', type: 'string', length: 30, nullable: false)]
     protected $salutation = 'not_defined';
 
     /**
      * Contains the first name of the address
      *
      * @var string
-     *
-     * @ORM\Column(name="firstname", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'firstname', type: 'string', length: 50, nullable: false)]
     protected $firstname;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="string", length=100, nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'string', length: 100, nullable: true)]
     protected $title;
 
     /**
      * Contains the last name of the address
      *
      * @var string
-     *
-     * @ORM\Column(name="lastname", type="string", length=60, nullable=false)
      */
+    #[ORM\Column(name: 'lastname', type: 'string', length: 60, nullable: false)]
     protected $lastname;
 
     /**
      * Contains the street name of the address
      *
      * @var string|null
-     *
-     * @ORM\Column(name="street", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'street', type: 'string', length: 255, nullable: true)]
     protected $street;
 
     /**
      * Contains the zip code of the address
      *
      * @var string
-     *
-     * @ORM\Column(name="zipcode", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'zipcode', type: 'string', length: 50, nullable: false)]
     protected $zipcode;
 
     /**
      * Contains the city name of the address
      *
      * @var string
-     *
-     * @ORM\Column(name="city", type="string", length=70, nullable=false)
      */
+    #[ORM\Column(name: 'city', type: 'string', length: 70, nullable: false)]
     protected $city;
 
     /**
      * Contains the phone number of the address
      *
      * @var string|null
-     *
-     * @ORM\Column(name="phone", type="string", length=40, nullable=true)
      */
+    #[ORM\Column(name: 'phone', type: 'string', length: 40, nullable: true)]
     protected $phone;
 
     /**
      * Contains the vat id of the address
      *
      * @var string|null
-     *
-     * @ORM\Column(name="ustid", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'ustid', type: 'string', length: 50, nullable: true)]
     protected $vatId;
 
     /**
      * Contains the additional address line data
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line1", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line1', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine1;
 
     /**
      * Contains the additional address line data 2
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line2", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line2', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine2;
 
     /**
      * Contains the id of the country.
      *
      * @var int
-     *
-     * @ORM\Column(name="country_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'country_id', type: 'integer', nullable: false)]
     protected $countryId;
 
     /**
      * Contains the id of the state.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="state_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'state_id', type: 'integer', nullable: true)]
     protected $stateId;
 
     /**
@@ -217,35 +203,31 @@ class Address extends ModelEntity
      * The association is joined over the address user_id and the customer id
      *
      * @var Customer
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Customer")
-     * @ORM\JoinColumn(name="user_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class)]
     protected $customer;
 
     /**
      * INVERSE SIDE
      *
      * @var CustomerAddressAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\CustomerAddress", mappedBy="customerAddress", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\CustomerAddress::class, mappedBy: 'customerAddress', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var Country
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Country\Country")
-     * @ORM\JoinColumn(name="country_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'country_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Country\Country::class)]
     protected $country;
 
     /**
      * @var State|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Country\State")
-     * @ORM\JoinColumn(name="state_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'state_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Country\State::class)]
     protected $state;
 
     /**

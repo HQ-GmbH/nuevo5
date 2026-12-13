@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -29,10 +32,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Emotion\Library\Component;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_element")
- */
+#[ORM\Table(name: 's_emotion_element')]
+#[ORM\Entity]
 class Element extends ModelEntity
 {
     /**
@@ -44,10 +45,9 @@ class Element extends ModelEntity
      * emotion and grid elements.
      *
      * @var Emotion
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Emotion\Emotion", inversedBy="elements", cascade={"persist"})
-     * @ORM\JoinColumn(name="emotionID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'emotionID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Emotion::class, inversedBy: 'elements', cascade: ['persist'])]
     protected $emotion;
 
     /**
@@ -56,39 +56,35 @@ class Element extends ModelEntity
      * The assigned library component contains the data definition for the grid element.
      *
      * @var Component
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Emotion\Library\Component")
-     * @ORM\JoinColumn(name="componentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'componentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Emotion\Library\Component::class)]
     protected $component;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Data>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\Data", mappedBy="element", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\Data::class, mappedBy: 'element', orphanRemoval: true, cascade: ['persist'])]
     protected $data;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<ElementViewport>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\ElementViewport", mappedBy="element", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\ElementViewport::class, mappedBy: 'element', orphanRemoval: true, cascade: ['persist'])]
     protected $viewports;
 
     /**
      * Unique identifier field of the element model.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -97,9 +93,8 @@ class Element extends ModelEntity
      * over the emotion backend module.
      *
      * @var int
-     *
-     * @ORM\Column(name="emotionID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'emotionID', type: 'integer', nullable: false)]
     private $emotionId;
 
     /**
@@ -107,54 +102,48 @@ class Element extends ModelEntity
      * The library component contains the data configuration for the grid element (article, banner, ...).
      *
      * @var int
-     *
-     * @ORM\Column(name="componentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'componentID', type: 'integer', nullable: false)]
     private $componentId;
 
     /**
      * Defines on which row the element starts.
      *
      * @var int
-     *
-     * @ORM\Column(name="start_row", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'start_row', type: 'integer', nullable: false)]
     private $startRow;
 
     /**
      * Defines on which col the element starts.
      *
      * @var int
-     *
-     * @ORM\Column(name="start_col", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'start_col', type: 'integer', nullable: false)]
     private $startCol;
 
     /**
      * Defines on which row the element ends.
      *
      * @var int
-     *
-     * @ORM\Column(name="end_row", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'end_row', type: 'integer', nullable: false)]
     private $endRow;
 
     /**
      * Defines on which col the element ends.
      *
      * @var int
-     *
-     * @ORM\Column(name="end_col", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'end_col', type: 'integer', nullable: false)]
     private $endCol;
 
     /**
      * Defines a custom user CSS class for every element.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="css_class", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'css_class', type: 'string', length: 255, nullable: true)]
     private $cssClass;
 
     public function __construct()

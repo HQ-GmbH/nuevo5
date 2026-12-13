@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Shop\TemplateConfig;
@@ -28,58 +31,47 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Template;
 
-/**
- * @ORM\Table(name="s_core_templates_config_set")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_templates_config_set')]
+#[ORM\Entity]
 class Set extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     protected $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="template_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'template_id', type: 'integer', nullable: false)]
     protected $templateId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     protected $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     protected $description;
 
     /**
      * @var array
-     *
-     * @ORM\Column(name="element_values", type="array", nullable=false)
      */
+    #[ORM\Column(name: 'element_values', type: 'array', nullable: false)]
     protected $values;
 
     /**
      * @var Template
-     *
-     * @ORM\ManyToOne(
-     *     targetEntity="Shopware\Models\Shop\Template",
-     *     inversedBy="configSets"
-     * )
-     * @ORM\JoinColumn(name="template_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'template_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Template::class, inversedBy: 'configSets')]
     protected $template;
 
     /**

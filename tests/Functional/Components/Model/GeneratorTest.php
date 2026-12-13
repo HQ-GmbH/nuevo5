@@ -170,16 +170,14 @@ class GeneratorTest extends \PHPUnit\Framework\TestCase
 
         $definitionInt = '/**
      * @var integer $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . 'Two
-     *
-     * @ORM\Column(name="' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '_two", type="integer", nullable=true)
      */
+    #[ORM\Column(name: \'' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '_two\', type: \'integer\', nullable: true)]
      protected $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . 'Two;';
 
         $definitionString = '/**
      * @var string $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . '
-     *
-     * @ORM\Column(name="' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '", type="text", nullable=true)
      */
+    #[ORM\Column(name: \'' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '\', type: \'text\', nullable: true)]
      protected $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . ';';
 
         $initialization = 'public function __construct()
@@ -222,9 +220,8 @@ class GeneratorTest extends \PHPUnit\Framework\TestCase
 
         $definition = '/**
      * @var ' . $phpType . ' $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . '
-     *
-     * @ORM\Column(name="' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '", type="' . $ormType . '", nullable=true)
      */
+    #[ORM\Column(name: \'' . self::TEST_ATTRIBUTE_FIELD_PREFIX . self::TEST_ATTRIBUTE_FIELD_NAME . '\', type: \'' . $ormType . '\', nullable: true)]
      protected $' . self::TEST_ATTRIBUTE_PROPERTY_NAME . ';';
 
         static::assertTrue(strpos($modelSourceCode, $definition) !== false);

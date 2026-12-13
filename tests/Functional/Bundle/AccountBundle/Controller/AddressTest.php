@@ -400,11 +400,11 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         $country->setForceStateInRegistration(0);
 
         self::$modelManager->persist($country);
-        self::$modelManager->flush($country);
+        self::$modelManager->flush();
 
         self::$_cleanup[Country::class][] = $country->getId();
 
-        return self::$modelManager->merge($country);
+        return $country;
     }
 
     private static function createState(Country $country): State
@@ -417,10 +417,10 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         $state->setShortCode(uniqid((string) rand()));
 
         self::$modelManager->persist($state);
-        self::$modelManager->flush($state);
+        self::$modelManager->flush();
 
         self::$_cleanup[State::class][] = $state->getId();
 
-        return self::$modelManager->merge($state);
+        return $state;
     }
 }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\OrderBundle\Service;
@@ -46,7 +49,18 @@ class StockService implements StockServiceInterface
         if ($product) {
             $product->setInStock($product->getInStock() - $detail->getQuantity());
             $this->entityManager->persist($product);
-            $this->entityManager->flush($product);
+
+            // nuevo5: Called in the event postPersist of the order position. Up to Doctrine ORM 2 the stock was saved
+            // with flush($product). Doctrine ORM 3 only knows a complete flush(), which inside this event would also
+            // save other changes made during the running flush (e.g. recalculated order totals). The stock is
+            // therefore written directly; the entity keeps the same value.
+            if ($product->getId()) {
+                $this->entityManager->getConnection()->update(
+                    's_articles_details',
+                    ['instock' => $product->getInStock()],
+                    ['id' => $product->getId()]
+                );
+            }
         }
     }
 

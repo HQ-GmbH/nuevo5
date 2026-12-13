@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Voucher;
@@ -30,63 +33,55 @@ use Shopware\Models\Customer\Customer;
 
 /**
  * Standard Code Model Entity
- *
- * @ORM\Table(name="s_emarketing_voucher_codes")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_emarketing_voucher_codes')]
+#[ORM\Entity]
 class Code extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="voucherID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'voucherID', type: 'integer', nullable: false)]
     private $voucherId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $customerId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="code", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'code', type: 'string', length: 255, nullable: false)]
     private $code;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cashed", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cashed', type: 'integer', nullable: false)]
     private $cashed = 0;
 
     /**
      * @var Voucher
-     *
-     * @ORM\ManyToOne(targetEntity="Voucher", inversedBy="codes")
-     * @ORM\JoinColumn(name="voucherID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'voucherID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Voucher\Voucher::class, inversedBy: 'codes')]
     private $voucher;
 
     /**
      * @var Customer|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Customer", inversedBy="codes")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class, inversedBy: 'codes')]
     private $customer;
 
     /**

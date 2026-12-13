@@ -79,7 +79,7 @@ class CrudService implements CrudServiceInterface
 
         if ($entity) {
             $this->entityManager->remove($entity);
-            $this->entityManager->flush($entity);
+            $this->entityManager->flush();
         }
 
         if (!$updateDependingTables) {
@@ -230,7 +230,7 @@ class CrudService implements CrudServiceInterface
         }
 
         $model->fromArray($data);
-        $this->entityManager->flush($model);
+        $this->entityManager->flush();
     }
 
     /**

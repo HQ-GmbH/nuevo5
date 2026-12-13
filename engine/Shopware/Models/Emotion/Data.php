@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -29,94 +32,82 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Emotion\Library\Component;
 use Shopware\Models\Emotion\Library\Field;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_element_value")
- */
+#[ORM\Table(name: 's_emotion_element_value')]
+#[ORM\Entity]
 class Data extends ModelEntity
 {
     /**
      * @var Element
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Emotion\Element", inversedBy="data")
-     * @ORM\JoinColumn(name="elementID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'elementID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Element::class, inversedBy: 'data')]
     protected $element;
 
     /**
      * @var Emotion
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Emotion\Emotion")
-     * @ORM\JoinColumn(name="emotionID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'emotionID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Emotion::class)]
     protected $emotion;
 
     /**
      * @var Component
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Emotion\Library\Component")
-     * @ORM\JoinColumn(name="componentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'componentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Emotion\Library\Component::class)]
     protected $component;
 
     /**
      * @var Field
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Emotion\Library\Field")
-     * @ORM\JoinColumn(name="fieldID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'fieldID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Emotion\Library\Field::class)]
     protected $field;
 
     /**
      * Unique identifier field for the shopware emotion.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the id of the emotion
      *
      * @var int
-     *
-     * @ORM\Column(name="emotionID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'emotionID', type: 'integer', nullable: false)]
     private $emotionId;
 
     /**
      * Contains the name of the emotion.
      *
      * @var int
-     *
-     * @ORM\Column(name="elementID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'elementID', type: 'integer', nullable: false)]
     private $elementId;
 
     /**
      * Contains the id of the assigned element component
      *
      * @var int
-     *
-     * @ORM\Column(name="componentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'componentID', type: 'integer', nullable: false)]
     private $componentId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="fieldID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'fieldID', type: 'integer', nullable: false)]
     private $fieldId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="value", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'value', type: 'text', nullable: true)]
     private $value;
 
     public function __clone()
