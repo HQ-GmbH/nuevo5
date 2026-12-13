@@ -19,10 +19,19 @@ declare(strict_types=1);
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 /**
  * Enlight resource to compile snippets.
  *
  * The Enlight_Components_Snippet_Resource is a template resource with the ability to process snippets.
+ *
+ * nuevo5 (Smarty 4): the snippet tags {s}, {se} and {namespace} are replaced by a prefilter
+ * (prefilter()) when a template is compiled, for every template resource except "eval". The
+ * resource itself loads a single template like the resource "file"; several templates joined
+ * with "|" (Enlight_Template_Default::extendsTemplate()) form an inheritance chain like the
+ * resource "extends", whose further templates are loaded with the resource "extendschild".
  *
  * @category   Enlight
  *
@@ -31,6 +40,11 @@ declare(strict_types=1);
  */
 class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Extends
 {
+    /**
+     * Name of the snippet prefilter at the Smarty instance.
+     */
+    public const PREFILTER_NAME = 'enlight_snippet';
+
     /**
      * @var Enlight_Components_Snippet_Manager Snippet manager which has to be set in the constructor
      */
@@ -58,20 +72,100 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
      * @param Smarty_Template_Source   $source    source object
      * @param Smarty_Internal_Template $_template template object
      *
+     * @throws SmartyException
+     *
      * @return void
      */
     public function populate(Smarty_Template_Source $source, ?Smarty_Internal_Template $_template = null)
     {
-        if (!isset($source->smarty->registered_plugins[Smarty::PLUGIN_BLOCK]['snippet'])) {
-            $source->smarty->registerPlugin(Smarty::PLUGIN_BLOCK, 'snippet', [__CLASS__, 'compileSnippetBlock']);
+        $smarty = $source->smarty;
+        $this->registerOn($smarty);
+
+        $components = explode('|', (string) $source->name);
+        if (\count($components) === 1) {
+            // A single template: the source becomes the source of the underlying resource
+            // (usually "file"), so Smarty compiles and caches it like that resource.
+            $inner = $this->loadComponent($smarty, $this->withType($components[0], 'file'), $_template);
+            foreach (get_object_vars($inner) as $property => $value) {
+                $source->$property = $value;
+            }
+
+            return;
         }
-        if (!isset($source->smarty->registered_plugins[Smarty::PLUGIN_MODIFIER]['snippet'])) {
-            $source->smarty->registerPlugin(Smarty::PLUGIN_MODIFIER, 'snippet', [$this, 'compileSnippetModifier']);
+
+        $smarty->getTemplateDir();
+        $uid = '';
+        $sources = [];
+        $exists = true;
+        $component = null;
+        foreach ($components as $index => $name) {
+            $type = $index === 0 ? 'file' : \Nuevo5\Components\Template\ExtendsChildResource::TYPE;
+            $component = $this->loadComponent($smarty, $this->withType($name, $type), null);
+            if ($component->type === 'php') {
+                throw new SmartyException("Resource type {$component->type} cannot be used with the extends resource type");
+            }
+            $sources[(string) $component->uid] = $component;
+            $uid .= $component->filepath;
+            $exists = $exists && $component->exists;
         }
-        $default_resource = $source->smarty->default_resource_type;
-        $source->smarty->default_resource_type = 'file';
-        parent::populate($source, $_template);
-        $source->smarty->default_resource_type = $default_resource;
+        $source->components = $sources;
+        $source->filepath = $component->filepath;
+        $source->uid = sha1($uid . $smarty->_joined_template_dir);
+        $source->exists = $exists;
+        $source->timestamp = $component->timestamp;
+    }
+
+    /**
+     * Registers the snippet block, the snippet modifier, the snippet prefilter and the
+     * resources of the Enlight template inheritance at the given Smarty instance.
+     */
+    public function registerOn(Smarty $smarty): void
+    {
+        if (!isset($smarty->registered_plugins[Smarty::PLUGIN_BLOCK]['snippet'])) {
+            $smarty->registerPlugin(Smarty::PLUGIN_BLOCK, 'snippet', [__CLASS__, 'compileSnippetBlock']);
+        }
+        if (!isset($smarty->registered_plugins[Smarty::PLUGIN_MODIFIER]['snippet'])) {
+            $smarty->registerPlugin(Smarty::PLUGIN_MODIFIER, 'snippet', [$this, 'compileSnippetModifier']);
+        }
+        if (!isset($smarty->registered_filters[Smarty::FILTER_PRE][self::PREFILTER_NAME])) {
+            $smarty->registerFilter(Smarty::FILTER_PRE, [$this, 'prefilter'], self::PREFILTER_NAME);
+        }
+        if (!isset($smarty->registered_resources[\Nuevo5\Components\Template\ExtendsChildResource::TYPE])) {
+            $smarty->registerResource(\Nuevo5\Components\Template\ExtendsChildResource::TYPE, new \Nuevo5\Components\Template\ExtendsChildResource());
+        }
+        if (!isset($smarty->registered_resources[\Nuevo5\Components\Template\ExtendsBlockResource::TYPE])) {
+            $smarty->registerResource(\Nuevo5\Components\Template\ExtendsBlockResource::TYPE, new \Nuevo5\Components\Template\ExtendsBlockResource());
+        }
+    }
+
+    /**
+     * Prefilter: replaces the snippet tags of a template before it is compiled.
+     *
+     * Templates that extend another template through extendsTemplate() or extendsBlock() only
+     * contribute their blocks, as with Smarty 3.1; their {extends} tags are removed.
+     *
+     * @throws SmartyException
+     * @throws Enlight_Exception
+     */
+    public function prefilter(string $content, Smarty_Internal_Template $template): string
+    {
+        $source = $template->source;
+        if ($source->type === 'eval') {
+            return $content;
+        }
+
+        if ($source->type === \Nuevo5\Components\Template\ExtendsChildResource::TYPE
+            || $source->type === \Nuevo5\Components\Template\ExtendsBlockResource::TYPE
+        ) {
+            $left = preg_quote($source->smarty->left_delimiter, '!');
+            $right = preg_quote($source->smarty->right_delimiter, '!');
+            $content = (string) preg_replace("!{$left}extends\s.*?{$right}!s", '', $content);
+        }
+
+        $content = $this->replaceSnippets($content, $source);
+        $this->snippetManager->write();
+
+        return $content;
     }
 
     /**
@@ -153,40 +247,51 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
     }
 
     /**
-     * Load template's source from files into current template object
-     *
-     * @param Smarty_Template_Source $source source object
-     *
-     * @throws SmartyException if source cannot be loaded
-     *
-     * @return string template source
-     */
-    public function getContent(Smarty_Template_Source $source)
-    {
-        foreach ($source->components as $_component) {
-            $_component->content = $this->getSnippetContent($_component);
-        }
-        $this->snippetManager->write();
-
-        return parent::getContent($source);
-    }
-
-    /**
      * Returns the snippet content of the passed smarty template source instance.
      *
      * @throws SmartyException
+     * @throws Enlight_Exception
      *
      * @return string
      */
     public function getSnippetContent(Smarty_Template_Source $source)
     {
+        $source->content = $this->replaceSnippets((string) $source->getContent(), $source);
+
+        return $source->content;
+    }
+
+    /**
+     * Returns the snippet namespace class for the given smarty template source.
+     *
+     * @throws Enlight_Exception
+     *
+     * @return string|null
+     */
+    public function getSnippetNamespace(Smarty_Template_Source $source)
+    {
+        $content = (string) $source->getContent();
+        $namespace = $this->extractSnippetNamespace($content, $source);
+        $source->content = $content;
+
+        return $namespace;
+    }
+
+    /**
+     * Replaces the snippet tags {s}, {se} and {namespace} in the given template source.
+     *
+     * @throws SmartyException
+     * @throws Enlight_Exception
+     */
+    public function replaceSnippets(string $content, Smarty_Template_Source $source): string
+    {
         $_rdl = preg_quote($source->smarty->right_delimiter);
         $_ldl = preg_quote($source->smarty->left_delimiter);
 
-        $_block_namespace = $this->getSnippetNamespace($source);
+        $_block_namespace = $this->extractSnippetNamespace($content, $source);
 
         $pattern = "!{$_ldl}s(e?)(\s.+?)?{$_rdl}(.*?){$_ldl}/se?{$_rdl}!msi";
-        while (preg_match($pattern, $source->content, $_block_match, PREG_OFFSET_CAPTURE)) {
+        while (preg_match($pattern, $content, $_block_match, PREG_OFFSET_CAPTURE)) {
             $_block_editable = !empty($_block_match[1][0]);
             $_block_args = $_block_match[2][0];
             $_block_default = $_block_match[3][0];
@@ -224,47 +329,46 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
                 $_block_args = str_replace('force', 'force=true', $_block_args);
             }
 
-            $_rdl = $source->smarty->right_delimiter;
-            $_ldl = $source->smarty->left_delimiter;
+            $_rdl_raw = $source->smarty->right_delimiter;
+            $_ldl_raw = $source->smarty->left_delimiter;
 
             if (empty($_block_content) && !empty($_block_name) && $this->showSnippetPlaceholder) {
                 $_block_content = '#' . $_block_name . '#';
             } else {
-                $_block_content = "{$_ldl}snippet$_block_args{$_rdl}{$_block_content}{$_ldl}/snippet{$_rdl}";
+                $_block_content = "{$_ldl_raw}snippet$_block_args{$_rdl_raw}{$_block_content}{$_ldl_raw}/snippet{$_rdl_raw}";
             }
 
-            $source->content = substr_replace($source->content, $_block_content, $_block_start, $_block_length);
+            $content = substr_replace($content, (string) $_block_content, $_block_start, $_block_length);
         }
 
-        return $source->content;
+        return $content;
     }
 
     /**
-     * Returns the snippet namespace class for the given smarty template source.
+     * Removes the {namespace} tag from the template source and returns the snippet namespace:
+     * its name attribute, null for "ignore", otherwise the path of the template file relative
+     * to its template directory without extension.
      *
      * @throws Enlight_Exception
-     *
-     * @return string|null
      */
-    public function getSnippetNamespace(Smarty_Template_Source $source)
+    protected function extractSnippetNamespace(string &$content, Smarty_Template_Source $source): ?string
     {
         $_rdl = preg_quote($source->smarty->right_delimiter);
         $_ldl = preg_quote($source->smarty->left_delimiter);
 
-        if (preg_match("!{$_ldl}namespace(\s.+?)?{$_rdl}!msi", $source->content, $_namespace_match)) {
-            $source->content = str_replace($_namespace_match[0], '', $source->content);
-            if (preg_match("!.?name=(.*?)(?=(\s|$))!", $_namespace_match[1], $_name_match)) {
-                $_name_match[1] = trim($_name_match[1], '"\' ');
-
-                return $_name_match[1];
+        if (preg_match("!{$_ldl}namespace(\s.+?)?{$_rdl}!msi", $content, $_namespace_match)) {
+            $content = str_replace($_namespace_match[0], '', $content);
+            $_namespace_args = $_namespace_match[1] ?? '';
+            if (preg_match("!.?name=(.*?)(?=(\s|$))!", $_namespace_args, $_name_match)) {
+                return trim($_name_match[1], '"\' ');
             }
 
-            if (str_contains($_namespace_match[1], 'ignore')) {
+            if (str_contains($_namespace_args, 'ignore')) {
                 return null;
             }
             throw new Enlight_Exception('Missing name attribute in namespace block');
         }
-        $path = Enlight_Loader::realpath($source->filepath);
+        $path = Enlight_Loader::realpath((string) $source->filepath);
         $templateDirs = $source->smarty->getTemplateDir();
         if (\is_array($templateDirs)) {
             foreach ($templateDirs as $template_dir) {
@@ -304,5 +408,41 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
         }
 
         return $content;
+    }
+
+    /**
+     * Prefixes a template name without resource type with the given type. Further templates of an
+     * inheritance chain given as "file:..." are loaded with the resource "extendschild" as well.
+     */
+    private function withType(string $name, string $type): string
+    {
+        if (preg_match('/^([A-Za-z0-9_\-]{2,}):([\s\S]*)$/', $name, $match)) {
+            if ($match[1] === 'file' && $type === \Nuevo5\Components\Template\ExtendsChildResource::TYPE) {
+                return $type . ':' . $match[2];
+            }
+
+            return $name;
+        }
+
+        return $type . ':' . $name;
+    }
+
+    /**
+     * @throws SmartyException
+     */
+    private function loadComponent(Smarty $smarty, string $resource, ?Smarty_Internal_Template $template): Smarty_Template_Source
+    {
+        if (!preg_match('/^([A-Za-z0-9_\-]{2,}):([\s\S]*)$/', $resource, $match)) {
+            throw new SmartyException(sprintf('Invalid template resource "%s"', $resource));
+        }
+        $source = new Smarty_Template_Source($smarty, $resource, $match[1], $match[2]);
+        $source->handler->populate($source, $template);
+        // Same as Smarty_Template_Source::load(): default template handler for missing templates
+        if (!$source->exists && $template !== null && \is_callable($smarty->default_template_handler_func)) {
+            Smarty_Internal_Method_RegisterDefaultTemplateHandler::_getDefaultTemplate($source);
+            $source->handler->populate($source, $template);
+        }
+
+        return $source;
     }
 }

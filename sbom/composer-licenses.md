@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `2785470ff29fd0933daaca91394bff55`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `6df6f133e0f40941ccf55f018d4e32f4`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -66,6 +66,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `sabberworm/php-css-parser` | 9.5.0 | MIT |
 | `setasign/fpdf` | 1.9.0 | MIT |
 | `setasign/fpdi` | 2.6.11 | MIT |
+| `smarty/smarty` | 4.6.1 | LGPL-3.0 |
 | `stecman/symfony-console-completion` | 0.11.0 | MIT |
 | `superbalist/flysystem-google-storage` | 7.2.2 | MIT |
 | `symfony/cache` | 6.4.52 | MIT |

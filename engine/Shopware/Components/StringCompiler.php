@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -167,8 +170,11 @@ class Shopware_Components_StringCompiler
             $errorMessage = $e->getMessage();
 
             if (stripos($errorMessage, 'Syntax Error in template') === 0) {
-                // Strip away filepath which is a md5sum
-                $errorMessage = sprintf('Syntax Error %s', substr($errorMessage, 69));
+                // Strip away the template name (with Smarty 4 the template source itself) and keep
+                // the line, the faulty part and the reason; escaped as with Smarty 3.1
+                $errorMessage = preg_match('/\s(on line \d+.*)$/s', $errorMessage, $match)
+                    ? sprintf('Syntax Error %s', htmlspecialchars($match[1], ENT_QUOTES))
+                    : 'Syntax Error';
             }
 
             throw new \Enlight_Exception($errorMessage, 0, $e);

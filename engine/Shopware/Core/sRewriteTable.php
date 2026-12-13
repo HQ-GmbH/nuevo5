@@ -221,7 +221,8 @@ class sRewriteTable implements Enlight_Hook
             );
         }
 
-        $this->data = $this->template->createData();
+        // Same as createData(); Smarty 4 declares a wrong return type for createData()
+        $this->data = new Smarty_Data(null, $this->template);
 
         $this->data->assign('sConfig', $this->config);
         $this->data->assign('sRouter', $this);
