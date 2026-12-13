@@ -84,6 +84,8 @@ class LegalNoticesTest extends TestCase
             'Die in der ursprünglichen Shopware-Lizenzdatei enthaltene Zusatzerlaubnis der shopware AG für vollständig selbst geschriebene Plugins bleibt in ihrem ursprünglichen Wortlaut unverändert Bestandteil dieser Lizenzdatei.',
             'Diese Zusatzerlaubnis gilt im Rahmen ihrer ursprünglichen Voraussetzungen auch für die Nutzung und Weiterentwicklung von Plugins im Zusammenhang mit nuevo5.',
             'Sie begründet keine zusätzliche Lizenzierungsmöglichkeit für Änderungen am Shopware-Core. Sämtliche Core-Änderungen und Beiträge zum nuevo5-Projekt unterliegen der AGPL-3.0, soweit keine abweichenden Rechte oder Lizenzvereinbarungen für einzelne Bestandteile bestehen.',
+            'sie gilt für Plugins und Themes, ihr Geltungsbereich ist dort festgelegt.',
+            'it covers plugins and themes, its scope is defined there.',
             self::NUEVO5_LICENSE,
         ];
         foreach ($expected as $text) {
@@ -92,7 +94,7 @@ class LegalNoticesTest extends TestCase
 
         $preamble = $this->normalize((string) strstr($license, self::SHOPWARE_PERMISSION, true));
         static::assertStringContainsString('two separate additional permissions for plugins under section 7', $preamble);
-        static::assertStringContainsString('the nuevo5 Plugin Exception', $preamble);
+        static::assertStringContainsString('the nuevo5 Plugin Exception, which also covers themes', $preamble);
         static::assertStringContainsString(self::NUEVO5_LICENSE, $preamble);
         static::assertStringNotContainsString('applies to all contributions', $this->normalize($license));
     }
@@ -103,7 +105,9 @@ class LegalNoticesTest extends TestCase
         $text = $this->normalize($file);
 
         static::assertStringContainsString('HQ GmbH and the contributors to the nuevo5 project, each for their own contributions', $text);
-        static::assertStringContainsString('Additional permission under AGPLv3, Sec. 7 (nuevo5 Plugin Exception): If you modify this Program, or any covered work, by combining it with Plugins entirely written by you, HQ GmbH and the contributors to the nuevo5 project, each as copyright holder of its own contributions to nuevo5, grant you additional permission to convey those Plugins under terms of your choice, provided that those terms do not place additional restrictions on the Program.', $text);
+        static::assertStringContainsString('Additional permission under AGPLv3, Sec. 7 (nuevo5 Plugin Exception): If you modify this Program, or any covered work, by combining it with Plugins or Themes entirely written by you, HQ GmbH and the contributors to the nuevo5 project, each as copyright holder of its own contributions to nuevo5, grant you additional permission to convey those Plugins or Themes under terms of your choice, provided that those terms do not place additional restrictions on the Program.', $text);
+        static::assertStringContainsString('vollständig von Dir selbst geschriebenen Plugins oder Themes kombinierst', $text);
+        static::assertStringContainsString('diese Plugins oder Themes zu Bedingungen Deiner Wahl weiterzugeben', $text);
         static::assertStringContainsString('It does not apply to material of shopware AG.', $text);
         static::assertStringContainsString('It does not apply to material of third parties', $text);
         static::assertStringContainsString('It does not grant any rights to trademarks.', $text);

@@ -15,11 +15,11 @@ additional permission under section 7 of that license.
 Additional permission under AGPLv3, Sec. 7 (nuevo5 Plugin Exception):
 
   If you modify this Program, or any covered work, by combining it
-with Plugins entirely written by you, HQ GmbH and the contributors to
-the nuevo5 project, each as copyright holder of its own contributions
-to nuevo5, grant you additional permission to convey those Plugins
-under terms of your choice, provided that those terms do not place
-additional restrictions on the Program.
+with Plugins or Themes entirely written by you, HQ GmbH and the
+contributors to the nuevo5 project, each as copyright holder of its
+own contributions to nuevo5, grant you additional permission to convey
+those Plugins or Themes under terms of your choice, provided that
+those terms do not place additional restrictions on the Program.
 
 Scope of the nuevo5 Plugin Exception:
 
@@ -44,12 +44,12 @@ unverbindliche deutsche Lesefassung; maßgeblich ist allein die
 englische Fassung oben:
 
   Wenn Du dieses Programm oder ein darauf beruhendes Werk veränderst,
-indem Du es mit vollständig von Dir selbst geschriebenen Plugins
-kombinierst, erteilen Dir die HQ GmbH und die Mitwirkenden am
+indem Du es mit vollständig von Dir selbst geschriebenen Plugins oder
+Themes kombinierst, erteilen Dir die HQ GmbH und die Mitwirkenden am
 nuevo5-Projekt, jeweils als Rechteinhaber ihrer eigenen Beiträge zu
-nuevo5, die zusätzliche Erlaubnis, diese Plugins zu Bedingungen
-Deiner Wahl weiterzugeben, sofern diese Bedingungen dem Programm keine
-zusätzlichen Einschränkungen auferlegen.
+nuevo5, die zusätzliche Erlaubnis, diese Plugins oder Themes zu
+Bedingungen Deiner Wahl weiterzugeben, sofern diese Bedingungen dem
+Programm keine zusätzlichen Einschränkungen auferlegen.
 
   Geltungsbereich: Die Erlaubnis gilt nur für Material, an dem die
 HQ GmbH oder ein Mitwirkender, der sie nach CONTRIBUTING.md erteilt
