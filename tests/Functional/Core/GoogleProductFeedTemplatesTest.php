@@ -169,7 +169,6 @@ class GoogleProductFeedTemplatesTest extends TestCase
             $values = explode("\t", $line);
             static::assertCount(\count(self::TEXT_COLUMNS), $values, 'Row with a wrong number of columns: ' . $line);
             $row = array_combine(self::TEXT_COLUMNS, $values);
-            static::assertIsArray($row);
             static::assertContains($row['availability'], self::AVAILABILITY_VALUES);
             static::assertSame('new', $row['condition']);
             static::assertMatchesRegularExpression(self::PRICE_PATTERN, $row['price']);
