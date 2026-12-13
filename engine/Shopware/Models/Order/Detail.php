@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -61,14 +64,12 @@ class Detail extends ModelEntity
 
     /**
      * @var Status
-     *
-     * @Assert\NotBlank()
-     *
      * @var Status
      *
      * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\DetailStatus")
      * @ORM\JoinColumn(name="status", referencedColumnName="id", nullable=false)
      */
+    #[Assert\NotBlank]
     protected $status;
 
     /**
@@ -124,9 +125,9 @@ class Detail extends ModelEntity
     /**
      * @var int
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $articleId;
 
     /**
@@ -139,9 +140,9 @@ class Detail extends ModelEntity
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="tax_rate", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $taxRate;
 
     /**
@@ -168,33 +169,33 @@ class Detail extends ModelEntity
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="articleordernumber", type="string", length=255, nullable=false)
      */
+    #[Assert\NotBlank]
     private $articleNumber;
 
     /**
      * @var float
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="price", type="float", nullable=false)
      */
+    #[Assert\NotBlank]
     private $price;
 
     /**
      * @var int
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="quantity", type="integer", nullable=false)
      */
+    #[Assert\NotBlank]
     private $quantity;
 
     /**
      * @var string
      *
-     * @Assert\NotBlank()
      * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[Assert\NotBlank]
     private $articleName;
 
     /**

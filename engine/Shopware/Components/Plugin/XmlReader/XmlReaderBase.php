@@ -189,7 +189,7 @@ abstract class XmlReaderBase implements XmlReaderInterface
 
         foreach ($optionList as $option) {
             if ($option instanceof DOMElement) {
-                $options[$option->nodeName] = XmlUtils::phpize($option->nodeValue);
+                $options[$option->nodeName] = XmlUtils::phpize((string) $option->nodeValue);
             }
         }
 

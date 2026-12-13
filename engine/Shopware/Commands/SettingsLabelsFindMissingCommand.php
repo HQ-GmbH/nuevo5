@@ -66,7 +66,7 @@ class SettingsLabelsFindMissingCommand extends ShopwareCommand implements Comple
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:settings:label:find:missing')
@@ -88,7 +88,7 @@ class SettingsLabelsFindMissingCommand extends ShopwareCommand implements Comple
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $target = $input->getOption('target');
         if ($target !== null && !\is_string($target)) {

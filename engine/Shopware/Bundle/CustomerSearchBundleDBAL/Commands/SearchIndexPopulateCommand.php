@@ -38,7 +38,7 @@ class SearchIndexPopulateCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setName('sw:customer:search:index:populate')
@@ -49,7 +49,7 @@ class SearchIndexPopulateCommand extends ShopwareCommand
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $query = $this->createQuery();
 

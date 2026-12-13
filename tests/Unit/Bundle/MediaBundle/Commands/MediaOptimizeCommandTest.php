@@ -73,7 +73,7 @@ class MediaOptimizeCommandTest extends TestCase
         $mediaCommand = new ReflectionClass(MediaOptimizeCommand::class);
         $mediaCommandMethod = $mediaCommand->getMethod('optimizeFiles');
 
-        $output->method('getVerbosity')->willReturn(null);
+        $output->method('getVerbosity')->willReturn(OutputInterface::VERBOSITY_NORMAL);
 
         $optimizer->expects(static::exactly($expectedCount))->method('optimize')->with(...$optimizerParameter)->willReturn(1);
 

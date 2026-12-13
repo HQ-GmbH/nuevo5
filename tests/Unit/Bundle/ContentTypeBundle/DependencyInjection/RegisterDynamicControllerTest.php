@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\ContentTypeBundle\DependencyInjection;
@@ -27,7 +30,6 @@ namespace Shopware\Tests\Unit\Bundle\ContentTypeBundle\DependencyInjection;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ContentTypeBundle\DependencyInjection\RegisterDynamicController;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Definition;
 
 class RegisterDynamicControllerTest extends TestCase
 {
@@ -39,8 +41,8 @@ class RegisterDynamicControllerTest extends TestCase
         ]);
         (new RegisterDynamicController())->process($container);
 
-        static::assertInstanceOf(Definition::class, $container->getDefinition('shopware_bundle.content_type.controllers.api.foo'));
-        static::assertInstanceOf(Definition::class, $container->getDefinition('shopware_bundle.content_type.controllers.backend.foo'));
+        static::assertTrue($container->hasDefinition('shopware_bundle.content_type.controllers.api.foo'));
+        static::assertTrue($container->hasDefinition('shopware_bundle.content_type.controllers.backend.foo'));
 
         static::assertSame(['shopware.controller' => [['controller' => 'CustomFoo', 'module' => 'api']]], $container->getDefinition('shopware_bundle.content_type.controllers.api.foo')->getTags());
         static::assertSame(['shopware.controller' => [['controller' => 'CustomFoo', 'module' => 'backend']]], $container->getDefinition('shopware_bundle.content_type.controllers.backend.foo')->getTags());
@@ -61,9 +63,9 @@ class RegisterDynamicControllerTest extends TestCase
         ]);
         (new RegisterDynamicController())->process($container);
 
-        static::assertInstanceOf(Definition::class, $container->getDefinition('shopware_bundle.content_type.controllers.api.foo'));
-        static::assertInstanceOf(Definition::class, $container->getDefinition('shopware_bundle.content_type.controllers.backend.foo'));
-        static::assertInstanceOf(Definition::class, $container->getDefinition('shopware_bundle.content_type.controllers.frontend.foo'));
+        static::assertTrue($container->hasDefinition('shopware_bundle.content_type.controllers.api.foo'));
+        static::assertTrue($container->hasDefinition('shopware_bundle.content_type.controllers.backend.foo'));
+        static::assertTrue($container->hasDefinition('shopware_bundle.content_type.controllers.frontend.foo'));
 
         static::assertSame(['shopware.controller' => [['controller' => 'CustomFoo', 'module' => 'api']]], $container->getDefinition('shopware_bundle.content_type.controllers.api.foo')->getTags());
         static::assertSame(['shopware.controller' => [['controller' => 'CustomFoo', 'module' => 'backend']]], $container->getDefinition('shopware_bundle.content_type.controllers.backend.foo')->getTags());

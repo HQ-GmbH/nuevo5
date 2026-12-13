@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EsBackendBundle\Commands;
@@ -36,7 +39,7 @@ class ClearBacklogCommand extends ShopwareCommand
         $this->setDescription('Clear backlog sync');
     }
 
-    public function execute(InputInterface $input, OutputInterface $output)
+    public function execute(InputInterface $input, OutputInterface $output): int
     {
         $backlogService = $this->container->get('shopware_bundle_es_backend.backlog_service');
         $backlogService->clear();

@@ -65,7 +65,7 @@ class StoreListCommand extends StoreCommand implements CompletionAwareInterface
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         parent::addConfigureShopwareVersion();
         parent::addConfigureAuth();
@@ -80,7 +80,7 @@ class StoreListCommand extends StoreCommand implements CompletionAwareInterface
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $version = $this->setupShopwareVersion($input);
         $token = $this->setupAuth($input, $output);

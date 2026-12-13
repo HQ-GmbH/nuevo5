@@ -74,7 +74,7 @@ class DatabaseSetupCommand extends ShopwareCommand implements CompletionAwareInt
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('sw:database:setup')
             ->setDescription('Sets up the nuevo5 database');
@@ -111,7 +111,7 @@ class DatabaseSetupCommand extends ShopwareCommand implements CompletionAwareInt
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
 

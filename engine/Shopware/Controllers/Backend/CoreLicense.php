@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DBALException;
 use Shopware\Components\License\Service\Exceptions\LicenseHostException;
 use Shopware\Components\License\Service\LocalLicenseUnpackService;
 use Shopware\Components\License\Struct\LicenseInformation;
@@ -220,7 +221,7 @@ class Shopware_Controllers_Backend_CoreLicense extends Shopware_Controllers_Back
         try {
             $sql = "DELETE FROM s_core_licenses WHERE module = 'SwagCommercial'";
             $this->container->get(Connection::class)->executeQuery($sql);
-        } catch (PDOException $e) {
+        } catch (DBALException $e) {
             throw new RuntimeException('Could not remove license from database', 0, $e);
         }
     }

@@ -148,16 +148,16 @@ class Enlight_Components_Session_Namespace extends Session implements ArrayAcces
     {
         trigger_error('Enlight_Components_Session_Namespace::unsetAll is deprecated since 5.7 and will be removed with 5.8. Use Enlight_Components_Session_Namespace::clear instead', E_USER_DEPRECATED);
 
-        return $this->clear();
+        $this->clear();
     }
 
-    public function clear()
+    public function clear(): void
     {
         parent::clear();
         $this->set('sessionId', $this->getId());
     }
 
-    public function start()
+    public function start(): bool
     {
         // Generally `start()` is called by Shopware's session factories
         // - Shopware_Plugins_Backend_Auth_Bootstrap::onInitResourceBackendSession()

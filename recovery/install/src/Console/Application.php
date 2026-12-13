@@ -32,6 +32,7 @@ use Shopware\Recovery\Common\ErrorHandler;
 use Shopware\Recovery\Install\Command\InstallCommand;
 use Shopware\Recovery\Install\ContainerProvider;
 use Symfony\Component\Console\Application as BaseApplication;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -70,7 +71,7 @@ class Application extends BaseApplication
      * Overridden so that the application doesn't expect the command
      * name to be the first argument.
      */
-    public function getDefinition()
+    public function getDefinition(): InputDefinition
     {
         $inputDefinition = parent::getDefinition();
         // clear out the normal first argument, which is the command name
@@ -86,7 +87,7 @@ class Application extends BaseApplication
      *
      * @return string The command name
      */
-    protected function getCommandName(InputInterface $input)
+    protected function getCommandName(InputInterface $input): ?string
     {
         // This should return the name of your command.
         return 'install';
@@ -97,7 +98,7 @@ class Application extends BaseApplication
      *
      * @return array An array of default Command instances
      */
-    protected function getDefaultCommands()
+    protected function getDefaultCommands(): array
     {
         // Keep the core default commands to have the HelpCommand
         // which is used when using the --help option

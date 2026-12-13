@@ -75,7 +75,7 @@ class UserEmailValidator extends ConstraintValidator
     /**
      * @param string $email
      */
-    public function validate($email, Constraint $constraint)
+    public function validate($email, Constraint $constraint): void
     {
         if (!$constraint instanceof UserEmail) {
             return;

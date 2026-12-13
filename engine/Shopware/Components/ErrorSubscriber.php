@@ -36,7 +36,6 @@ use Enlight_Event_EventManager as EnlightEventManager;
 use Exception;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
  * Subscriber to catch possibly occurring exceptions in the controller.
@@ -168,11 +167,6 @@ class ErrorSubscriber implements SubscriberInterface
             return false;
         }
 
-        $session = $request->getSession();
-        if (!$session instanceof SessionInterface) {
-            return false;
-        }
-
-        return (bool) $session->get('Bot');
+        return (bool) $request->getSession()->get('Bot');
     }
 }

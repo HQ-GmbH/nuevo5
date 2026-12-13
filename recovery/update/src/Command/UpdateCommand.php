@@ -63,7 +63,7 @@ class UpdateCommand extends Command
     /**
      * {@inheritdoc}
      */
-    protected function configure()
+    protected function configure(): void
     {
         $this->setName('update');
         $this->setDescription('Updates nuevo5');
@@ -72,7 +72,7 @@ class UpdateCommand extends Command
     /**
      * {@inheritdoc}
      */
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->container = $this->getApplication()->getContainer();
         $this->container->setParameter('update.config', []);
