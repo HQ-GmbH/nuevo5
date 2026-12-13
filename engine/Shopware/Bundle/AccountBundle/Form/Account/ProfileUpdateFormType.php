@@ -86,18 +86,18 @@ class ProfileUpdateFormType extends AbstractType
 
         if ($this->config->get('shopSalutationRequired')) {
             $builder->add('salutation', SalutationType::class, [
-                'constraints' => [new NotBlank(['message' => ''])],
+                'constraints' => [new NotBlank(message: '')],
             ]);
         }
 
         $builder->add('title', TextType::class);
 
         $builder->add('firstname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => ''])],
+            'constraints' => [new NotBlank(message: '')],
         ]);
 
         $builder->add('lastname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => ''])],
+            'constraints' => [new NotBlank(message: '')],
         ]);
 
         $builder->add('birthday', BirthdayType::class, [
@@ -126,9 +126,9 @@ class ProfileUpdateFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->get('showBirthdayField') && $this->config->get('requireBirthdayField')) {
-            $constraints[] = new NotBlank([
-                'message' => $this->getSnippet(PersonalFormType::SNIPPET_BIRTHDAY),
-            ]);
+            $constraints[] = new NotBlank(
+                message: $this->getSnippet(PersonalFormType::SNIPPET_BIRTHDAY),
+            );
         }
 
         return $constraints;

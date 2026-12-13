@@ -210,10 +210,8 @@ class AppCache extends HttpCache
 
     /**
      * @throws Exception
-     *
-     * @return void
      */
-    protected function store(Request $request, Response $response)
+    protected function store(Request $request, Response $response): void
     {
         // Not cache sites with nocache header
         if ($this->containsNoCacheTag($request, $response)) {
@@ -382,7 +380,7 @@ class AppCache extends HttpCache
 
     private function removeCookies(Request $request, Response $response): Response
     {
-        $allowCookie = $request->cookies->getInt('allowCookie');
+        $allowCookie = (int) $request->cookies->get('allowCookie');
 
         if ($allowCookie === 1) {
             return $response;

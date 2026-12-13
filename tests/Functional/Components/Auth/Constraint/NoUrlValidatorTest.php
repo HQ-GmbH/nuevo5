@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Auth\Constraint;
@@ -49,7 +52,8 @@ class NoUrlValidatorTest extends TestCase
         );
 
         // We don't need addError to work. We only need to know if it is called
-        $this->expectExceptionMessage('Call to a member function buildViolation() on null');
+        // Since Symfony 7 ConstraintValidator::$context is a typed property without default value.
+        $this->expectExceptionMessage('Typed property Symfony\\Component\\Validator\\ConstraintValidator::$context must not be accessed before initialization');
         $noUrlValidator->validate($testString, new NoUrl());
     }
 

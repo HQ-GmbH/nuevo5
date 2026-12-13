@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -51,7 +55,7 @@
         <service id="shopware_search.store_front_criteria_factory" class="Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactory" >
             <argument type="service" id="Shopware_Components_Config" />
             <argument type="service" id="Shopware\Components\ContainerAwareEventManager" />
-            <argument type="tagged" tag="criteria_request_handler" /><!--Criteria request handlers -->
+            <argument type="tagged_iterator" tag="criteria_request_handler" /><!--Criteria request handlers -->
         </service>
 
         <service id="shopware_search.batch_product_number_search" class="Shopware\Bundle\SearchBundle\BatchProductNumberSearch">

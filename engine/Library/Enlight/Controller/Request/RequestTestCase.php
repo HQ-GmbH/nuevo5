@@ -179,11 +179,11 @@ class Enlight_Controller_Request_RequestTestCase extends Enlight_Controller_Requ
      *
      * @param string $type
      *
-     * @throws Exception
+     * Since Symfony 7 the return type is void; setMethod() can no longer be chained
      *
-     * @return Enlight_Controller_Request_RequestTestCase
+     * @throws Exception
      */
-    public function setMethod($type)
+    public function setMethod($type): void
     {
         $type = strtoupper(trim((string) $type));
         if (!\in_array($type, $this->_validMethodTypes, true)) {
@@ -191,8 +191,6 @@ class Enlight_Controller_Request_RequestTestCase extends Enlight_Controller_Requ
         }
 
         $this->method = $type;
-
-        return $this;
     }
 
     /**

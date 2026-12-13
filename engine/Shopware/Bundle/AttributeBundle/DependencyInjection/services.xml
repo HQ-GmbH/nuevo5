@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -8,7 +12,7 @@
         <defaults public="true" />
 
         <service id="shopware_attribute.repository_registry" class="Shopware\Bundle\AttributeBundle\Repository\Registry">
-            <argument type="tagged" tag="attribute_search_repository" />
+            <argument type="tagged_iterator" tag="attribute_search_repository" />
             <argument type="service" id="Shopware\Components\Model\ModelManager" />
         </service>
 

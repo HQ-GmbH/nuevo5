@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -10,7 +14,7 @@
         <service id="shopware_search.product_number_search" class="Shopware\Bundle\SearchBundleDBAL\ProductNumberSearch">
             <argument type="service" id="Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactory"/>
             <argument type="service" id="Shopware\Components\ContainerAwareEventManager" />
-            <argument type="tagged" tag="facet_handler_dbal" />
+            <argument type="tagged_iterator" tag="facet_handler_dbal" />
             <argument type="service" id="service_container" />
         </service>
 
@@ -282,10 +286,10 @@
             <argument type="service" id="Shopware\Components\ContainerAwareEventManager" />
 
             <!--condition handlers-->
-            <argument type="tagged" tag="condition_handler_dbal" />
+            <argument type="tagged_iterator" tag="condition_handler_dbal" />
 
             <!--sorting handlers-->
-            <argument type="tagged" tag="sorting_handler_dbal" />
+            <argument type="tagged_iterator" tag="sorting_handler_dbal" />
 
             <argument type="service" id="service_container" />
         </service>

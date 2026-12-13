@@ -176,13 +176,13 @@ abstract class Enlight_Components_Test_Controller_TestCase extends Enlight_Compo
 
         $container->get('models')->clear();
 
-        $container
-            ->reset('plugins')
-            ->reset('front')
-            ->reset('router')
-            ->reset('system')
-            ->reset('modules')
-            ->reset(ConditionalLineItemServiceInterface::class);
+        // Container::reset() returns void since Symfony 7 and can no longer be chained.
+        $container->reset('plugins');
+        $container->reset('front');
+        $container->reset('router');
+        $container->reset('system');
+        $container->reset('modules');
+        $container->reset(ConditionalLineItemServiceInterface::class);
 
         $container->load('front');
         $container->load('plugins');
