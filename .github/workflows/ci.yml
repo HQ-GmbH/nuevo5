@@ -33,7 +33,7 @@ jobs:
 
             -   run: bash .github/scripts/php-lint.sh
 
-    # Next PHP version, experimental (Roadmap Phase B): report only, not part of "CI-Ergebnis".
+    # Next PHP version, experimental (Roadmap Phase B, B8): report only, not part of "CI-Ergebnis".
     # Separate job instead of a matrix entry with continue-on-error, so that the result of the
     # required lint job does not depend on how GitHub aggregates continue-on-error matrix entries.
     lint-next:
@@ -164,8 +164,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # Lowest supported PHP version (composer.json: config.platform.php 8.3); 8.4 and 8.5 run in
-                # the probe jobs below until Roadmap Phase B, B8 makes them required.
+                # Lowest supported PHP version (composer.json: config.platform.php 8.3), with PHPStan and
+                # PHP-CS-Fixer; 8.4 and 8.5 run in the job tests-newer below.
                 php: [ '8.3' ]
                 mysql: [ '8.0' ]
         services:
@@ -240,15 +240,15 @@ jobs:
 
             -   name: PHPUnit (unit)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist
+                run: php tests/phpunit.php --config tests/phpunit_unit.xml.dist
 
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
 
             -   name: PHPUnit (recovery)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config recovery/common/phpunit.xml.dist
+                run: php tests/phpunit.php --config recovery/common/phpunit.xml.dist
 
     reference:
         name: Referenz-Testset (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
@@ -258,7 +258,7 @@ jobs:
             fail-fast: false
             matrix:
                 # Lowest supported PHP version (composer.json: config.platform.php 8.3); 8.4 and 8.5 run in
-                # the probe jobs below until Roadmap Phase B, B8 makes them required.
+                # the job reference-newer below.
                 php: [ '8.3' ]
                 mysql: [ '8.0' ]
         services:
@@ -322,16 +322,15 @@ jobs:
             -   name: Referenz-Testset (Teil 1)
                 run: bash .github/scripts/reference-smoke.sh
 
-    # Probe jobs (Roadmap Phase B, B0/B2): the test suite and the reference test set on PHP 8.4 and 8.5.
-    # Report only (continue-on-error) until B8 makes them required. The lock file is resolved for
-    # PHP 8.3 (config.platform.php) and allows 8.3 to 8.5 (require.php). The jobs collect compile-time
-    # deprecations in vendor/ and runtime deprecations (PHP error log) for the step summary.
-    probe-tests:
-        name: Tests (Probe, PHP ${{ matrix.php }})
-        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    # The test suite and the reference test set on PHP 8.4 and 8.5 (required since Roadmap Phase B, B8;
+    # probe jobs from B0 to B7). The lock file is resolved for PHP 8.3 (config.platform.php) and allows
+    # 8.3 to 8.5 (require.php). PHPStan and PHP-CS-Fixer run once, in the job tests (PHP 8.3). The jobs
+    # collect compile-time deprecations in vendor/ and runtime deprecations (PHP error log) for the step
+    # summary; deprecations in the project's own code are listed separately there.
+    tests-newer:
+        name: Tests (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
         runs-on: ubuntu-24.04
         timeout-minutes: 90
-        continue-on-error: true
         permissions:
             contents: read
         strategy:
@@ -394,8 +393,8 @@ jobs:
             -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
                 with:
                     path: ${{ steps.composer-cache.outputs.dir }}
-                    key: composer-probe-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
-                    restore-keys: composer-probe-${{ matrix.php }}-
+                    key: composer-newer-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-newer-${{ matrix.php }}-
 
             -   name: Install shop with demo data (make init)
                 id: init
@@ -407,26 +406,24 @@ jobs:
 
             -   name: PHPUnit (unit)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config tests/phpunit_unit.xml.dist
+                run: php tests/phpunit.php --config tests/phpunit_unit.xml.dist
 
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
 
             -   name: PHPUnit (recovery)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
-                run: ./vendor/bin/phpunit --config recovery/common/phpunit.xml.dist
+                run: php tests/phpunit.php --config recovery/common/phpunit.xml.dist
 
             -   name: Laufzeit-Deprecations (Bericht)
                 if: ${{ always() }}
                 run: bash .github/scripts/deprecation-report.sh log "$RUNNER_TEMP/php-errors.log" "Laufzeit-Deprecations (Installation und Tests)"
 
-    probe-reference:
-        name: Referenz-Testset (Probe, PHP ${{ matrix.php }})
-        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    reference-newer:
+        name: Referenz-Testset (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
         runs-on: ubuntu-24.04
         timeout-minutes: 45
-        continue-on-error: true
         permissions:
             contents: read
         strategy:
@@ -485,8 +482,8 @@ jobs:
             -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
                 with:
                     path: ${{ steps.composer-cache.outputs.dir }}
-                    key: composer-probe-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
-                    restore-keys: composer-probe-${{ matrix.php }}-
+                    key: composer-newer-${{ matrix.php }}-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-newer-${{ matrix.php }}-
 
             -   name: Install shop with demo data (make init)
                 id: init
@@ -504,12 +501,12 @@ jobs:
     # Collective result for branch protection (Roadmap Phase B, B2): one required check instead of one
     # per job and PHP version, so that matrix changes do not require changing the branch protection.
     # Fails if any required job did not succeed. DCO only runs for pull requests; on pushes it is
-    # skipped and that counts as success. Probe jobs, lint-next, plugin-schema and audit are reports
-    # and not part of the result.
+    # skipped and that counts as success. Since B8 the jobs for PHP 8.4 and 8.5 are part of the result;
+    # lint-next (PHP 8.6, experimental), plugin-schema and audit are reports and not part of it.
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, tests, reference ]
+        needs: [ lint, headers, dco, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:
