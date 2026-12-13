@@ -44,6 +44,11 @@ Deshalb gilt: **Vor jedem Einsatz in einer Testumgebung mit dem eigenen Plugin- 
 
 *Testing runs automatically against a **standard installation** with demo data. Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
 
+### Umstieg von Shopware 5 / Migrating from Shopware 5
+
+Shopware 5.7.20 läuft offiziell bis PHP 8.2, nuevo5 braucht PHP 8.3 bis 8.5. Software und PHP-Version wechseln deshalb in einem Schritt. Vorher prüft der **Umstiegs-Check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) den bestehenden Shop, nur lesend und auf der Kommandozeile (`php nuevo5-umstiegs-check.php`). Die Schritte mit Sicherung und Rückweg stehen in der Anleitung [`docs/handbuch/umstieg-von-shopware-5.md`](./docs/handbuch/umstieg-von-shopware-5.md). Beides ist in Arbeit; bis zu einem Release nur in Testkopien verwenden.
+
+*Shopware 5.7.20 officially runs up to PHP 8.2, nuevo5 requires PHP 8.3 to 8.5, so software and PHP version are switched in one step. The read-only **migration check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) examines the existing shop on the command line beforehand; the steps including backup and way back are described in [`docs/handbuch/umstieg-von-shopware-5.md`](./docs/handbuch/umstieg-von-shopware-5.md) (German, with English summary). Both are work in progress; use them in test copies only until a release.*
 ## Fragen und Probleme / Questions and problems
 
 Wer Fragen hat oder auf Probleme stößt, kann sich an die Maintainer des Projekts wenden. Wir versuchen gemeinsam, eine Lösung zu finden. Das geschieht freiwillig und ohne Anspruch auf Support, Reaktionszeiten oder eine Lösung.

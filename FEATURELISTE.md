@@ -104,6 +104,13 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
 
+## Umstieg von Shopware 5
+
+| Funktion | Status | Zielgruppe | seit | Handbuch |
+|---|---|---|---|---|
+| Umstiegs-Check `tools/umstiegs-check/nuevo5-umstiegs-check.php`: prüft einen Shopware-5.7-Shop vor dem Umstieg nur lesend (Shopware-Version und Migrationen, Datenbank-Server, -Rechte und -Größe, PHP-Version, -Erweiterungen und -Einstellungen, `php8.3`–`php8.5` im Suchpfad, Plugins mit verschlüsselten Dateien, Freigabe in `plugin.xml`, PHP-Bedingung in `composer.json`, mPDF und Kerneingriffen, Themes, Speicherplatz, Schreibrechte, Änderungen in nuevo5); PHP 7.4 bis 8.5, nur Kommandozeile, Text oder JSON, Exit-Code 0/1/2 | in Arbeit | Betreiber | 2026-12-13 | [Umstiegs-Check](docs/handbuch/STICHPUNKTE.md#umstiegs-check) |
+| Anleitung „Umstieg von Shopware 5 auf nuevo5“ in Alltagssprache: Voraussetzungen, Check, Sicherung und ihre Prüfung, Wartungsmodus, Software und PHP-Version in einem Schritt, Updater, Prüfung danach, Rückweg (`docs/handbuch/umstieg-von-shopware-5.md`); Release-Paket zu verifizieren | in Arbeit | Betreiber | 2026-12-13 | [Umstieg von Shopware 5](docs/handbuch/STICHPUNKTE.md#umstieg-von-shopware-5) |
+
 ## Entwicklung und CI
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
@@ -115,7 +122,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | CI-Probe-Jobs für PHP 8.3 bis 8.5 (Tests und Referenz-Testset, nur Bericht) mit Deprecation-Bericht für `vendor/` und Laufzeit (`.github/scripts/deprecation-report.sh`) (Phase B, B0) | umgesetzt | Entwicklung | 2026-12-12 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Entwicklungswerkzeuge auf aktuellem Stand ihrer Hauptversion: PHPStan 1.12, PHPUnit 9.6, Prophecy 1.27, PHP-CS-Fixer 3.95; laufen auf PHP 8.2 bis 8.5 (Phase B, B3) | umgesetzt | Entwicklung | 2026-12-12 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
 | CI-Job „Plugin-Schema (libxml2 aktuell)“ kompiliert alle XML-Schemata mit aktuellem libxml2 (Homebrew auf macOS) (Phase B, zu B1) | umgesetzt | Entwicklung | 2026-12-12 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
-| Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
+| Prüfung der Lizenz-Dateiköpfe (`.github/scripts/check-php-headers.sh`, seit 2026-12-13 auch `tools/`), `.php-cs-fixer.php` ohne `header_comment` | umgesetzt | Entwicklung | 2026-12-11 | [Lizenz-Dateiköpfe prüfen](docs/handbuch/STICHPUNKTE.md#lizenz-dateikoepfe-pruefen) |
 | Referenz-Testset Teil 1 (`docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`) | umgesetzt | Entwicklung | 2026-12-11 | [Referenz-Testset](docs/handbuch/STICHPUNKTE.md#referenz-testset) |
 | Neue Tests (Lizenzvorspann, Branding, StoreClient, Store-Verfügbarkeit, Prüfsumme des CLI-Downloads, Lizenzprüfung, `sw:store:*`, PDF, JS-Komprimierung, SwagUpdate, Installer, Migrationen 3000 bis 3013, Filternamen im Sprachshop, eigene Demodaten) | umgesetzt | Entwicklung | 2026-12-11 | [Tests dieses Projekts](docs/handbuch/STICHPUNKTE.md#tests-dieses-projekts) |
 | `.gitattributes`: Pflichthinweise (README, CHANGELOG, THIRD-PARTY-NOTICES) bleiben in Archiven | umgesetzt | Entwicklung | 2026-12-11 | [Werkzeugkonfiguration](docs/handbuch/STICHPUNKTE.md#werkzeugkonfiguration) |
@@ -150,11 +157,12 @@ Alle Vorhaben sind unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang. Quelle i
 | Unterstützung PHP 8.3 bis 8.5 (Phase B, Teil des ersten Releases zusammen mit modernisiertem Stack und neuem Backend; PHP 8.6 experimentell in der CI), Sicherheits-Patches der Abhängigkeiten, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Interaktive Storefront-Teile (Warenkorb, Dialoge, Filter, Varianten, Checkout) als Vue-3-Komponenten mit eingebauter Barrierefreiheit; Storefront bleibt server-gerendert, siehe `docs/ROADMAP.md` Phase F | geplant | Betreiber, Theme- und Plugin-Anbieter | 2026-12-12 | – |
 | Technische Namen in D6: Kern von `Shopware\` nach `Nuevo5\` mit Kompatibilitätsbrücke für Plugins; Header und Cookies mit nuevo5-Namen und Übergangsfrist, siehe `docs/ROADMAP.md` Phase D | geplant | Plugin-Anbieter, Betreiber | 2026-12-12 | – |
-| Umstieg von Shopware 5.7 in jeder Version, von Betreibern selbst durchführbar: Prüfung vorab, Sicherung, Assistent im Browser und Konsole, Prüfbericht, Anleitung; vor jedem Release getestet, siehe `docs/ROADMAP.md` (Grundsatz) | geplant | Betreiber | 2026-12-12 | [Umstieg von Shopware 5](docs/handbuch/STICHPUNKTE.md#umstieg-von-shopware-5) |
+| Umstieg von Shopware 5.7 in jeder Version, von Betreibern selbst durchführbar: Prüfung vorab, Sicherung, Assistent im Browser und Konsole, Prüfbericht, Anleitung; vor jedem Release getestet, siehe `docs/ROADMAP.md` (Grundsatz). Umstiegs-Check und Anleitung in Arbeit (siehe „Umstieg von Shopware 5“) | geplant | Betreiber | 2026-12-12 | [Umstieg von Shopware 5](docs/handbuch/STICHPUNKTE.md#umstieg-von-shopware-5) |
 | Odoo-Anbindung als eigenständiges Anbieter-Plugin der HQ GmbH nach dem ersten Release; Anforderungen an Plugin-SDK und Admin-API bei C4, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-12 | [Anbindungen an externe Systeme](docs/handbuch/STICHPUNKTE.md#anbindungen-an-externe-systeme) |
 | Rechtliche Pflichten für Shops R1 bis R8 als abschaltbare Funktionen (z. B. Widerrufsbutton, E-Rechnung, GPSR, Barrierefreiheit), siehe `docs/ROADMAP.md` Phase R | geplant | Betreiber | 2026-12-11 | – |
 | Neues Backend (Vue 3, Vite, Vuetify, neue Admin-API) mit Kompatibilitätsmodus für Ext-JS-Plugins, siehe `docs/ROADMAP.md` Phase C | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | Plugin-Importer für Plugin-Anbieter (Prüfen, Anpassen, Testen eigener Shopware-5-Plugins), siehe `docs/ROADMAP.md` | geplant | Plugin-Anbieter | 2026-12-11 | – |
+| Plugin-Migrationstool nach dem Umstiegs-Check: passt Plugins mit Rector und eigenen nuevo5-Regeln an PHP 8.3–8.5 und an Änderungen von nuevo5 an; nur lokale Kopie, Diff vor dem Schreiben, kein Hochladen; für Open-Source-Plugins, bei anderer oder unbekannter Lizenz nur nach bestätigter schriftlicher Genehmigung des Rechteinhabers; verschlüsselte Plugins bleiben unverändert, siehe `docs/ROADMAP.md` (Grundsatz) | geplant | Betreiber | 2026-12-13 | – |
 | nuevo5-Store: signierter Plugin-Katalog, Prüfen und Installieren per Konsole/Composer, Plugin-Modul im neuen Backend, Hersteller-Portal, später auch kostenpflichtige Plugins; Update-Prüfung nur nach Zustimmung, siehe `docs/ROADMAP.md` | geplant | Betreiber, Plugin-Anbieter | 2026-12-12 | – |
 | KI-Schnittstelle (anbieterunabhängig, standardmäßig aus, Anbieter als Plugins), siehe `docs/ROADMAP.md` Phase K | geplant | Betreiber, Plugin-Anbieter | 2026-12-11 | – |
 | ERP-Plugin (Open Source, Lager, Einkauf, Retouren, E-Rechnung, DATEV-Export als Datei), siehe `docs/ROADMAP.md` Phase E | geplant | Betreiber | 2026-12-11 | – |
