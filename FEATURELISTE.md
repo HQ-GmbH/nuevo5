@@ -126,6 +126,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 |---|---|---|---|---|
 | Paketname `hq-gmbh/nuevo5` mit `replace` auf `shopware/shopware` 5.7.20, Lizenz `AGPL-3.0-only` | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-11 | [Composer-Paketname](docs/handbuch/STICHPUNKTE.md#composer-paketname) |
 | SBOM (CycloneDX 1.5), Lizenzübersicht, Lizenzrichtlinie, `sbom.php generate\|check\|notices` | umgesetzt | Entwicklung | 2026-12-11 | [SBOM und Lizenzprüfung](docs/handbuch/STICHPUNKTE.md#sbom-und-lizenzpruefung) |
+| Kein Verweis mehr auf das aufgegebene Paket `symfony/debug` im Kern; es bleibt als Unterabhängigkeit von `symfony/error-handler` 4.4 bis D2 in der Sperrdatei (`replace` nicht möglich) (Phase B, B6) | in Arbeit | Plugin-Anbieter, Entwicklung | 2026-12-13 | [Bekannte Schwachstellen der Abhängigkeiten](docs/handbuch/STICHPUNKTE.md#bekannte-schwachstellen-der-abhaengigkeiten) |
 | Composer-Abhängigkeiten für PDF: `dompdf/dompdf` und Hilfspakete statt `mpdf/mpdf`; `matthiasmullie/minify` | umgesetzt | Entwicklung | 2026-12-11 | [PDF-Belege mit Dompdf](docs/handbuch/STICHPUNKTE.md#pdf-belege-mit-dompdf) |
 
 ## Entfernt
