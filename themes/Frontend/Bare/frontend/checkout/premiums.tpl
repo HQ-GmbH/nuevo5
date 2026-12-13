@@ -36,7 +36,8 @@
 
                                             {* Product image *}
                                             {block name='frontend_checkout_premium_image'}
-                                                <a href="{$premium.sArticle.linkDetails}" title="{$premium.sArticle.articleName|escape}" class="product--image">
+                                                {* Inactive premium products have no detail page (linkDetails empty): no link then *}
+                                                <a{if $premium.sArticle.linkDetails} href="{$premium.sArticle.linkDetails}"{/if} title="{$premium.sArticle.articleName|escape}" class="product--image">
                                                     {if $premium.available}
                                                         <div class="premium-product--badge">
                                                             <i class="icon--check"></i>
@@ -65,15 +66,19 @@
                                                             {if $premium.sVariants && $premium.sVariants|@count > 1}
                                                                 <div class="premium--variant">
                                                                     <div class="select-field">
-                                                                        <select class="premium--selection" id="sAddPremium{$key}" name="sAddPremium" required>
-                                                                            <option value="">{s name="PremiumInfoSelect"}{/s}</option>
+                                                                        {s name="PremiumInfoSelect" assign="snippetPremiumInfoSelect"}{/s}
+                                                                        <select class="premium--selection" id="sAddPremium{$key}" name="sAddPremium" required
+                                                                                aria-label="{$snippetPremiumInfoSelect|escape}: {$premium.sArticle.articleName|escape}">
+                                                                            <option value="">{$snippetPremiumInfoSelect}</option>
                                                                             {foreach from=$premium.sVariants item=variant}
                                                                                 <option value="{$variant.ordernumber}">{$variant.additionaltext}</option>
                                                                             {/foreach}
                                                                         </select>
                                                                     </div>
                                                                     {block name='frontend_checkout_premium_info_button_small'}
-                                                                        <button class="premium--button btn is--primary is--align-center" type="submit">
+                                                                        {s name='PremiumActionAdd' assign="snippetPremiumActionAdd"}{/s}
+                                                                        <button class="premium--button btn is--primary is--align-center" type="submit"
+                                                                                aria-label="{$snippetPremiumActionAdd|trim|escape}: {$premium.sArticle.articleName|escape}">
                                                                             <i class="icon--arrow-right is--large"></i>
                                                                         </button>
                                                                     {/block}

@@ -749,13 +749,19 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
     {
         if ($this->Request()->isPost()) {
             if (!$this->Request()->getParam('sAddPremium')) {
-                $this->session->offsetSet(
-                    'sErrorMessages',
-                    $this->container->get('snippets')->getNamespace('frontend')->get(
+                // Without a selection, ask for a variant only if a premium with variants can be selected
+                if ($this->hasPremiumWithVariantSelection()) {
+                    $message = $this->container->get('snippets')->getNamespace('frontend')->get(
                         'CheckoutSelectPremiumVariant',
                         'Please select an option to place the required premium to the cart'
-                    )
-                );
+                    );
+                } else {
+                    $message = $this->container->get('snippets')->getNamespace('frontend')->get(
+                        'CheckoutPremiumNotAdded',
+                        'The premium could not be added to the shopping cart. Please select it again.'
+                    );
+                }
+                $this->session->offsetSet('sErrorMessages', $message);
             } else {
                 $this->front->ensureRequest()->setQuery('sAddPremium', $this->Request()->getParam('sAddPremium'));
                 $this->basket->sInsertPremium();
@@ -1862,6 +1868,20 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         return !empty($userData['shippingaddress']['ustid']);
+    }
+
+    /**
+     * Checks whether an available premium offers a variant selection (more than one variant), see premiums.tpl.
+     */
+    private function hasPremiumWithVariantSelection(): bool
+    {
+        foreach ($this->container->get('modules')->Marketing()->sGetPremiums() as $premium) {
+            if (!empty($premium['available']) && \is_array($premium['sVariants']) && \count($premium['sVariants']) > 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
