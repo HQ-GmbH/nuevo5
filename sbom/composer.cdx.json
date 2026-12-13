@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:1cd1f635-4c5c-543d-8a7c-60e937dca0de",
+    "serialNumber": "urn:uuid:be4ff030-8cdb-591f-8011-21d0ca960468",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "d7adf12c4a04d60a40ab29a7af87cbc3"
+                "value": "38ad1f45a54ddd377ce03ce774d20f86"
             },
             {
                 "name": "scope",
@@ -128,10 +128,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/beberlei/doctrineextensions@1.3.0",
+            "bom-ref": "pkg:composer/beberlei/doctrineextensions@1.4.0",
             "name": "beberlei/doctrineextensions",
-            "version": "1.3.0",
-            "purl": "pkg:composer/beberlei/doctrineextensions@1.3.0",
+            "version": "1.4.0",
+            "purl": "pkg:composer/beberlei/doctrineextensions@1.4.0",
             "licenses": [
                 {
                     "license": {
@@ -143,7 +143,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/beberlei/DoctrineExtensions.git",
-                    "comment": "reference 008f162f191584a6c37c03a803f718802ba9dd9a"
+                    "comment": "reference 249eab82aa35b65741388f38499b3162403d9956"
                 }
             ]
         },
@@ -191,10 +191,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/annotations@1.14.3",
+            "bom-ref": "pkg:composer/doctrine/annotations@1.14.4",
             "name": "doctrine/annotations",
-            "version": "1.14.3",
-            "purl": "pkg:composer/doctrine/annotations@1.14.3",
+            "version": "1.14.4",
+            "purl": "pkg:composer/doctrine/annotations@1.14.4",
             "licenses": [
                 {
                     "license": {
@@ -206,7 +206,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/annotations.git",
-                    "comment": "reference fb0d71a7393298a7b232cbf4c8b1f73f3ec3d5af"
+                    "comment": "reference 253dca476f70808a5aeed3a47cc2cc88c5cab915"
                 },
                 {
                     "type": "website",
@@ -316,10 +316,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/deprecations@1.0.0",
+            "bom-ref": "pkg:composer/doctrine/deprecations@1.2.0",
             "name": "doctrine/deprecations",
-            "version": "1.0.0",
-            "purl": "pkg:composer/doctrine/deprecations@1.0.0",
+            "version": "1.2.0",
+            "purl": "pkg:composer/doctrine/deprecations@1.2.0",
             "licenses": [
                 {
                     "license": {
@@ -331,7 +331,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/deprecations.git",
-                    "comment": "reference 0e2a4f1f8cdfc7a92ec3b01c9334898c806b30de"
+                    "comment": "reference d2e16653a734c8784c1851ad68b02f997b53ca82"
                 },
                 {
                     "type": "website",
@@ -366,10 +366,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/inflector@2.0.4",
+            "bom-ref": "pkg:composer/doctrine/inflector@2.1.1",
             "name": "doctrine/inflector",
-            "version": "2.0.4",
-            "purl": "pkg:composer/doctrine/inflector@2.0.4",
+            "version": "2.1.1",
+            "purl": "pkg:composer/doctrine/inflector@2.1.1",
             "licenses": [
                 {
                     "license": {
@@ -381,7 +381,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/inflector.git",
-                    "comment": "reference 8b7ff3e4b7de6b2c84da85637b59fd2880ecaa89"
+                    "comment": "reference 46351b6812b7b6d52b82c3efa5dfb786a198ec88"
                 },
                 {
                     "type": "website",
@@ -416,10 +416,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/lexer@2.1.0",
+            "bom-ref": "pkg:composer/doctrine/lexer@2.1.1",
             "name": "doctrine/lexer",
-            "version": "2.1.0",
-            "purl": "pkg:composer/doctrine/lexer@2.1.0",
+            "version": "2.1.1",
+            "purl": "pkg:composer/doctrine/lexer@2.1.1",
             "licenses": [
                 {
                     "license": {
@@ -431,7 +431,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/lexer.git",
-                    "comment": "reference 39ab8fcf5a51ce4b85ca97c7a7d033eb12831124"
+                    "comment": "reference 861c870e8b75f7c8f69c146c7f89cc1c0f1b49b6"
                 },
                 {
                     "type": "website",
@@ -466,10 +466,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/persistence@3.2.0",
+            "bom-ref": "pkg:composer/doctrine/persistence@3.4.5",
             "name": "doctrine/persistence",
-            "version": "3.2.0",
-            "purl": "pkg:composer/doctrine/persistence@3.2.0",
+            "version": "3.4.5",
+            "purl": "pkg:composer/doctrine/persistence@3.4.5",
             "licenses": [
                 {
                     "license": {
@@ -481,7 +481,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/persistence.git",
-                    "comment": "reference 63fee8c33bef740db6730eb2a750cd3da6495603"
+                    "comment": "reference 703a29d8597336fb75f42eeabcdf3f2863156ca8"
                 },
                 {
                     "type": "website",
