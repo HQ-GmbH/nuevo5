@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Site;
@@ -34,179 +37,155 @@ use Shopware\Models\Attribute\Site as SiteAttribute;
  * Shopware Model Site
  *
  * This is the model for the Site module, which represents a single site of the shop.
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_cms_static")
  */
+#[ORM\Table(name: 's_cms_static')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Site\Repository::class)]
 class Site extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var SiteAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Site", mappedBy="site", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Site::class, mappedBy: 'site', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = true;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl1variable", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl1variable', type: 'string', nullable: false)]
     private $tpl1variable;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl1path", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl1path', type: 'string', nullable: false)]
     private $tpl1path;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl2variable", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl2variable', type: 'string', nullable: false)]
     private $tpl2variable;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl2path", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl2path', type: 'string', nullable: false)]
     private $tpl2path;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl3variable", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl3variable', type: 'string', nullable: false)]
     private $tpl3variable;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tpl3path", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'tpl3path', type: 'string', nullable: false)]
     private $tpl3path;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="page_title", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'page_title', type: 'string', nullable: false)]
     private $pageTitle;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="meta_keywords", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'meta_keywords', type: 'text', nullable: false)]
     private $metaKeywords;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="meta_description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'meta_description', type: 'string', nullable: false)]
     private $metaDescription;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="html", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'html', type: 'string', nullable: false)]
     private $html;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`grouping`", type="string", nullable=false)
      */
+    #[ORM\Column(name: '`grouping`', type: 'string', nullable: false)]
     private $grouping;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="target", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'target', type: 'string', nullable: false)]
     private $target;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="shop_ids", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'shop_ids', type: 'string', nullable: true)]
     private $shopIds;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="changed", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'changed', type: 'datetime', nullable: false)]
     private $changed;
 
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<Site>
-     *
-     * @ORM\OneToMany(targetEntity="Site", mappedBy="parent")
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Site\Site::class, mappedBy: 'parent')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $children;
 
     /**
      * The parent category
      *
      * @var Site|null
-     *
-     * @ORM\ManyToOne(targetEntity="Site", inversedBy="children")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Site\Site::class, inversedBy: 'children')]
     private $parent;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="parentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', nullable: false)]
     private $parentId;
 
     public function __construct()

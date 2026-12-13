@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Banner;
@@ -52,76 +55,68 @@ use Shopware\Models\Attribute\Banner as BannerAttribute;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Table(name="s_emarketing_banners")
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_emarketing_banners')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Banner\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Banner extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var BannerAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Banner", mappedBy="banner", cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Banner::class, mappedBy: 'banner', cascade: ['persist'])]
     protected $attribute;
 
     /**
      * Primary Key - autoincrement value
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Description for that banner. This description will be used as alt and title attribute
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=60, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 60, nullable: false)]
     private $description;
 
     /**
      * Defines the date and time when this banner should be displayed
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="valid_from", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'valid_from', type: 'datetime', nullable: true)]
     private $validFrom;
 
     /**
      * Defines the date and time when this banner should not more displayed
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="valid_to", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'valid_to', type: 'datetime', nullable: true)]
     private $validTo;
 
     /**
      * Relative path to the real banner image.
      *
      * @var string
-     *
-     * @ORM\Column(name="img", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'img', type: 'string', length: 100, nullable: false)]
     private $image;
 
     /**
      * An optional link which will be fired when the banner is been clicked.
      *
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', length: 255, nullable: false)]
     private $link;
 
     /**
@@ -129,27 +124,24 @@ class Banner extends ModelEntity
      * window or if the current window is used.
      *
      * @var string
-     *
-     * @ORM\Column(name="link_target", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'link_target', type: 'string', length: 255, nullable: false)]
     private $linkTarget;
 
     /**
      * The id of the category for which this banner is for.
      *
      * @var int
-     *
-     * @ORM\Column(name="categoryID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'categoryID', type: 'integer', nullable: false)]
     private $categoryId;
 
     /**
      * The extension of the banner image file will be stored here
      *
      * @var string
-     *
-     * @ORM\Column(name="extension", type="string", length=25, nullable=false)
      */
+    #[ORM\Column(name: 'extension', type: 'string', length: 25, nullable: false)]
     private $extension;
 
     /**

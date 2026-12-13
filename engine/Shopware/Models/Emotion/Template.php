@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -30,45 +33,40 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Emotion Model - Template
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_templates")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_emotion_templates')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Template extends ModelEntity
 {
     /**
      * @var ArrayCollection<\Shopware\Models\Emotion\Emotion>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\Emotion", mappedBy="template")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\Emotion::class, mappedBy: 'template')]
     protected $emotions;
 
     /**
      * Unique identifier field for the shopware emotion.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains the name of the emotion.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="file", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'file', type: 'string', length: 255, nullable: false)]
     private $file;
 
     public function __construct()

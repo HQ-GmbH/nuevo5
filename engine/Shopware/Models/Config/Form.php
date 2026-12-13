@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Config;
@@ -29,102 +32,88 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Plugin\Plugin;
 
-/**
- * @ORM\Table(name="s_core_config_forms")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_config_forms')]
+#[ORM\Entity]
 class Form extends ModelEntity
 {
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="configForms")
-     * @ORM\JoinColumn(name="plugin_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'plugin_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'configForms')]
     protected $plugin;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<FormTranslation>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Config\FormTranslation", mappedBy="form", cascade={"all"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\FormTranslation::class, mappedBy: 'form', cascade: ['all'])]
     protected $translations;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var Form|null
-     *
-     * @ORM\ManyToOne(targetEntity="Form", inversedBy="children")
-     * @ORM\JoinColumn(name="parent_id", nullable=true, referencedColumnName="id", onDelete="SET NULL")
      */
+    #[ORM\JoinColumn(name: 'parent_id', nullable: true, referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Config\Form::class, inversedBy: 'children')]
     private $parent;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: true)]
     private $label;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="description", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: true)]
     private $description;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="plugin_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'plugin_id', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var ArrayCollection<Element>
-     *
-     * @ORM\OneToMany(targetEntity="Element", mappedBy="form", cascade={"all"})
-     * @ORM\OrderBy({"position" = "ASC", "id" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\Element::class, mappedBy: 'form', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private $elements;
 
     /**
      * @var ArrayCollection<Form>
-     *
-     * @ORM\OneToMany(targetEntity="Form", mappedBy="parent", cascade={"all"}))
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\Form::class, mappedBy: 'parent', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $children;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -43,37 +46,33 @@ use Shopware\Models\Attribute\CustomerGroup;
  *   - PRIMARY KEY (`id`)
  *   - KEY `groupKey` (`groupKey`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_customergroups")
  */
+#[ORM\Table(name: 's_core_customergroups')]
+#[ORM\Entity]
 class Group extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Discount>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Customer\Discount", mappedBy="group", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Customer\Discount::class, mappedBy: 'group', orphanRemoval: true, cascade: ['persist'])]
     protected $discounts;
 
     /**
      * INVERSE SIDE
      *
      * @var CustomerGroup|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\CustomerGroup", mappedBy="customerGroup", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\CustomerGroup::class, mappedBy: 'customerGroup', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Customer>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Customer\Customer", mappedBy="group")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Customer\Customer::class, mappedBy: 'group')]
     protected $customers;
 
     /**
@@ -82,20 +81,18 @@ class Group extends ModelEntity
      * Column property for the database field id.
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Contains a alphanumeric key for the group.
      *
      * @var string
-     *
-     * @ORM\Column(name="groupkey", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'groupkey', type: 'string', length: 15, nullable: false)]
     private $key;
 
     /**
@@ -103,9 +100,8 @@ class Group extends ModelEntity
      * Column property for the database field description
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=30, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 30, nullable: false)]
     private $name;
 
     /**
@@ -113,9 +109,8 @@ class Group extends ModelEntity
      * Column property for the database field tax
      *
      * @var bool
-     *
-     * @ORM\Column(name="tax", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'tax', type: 'boolean', nullable: false)]
     private $tax;
 
     /**
@@ -123,9 +118,8 @@ class Group extends ModelEntity
      * Column property for the database field taxinput
      *
      * @var bool
-     *
-     * @ORM\Column(name="taxinput", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'taxinput', type: 'boolean', nullable: false)]
     private $taxInput;
 
     /**
@@ -133,9 +127,8 @@ class Group extends ModelEntity
      * Column property for the database field mode
      *
      * @var bool
-     *
-     * @ORM\Column(name="mode", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'mode', type: 'boolean', nullable: false)]
     private $mode;
 
     /**
@@ -143,9 +136,8 @@ class Group extends ModelEntity
      * Column property for the database field discount
      *
      * @var float
-     *
-     * @ORM\Column(name="discount", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'discount', type: 'float', nullable: false)]
     private $discount = 0.0;
 
     /**
@@ -153,9 +145,8 @@ class Group extends ModelEntity
      * Column property for the database field minimumorder
      *
      * @var float
-     *
-     * @ORM\Column(name="minimumorder", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'minimumorder', type: 'float', nullable: false)]
     private $minimumOrder = 0.0;
 
     /**
@@ -163,9 +154,8 @@ class Group extends ModelEntity
      * Column property for the database field minimumordersurcharge
      *
      * @var float
-     *
-     * @ORM\Column(name="minimumordersurcharge", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'minimumordersurcharge', type: 'float', nullable: false)]
     private $minimumOrderSurcharge = 0.0;
 
     public function __construct()

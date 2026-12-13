@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Config;
@@ -28,10 +31,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_core_config_elements")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_config_elements')]
+#[ORM\Entity]
 class Element extends ModelEntity
 {
     public const SCOPE_LOCALE = 0;
@@ -41,104 +42,90 @@ class Element extends ModelEntity
      * INVERSE SIDE
      *
      * @var ArrayCollection<ElementTranslation>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Config\ElementTranslation", mappedBy="element", cascade={"all"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\ElementTranslation::class, mappedBy: 'element', cascade: ['all'])]
     protected $translations;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var array<array-key, mixed>|bool|float|int|string|null
-     *
-     * @ORM\Column(name="value", type="object", nullable=true)
      */
+    #[ORM\Column(name: 'value', type: 'object', nullable: true)]
     private $value;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="description", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: true)]
     private $description;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: true)]
     private $label;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', nullable: false)]
     private $type;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="required", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'required', type: 'boolean', nullable: false)]
     private $required = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="scope", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'scope', type: 'integer', nullable: false)]
     private $scope = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="form_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'form_id', type: 'integer', nullable: false)]
     private $formId = 0;
 
     /**
      * @var array
-     *
-     * @ORM\Column(name="options", type="array")
      */
+    #[ORM\Column(name: 'options', type: 'array')]
     private $options;
 
     /**
      * @var Form
-     *
-     * @ORM\ManyToOne(targetEntity="Form", inversedBy="elements")
-     * @ORM\JoinColumn(name="form_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'form_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Config\Form::class, inversedBy: 'elements')]
     private $form;
 
     /**
      * @var ArrayCollection<Value>
-     *
-     * @ORM\OneToMany(targetEntity="Value", mappedBy="element", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="element_id")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'element_id')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\Value::class, mappedBy: 'element', cascade: ['all'])]
     private $values;
 
     /**

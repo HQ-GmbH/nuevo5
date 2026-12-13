@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Shop;
@@ -34,174 +37,137 @@ use Shopware\Models\Shop\TemplateConfig\Set;
 
 /**
  * Template Model Entity
- *
- * @ORM\Table(name="s_core_templates")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_templates')]
+#[ORM\Entity]
 class Template extends ModelEntity
 {
     /**
      * @var Template|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Shop\Template")
-     * @ORM\JoinColumn(name="parent_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parent_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Template::class)]
     protected $parent;
 
     /**
      * @var ArrayCollection<Shop>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Shop\Shop",
-     *     mappedBy="template"
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\Shop::class, mappedBy: 'template')]
     protected $shops;
 
     /**
      * @var ArrayCollection<Element>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Shop\TemplateConfig\Element",
-     *     mappedBy="template",
-     *     orphanRemoval=true,
-     *     cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Element::class, mappedBy: 'template', orphanRemoval: true, cascade: ['persist'])]
     protected $elements;
 
     /**
      * @var ArrayCollection<Layout>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Shop\TemplateConfig\Layout",
-     *     mappedBy="template",
-     *     orphanRemoval=true,
-     *     cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Layout::class, mappedBy: 'template', orphanRemoval: true, cascade: ['persist'])]
     protected $layouts;
 
     /**
      * @var ArrayCollection<Set>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Shop\TemplateConfig\Set",
-     *     mappedBy="template",
-     *     orphanRemoval=true,
-     *     cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\TemplateConfig\Set::class, mappedBy: 'template', orphanRemoval: true, cascade: ['persist'])]
     protected $configSets;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of template in filesystem
      *
      * @var string
-     *
-     * @ORM\Column(name="template", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'template', type: 'string', length: 255, nullable: false)]
     private $template;
 
     /**
      * Human readable name of the template
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Description of the template
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $description;
 
     /**
      * Author of the template
      *
      * @var string|null
-     *
-     * @ORM\Column(name="author", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'author', type: 'string', length: 255, nullable: true)]
     private $author;
 
     /**
      * License of the template e.G. BSD / MIT / GPL
      *
      * @var string|null
-     *
-     * @ORM\Column(name="license", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'license', type: 'string', length: 255, nullable: true)]
     private $license;
 
     /**
      * Whether or not this template support Edge Side Includes (ESI)
      *
      * @var bool
-     *
-     * @ORM\Column(name="esi", type="boolean")
      */
+    #[ORM\Column(name: 'esi', type: 'boolean')]
     private $esi = false;
 
     /**
      * Whether or not this template is Style Assist compatible
      *
      * @var bool
-     *
-     * @ORM\Column(name="style_support", type="boolean")
      */
+    #[ORM\Column(name: 'style_support', type: 'boolean')]
     private $style = false;
 
     /**
      * Whether or not this template is EMOTIONS compatible
      *
      * @var bool
-     *
-     * @ORM\Column(name="emotion", type="boolean")
      */
+    #[ORM\Column(name: 'emotion', type: 'boolean')]
     private $emotion = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="version", type="integer")
      */
+    #[ORM\Column(name: 'version', type: 'integer')]
     private $version = 1;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="plugin_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'plugin_id', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="templates")
-     * @ORM\JoinColumn(name="plugin_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'plugin_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'templates')]
     private $plugin;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     private $parentId;
 
     public function __construct()

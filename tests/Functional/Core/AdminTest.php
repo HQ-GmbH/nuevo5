@@ -2376,14 +2376,14 @@ class AdminTest extends TestCase
 
         $modelManager = $this->getContainer()->get(ModelManager::class);
         $modelManager->persist($newTax);
-        $modelManager->flush($newTax);
+        $modelManager->flush();
         $modelManager->refresh($newTax);
 
         $dispatch = $modelManager->find(Dispatch::class, self::DEFAULT_SHIPPING_METHOD_ID);
         static::assertInstanceOf(Dispatch::class, $dispatch);
         $dispatch->setTaxCalculation($newTax->getId());
         $modelManager->persist($dispatch);
-        $modelManager->flush($dispatch);
+        $modelManager->flush();
 
         $this->session->offsetSet('sCountry', $austria['id']);
         $this->session->offsetSet('sArea', $austria['areaId']);

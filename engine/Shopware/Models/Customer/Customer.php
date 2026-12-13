@@ -64,11 +64,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  *   - KEY `lastlogin` (`lastlogin`)
  *   - KEY `pricegroupID` (`pricegroupID`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_user")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_user')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Customer\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Customer extends LazyFetchModelEntity
 {
     /*
@@ -87,9 +86,8 @@ class Customer extends LazyFetchModelEntity
      * Contains the unique customer number
      *
      * @var string|null
-     *
-     * @ORM\Column(name="customernumber", type="string", length=30, nullable=true)
      */
+    #[ORM\Column(name: 'customernumber', type: 'string', length: 30, nullable: true)]
     protected $number = '';
 
     /**
@@ -98,10 +96,9 @@ class Customer extends LazyFetchModelEntity
      * The association is joined over the group id field and the groupkey field of the customer.
      *
      * @var Group
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Group", inversedBy="customers", cascade={"persist"})
-     * @ORM\JoinColumn(name="customergroup", referencedColumnName="groupkey", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'customergroup', referencedColumnName: 'groupkey', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Group::class, inversedBy: 'customers', cascade: ['persist'])]
     protected $group;
 
     /**
@@ -110,29 +107,26 @@ class Customer extends LazyFetchModelEntity
      * The association is joined over the customer id field and the userID field of the order.
      *
      * @var ArrayCollection<Order>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Order\Order", mappedBy="customer")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Order\Order::class, mappedBy: 'customer')]
     protected $orders;
 
     /**
      * OWNING SIDE
      *
      * @var Shop
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="subshopID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'subshopID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * INVERSE SIDE
      *
      * @var CustomerAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Customer", mappedBy="customer", orphanRemoval=true, cascade={"persist"})
      */
     #[Assert\Valid]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Customer::class, mappedBy: 'customer', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
@@ -141,33 +135,29 @@ class Customer extends LazyFetchModelEntity
      * The association is joined over the pricegroup id field and the pricegroupID field of the customer.
      *
      * @var PriceGroup|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\PriceGroup", inversedBy="customers")
-     * @ORM\JoinColumn(name="pricegroupID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'pricegroupID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\PriceGroup::class, inversedBy: 'customers')]
     protected $priceGroup;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Notification>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Notification", mappedBy="customer")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Notification::class, mappedBy: 'customer')]
     protected $notifications;
 
     /**
      * @var ArrayCollection<PaymentInstance>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Payment\PaymentInstance", mappedBy="customer")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Payment\PaymentInstance::class, mappedBy: 'customer')]
     protected $paymentInstances;
 
     /**
      * @var ArrayCollection<array-key, PaymentData>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Customer\PaymentData", mappedBy="customer", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Customer\PaymentData::class, mappedBy: 'customer', orphanRemoval: true, cascade: ['persist'])]
     protected $paymentData;
 
     /**
@@ -177,10 +167,9 @@ class Customer extends LazyFetchModelEntity
      *
      * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
      * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_billing_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
+    #[ORM\JoinColumn(name: 'default_billing_address_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Address::class, inversedBy: 'customer')]
     protected $defaultBillingAddress;
 
     /**
@@ -190,19 +179,17 @@ class Customer extends LazyFetchModelEntity
      *
      * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
      * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_shipping_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
+    #[ORM\JoinColumn(name: 'default_shipping_address_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Address::class, inversedBy: 'customer')]
     protected $defaultShippingAddress;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<int, Code>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Voucher\Code", mappedBy="customer")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Voucher\Code::class, mappedBy: 'customer')]
     protected $codes;
 
     /**
@@ -215,20 +202,18 @@ class Customer extends LazyFetchModelEntity
      * doctrine associations can be defined over this field
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Time of the last modification of the customer
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="changed", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'changed', type: 'datetime', nullable: true)]
     private $changed;
 
     /**
@@ -236,36 +221,32 @@ class Customer extends LazyFetchModelEntity
      * Used for the payment association.
      *
      * @var int
-     *
-     * @ORM\Column(name="paymentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'paymentID', type: 'integer', nullable: false)]
     private $paymentId = 0;
 
     /**
      * Key of the assigned customer group.
      *
      * @var string
-     *
-     * @ORM\Column(name="customergroup", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'customergroup', type: 'string', length: 15, nullable: false)]
     private $groupKey = '';
 
     /**
      * Id shop where the customer has registered.
      *
      * @var int
-     *
-     * @ORM\Column(name="subshopID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'subshopID', type: 'integer', nullable: false)]
     private $shopId = 0;
 
     /**
      * Id of the price group, which the customer is assigned
      *
      * @var int|null
-     *
-     * @ORM\Column(name="pricegroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pricegroupID', type: 'integer', nullable: true)]
     private $priceGroupId;
 
     /**
@@ -280,9 +261,8 @@ class Customer extends LazyFetchModelEntity
      * Tells which hash was used for password encryption
      *
      * @var string
-     *
-     * @ORM\Column(name="encoder", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'encoder', type: 'string', length: 255, nullable: false)]
     private $encoderName = 'md5';
 
     /**
@@ -296,18 +276,16 @@ class Customer extends LazyFetchModelEntity
      * Contains the md5 encoded password
      *
      * @var string
-     *
-     * @ORM\Column(name="password", type="string", length=1024, nullable=false)
      */
+    #[ORM\Column(name: 'password', type: 'string', length: 1024, nullable: false)]
     private $hashPassword = '';
 
     /**
      * Flag whether the customer account is activated.
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
@@ -315,97 +293,86 @@ class Customer extends LazyFetchModelEntity
      * or the newsletter.
      *
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=70, nullable=false)
      */
     #[Assert\Email]
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'email', type: 'string', length: 70, nullable: false)]
     private $email;
 
     /**
      * Contains the date on which the customer account was created.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="firstlogin", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'firstlogin', type: 'date', nullable: true)]
     private $firstLogin;
 
     /**
      * Contains the date on which the customer has logged in recently.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="lastlogin", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'lastlogin', type: 'datetime', nullable: true)]
     private $lastLogin;
 
     /**
      * Flag whether the customer checks the "don't create a shop account" checkbox
      *
      * @var int
-     *
-     * @ORM\Column(name="accountmode", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'accountmode', type: 'integer', nullable: false)]
     private $accountMode = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="confirmationkey", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'confirmationkey', type: 'string', length: 100, nullable: false)]
     private $confirmationKey = '';
 
     /**
      * Contains the session id of the last customer session.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="sessionID", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'sessionID', type: 'string', length: 255, nullable: true)]
     private $sessionId = '';
 
     /**
      * Flag whether the customer wishes to receive the store newsletter
      *
      * @var int
-     *
-     * @ORM\Column(name="newsletter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'newsletter', type: 'integer', nullable: false)]
     private $newsletter = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="validation", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'validation', type: 'string', length: 255, nullable: false)]
     private $validation = '';
 
     /**
      * Flag whether the customer is a shop partner.
      *
      * @var int
-     *
-     * @ORM\Column(name="affiliate", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'affiliate', type: 'integer', nullable: false)]
     private $affiliate = 0;
 
     /**
      * Flag whether a payment default has been filed
      *
      * @var int
-     *
-     * @ORM\Column(name="paymentpreset", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'paymentpreset', type: 'integer', nullable: false)]
     private $paymentPreset = 0;
 
     /**
      * Id of the language sub shop
      *
      * @var string
-     *
-     * @ORM\Column(name="language", type="string", length=10, nullable=false)
      */
+    #[ORM\Column(name: 'language', type: 'string', length: 10, nullable: false)]
     private $languageId = '1';
 
     /**
@@ -414,103 +381,90 @@ class Customer extends LazyFetchModelEntity
      * Used for the language subshop association
      *
      * @var Shop
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="language", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'language', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     private $languageSubShop;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="referer", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'referer', type: 'string', length: 255, nullable: false)]
     private $referer = '';
 
     /**
      * Contains the internal comment for the customer.
      *
      * @var string
-     *
-     * @ORM\Column(name="internalcomment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'internalcomment', type: 'text', nullable: false)]
     private $internalComment = '';
 
     /**
      * Count of the failed customer logins
      *
      * @var int
-     *
-     * @ORM\Column(name="failedlogins", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'failedlogins', type: 'integer', nullable: false)]
     private $failedLogins = 0;
 
     /**
      * Contains the time, since the customer is logged into a session.
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="lockedUntil", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'lockedUntil', type: 'datetime', nullable: true)]
     private $lockedUntil;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="salutation", type="text", nullable=true)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'salutation', type: 'text', nullable: true)]
     private $salutation = 'not_defined';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'text', nullable: true)]
     private $title;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="firstname", type="text", nullable=true)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'firstname', type: 'text', nullable: true)]
     private $firstname;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="lastname", type="text", nullable=true)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'lastname', type: 'text', nullable: true)]
     private $lastname;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="birthday", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'birthday', type: 'date', nullable: true)]
     private $birthday;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="doubleOptinRegister", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'doubleOptinRegister', type: 'boolean', nullable: true)]
     private $doubleOptinRegister;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="doubleOptinEmailSentDate", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'doubleOptinEmailSentDate', type: 'datetime', nullable: true)]
     private $doubleOptinEmailSentDate;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="doubleOptinConfirmDate", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'doubleOptinConfirmDate', type: 'datetime', nullable: true)]
     private $doubleOptinConfirmDate;
 
     /**
@@ -522,18 +476,16 @@ class Customer extends LazyFetchModelEntity
      * Contains the date on which the customer account last changed the password
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="password_change_date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'password_change_date', type: 'datetime', nullable: false)]
     private $passwordChangeDate;
 
     /**
      * Contains the ID of the opt-in entry, if any available
      *
      * @var int|null
-     *
-     * @ORM\Column(name="register_opt_in_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'register_opt_in_id', type: 'integer', nullable: true)]
     private $registerOptInId;
 
     public function __construct()
@@ -997,10 +949,9 @@ class Customer extends LazyFetchModelEntity
      * Event listener method which is fired when the model is saved.
      * This method will also initialize the date time fields if these fields are null.
      *
-     * @ORM\PrePersist()
-     *
      * @throws LogicException (See AttributeCleanerTrait)
      */
+    #[ORM\PrePersist]
     public function onSave()
     {
         if ($this->firstLogin === null) {
@@ -1021,10 +972,9 @@ class Customer extends LazyFetchModelEntity
     /**
      * Event listener method which is fired when the model is updated.
      *
-     * @ORM\PreUpdate()
-     *
      * @throws LogicException (See AttributeCleanerTrait)
      */
+    #[ORM\PreUpdate]
     public function onUpdate()
     {
         if (!empty($this->rawPassword)) {
@@ -1527,10 +1477,8 @@ class Customer extends LazyFetchModelEntity
         return $this->passwordChangeDate;
     }
 
-    /**
-     * @ORM\PrePersist()
-     * @ORM\PreUpdate()
-     */
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
     public function updateChangedTimestamp()
     {
         $this->changed = new DateTime();

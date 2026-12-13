@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\MultiEdit\Resource\Product;
@@ -74,7 +77,7 @@ class Value
         // Get column name without prefix
         list($prefix, $plainColumn) = explode('.', $column);
         // Column type might be needed for additional formatting
-        $columnType = $this->getDqlHelper()->getEntityManager()->getClassMetadata($entity)->fieldMappings[$plainColumn]['type'];
+        $columnType = $this->getDqlHelper()->getEntityManager()->getClassMetadata($entity)->getTypeOfField($plainColumn);
 
         // Query
         $builder = $this->getDqlHelper()->getEntityManager()->createQueryBuilder()

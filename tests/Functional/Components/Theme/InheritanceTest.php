@@ -194,7 +194,7 @@ class InheritanceTest extends Base
         $template = $em->find(Template::class, $templateId);
         $shop->setTemplate($template);
         $em->persist($shop);
-        $em->flush($shop);
+        $em->flush();
 
         $elementId = $connection->fetchOne("SELECT id FROM s_core_templates_config_elements WHERE template_id = :id AND name = 'brand-primary'", ['id' => $templateId]);
         $connection->executeQuery('DELETE FROM s_core_templates_config_values');

@@ -460,16 +460,15 @@ class DqlHelper
             foreach ($fields as $name => $config) {
                 $alias = $entityShort . '_' . $name;
                 $key = $entityShort . ucfirst($name);
-                $mapping = $metadata->getFieldMapping($name);
                 $result[$key] = [
                     'entity' => $entityShort,
                     'field' => $name,
                     'editable' => substr($name, -2) !== 'Id' && $name !== 'id' && substr($name, -2) !== 'ID' && $entity !== Tax::class && $entity !== Supplier::class,
-                    'type' => $config['type'],
-                    'precision' => \array_key_exists('precision', $config) ? $config['precision'] : 10,
-                    'scale' => \array_key_exists('scale', $config) ? $config['scale'] : 3,
-                    'nullable' => \array_key_exists('nullable', $config) ? (bool) $config['nullable'] : false,
-                    'columnName' => $mapping['columnName'],
+                    'type' => $config->type,
+                    'precision' => $config->precision ?? 10,
+                    'scale' => $config->scale ?? 3,
+                    'nullable' => (bool) $config->nullable,
+                    'columnName' => $config->columnName,
                     'table' => $metadata->getTableName(),
                     'alias' => $alias,
                     'show' => \in_array($alias, $shownColumns),
@@ -596,29 +595,29 @@ class DqlHelper
         // Some generic searching for the association
         $metaData = $this->getEntityManager()->getClassMetadata(Detail::class);
         foreach ($metaData->associationMappings as $mapping) {
-            if ($mapping['targetEntity'] == $entity) {
-                return 'detail.' . $mapping['fieldName'];
+            if ($mapping->targetEntity == $entity) {
+                return 'detail.' . $mapping->fieldName;
             }
         }
 
         $metaData = $this->getEntityManager()->getClassMetadata(Article::class);
         foreach ($metaData->associationMappings as $mapping) {
-            if ($mapping['targetEntity'] == $entity) {
-                return 'article.' . $mapping['fieldName'];
+            if ($mapping->targetEntity == $entity) {
+                return 'article.' . $mapping->fieldName;
             }
         }
 
         $metaData = $this->getEntityManager()->getClassMetadata(Set::class);
         foreach ($metaData->associationMappings as $mapping) {
-            if ($mapping['targetEntity'] == $entity) {
-                return 'configuratorSet.' . $mapping['fieldName'];
+            if ($mapping->targetEntity == $entity) {
+                return 'configuratorSet.' . $mapping->fieldName;
             }
         }
 
         $metaData = $this->getEntityManager()->getClassMetadata(Group::class);
         foreach ($metaData->associationMappings as $mapping) {
-            if ($mapping['targetEntity'] == $entity) {
-                return 'propertySet.' . $mapping['fieldName'];
+            if ($mapping->targetEntity == $entity) {
+                return 'propertySet.' . $mapping->fieldName;
             }
         }
 

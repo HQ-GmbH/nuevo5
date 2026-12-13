@@ -30,19 +30,18 @@ namespace Shopware\Components\Model;
 use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
+use Doctrine\Deprecations\Deprecation;
 use Doctrine\Inflector\Inflector;
 use Doctrine\Inflector\NoopWordInflector;
 use Doctrine\ORM\EntityManager;
-use Doctrine\ORM\Exception\MismatchedEventManager;
 use Doctrine\ORM\Exception\MissingMappingDriverImplementation;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\Proxy\Proxy;
+use Doctrine\ORM\Mapping\PropertyAccessors\PropertyAccessor;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
-use ReflectionProperty;
-use RuntimeException;
+use Nuevo5\Components\Model\ClassUtils;
 use Shopware\Components\Model\Query\SqlWalker\ForceIndexWalker;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -68,10 +67,11 @@ class ModelManager extends EntityManager
     public function __construct(
         Connection $conn,
         Configuration $config,
-        QueryOperatorValidator $operatorValidator
+        QueryOperatorValidator $operatorValidator,
+        ?EventManager $eventManager = null
     ) {
         $this->operatorValidator = $operatorValidator;
-        parent::__construct($conn, $config);
+        parent::__construct($conn, $config, $eventManager);
     }
 
     /**
@@ -88,18 +88,69 @@ class ModelManager extends EntityManager
         ?QueryOperatorValidator $operatorValidator = null
     ) {
         if (!$config->getMetadataDriverImpl()) {
-            throw new MissingMappingDriverImplementation();
-        }
-
-        if ($eventManager !== null && $conn->getEventManager() !== $eventManager) {
-            throw new MismatchedEventManager();
+            throw MissingMappingDriverImplementation::create();
         }
 
         if ($operatorValidator === null) {
             $operatorValidator = new QueryOperatorValidator();
         }
 
-        return new self($conn, $config, $operatorValidator);
+        return new self($conn, $config, $operatorValidator, $eventManager);
+    }
+
+    /**
+     * Flushes all changes to objects that have been queued up to now to the database.
+     *
+     * Bridge for plugins: Doctrine ORM 3 no longer supports flushing single entities. An argument is still accepted,
+     * but all pending changes are written (as with flush() without argument) and a deprecation is reported.
+     *
+     * @param object|array<object>|null $entity no longer supported, will be removed
+     */
+    public function flush($entity = null): void
+    {
+        if ($entity !== null) {
+            Deprecation::trigger(
+                'nuevo5/nuevo5',
+                'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
+                'Calling %s() with an argument is deprecated, Doctrine ORM 3 always flushes all pending changes. Call flush() without argument.',
+                __METHOD__
+            );
+        }
+
+        parent::flush();
+    }
+
+    /**
+     * Clears the entity manager. All entities that are currently managed are detached.
+     *
+     * Bridge for plugins: Doctrine ORM 3 no longer supports clearing the entities of a single class. If a class name
+     * is given, only the managed entities of this class (and its subclasses) are detached and a deprecation is
+     * reported.
+     *
+     * @param class-string|null $entityName no longer supported, will be removed
+     */
+    public function clear($entityName = null): void
+    {
+        if ($entityName === null) {
+            parent::clear();
+
+            return;
+        }
+
+        Deprecation::trigger(
+            'nuevo5/nuevo5',
+            'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
+            'Calling %s() with an entity name is deprecated, Doctrine ORM 3 only clears the whole entity manager. Use detach() for single entities or clear() without argument.',
+            __METHOD__
+        );
+
+        $rootEntityName = $this->getClassMetadata($entityName)->rootEntityName;
+        $unitOfWork = $this->getUnitOfWork();
+        foreach ($unitOfWork->getIdentityMap()[$rootEntityName] ?? [] as $entity) {
+            if ($entity instanceof $entityName) {
+                $unitOfWork->detach($entity);
+            }
+        }
     }
 
     /**
@@ -164,10 +215,7 @@ class ModelManager extends EntityManager
         return $paginator;
     }
 
-    /**
-     * @return QueryBuilder
-     */
-    public function createQueryBuilder()
+    public function createQueryBuilder(): QueryBuilder
     {
         return new QueryBuilder($this, $this->operatorValidator);
     }
@@ -331,40 +379,28 @@ class ModelManager extends EntityManager
             return [];
         }
 
-        if ($entity instanceof Proxy) {
-            $entity->__load();
-            $className = get_parent_class($entity);
-        } else {
-            $className = \get_class($entity);
-        }
-        if (!\is_string($className)) {
-            throw new RuntimeException('Could not get class name');
-        }
+        // Initializes lazy objects and proxies (Doctrine ORM 3: lazy ghosts or native lazy objects of PHP 8.4)
+        $this->initializeObject($entity);
+        $className = ClassUtils::getClass($entity);
         $metadata = $this->getClassMetadata($className);
         $data = [];
         $inflector = new Inflector(new NoopWordInflector(), new NoopWordInflector());
 
         foreach ($metadata->fieldMappings as $field => $mapping) {
-            if (!($metadata->reflFields[$field] instanceof ReflectionProperty)) {
-                throw new InvalidArgumentException(sprintf('Expected an instance of %s', ReflectionProperty::class));
-            }
-
-            $data[$field] = $metadata->reflFields[$field]->getValue($entity);
+            $data[$field] = $this->getPropertyAccessorOf($metadata, $field)->getValue($entity);
         }
 
         foreach ($metadata->associationMappings as $field => $mapping) {
-            if (!($metadata->reflFields[$field] instanceof ReflectionProperty)) {
-                throw new InvalidArgumentException(sprintf('Expected an instance of %s', ReflectionProperty::class));
-            }
+            $propertyAccessor = $this->getPropertyAccessorOf($metadata, $field);
 
             $key = $inflector->tableize($field);
-            if ($mapping['isCascadeDetach']) {
-                $data[$key] = $metadata->reflFields[$field]->getValue($entity);
+            if ($mapping->isCascadeDetach()) {
+                $data[$key] = $propertyAccessor->getValue($entity);
                 if ($data[$key] !== null) {
                     $data[$key] = $this->serializeEntity($data[$key]);
                 }
-            } elseif ($mapping['isOwningSide'] && $mapping['type'] & ClassMetadata::TO_ONE) {
-                $association = $metadata->reflFields[$field]->getValue($entity);
+            } elseif ($mapping->isToOneOwningSide()) {
+                $association = $propertyAccessor->getValue($entity);
                 if (\is_object($association) && $this->getUnitOfWork()->isInIdentityMap($association)) {
                     $data[$key] = $this->getUnitOfWork()->getEntityIdentifier($association);
                 } else {
@@ -375,5 +411,18 @@ class ModelManager extends EntityManager
         }
 
         return $data;
+    }
+
+    /**
+     * @param ClassMetadata<object> $metadata
+     */
+    private function getPropertyAccessorOf(ClassMetadata $metadata, string $field): PropertyAccessor
+    {
+        $propertyAccessor = $metadata->getPropertyAccessor($field);
+        if (!$propertyAccessor instanceof PropertyAccessor) {
+            throw new InvalidArgumentException(\sprintf('Expected a property accessor for %s::$%s', $metadata->getName(), $field));
+        }
+
+        return $propertyAccessor;
     }
 }

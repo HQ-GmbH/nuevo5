@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
@@ -27,109 +30,96 @@ namespace Shopware\Models\Emotion;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_emotion_element_viewports")
- */
+#[ORM\Table(name: 's_emotion_element_viewports')]
+#[ORM\Entity]
 class ElementViewport extends ModelEntity
 {
     /**
      * @var \Shopware\Models\Emotion\Element
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Emotion\Element", inversedBy="viewports")
-     * @ORM\JoinColumn(name="elementID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'elementID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Element::class, inversedBy: 'viewports')]
     protected $element;
 
     /**
      * @var \Shopware\Models\Emotion\Emotion
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Emotion\Emotion")
-     * @ORM\JoinColumn(name="emotionID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'emotionID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Emotion::class)]
     protected $emotion;
 
     /**
      * Unique identifier field of the viewport model.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Id of the associated \Shopware\Models\Emotion\Element
      *
      * @var int
-     *
-     * @ORM\Column(name="elementID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'elementID', type: 'integer', nullable: false)]
     private $elementId;
 
     /**
      * Id of the associated \Shopware\Models\Emotion\Emotion model.
      *
      * @var int
-     *
-     * @ORM\Column(name="emotionID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'emotionID', type: 'integer', nullable: false)]
     private $emotionId;
 
     /**
      * The short name of the viewport.
      *
      * @var string
-     *
-     * @ORM\Column(name="alias", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'alias', type: 'string', length: 255, nullable: false)]
     private $alias;
 
     /**
      * Defines on which row the element starts for this viewport.
      *
      * @var int
-     *
-     * @ORM\Column(name="start_row", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'start_row', type: 'integer', nullable: false)]
     private $startRow;
 
     /**
      * Defines on which column the element starts for this viewport.
      *
      * @var int
-     *
-     * @ORM\Column(name="start_col", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'start_col', type: 'integer', nullable: false)]
     private $startCol;
 
     /**
      * Defines on which row the element ends for this viewport.
      *
      * @var int
-     *
-     * @ORM\Column(name="end_row", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'end_row', type: 'integer', nullable: false)]
     private $endRow;
 
     /**
      * Defines on which column the element ends for this viewport.
      *
      * @var int
-     *
-     * @ORM\Column(name="end_col", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'end_col', type: 'integer', nullable: false)]
     private $endCol;
 
     /**
      * Defines if the element is visible for this viewport.
      *
      * @var bool
-     *
-     * @ORM\Column(name="visible", type="boolean")
      */
+    #[ORM\Column(name: 'visible', type: 'boolean')]
     private $visible;
 
     public function __clone()

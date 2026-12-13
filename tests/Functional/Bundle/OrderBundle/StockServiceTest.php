@@ -63,7 +63,7 @@ class StockServiceTest extends TestCase
             $modelManager->persist($instance);
         }
 
-        $modelManager->flush($order);
+        $modelManager->flush();
 
         $sql = 'SELECT * FROM s_order WHERE id = :orderId';
         $result = $modelManager->getConnection()->executeQuery($sql, ['orderId' => $order->getId()])->fetchAssociative();

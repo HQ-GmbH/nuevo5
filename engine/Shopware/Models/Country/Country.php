@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Country;
@@ -42,11 +45,10 @@ use Shopware\Models\Payment\Payment;
  * <code>
  *
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_core_countries")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_countries')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Country\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Country extends ModelEntity
 {
     /**
@@ -55,10 +57,9 @@ class Country extends ModelEntity
      * The association is joined over the area id field and the areaID field of the country.
      *
      * @var Area|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Country\Area", inversedBy="countries")
-     * @ORM\JoinColumn(name="areaID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'areaID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Country\Area::class, inversedBy: 'countries')]
     protected $area;
 
     /**
@@ -67,136 +68,114 @@ class Country extends ModelEntity
      * The association is joined over the area id field and the areaID field of the country.
      *
      * @var ArrayCollection<State>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Country\State", mappedBy="country", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Country\State::class, mappedBy: 'country', orphanRemoval: true, cascade: ['persist'])]
     protected $states;
 
     /**
      * INVERSE SIDE
      *
      * @var CountryAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Country", mappedBy="country", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Country::class, mappedBy: 'country', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="countryname", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'countryname', type: 'string', length: 255, nullable: true)]
     private $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="countryiso", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'countryiso', type: 'string', length: 255, nullable: true)]
     private $iso;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="countryen", type="string", length=70, nullable=true)
      */
+    #[ORM\Column(name: 'countryen', type: 'string', length: 70, nullable: true)]
     private $isoName;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="position", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: true)]
     private $position;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="notice", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'notice', type: 'text', nullable: true)]
     private $description;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="taxfree", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'taxfree', type: 'boolean', nullable: true)]
     private $taxFree;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="taxfree_ustid", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'taxfree_ustid', type: 'boolean', nullable: true)]
     private $taxFreeUstId;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="taxfree_ustid_checked", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'taxfree_ustid_checked', type: 'boolean', nullable: true)]
     private $taxFreeUstIdChecked;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: true)]
     private $active;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="iso3", type="string", length=3, nullable=true)
      */
+    #[ORM\Column(name: 'iso3', type: 'string', length: 3, nullable: true)]
     private $iso3;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="display_state_in_registration", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'display_state_in_registration', type: 'boolean', nullable: false)]
     private $displayStateInRegistration = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="force_state_in_registration", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'force_state_in_registration', type: 'boolean', nullable: false)]
     private $forceStateInRegistration = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="allow_shipping", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'allow_shipping', type: 'boolean', nullable: false)]
     private $allowShipping = true;
 
     /**
      * @var ArrayCollection<Payment>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Payment\Payment", mappedBy="countries")
-     * @ORM\JoinTable(name="s_core_paymentmeans_countries",
-     *     joinColumns={@ORM\JoinColumn(name="countryID", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="paymentID", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Payment\Payment::class, mappedBy: 'countries')]
     private $payments;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="areaID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'areaID', type: 'integer', nullable: true)]
     private $areaId;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Model;
@@ -30,6 +33,7 @@ use Doctrine\ORM\Query\Expr\From;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware\Components\Model\QueryOperatorValidator;
+use stdClass;
 
 class ModelRepositoryTest extends \PHPUnit\Framework\TestCase
 {
@@ -41,6 +45,7 @@ class ModelRepositoryTest extends \PHPUnit\Framework\TestCase
             ->willReturn(new QueryBuilder($em, new QueryOperatorValidator()));
 
         $class = $this->getMockBuilder(ClassMetadata::class)->disableOriginalConstructor()->getMock();
+        $class->name = stdClass::class;
 
         $modelRepository = new ModelRepository($em, $class);
 

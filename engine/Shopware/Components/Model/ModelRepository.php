@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
@@ -47,12 +50,9 @@ class ModelRepository extends EntityRepository implements Enlight_Hook
     /**
      * Creates a new QueryBuilder instance that is pre-populated for this entity name.
      *
-     * @param string $alias
-     * @param string $indexBy the index for the from
-     *
-     * @return QueryBuilder
+     * @param string|null $indexBy the index for the from
      */
-    public function createQueryBuilder($alias, $indexBy = null)
+    public function createQueryBuilder(string $alias, ?string $indexBy = null): QueryBuilder
     {
         /** @var QueryBuilder $builder */
         $builder = parent::createQueryBuilder($alias, $indexBy);

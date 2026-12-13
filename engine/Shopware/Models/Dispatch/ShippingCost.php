@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Dispatch;
@@ -40,68 +43,61 @@ use Shopware\Components\Model\ModelEntity;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_premium_shippingcosts")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_premium_shippingcosts')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Dispatch\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class ShippingCost extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Dispatch
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Dispatch\Dispatch", inversedBy="costsMatrix", cascade={"persist"})
-     * @ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Dispatch\Dispatch::class, inversedBy: 'costsMatrix', cascade: ['persist'])]
     protected $dispatch;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Start price.
      *
      * @var string
-     *
-     * @ORM\Column(name="`from`", type="decimal", precision=10, scale=3, nullable=false)
      */
+    #[ORM\Column(name: '`from`', type: 'decimal', precision: 10, scale: 3, nullable: false)]
     private $from;
 
     /**
      * Price for this entry
      *
      * @var string
-     *
-     * @ORM\Column(name="value", type="decimal", precision=10, scale=2, nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'decimal', precision: 10, scale: 2, nullable: false)]
     private $value;
 
     /**
      * Multiplicand for this entry
      *
      * @var string
-     *
-     * @ORM\Column(name="factor", type="decimal", precision=10, scale=2, nullable=false)
      */
+    #[ORM\Column(name: 'factor', type: 'decimal', precision: 10, scale: 2, nullable: false)]
     private $factor;
 
     /**
      * Connected dispatch
      *
      * @var int
-     *
-     * @ORM\Column(name="dispatchID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'dispatchID', type: 'integer', nullable: false)]
     private $dispatchId;
 
     /**

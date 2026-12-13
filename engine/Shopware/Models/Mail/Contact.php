@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Mail;
@@ -27,26 +30,22 @@ namespace Shopware\Models\Mail;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity
- * @ORM\Table(name="s_mail_log_contact")
- */
+#[ORM\Table(name: 's_mail_log_contact')]
+#[ORM\Entity]
 class Contact extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(name="id", type="integer")
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
     protected $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="mail_address", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'mail_address', type: 'string', nullable: false)]
     protected $mailAddress;
 
     public function getId(): ?int

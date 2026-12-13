@@ -93,9 +93,9 @@ class QueryBuilder extends BaseQueryBuilder
      *
      * @param ArrayCollection|array $parameters the query parameters to set
      *
-     * @return QueryBuilder this QueryBuilder instance
+     * @return static this QueryBuilder instance
      */
-    public function setParameters($parameters)
+    public function setParameters($parameters): static
     {
         trigger_error(sprintf('%s::%s() is deprecated. Please use setParameter().', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
@@ -103,6 +103,15 @@ class QueryBuilder extends BaseQueryBuilder
 
         if (\count($existingParameters) && \is_array($parameters)) {
             return $this->addParameters($parameters);
+        }
+
+        if (\is_array($parameters)) {
+            // Doctrine ORM 3 only accepts an ArrayCollection of Parameter objects
+            $collection = new ArrayCollection();
+            foreach ($parameters as $key => $value) {
+                $collection->add($value instanceof Parameter ? $value : new Parameter($key, $value));
+            }
+            $parameters = $collection;
         }
 
         return parent::setParameters($parameters);
@@ -265,10 +274,8 @@ class QueryBuilder extends BaseQueryBuilder
      *
      * @param string|OrderBy|array<array{property: string, direction?: string}> $orderBy the ordering expression
      * @param string                                                            $order   the ordering direction
-     *
-     * @return QueryBuilder
      */
-    public function addOrderBy($orderBy, $order = null)
+    public function addOrderBy($orderBy, $order = null): static
     {
         /** @var array<int, mixed|null> $select */
         $select = $this->getDQLPart('select');
@@ -306,7 +313,7 @@ class QueryBuilder extends BaseQueryBuilder
      * Overrides the original function to add the SQL_NO_CACHE parameter
      * for each doctrine orm query if the global shopware debug mode is activated.
      */
-    public function getQuery()
+    public function getQuery(): Query
     {
         /** @var Query<ModelEntity> $query */
         $query = parent::getQuery();

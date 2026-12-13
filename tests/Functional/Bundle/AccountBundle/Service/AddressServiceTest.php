@@ -259,11 +259,11 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         $country->setForceStateInRegistration(0);
 
         self::$modelManager->persist($country);
-        self::$modelManager->flush($country);
+        self::$modelManager->flush();
 
         self::$_cleanup[Country::class][] = $country->getId();
 
-        return self::$modelManager->merge($country);
+        return $country;
     }
 
     private function createCustomer(): Customer

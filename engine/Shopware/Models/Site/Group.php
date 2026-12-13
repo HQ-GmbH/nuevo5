@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Site;
@@ -31,48 +34,42 @@ use Shopware\Components\Model\ModelEntity;
  * Shopware Model Site
  *
  * This is the model for the Site module, which represents a single site of the shop.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_cms_static_groups")
  */
+#[ORM\Table(name: 's_cms_static_groups')]
+#[ORM\Entity]
 class Group extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`key`", type="string", nullable=false)
      */
+    #[ORM\Column(name: '`key`', type: 'string', nullable: false)]
     private $key;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = true;
 
     /**
      * @var \Shopware\Models\Site\Group|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Site\Group")
-     * @ORM\JoinColumn(name="mapping_id", nullable=true, referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'mapping_id', nullable: true, referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Site\Group::class)]
     private $mapping;
 
     /**

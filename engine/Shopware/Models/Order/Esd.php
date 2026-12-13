@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -30,65 +33,57 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Article\EsdSerial;
 use Shopware\Models\Customer\Customer;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_order_esd")
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 's_order_esd')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Esd extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var EsdSerial
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\EsdSerial", inversedBy="esdOrder")
-     * @ORM\JoinColumn(name="serialID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'serialID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\EsdSerial::class, inversedBy: 'esdOrder')]
     protected $serial;
 
     /**
      * OWNING SIDE
      *
      * @var Order
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Order", inversedBy="esd")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'esd')]
     protected $order;
 
     /**
      * OWNING SIDE
      *
      * @var Detail
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Detail", inversedBy="esd")
-     * @ORM\JoinColumn(name="orderdetailsID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderdetailsID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Detail::class, inversedBy: 'esd')]
     protected $orderDetail;
 
     /**
      * @var Customer
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Customer")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class)]
     protected $customer;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="datum", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'datum', type: 'datetime', nullable: true)]
     private $date;
 
     /**

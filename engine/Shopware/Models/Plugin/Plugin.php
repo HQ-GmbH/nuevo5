@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Plugin;
@@ -30,264 +33,229 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_core_plugins")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_plugins')]
+#[ORM\Entity]
 class Plugin extends ModelEntity
 {
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Emotion\Library\Component>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\Library\Component", mappedBy="plugin", orphanRemoval=true, cascade={"all"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\Library\Component::class, mappedBy: 'plugin', orphanRemoval: true, cascade: ['all'])]
     protected $emotionComponents;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="label", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: false)]
     private $label;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="namespace", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'namespace', type: 'string', nullable: false)]
     private $namespace;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="source", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'source', type: 'string', nullable: false)]
     private $source;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean")
      */
+    #[ORM\Column(name: 'active', type: 'boolean')]
     private $active = false;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="added", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'added', type: 'datetime', nullable: false)]
     private $added;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="installation_date", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'installation_date', type: 'datetime', nullable: true)]
     private $installed;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="update_date", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'update_date', type: 'datetime', nullable: true)]
     private $updated;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="refresh_date", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'refresh_date', type: 'datetime', nullable: true)]
     private $refreshed;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="author", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'author', type: 'string', nullable: true)]
     private $author;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="copyright", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'copyright', type: 'string', nullable: true)]
     private $copyright;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="license", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'license', type: 'string', nullable: false)]
     private $license;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="version", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'version', type: 'string', nullable: false)]
     private $version;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="support", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'support', type: 'string', nullable: false)]
     private $support;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="changes", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'changes', type: 'string', nullable: false)]
     private $changes;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="update_version", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'update_version', type: 'string', nullable: false)]
     private $updateVersion;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="update_source", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'update_source', type: 'string', nullable: false)]
     private $updateSource;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="capability_update", type="boolean")
      */
+    #[ORM\Column(name: 'capability_update', type: 'boolean')]
     private $capabilityUpdate = true;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="capability_install", type="boolean")
      */
+    #[ORM\Column(name: 'capability_install', type: 'boolean')]
     private $capabilityInstall = true;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="capability_enable", type="boolean")
      */
+    #[ORM\Column(name: 'capability_enable', type: 'boolean')]
     private $capabilityEnable = true;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="capability_secure_uninstall", type="boolean")
      */
+    #[ORM\Column(name: 'capability_secure_uninstall', type: 'boolean')]
     private $capabilitySecureUninstall = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="translations", type="text")
      */
+    #[ORM\Column(name: 'translations', type: 'text')]
     private $translations;
 
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Config\Form>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Config\Form", mappedBy="plugin", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="plugin_id")
-     * @ORM\OrderBy({"position" = "ASC", "id" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'plugin_id')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Config\Form::class, mappedBy: 'plugin', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private $configForms;
 
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Menu\Menu>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Menu\Menu", mappedBy="plugin", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="pluginID")
-     * @ORM\OrderBy({"position" = "ASC", "id" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'pluginID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Menu\Menu::class, mappedBy: 'plugin', cascade: ['all'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private $menuItems;
 
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Payment\Payment>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Payment\Payment", mappedBy="plugin", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="pluginID")
-     * @ORM\OrderBy({"id" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'pluginID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Payment\Payment::class, mappedBy: 'plugin', cascade: ['all'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private $payments;
 
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Shop\Template>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Shop\Template", mappedBy="plugin", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="plugin_id")
-     * @ORM\OrderBy({"id" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'plugin_id')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Shop\Template::class, mappedBy: 'plugin', cascade: ['all'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private $templates;
 
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Widget\Widget>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Widget\Widget", mappedBy="plugin", cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="plugin_id")
-     * @ORM\OrderBy({"id" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'plugin_id')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Widget\Widget::class, mappedBy: 'plugin', cascade: ['all'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private $widgets;
 
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Plugin\License>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Plugin\License", mappedBy="plugin")
-     * @ORM\OrderBy({"type" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Plugin\License::class, mappedBy: 'plugin')]
+    #[ORM\OrderBy(['type' => 'ASC'])]
     private $licenses;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="in_safe_mode", type="boolean")
      */
+    #[ORM\Column(name: 'in_safe_mode', type: 'boolean')]
     private $inSafeMode = false;
 
     public function __construct()

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Payment;
@@ -46,222 +49,184 @@ use Shopware\Models\Shop\Shop;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `name` (`name`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_core_paymentmeans")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_paymentmeans')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Payment\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Payment extends ModelEntity
 {
     /**
      * @var ArrayCollection<Country>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Country\Country", inversedBy="payments")
-     * @ORM\JoinTable(name="s_core_paymentmeans_countries",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="paymentID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="countryID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_core_paymentmeans_countries')]
+    #[ORM\JoinColumn(name: 'paymentID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'countryID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Country\Country::class, inversedBy: 'payments')]
     protected $countries;
 
     /**
      * INVERSE SIDE
      *
      * @var PaymentAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Payment", mappedBy="payment", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Payment::class, mappedBy: 'payment', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="payments")
-     * @ORM\JoinColumn(name="pluginID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'pluginID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'payments')]
     protected $plugin;
 
     /**
      * @var ArrayCollection<PaymentInstance>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Payment\PaymentInstance", mappedBy="paymentMean")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Payment\PaymentInstance::class, mappedBy: 'paymentMean')]
     protected $paymentInstances;
 
     /**
      * @var ArrayCollection<PaymentData>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Customer\PaymentData", mappedBy="paymentMean")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Customer\PaymentData::class, mappedBy: 'paymentMean')]
     protected $paymentData;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $description;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="template", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'template', type: 'string', length: 255, nullable: false)]
     private $template = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="class", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'class', type: 'string', length: 255, nullable: false)]
     private $class = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="`table`", type="string", length=70, nullable=false)
      */
+    #[ORM\Column(name: '`table`', type: 'string', length: 70, nullable: false)]
     private $table = '';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="hide", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'hide', type: 'boolean', nullable: false)]
     private $hide = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="additionaldescription", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'additionaldescription', type: 'text', nullable: false)]
     private $additionalDescription;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="debit_percent", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'debit_percent', type: 'float', nullable: false)]
     private $debitPercent = 0.0;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="surcharge", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'surcharge', type: 'float', nullable: false)]
     private $surcharge = 0.0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="surchargestring", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'surchargestring', type: 'string', length: 255, nullable: false)]
     private $surchargeString = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="esdactive", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'esdactive', type: 'boolean', nullable: false)]
     private $esdActive = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="mobile_inactive", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'mobile_inactive', type: 'boolean', nullable: false)]
     private $mobileInactive = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="embediframe", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'embediframe', type: 'string', length: 255, nullable: false)]
     private $embedIFrame = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="hideprospect", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'hideprospect', type: 'integer', nullable: false)]
     private $hideProspect = 0;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="action", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'action', type: 'string', length: 255, nullable: true)]
     private $action;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="pluginID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pluginID', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="source", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'source', type: 'integer', nullable: true)]
     private $source;
 
     /**
      * @var ArrayCollection<Shop>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinTable(name="s_core_paymentmeans_subshops",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="paymentID", referencedColumnName="id"
-     *         )},
-     *         inverseJoinColumns={
-     *             @ORM\JoinColumn(name="subshopID", referencedColumnName="id")
-     *         }
-     *     )
      */
+    #[ORM\JoinTable(name: 's_core_paymentmeans_subshops')]
+    #[ORM\JoinColumn(name: 'paymentID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'subshopID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Shop\Shop::class)]
     private $shops;
 
     /**
      * @var ArrayCollection<RuleSet>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Payment\RuleSet", mappedBy="payment")
-     * @ORM\JoinColumn(name="id", referencedColumnName="paymentID")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'paymentID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Payment\RuleSet::class, mappedBy: 'payment')]
     private $ruleSets;
 
     /**

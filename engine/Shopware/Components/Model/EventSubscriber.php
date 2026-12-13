@@ -20,21 +20,25 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
 
 use Doctrine\Common\EventSubscriber as BaseEventSubscriber;
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
-use Doctrine\ORM\Proxy\Proxy;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Enlight_Event_EventArgs;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Model\ClassUtils;
 
 /**
  * The Shopware EventSubscriber is an extension of the standard Doctrine EventSubscriber.
@@ -182,21 +186,15 @@ class EventSubscriber implements BaseEventSubscriber
      */
     protected function getEntityName($entity)
     {
-        if ($entity instanceof Proxy) {
-            $entityName = get_parent_class($entity);
-        } else {
-            $entityName = \get_class($entity);
-        }
-        \assert(\is_string($entityName));
-
-        return $entityName;
+        // Doctrine ORM 3: proxy classes (PHP 8.3) or native lazy objects of the entity class (PHP 8.4+)
+        return ClassUtils::getClass($entity);
     }
 
     /**
      * Notify a lifecycleCallback event of doctrine over the enlight event manager.
      *
-     * @param string             $eventName
-     * @param LifecycleEventArgs $eventArgs
+     * @param string                                     $eventName
+     * @param LifecycleEventArgs<EntityManagerInterface> $eventArgs
      *
      * @return Enlight_Event_EventArgs|null
      */

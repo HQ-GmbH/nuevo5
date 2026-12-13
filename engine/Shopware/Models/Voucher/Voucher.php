@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Voucher;
@@ -32,170 +35,147 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Standard Voucher Model Entity
- *
- * @ORM\Table(name="s_emarketing_vouchers")
- * @ORM\Entity(repositoryClass="Repository")
  */
+#[ORM\Table(name: 's_emarketing_vouchers')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Voucher\Repository::class)]
 class Voucher extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Voucher\Code>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Voucher\Code", mappedBy="voucher", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Voucher\Code::class, mappedBy: 'voucher', orphanRemoval: true, cascade: ['persist'])]
     protected $codes;
 
     /**
      * INVERSE SIDE
      *
      * @var \Shopware\Models\Attribute\Voucher|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Voucher", mappedBy="voucher", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Voucher::class, mappedBy: 'voucher', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 255, nullable: false)]
     private $description;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="vouchercode", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'vouchercode', type: 'string', length: 100, nullable: false)]
     private $voucherCode;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="numberofunits", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'numberofunits', type: 'integer', nullable: false)]
     private $numberOfUnits;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="value", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'float', nullable: false)]
     private $value;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="minimumcharge", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'minimumcharge', type: 'float', nullable: false)]
     private $minimumCharge;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="shippingfree", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shippingfree', type: 'integer', nullable: false)]
     private $shippingFree;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="bindtosupplier", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bindtosupplier', type: 'integer', nullable: true)]
     private $bindToSupplier;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="valid_from", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'valid_from', type: 'date', nullable: true)]
     private $validFrom;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="valid_to", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'valid_to', type: 'date', nullable: true)]
     private $validTo;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ordercode", type="string", length=100, nullable=false)
      */
+    #[ORM\Column(name: 'ordercode', type: 'string', length: 100, nullable: false)]
     private $orderCode;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="modus", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'modus', type: 'integer', nullable: false)]
     private $modus;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="percental", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'percental', type: 'integer', nullable: false)]
     private $percental;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="numorder", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'numorder', type: 'integer', nullable: false)]
     private $numOrder;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="customergroup", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'customergroup', type: 'integer', nullable: true)]
     private $customerGroup;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="restrictarticles", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'restrictarticles', type: 'text', nullable: false)]
     private $restrictArticles;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="strict", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'strict', type: 'integer', nullable: false)]
     private $strict;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="subshopID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'subshopID', type: 'integer', nullable: true)]
     private $shopId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="taxconfig", type="string", length=15, nullable=false)
      */
+    #[ORM\Column(name: 'taxconfig', type: 'string', length: 15, nullable: false)]
     private $taxConfig;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="customer_stream_ids", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'customer_stream_ids', type: 'text', nullable: true)]
     private $customerStreamIds;
 
     public function __construct()

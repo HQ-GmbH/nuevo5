@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Country;
@@ -28,10 +31,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_core_countries_areas")
- */
+#[ORM\Table(name: 's_core_countries_areas')]
+#[ORM\Entity]
 class Area extends ModelEntity
 {
     /**
@@ -40,32 +41,28 @@ class Area extends ModelEntity
      * The association is joined over the area id field and the areaID field of the country.
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Country\Country>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Country\Country", mappedBy="area", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Country\Country::class, mappedBy: 'area', orphanRemoval: true, cascade: ['persist'])]
     protected $countries;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: true)]
     private $name;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="active", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: true)]
     private $active;
 
     public function __construct()

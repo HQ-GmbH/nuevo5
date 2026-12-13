@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -118,7 +121,7 @@ class ListingTest extends ControllerTestCase
         $category = $this->createNewCategory();
         $category->setExternal($externalLink);
         $this->modelManager->persist($category);
-        $this->modelManager->flush($category);
+        $this->modelManager->flush();
 
         $this->dispatch(sprintf(self::CATEGORY_LINK, $category->getId()));
 
@@ -134,7 +137,7 @@ class ListingTest extends ControllerTestCase
 
         $category = $this->createNewCategory();
         $this->modelManager->persist($category);
-        $this->modelManager->flush($category);
+        $this->modelManager->flush();
 
         $product = $this->modelManager->getRepository(Product::class)->findOneBy([
             'active' => true,
@@ -148,7 +151,7 @@ class ListingTest extends ControllerTestCase
         $product->setCategories($productCategories);
 
         $this->modelManager->persist($product);
-        $this->modelManager->flush($product);
+        $this->modelManager->flush();
         $this->modelManager->clear();
 
         $this->dispatch(sprintf(self::CATEGORY_LINK, $category->getId()));

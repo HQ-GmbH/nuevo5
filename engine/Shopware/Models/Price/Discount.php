@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Price;
@@ -29,63 +32,55 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Price Model
- *
- * @ORM\Table(name="s_core_pricegroups_discounts")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_pricegroups_discounts')]
+#[ORM\Entity]
 class Discount extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var \Shopware\Models\Price\Group|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Price\Group", inversedBy="discounts")
-     * @ORM\JoinColumn(name="groupID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Price\Group::class, inversedBy: 'discounts')]
     private $group;
 
     /**
      * @var \Shopware\Models\Customer\Group|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Group")
-     * @ORM\JoinColumn(name="customergroupID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'customergroupID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Group::class)]
     private $customerGroup;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="discount", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'discount', type: 'float', nullable: false)]
     private $discount;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="discountstart", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'discountstart', type: 'float', nullable: false)]
     private $start;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="customergroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'customergroupID', type: 'integer', nullable: true)]
     private $customerGroupId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="groupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'groupID', type: 'integer', nullable: true)]
     private $groupId;
 
     /**

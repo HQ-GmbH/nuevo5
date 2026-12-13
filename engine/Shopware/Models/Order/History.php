@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -55,10 +58,9 @@ use Shopware\Components\Model\ModelEntity;
  *   - KEY `previous_payment_status` (`previous_payment_status_id`),
  *   - KEY `previous_order_status` (`previous_order_status_id`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_order_history")
  */
+#[ORM\Table(name: 's_order_history')]
+#[ORM\Entity]
 class History extends ModelEntity
 {
     /**
@@ -66,11 +68,10 @@ class History extends ModelEntity
      * This is the primary key field. (strategy="IDENTITY")
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -78,9 +79,8 @@ class History extends ModelEntity
      * Used for the $order association property.
      *
      * @var int
-     *
-     * @ORM\Column(name="orderID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'orderID', type: 'integer', nullable: false)]
     private $orderId;
 
     /**
@@ -88,9 +88,8 @@ class History extends ModelEntity
      * Used for the $user association property.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $userId;
 
     /**
@@ -98,9 +97,8 @@ class History extends ModelEntity
      * Used for the $previousOrderStatus association property.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="previous_order_status_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'previous_order_status_id', type: 'integer', nullable: true)]
     private $previousOrderStatusId;
 
     /**
@@ -108,9 +106,8 @@ class History extends ModelEntity
      * Used for the $orderStatus association property.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="order_status_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'order_status_id', type: 'integer', nullable: true)]
     private $orderStatusId;
 
     /**
@@ -118,9 +115,8 @@ class History extends ModelEntity
      * Used for the $previousPaymentStatus association property.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="previous_payment_status_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'previous_payment_status_id', type: 'integer', nullable: true)]
     private $previousPaymentStatusId;
 
     /**
@@ -128,9 +124,8 @@ class History extends ModelEntity
      * Used for the $paymentStatus association property.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="payment_status_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'payment_status_id', type: 'integer', nullable: true)]
     private $paymentStatusId;
 
     /**
@@ -138,9 +133,8 @@ class History extends ModelEntity
      * It will be saved in the s_order_history.comment field.
      *
      * @var string
-     *
-     * @ORM\Column(name="comment", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'comment', type: 'text', nullable: false)]
     private $comment = '';
 
     /**
@@ -149,10 +143,9 @@ class History extends ModelEntity
      * order model. The $history property of the order model is the inverse side of this association.
      *
      * @var \Shopware\Models\Order\Order
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Order\Order", inversedBy="history")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'history')]
     private $order;
 
     /**
@@ -162,10 +155,9 @@ class History extends ModelEntity
      * don't know anything about the order status history.
      *
      * @var \Shopware\Models\User\User|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\User\User")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\User\User::class)]
     private $user;
 
     /**
@@ -175,10 +167,9 @@ class History extends ModelEntity
      * status model don't know anything about the order status history.
      *
      * @var \Shopware\Models\Order\Status|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="previous_order_status_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'previous_order_status_id', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     private $previousOrderStatus;
 
     /**
@@ -188,10 +179,9 @@ class History extends ModelEntity
      * status model don't know anything about the order status history.
      *
      * @var \Shopware\Models\Order\Status|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="order_status_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'order_status_id', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     private $orderStatus;
 
     /**
@@ -201,10 +191,9 @@ class History extends ModelEntity
      * status model don't know anything about the order status history.
      *
      * @var \Shopware\Models\Order\Status|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="previous_payment_status_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'previous_payment_status_id', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     private $previousPaymentStatus;
 
     /**
@@ -214,19 +203,17 @@ class History extends ModelEntity
      * status model don't know anything about the order status history.
      *
      * @var \Shopware\Models\Order\Status|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\Status")
-     * @ORM\JoinColumn(name="payment_status_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'payment_status_id', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Status::class)]
     private $paymentStatus;
 
     /**
      * Contains the date when the order status or payment status has been changed.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="change_date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'change_date', type: 'datetime', nullable: false)]
     private $changeDate;
 
     /**

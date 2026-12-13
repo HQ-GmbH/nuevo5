@@ -45,35 +45,31 @@ use Symfony\Component\Validator\Constraints as Assert;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Table(name="s_core_tax")
- * @ORM\Entity(repositoryClass="Repository")
  */
+#[ORM\Table(name: 's_core_tax')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Tax\Repository::class)]
 class Tax extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tax", type="decimal", precision=10, scale=2, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'tax', type: 'decimal', precision: 10, scale: 2, nullable: false)]
     private $tax;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $name;
 
     /**
@@ -81,10 +77,9 @@ class Tax extends ModelEntity
      * The association is joined over the id field and the groupID field of the tax rule.
      *
      * @var ArrayCollection<Rule>
-     *
-     * @ORM\OneToMany(targetEntity="Rule", mappedBy="group", orphanRemoval=true, cascade={"all"})
-     * @ORM\JoinColumn(name="id", referencedColumnName="groupID")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'groupID')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Tax\Rule::class, mappedBy: 'group', orphanRemoval: true, cascade: ['all'])]
     private $rules;
 
     public function __construct()

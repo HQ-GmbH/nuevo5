@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
@@ -197,7 +200,7 @@ class LegacyPluginInstaller
 
         $plugin->setActive(true);
         $plugin->setInSafeMode(false);
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $result;
     }
@@ -219,7 +222,7 @@ class LegacyPluginInstaller
         }
 
         $plugin->setActive(false);
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $result;
     }

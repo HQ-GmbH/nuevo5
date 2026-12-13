@@ -503,7 +503,7 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
                 $needsRebuild = true;
             }
 
-            $this->em->flush($item);
+            $this->em->flush();
         }
 
         $this->View()->assign([

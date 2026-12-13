@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter\ContainerType;
@@ -32,59 +35,53 @@ use Shopware\Models\Newsletter\Container;
 
 /**
  * Shopware text model represents a text container type.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_campaigns_articles")
  */
+#[ORM\Table(name: 's_campaigns_articles')]
+#[ORM\Entity]
 class Article extends LazyFetchModelEntity
 {
     /**
      * Owning side of relation between container type 'article' and parent container
      *
      * @var Container
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Newsletter\Container", inversedBy="articles")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Newsletter\Container::class, inversedBy: 'articles')]
     protected $container;
 
     /**
      * Owning side of the uni-direction relation between article-Container and article order number
      *
      * @var Detail
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Detail")
-     * @ORM\JoinColumn(name="articleordernumber", referencedColumnName="ordernumber", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'articleordernumber', referencedColumnName: 'ordernumber', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Detail::class)]
     protected $articleDetail;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * ID of the container this model belongs to
      *
      * @var int|null
-     *
-     * @ORM\Column(name="parentID", type="integer", length=11, nullable=true)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', length: 11, nullable: true)]
     private $containerId;
 
     /**
      * Ordernumber of the product
      *
      * @var string
-     *
-     * @ORM\Column(name="articleordernumber", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'articleordernumber', type: 'string', length: 255, nullable: false)]
     private $number = '';
 
     /**
@@ -92,27 +89,24 @@ class Article extends LazyFetchModelEntity
      * "Zufall" for random articles - else the product's name
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=16777215, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 16777215, nullable: false)]
     private $name;
 
     /**
      * Type of the container - "random" or "fix"
      *
      * @var string
-     *
-     * @ORM\Column(name="type", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'string', length: 255, nullable: false)]
     private $type;
 
     /**
      * Position of this container
      *
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**

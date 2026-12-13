@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\User;
@@ -41,34 +44,30 @@ use Zend_Acl_Resource_Interface;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Table(name="s_core_acl_resources")
- * @ORM\Entity()
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_acl_resources')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Resource extends ModelEntity implements Zend_Acl_Resource_Interface
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="pluginID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pluginID', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
@@ -76,9 +75,8 @@ class Resource extends ModelEntity implements Zend_Acl_Resource_Interface
      * The association is joined over the s_core_acl_privileges.resourceID field and the s_core_acl_resources.id
      *
      * @var ArrayCollection<\Shopware\Models\User\Privilege>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\User\Privilege", mappedBy="resource")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\User\Privilege::class, mappedBy: 'resource')]
     private $privileges;
 
     /**
@@ -168,9 +166,8 @@ class Resource extends ModelEntity implements Zend_Acl_Resource_Interface
      * over Shopware()->Models()->persist() / ->flush().
      *
      * Removes the released resource.
-     *
-     * @ORM\PreRemove()
      */
+    #[ORM\PreRemove]
     public function onRemove()
     {
         $sql = 'DELETE FROM s_core_acl_roles WHERE resourceID = ?';

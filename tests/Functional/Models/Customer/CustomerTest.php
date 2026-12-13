@@ -124,7 +124,7 @@ class CustomerTest extends TestCase
         $currentPasswordChange = $customer->getPasswordChangeDate()->format('Y-m-d H:i:s');
 
         self::$modelManager->persist($customer);
-        self::$modelManager->flush($customer);
+        self::$modelManager->flush();
 
         static::assertSame($currentPasswordChange, $customer->getPasswordChangeDate()->format('Y-m-d H:i:s'));
     }
@@ -137,7 +137,7 @@ class CustomerTest extends TestCase
         $currentPasswordChange = $customer->getPasswordChangeDate()->format('Y-m-d H:i:s');
 
         self::$modelManager->persist($customer);
-        self::$modelManager->flush($customer);
+        self::$modelManager->flush();
 
         static::assertNotSame($currentPasswordChange, $customer->getPasswordChangeDate()->format('Y-m-d H:i:s'));
     }
@@ -217,10 +217,10 @@ class CustomerTest extends TestCase
         $country->setForceStateInRegistration(0);
 
         self::$modelManager->persist($country);
-        self::$modelManager->flush($country);
+        self::$modelManager->flush();
 
         self::$_cleanup[Country::class][] = $country->getId();
 
-        return self::$modelManager->merge($country);
+        return $country;
     }
 }

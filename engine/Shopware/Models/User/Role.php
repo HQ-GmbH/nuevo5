@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\User;
@@ -43,61 +46,53 @@ use Zend_Acl_Role_Interface;
  *  -   PRIMARY KEY (`id`),
  *  -   UNIQUE KEY `name` (`name`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_auth_roles")
  */
+#[ORM\Table(name: 's_core_auth_roles')]
+#[ORM\Entity]
 class Role extends ModelEntity implements Zend_Acl_Role_Interface
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parentID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: false)]
     private $description;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="source", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'source', type: 'string', length: 255, nullable: false)]
     private $source;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="enabled", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'enabled', type: 'integer', nullable: false)]
     private $enabled;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`admin`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`admin`', type: 'integer', nullable: false)]
     private $admin;
 
     /**
@@ -105,9 +100,8 @@ class Role extends ModelEntity implements Zend_Acl_Role_Interface
      * The association is joined over the s_core_auth_roles.id field and the s_core_auth.roleID
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<User>
-     *
-     * @ORM\OneToMany(targetEntity="User", mappedBy="role")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\User\User::class, mappedBy: 'role')]
     private $users;
 
     /**
@@ -115,9 +109,8 @@ class Role extends ModelEntity implements Zend_Acl_Role_Interface
      * The association is joined over the s_core_acl_privileges.resourceID field and the s_core_acl_resources.id
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\User\Rule>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\User\Rule", mappedBy="role", cascade={"remove"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\User\Rule::class, mappedBy: 'role', cascade: ['remove'])]
     private $rules;
 
     /**
@@ -125,9 +118,8 @@ class Role extends ModelEntity implements Zend_Acl_Role_Interface
      * The children inherits all privileges from his parent.
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\User\Role>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\User\Role", mappedBy="parent")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\User\Role::class, mappedBy: 'parent')]
     private $children;
 
     /**
@@ -135,10 +127,9 @@ class Role extends ModelEntity implements Zend_Acl_Role_Interface
      * model. The Role inherits all privileges from his parent.
      *
      * @var \Shopware\Models\User\Role|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\User\Role", inversedBy="children")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\Role::class, inversedBy: 'children')]
     private $parent;
 
     /**

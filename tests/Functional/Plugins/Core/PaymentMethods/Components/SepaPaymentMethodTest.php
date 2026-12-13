@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Plugins\Core\PaymentMethods\Components;
@@ -60,7 +63,7 @@ class SepaPaymentMethodTest extends Enlight_Components_Test_Plugin_TestCase
         self::$sepaStatus = $sepaPaymentMean->getActive();
 
         $sepaPaymentMean->setActive(true);
-        Shopware()->Models()->flush($sepaPaymentMean);
+        Shopware()->Models()->flush();
 
         self::$sepaPaymentMethod = new SepaPaymentMethod();
     }
@@ -173,7 +176,7 @@ class SepaPaymentMethodTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertNotNull($paymentInstance->getAmount());
 
         Shopware()->Models()->remove($paymentInstance);
-        Shopware()->Models()->flush($paymentInstance);
+        Shopware()->Models()->flush();
     }
 
     public function testSavePaymentDataInitialEmptyData(): void

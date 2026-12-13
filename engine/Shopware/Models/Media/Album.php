@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Media;
@@ -47,11 +50,10 @@ use Zend_Db_Adapter_Exception;
  * </code>
  *
  * @license    http://enlight.de/license     New BSD License
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_media_album")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_media_album')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Album extends ModelEntity
 {
     public const ALBUM_ARTICLE = -1;
@@ -72,85 +74,76 @@ class Album extends ModelEntity
      * Settings of the album.
      *
      * @var Settings|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Media\Settings", mappedBy="album", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Media\Settings::class, mappedBy: 'album', orphanRemoval: true, cascade: ['persist'])]
     protected $settings;
 
     /**
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of the album, displayed in the tree, used to filter the tree.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Id of the parent album
      *
      * @var int|null
-     *
-     * @ORM\Column(name="parentID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * Position of the album to configure the display order
      *
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * Defines if this album is allowed to be garbage collected using the GarbageCollector
      *
      * @var bool
-     *
-     * @ORM\Column(name="garbage_collectable", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'garbage_collectable', type: 'boolean', nullable: false)]
     private $garbageCollectable;
 
     /**
      * An album can have multiple sub-albums.
      *
      * @var ArrayCollection<Album>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Media\Album", mappedBy="parent")
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Media\Album::class, mappedBy: 'parent')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     private $children;
 
     /**
      * An album can only be subordinated to another album.
      *
      * @var Album|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Media\Album", inversedBy="children")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Media\Album::class, inversedBy: 'children')]
     private $parent;
 
     /**
      * An album can be assigned to multiple media.
      *
      * @var ArrayCollection<Media>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Media\Media", mappedBy="album")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Media\Media::class, mappedBy: 'album')]
     private $media;
 
     /**
@@ -336,10 +329,9 @@ class Album extends ModelEntity
      * Model lifecycle callback function, fired when the model is removed from the database.
      * All assigned media set to the unsorted album.
      *
-     * @ORM\PreRemove()
-     *
      * @throws Zend_Db_Adapter_Exception
      */
+    #[ORM\PreRemove]
     public function onRemove()
     {
         // Change the associated media to the unsorted album.

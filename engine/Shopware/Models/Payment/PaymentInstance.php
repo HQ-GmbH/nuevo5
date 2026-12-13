@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Payment;
@@ -38,142 +41,123 @@ use Shopware\Models\Order\Order;
  * It's used to store actual payment instances
  * For now it will only be used for SEPA payments, but it's meant to be
  * extendable so that it can accommodate future scenarios
- *
- * @ORM\Entity(repositoryClass="PaymentInstanceRepository")
- * @ORM\Table(name="s_core_payment_instance")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_payment_instance')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Payment\PaymentInstanceRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class PaymentInstance extends ModelEntity
 {
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="order_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'order_id', type: 'integer', nullable: true)]
     protected $orderId;
 
     /**
      * @var Payment|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Payment\Payment", inversedBy="paymentInstances")
-     * @ORM\JoinColumn(name="payment_mean_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'payment_mean_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Payment\Payment::class, inversedBy: 'paymentInstances')]
     protected $paymentMean;
 
     /**
      * @var Order|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Order\Order", inversedBy="paymentInstances")
-     * @ORM\JoinColumn(name="order_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'order_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'paymentInstances')]
     protected $order;
 
     /**
      * @var Customer|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Customer", inversedBy="paymentInstances")
-     * @ORM\JoinColumn(name="user_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class, inversedBy: 'paymentInstances')]
     protected $customer;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="firstname", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'firstname', type: 'string', length: 255, nullable: true)]
     protected $firstName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="lastname", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'lastname', type: 'string', length: 255, nullable: true)]
     protected $lastName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="address", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'address', type: 'string', length: 255, nullable: true)]
     protected $address;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="zipcode", type="string", length=15, nullable=true)
      */
+    #[ORM\Column(name: 'zipcode', type: 'string', length: 15, nullable: true)]
     protected $zipCode;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="city", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'city', type: 'string', length: 50, nullable: true)]
     protected $city;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bank_name", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'bank_name', type: 'string', length: 255, nullable: true)]
     protected $bankName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bank_code", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'bank_code', type: 'string', length: 255, nullable: true)]
     protected $bankCode;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="account_number", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'account_number', type: 'string', length: 50, nullable: true)]
     protected $accountNumber;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="account_holder", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'account_holder', type: 'string', length: 255, nullable: true)]
     protected $accountHolder;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bic", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'bic', type: 'string', length: 50, nullable: true)]
     protected $bic;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="iban", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'iban', type: 'string', length: 50, nullable: true)]
     protected $iban;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="amount", type="decimal", precision=20, scale=4, nullable=true)
      */
+    #[ORM\Column(name: 'amount', type: 'decimal', precision: 20, scale: 4, nullable: true)]
     protected $amount;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="created_at", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'created_at', type: 'date', nullable: false)]
     protected $createdAt;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     public function __construct()

@@ -48,217 +48,189 @@ use Symfony\Component\Validator\Constraints as Assert;
  *   - KEY `ordernumber` (`ordernumber`)
  *   - KEY `articleordernumber` (`articleordernumber`)
  * </code>
- *
- * @ORM\Table(name="s_order_details")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_order_details')]
+#[ORM\Entity]
 class Detail extends ModelEntity
 {
     /**
      * @var Order
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Order\Order", inversedBy="details")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'details')]
     protected $order;
 
     /**
      * @var Status
      * @var Status
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Order\DetailStatus")
-     * @ORM\JoinColumn(name="status", referencedColumnName="id", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\JoinColumn(name: 'status', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\DetailStatus::class)]
     protected $status;
 
     /**
      * @var Tax|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Tax\Tax")
-     * @ORM\JoinColumn(name="taxID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'taxID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Tax\Tax::class)]
     protected $tax;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderDetail|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\OrderDetail", mappedBy="orderDetail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\OrderDetail::class, mappedBy: 'orderDetail', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * INVERSE SIDE
      *
      * @var Esd|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Esd", mappedBy="orderDetail")
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Esd::class, mappedBy: 'orderDetail')]
     protected $esd;
 
     /**
      * @var ArticleDetail|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Detail")
-     * @ORM\JoinColumn(name="articleDetailID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'articleDetailID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Detail::class)]
     protected $articleDetail;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="orderID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'orderID', type: 'integer', nullable: false)]
     private $orderId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="taxID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'taxID', type: 'integer', nullable: false)]
     private $taxId;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="tax_rate", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'tax_rate', type: 'float', nullable: false)]
     private $taxRate;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="status", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'status', type: 'integer', nullable: false)]
     private $statusId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="articleDetailID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'articleDetailID', type: 'integer', nullable: true)]
     private $articleDetailID;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="ordernumber", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'ordernumber', type: 'string', length: 255, nullable: true)]
     private $number;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="articleordernumber", type="string", length=255, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'articleordernumber', type: 'string', length: 255, nullable: false)]
     private $articleNumber;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="price", type="float", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'price', type: 'float', nullable: false)]
     private $price;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="quantity", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'quantity', type: 'integer', nullable: false)]
     private $quantity;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $articleName;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="shipped", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shipped', type: 'integer', nullable: false)]
     private $shipped = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="shippedgroup", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shippedgroup', type: 'integer', nullable: false)]
     private $shippedGroup = 0;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="releasedate", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'releasedate', type: 'date', nullable: true)]
     private $releaseDate;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="modus", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'modus', type: 'integer', nullable: false)]
     private $mode = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="esdarticle", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'esdarticle', type: 'integer', nullable: false)]
     private $esdArticle = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="config", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'config', type: 'text', nullable: false)]
     private $config = '';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="ean", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'ean', type: 'string', length: 255, nullable: true)]
     private $ean;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="unit", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'unit', type: 'string', length: 255, nullable: true)]
     private $unit;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="pack_unit", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'pack_unit', type: 'string', length: 255, nullable: true)]
     private $packUnit;
 
     /**

@@ -28,7 +28,7 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Exception\ORMException;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Exception;
 use RuntimeException;
@@ -167,7 +167,7 @@ class Category extends Resource
 
         if (isset($params['id'])) {
             $metaData = $this->getManager()->getMetadataFactory()->getMetadataFor(CategoryModel::class);
-            $metaData->setIdGeneratorType(ClassMetadataInfo::GENERATOR_TYPE_NONE);
+            $metaData->setIdGeneratorType(ClassMetadata::GENERATOR_TYPE_NONE);
             $category->setPrimaryIdentifier($params['id']);
         }
 
@@ -464,7 +464,7 @@ class Category extends Resource
         }
 
         $category->setManualSorting(null);
-        $this->getManager()->flush($category);
+        $this->getManager()->flush();
         $category->setManualSorting($collection);
 
         unset($data['manualSorting']);

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\User;
@@ -45,142 +48,123 @@ use Shopware\Models\Blog\Blog;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Table(name="s_core_auth")
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_auth')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\User\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class User extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var UserAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\User", mappedBy="user", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\User::class, mappedBy: 'user', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var ArrayCollection<int, Blog>
-     *
-     * @ORM\OneToMany(targetEntity="\Shopware\Models\Blog\Blog", mappedBy="author")
-     * @ORM\JoinColumn(name="id", referencedColumnName="author_id")
      */
+    #[ORM\JoinColumn(name: 'id', referencedColumnName: 'author_id')]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Blog\Blog::class, mappedBy: 'author')]
     protected $blog;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="roleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'roleID', type: 'integer', nullable: false)]
     private $roleId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="localeID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'localeID', type: 'integer', nullable: false)]
     private $localeId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="username", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'username', type: 'string', length: 255, nullable: false)]
     private $username;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="password", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'password', type: 'string', length: 255, nullable: false)]
     private $password;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="encoder", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'encoder', type: 'string', length: 255, nullable: false)]
     private $encoder;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="apiKey", type="string", length=40, nullable=true)
      */
+    #[ORM\Column(name: 'apiKey', type: 'string', length: 40, nullable: true)]
     private $apiKey;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="sessionID", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'sessionID', type: 'string', length: 50, nullable: false)]
     private $sessionId = '';
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="lastlogin", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'lastlogin', type: 'datetime', nullable: true)]
     private $lastLogin;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=120, nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', length: 120, nullable: false)]
     private $email = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="active", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: false)]
     private $active = 1;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="failedlogins", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'failedlogins', type: 'integer', nullable: false)]
     private $failedLogins = 0;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="lockeduntil", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'lockeduntil', type: 'datetime', nullable: true)]
     private $lockedUntil;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="extended_editor", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'extended_editor', type: 'boolean', nullable: false)]
     private $extendedEditor = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="disabled_cache", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'disabled_cache', type: 'boolean', nullable: false)]
     private $disabledCache = false;
 
     /**
@@ -188,10 +172,9 @@ class User extends ModelEntity
      * The association is joined over the s_core_auth_roles.id field and the s_core_auth.roleID
      *
      * @var Role
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\User\Role", inversedBy="users")
-     * @ORM\JoinColumn(name="roleID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'roleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\Role::class, inversedBy: 'users')]
     private $role;
 
     /**

@@ -34,65 +34,56 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\CustomerStream as CustomerStreamAttribute;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Table(name="s_customer_streams")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_customer_streams')]
+#[ORM\Entity]
 class CustomerStream extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var CustomerStreamAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\CustomerStream", mappedBy="customerStream", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\CustomerStream::class, mappedBy: 'customerStream', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="conditions", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'conditions', type: 'string', nullable: true)]
     private $conditions;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="static", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'static', type: 'boolean', nullable: false)]
     private $static = false;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="freeze_up", type="datetime", nullable=true)
      */
     #[Assert\Type('DateTimeInterface')]
+    #[ORM\Column(name: 'freeze_up', type: 'datetime', nullable: true)]
     private $freezeUp;
 
     /**

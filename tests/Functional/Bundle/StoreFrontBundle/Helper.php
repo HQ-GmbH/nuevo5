@@ -340,7 +340,7 @@ class Helper
         $customer->fromArray($data);
 
         $this->entityManager->persist($customer);
-        $this->entityManager->flush($customer);
+        $this->entityManager->flush();
         $this->entityManager->clear();
 
         return $customer;

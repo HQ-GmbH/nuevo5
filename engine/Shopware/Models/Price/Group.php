@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Price;
@@ -30,33 +33,29 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Price Model
- *
- * @ORM\Table(name="s_core_pricegroups")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_pricegroups')]
+#[ORM\Entity]
 class Group extends ModelEntity
 {
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<Discount>
-     *
-     * @ORM\OneToMany(targetEntity="Discount", mappedBy="group", orphanRemoval=true, cascade={"all"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Price\Discount::class, mappedBy: 'group', orphanRemoval: true, cascade: ['all'])]
     protected $discounts;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", length=30, nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', length: 30, nullable: false)]
     private $name;
 
     public function __construct()
