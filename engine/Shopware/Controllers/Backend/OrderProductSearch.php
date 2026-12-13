@@ -137,7 +137,7 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
                         'supplier.name LIKE :free'
                     )
                 );
-                $builder->setParameter(':free', $filter['value']);
+                $builder->setParameter('free', $filter['value']);
             }
         }
 
@@ -145,7 +145,7 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
             ->setMaxResults($this->Request()->getParam('limit'))
             ->orderBy('details.id', 'ASC');
 
-        $result = $builder->execute()->fetchAllAssociative();
+        $result = $builder->executeQuery()->fetchAllAssociative();
 
         $total = (int) $builder->getConnection()->fetchOne('SELECT FOUND_ROWS()');
 

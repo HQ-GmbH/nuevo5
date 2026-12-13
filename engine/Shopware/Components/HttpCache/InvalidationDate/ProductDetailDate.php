@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\InvalidationDate;
@@ -63,7 +66,7 @@ class ProductDetailDate implements InvalidationDateInterface
     public function getInvalidationDate(Request $request)
     {
         $orderNumber = $this->front->Request()->getParam('number');
-        $releaseDates = $this->getNextDateQuery($orderNumber)->execute()->fetchAll();
+        $releaseDates = $this->getNextDateQuery($orderNumber)->executeQuery()->fetchAllAssociative();
         $dates = array_column($releaseDates, 'releasedate');
 
         return $this->getMostRecentDate($dates);
@@ -83,7 +86,7 @@ class ProductDetailDate implements InvalidationDateInterface
             ->andWhere('detail.releasedate IS NOT NULL')
             ->orderBy('detail.releasedate', 'DESC')
             ->setMaxResults(1)
-            ->setParameter(':resourceId', $resourceId);
+            ->setParameter('resourceId', $resourceId);
 
         return $query;
     }

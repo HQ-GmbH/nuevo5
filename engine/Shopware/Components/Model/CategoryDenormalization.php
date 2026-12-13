@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
@@ -118,7 +121,7 @@ class CategoryDenormalization
     public function getParentCategoryIds($id)
     {
         $stmt = $this->getConnection()->prepare('SELECT id, parent FROM s_categories WHERE id = :id AND parent IS NOT NULL');
-        $stmt->execute([':id' => $id]);
+        $stmt->execute(['id' => $id]);
         $parent = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$parent) {
             return [];
@@ -243,7 +246,7 @@ class CategoryDenormalization
         }
 
         if ($categoryPath != $path) {
-            $updateStmt->execute([':path' => $path, ':categoryId' => $categoryId]);
+            $updateStmt->execute(['path' => $path, 'categoryId' => $categoryId]);
 
             return 1;
         }
@@ -667,18 +670,18 @@ class CategoryDenormalization
 
         foreach ($parents as $parentId) {
             $selectStmt->execute([
-                ':articleId' => $productId,
-                ':categoryId' => $parentId,
-                ':parentCategoryId' => $categoryId,
+                'articleId' => $productId,
+                'categoryId' => $parentId,
+                'parentCategoryId' => $categoryId,
             ]);
 
             if ($selectStmt->fetchColumn() === false) {
                 ++$count;
 
                 $insertStmt->execute([
-                    ':articleId' => $productId,
-                    ':categoryId' => $parentId,
-                    ':parentCategoryId' => $categoryId,
+                    'articleId' => $productId,
+                    'categoryId' => $parentId,
+                    'parentCategoryId' => $categoryId,
                 ]);
             }
         }

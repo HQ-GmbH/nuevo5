@@ -27,6 +27,7 @@ declare(strict_types=1);
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
@@ -964,8 +965,8 @@ SQL;
             ->select(['media.id'])
             ->from('s_media', 'media')
             ->where('media.path IN (:path)')
-            ->setParameter(':path', $images, Connection::PARAM_STR_ARRAY)
-            ->execute()
+            ->setParameter('path', $images, ArrayParameterType::STRING)
+            ->executeQuery()
             ->fetchFirstColumn();
 
         return array_map('intval', $ids);

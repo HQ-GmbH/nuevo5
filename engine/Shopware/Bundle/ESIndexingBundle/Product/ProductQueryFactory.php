@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\Product;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Doctrine\DBAL\ParameterType;
 use Shopware\Bundle\ESIndexingBundle\LastIdQuery;
 use Shopware\Bundle\SearchBundleDBAL\VariantHelperInterface;
 
@@ -58,8 +62,8 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
                 ->from('s_articles_categories_ro', 'categories')
                 ->andWhere('categories.articleID > :lastId')
                 ->andWhere('categories.categoryID = :categoryId')
-                ->setParameter(':categoryId', $categoryId, PDO::PARAM_INT)
-                ->setParameter(':lastId', 0, PDO::PARAM_INT)
+                ->setParameter('categoryId', $categoryId, ParameterType::INTEGER)
+                ->setParameter('lastId', 0, ParameterType::INTEGER)
                 ->orderBy('categories.articleID');
 
             if ($limit !== null) {
@@ -69,7 +73,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
             $query = $this->createQuery($limit);
             $query->innerJoin('variant', 's_articles_categories_ro', 'categories', 'variant.articleID = categories.articleID')
                 ->andWhere('categories.categoryID = :categoryId')
-                ->setParameter(':categoryId', $categoryId, PDO::PARAM_INT);
+                ->setParameter('categoryId', $categoryId, ParameterType::INTEGER);
         }
 
         return new LastIdQuery($query);
@@ -88,7 +92,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
             ->innerJoin('variant', 's_articles_details', 'subVariant', 'subVariant.articleID = variant.articleID')
             ->innerJoin('subVariant', 's_articles_prices', 'price', 'price.articledetailsID = subVariant.id')
             ->andWhere('price.id IN (:priceIds)')
-            ->setParameter(':priceIds', $priceIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('priceIds', $priceIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -100,7 +104,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     {
         $dbal = $this->createQuery($limit)
             ->andWhere('variant.unitID IN (:unitIds)')
-            ->setParameter(':unitIds', $unitIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('unitIds', $unitIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -117,7 +121,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
         $dbal = $this->createQuery($limit)
             ->innerJoin('product', 's_articles_vote', 'vote', 'vote.articleID = product.id')
             ->andWhere('vote.id IN (:voteIds)')
-            ->setParameter(':voteIds', $voteIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('voteIds', $voteIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -129,7 +133,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     {
         $dbal = $this->createQuery($limit)
             ->andWhere('product.id IN (:productIds)')
-            ->setParameter(':productIds', $productIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('productIds', $productIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -146,7 +150,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
         $dbal = $this->createQuery($limit)
             ->innerJoin('variant', 's_articles_details', 'subVariant', 'subVariant.articleID = variant.articleID')
             ->andWhere('subVariant.id IN (:variantIds)')
-            ->setParameter(':variantIds', $variantIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('variantIds', $variantIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -158,7 +162,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     {
         $dbal = $this->createQuery($limit)
             ->andWhere('product.taxID IN (:taxIds)')
-            ->setParameter(':taxIds', $taxIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('taxIds', $taxIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -170,7 +174,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
     {
         $dbal = $this->createQuery($limit)
             ->andWhere('product.supplierID IN (:manufacturerIds)')
-            ->setParameter(':manufacturerIds', $manufacturerIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('manufacturerIds', $manufacturerIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -187,7 +191,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
         $dbal = $this->createQuery($limit)
             ->innerJoin('variant', 's_articles_categories_ro', 'shopProducts', 'shopProducts.articleID = variant.articleID')
             ->andWhere('shopProducts.categoryID IN (:categoryIds)')
-            ->setParameter(':categoryIds', $categoryIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('categoryIds', $categoryIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -201,7 +205,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
             ->innerJoin('variant', 's_filter_articles', 'productProperty', 'variant.articleID = productProperty.articleID')
             ->innerJoin('productProperty', 's_filter_values', 'propertyValue', 'propertyValue.id = productProperty.valueID')
             ->andWhere('propertyValue.optionID IN (:propertyGroupIds)')
-            ->setParameter(':propertyGroupIds', $groupIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('propertyGroupIds', $groupIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -214,7 +218,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
         $dbal = $this->createQuery($limit)
             ->innerJoin('variant', 's_filter_articles', 'productProperty', 'variant.articleID = productProperty.articleID')
             ->andWhere('productProperty.valueID IN (:optionIds)')
-            ->setParameter(':optionIds', $optionIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('optionIds', $optionIds, ArrayParameterType::INTEGER);
 
         return new LastIdQuery($dbal);
     }
@@ -231,12 +235,12 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
             ->from('s_articles_details', 'variant')
             ->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID')
             ->andWhere('variant.id > :lastId')
-            ->setParameter(':lastId', 0)
+            ->setParameter('lastId', 0)
             ->orderBy('variant.id');
 
         if (!$this->variantHelper->getVariantFacet()) {
             $query->andWhere('variant.kind = :kind')
-                ->setParameter(':kind', 1);
+                ->setParameter('kind', 1);
         }
 
         if ($limit !== null) {

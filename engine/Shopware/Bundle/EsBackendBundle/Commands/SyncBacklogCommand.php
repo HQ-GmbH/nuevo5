@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EsBackendBundle\Commands;
@@ -112,8 +115,8 @@ class SyncBacklogCommand extends ShopwareCommand
             ->from('s_articles_details', 'products')
             ->andWhere('products.id > :lastId')
             ->andWhere('products.articleID = :article')
-            ->setParameter(':lastId', 0)
-            ->setParameter(':article', $id)
+            ->setParameter('lastId', 0)
+            ->setParameter('article', $id)
             ->addOrderBy('products.id')
             ->setMaxResults(50);
 

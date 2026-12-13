@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\UrlProvider;
@@ -64,7 +67,7 @@ class FormProvider implements UrlProviderInterface
     {
         $qb = $this->getBaseQuery()
             ->addSelect(['id'])
-            ->setParameter(':shop', $context->getShopId())
+            ->setParameter('shop', $context->getShopId())
             ->orderBy('id');
 
         if ($limit !== null && $offset !== null) {
@@ -72,7 +75,7 @@ class FormProvider implements UrlProviderInterface
                 ->setMaxResults($limit);
         }
 
-        $result = $qb->execute()->fetchAll();
+        $result = $qb->executeQuery()->fetchAllAssociative();
 
         if (!\count($result)) {
             return [];
@@ -96,9 +99,9 @@ class FormProvider implements UrlProviderInterface
     {
         return (int) $this->getBaseQuery()
             ->addSelect(['COUNT(id)'])
-            ->setParameter(':shop', $context->getShopId())
-            ->execute()
-            ->fetchColumn();
+            ->setParameter('shop', $context->getShopId())
+            ->executeQuery()
+            ->fetchOne();
     }
 
     protected function getBaseQuery(): QueryBuilder

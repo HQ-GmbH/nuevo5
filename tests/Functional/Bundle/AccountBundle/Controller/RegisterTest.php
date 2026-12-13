@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Controller;
@@ -272,7 +275,7 @@ class RegisterTest extends ControllerTestCase
 
         $customer = $this->getContainer()->get(Connection::class)->fetchAssociative(
             'SELECT * FROM s_user WHERE email = :mail AND active = 1 AND doubleOptinEmailSentDate IS NULL LIMIT 1',
-            [':mail' => self::TEST_MAIL]
+            ['mail' => self::TEST_MAIL]
         );
         static::assertIsArray($customer);
 
@@ -311,14 +314,14 @@ class RegisterTest extends ControllerTestCase
 
         $customer = $connection->fetchAssociative(
             'SELECT id, doubleOptinEmailSentDate FROM s_user WHERE email = :mail AND active = 0 AND doubleOptinEmailSentDate IS NOT NULL LIMIT 1',
-            [':mail' => self::TEST_MAIL]
+            ['mail' => self::TEST_MAIL]
         );
 
         static::assertIsArray($customer);
 
         $optIn = $connection->fetchAssociative(
             'SELECT type, data, hash FROM s_core_optin WHERE datum = :datum LIMIT 1',
-            [':datum' => $customer['doubleOptinEmailSentDate']]
+            ['datum' => $customer['doubleOptinEmailSentDate']]
         );
         static::assertIsArray($optIn);
 
@@ -341,7 +344,7 @@ class RegisterTest extends ControllerTestCase
              SELECT type, (datum - INTERVAL 1 MINUTE), CONCAT(hash,\'X\'), \'I am definitely not working\'
              FROM s_core_optin
              WHERE hash = :hash',
-            [':hash' => $hash]
+            ['hash' => $hash]
         );
 
         $this->reset();
@@ -350,13 +353,13 @@ class RegisterTest extends ControllerTestCase
 
         $customer = $connection->fetchAssociative(
             'SELECT doubleOptinEmailSentDate FROM s_user WHERE email = :mail AND active = 1 AND doubleOptinEmailSentDate IS NOT NULL AND doubleOptinConfirmDate IS NOT NULL LIMIT 1',
-            [':mail' => self::TEST_MAIL]
+            ['mail' => self::TEST_MAIL]
         );
         static::assertIsArray($customer);
 
         $optIn = $connection->fetchAssociative(
             'SELECT * FROM s_core_optin WHERE datum = :datum LIMIT 1',
-            [':datum' => $customer['doubleOptinEmailSentDate']]
+            ['datum' => $customer['doubleOptinEmailSentDate']]
         );
         static::assertFalse($optIn);
 
@@ -371,7 +374,7 @@ class RegisterTest extends ControllerTestCase
     {
         $this->getContainer()->get(Connection::class)->executeQuery(
             'DELETE FROM s_user WHERE email = :mail',
-            [':mail' => self::TEST_MAIL]
+            ['mail' => self::TEST_MAIL]
         );
     }
 
@@ -441,7 +444,7 @@ class RegisterTest extends ControllerTestCase
 
         $address = $this->getContainer()->get(Connection::class)->fetchAssociative(
             'SELECT address.* FROM s_user_addresses address, s_user user WHERE user.' . $column . ' = address.id AND user.email = :mail',
-            [':mail' => $email]
+            ['mail' => $email]
         );
 
         static::assertIsArray($address);

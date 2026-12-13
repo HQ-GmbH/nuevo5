@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CountryGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\LocationServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Country;
@@ -78,7 +80,7 @@ class LocationService implements LocationServiceInterface
         $query->select('id');
         $query->from('s_core_countries', 'country');
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     /**

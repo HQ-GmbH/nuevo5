@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL;
@@ -118,7 +121,7 @@ class PriceHelper implements PriceHelperInterface
              AND availableVariant.id = customerPrice.articledetailsID'
         );
 
-        $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+        $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         $query->addState(self::STATE_INCLUDES_CHEAPEST_PRICE);
     }
 
@@ -158,8 +161,8 @@ class PriceHelper implements PriceHelperInterface
              AND ' . $graduation
         );
 
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
         $query->addState(self::STATE_INCLUDES_DEFAULT_PRICE);
     }
 

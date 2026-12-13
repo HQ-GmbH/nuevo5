@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion\Preset;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Components\Api\Resource\EmotionPreset;
 use Shopware\Components\Slug\SlugInterface;
 use Shopware\Models\Emotion\Preset;
@@ -96,8 +99,8 @@ class PresetInstaller implements PresetInstallerInterface
             ->update('s_emotion_presets', 'preset')
             ->set('preset.custom', '1')
             ->where('preset.name IN (:names) AND preset.custom = 0')
-            ->setParameter('names', $slugifiedNames, Connection::PARAM_STR_ARRAY)
-            ->execute();
+            ->setParameter('names', $slugifiedNames, ArrayParameterType::STRING)
+            ->executeStatement();
 
         $presets = $modelManager->getRepository(Preset::class)->findBy(['name' => $slugifiedNames]);
 

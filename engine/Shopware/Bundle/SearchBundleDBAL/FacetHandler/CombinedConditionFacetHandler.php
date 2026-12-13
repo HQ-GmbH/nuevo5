@@ -20,11 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
-use PDO;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\CombinedConditionFacet;
 use Shopware\Bundle\SearchBundle\FacetInterface;
@@ -80,7 +82,7 @@ class CombinedConditionFacetHandler implements PartialFacetHandlerInterface
         $query->select('1');
         $query->setMaxResults(1);
 
-        $hasFacet = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $hasFacet = $query->executeQuery()->fetchOne();
         if (!$hasFacet) {
             return null;
         }

@@ -27,6 +27,7 @@
 
 namespace ShopwarePlugins\SwagUpdate\Components\Checks;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Snippet_Namespace as SnippetNamespace;
 use Exception;
@@ -189,8 +190,8 @@ class LicenseCheck implements CheckInterface
             ->from('s_core_licenses', 'license')
             ->where('license.active = 1')
             ->andWhere('license.module IN (:modules)')
-            ->setParameter(':modules', $licenseKeys, Connection::PARAM_STR_ARRAY);
+            ->setParameter('modules', $licenseKeys, ArrayParameterType::STRING);
 
-        return $queryBuilder->execute()->fetchAll();
+        return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
 }

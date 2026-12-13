@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache\InvalidationDate;
@@ -56,7 +59,7 @@ class BlogListingDate implements InvalidationDateInterface
     public function getInvalidationDate(Request $request)
     {
         $categoryId = (int) $request->getParam('sCategory');
-        $displayDates = $this->getQuery($categoryId)->execute()->fetchAll();
+        $displayDates = $this->getQuery($categoryId)->executeQuery()->fetchAllAssociative();
 
         $dates = array_column($displayDates, 'display_date');
 
@@ -85,7 +88,7 @@ class BlogListingDate implements InvalidationDateInterface
             ->andWhere('blog.display_date IS NOT NULL')
             ->orderBy('blog.display_date', 'DESC')
             ->setMaxResults(1)
-            ->setParameter(':resourceId', $resourceId);
+            ->setParameter('resourceId', $resourceId);
 
         return $query;
     }

@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
 use Enlight_Components_Snippet_Namespace;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\VoteAverageCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\VoteAverageFacet;
@@ -83,8 +85,8 @@ class VoteAverageFacetHandler implements PartialFacetHandlerInterface
         ShopContextInterface $context
     ): ?RadioFacetResult {
         $query = $this->queryBuilderFactory->createQuery($reverted, $context);
-        $query->resetQueryPart('orderBy');
-        $query->resetQueryPart('groupBy');
+        $query->resetOrderBy();
+        $query->resetGroupBy();
 
         if (!$query->hasState(VoteAverageCondition::STATE_INCLUDES_VOTE_TABLE)) {
             $this->joinVoteAverage($context, $query);
@@ -96,7 +98,7 @@ class VoteAverageFacetHandler implements PartialFacetHandlerInterface
             'COUNT(voteAverage.average) as count',
         ]);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         if (!$data) {
             return null;
@@ -132,7 +134,7 @@ class VoteAverageFacetHandler implements PartialFacetHandlerInterface
         $shopCondition = '';
         if ($this->config->get('displayOnlySubShopVotes')) {
             $shopCondition = ' AND (vote.shop_id = :voteAverageShopId OR vote.shop_id IS NULL)';
-            $query->setParameter(':voteAverageShopId', $context->getShop()->getId());
+            $query->setParameter('voteAverageShopId', $context->getShop()->getId());
         }
 
         $table = '

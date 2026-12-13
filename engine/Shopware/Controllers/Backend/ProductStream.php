@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -193,17 +196,17 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
             ->innerJoin('product', 's_product_streams_selection', 'streamProducts', 'streamProducts.article_id = product.id')
             ->innerJoin('product', 's_articles_details', 'variant', 'variant.id = product.main_detail_id')
             ->where('streamProducts.stream_id = :streamId')
-            ->setParameter(':streamId', $streamId)
+            ->setParameter('streamId', $streamId)
             ->setFirstResult($this->Request()->getParam('start', 0))
             ->setMaxResults($this->Request()->getParam('limit', 25))
         ;
 
-        $products = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $products = $query->executeQuery()->fetchAllAssociative();
 
         $query->select('COUNT(product.id) as counter')
             ->setFirstResult(0)->setMaxResults(1);
 
-        $total = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $total = $query->executeQuery()->fetchOne();
 
         $this->View()->assign(['success' => true, 'data' => $products, 'total' => $total]);
     }
@@ -216,9 +219,9 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
         $streamId = $this->Request()->getParam('streamId');
         $productId = $this->Request()->getParam('articleId');
 
-        Shopware()->Container()->get(Connection::class)->executeUpdate(
+        Shopware()->Container()->get(Connection::class)->executeStatement(
             'DELETE FROM s_product_streams_selection WHERE stream_id = :streamId AND article_id = :articleId',
-            [':streamId' => $streamId, ':articleId' => $productId]
+            ['streamId' => $streamId, 'articleId' => $productId]
         );
 
         $this->View()->assign('success', true);
@@ -232,9 +235,9 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
         $streamId = $this->Request()->getParam('streamId');
         $productId = $this->Request()->getParam('articleId');
 
-        Shopware()->Container()->get(Connection::class)->executeUpdate(
+        Shopware()->Container()->get(Connection::class)->executeStatement(
             'INSERT IGNORE INTO s_product_streams_selection(stream_id, article_id) VALUES (:streamId, :articleId)',
-            [':streamId' => $streamId, ':articleId' => $productId]
+            ['streamId' => $streamId, 'articleId' => $productId]
         );
 
         $this->View()->assign('success', true);
@@ -286,9 +289,9 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
             return;
         }
 
-        Shopware()->Container()->get(Connection::class)->executeUpdate(
+        Shopware()->Container()->get(Connection::class)->executeStatement(
             'INSERT IGNORE INTO s_product_streams_selection (stream_id, article_id) SELECT :targetStreamId, article_id FROM s_product_streams_selection WHERE stream_id = :sourceStreamId',
-            [':targetStreamId' => $targetStreamId, ':sourceStreamId' => $sourceStreamId]
+            ['targetStreamId' => $targetStreamId, 'sourceStreamId' => $sourceStreamId]
         );
 
         $this->View()->assign('success', true);

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\ContentTypeBundle\Services;
@@ -44,13 +47,13 @@ class ContentTypeCleanupServiceTest extends TestCase
             'subshopID' => 0,
         ]);
 
-        $urlCount = (int) Shopware()->Container()->get('dbal_connection')->fetchColumn('SELECT COUNT(*) FROM s_core_rewrite_urls');
+        $urlCount = (int) Shopware()->Container()->get('dbal_connection')->fetchOne('SELECT COUNT(*) FROM s_core_rewrite_urls');
 
         Shopware()->Container()->get(ContentTypeCleanupServiceInterface::class)->deleteContentType('foo');
 
-        $newUrlCount = (int) Shopware()->Container()->get('dbal_connection')->fetchColumn('SELECT COUNT(*) FROM s_core_rewrite_urls');
+        $newUrlCount = (int) Shopware()->Container()->get('dbal_connection')->fetchOne('SELECT COUNT(*) FROM s_core_rewrite_urls');
         static::assertNotSame($urlCount, $newUrlCount);
 
-        static::assertFalse((bool) Shopware()->Models()->getConnection()->fetchColumn('SELECT 1 FROM s_core_acl_resources WHERE name = "customfoo"'));
+        static::assertFalse((bool) Shopware()->Models()->getConnection()->fetchOne('SELECT 1 FROM s_core_acl_resources WHERE name = "customfoo"'));
     }
 }

@@ -175,8 +175,11 @@ class Customer extends LazyFetchModelEntity
      *
      * @var Address|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_billing_address_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="default_billing_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $defaultBillingAddress;
 
@@ -185,8 +188,11 @@ class Customer extends LazyFetchModelEntity
      *
      * @var Address|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_shipping_address_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="default_shipping_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $defaultShippingAddress;
 

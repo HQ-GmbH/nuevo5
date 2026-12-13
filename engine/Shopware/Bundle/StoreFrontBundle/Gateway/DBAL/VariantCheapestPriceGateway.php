@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
@@ -123,12 +126,12 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
         $this->fieldHelper->addVariantTranslation($mainQuery, $context);
         $this->fieldHelper->addPriceTranslation($mainQuery, $context);
 
-        $mainQuery->setParameter(':customerGroup', $context->getCurrentCustomerGroup()->getKey())
-            ->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey())
-            ->setParameter(':variants', $variantIds, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':priceGroupCustomerGroup', $customerGroup->getId());
+        $mainQuery->setParameter('customerGroup', $context->getCurrentCustomerGroup()->getKey())
+            ->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey())
+            ->setParameter('variants', $variantIds, ArrayParameterType::INTEGER)
+            ->setParameter('priceGroupCustomerGroup', $customerGroup->getId());
 
-        $data = $mainQuery->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $mainQuery->executeQuery()->fetchAllAssociative();
 
         $prices = [];
         foreach ($data as $row) {

@@ -114,7 +114,7 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             $qb->andWhere('c.active = true');
         }
 
-        $rows = $qb->execute()->fetchAll();
+        $rows = $qb->executeQuery()->fetchAllAssociative();
 
         $jobs = [];
         foreach ($rows as $row) {
@@ -213,7 +213,7 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             ->andWhere($field . '= :value')
             ->setParameter('value', $value);
 
-        $row = $qb->execute()->fetch();
+        $row = $qb->executeQuery()->fetchAssociative();
 
         if (!$row) {
             return null;
@@ -239,7 +239,7 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             ->andWhere('c.next <= :dateNow')
             ->setParameter('dateNow', new DateTime(), 'datetime');
 
-        $rows = $qb->execute()->fetchAll();
+        $rows = $qb->executeQuery()->fetchAllAssociative();
 
         $overdueJobsList = [];
         foreach ($rows as $row) {
@@ -264,7 +264,7 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
             ->andWhere('c.next <= :dateNow')
             ->setParameter('jobId', $jobId)
             ->setParameter('dateNow', new DateTime(), 'datetime');
-        $row = $qb->execute()->fetch();
+        $row = $qb->executeQuery()->fetchAssociative();
         if (!$row) {
             return false;
         }

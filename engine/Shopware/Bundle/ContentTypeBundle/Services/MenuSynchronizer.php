@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use InvalidArgumentException;
-use PDO;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Snippet\Writer\DatabaseWriter;
 use Shopware\Models\Menu\Menu;
@@ -155,10 +157,10 @@ class MenuSynchronizer implements MenuSynchronizerInterface
 
         if (!empty($contentTypes)) {
             $builder->andWhere('content_type NOT IN (:contentTypes)');
-            $builder->setParameter(':contentTypes', $contentTypes, Connection::PARAM_STR_ARRAY);
+            $builder->setParameter('contentTypes', $contentTypes, ArrayParameterType::STRING);
         }
 
-        $builder->execute();
+        $builder->executeStatement();
     }
 
     private function cleanupContentTypeEntries(): void
@@ -168,8 +170,8 @@ class MenuSynchronizer implements MenuSynchronizerInterface
             ->andWhere('content_type IS NOT NULL')
             ->groupBy('content_type')
             ->having('COUNT(content_type) > 1')
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         if (empty($ids)) {
             return;
@@ -178,7 +180,7 @@ class MenuSynchronizer implements MenuSynchronizerInterface
         $builder = $this->em->getConnection()->createQueryBuilder();
         $builder->delete('s_core_menu');
         $builder->andWhere('id IN (:ids)');
-        $builder->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
-        $builder->execute();
+        $builder->setParameter('ids', $ids, ArrayParameterType::INTEGER);
+        $builder->executeStatement();
     }
 }

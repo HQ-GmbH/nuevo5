@@ -20,14 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model\DBAL;
 
-use Doctrine\DBAL\ForwardCompatibility\DriverStatement;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\Result as DbalResult;
+use InvalidArgumentException;
+use Nuevo5\Components\Dbal\GroupedResult;
 use PDO;
-use RuntimeException;
 
 /**
  * Class Result which allows to paginate dbal queries.
@@ -42,9 +46,9 @@ class Result
     protected $data;
 
     /**
-     * Contains the executed pdo statement of the passed query builder.
+     * Contains the result of the executed query builder.
      *
-     * @var DriverStatement
+     * @var DbalResult
      */
     protected $statement;
 
@@ -57,7 +61,9 @@ class Result
     protected $totalCount;
 
     /**
-     * The fetch mode which is used for the PDOStatement->fetch() function.
+     * The PDO fetch mode that defines the structure of getData(). Supported: PDO::FETCH_ASSOC, PDO::FETCH_NUM,
+     * PDO::FETCH_COLUMN, PDO::FETCH_KEY_PAIR, PDO::FETCH_GROUP (optionally with PDO::FETCH_ASSOC),
+     * PDO::FETCH_GROUP | PDO::FETCH_COLUMN and PDO::FETCH_GROUP | PDO::FETCH_UNIQUE (optionally with PDO::FETCH_ASSOC).
      *
      * @var int
      */
@@ -82,14 +88,10 @@ class Result
             $this->addTotalCountSelect($builder);
         }
 
-        $statement = $builder->execute();
-        if (\is_int($statement) || \is_string($statement)) {
-            throw new RuntimeException('QueryBuilder statement not valid');
-        }
-        $this->statement = $statement;
+        $this->statement = $builder->executeQuery();
 
         if ($useCountQuery) {
-            $this->totalCount = $builder->getConnection()->fetchColumn(
+            $this->totalCount = (int) $builder->getConnection()->fetchOne(
                 'SELECT FOUND_ROWS() as count'
             );
         }
@@ -103,7 +105,7 @@ class Result
     public function getData()
     {
         if ($this->data === null) {
-            $this->data = $this->statement->fetchAll($this->fetchMode);
+            $this->data = $this->fetchAll();
         }
 
         return $this->data;
@@ -118,6 +120,37 @@ class Result
     public function getTotalCount()
     {
         return $this->totalCount;
+    }
+
+    /**
+     * Fetches all rows in the structure of the former PDO fetch mode; DBAL 3 no longer accepts fetch modes.
+     *
+     * @throws InvalidArgumentException if the fetch mode is not supported
+     *
+     * @return array<mixed>
+     */
+    private function fetchAll(): array
+    {
+        switch ($this->fetchMode) {
+            case PDO::FETCH_ASSOC:
+                return $this->statement->fetchAllAssociative();
+            case PDO::FETCH_NUM:
+                return $this->statement->fetchAllNumeric();
+            case PDO::FETCH_COLUMN:
+                return $this->statement->fetchFirstColumn();
+            case PDO::FETCH_KEY_PAIR:
+                return $this->statement->fetchAllKeyValue();
+            case PDO::FETCH_GROUP:
+            case PDO::FETCH_GROUP | PDO::FETCH_ASSOC:
+                return GroupedResult::fetchAllAssociativeGrouped($this->statement);
+            case PDO::FETCH_GROUP | PDO::FETCH_COLUMN:
+                return GroupedResult::fetchAllColumnGrouped($this->statement);
+            case PDO::FETCH_GROUP | PDO::FETCH_UNIQUE:
+            case PDO::FETCH_GROUP | PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC:
+                return $this->statement->fetchAllAssociativeIndexed();
+            default:
+                throw new InvalidArgumentException(sprintf('Fetch mode %d is not supported.', $this->fetchMode));
+        }
     }
 
     /**

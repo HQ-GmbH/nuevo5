@@ -22,13 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Service;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_TestCase;
-use PDO;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -73,11 +75,21 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
     {
         parent::tearDownAfterClass();
 
-        foreach (self::$_cleanup as $entityName => $ids) {
+        // Doctrine ORM 2.16+ no longer orders deletions by class: delete the customers first,
+        // their addresses are removed by the database and still reference the test countries.
+        $cleanup = self::$_cleanup;
+        if (isset($cleanup[Customer::class])) {
+            $cleanup = [Customer::class => $cleanup[Customer::class]] + $cleanup;
+        }
+        foreach ($cleanup as $entityName => $ids) {
             foreach ($ids as $id) {
                 $model = self::$modelManager->find($entityName, $id);
                 static::assertNotNull($model);
                 self::$modelManager->remove($model);
+            }
+            if ($entityName === Customer::class) {
+                self::$modelManager->flush();
+                self::$modelManager->clear();
             }
         }
 
@@ -222,7 +234,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
     {
         $address = self::$modelManager->find(Address::class, $addressId);
 
-        $unusedAddressId = self::$connection->executeQuery('SELECT id FROM s_user_addresses WHERE user_id = ? AND id != ?', [$address->getCustomer()->getId(), $address->getId()])->fetch(PDO::FETCH_COLUMN);
+        $unusedAddressId = self::$connection->executeQuery('SELECT id FROM s_user_addresses WHERE user_id = ? AND id != ?', [$address->getCustomer()->getId(), $address->getId()])->fetchOne();
         static::assertGreaterThan(0, $unusedAddressId, 'No unused address found.');
 
         $unusedAddress = self::$modelManager->find(Address::class, $unusedAddressId);

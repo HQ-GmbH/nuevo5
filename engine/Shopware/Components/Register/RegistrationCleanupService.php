@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Register;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
+use Doctrine\DBAL\Exception as DBALException;
 use Shopware_Components_Config;
 
 class RegistrationCleanupService implements RegistrationCleanupServiceInterface
@@ -60,16 +63,16 @@ class RegistrationCleanupService implements RegistrationCleanupServiceInterface
             $queryBuilder->delete('s_core_optin')
                 ->where('type = "swRegister"')
                 ->andWhere('datum < NOW() - INTERVAL :interval DAY')
-                ->setParameter(':interval', $interval)
-                ->execute();
+                ->setParameter('interval', $interval)
+                ->executeStatement();
 
             $queryBuilder->delete('s_user')
                 ->where('doubleOptinEmailSentDate < NOW() - INTERVAL :interval DAY')
                 ->andWhere('doubleOptinConfirmDate IS NULL')
                 ->andWhere('doubleOptinRegister = true')
                 ->andWhere('active = 0')
-                ->setParameter(':interval', $interval)
-                ->execute();
+                ->setParameter('interval', $interval)
+                ->executeStatement();
 
             $this->connection->commit();
         } catch (DBALException $exp) {

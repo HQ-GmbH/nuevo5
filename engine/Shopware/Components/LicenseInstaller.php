@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DBALException;
 use PDOException;
 use RuntimeException;
 use Shopware\Components\License\Struct\LicenseInformation;
@@ -49,7 +53,7 @@ class LicenseInstaller
         try {
             // Delete previous inserted licenses
             $sql = "DELETE FROM s_core_licenses WHERE module = 'SwagCommercial'";
-            $this->connection->query($sql);
+            $this->connection->executeQuery($sql);
 
             // Insert new license
             $sql = <<<'EOT'
@@ -57,19 +61,18 @@ INSERT INTO s_core_licenses (module,host,label,license,version,type,source,added
 VALUES (:module,:host,:label,:license,:version,:type,:source,now(),:creation,:expiration,1)
 EOT;
 
-            $prepareStatement = $this->connection->prepare($sql);
-            $prepareStatement->execute([
-                ':module' => $license->module,
-                ':host' => $license->host,
-                ':label' => $license->label,
-                ':license' => $license->license,
-                ':version' => $license->version,
-                ':type' => $license->type,
-                ':source' => $license->source,
-                ':creation' => $this->checkDate($license->creation),
-                ':expiration' => $this->checkDate($license->expiration),
+            $this->connection->executeStatement($sql, [
+                'module' => $license->module,
+                'host' => $license->host,
+                'label' => $license->label,
+                'license' => $license->license,
+                'version' => $license->version,
+                'type' => $license->type,
+                'source' => $license->source,
+                'creation' => $this->checkDate($license->creation),
+                'expiration' => $this->checkDate($license->expiration),
             ]);
-        } catch (PDOException $e) {
+        } catch (DBALException|PDOException $e) {
             throw new RuntimeException('Could not insert license into database', 0, $e);
         }
     }

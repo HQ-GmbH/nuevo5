@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -253,9 +256,9 @@ class Shopware_Controllers_Backend_CustomerStream extends Shopware_Controllers_B
         $connection = $this->container->get(Connection::class);
 
         try {
-            $connection->executeUpdate(
+            $connection->executeStatement(
                 'INSERT INTO s_customer_streams_mapping (stream_id, customer_id) VALUES (:streamId, :customerId)',
-                [':streamId' => $streamId, ':customerId' => $customerId]
+                ['streamId' => $streamId, 'customerId' => $customerId]
             );
             $this->View()->assign('success', true);
         } catch (Exception $e) {
@@ -273,9 +276,9 @@ class Shopware_Controllers_Backend_CustomerStream extends Shopware_Controllers_B
 
         $connection = $this->container->get(Connection::class);
 
-        $connection->executeUpdate(
+        $connection->executeStatement(
             'DELETE FROM s_customer_streams_mapping WHERE stream_id = :streamId AND customer_id = :customerId',
-            [':streamId' => $streamId, ':customerId' => $customerId]
+            ['streamId' => $streamId, 'customerId' => $customerId]
         );
 
         $this->View()->assign('success', true);

@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Bundle\StoreFrontBundle\Service\CategoryServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -232,7 +236,7 @@ class sCategories implements Enlight_Hook
              FROM s_articles_categories_seo
              WHERE article_id = :articleId
              AND shop_id = :shopId',
-            [':articleId' => $articleId, ':shopId' => $shopId]
+            ['articleId' => $articleId, 'shopId' => $shopId]
         );
 
         if ($id) {
@@ -463,9 +467,9 @@ class sCategories implements Enlight_Hook
             ->where('parent IN ( :ids )')
             ->andWhere('category.active = 1')
             ->groupBy('parent')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAllKeyValue();
+        return $query->executeQuery()->fetchAllKeyValue();
     }
 
     /**
@@ -489,10 +493,10 @@ class sCategories implements Enlight_Hook
             ->andWhere('category.shops IS NULL OR category.shops LIKE :shopId')
             ->orderBy('category.position', 'ASC')
             ->addOrderBy('category.id')
-            ->setParameter(':parentId', $ids, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':shopId', '%|' . $shopId . '|%');
+            ->setParameter('parentId', $ids, ArrayParameterType::INTEGER)
+            ->setParameter('shopId', '%|' . $shopId . '|%');
 
-        return $query->execute()->fetchAllKeyValue();
+        return $query->executeQuery()->fetchAllKeyValue();
     }
 
     /**
@@ -509,9 +513,9 @@ class sCategories implements Enlight_Hook
         $query->select(['category.path'])
             ->from('s_categories', 'category')
             ->where('category.id = :id')
-            ->setParameter(':id', $id);
+            ->setParameter('id', $id);
 
-        $path = $query->execute()->fetchOne();
+        $path = $query->executeQuery()->fetchOne();
 
         $ids = [$id];
 

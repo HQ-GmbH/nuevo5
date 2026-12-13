@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AccountBundle\Service;
@@ -60,7 +63,7 @@ class OptInLoginService implements OptInLoginServiceInterface
                 WHERE id = :id;
 SQL;
 
-            return (string) $this->connection->fetchColumn($sql, [':id' => $optInId]);
+            return (string) $this->connection->fetchOne($sql, ['id' => $optInId]);
         }
 
         return Random::getAlphanumericString(32);
@@ -74,11 +77,7 @@ SQL;
             WHERE id = :optInId
 SQL;
 
-        $statement = $this->connection->prepare($sql);
-        $statement->bindParam(':hash', $newHash);
-        $statement->bindParam(':optInId', $optInId);
-
-        $statement->execute();
+        $this->connection->executeStatement($sql, ['hash' => $newHash, 'optInId' => $optInId]);
     }
 
     protected function updateUserSentDate(int $userId): void
@@ -89,10 +88,7 @@ SQL;
             WHERE id = :userId
 SQL;
 
-        $statement = $this->connection->prepare($sql);
-        $statement->bindParam(':userId', $userId);
-
-        $statement->execute();
+        $this->connection->executeStatement($sql, ['userId' => $userId]);
     }
 
     private function isDateInLast15Minutes(DateTimeInterface $lastSentDate): bool
