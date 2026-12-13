@@ -166,7 +166,8 @@ class PreCommitChecks
                 $configParameter = '--config engine/Library/Enlight/.php-cs-fixer.php';
             }
 
-            exec('./vendor/bin/php-cs-fixer fix -v ' . $configParameter . ' --no-ansi --dry-run ' . escapeshellarg($file) . ' 2>&1', $output, $return);
+            // --path-mode=intersection: files excluded by the configuration (e.g. LegacyPhpDumper) stay excluded
+            exec('./vendor/bin/php-cs-fixer fix -v ' . $configParameter . ' --no-ansi --dry-run --path-mode=intersection ' . escapeshellarg($file) . ' 2>&1', $output, $return);
 
             if ($return !== 0) {
                 $this->writeln('- ' . preg_replace('#^(\s+)?\d\)\s#', '', $output[3]), 2);

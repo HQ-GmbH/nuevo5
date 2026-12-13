@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\DependencyInjection;
@@ -59,6 +62,19 @@ class ContainerTest extends TestCase
 
         $this->container->set('someKey', $object);
         static::assertSame($object, $this->container->get('someKey'));
+    }
+
+    /**
+     * Symfony 5 only accepts objects in Container::set(); Shopware keeps accepting other values (e.g. "sessionid").
+     */
+    public function testSetNonObjectResource(): void
+    {
+        $this->container->set('sessionid', 'abc123');
+        static::assertSame('abc123', $this->container->get('sessionid'));
+        static::assertTrue($this->container->initialized('sessionid'));
+
+        $this->container->set('sessionid', ['a', 'b']);
+        static::assertSame(['a', 'b'], $this->container->get('sessionid'));
     }
 
     public function testHas(): void
