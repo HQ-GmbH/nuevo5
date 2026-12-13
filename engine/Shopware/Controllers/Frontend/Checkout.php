@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\Validator\AddressValidatorInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
@@ -1274,16 +1275,16 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             $basket[CheckoutKey::TAX_RATES] = $this->getTaxRates($basket);
 
             $basket[CheckoutKey::SHIPPING_COSTS] = $shippingCosts['netto'];
-            $basket[CheckoutKey::AMOUNT] = round($basket[CartKey::AMOUNT_NET_NUMERIC], 2);
-            $basket[CheckoutKey::AMOUNT_TAX] = round($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] - $basket[CartKey::AMOUNT_NET_NUMERIC], 2);
-            $basket[CheckoutKey::AMOUNT_WITH_TAX] = round($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC], 2);
+            $basket[CheckoutKey::AMOUNT] = Rounding::round($basket[CartKey::AMOUNT_NET_NUMERIC], 2);
+            $basket[CheckoutKey::AMOUNT_TAX] = Rounding::round($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] - $basket[CartKey::AMOUNT_NET_NUMERIC], 2);
+            $basket[CheckoutKey::AMOUNT_WITH_TAX] = Rounding::round($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC], 2);
         } else {
             $basket[CheckoutKey::TAX_RATES] = $this->getTaxRates($basket);
 
             $basket[CheckoutKey::SHIPPING_COSTS] = $shippingCosts['brutto'];
             $basket[CheckoutKey::AMOUNT] = $basket[CartKey::AMOUNT_NUMERIC];
 
-            $basket[CheckoutKey::AMOUNT_TAX] = round($basket[CartKey::AMOUNT_NUMERIC] - $basket[CartKey::AMOUNT_NET_NUMERIC], 2);
+            $basket[CheckoutKey::AMOUNT_TAX] = Rounding::round($basket[CartKey::AMOUNT_NUMERIC] - $basket[CartKey::AMOUNT_NET_NUMERIC], 2);
         }
 
         $this->View()->assign(CheckoutKey::BASKET_PROPORTIONAL, $basket);

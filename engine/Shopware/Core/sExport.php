@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AttributeBundle\Service\CrudService;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -451,7 +452,7 @@ class sExport implements Enlight_Hook
 
         switch ($esc_type) {
             case 'number':
-                return number_format((float) $string, 2, $this->sSettings['dec_separator'], '');
+                return Rounding::numberFormat((float) $string, 2, $this->sSettings['dec_separator'], '');
 
             case 'csv':
                 if (empty($this->sSettings['escaped_line_separator'])) {
@@ -1584,7 +1585,7 @@ class sExport implements Enlight_Hook
         if ($this->sCurrency === false) {
             throw new RuntimeException('Currency could not be fetched correctly.');
         }
-        $payment['surcharge'] = round($payment['surcharge'] * $this->sCurrency['factor'], 2);
+        $payment['surcharge'] = Rounding::round($payment['surcharge'] * $this->sCurrency['factor'], 2);
 
         return $this->sGetArticlePremiumShippingcosts($article, $payment, $country, $dispatch);
     }
@@ -1855,7 +1856,7 @@ class sExport implements Enlight_Hook
             throw new RuntimeException('Currency could not be fetched correctly.');
         }
         $result['shippingcosts'] *= $this->sCurrency['factor'];
-        $result['shippingcosts'] = round($result['shippingcosts'], 2);
+        $result['shippingcosts'] = Rounding::round($result['shippingcosts'], 2);
         if (!empty($payment['surcharge']) && (int) $dispatchData['surcharge_calculation'] !== Dispatch::SURCHARGE_CALCULATION_NEVER && (empty($article['shippingfree']) || empty($dispatchData['surcharge_calculation']))) {
             $result['shippingcosts'] += $payment['surcharge'];
         }
