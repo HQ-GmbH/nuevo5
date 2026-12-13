@@ -216,7 +216,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 |---|---|---|---|---|
 | D1 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke; D1a: DBAL 2.13 → 3.10 und ORM 2.15 → 2.20 (Brücke, Plugin-Änderungen in `docs/handbuch/STICHPUNKTE.md`), D1b: ORM 3 / DBAL 4 | L | hoch | in Arbeit (D1a) seit 13.12.2026 |
 | D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | in Arbeit (D2a) seit 13.12.2026 |
-| D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | offen |
+| D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | in Arbeit seit 13.12.2026 |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit | M | gering–mittel | offen |
 | D6 | Große Brüche: Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version | offen |

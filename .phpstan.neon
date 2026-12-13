@@ -88,9 +88,6 @@ parameters:
         # Some day this should be specified
         - '#generic class PDOStatement .*does not specify its types: rowType#'
 
-        # This method does not exist, but it does not throw an error. Needs to be checked
-        - '#Call to an undefined method Enlight_Template_Manager::setCompileId\(\)#'
-
         - # This property contains many repositories, so we do not specify the type
             message: '#with generic class Shopware\\Components\\Model\\ModelRepository does not specify its types: TEntityClass#'
             path: engine/Shopware/Controllers/Backend/Config.php
