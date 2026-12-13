@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -83,7 +86,9 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
         $this->resource->create(['name' => 'second', 'presetData' => '{}']);
         $this->resource->create(['name' => 'third', 'presetData' => '{}']);
 
-        $this->Request()->setMethod('POST')->setPost(['id' => $first->getId()]);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost(['id' => $first->getId()]);
         $this->dispatch('/backend/EmotionPreset/delete');
 
         $data = $this->View()->getAssign();
@@ -93,7 +98,8 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testLoadPresetActionShouldFail(): void
     {
-        $this->Request()->setMethod('POST')->setPost([
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
             'id' => null,
         ]);
         $this->dispatch('/backend/EmotionPreset/loadPreset');
@@ -108,7 +114,9 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
     {
         $preset = $this->resource->create($this->presetData);
 
-        $this->Request()->setMethod('POST')->setPost([
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost([
             'id' => $preset->getId(),
         ]);
         $this->dispatch('/backend/EmotionPreset/loadPreset');
@@ -121,7 +129,8 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testCreateShouldFail(): void
     {
-        $this->Request()->setMethod('POST')->setPost(['name' => 'first', 'presetData' => '{}']);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['name' => 'first', 'presetData' => '{}']);
 
         $this->dispatch('/backend/EmotionPreset/save');
 
@@ -132,7 +141,8 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testCreate(): void
     {
-        $this->Request()->setMethod('POST')->setPost(['name' => 'first', 'presetData' => '{}', 'emotionId' => 1]);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['name' => 'first', 'presetData' => '{}', 'emotionId' => 1]);
 
         $this->dispatch('/backend/EmotionPreset/save');
 
@@ -144,7 +154,8 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
     public function testUpdate(): void
     {
         $preset = $this->resource->create(['name' => 'first', 'presetData' => '{}', 'emotionId' => 1]);
-        $this->Request()->setMethod('POST')->setPost([
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
             'id' => $preset->getId(),
             'name' => 'updated',
             'presetData' => '{}',
@@ -162,7 +173,8 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testImportAssetsShouldFail(): void
     {
-        $this->Request()->setMethod('POST')->setPost([
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
             'syncKey' => 'key',
         ]);
         $this->dispatch('/backend/EmotionPreset/importAsset');
@@ -183,7 +195,9 @@ class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
         $presetData = json_decode($preset->getPresetData(), true);
         $element = $presetData['elements'][0];
 
-        $this->Request()->setMethod('POST')->setPost([
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost([
             'id' => $preset->getId(),
             'syncKey' => $element['syncKey'],
         ]);

@@ -309,7 +309,7 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
      */
     public function getProxyUrl(?Request $request = null)
     {
-        $proxyUrl = trim($this->Config()->get('proxy'));
+        $proxyUrl = trim((string) $this->Config()->get('proxy'));
         if (!empty($proxyUrl)) {
             return $proxyUrl;
         }
@@ -764,7 +764,7 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
      */
     private function invalidate($cacheId = null)
     {
-        $proxyUrl = trim($this->Config()->get('proxy'));
+        $proxyUrl = trim((string) $this->Config()->get('proxy'));
         if (!empty($proxyUrl)) {
             return $this->invalidateWithBANRequest($proxyUrl, $cacheId);
         }

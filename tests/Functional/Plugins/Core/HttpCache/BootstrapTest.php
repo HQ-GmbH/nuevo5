@@ -77,7 +77,9 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         $this->pluginManager->installPlugin($plugin);
         $this->pluginManager->activatePlugin($plugin);
 
-        Shopware()->Container()->reset('plugins')->load('plugins');
+        Shopware()->Container()->reset('plugins');
+
+        Shopware()->Container()->load('plugins');
 
         parent::setUp();
     }

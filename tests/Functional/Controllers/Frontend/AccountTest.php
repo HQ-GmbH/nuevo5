@@ -253,7 +253,8 @@ class AccountTest extends ControllerTestCase
         $this->logOutCustomer();
 
         $request = new Enlight_Controller_Request_RequestTestCase();
-        $request->setMethod(Request::METHOD_GET)->setParam('hash', $hash);
+        $request->setMethod(Request::METHOD_GET);
+        $request->setParam('hash', $hash);
         $controller->setRequest($request);
         $controller->resetPasswordAction();
 
@@ -269,7 +270,9 @@ class AccountTest extends ControllerTestCase
         $controller = $this->getController();
         $request = new Enlight_Controller_Request_RequestTestCase();
 
-        $request->setMethod(Request::METHOD_POST)->setParam('email', $mail);
+        $request->setMethod(Request::METHOD_POST);
+
+        $request->setParam('email', $mail);
         $controller->setRequest($request);
         $controller->passwordAction();
 

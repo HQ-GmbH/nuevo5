@@ -1466,10 +1466,7 @@ EOF;
 
         $code = <<<'EOF'
 
-    /**
-     * @return array|bool|float|int|string|null
-     */
-    public function getParameter($name)
+    public function getParameter($name): array|bool|string|int|float|\UnitEnum|null
     {
         $name = (string) $name;
         if (isset($this->buildParameters[$name])) {

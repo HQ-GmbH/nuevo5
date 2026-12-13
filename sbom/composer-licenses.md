@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `7c066fcf8caad67ac9162d4b5115d354`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `4f06085d20213e7a0ee39c8c688e14b6`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -71,36 +71,38 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `superbalist/flysystem-google-storage` | 7.2.2 | MIT |
 | `symfony/cache` | 7.4.26 | MIT |
 | `symfony/cache-contracts` | 3.8.1 | MIT |
-| `symfony/config` | 6.4.51 | MIT |
-| `symfony/console` | 6.4.51 | MIT |
-| `symfony/dependency-injection` | 6.4.51 | MIT |
+| `symfony/config` | 7.4.26 | MIT |
+| `symfony/console` | 7.4.26 | MIT |
+| `symfony/dependency-injection` | 7.4.26 | MIT |
 | `symfony/deprecation-contracts` | 3.8.1 | MIT |
-| `symfony/error-handler` | 6.4.49 | MIT |
-| `symfony/event-dispatcher` | 6.4.44 | MIT |
+| `symfony/error-handler` | 7.4.26 | MIT |
+| `symfony/event-dispatcher` | 7.4.17 | MIT |
 | `symfony/event-dispatcher-contracts` | 3.8.1 | MIT |
-| `symfony/expression-language` | 6.4.51 | MIT |
-| `symfony/filesystem` | 6.4.50 | MIT |
-| `symfony/finder` | 6.4.51 | MIT |
-| `symfony/form` | 6.4.52 | MIT |
-| `symfony/http-foundation` | 6.4.51 | MIT |
-| `symfony/http-kernel` | 6.4.52 | MIT |
-| `symfony/mime` | 6.4.51 | MIT |
-| `symfony/options-resolver` | 6.4.49 | MIT |
+| `symfony/expression-language` | 7.4.26 | MIT |
+| `symfony/filesystem` | 7.4.26 | MIT |
+| `symfony/finder` | 7.4.26 | MIT |
+| `symfony/form` | 7.4.26 | MIT |
+| `symfony/http-foundation` | 7.4.26 | MIT |
+| `symfony/http-kernel` | 7.4.26 | MIT |
+| `symfony/mime` | 7.4.26 | MIT |
+| `symfony/options-resolver` | 7.4.22 | MIT |
 | `symfony/polyfill-intl-grapheme` | 1.44.1 | MIT |
 | `symfony/polyfill-intl-idn` | 1.43.0 | MIT |
 | `symfony/polyfill-intl-normalizer` | 1.43.0 | MIT |
-| `symfony/process` | 6.4.49 | MIT |
+| `symfony/polyfill-php84` | 1.43.0 | MIT |
+| `symfony/polyfill-php85` | 1.44.0 | MIT |
+| `symfony/process` | 7.4.26 | MIT |
 | `symfony/property-access` | 7.4.26 | MIT |
 | `symfony/property-info` | 7.4.26 | MIT |
-| `symfony/serializer` | 6.4.52 | MIT |
+| `symfony/serializer` | 7.4.26 | MIT |
 | `symfony/service-contracts` | 3.8.1 | MIT |
 | `symfony/string` | 7.4.26 | MIT |
 | `symfony/translation-contracts` | 3.8.1 | MIT |
 | `symfony/type-info` | 7.4.26 | MIT |
-| `symfony/validator` | 6.4.52 | MIT |
+| `symfony/validator` | 7.4.26 | MIT |
 | `symfony/var-dumper` | 7.4.26 | MIT |
 | `symfony/var-exporter` | 7.4.22 | MIT |
-| `symfony/web-link` | 6.4.32 | MIT |
+| `symfony/web-link` | 7.4.26 | MIT |
 | `voku/anti-xss` | 4.1.50 | MIT |
 | `voku/portable-ascii` | 2.1.1 | MIT |
 | `voku/portable-utf8` | 6.1.2 | (Apache-2.0 or GPL-2.0) |

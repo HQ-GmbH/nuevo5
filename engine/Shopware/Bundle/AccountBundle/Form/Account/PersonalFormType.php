@@ -161,26 +161,26 @@ class PersonalFormType extends AbstractType
 
         if ($this->config->get('shopSalutationRequired')) {
             $builder->add('salutation', SalutationType::class, [
-                'constraints' => [new NotBlank(['message' => ''])],
+                'constraints' => [new NotBlank(message: '')],
             ]);
         }
 
         $builder->add('title', TextType::class);
 
         $builder->add('firstname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => '']), new Regex([
-                'pattern' => self::DOMAIN_NAME_REGEX,
-                'match' => false,
-                'message' => $this->getSnippet(self::SNIPPET_URL),
-            ])],
+            'constraints' => [new NotBlank(message: ''), new Regex(
+                pattern: self::DOMAIN_NAME_REGEX,
+                match: false,
+                message: $this->getSnippet(self::SNIPPET_URL),
+            )],
         ]);
 
         $builder->add('lastname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => '']), new Regex([
-                'pattern' => self::DOMAIN_NAME_REGEX,
-                'match' => false,
-                'message' => $this->getSnippet(self::SNIPPET_URL),
-            ])],
+            'constraints' => [new NotBlank(message: ''), new Regex(
+                pattern: self::DOMAIN_NAME_REGEX,
+                match: false,
+                message: $this->getSnippet(self::SNIPPET_URL),
+            )],
         ]);
 
         $builder->add('birthday', BirthdayType::class, [
@@ -217,9 +217,9 @@ class PersonalFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->get('showBirthdayField') && $this->config->get('requireBirthdayField')) {
-            $constraints[] = new NotBlank([
-                'message' => $this->getSnippet(self::SNIPPET_BIRTHDAY),
-            ]);
+            $constraints[] = new NotBlank(
+                message: $this->getSnippet(self::SNIPPET_BIRTHDAY),
+            );
         }
 
         return $constraints;
@@ -233,10 +233,10 @@ class PersonalFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->get('ACTDPRCHECK')) {
-            $constraints[] = new EqualTo([
-                'value' => 1,
-                'message' => $this->getSnippet(['namespace' => 'frontend/index/privacy', 'name' => 'PrivacyCheckboxError']),
-            ]);
+            $constraints[] = new EqualTo(
+                value: 1,
+                message: $this->getSnippet(['namespace' => 'frontend/index/privacy', 'name' => 'PrivacyCheckboxError']),
+            );
         }
 
         return $constraints;

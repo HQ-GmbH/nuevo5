@@ -125,7 +125,7 @@ class AddressValidator implements AddressValidatorInterface
         $constraints = [];
 
         if ($this->config->offsetGet('showphonenumberfield') && $this->config->offsetGet('requirePhoneField')) {
-            $constraints[] = new NotBlank(['message' => '']);
+            $constraints[] = new NotBlank(message: '');
         }
 
         return $constraints;
@@ -139,7 +139,7 @@ class AddressValidator implements AddressValidatorInterface
         $constraints = [];
 
         if ($this->config->offsetGet('showAdditionAddressLine1') && $this->config->offsetGet('requireAdditionAddressLine1')) {
-            $constraints[] = new NotBlank(['message' => '']);
+            $constraints[] = new NotBlank(message: '');
         }
 
         return $constraints;
@@ -153,7 +153,7 @@ class AddressValidator implements AddressValidatorInterface
         $constraints = [];
 
         if ($this->config->offsetGet('showAdditionAddressLine2') && $this->config->offsetGet('requireAdditionAddressLine2')) {
-            $constraints[] = new NotBlank(['message' => '']);
+            $constraints[] = new NotBlank(message: '');
         }
 
         return $constraints;

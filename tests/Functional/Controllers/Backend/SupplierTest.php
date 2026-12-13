@@ -84,7 +84,8 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testAddSupplier()
     {
-        $this->Request()->setMethod('POST')->setPost($this->supplierData);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($this->supplierData);
         $this->dispatch('backend/supplier/createSupplier');
         static::assertTrue($this->View()->success);
 
@@ -112,7 +113,9 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
         }
         $supplier['name'] = '___testSupplier_UPDATE';
 
-        $this->Request()->setMethod('POST')->setPost($supplier);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($supplier);
         $this->dispatch('backend/supplier/updateSupplier');
         static::assertTrue($this->View()->success);
 
@@ -132,7 +135,8 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testDeleteSupplier(array $lastSupplier)
     {
-        $this->Request()->setMethod('POST')->setPost(['id' => $lastSupplier['id']]);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $lastSupplier['id']]);
         $this->dispatch('backend/supplier/deleteSupplier');
         static::assertTrue($this->View()->success);
     }

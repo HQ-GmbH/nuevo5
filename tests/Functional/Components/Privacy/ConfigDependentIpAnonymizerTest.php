@@ -89,16 +89,15 @@ class ConfigDependentIpAnonymizerTest extends Enlight_Components_Test_Controller
 
         Shopware()->Container()->reset(\Shopware\Components\Privacy\IpAnonymizerInterface::class);
 
-        $this->Request()
-            ->setClientIp('127.0.0.1')
-            ->setMethod('POST')
-            ->setPost([
-                'type' => 'backend',
-                'key' => 'Shopcache',
-                'text' => 'Shopcache wurde geleert',
-                'user' => 'Demo user',
-                'value4' => '',
-            ]);
+        $this->Request()->setClientIp('127.0.0.1');
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
+            'type' => 'backend',
+            'key' => 'Shopcache',
+            'text' => 'Shopcache wurde geleert',
+            'user' => 'Demo user',
+            'value4' => '',
+        ]);
         $this->dispatch('/backend/Logger/createLog');
         $data = $this->View()->getAssign('data');
 
@@ -111,16 +110,15 @@ class ConfigDependentIpAnonymizerTest extends Enlight_Components_Test_Controller
 
         Shopware()->Container()->reset(\Shopware\Components\Privacy\IpAnonymizerInterface::class);
 
-        $this->Request()
-            ->setClientIp('2a00:1450:4001:816::200e')
-            ->setMethod('POST')
-            ->setPost([
-                'type' => 'backend',
-                'key' => 'Shopcache',
-                'text' => 'Shopcache wurde geleert',
-                'user' => 'Demo user',
-                'value4' => '',
-            ]);
+        $this->Request()->setClientIp('2a00:1450:4001:816::200e');
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
+            'type' => 'backend',
+            'key' => 'Shopcache',
+            'text' => 'Shopcache wurde geleert',
+            'user' => 'Demo user',
+            'value4' => '',
+        ]);
         $this->dispatch('/backend/Logger/createLog');
         $data = $this->View()->getAssign('data');
 
@@ -135,16 +133,15 @@ class ConfigDependentIpAnonymizerTest extends Enlight_Components_Test_Controller
         // Reset the controller as well, since it already has the service injected
         Shopware()->Container()->reset('shopware_controllers_backend_logger');
 
-        $this->Request()
-            ->setClientIp('127.0.0.1')
-            ->setMethod('POST')
-            ->setPost([
-                'type' => 'backend',
-                'key' => 'Shopcache',
-                'text' => 'Shopcache wurde geleert',
-                'user' => 'Demo user',
-                'value4' => '',
-            ]);
+        $this->Request()->setClientIp('127.0.0.1');
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
+            'type' => 'backend',
+            'key' => 'Shopcache',
+            'text' => 'Shopcache wurde geleert',
+            'user' => 'Demo user',
+            'value4' => '',
+        ]);
         $this->dispatch('/backend/Logger/createLog');
         $data = $this->View()->getAssign('data');
 

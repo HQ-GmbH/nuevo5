@@ -215,7 +215,7 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
      */
     public function mapCustomerAccountAction()
     {
-        $mapCustomerAccountValue = $this->Request()->request->getInt('mapCustomerAccountValue');
+        $mapCustomerAccountValue = (int) $this->Request()->request->get('mapCustomerAccountValue');
 
         $repository = $this->getModelManager()->getRepository(Customer::class);
         $customer = $repository->find($mapCustomerAccountValue);
