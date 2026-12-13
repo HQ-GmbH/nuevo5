@@ -1,0 +1,66 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Product detail page, basket and price display.
+*/
+.product--detail-upper .product--image-container .image--box,
+.image-slider--item .image--element {
+    .border-radius(@n5-radius);
+    overflow: hidden;
+}
+
+.product--buybox {
+    .price--content {
+        .unitize(font-size, 24);
+        .unitize(line-height, 28);
+        font-family: @n5-display-stack;
+        font-weight: 700;
+    }
+
+    .price--discount .price--content {
+        color: @n5-orange;
+    }
+
+    .content--discount,
+    .price--line-through {
+        color: @n5-ink-muted;
+    }
+
+    // Quantity selection as a chip
+    .buybox--quantity .select-field select {
+        .border-radius(@n5-radius-pill);
+        .unitize-padding(0, 40, 0, 16);
+    }
+
+    .buybox--button {
+        .border-radius(@n5-radius);
+    }
+}
+
+.product--title {
+    font-family: @n5-display-stack;
+}
+
+.tab-menu--product .tab--navigation .tab--link {
+    font-weight: 600;
+}
+
+// Basket and checkout: prices and totals in the display font
+.basket--footer .entry--total .entry--value,
+.basket--footer .entry--total .entry--label,
+.aggregation--list .entry--total {
+    font-family: @n5-display-stack;
+    font-weight: 700;
+}
+
+.table--tr .column--total-price,
+.table--tr .column--unit-price {
+    font-family: @n5-display-stack;
+    font-weight: 600;
+}
+
+.basket--item .item--quantity .select-field select,
+.table--tr .column--quantity .select-field select {
+    .border-radius(@n5-radius-pill);
+}

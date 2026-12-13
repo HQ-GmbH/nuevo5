@@ -46,7 +46,7 @@ class ThemeInitializeCommand extends ShopwareCommand
     {
         $this
             ->setName('sw:theme:initialize')
-            ->setDescription('Initializes themes. Enables responsive theme for the default shop.');
+            ->setDescription('Initializes themes. Enables the theme nuevo5 for the default shop.');
     }
 
     /**
@@ -60,8 +60,8 @@ class ThemeInitializeCommand extends ShopwareCommand
 
         $this->conn = $this->container->get(\Doctrine\DBAL\Connection::class);
 
-        $templateId = $this->getResponsiveTemplateId();
-        $this->updateDefaultTemplateId($templateId);
+        // nuevo5: new installations use the theme nuevo5 (documents keep the templates of Responsive/Bare)
+        $this->updateDefaultTemplateId($this->getTemplateId('Nuevo5') ?? $this->getResponsiveTemplateId(), $this->getResponsiveTemplateId());
 
         $output->writeln('Themes initialized');
 
@@ -73,7 +73,7 @@ class ThemeInitializeCommand extends ShopwareCommand
      */
     private function getResponsiveTemplateId()
     {
-        $templateId = $this->conn->fetchOne('SELECT id FROM s_core_templates WHERE template LIKE "Responsive"');
+        $templateId = $this->getTemplateId('Responsive');
 
         if (!$templateId) {
             throw new RuntimeException('Could not get id for default template');
@@ -82,18 +82,22 @@ class ThemeInitializeCommand extends ShopwareCommand
         return (int) $templateId;
     }
 
-    /**
-     * @param int $templateId
-     */
-    private function updateDefaultTemplateId($templateId)
+    private function getTemplateId(string $template): ?int
+    {
+        $templateId = $this->conn->fetchOne('SELECT id FROM s_core_templates WHERE template = ?', [$template]);
+
+        return $templateId === false ? null : (int) $templateId;
+    }
+
+    private function updateDefaultTemplateId(int $templateId, int $documentTemplateId): void
     {
         $sql = <<<'EOF'
 UPDATE s_core_shops
 SET template_id = :templateId,
-    document_template_id = :templateId
+    document_template_id = :documentTemplateId
 WHERE `default` = 1
 EOF;
 
-        $this->conn->executeStatement($sql, ['templateId' => $templateId]);
+        $this->conn->executeStatement($sql, ['templateId' => $templateId, 'documentTemplateId' => $documentTemplateId]);
     }
 }

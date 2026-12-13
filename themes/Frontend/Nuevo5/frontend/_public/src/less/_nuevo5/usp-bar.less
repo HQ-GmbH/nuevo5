@@ -1,0 +1,103 @@
+/* nuevo5 – modified version of Shopware 5
+   Copyright (c) 2026 HQ GmbH and contributors
+   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Conversion header: one line (36px) on petrol-dark above the top bar, up to three benefits.
+Smartphones show the first benefit only; no automatic rotation (WCAG 2.2.2).
+Contrast: #FFFFFF on #0F2524 16.0:1, icons and focus outline #FF8A5B on #0F2524 6.8:1.
+*/
+.n5-usp-bar {
+    background: @n5-petrol-dark;
+    color: @n5-on-dark;
+    .unitize(font-size, 14);
+    .unitize(line-height, 20);
+
+    .container {
+        .unitize-padding(0, 10);
+        background: transparent;
+    }
+}
+
+.n5-usp-bar--list {
+    .unitize(min-height, 36);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.n5-usp-bar--entry {
+    display: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+    &:first-child {
+        display: block;
+    }
+}
+
+.n5-usp-bar--link,
+.n5-usp-bar--item {
+    .unitize-padding(8, 4);
+    display: flex;
+    align-items: center;
+    gap: @n5-space-2;
+    color: @n5-on-dark;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.n5-usp-bar--text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.n5-usp-bar--link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover,
+    &:focus {
+        color: @n5-on-dark;
+        text-decoration-thickness: 2px;
+    }
+
+    &:focus-visible {
+        outline-color: @n5-focus-color-on-dark !important;
+        outline-offset: -2px;
+    }
+}
+
+.n5-usp-bar [class^="icon--"] {
+    .unitize(font-size, 14);
+    flex-shrink: 0;
+    color: @n5-orange-light;
+}
+
+@media screen and (min-width: @tabletViewportWidth) {
+    .n5-usp-bar--list {
+        justify-content: space-between;
+    }
+
+    .n5-usp-bar--entry {
+        display: block;
+    }
+
+    .n5-usp-bar--entry + .n5-usp-bar--entry {
+        margin-left: @n5-space-5;
+    }
+}
+
+@media screen and (min-width: @tabletLandscapeViewportWidth) {
+    .n5-usp-bar--list {
+        justify-content: center;
+    }
+
+    .n5-usp-bar--entry + .n5-usp-bar--entry {
+        margin-left: @n5-space-7;
+    }
+}

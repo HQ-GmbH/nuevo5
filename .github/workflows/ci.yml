@@ -318,7 +318,7 @@ jobs:
             -   name: Install shop with demo data (make init)
                 run: make init
 
-            # docs/REFERENZ-TESTSET.md: default plugins, theme Responsive, storefront and order process.
+            # docs/REFERENZ-TESTSET.md: default plugins, theme nuevo5 (extends Responsive), storefront and order process.
             -   name: Referenz-Testset (Teil 1)
                 run: bash .github/scripts/reference-smoke.sh
 

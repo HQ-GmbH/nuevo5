@@ -6,7 +6,7 @@
 # Reference test set, part 1 (docs/REFERENZ-TESTSET.md): smoke test of a freshly
 # installed shop with demo data ("make init").
 #  1. All default plugins (engine/Shopware/Plugins/Default) can be installed and activated.
-#  2. The theme "Responsive" compiles; the generated JavaScript is syntactically valid.
+#  2. The theme of the default shop ("nuevo5", extends "Responsive") compiles; the generated JavaScript is syntactically valid.
 #  3. Storefront pages respond, and a customer can log in and place an order over HTTP.
 # Third-party plugins and customer themes are not part of the repository; they are added later
 # as part 2 (see docs/REFERENZ-TESTSET.md).
@@ -80,7 +80,7 @@ echo "Geprüfte Default-Plugins: $count"
 "${console[@]}" sw:cache:clear
 
 # ---------------------------------------------------------------------------------------------
-section "2. Theme Responsive kompilieren"
+section "2. Theme nuevo5 (Standard-Shop, erbt von Responsive) kompilieren"
 rm -f web/cache/*.css web/cache/*.js
 touch "$work/before-theme"
 if ! "${console[@]}" sw:theme:cache:generate; then
