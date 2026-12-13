@@ -370,7 +370,7 @@ class sExport implements Enlight_Hook
 
         $this->sSYSTEM->sSMARTY->cache_lifetime = 0;
         $this->sSYSTEM->sSMARTY->debugging = false;
-        $this->sSYSTEM->sSMARTY->caching = false;
+        $this->sSYSTEM->sSMARTY->caching = Smarty::CACHING_OFF;
 
         $this->sSmarty->registerPlugin('modifier', 'htmlentities', [$this, 'sHtmlEntities']);
         $this->sSmarty->registerPlugin('modifier', 'format', [$this, 'sFormatString']);

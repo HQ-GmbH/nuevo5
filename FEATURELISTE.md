@@ -142,6 +142,7 @@ Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „V
 | SBOM (CycloneDX 1.5), Lizenzübersicht, Lizenzrichtlinie, `sbom.php generate\|check\|notices` | umgesetzt | Entwicklung | 2026-12-11 | [SBOM und Lizenzprüfung](docs/handbuch/STICHPUNKTE.md#sbom-und-lizenzpruefung) |
 | Kein Verweis mehr auf das aufgegebene Paket `symfony/debug` im Kern; es bleibt als Unterabhängigkeit von `symfony/error-handler` 4.4 bis D2 in der Sperrdatei (`replace` nicht möglich) (Phase B, B6) | umgesetzt | Plugin-Anbieter, Entwicklung | 2026-12-13 | [Bekannte Schwachstellen der Abhängigkeiten](docs/handbuch/STICHPUNKTE.md#bekannte-schwachstellen-der-abhaengigkeiten) |
 | Composer-Abhängigkeiten für PDF: `dompdf/dompdf` und Hilfspakete statt `mpdf/mpdf`; `matthiasmullie/minify` | umgesetzt | Entwicklung | 2026-12-11 | [PDF-Belege mit Dompdf](docs/handbuch/STICHPUNKTE.md#pdf-belege-mit-dompdf) |
+| Smarty 4.6 aus Composer (`smarty/smarty`, LGPL-3.0) statt der eingebetteten, gepatchten Kopie von Smarty 3.1.12; Anpassungen von Shopware als Erweiterungen über die Schnittstellen von Smarty in Enlight und `engine/Nuevo5/Components/Template` (Snippets, `extendsTemplate()`/`extendsBlock()`, Ressource `parent:`, Blöcke in eingebundenen Vorlagen, Zeilenumbrüche wie bisher); PHP-Funktionen der Sicherheitsliste als Modifier registriert (Phase D, D3) | in Arbeit | Betreiber, Plugin-Anbieter, Entwicklung | 2026-12-13 | [Smarty 4: Änderungen für Themes und Plugins](docs/handbuch/STICHPUNKTE.md#smarty-4-aenderungen-fuer-themes-und-plugins) |
 
 ## Entfernt
 

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\DependencyInjection\Bridge;
 
+use DateTime;
 use Enlight_Class;
 use Enlight_Components_Snippet_Resource;
 use Enlight_Event_EventManager;
@@ -57,6 +61,15 @@ class Template
 
         $template->registerResource('snippet', $snippetResource);
         $template->setDefaultResourceType('snippet');
+        $snippetResource->registerOn($template);
+
+        // Smarty 4 reports PHP functions and static class access in templates as deprecated unless
+        // they are registered; the functions of the security configuration stay usable.
+        $template->registerPhpFunctionsAsModifiers(array_merge(
+            (array) ($securityConfig['php_functions'] ?? []),
+            (array) ($securityConfig['php_modifiers'] ?? [])
+        ));
+        $template->registerClass('DateTime', DateTime::class);
 
         $template->registerPlugin(Smarty::PLUGIN_MODIFIER, 'escapeHtml', [$escaper, 'escapeHtml']);
         $template->registerPlugin(Smarty::PLUGIN_MODIFIER, 'escapeHtmlAttr', [$escaper, 'escapeHtmlAttr']);

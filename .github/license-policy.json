@@ -1,5 +1,5 @@
 {
-    "description": "Licence policy for runtime dependencies (composer.lock, section \"packages\"). Only licences compatible with AGPL-3.0-only are allowed. For dual-licensed packages it is enough that one licence is allowed; the chosen licence is documented in THIRD-PARTY-NOTICES.md. See CONTRIBUTING.md section 6 and .github/scripts/sbom.php. \"LGPL-2.1\" is the deprecated SPDX identifier for LGPL-2.1-only (used by dompdf/dompdf).",
+    "description": "Licence policy for runtime dependencies (composer.lock, section \"packages\"). Only licences compatible with AGPL-3.0-only are allowed. For dual-licensed packages it is enough that one licence is allowed; the chosen licence is documented in THIRD-PARTY-NOTICES.md. See CONTRIBUTING.md section 6 and .github/scripts/sbom.php. \"LGPL-2.1\" is the deprecated SPDX identifier for LGPL-2.1-only (used by dompdf/dompdf), \"LGPL-3.0\" the deprecated SPDX identifier for LGPL-3.0-only (used by smarty/smarty, whose file headers grant version 3.0 or any later version).",
     "allowed": [
         "MIT",
         "MIT-0",
@@ -15,6 +15,7 @@
         "LGPL-2.1",
         "LGPL-2.1-only",
         "LGPL-2.1-or-later",
+        "LGPL-3.0",
         "LGPL-3.0-only",
         "LGPL-3.0-or-later",
         "GPL-2.0-or-later",
