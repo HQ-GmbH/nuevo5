@@ -275,7 +275,9 @@
 - Was: `SECURITY.md`, Abschnitt 7.1, ordnet die verbleibenden Funde von `composer audit --locked` und der Dependabot-Warnungen ein: je Paket Version, Anzahl und Schwere der Hinweise, Version mit Fix, warum er noch nicht eingespielt ist, Behebung laut Roadmap (Phase B bzw. Phase D bei nötigem Hauptversionswechsel, vor allem Symfony 4.4) und wo das Paket im Kern eingebunden ist.
 - Sicherheitsupdates innerhalb der Hauptversion (umgesetzt am 12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases): PHP-Pakete ohne Hauptversionssprung (Sperrdatei für PHP 8.2 aufgelöst; `laminas/laminas-code` 4.11.0 verlangt PHP 8.1 oder 8.2, Installation unter PHP 7.4/8.0 nicht mehr möglich, `composer.json` wird in Phase B umgestellt), u. a. jmespath.php (kritisch), PSR-7, FPDI, Symfony Serializer/Mime/Cache, PHPUnit; `vendor-bin/cs-fixer`; npm-Werkzeuge der Themes mit `npm audit fix` ohne `--force`.
 - Zahlen vorher → nachher: `composer audit` 56 → 38 Hinweise (Laufzeit 49 → 32, kritisch 1 → 0, hoch 10 → 6); Dependabot (nachgerechnet, nach dem Merge zu verifizieren) `composer.lock` 42 → 27, `vendor-bin/cs-fixer` 2 → 0, `themes/package-lock.json` 30 → 4, `themes/Frontend/Responsive/package-lock.json` 30 → 6.
-- Bleibt offen: Guzzle (ab 7.10 nur mit `guzzlehttp/promises` 2, Phase B), AWS SDK (neuere Versionen verlangen ebenfalls `guzzlehttp/promises` 2, Phase B), Symfony-4.4-Komponenten, php-jwt und Flysystem (Phase D), npm-Werkzeuge nur mit erneuerter Werkzeugkette.
+- Phase B, B7, Teil 1 (seit 13.12.2026 in Arbeit): HTTP-Client und Medienspeicher auf dem neuesten Stand ihrer Hauptversion, soweit ohne weiteren Hauptversionssprung möglich: Guzzle 7.18.0 (alle 14 Guzzle-Hinweise behoben) mit `guzzlehttp/promises` 2.6 (einziger Hauptversionssprung), AWS SDK 3.365.0, Google Cloud Storage 1.38.0 mit `google/cloud-core` 1.53.1 und `google/auth` 1.37.2, `firebase/php-jwt` 6.11.1. `composer audit` 38 → 24 Hinweise (Laufzeit 32 → 18).
+- Bleibt offen: AWS SDK (Fix erst ab 3.368 bzw. 3.371.4, diese verlangen `symfony/filesystem` ab 5.4.45; Wechsel mit Symfony in D2), Symfony-4.4-Komponenten, php-jwt und Flysystem (Phase D), npm-Werkzeuge nur mit erneuerter Werkzeugkette. Neuere Google-Pakete (`google/cloud-core` ab 1.54, `google/cloud-storage` ab 1.39) bringen `google/gax` mit gRPC und Protobuf als neue Pakete mit und sind deshalb nicht eingespielt; `google/auth` ab 1.38 verlangt `psr/cache` 2.
+- Prüfung im Shop: Medienspeicher Amazon S3 und Google Cloud Storage sind nach dem Update nicht gegen echte Buckets getestet (zu verifizieren); die Schnittstellen, die der Kern nutzt, sind laut den CHANGELOGs der Pakete unverändert.
 - An Besucher ausgeliefert: aus npm nur die eingecheckten Bibliotheken unter `themes/Frontend/Responsive/frontend/_public/vendors/` (jQuery, flatpickr usw.); keine Warnung betrifft sie, ihre Versionen sind unverändert. Alle übrigen npm-Pakete dienen nur zum Bauen und Testen.
 - Erreichbarkeit: Ob eine Lücke in einem Shop ausnutzbar ist, ist nicht geprüft (zu verifizieren).
 - Hinweis für Betreiber: `README.md` weist oben darauf hin, dass nuevo5 eine Vorabversion ist und nicht für den Produktivbetrieb gedacht ist.
@@ -396,6 +398,16 @@
 - Für Plugin-Anbieter: Bestehende `plugin.xml` müssen nicht geändert werden, sofern bekannte Elemente gültigen Inhalt haben. Wer `plugin.xml` in der IDE gegen `plugin.xsd` prüft (`xsi:noNamespaceSchemaLocation`), sieht unbekannte Elemente jetzt als Fehler; der Shop ignoriert sie.
 - Grenzen: Die Leser für `config.xml`, `menu.xml`, `cronjob.xml` und Inhaltstypen sind nicht betroffen, ihre Schemata laden mit beiden libxml2-Versionen (Test). Die CI läuft mit libxml2 2.9.14; libxml2 2.15 wird bisher nur lokal geprüft.
 - Fundstellen: `engine/Shopware/Components/Plugin/schema/plugin.xsd`, `engine/Nuevo5/Components/Plugin/PluginXmlSchemaValidator.php`, `engine/Shopware/Components/Plugin/XmlReader/XmlReaderBase.php` (`getSchema()`), `engine/Shopware/Components/Plugin/XmlReader/XmlPluginReader.php`, `engine/Shopware/Components/Plugin/XmlPluginInfoReader.php` (veraltet), `tests/Unit/Components/Plugin/XmlReader/PluginXmlSchemaValidatorTest.php`, `tests/Unit/Components/Plugin/XmlReader/XmlPluginReaderTest.php`, `tests/Unit/Components/Plugin/XmlReader/examples/plugin/`.
+
+<a id="guzzle-promises-2"></a>
+
+### Guzzle-Promises 2
+
+- Was: Seit Phase B, B7 (in Arbeit seit 13.12.2026) liefert nuevo5 `guzzlehttp/promises` 2 statt 1.5 (nötig für Guzzle ab 7.10 und neuere AWS-SDK-Versionen). Version 2 entfernt die Funktionen im Namensraum `GuzzleHttp\Promise`, z. B. `\GuzzleHttp\Promise\all()`, `settle()`, `unwrap()`, `promise_for()`, `rejection_for()`, `queue()`, `coroutine()`.
+- Migration: die statischen Methoden nutzen, die es schon ab 1.4 gibt und die damit auf beiden Versionen laufen: `GuzzleHttp\Promise\Utils::all()`, `::settle()`, `::unwrap()`, `::queue()`, `GuzzleHttp\Promise\Create::promiseFor()`, `::rejectionFor()`, `GuzzleHttp\Promise\Coroutine::of()`, `GuzzleHttp\Promise\Each::of()`.
+- Außerdem: Die Klassen haben Typangaben und gelten als „soft-final“ (nicht ableiten). `GuzzleHttp\Promise\Is` ist ab 2.6 veraltet, Ersatz `State`.
+- Einstufung: kein beabsichtigter Plugin-Bruch des Kerns, aber Bruch für Plugins, die die entfernten Funktionen direkt aufrufen. Kern und übrige Pakete der Sperrdatei rufen sie nicht auf.
+- Fundstellen: `composer.json`, `composer.lock`, `vendor/guzzlehttp/promises/CHANGELOG.md`, `vendor/guzzlehttp/promises/UPGRADING.md`.
 
 ### Plugin-Bruch StoreClient
 

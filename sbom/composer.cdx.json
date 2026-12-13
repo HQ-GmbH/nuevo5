@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:a9582f1a-607d-5343-b8e6-144d3b988736",
+    "serialNumber": "urn:uuid:b39c4882-5e0f-535d-b81e-85364fa4466a",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "8b46715c3a61798cdd7becefd8ebd0a9"
+                "value": "152c8cb69905d2b62d56db1cd9382f0f"
             },
             {
                 "name": "scope",
@@ -61,10 +61,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/aws/aws-sdk-php@3.337.3",
+            "bom-ref": "pkg:composer/aws/aws-sdk-php@3.365.0",
             "name": "aws/aws-sdk-php",
-            "version": "3.337.3",
-            "purl": "pkg:composer/aws/aws-sdk-php@3.337.3",
+            "version": "3.365.0",
+            "purl": "pkg:composer/aws/aws-sdk-php@3.365.0",
             "licenses": [
                 {
                     "license": {
@@ -76,7 +76,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/aws/aws-sdk-php.git",
-                    "comment": "reference 06dfc8f76423b49aaa181debd25bbdc724c346d6"
+                    "comment": "reference ce4b9a5fe8bad81caf40a3cca8069eba750103b1"
                 },
                 {
                     "type": "website",
@@ -566,10 +566,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/elasticsearch/elasticsearch@7.17.2",
+            "bom-ref": "pkg:composer/elasticsearch/elasticsearch@7.17.3",
             "name": "elasticsearch/elasticsearch",
-            "version": "7.17.2",
-            "purl": "pkg:composer/elasticsearch/elasticsearch@7.17.2",
+            "version": "7.17.3",
+            "purl": "pkg:composer/elasticsearch/elasticsearch@7.17.3",
             "licenses": [
                 {
                     "expression": "Apache-2.0 OR LGPL-2.1-only"
@@ -578,8 +578,8 @@
             "externalReferences": [
                 {
                     "type": "vcs",
-                    "url": "git@github.com:elastic/elasticsearch-php.git",
-                    "comment": "reference 2d302233f2bb0926812d82823bb820d405e130fc"
+                    "url": "https://github.com/elastic/elasticsearch-php.git",
+                    "comment": "reference b8a60b4136ee31117d1aa1b19879530eb6d11efb"
                 }
             ]
         },
@@ -610,10 +610,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/ezimuel/ringphp@1.2.2",
+            "bom-ref": "pkg:composer/ezimuel/ringphp@1.4.1",
             "name": "ezimuel/ringphp",
-            "version": "1.2.2",
-            "purl": "pkg:composer/ezimuel/ringphp@1.2.2",
+            "version": "1.4.1",
+            "purl": "pkg:composer/ezimuel/ringphp@1.4.1",
             "licenses": [
                 {
                     "license": {
@@ -625,7 +625,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/ezimuel/ringphp.git",
-                    "comment": "reference 7887fc8488013065f72f977dcb281994f5fde9f4"
+                    "comment": "reference b97f46088940671100012482577eeb59f26a13b5"
                 }
             ]
         },
@@ -652,10 +652,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/firebase/php-jwt@6.5.0",
+            "bom-ref": "pkg:composer/firebase/php-jwt@6.11.1",
             "name": "firebase/php-jwt",
-            "version": "6.5.0",
-            "purl": "pkg:composer/firebase/php-jwt@6.5.0",
+            "version": "6.11.1",
+            "purl": "pkg:composer/firebase/php-jwt@6.11.1",
             "licenses": [
                 {
                     "license": {
@@ -666,8 +666,8 @@
             "externalReferences": [
                 {
                     "type": "vcs",
-                    "url": "https://github.com/firebase/php-jwt.git",
-                    "comment": "reference e94e7353302b0c11ec3cfff7180cd0b1743975d2"
+                    "url": "https://github.com/googleapis/php-jwt.git",
+                    "comment": "reference d1e91ecf8c598d073d0995afa8cd5c75c6e19e66"
                 },
                 {
                     "type": "website",
@@ -702,10 +702,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/auth@1.28.0",
+            "bom-ref": "pkg:composer/google/auth@1.37.2",
             "name": "google/auth",
-            "version": "1.28.0",
-            "purl": "pkg:composer/google/auth@1.28.0",
+            "version": "1.37.2",
+            "purl": "pkg:composer/google/auth@1.37.2",
             "licenses": [
                 {
                     "license": {
@@ -717,7 +717,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-auth-library-php.git",
-                    "comment": "reference 07f7f6305f1b7df32b2acf6e101c1225c839c7ac"
+                    "comment": "reference 25eed0045d8cf107424a8b9010c9fdcc0734ceb0"
                 },
                 {
                     "type": "website",
@@ -727,10 +727,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/cloud-core@1.51.2",
+            "bom-ref": "pkg:composer/google/cloud-core@1.53.1",
             "name": "google/cloud-core",
-            "version": "1.51.2",
-            "purl": "pkg:composer/google/cloud-core@1.51.2",
+            "version": "1.53.1",
+            "purl": "pkg:composer/google/cloud-core@1.53.1",
             "licenses": [
                 {
                     "license": {
@@ -742,16 +742,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-cloud-php-core.git",
-                    "comment": "reference 85dc48d62143f4bbfaa34c24da95003371de7b79"
+                    "comment": "reference 4bb40e0cc1839054ea5010321e1105107a3413ce"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/cloud-storage@1.31.2",
+            "bom-ref": "pkg:composer/google/cloud-storage@1.38.0",
             "name": "google/cloud-storage",
-            "version": "1.31.2",
-            "purl": "pkg:composer/google/cloud-storage@1.31.2",
+            "version": "1.38.0",
+            "purl": "pkg:composer/google/cloud-storage@1.38.0",
             "licenses": [
                 {
                     "license": {
@@ -763,41 +763,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-cloud-php-storage.git",
-                    "comment": "reference 7fe96d56856cda550b21779bb95a066b264852da"
+                    "comment": "reference 0e77372b224d7d6dd2766bc0644da86b5d2b2de9"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/crc32@0.2.0",
-            "name": "google/crc32",
-            "version": "0.2.0",
-            "purl": "pkg:composer/google/crc32@0.2.0",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "Apache-2.0"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/google/php-crc32.git",
-                    "comment": "reference 948f7945d803dcc1a375152c72f63144c2dadf23"
-                },
-                {
-                    "type": "website",
-                    "url": "https://github.com/google/php-crc32"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/guzzlehttp/guzzle@7.9.3",
+            "bom-ref": "pkg:composer/guzzlehttp/guzzle@7.18.0",
             "name": "guzzlehttp/guzzle",
-            "version": "7.9.3",
-            "purl": "pkg:composer/guzzlehttp/guzzle@7.9.3",
+            "version": "7.18.0",
+            "purl": "pkg:composer/guzzlehttp/guzzle@7.18.0",
             "licenses": [
                 {
                     "license": {
@@ -809,16 +784,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/guzzle/guzzle.git",
-                    "comment": "reference 7b2f29fe81dc4da0ca0ea7d42107a0845946ea77"
+                    "comment": "reference fbb22db4a1b4619163a68dc1a7e9ff24efac63f0"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/guzzlehttp/promises@1.5.3",
+            "bom-ref": "pkg:composer/guzzlehttp/promises@2.6.2",
             "name": "guzzlehttp/promises",
-            "version": "1.5.3",
-            "purl": "pkg:composer/guzzlehttp/promises@1.5.3",
+            "version": "2.6.2",
+            "purl": "pkg:composer/guzzlehttp/promises@2.6.2",
             "licenses": [
                 {
                     "license": {
@@ -830,7 +805,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/guzzle/promises.git",
-                    "comment": "reference 67ab6e18aaa14d753cc148911d273f6e6cb6721e"
+                    "comment": "reference 72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
                 }
             ]
         },
@@ -1342,10 +1317,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/react/promise@2.10.0",
+            "bom-ref": "pkg:composer/react/promise@2.11.0",
             "name": "react/promise",
-            "version": "2.10.0",
-            "purl": "pkg:composer/react/promise@2.10.0",
+            "version": "2.11.0",
+            "purl": "pkg:composer/react/promise@2.11.0",
             "licenses": [
                 {
                     "license": {
@@ -1357,16 +1332,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/reactphp/promise.git",
-                    "comment": "reference f913fb8cceba1e6644b7b90c4bfb678ed8a3ef38"
+                    "comment": "reference 1a8460931ea36dc5c76838fec5734d55c88c6831"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/rize/uri-template@0.3.5",
+            "bom-ref": "pkg:composer/rize/uri-template@0.3.8",
             "name": "rize/uri-template",
-            "version": "0.3.5",
-            "purl": "pkg:composer/rize/uri-template@0.3.5",
+            "version": "0.3.8",
+            "purl": "pkg:composer/rize/uri-template@0.3.8",
             "licenses": [
                 {
                     "license": {
@@ -1378,7 +1353,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/rize/UriTemplate.git",
-                    "comment": "reference 5ed4ba8ea34af84485dea815d4b6b620794d1168"
+                    "comment": "reference 34a5b96d0b65a5dddb7d20f09b6527a43faede24"
                 }
             ]
         },
