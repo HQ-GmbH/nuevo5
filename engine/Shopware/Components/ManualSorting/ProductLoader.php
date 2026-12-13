@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\ManualSorting;
@@ -83,7 +86,7 @@ class ProductLoader implements ProductLoaderInterface
             ->setFirstResult($start)
             ->addGroupBy('product.id');
 
-        $data['data'] = $query->execute()->fetchAll();
+        $data['data'] = $query->executeQuery()->fetchAllAssociative();
 
         $data['data'] = array_map(function ($item) {
             $item['thumbnail'] = $this->mediaService->getUrl($item['thumbnail']);
@@ -91,7 +94,7 @@ class ProductLoader implements ProductLoaderInterface
             return $item;
         }, $data['data']);
 
-        $data['total'] = $query->getConnection()->fetchColumn('SELECT FOUND_ROWS()');
+        $data['total'] = $query->getConnection()->fetchOne('SELECT FOUND_ROWS()');
 
         return $data;
     }

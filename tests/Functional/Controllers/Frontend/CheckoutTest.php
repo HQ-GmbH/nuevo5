@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -156,7 +159,7 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
     {
         $this->connection->executeQuery(
             'UPDATE s_articles_details, s_articles SET s_articles_details.laststock = 1, s_articles.laststock = 1 WHERE s_articles_details.ordernumber = :ordernumber AND s_articles.id = s_articles_details.articleID',
-            [':ordernumber' => self::PRODUCT_NUMBER]
+            ['ordernumber' => self::PRODUCT_NUMBER]
         );
 
         $controller = $this->createController();

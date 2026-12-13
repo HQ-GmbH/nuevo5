@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CategoryQueryHelperInterface;
@@ -76,8 +80,8 @@ class CategoryQueryHelper implements CategoryQueryHelperInterface
             ->andWhere('category.active = 1')
             ->andWhere('category.shops IS NULL OR category.shops LIKE :shopId')
             ->addGroupBy('category.id')
-            ->setParameter(':categories', $ids, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':shopId', '%|' . $context->getShop()->getId() . '|%');
+            ->setParameter('categories', $ids, ArrayParameterType::INTEGER)
+            ->setParameter('shopId', '%|' . $context->getShop()->getId() . '|%');
 
         $this->fieldHelper->addCategoryTranslation($query, $context);
         $this->fieldHelper->addMediaTranslation($query, $context);
@@ -95,7 +99,7 @@ class CategoryQueryHelper implements CategoryQueryHelperInterface
 
         $query->from('s_articles_categories_ro', 'mapping')
             ->where('mapping.articleID IN (:ids)')
-            ->setParameter(':ids', array_values($ids), Connection::PARAM_INT_ARRAY)
+            ->setParameter('ids', array_values($ids), ArrayParameterType::INTEGER)
             ->groupBy('mapping.articleID');
 
         return $query;

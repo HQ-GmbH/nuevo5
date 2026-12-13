@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ManufacturerHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ManufacturerGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface;
@@ -88,11 +91,11 @@ class ManufacturerGateway implements ManufacturerGatewayInterface
             ->leftJoin('manufacturer', 's_articles_supplier_attributes', 'manufacturerAttribute', 'manufacturerAttribute.supplierID = manufacturer.id')
             ->leftJoin('manufacturer', 's_media', 'media', 'media.path = manufacturer.img')
             ->where('manufacturer.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         $this->fieldHelper->addManufacturerTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
         $medias = $this->mediaService->getList(array_column($data, '__manufacturer_img_id'), $context);
 
         $manufacturers = [];

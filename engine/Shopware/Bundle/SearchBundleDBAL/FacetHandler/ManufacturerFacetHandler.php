@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
 use Enlight_Components_Snippet_Namespace;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\ManufacturerCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\ManufacturerFacet;
@@ -77,13 +79,13 @@ class ManufacturerFacetHandler implements PartialFacetHandlerInterface
         ShopContextInterface $context
     ) {
         $query = $this->queryBuilderFactory->createQuery($reverted, $context);
-        $query->resetQueryPart('groupBy');
-        $query->resetQueryPart('orderBy');
+        $query->resetGroupBy();
+        $query->resetOrderBy();
 
         $query->groupBy('product.id');
         $query->select('DISTINCT product.supplierID as id');
 
-        $ids = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $query->executeQuery()->fetchFirstColumn();
         $ids = array_filter($ids);
 
         if (empty($ids)) {

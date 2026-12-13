@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Library;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use PHPUnit\Framework\TestCase;
 
 class ZendLocaleTest extends TestCase
@@ -80,6 +83,6 @@ class ZendLocaleTest extends TestCase
     {
         $con = Shopware()->Container()->get(\Doctrine\DBAL\Connection::class);
 
-        return $con->fetchAll('SELECT locale FROM s_core_locales WHERE locale NOT IN(?)', [self::KNOWN_FAILURE], [Connection::PARAM_STR_ARRAY]);
+        return $con->fetchAllAssociative('SELECT locale FROM s_core_locales WHERE locale NOT IN(?)', [self::KNOWN_FAILURE], [ArrayParameterType::STRING]);
     }
 }

@@ -27,7 +27,7 @@
 
 namespace Shopware\Components\Plugin;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Exception;
 use InvalidArgumentException;
 use RuntimeException;
@@ -200,8 +200,8 @@ class MenuSynchronizer
         $builder->delete('s_core_menu');
         $builder->where('name NOT IN (:menuNames)');
         $builder->andWhere('pluginID = :pluginId');
-        $builder->setParameter(':menuNames', $menuNames, Connection::PARAM_STR_ARRAY);
-        $builder->setParameter(':pluginId', $pluginId);
-        $builder->execute();
+        $builder->setParameter('menuNames', $menuNames, ArrayParameterType::STRING);
+        $builder->setParameter('pluginId', $pluginId);
+        $builder->executeStatement();
     }
 }

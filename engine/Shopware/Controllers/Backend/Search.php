@@ -21,8 +21,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\QueryBuilder;
@@ -140,14 +144,14 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
             case Value::class:
                 if ($groupId = $this->Request()->getParam('groupId')) {
                     $query->andWhere('entity.optionId = :optionId')
-                        ->setParameter(':optionId', $groupId);
+                        ->setParameter('optionId', $groupId);
                 }
                 break;
 
             case Option::class:
                 if ($setId = $this->Request()->getParam('setId')) {
                     $query->innerJoin('entity.relations', 'relations', 'WITH', 'relations.groupId = :setId')
-                        ->setParameter(':setId', $setId);
+                        ->setParameter('setId', $setId);
                 }
                 break;
 
@@ -241,7 +245,7 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
     private function addIdsCondition(QueryBuilder $query, array $ids): void
     {
         $query->andWhere('entity.id IN (:ids)')
-            ->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
     }
 
     /**
@@ -280,8 +284,8 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
         $query->select(['id', 'description'])
             ->from('s_categories', 'category')
             ->where('category.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $query->executeQuery()->fetchAllKeyValue();
     }
 }

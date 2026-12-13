@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\BasketSignature;
@@ -76,9 +79,9 @@ class BasketPersister
      */
     public function load($signature)
     {
-        $basket = $this->connection->fetchColumn(
+        $basket = $this->connection->fetchOne(
             'SELECT basket FROM ' . self::DBAL_TABLE . ' WHERE signature = :signature',
-            [':signature' => $signature]
+            ['signature' => $signature]
         );
 
         return json_decode($basket, true);
@@ -93,7 +96,7 @@ class BasketPersister
     {
         $this->connection->executeQuery(
             'DELETE FROM ' . self::DBAL_TABLE . ' WHERE signature = :signature',
-            [':signature' => $signature]
+            ['signature' => $signature]
         );
     }
 }

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
@@ -94,7 +97,7 @@ class PropertyFacetHandler implements PartialFacetHandlerInterface
         $query = $this->queryBuilderFactory->createQuery($queryCriteria, $context);
         $this->rebuildQuery($query);
 
-        $propertyData = $query->execute()->fetchAllAssociative();
+        $propertyData = $query->executeQuery()->fetchAllAssociative();
 
         $valueIds = array_column($propertyData, 'id');
         $filterGroupIds = array_keys(array_flip(array_column($propertyData, 'filterGroupId')));
@@ -113,8 +116,8 @@ class PropertyFacetHandler implements PartialFacetHandlerInterface
 
     private function rebuildQuery(QueryBuilder $query): void
     {
-        $query->resetQueryPart('orderBy');
-        $query->resetQueryPart('groupBy');
+        $query->resetOrderBy();
+        $query->resetGroupBy();
         $query->innerJoin('product', 's_filter_articles', 'productProperty', 'productProperty.articleID = product.id');
         $query->innerJoin('product', 's_filter', 'propertySet', 'propertySet.id = product.filtergroupID');
         $query->groupBy('productProperty.valueID');

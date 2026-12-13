@@ -597,6 +597,82 @@
 - Grenzen: Leerraum kann in seltenen Fällen anders ausfallen als mit Smarty 3.1 (z. B. ein `{block}` direkt vor `{/strip}`); Zeilenenden `\r\n` in Vorlagen gibt Smarty 4 als `\n` aus. Im Vergleich der Seiten des Demo-Shops, der Mails, Belege und Produktexporte vor und nach der Umstellung unterschied sich nur Leerraum; Mails und Exporte waren byteweise gleich.
 - Werkzeug: Das Paket nennt in `CHANGELOG.md` kein Umstellungswerkzeug für Vorlagen. Die Regeln für das Plugin-Migrationstool von nuevo5 (siehe `docs/ROADMAP.md`) sind diese Liste; ein Regelwerk dafür gibt es noch nicht.
 - Fundstellen: `composer.json`, `engine/Library/Enlight/Template/Manager.php`, `engine/Library/Enlight/Template/Default.php`, `engine/Nuevo5/Components/Template/` (`Inheritance`, `CodeFrame`, `WriteFile`, `ExtendsChildResource`, `ExtendsBlockResource`), `engine/Library/Enlight/Template/Plugins/resource.parent.php`, `engine/Library/Enlight/Components/Snippet/Resource.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Template.php`.
+<a id="doctrine-dbal-3-orm-2-20"></a>
+
+### Doctrine DBAL 3 / ORM 2.20: Änderungen für Plugins
+
+- Was: Seit Phase D, D1a (in Arbeit seit 13.12.2026) liefert nuevo5 `doctrine/dbal` 3.10 statt 2.13 und `doctrine/orm` 2.20 statt 2.15 (dazu `beberlei/doctrineextensions` 1.5). Zwischenschritt zu ORM 3 und DBAL 4 (D1b). Einstufung: Bruch für Plugins, die die unten genannten entfernten Methoden aufrufen; Kern-Schnittstellen bleiben.
+- Unverändert: `Shopware()->Db()` (Zend-Adapter, teilt sich weiter die PDO-Verbindung mit DBAL), `Shopware()->Models()`, Dienst-IDs `dbal_connection` und `Doctrine\DBAL\Connection`, `Shopware()->Container()->get('db')`, Repository-Methoden, Ereignisse. Der Dienst `dbal_connection` ist jetzt eine Instanz von `Nuevo5\Components\Dbal\Connection` (Unterklasse von `Doctrine\DBAL\Connection`).
+- Entfernt in DBAL 3 (Aufruf führt zu einem Fehler):
+  - `Connection::fetchAll()`, `fetchAssoc()`, `fetchArray()`, `fetchColumn()` → `fetchAllAssociative()`, `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`.
+  - Ergebnis von `executeQuery()`/`QueryBuilder` ist `Doctrine\DBAL\Result`: `fetch()`, `fetchAll()`, `fetchColumn()` und PDO-Abrufmodi (`PDO::FETCH_*`, `FetchMode`) gibt es nicht mehr. Ersatz: `PDO::FETCH_ASSOC` → `fetchAssociative()`/`fetchAllAssociative()`, `PDO::FETCH_COLUMN` → `fetchOne()`/`fetchFirstColumn()`, `PDO::FETCH_NUM` → `fetchNumeric()`/`fetchAllNumeric()`, `PDO::FETCH_KEY_PAIR` → `fetchAllKeyValue()`, `PDO::FETCH_GROUP|PDO::FETCH_UNIQUE` → `fetchAllAssociativeIndexed()`. Für `PDO::FETCH_GROUP` (ohne `UNIQUE`) gibt es in DBAL keinen Ersatz; der Kern nutzt dafür `Nuevo5\Components\Dbal\GroupedResult::fetchAllAssociativeGrouped()` bzw. `::fetchAllColumnGrouped()` (für `PDO::FETCH_GROUP|PDO::FETCH_COLUMN`), Plugins dürfen sie mitbenutzen.
+  - Typ-Konstanten an `Doctrine\DBAL\Types\Type` (`Type::TARRAY`, `Type::DATE`, `Type::DATETIME`, …) → `Doctrine\DBAL\Types\Types` (`Types::ARRAY`, `Types::DATE_MUTABLE`, `Types::DATETIME_MUTABLE`, …).
+  - Spaltentyp `json_array` → `json`. Übergangsweise registriert nuevo5 `json_array` selbst (`Nuevo5\Components\Dbal\Types\JsonArrayType`, wie bisher leeres Array bei leerer Spalte, als veraltet markiert, fällt mit D1b weg).
+  - `Doctrine\DBAL\DBALException` → `Doctrine\DBAL\Exception`.
+  - `Doctrine\DBAL\Driver\Statement`, `Driver\ResultStatement`, `ForwardCompatibility\*` → `Doctrine\DBAL\Statement` bzw. `Doctrine\DBAL\Result`.
+  - `Doctrine\DBAL\Connection` erfüllt nicht mehr `Doctrine\DBAL\Driver\Connection`. Typangaben auf `Driver\Connection` für den Dienst `dbal_connection` schlagen fehl → `Doctrine\DBAL\Connection` verwenden.
+  - Eine eigene PDO-Verbindung kann DBAL nicht mehr per Parameter `pdo` übernehmen. Der Kern löst das mit einem eigenen Treiber (`Nuevo5\Components\Dbal\SharedPdoMySqlDriver`). Wer die native Verbindung braucht: `$connection->getNativeConnection()` statt `getWrappedConnection()`.
+  - Hilfsklasse `Doctrine\DBAL\Tools\Console\Helper\ConnectionHelper` entfernt (Konsole nutzt die Befehle der ORM-Konsole direkt).
+- Übergangslösung im Kern: DBAL 3 akzeptiert keine Parameternamen mit führendem Doppelpunkt mehr (`[':id' => 1]` → Fehler „Named parameter "id" does not have a bound value“). `Nuevo5\Components\Dbal\Connection` entfernt den Doppelpunkt bei `executeQuery()`, `executeCacheQuery()` und `executeStatement()` (damit auch bei allen `fetch*()`-Methoden und dem DBAL-QueryBuilder) und meldet das als Doctrine-Deprecation (`nuevo5/nuevo5`). Plugins sollten die Namen ohne Doppelpunkt schreiben (`['id' => 1]`, `->setParameter('id', 1)`); die Übergangslösung fällt mit D1b weg. Nicht abgedeckt: `Statement::bindValue()` nach `prepare()`.
+- Veraltet in DBAL 3, entfernt in DBAL 4 (funktioniert noch, bitte umstellen):
+  - `QueryBuilder::execute()` → `executeQuery()` (SELECT) bzw. `executeStatement()` (INSERT/UPDATE/DELETE, liefert die Anzahl Zeilen).
+  - `Connection::executeUpdate()`, `exec()` → `executeStatement()`; `query()` → `executeQuery()`.
+  - Parameter an `Statement::execute()`/`executeQuery()`/`executeStatement()` und `bindParam()` → Parameter direkt an `Connection::executeQuery()`/`executeStatement()` bzw. `bindValue()`.
+  - `Connection::PARAM_INT_ARRAY`, `PARAM_STR_ARRAY` → `Doctrine\DBAL\ArrayParameterType::INTEGER`, `::STRING`; `PDO::PARAM_INT`, `PDO::PARAM_STR` → `Doctrine\DBAL\ParameterType::INTEGER`, `::STRING`.
+  - `ExpressionBuilder::andX()`, `orX()` → `and()`, `or()`; `QueryBuilder::resetQueryPart('where'|'groupBy'|'orderBy'|…)` → `resetWhere()`, `resetGroupBy()`, `resetOrderBy()`, …; `getQueryPart()` und `QueryBuilder::getConnection()` ohne Ersatz (der Kern nutzt beide noch, Umstellung in D1b).
+  - `Connection::getSchemaManager()` → `createSchemaManager()`; `listTableDetails()` → `introspectTable()`; `createSchema()` → `introspectSchema()`; `Comparator::compare()`/`SchemaDiff::toSql()` → `$schemaManager->createComparator()->compareSchemas()` und `$platform->getAlterSchemaSQL($diff)`; `ForeignKeyConstraint::getColumns()` → `getLocalColumns()`; `Type::getName()` → `Type::getTypeRegistry()->lookupName($type)`.
+  - Spaltentypen `array` und `object` (in DBAL 4 entfernt; der Kern nutzt `array` noch, D1b).
+- ORM 2.20 (funktioniert noch, entfällt mit ORM 3):
+  - `Doctrine\ORM\ORMException` → `Doctrine\ORM\Exception\ORMException` (Kern umgestellt; `catch (Doctrine\ORM\ORMException)` fängt weiterhin auch die neuen Ausnahmen).
+  - `LifecycleEventArgs::getEntity()`, `getEntityManager()` → `getObject()`, `getObjectManager()`.
+  - `EntityManager::getPartialReference()` → `getReference()`; `EntityManager::merge()` ohne Ersatz (Objekt neu laden).
+  - Caches: `Configuration::setMetadataCacheImpl()`, `setQueryCacheImpl()`, `setResultCacheImpl()` und die `get…Impl()`-Gegenstücke → PSR-6 (`setMetadataCache()`, …). Der Kern übergibt seine Doctrine-Caches jetzt per `Doctrine\Common\Cache\Psr6\CacheAdapter`. Der Dienst `models_metadata_cache` liefert weiter den Doctrine-Cache (`Configuration::getDoctrineCache()`).
+  - Annotationen (`@ORM\…`): unter ORM 3 nur noch Attribute oder XML; Umstellung der Kern-Modelle in D1b.
+  - Reihenfolge beim `flush()` (seit ORM 2.16): Doctrine sortiert Einfügungen und Löschungen pro Objekt statt pro Klasse. Wer in einem `flush()` Objekte löscht, die nur über Fremdschlüssel der Datenbank voneinander abhängen (ohne ORM-Zuordnung), muss in getrennten `flush()`-Aufrufen löschen. Automatisch vergebene IDs können in anderer Reihenfolge entstehen.
+  - Gegenseitige Verweise zwischen Objekten (z. B. Artikel ↔ Hauptvariante, Kunde ↔ Standardadresse) meldet ORM 2.16+ beim Löschen als Kreis (`CycleDetectedException`), wenn keine Seite nachgeben kann. Der Kern kennzeichnet dafür `Article::$mainDetail`, `Customer::$defaultBillingAddress` und `Customer::$defaultShippingAddress` mit `onDelete="SET NULL"` (nur Hinweis für die Reihenfolge, die Spalten haben keinen Fremdschlüssel; Datenbankschema unverändert). Eigene Modelle mit gegenseitigen Verweisen brauchen auf einer Seite dasselbe.
+- Beispiele (MIT-0: frei kopierbarer eigener Beispielcode):
+
+  ```php
+  // vorher (DBAL 2)
+  $rows = $connection->fetchAll('SELECT id, name FROM s_articles WHERE id IN (:ids)', [':ids' => $ids], [':ids' => Connection::PARAM_INT_ARRAY]);
+  $name = $connection->fetchColumn('SELECT name FROM s_articles WHERE id = ?', [$id]);
+  $pairs = $builder->execute()->fetchAll(\PDO::FETCH_KEY_PAIR);
+  $builder->update('s_articles')->set('active', '0')->where('id = :id')->setParameter(':id', $id)->execute();
+
+  // nachher (DBAL 3, auch DBAL 4)
+  $rows = $connection->fetchAllAssociative('SELECT id, name FROM s_articles WHERE id IN (:ids)', ['ids' => $ids], ['ids' => ArrayParameterType::INTEGER]);
+  $name = $connection->fetchOne('SELECT name FROM s_articles WHERE id = ?', [$id]);
+  $pairs = $builder->executeQuery()->fetchAllKeyValue();
+  $builder->update('s_articles')->set('active', '0')->where('id = :id')->setParameter('id', $id)->executeStatement();
+  ```
+
+  ```php
+  // vorher: vorbereitete Anweisung mit Parametern an execute()
+  $statement = $connection->prepare('INSERT INTO s_plugin_example (name) VALUES (:name)');
+  foreach ($names as $name) {
+      $statement->execute([':name' => $name]);
+  }
+
+  // nachher
+  foreach ($names as $name) {
+      $connection->executeStatement('INSERT INTO s_plugin_example (name) VALUES (:name)', ['name' => $name]);
+  }
+  ```
+
+  ```php
+  // vorher: PDO::FETCH_GROUP
+  $grouped = $builder->execute()->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC);
+
+  // nachher
+  $grouped = \Nuevo5\Components\Dbal\GroupedResult::fetchAllAssociativeGrouped($builder->executeQuery());
+  ```
+
+- Rector (automatische Umstellung, nicht Teil von nuevo5; Stand des Pakets `rector/rector-doctrine`, Regelsatz `Rector\Doctrine\Set\DoctrineSetList::COMPOSER_BASED`, geprüft im Quelltext auf GitHub am 13.12.2026, nicht ausgeführt). Die Regeln greifen je nach der Doctrine-Version, die im untersuchten Projekt installiert ist (Bedingung je Regel, z. B. `doctrine/dbal >=3.6`); ein Plugin muss also gegen die Abhängigkeiten von nuevo5 (DBAL 3.10, ORM 2.20) geprüft werden.
+  - Enthalten: `ReplaceFetchAllMethodCallRector` (`fetchAll`/`fetchColumn` mit PDO-Modus), `StatementExecuteToExecuteQueryOrExecuteStatementRector`, `QueryBuilderExecuteToExecuteQueryOrExecuteStatementRector`, `MigrateQueryBuilderResetQueryPartRector`, `PdoParamTypeToParameterTypeRector`, `ExecuteQueryParamsToBindValueRector`, Umbenennungen `fetchAssoc`/`fetchArray`/`fetchColumn`/`fetchAll`/`executeUpdate`/`exec`/`query`/`andX`/`orX`, `getSchemaManager` → `createSchemaManager` (ab DBAL 3.1), `Comparator::compare` → `compareSchemas` (ab 3.2), `listTableDetails` → `introspectTable` (ab 3.5), `Connection::PARAM_*_ARRAY` → `ArrayParameterType` (ab 3.6), `Type::*` → `Types::*`, `DBALException` → `Exception`, `LifecycleEventArgs::getEntity` → `getObject`.
+  - Erst ab ORM 3 aktiv (mit nuevo5 D1a also noch nicht): `Doctrine\ORM\ORMException` → `Doctrine\ORM\Exception\ORMException`, Entfernen des Arguments von `flush()`.
+  - Vorsicht: Derselbe Regelsatz wandelt ab ORM 2.9 `@ORM\…`-Annotationen in PHP-Attribute um (`AnnotationToAttributeRector`). nuevo5 liest Modelle bis D1b nur über Annotationen (`AnnotationDriver`); umgewandelte Plugin-Modelle würden nicht mehr erkannt. Diese Regeln bis D1b auslassen (`withSkip`).
+  - Im Regelsatz nicht gefunden: Parameternamen mit Doppelpunkt, `PDO::FETCH_GROUP`, `json_array`, Typangaben auf `Driver\Connection`, `getPartialReference()`. Rector erkennt Aufrufe nur, wenn der Typ bekannt ist; bei `$this->get(...)` oder `Shopware()->Container()->get(...)` ohne Typangabe greift er nicht.
+- Fundstellen: `composer.json`, `composer.lock`, `engine/Nuevo5/Components/Dbal/`, `engine/Shopware/Components/DependencyInjection/Bridge/Db.php`, `engine/Library/Enlight/Components/Db/Adapter/Pdo/Mysql.php`, `engine/Shopware/Components/Model/Configuration.php`, `engine/Shopware/Components/Model/DBAL/Result.php`, `engine/Library/Doctrine/ORM/Persisters/Entity/BasicEntityPersister.php` (auf ORM 2.20.14 nachgezogen, Shopware-Anpassung erhalten), `vendor/doctrine/dbal/UPGRADE.md`, `vendor/doctrine/orm/UPGRADE.md`.
 
 ---
 

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Service;
@@ -28,7 +31,6 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Column;
 use Exception;
-use PDO;
 use Shopware\Components\Model\DBAL\Types\DateStringType;
 use Shopware\Components\Model\DBAL\Types\DateTimeStringType;
 
@@ -145,10 +147,10 @@ class DataPersister implements DataPersisterInterface
         $query->insert('s_core_translations');
         foreach ($translation as $key => $value) {
             $query->setValue($key, ':' . $key);
-            $query->setParameter(':' . $key, $value);
+            $query->setParameter($key, $value);
         }
 
-        $query->execute();
+        $query->executeStatement();
     }
 
     /**
@@ -165,9 +167,9 @@ class DataPersister implements DataPersisterInterface
         $query->insert($table);
         foreach ($data as $key => $value) {
             $query->setValue($key, ':' . $key);
-            $query->setParameter(':' . $key, $value);
+            $query->setParameter($key, $value);
         }
-        $query->execute();
+        $query->executeStatement();
     }
 
     /**
@@ -184,11 +186,11 @@ class DataPersister implements DataPersisterInterface
         $query->update($table, 'alias');
         foreach ($data as $column => $value) {
             $query->set('alias.' . $column, ':_' . $column);
-            $query->setParameter(':_' . $column, $value);
+            $query->setParameter('_' . $column, $value);
         }
         $query->where('alias.' . $foreignKeyColumn . ' = :_foreignKey');
-        $query->setParameter(':_foreignKey', $foreignKey);
-        $query->execute();
+        $query->setParameter('_foreignKey', $foreignKey);
+        $query->executeStatement();
     }
 
     /**
@@ -267,9 +269,9 @@ class DataPersister implements DataPersisterInterface
             ->from('s_attribute_configuration', 'config')
             ->where('config.table_name = :tablename')
             ->andWhere('config.readonly = 1')
-            ->setParameter(':tablename', $table)
+            ->setParameter('tablename', $table)
         ;
 
-        return $builder->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $builder->executeQuery()->fetchFirstColumn();
     }
 }

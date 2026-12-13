@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:17ce3008-727e-5a2b-aa12-e456d5370cf0",
+    "serialNumber": "urn:uuid:4f63a556-57b6-5fd3-bde0-053ae8923030",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "a47dacc624c2ad55a74985311a90e165"
+                "value": "6df6f133e0f40941ccf55f018d4e32f4"
             },
             {
                 "name": "scope",
@@ -128,10 +128,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/beberlei/doctrineextensions@1.4.0",
+            "bom-ref": "pkg:composer/beberlei/doctrineextensions@1.5.0",
             "name": "beberlei/doctrineextensions",
-            "version": "1.4.0",
-            "purl": "pkg:composer/beberlei/doctrineextensions@1.4.0",
+            "version": "1.5.0",
+            "purl": "pkg:composer/beberlei/doctrineextensions@1.5.0",
             "licenses": [
                 {
                     "license": {
@@ -143,7 +143,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/beberlei/DoctrineExtensions.git",
-                    "comment": "reference 249eab82aa35b65741388f38499b3162403d9956"
+                    "comment": "reference 281f1650641c2f438b0a54d8eaa7ba50ac7e3eb6"
                 }
             ]
         },
@@ -291,10 +291,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/dbal@2.13.9",
+            "bom-ref": "pkg:composer/doctrine/dbal@3.10.7",
             "name": "doctrine/dbal",
-            "version": "2.13.9",
-            "purl": "pkg:composer/doctrine/dbal@2.13.9",
+            "version": "3.10.7",
+            "purl": "pkg:composer/doctrine/dbal@3.10.7",
             "licenses": [
                 {
                     "license": {
@@ -306,7 +306,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/dbal.git",
-                    "comment": "reference c480849ca3ad6706a39c970cdfe6888fa8a058b8"
+                    "comment": "reference 92156a662c2e177a1c9305711a0ef3ee94dcdd2c"
                 },
                 {
                     "type": "website",
@@ -391,10 +391,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/instantiator@1.5.0",
+            "bom-ref": "pkg:composer/doctrine/instantiator@2.0.0",
             "name": "doctrine/instantiator",
-            "version": "1.5.0",
-            "purl": "pkg:composer/doctrine/instantiator@1.5.0",
+            "version": "2.0.0",
+            "purl": "pkg:composer/doctrine/instantiator@2.0.0",
             "licenses": [
                 {
                     "license": {
@@ -406,7 +406,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/instantiator.git",
-                    "comment": "reference 0a0fa9780f5d4e507415a065172d26a98d02047b"
+                    "comment": "reference c6222283fa3f4ac679f8b9ced9a4e23f163e80d0"
                 },
                 {
                     "type": "website",
@@ -441,10 +441,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/orm@2.15.2",
+            "bom-ref": "pkg:composer/doctrine/orm@2.20.14",
             "name": "doctrine/orm",
-            "version": "2.15.2",
-            "purl": "pkg:composer/doctrine/orm@2.15.2",
+            "version": "2.20.14",
+            "purl": "pkg:composer/doctrine/orm@2.20.14",
             "licenses": [
                 {
                     "license": {
@@ -456,7 +456,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/orm.git",
-                    "comment": "reference bf449bef7ddc47e62c22f9a06dacc1736abe1c0b"
+                    "comment": "reference 68d6a262e35c7e4622a718e02af68eba0e9657a2"
                 },
                 {
                     "type": "website",

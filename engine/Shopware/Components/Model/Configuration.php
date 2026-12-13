@@ -20,15 +20,19 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
 
 use Doctrine\Common\Annotations\AnnotationReader;
-use Doctrine\Common\Annotations\CachedReader;
+use Doctrine\Common\Annotations\PsrCachedReader;
 use Doctrine\Common\Annotations\Reader;
 use Doctrine\Common\Cache\ApcuCache;
 use Doctrine\Common\Cache\CacheProvider;
+use Doctrine\Common\Cache\Psr6\CacheAdapter;
 use Doctrine\Common\Cache\RedisCache;
 use Doctrine\Common\Cache\XcacheCache;
 use Doctrine\Common\Proxy\AbstractProxyFactory;
@@ -42,6 +46,7 @@ use DoctrineExtensions\Query\Mysql\IfNull;
 use DoctrineExtensions\Query\Mysql\Regexp;
 use DoctrineExtensions\Query\Mysql\Replace;
 use Exception;
+use Nuevo5\Components\Dbal\Types\JsonArrayType;
 use Redis;
 use RuntimeException;
 use Shopware\Components\CacheManager;
@@ -70,10 +75,17 @@ class Configuration extends BaseConfiguration
     protected $release;
 
     /**
+     * Doctrine cache provider behind the PSR-6 caches of the ORM (metadata, query and result cache).
+     *
+     * @var CacheProvider|null
+     */
+    protected $doctrineCache;
+
+    /**
      * @throws Exception
      * @throws RuntimeException
-     * @throws \Doctrine\ORM\ORMException
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\ORM\Exception\ORMException
+     * @throws \Doctrine\DBAL\Exception
      */
     public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release)
     {
@@ -92,6 +104,10 @@ class Configuration extends BaseConfiguration
         Type::overrideType('datetime', \Shopware\Components\Model\DBAL\Types\DateTimeStringType::class);
         Type::overrideType('date', \Shopware\Components\Model\DBAL\Types\DateStringType::class);
         Type::overrideType('array', \Shopware\Components\Model\DBAL\Types\AllowInvalidArrayType::class);
+        if (!Type::hasType(JsonArrayType::NAME)) {
+            // Doctrine DBAL 3 no longer ships "json_array"; keep it available for plugin models.
+            Type::addType(JsonArrayType::NAME, JsonArrayType::class);
+        }
 
         $this->addCustomStringFunction('DATE_FORMAT', DateFormat::class);
         $this->addCustomStringFunction('IFNULL', IfNull::class);
@@ -111,7 +127,7 @@ class Configuration extends BaseConfiguration
             $this->setCacheProvider($options);
         }
 
-        if ($this->getMetadataCacheImpl() === null) {
+        if ($this->getMetadataCache() === null) {
             $this->setCacheResource($cache);
         }
     }
@@ -127,11 +143,25 @@ class Configuration extends BaseConfiguration
         );
         $cache->setNamespace('dc2_' . $namespace . '_');
 
-        $this->setMetadataCacheImpl($cache);
-        $this->setQueryCacheImpl($cache);
-        $this->setResultCacheImpl($cache);
+        // Doctrine ORM 3 and DBAL 4 only accept PSR-6 caches; the adapter keeps the Doctrine cache providers usable.
+        $this->doctrineCache = $cache;
+        $pool = CacheAdapter::wrap($cache);
+        $this->setMetadataCache($pool);
+        $this->setQueryCache($pool);
+        $this->setResultCache($pool);
 
         return $this;
+    }
+
+    /**
+     * Returns the Doctrine cache provider behind the metadata, query and result cache
+     * (service "models_metadata_cache").
+     *
+     * @return CacheProvider|null
+     */
+    public function getDoctrineCache()
+    {
+        return $this->doctrineCache;
     }
 
     /**
@@ -188,14 +218,13 @@ class Configuration extends BaseConfiguration
     public function getAnnotationsReader()
     {
         $reader = new AnnotationReader();
-        $cache = $this->getMetadataCacheImpl();
+        $cache = $this->getMetadataCache();
 
-        $reader = new CachedReader(
-            $reader,
-            $cache
-        );
+        if ($cache === null) {
+            return $reader;
+        }
 
-        return $reader;
+        return new PsrCachedReader($reader, $cache);
     }
 
     /**

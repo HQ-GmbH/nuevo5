@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Math\Rounding;
@@ -566,7 +567,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
                         'articles.name LIKE :free'
                     )
                 );
-                $builder->setParameter(':free', $filter['value']);
+                $builder->setParameter('free', $filter['value']);
             } else {
                 $repository->addFilter($builder, [$filter]);
             }
@@ -640,13 +641,13 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         foreach ($filters as $filter) {
             if ($filter['property'] === 'free') {
                 $builder->andWhere(
-                    $builder->expr()->orX(
+                    $builder->expr()->or(
                         'details.ordernumber LIKE :free',
                         'articles.name LIKE :free',
                         'supplier.name LIKE :free'
                     )
                 );
-                $builder->setParameter(':free', $filter['value']);
+                $builder->setParameter('free', $filter['value']);
             } else {
                 $builder->addFilter($filter);
             }
@@ -661,9 +662,9 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             ->setMaxResults($this->Request()->getParam('limit'))
             ->orderBy('details.id', 'ASC');
 
-        $result = $builder->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $result = $builder->executeQuery()->fetchAllAssociative();
 
-        $total = (int) $builder->getConnection()->fetchColumn('SELECT FOUND_ROWS()');
+        $total = (int) $builder->getConnection()->fetchOne('SELECT FOUND_ROWS()');
 
         $result = $this->addAdditionalTextForVariant($result);
 
@@ -927,7 +928,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         ]);
         if ($countryId !== null) {
             $builder->where('state.countryId = :cId');
-            $builder->setParameter(':cId', $countryId);
+            $builder->setParameter('cId', $countryId);
         }
         $builder->addFilter((array) $this->Request()->getParam('filter', []));
         $builder->addOrderBy((array) $this->Request()->getParam('sort', []));
@@ -1234,9 +1235,9 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->innerJoin('config_options', 's_article_configurator_groups', 'config_groups', 'config_options.group_id = config_groups.id');
 
         $builder->where('details.id IN (:detailsId)');
-        $builder->setParameter('detailsId', $variantIds, Connection::PARAM_INT_ARRAY);
+        $builder->setParameter('detailsId', $variantIds, ArrayParameterType::INTEGER);
 
-        $result = $builder->execute()->fetchAllAssociative();
+        $result = $builder->executeQuery()->fetchAllAssociative();
 
         $tmpVariant = $this->buildDynamicText($tmpVariant, $result);
 

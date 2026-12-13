@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
@@ -138,8 +141,8 @@ class GarbageCollectorFactory
                 'entityName' => \Shopware\Models\Media\Media::class,
                 'columnType' => TypeMappingInterface::TYPE_SINGLE_SELECTION,
             ])
-            ->execute()
-            ->fetchAll();
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         foreach ($singleSelectionColumns as $attribute) {
             $mediaPositions[] = new MediaPosition($attribute['table_name'], $attribute['column_name']);
@@ -155,8 +158,8 @@ class GarbageCollectorFactory
                 'entityName' => \Shopware\Models\Media\Media::class,
                 'columnType' => TypeMappingInterface::TYPE_MULTI_SELECTION,
             ])
-            ->execute()
-            ->fetchAll();
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         foreach ($multiSelectionColumns as $attribute) {
             $mediaPositions[] = new MediaPosition($attribute['table_name'], $attribute['column_name'], 'id', MediaPosition::PARSE_PIPES);
@@ -170,8 +173,8 @@ class GarbageCollectorFactory
             ->setParameters([
                 'columnType' => TypeMappingInterface::TYPE_HTML,
             ])
-            ->execute()
-            ->fetchAll();
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         foreach ($htmlColumns as $attribute) {
             $mediaPositions[] = new MediaPosition($attribute['table_name'], $attribute['column_name'], 'path', MediaPosition::PARSE_HTML);

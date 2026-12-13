@@ -27,6 +27,7 @@
 
 namespace ShopwarePlugins\SwagUpdate\Components;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Snippet_Namespace;
 use Exception;
@@ -149,10 +150,10 @@ class PluginCheck
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name NOT IN (:names)')
             ->andWhere('plugin.source != :source')
-            ->setParameter(':source', 'Default')
-            ->setParameter(':names', ['PluginManager', 'StoreApi'], Connection::PARAM_STR_ARRAY);
+            ->setParameter('source', 'Default')
+            ->setParameter('names', ['PluginManager', 'StoreApi'], ArrayParameterType::STRING);
 
-        return $query->execute()->fetchAllAssociative();
+        return $query->executeQuery()->fetchAllAssociative();
     }
 
     private function getPluginStateDescription(bool $inStore, bool $available): string

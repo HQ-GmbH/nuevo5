@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\Product;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ConfiguratorHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Configurator\Group;
@@ -102,9 +106,9 @@ class ProductConfigurationLoader
         $query->addGroupBy('variant.articleID');
         $query->addGroupBy('variant.id');
 
-        $query->setParameter(':articleIds', $articleIds, Connection::PARAM_STR_ARRAY);
+        $query->setParameter('articleIds', $articleIds, ArrayParameterType::STRING);
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+        return GroupedResult::fetchAllColumnGrouped($query->executeQuery());
     }
 
     /**
@@ -144,9 +148,9 @@ class ProductConfigurationLoader
         $query->addGroupBy('configuratorOption.id');
 
         $query->where('variant.articleId IN (:articleIds)');
-        $query->setParameter(':articleIds', $articleIds, Connection::PARAM_STR_ARRAY);
+        $query->setParameter('articleIds', $articleIds, ArrayParameterType::STRING);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $result = [];
         foreach ($data as $productId => $rows) {

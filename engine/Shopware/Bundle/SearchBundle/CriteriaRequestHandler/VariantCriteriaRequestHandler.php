@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundle\CriteriaRequestHandler;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestHttp as Request;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
@@ -96,10 +100,10 @@ class VariantCriteriaRequestHandler implements CriteriaRequestHandlerInterface
             GROUP BY variantOptions.group_id
         ";
 
-        $data = $this->connection->fetchAll(
+        $data = $this->connection->fetchAllAssociative(
             $sql,
             [$filters],
-            [Connection::PARAM_INT_ARRAY]
+            [ArrayParameterType::INTEGER]
         );
 
         $result = [];

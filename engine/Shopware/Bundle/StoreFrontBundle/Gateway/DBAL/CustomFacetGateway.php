@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CustomFacetGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CustomListingHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Search\CustomFacet;
@@ -58,9 +61,9 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         $ids = array_keys(array_flip($ids));
         $query = $this->createQuery($context);
         $query->andWhere('customFacet.id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $facets = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $facets = $query->executeQuery()->fetchAllAssociative();
 
         $facets = $this->hydrate($facets);
 
@@ -98,7 +101,7 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         $query->orderBy('customFacet.position');
 
         return $this->hydrate(
-            $query->execute()->fetchAll(PDO::FETCH_ASSOC)
+            $query->executeQuery()->fetchAllAssociative()
         );
     }
 
@@ -115,7 +118,7 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         $query->andWhere('customFacet.display_in_categories = 1');
         $query->addOrderBy('customFacet.position', 'ASC');
 
-        $ids = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $query->executeQuery()->fetchFirstColumn();
 
         return array_map('\intval', $ids);
     }
@@ -189,9 +192,9 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         $query->select(['id', 'facet_ids'])
             ->from('s_categories', 'categories')
             ->where('categories.id IN (:ids)')
-            ->setParameter(':ids', $categoryIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $categoryIds, ArrayParameterType::INTEGER);
 
-        $mapping = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $mapping = $query->executeQuery()->fetchAllKeyValue();
         $allFacetIds = [];
 
         if (\count(array_filter($mapping)) !== \count($mapping)) {
@@ -243,8 +246,8 @@ class CustomFacetGateway implements CustomFacetGatewayInterface
         $query->leftJoin('articles', 's_articles_details', 'variant', 'variant.articleID = articles.article_id AND variant.kind = 1');
         $query->where('streams.id IN (:ids)');
         $query->groupBy('streams.id');
-        $query->setParameter(':ids', $streamIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $streamIds, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 }

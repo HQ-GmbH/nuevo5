@@ -35,8 +35,8 @@ use Doctrine\Inflector\NoopWordInflector;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\Exception\MismatchedEventManager;
 use Doctrine\ORM\Exception\MissingMappingDriverImplementation;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Mapping\ClassMetadata;
-use Doctrine\ORM\ORMException;
 use Doctrine\ORM\Proxy\Proxy;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -208,10 +208,10 @@ class ModelManager extends EntityManager
      */
     public function regenerateAttributeProxies($tableNames = [])
     {
-        $metaDataCache = $this->getConfiguration()->getMetadataCacheImpl();
+        $metaDataCache = $this->getConfiguration()->getMetadataCache();
 
-        if ($metaDataCache !== null && method_exists($metaDataCache, 'deleteAll')) {
-            $metaDataCache->deleteAll();
+        if ($metaDataCache !== null) {
+            $metaDataCache->clear();
         }
 
         $allMetaData = $this->getMetadataFactory()->getAllMetadata();
@@ -306,7 +306,7 @@ class ModelManager extends EntityManager
     public function createModelGenerator()
     {
         return new Generator(
-            $this->getConnection()->getSchemaManager(),
+            $this->getConnection()->createSchemaManager(),
             $this->getConfiguration()->getAttributeDir(),
             Shopware()->AppPath('Models')
         );

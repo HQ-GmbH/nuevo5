@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\ContentTypeBundle\DependencyInjection\TypeReader;
 use Shopware\Bundle\ContentTypeBundle\Field\FieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Type;
@@ -140,8 +143,8 @@ class DatabaseContentTypeSynchronizer implements DatabaseContentTypeSynchronizer
             $names = $this->connection->executeQuery('SELECT internalName FROM s_content_types WHERE source IS NOT NULL AND internalName NOT IN(:names)', [
                 'names' => $types,
             ], [
-                'names' => Connection::PARAM_STR_ARRAY,
-            ])->fetchAll(PDO::FETCH_COLUMN);
+                'names' => ArrayParameterType::STRING,
+            ])->fetchFirstColumn();
 
             foreach ($names as $name) {
                 $this->cleanupService->deleteContentType($name);
@@ -150,7 +153,7 @@ class DatabaseContentTypeSynchronizer implements DatabaseContentTypeSynchronizer
             $this->connection->executeQuery('DELETE FROM s_content_types WHERE source IS NOT NULL AND internalName NOT IN(:names)', [
                 'names' => $types,
             ], [
-                'names' => Connection::PARAM_STR_ARRAY,
+                'names' => ArrayParameterType::STRING,
             ]);
         } else {
             $this->connection->executeQuery('DELETE FROM s_content_types WHERE source IS NOT NULL');

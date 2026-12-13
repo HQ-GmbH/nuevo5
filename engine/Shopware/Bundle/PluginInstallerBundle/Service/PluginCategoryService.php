@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\PluginInstallerBundle\Struct\CategoryStruct;
 use Shopware\Bundle\PluginInstallerBundle\Struct\StructHydrator;
 
@@ -79,48 +82,46 @@ class PluginCategoryService
     }
 
     /**
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     public function synchronize()
     {
         $categories = $this->pluginService->getCategories();
 
-        $this->connection->exec('DELETE FROM s_core_plugin_categories');
+        $this->connection->executeStatement('DELETE FROM s_core_plugin_categories');
 
-        $statement = $this->connection->prepare(
-            'INSERT INTO s_core_plugin_categories (id, locale, parent_id, name)
-             VALUES (:id, :locale, :parent_id, :name)'
-        );
+        $sql = 'INSERT INTO s_core_plugin_categories (id, locale, parent_id, name)
+             VALUES (:id, :locale, :parent_id, :name)';
 
         $pseudo = $this->getPseudoCategories();
         foreach ($pseudo as $category) {
-            $statement->execute($category);
+            $this->connection->executeStatement($sql, $category);
         }
 
         foreach ($categories as $category) {
             foreach ($category->getName() as $locale => $name) {
-                $statement->execute([
-                    ':id' => $category->getId(),
-                    ':name' => $name,
-                    ':locale' => $locale,
-                    ':parent_id' => $category->getParentId(),
+                $this->connection->executeStatement($sql, [
+                    'id' => $category->getId(),
+                    'name' => $name,
+                    'locale' => $locale,
+                    'parent_id' => $category->getParentId(),
                 ]);
             }
         }
     }
 
     /**
-     * @return array
+     * @return list<array{id: int, name: string, locale: string, parent_id: null}>
      */
     private function getPseudoCategories()
     {
         return [
-            [':id' => self::CATEGORY_HIGHLIGHTS,     ':name' => 'Highlights',     ':locale' => 'de_DE', ':parent_id' => null],
-            [':id' => self::CATEGORY_HIGHLIGHTS,     ':name' => 'Highlights',     ':locale' => 'en_GB', ':parent_id' => null],
-            [':id' => self::CATEGORY_NEWCOMER,       ':name' => 'Neuheiten',      ':locale' => 'de_DE', ':parent_id' => null],
-            [':id' => self::CATEGORY_NEWCOMER,       ':name' => 'Newcomer',       ':locale' => 'en_GB', ':parent_id' => null],
-            [':id' => self::CATEGORY_RECOMMENDATION, ':name' => 'Empfehlungen',   ':locale' => 'de_DE', ':parent_id' => null],
-            [':id' => self::CATEGORY_RECOMMENDATION, ':name' => 'Recommendation', ':locale' => 'en_GB', ':parent_id' => null],
+            ['id' => self::CATEGORY_HIGHLIGHTS,     'name' => 'Highlights',     'locale' => 'de_DE', 'parent_id' => null],
+            ['id' => self::CATEGORY_HIGHLIGHTS,     'name' => 'Highlights',     'locale' => 'en_GB', 'parent_id' => null],
+            ['id' => self::CATEGORY_NEWCOMER,       'name' => 'Neuheiten',      'locale' => 'de_DE', 'parent_id' => null],
+            ['id' => self::CATEGORY_NEWCOMER,       'name' => 'Newcomer',       'locale' => 'en_GB', 'parent_id' => null],
+            ['id' => self::CATEGORY_RECOMMENDATION, 'name' => 'Empfehlungen',   'locale' => 'de_DE', 'parent_id' => null],
+            ['id' => self::CATEGORY_RECOMMENDATION, 'name' => 'Recommendation', 'locale' => 'en_GB', 'parent_id' => null],
         ];
     }
 
@@ -188,7 +189,7 @@ class PluginCategoryService
      */
     private function getCategoryDataForLocale($locale)
     {
-        return $this->connection->createQueryBuilder()
+        return GroupedResult::fetchAllAssociativeGrouped($this->connection->createQueryBuilder()
             ->select([
                 'categories.parent_id',
                 'categories.name',
@@ -197,8 +198,7 @@ class PluginCategoryService
             ])
             ->from('s_core_plugin_categories', 'categories')
             ->where('categories.locale = :locale')
-            ->setParameter(':locale', $locale)
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP);
+            ->setParameter('locale', $locale)
+            ->executeQuery());
     }
 }

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EsBackendBundle;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 class BacklogService implements BacklogServiceInterface
@@ -44,8 +48,8 @@ class BacklogService implements BacklogServiceInterface
             ->select('*')
             ->from('s_es_backend_backlog', 'ba')
             ->setMaxResults($amount)
-            ->execute()
-            ->fetchAll();
+            ->executeQuery()
+            ->fetchAllAssociative();
     }
 
     /**
@@ -63,12 +67,12 @@ class BacklogService implements BacklogServiceInterface
         $this->connection->createQueryBuilder()
             ->delete('s_es_backend_backlog')
             ->where('id IN(:ids)')
-            ->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY)
-            ->execute();
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
+            ->executeStatement();
     }
 
     public function clear(): void
     {
-        $this->connection->exec('TRUNCATE TABLE `s_es_backend_backlog`');
+        $this->connection->executeStatement('TRUNCATE TABLE `s_es_backend_backlog`');
     }
 }

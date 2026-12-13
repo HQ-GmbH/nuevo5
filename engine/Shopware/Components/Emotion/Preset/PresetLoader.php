@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion\Preset;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NoResultException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
@@ -165,7 +168,7 @@ class PresetLoader implements PresetLoaderInterface
             ->from(Component::class, 'component', 'component.xType')
             ->leftJoin('component.fields', 'fields')
             ->where('component.xType IN (:components)')
-            ->setParameter('components', $collectedComponents, Connection::PARAM_STR_ARRAY)
+            ->setParameter('components', $collectedComponents, ArrayParameterType::STRING)
             ->getQuery()
             ->getArrayResult();
     }
