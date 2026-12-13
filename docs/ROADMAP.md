@@ -31,7 +31,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ · ✓ erledigt am TT.MM.JJJJ.
 | 2 | Sicherheitsupdates der Abhängigkeiten innerhalb ihrer Hauptversion, vor den Paket-Upgrades | A | ✓ erledigt am 12.12.2026 |
 | 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B | ✓ erledigt am 13.12.2026 |
 | 4 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke (Zwischenschritt ohne eigenes Release) | D1 | offen |
-| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | offen |
+| 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | in Arbeit (D2a) seit 13.12.2026 |
 | 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | offen |
 | 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
 | 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 | offen |
@@ -215,13 +215,15 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 | Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
 |---|---|---|---|---|
 | D1 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke | L | hoch | offen |
-| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | offen |
+| D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | in Arbeit (D2a) seit 13.12.2026 |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | in Arbeit seit 13.12.2026 |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung | M / XL | keiner / hoch | offen |
 | D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit | M | gering–mittel | offen |
 | D6 | Große Brüche: Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version | offen |
 
 D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden. Zwischenstände (Symfony 5.4 und 6.4, Doctrine ORM 2.20) sind Zwischenschritte ohne eigenes Release.
+
+**Stand D2:** D2a (Symfony 4.4 → 5.4 LTS, auch `recovery/common`, mit `aws/aws-sdk-php` 3.413) in Arbeit seit 13.12.2026; Brücken im Kern für `Container::set()` mit Nicht-Objekten und den Controller-Tag, Änderungen für Plugins in `docs/handbuch/STICHPUNKTE.md` („Symfony 5.4: Änderungen für Plugins“). Für D2b (6.4) vorgemerkt: native Rückgabetypen in Unterklassen von Symfony-Klassen gebündelt ergänzen (Konsolenbefehle, `RequestHttp`, `AppCache`, HTTP-Cache-Store, Container), `Container::get(): ?object` gegenüber Ressourcen wie `sessionid` lösen, `LegacyPhpDumper` auf den aktuellen `PhpDumper` umstellen, Validator-Annotationen vor 7.x auf Attribute umstellen. D2c: 7.4 LTS.
 
 **Abnahme der Phase D** (entschieden am 13.12.2026): Updater, Installer und Konsole geben auf PHP 8.3 bis 8.5 keine Deprecation-Meldungen mehr aus, auch nicht aus Fremdpaketen unter `vendor/` und `recovery/common/vendor/`.
 
@@ -329,7 +331,7 @@ Termine laut php.net, gelesen am 11.12.2026.
   - Decided 13.12.2026 (open): the admin API covers everything the new backend can do (no backend-only features), versioned and documented.
   - A compatibility mode keeps Ext JS plugin modules running during the transition.
   - Tiptap replaces TinyMCE 3.
-- **Phase D:** modernise the stack: Doctrine ORM 3 / DBAL 4 (via ORM 2.20), Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks: Smarty 5, replacing Zend_Db, switching off the Ext JS backend) follows later. D2 explicitly includes `recovery/common` (own `composer.json`, e.g. `symfony/console` and `symfony/finder` 4.4); D5 includes `react/promise` 3 (pulled in by the Elasticsearch client via `ezimuel/ringphp`). Acceptance of Phase D (decided 13.12.2026): updater, installer and console emit no deprecations on PHP 8.3–8.5. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
+- **Phase D:** modernise the stack: Doctrine ORM 3 / DBAL 4 (via ORM 2.20), Symfony 7.4 LTS, Smarty, Zend Framework 1 and other libraries. D1–D5 are part of the first release; D6 (major breaks: Smarty 5, replacing Zend_Db, switching off the Ext JS backend) follows later. D2 explicitly includes `recovery/common` (own `composer.json`, e.g. `symfony/console` and `symfony/finder` 4.4); step D2a (Symfony 5.4 LTS) in progress since 13.12.2026; D5 includes `react/promise` 3 (pulled in by the Elasticsearch client via `ezimuel/ringphp`). Acceptance of Phase D (decided 13.12.2026): updater, installer and console emit no deprecations on PHP 8.3–8.5. In D6 the core moves from the `Shopware\` to the `Nuevo5\` namespace with a compatibility bridge for the old names (as Zend Framework → Laminas); headers and cookies get nuevo5 names with a transition period. Event names, Smarty blocks and snippet namespaces stay.
 - **Integrations with external systems (vendor plugins):** ERP connectors are not part of the core; they are separate plugins with their own licence and repository, built on the plugin SDK and admin API. Decided 12.12.2026: HQ GmbH ports its Odoo connector to nuevo5 after the first release (licence question for plugins checked first). Requirements for the SDK (events after save with IDs and loop protection, state transitions, stock, custom fields, field introspection, queue, runtime-configurable scheduled tasks, plugin routes with ACL, webhooks, extended config field types) are listed under C4.
 - **Plugin importer for plugin vendors:** check, migrate and test their own plugins for nuevo5.
 - **nuevo5 store:** transition with a notice in the plugin manager and ZIP upload (E0, done); signed plugin catalogue on an EU-hosted subdomain of nuevo5.de without CDN (E1); check and install via console/Composer into `custom/project` (E2); plugin module in the new backend (E3); vendor portal and optional licensing service (E4). Goal: a full nuevo5 store, including paid plugins once legal and tax questions are settled. Update checks only after opt-in.

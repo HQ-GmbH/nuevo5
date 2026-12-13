@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AccountBundle\Form\Account;
@@ -94,16 +97,16 @@ class AddressFormType extends AbstractType
 
         if ($this->config->get('shopSalutationRequired')) {
             $builder->add('salutation', SalutationType::class, [
-                'constraints' => [new NotBlank(['message' => null])],
+                'constraints' => [new NotBlank(['message' => ''])],
             ]);
         }
 
         $builder->add('firstname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
 
         $builder->add('lastname', TextType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
 
         $builder->add('title', TextType::class);
@@ -112,19 +115,19 @@ class AddressFormType extends AbstractType
         $builder->add('vatId', TextType::class);
 
         $builder->add('street', TextType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
 
         $builder->add('zipcode', TextType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
 
         $builder->add('city', TextType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
 
         $builder->add('country', IntegerType::class, [
-            'constraints' => [new NotBlank(['message' => null])],
+            'constraints' => [new NotBlank(['message' => ''])],
         ]);
         $builder->add('state', IntegerType::class);
 
@@ -179,7 +182,7 @@ class AddressFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->offsetGet('showphonenumberfield') && $this->config->offsetGet('requirePhoneField')) {
-            $constraints[] = new NotBlank(['message' => null]);
+            $constraints[] = new NotBlank(['message' => '']);
         }
 
         return $constraints;
@@ -193,7 +196,7 @@ class AddressFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->offsetGet('showAdditionAddressLine1') && $this->config->offsetGet('requireAdditionAddressLine1')) {
-            $constraints[] = new NotBlank(['message' => null]);
+            $constraints[] = new NotBlank(['message' => '']);
         }
 
         return $constraints;
@@ -207,7 +210,7 @@ class AddressFormType extends AbstractType
         $constraints = [];
 
         if ($this->config->offsetGet('showAdditionAddressLine2') && $this->config->offsetGet('requireAdditionAddressLine2')) {
-            $constraints[] = new NotBlank(['message' => null]);
+            $constraints[] = new NotBlank(['message' => '']);
         }
 
         return $constraints;
@@ -226,7 +229,7 @@ class AddressFormType extends AbstractType
                 return;
             }
 
-            $notBlank = new NotBlank(['message' => null]);
+            $notBlank = new NotBlank(['message' => '']);
             $error = new FormError($notBlank->message);
             $error->setOrigin($form->get('company'));
             $form->addError($error);
@@ -246,7 +249,7 @@ class AddressFormType extends AbstractType
                 return;
             }
 
-            $notBlank = new NotBlank(['message' => null]);
+            $notBlank = new NotBlank(['message' => '']);
             $error = new FormError($notBlank->message);
             $error->setOrigin($form->get('vatId'));
             $form->addError($error);
@@ -262,7 +265,7 @@ class AddressFormType extends AbstractType
             $data = $event->getData();
 
             if ($data->getCountry() && $data->getCountry()->getForceStateInRegistration() && !$data->getState()) {
-                $notBlank = new NotBlank(['message' => null]);
+                $notBlank = new NotBlank(['message' => '']);
                 $error = new FormError($notBlank->message);
                 $error->setOrigin($form->get('state'));
                 $form->addError($error);

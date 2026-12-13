@@ -1063,7 +1063,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             }
         }
 
-        $this->Response()->setContent(1);
+        $this->Response()->setContent('1');
     }
 
     public function getSalutationsAction()
