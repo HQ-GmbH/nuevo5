@@ -248,7 +248,7 @@
                                        data-datepicker="true"
                                        class="datepicker text profile--field {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
                                        data-defaultDate="{$form_data.birthday}"
-                                       data-minDate="{date('Y')-120}-1-1"
+                                       data-minDate="{($smarty.now|date_format:'Y')-120}-1-1"
                                        data-maxDate="today"
                                        placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">
                             {else}
@@ -276,7 +276,7 @@
                                     <select name="register[personal][birthday][year]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthyear) && {config name="requireBirthdayField"}} has--error{/if}">
                                         <option{if {config name="requireBirthdayField"} && $form_data.birthday.year} disabled="disabled"{/if} value="">{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}</option>
 
-                                        {for $year = date("Y") to date("Y")-120 step=-1}
+                                        {for $year = $smarty.now|date_format:'Y' to ($smarty.now|date_format:'Y')-120 step=-1}
                                             <option value="{$year}" {if $year == $form_data.birthday.year}selected{/if}>{$year}</option>
                                         {/for}
                                     </select>

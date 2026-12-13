@@ -84,7 +84,7 @@ Veränderte Fassungen müssen deutlich als verändert gekennzeichnet sein, mit D
 
 ### 5.3 Bestehende Hinweise erhalten (AGPLv3 §§ 4, 5, 7)
 
-- **Nie entfernen oder verändern:** Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in den Dateiköpfen, `license.txt` (inkl. der Zusatzerlaubnis der shopware AG nach § 7 und der Erläuterung dazu), `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` sowie die Lizenzdateien eingebetteter Bibliotheken (z. B. `engine/Library/ExtJs/license.txt`, `engine/Library/Smarty/COPYING.lib`, `engine/Library/TinyMce/license.txt`, `engine/Library/Doctrine/LICENSE`).
+- **Nie entfernen oder verändern:** Copyright-Zeilen, Lizenzköpfe und den Markenhinweis der shopware AG in den Dateiköpfen, `license.txt` (inkl. der Zusatzerlaubnis der shopware AG nach § 7 und der Erläuterung dazu), `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` sowie die Lizenzdateien eingebetteter Bibliotheken (z. B. `engine/Library/ExtJs/license.txt`, `engine/Library/TinyMce/license.txt`, `engine/Library/Doctrine/LICENSE`).
 - Wird Code aus einer Datei in eine andere verschoben, wandern Copyright- und Lizenzhinweise mit.
 - Wird eine Datei gelöscht, bleibt der Hinweis auf ihre Herkunft im Changelog-Eintrag.
 - **Keine zusätzlichen Einschränkungen (AGPLv3 § 10):** Keine Nutzungsbedingungen, Lizenzschlüssel, Geheimhaltungsauflagen, Kopierschutz oder technischen Sperren, die die Rechte aus der AGPL einschränken.

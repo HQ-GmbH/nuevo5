@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 /**
  * @param array  $params
  * @param string $template
@@ -44,7 +47,9 @@ function smarty_function_flink($params, $template)
                 break;
             }
             if ($useIncludePath) {
-                if ($dir === '.' . DIRECTORY_SEPARATOR) {
+                // Smarty 4 turns the template directory "." into the absolute working directory;
+                // for this directory, the file is searched in the include path, as before.
+                if ($dir === '.' . DIRECTORY_SEPARATOR || $dir === getcwd() . DIRECTORY_SEPARATOR) {
                     $dir = '';
                 }
                 if (($result = Enlight_Loader::isReadable($dir . $file)) !== false) {
