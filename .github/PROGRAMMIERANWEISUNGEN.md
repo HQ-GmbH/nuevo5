@@ -34,7 +34,7 @@ Regeln:
 - **Nur `AGPL-3.0-only`** (Ausnahme: Codebeispiele nach 5.4a), nie „or later“, nie „Dual License“, nie „proprietär“, keine zusätzliche Lizenz. Die proprietäre Lizenz der shopware AG gilt hier nicht und kann nicht vergeben werden.
 - **Zwei getrennte Plugin-Erlaubnisse nach § 7**, nie vermischen:
   - Die **Zusatzerlaubnis der shopware AG** in `license.txt` ist wortgleich zu erhalten, ebenso die Erläuterung dazu. Sie gilt im Rahmen ihrer ursprünglichen Voraussetzungen und wird **nicht** auf Beiträge zu nuevo5 ausgedehnt.
-  - Die **nuevo5-Plugin-Erlaubnis** in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` erteilen die HQ GmbH und die Mitwirkenden für ihre eigenen Beiträge (Beitragserklärung, `CONTRIBUTING.md` Abschnitt 8). Sie gilt nicht für Material der shopware AG und nicht für Material Dritter.
+  - Die **nuevo5-Plugin-Erlaubnis** in `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt` erteilen die HQ GmbH und die Mitwirkenden für ihre eigenen Beiträge (Beitragserklärung, `CONTRIBUTING.md` Abschnitt 8). Sie gilt für vollständig selbst geschriebene Plugins und Themes (Name und SPDX-Kennung bleiben trotz der Erweiterung auf Themes). Sie gilt nicht für Material der shopware AG und nicht für Material Dritter.
   - In eigenen Texten nie schreiben, eine Erlaubnis gelte „pauschal für alle Beiträge“ oder „für das gesamte Werk“.
 - Code darf nie so gebaut werden, dass Plugins dafür zwingend AGPL-Code kopieren müssen, wo vorher eine Schnittstelle genügte.
 - `composer.json`: `"license": "AGPL-3.0-only"` (bleibt so: Composer und die CycloneDX-SBOM erwarten dort eine Kennung aus der SPDX-Liste; die Plugin-Erlaubnisse stehen in `license.txt` und `LICENSES/`).

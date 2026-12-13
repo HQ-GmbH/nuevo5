@@ -10,9 +10,9 @@ additional permissions for plugins under section 7:
   1. the additional permission of shopware AG, stated below in its
      original wording ("Additional permission under AGPLv3, Sec. 7");
 
-  2. the nuevo5 Plugin Exception, granted by HQ GmbH and the
-     contributors to the nuevo5 project, each for their own
-     contributions, within the scope stated in the file
+  2. the nuevo5 Plugin Exception, which also covers themes, granted
+     by HQ GmbH and the contributors to the nuevo5 project, each for
+     their own contributions, within the scope stated in the file
      LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt.
 
 The proprietary license of shopware AG does not apply to this
@@ -50,7 +50,8 @@ Bestandteile bestehen.
 nuevo5-Projekt gilt zusätzlich und davon getrennt die
 nuevo5-Plugin-Erlaubnis (nuevo5 Plugin Exception) in der Datei
 LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt;
-ihr Geltungsbereich ist dort festgelegt.
+sie gilt für Plugins und Themes, ihr Geltungsbereich ist dort
+festgelegt.
 
 Additional permission for plugins (AGPLv3 section 7)
 (English translation of the German explanation above, provided as a
@@ -73,7 +74,8 @@ license agreements exist for individual components.
 Exception in the file
 LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt
 applies to the contributions of HQ GmbH and the contributors to the
-nuevo5 project; its scope is defined there.
+nuevo5 project; it covers plugins and themes, its scope is defined
+there.
 
 The license terms of the GNU Affero General Public License, version 3, follow:
 
