@@ -191,7 +191,7 @@ class Nuevo5ThemeTest extends TestCase
         static::assertSame(1, preg_match_all('/\{block name=/', $topBar));
 
         // Checkout, register, error and minimal pages hide the top bar by overriding this block of index.tpl. With
-        // Smarty 3.1 an append/prepend of the same block in a theme between Bare and these pages shows it again.
+        // Smarty 3.1 and 4 an append/prepend of the same block in a theme between Bare and these pages shows it again.
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::THEME_DIR . 'Nuevo5', FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file->getExtension() !== 'tpl') {
                 continue;
