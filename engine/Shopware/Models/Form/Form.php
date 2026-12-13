@@ -45,129 +45,112 @@ use Shopware\Components\Model\ModelEntity;
  * </code>
  *
  * @license    http://shopware.de/license
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_cms_support")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_cms_support')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Form\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Form extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Form\Field>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Form\Field", mappedBy="form", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Form\Field::class, mappedBy: 'form', orphanRemoval: true, cascade: ['persist'])]
     protected $fields;
 
     /**
      * INVERSE SIDE
      *
      * @var \Shopware\Models\Attribute\Form|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Form", mappedBy="form", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Form::class, mappedBy: 'form', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = true;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="text", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'text', type: 'text', nullable: false)]
     private $text = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', length: 255, nullable: false)]
     private $email;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email_template", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'email_template', type: 'text', nullable: false)]
     private $emailTemplate = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="email_subject", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'email_subject', type: 'string', length: 255, nullable: false)]
     private $emailSubject = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="text2", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'text2', type: 'text', nullable: false)]
     private $text2 = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="ticket_typeID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'ticket_typeID', type: 'integer', nullable: false)]
     private $ticketTypeid = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="isocode", type="string", length=3, nullable=false)
      */
+    #[ORM\Column(name: 'isocode', type: 'string', length: 3, nullable: false)]
     private $isocode = 'de';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_title", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'meta_title', type: 'string', length: 255, nullable: true)]
     private $metaTitle = '';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_keywords", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'meta_keywords', type: 'text', nullable: true)]
     private $metaKeywords = '';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="meta_description", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'meta_description', type: 'text', nullable: true)]
     private $metaDescription = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="shop_ids", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'shop_ids', type: 'string', nullable: false)]
     private $shopIds;
 
     public function __construct()

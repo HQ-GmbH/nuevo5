@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion\Library;
@@ -27,10 +30,8 @@ namespace Shopware\Models\Emotion\Library;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_library_component_field")
- */
+#[ORM\Table(name: 's_library_component_field')]
+#[ORM\Entity]
 class Field extends ModelEntity
 {
     public const VALUE_TYPE_JSON = 'json';
@@ -40,11 +41,10 @@ class Field extends ModelEntity
      * Unique identifier field of the element model.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -52,127 +52,112 @@ class Field extends ModelEntity
      * which will be displayed in the shopware backend component library.
      *
      * @var int
-     *
-     * @ORM\Column(name="componentID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'componentID', type: 'integer', nullable: false)]
     private $componentId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="field_label", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'field_label', type: 'string', length: 255, nullable: false)]
     private $fieldLabel;
 
     /**
      * The xType for the backend module.
      *
      * @var string
-     *
-     * @ORM\Column(name="x_type", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'x_type', type: 'string', length: 255, nullable: false)]
     private $xType;
 
     /**
      * The valueType for the database
      *
      * @var string
-     *
-     * @ORM\Column(name="value_type", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'value_type', type: 'string', length: 255, nullable: false)]
     private $valueType;
 
     /**
      * Contains the support text for the extJs field.
      *
      * @var string
-     *
-     * @ORM\Column(name="support_text", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'support_text', type: 'string', length: 255, nullable: false)]
     private $supportText;
 
     /**
      * Contains the store name for a component field.
      *
      * @var string
-     *
-     * @ORM\Column(name="store", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'store', type: 'string', length: 255, nullable: false)]
     private $store;
 
     /**
      * Contains the field name which used as display for a combo box field
      *
      * @var string
-     *
-     * @ORM\Column(name="display_field", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'display_field', type: 'string', length: 255, nullable: false)]
     private $displayField;
 
     /**
      * Contains the field name which used as value for a combo box field
      *
      * @var string
-     *
-     * @ORM\Column(name="value_field", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'value_field', type: 'string', length: 255, nullable: false)]
     private $valueField;
 
     /**
      * Contains the default-value for the field
      *
      * @var string
-     *
-     * @ORM\Column(name="default_value", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'default_value', type: 'string', length: 255, nullable: false)]
     private $defaultValue;
 
     /**
      * Could this field be let unfilled
      *
      * @var int
-     *
-     * @ORM\Column(name="allow_blank", type="integer", length=1, nullable=false)
      */
+    #[ORM\Column(name: 'allow_blank', type: 'integer', length: 1, nullable: false)]
     private $allowBlank;
 
     /**
      * Contains the help title for the extJs field.
      *
      * @var string
-     *
-     * @ORM\Column(name="help_title", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'help_title', type: 'string', length: 255, nullable: false)]
     private $helpTitle;
 
     /**
      * Contains the help title for the extJs field.
      *
      * @var string
-     *
-     * @ORM\Column(name="help_text", type="text",  nullable=false)
      */
+    #[ORM\Column(name: 'help_text', type: 'text', nullable: false)]
     private $helpText;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="translatable", type="integer", length=1, nullable=false)
      */
+    #[ORM\Column(name: 'translatable', type: 'integer', length: 1, nullable: false)]
     private $translatable;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="position", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: true)]
     private $position;
 
     /**
@@ -181,10 +166,9 @@ class Field extends ModelEntity
      * The assigned library component contains the data definition for the grid element.
      *
      * @var Component
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Emotion\Library\Component", inversedBy="fields")
-     * @ORM\JoinColumn(name="componentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'componentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Library\Component::class, inversedBy: 'fields')]
     private $component;
 
     /**

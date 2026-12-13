@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models\Order;
@@ -43,7 +46,7 @@ class ShippingTest extends Enlight_Components_Test_TestCase
         $shipping->setZipCode('This is a really really really long zip code');
 
         Shopware()->Models()->persist($shipping);
-        Shopware()->Models()->flush($shipping);
+        Shopware()->Models()->flush();
         Shopware()->Models()->clear();
 
         $shipping = Shopware()->Models()->getRepository(Shipping::class)->find($shippingId);
@@ -54,7 +57,7 @@ class ShippingTest extends Enlight_Components_Test_TestCase
         $shipping->setZipCode($originalZipCode);
 
         Shopware()->Models()->persist($shipping);
-        Shopware()->Models()->flush($shipping);
+        Shopware()->Models()->flush();
     }
 
     private function getRandomShipping(): Shipping

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -49,10 +52,9 @@ use Shopware\Models\Customer\Customer;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `userID` (`userID`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_order_shippingaddress")
  */
+#[ORM\Table(name: 's_order_shippingaddress')]
+#[ORM\Entity]
 class Shipping extends ModelEntity
 {
     /*
@@ -63,27 +65,24 @@ class Shipping extends ModelEntity
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="string", length=100, nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'string', length: 100, nullable: true)]
     protected $title;
 
     /**
      * Contains the additional address line data
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line1", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line1', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine1;
 
     /**
      * Contains the additional address line data 2
      *
      * @var string|null
-     *
-     * @ORM\Column(name="additional_address_line2", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'additional_address_line2', type: 'string', length: 255, nullable: true)]
     protected $additionalAddressLine2;
 
     /**
@@ -91,10 +90,9 @@ class Shipping extends ModelEntity
      * The association is joined over the shipping userID and the customer id
      *
      * @var Customer|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Customer")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class)]
     protected $customer;
 
     /**
@@ -102,27 +100,24 @@ class Shipping extends ModelEntity
      * The association is joined over the billing orderID and the order id
      *
      * @var Order
-     *
-     * @ORM\OneToOne(targetEntity="Order", inversedBy="shipping")
-     * @ORM\JoinColumn(name="orderID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'orderID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Order::class, inversedBy: 'shipping')]
     protected $order;
 
     /**
      * @var Country
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\Country")
-     * @ORM\JoinColumn(name="countryID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'countryID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\Country::class)]
     protected $country;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderShippingAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\OrderShipping", mappedBy="orderShipping", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\OrderShipping::class, mappedBy: 'orderShipping', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
@@ -130,11 +125,10 @@ class Shipping extends ModelEntity
      * doctrine associations can be defined over this field
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -142,27 +136,24 @@ class Shipping extends ModelEntity
      * order - billing association.
      *
      * @var int
-     *
-     * @ORM\Column(name="orderID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'orderID', type: 'integer', nullable: false)]
     private $orderId;
 
     /**
      * Contains the id of the country. Used for the shipping - country association.
      *
      * @var int
-     *
-     * @ORM\Column(name="countryID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'countryID', type: 'integer', nullable: false)]
     private $countryId = 0;
 
     /**
      * Contains the id of the state. Used for billing - state association.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="stateID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'stateID', type: 'integer', nullable: true)]
     private $stateId;
 
     /**
@@ -170,98 +161,87 @@ class Shipping extends ModelEntity
      * customer - shipping association.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $customerId;
 
     /**
      * Contains the name of the shipping address company
      *
      * @var string
-     *
-     * @ORM\Column(name="company", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'company', type: 'string', length: 255, nullable: false)]
     private $company = '';
 
     /**
      * Contains the department name of the shipping address company
      *
      * @var string
-     *
-     * @ORM\Column(name="department", type="string", length=35, nullable=false)
      */
+    #[ORM\Column(name: 'department', type: 'string', length: 35, nullable: false)]
     private $department = '';
 
     /**
      * Contains the customer salutation (Mr, Ms, Company)
      *
      * @var string
-     *
-     * @ORM\Column(name="salutation", type="string", length=30, nullable=false)
      */
+    #[ORM\Column(name: 'salutation', type: 'string', length: 30, nullable: false)]
     private $salutation = '';
 
     /**
      * Contains the first name of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="firstname", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'firstname', type: 'string', length: 50, nullable: false)]
     private $firstName = '';
 
     /**
      * Contains the last name of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="lastname", type="string", length=60, nullable=false)
      */
+    #[ORM\Column(name: 'lastname', type: 'string', length: 60, nullable: false)]
     private $lastName = '';
 
     /**
      * Contains the street name of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="street", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'street', type: 'string', length: 255, nullable: false)]
     private $street = '';
 
     /**
      * Contains the zip code of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="zipcode", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'zipcode', type: 'string', length: 50, nullable: false)]
     private $zipCode = '';
 
     /**
      * Contains the city name of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="city", type="string", length=70, nullable=false)
      */
+    #[ORM\Column(name: 'city', type: 'string', length: 70, nullable: false)]
     private $city = '';
 
     /**
      * Contains the phone number of the shipping address
      *
      * @var string
-     *
-     * @ORM\Column(name="phone", type="string", length=40)
      */
+    #[ORM\Column(name: 'phone', type: 'string', length: 40)]
     private $phone = '';
 
     /**
      * @var State|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\State")
-     * @ORM\JoinColumn(name="stateID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'stateID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\State::class)]
     private $state;
 
     /**

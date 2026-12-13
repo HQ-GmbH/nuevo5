@@ -498,8 +498,8 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
             $data = $this->resolveAlbumData($data, $album);
             $album->fromArray($data);
 
-            $this->getManager()->flush($album);
-            $this->getManager()->flush($album->getSettings());
+            $this->getManager()->flush();
+            $this->getManager()->flush();
 
             $this->View()->assign(['success' => true, 'data' => ['id' => $album->getId()]]);
         } catch (Exception $e) {

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Attribute;
@@ -27,119 +30,101 @@ namespace Shopware\Models\Attribute;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_attribute_configuration",
- *     uniqueConstraints={@ORM\UniqueConstraint(name="table_column_unique", columns={"table_name", "column_name"})}
- * )
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_attribute_configuration')]
+#[ORM\UniqueConstraint(name: 'table_column_unique', columns: ['table_name', 'column_name'])]
+#[ORM\Entity]
 class Configuration extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="table_name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'table_name', type: 'string', nullable: false)]
     private $tableName;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="column_name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'column_name', type: 'string', nullable: false)]
     private $columnName;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="column_type", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'column_type', type: 'string', nullable: false)]
     private $columnType;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="default_value", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'default_value', type: 'string', nullable: true)]
     private $defaultValue;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="entity", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'entity', type: 'string', nullable: false)]
     private $entity;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="label", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: true)]
     private $label;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="readonly", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'readonly', type: 'boolean', nullable: false)]
     private $readonly = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="help_text", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'help_text', type: 'string', nullable: true)]
     private $helpText;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="support_text", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'support_text', type: 'string', nullable: true)]
     private $supportText;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="translatable", type="boolean")
      */
+    #[ORM\Column(name: 'translatable', type: 'boolean')]
     private $translatable = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="display_in_backend", type="boolean")
      */
+    #[ORM\Column(name: 'display_in_backend', type: 'boolean')]
     private $displayInBackend = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="custom", type="boolean")
      */
+    #[ORM\Column(name: 'custom', type: 'boolean')]
     private $custom = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="array_store", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'array_store', type: 'text', nullable: true)]
     private $arrayStore;
 
     /**

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -254,7 +257,7 @@ class ConfigGetFormTest extends ControllerTestCase
         $newLocale->setTerritory('<' . $locale . ' territory name>');
         $entityManager->persist($newLocale);
         // Flush $newLocale to database,so we can retrieve its new id afterwards.
-        $entityManager->flush($newLocale);
+        $entityManager->flush();
 
         $this->temporaryLocales[] = $locale;
 
@@ -291,7 +294,7 @@ class ConfigGetFormTest extends ControllerTestCase
             ]
         );
         $entityManager->persist($form);
-        $entityManager->flush($form);
+        $entityManager->flush();
 
         $requestFilter = [
             [

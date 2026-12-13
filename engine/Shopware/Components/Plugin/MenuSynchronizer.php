@@ -87,7 +87,7 @@ class MenuSynchronizer
             $items[] = $this->createMenuItem($plugin, $parent, $menuItem);
         }
 
-        $this->em->flush($items);
+        $this->em->flush();
         $this->removeNotExistingEntries($plugin->getId(), $menuNames);
     }
 

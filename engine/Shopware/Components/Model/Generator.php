@@ -91,10 +91,8 @@ use Shopware\Components\Model\ModelEntity,
      * Definition of the standard shopware model class header.
      */
     public const CLASS_HEADER = '
-/**
- * @ORM\Entity
- * @ORM\Table(name="%tableName%")
- */
+#[ORM\Entity]
+#[ORM\Table(name: \'%tableName%\')]
 class %className% extends ModelEntity
 {
     ';
@@ -105,17 +103,17 @@ class %className% extends ModelEntity
     public const COLUMN_PROPERTY = '
     /**
      * @var %propertyType% $%propertyName%
-    %ID%
-     * @ORM\Column(name="%columnName%", type="%columnType%", nullable=%nullable%)
      */
+%ID%    #[ORM\Column(name: \'%columnName%\', type: \'%columnType%\', nullable: %nullable%)]
      protected $%propertyName%;
 ';
 
     /**
      * Definition of the standard shopware id property.
      */
-    public const PRIMARY_KEY = ' * @ORM\Id
-     * @ORM\GeneratedValue(strategy="IDENTITY")';
+    public const PRIMARY_KEY = '    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: \'IDENTITY\')]
+';
 
     /**
      * Definition of a standard shopware association property.
@@ -123,12 +121,9 @@ class %className% extends ModelEntity
     public const ASSOCIATION_PROPERTY = '
     /**
      * @var \%foreignClass%
-     *
-     * @ORM\OneToOne(targetEntity="%foreignClass%", inversedBy="attribute")
-     * @ORM\JoinColumns({
-     *   @ORM\JoinColumn(name="%localColumn%", referencedColumnName="%foreignColumn%")
-     * })
      */
+    #[ORM\OneToOne(targetEntity: \'%foreignClass%\', inversedBy: \'attribute\')]
+    #[ORM\JoinColumn(name: \'%localColumn%\', referencedColumnName: \'%foreignColumn%\')]
     protected $%property%;
     ';
 
@@ -409,7 +404,11 @@ class %className% extends ModelEntity
 
             // preg match for the model table name!
             $matches = [];
-            preg_match('/@ORM\\\Table\\(name="(.*)"\\)/', $content, $matches);
+            preg_match('/#\\[ORM\\\\Table\\(name: \'(.*)\'\\)\\]/', $content, $matches);
+            if (\count($matches) === 0) {
+                // model of a plugin with docblock annotations (Doctrine ORM 2)
+                preg_match('/@ORM\\\Table\\(name="(.*)"\\)/', (string) $content, $matches);
+            }
 
             // Repository has no table annotation
             if (\count($matches) === 0) {
@@ -528,7 +527,7 @@ class %className% extends ModelEntity
         }
 
         $source = str_replace('%className%', $className, $source);
-        $source = str_replace('%tableName%', $table->getName(), $source);
+        $source = str_replace('%tableName%', $this->escapeAttributeString($table->getName()), $source);
 
         return $source;
     }
@@ -602,7 +601,7 @@ class %className% extends ModelEntity
     {
         $source = self::COLUMN_PROPERTY;
 
-        $source = str_replace('%columnName%', $column->getName(), $source);
+        $source = str_replace('%columnName%', $this->escapeAttributeString($column->getName()), $source);
 
         $source = str_replace('%propertyName%', $this->getPropertyNameOfColumnName($table, $column), $source);
 
@@ -612,7 +611,7 @@ class %className% extends ModelEntity
 
         $source = str_replace('%propertyType%', $this->getPropertyTypeOfColumnType($column), $source);
 
-        $primary = ' *';
+        $primary = '';
         if ($this->isPrimaryColumn($table, $column)) {
             $primary = self::PRIMARY_KEY;
         }
@@ -709,7 +708,7 @@ class %className% extends ModelEntity
     /**
      * Helper function to check if the passed column is the primary key
      * column.
-     * In this case doctrine requires the @ORM\ID() annotation and a primary key
+     * In this case doctrine requires the #[ORM\Id] attribute and a primary key
      * strategy.
      *
      * @param \Doctrine\DBAL\Schema\Table  $table
@@ -783,8 +782,8 @@ class %className% extends ModelEntity
         $foreignColumn = $foreignKey->getForeignColumns();
 
         $source = str_replace('%foreignClass%', $namespace, $source);
-        $source = str_replace('%localColumn%', $localColumn[0], $source);
-        $source = str_replace('%foreignColumn%', $foreignColumn[0], $source);
+        $source = str_replace('%localColumn%', $this->escapeAttributeString($localColumn[0]), $source);
+        $source = str_replace('%foreignColumn%', $this->escapeAttributeString($foreignColumn[0]), $source);
         $source = str_replace('%property%', lcfirst($className), $source);
 
         return $source;
@@ -952,5 +951,13 @@ class %className% extends ModelEntity
         }
 
         return substr($haystack, -$length) === $needle;
+    }
+
+    /**
+     * Escapes a value for a single-quoted string in the generated PHP attributes.
+     */
+    private function escapeAttributeString(string $value): string
+    {
+        return addcslashes($value, "'\\");
     }
 }

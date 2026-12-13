@@ -170,7 +170,7 @@ class PluginInstaller
             $plugin->setVersion($plugin->getUpdateVersion());
         }
 
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         $this->applyMigrations($pluginBootstrap, AbstractPluginMigration::MODUS_INSTALL);
 
@@ -181,7 +181,7 @@ class PluginInstaller
         $plugin->setInstalled(new DateTime());
         $plugin->setUpdated(new DateTime());
 
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $context;
     }
@@ -213,7 +213,7 @@ class PluginInstaller
         $this->events->notify(PluginEvent::POST_UNINSTALL, new PostPluginUninstallEvent($context, $bootstrap));
         $this->events->notify(PluginEvent::POST_DEACTIVATE, new PostPluginDeactivateEvent($context, $bootstrap));
 
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         $pluginId = $plugin->getId();
 
@@ -264,7 +264,7 @@ class PluginInstaller
         $plugin->setUpdateSource(null);
         $plugin->setUpdated(new DateTime());
 
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $context;
     }
@@ -289,7 +289,7 @@ class PluginInstaller
 
         $plugin->setActive(true);
         $plugin->setInSafeMode(false);
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $context;
     }
@@ -312,7 +312,7 @@ class PluginInstaller
         $plugin->setActive(false);
         $this->events->notify(PluginEvent::POST_DEACTIVATE, new PostPluginDeactivateEvent($context, $bootstrap));
 
-        $this->em->flush($plugin);
+        $this->em->flush();
 
         return $context;
     }

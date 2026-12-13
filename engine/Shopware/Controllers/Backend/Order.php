@@ -902,7 +902,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             }
 
             try {
-                $modelManager->flush($order);
+                $modelManager->flush();
             } catch (Exception $e) {
                 $data['success'] = false;
                 $data['errorMessage'] = sprintf(

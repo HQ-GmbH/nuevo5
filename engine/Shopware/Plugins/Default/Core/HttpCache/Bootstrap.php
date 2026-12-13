@@ -26,9 +26,9 @@
  */
 
 use Doctrine\Common\EventArgs;
-use Doctrine\ORM\Proxy\Proxy;
 use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_ResponseHttp as Response;
+use Nuevo5\Components\Model\ClassUtils;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\ContainerAwareEventManager;
 use Shopware\Components\HttpCache\CacheRouteGenerationService;
@@ -630,11 +630,8 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
         }
 
         $entity = $eventArgs->get('entity');
-        if ($entity instanceof Proxy) {
-            $entityName = get_parent_class($entity);
-        } else {
-            $entityName = \get_class($entity);
-        }
+        // Doctrine ORM 3: proxy classes (PHP 8.3) or native lazy objects of the entity class (PHP 8.4+)
+        $entityName = ClassUtils::getClass($entity);
 
         if (Shopware()->Events()->notifyUntil(
             'Shopware_Plugins_HttpCache_ShouldNotInvalidateCache',

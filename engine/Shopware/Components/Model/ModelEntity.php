@@ -33,9 +33,8 @@ use InvalidArgumentException;
 
 /**
  * Abstract class for shopware standard models.
- *
- * @ORM\MappedSuperclass()
  */
+#[ORM\MappedSuperclass]
 abstract class ModelEntity
 {
     /**

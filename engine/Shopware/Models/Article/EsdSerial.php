@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -28,45 +31,39 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Order\Esd as OrderEsd;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_articles_esd_serials")
- */
+#[ORM\Table(name: 's_articles_esd_serials')]
+#[ORM\Entity]
 class EsdSerial extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Esd
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Esd", inversedBy="serials")
-     * @ORM\JoinColumn(name="esdID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'esdID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Esd::class, inversedBy: 'serials')]
     protected $esd;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderEsd|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Order\Esd", mappedBy="serial")
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Order\Esd::class, mappedBy: 'serial')]
     protected $esdOrder;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="serialnumber", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'serialnumber', type: 'string', length: 255, nullable: false)]
     private $serialnumber = '';
 
     /**

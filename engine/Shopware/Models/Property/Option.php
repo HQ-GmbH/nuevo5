@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Property;
@@ -31,69 +34,60 @@ use Shopware\Models\Attribute\PropertyOption as PropertyOptionAttribute;
 
 /**
  * Shopware Article Model
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_filter_options")
  */
+#[ORM\Table(name: 's_filter_options')]
+#[ORM\Entity]
 class Option extends ModelEntity
 {
     /**
      * @var ArrayCollection<array-key, Value>
-     *
-     * @ORM\OneToMany(targetEntity="Value", mappedBy="option", cascade={"remove"}))
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Property\Value::class, mappedBy: 'option', cascade: ['remove'])]
     protected $values;
 
     /**
      * INVERSE SIDE
      *
      * @var PropertyOptionAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\PropertyOption", mappedBy="propertyOption", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\PropertyOption::class, mappedBy: 'propertyOption', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="filterable", type="boolean")
      */
+    #[ORM\Column(name: 'filterable', type: 'boolean')]
     private $filterable;
 
     /**
      * ManyToMany to Group (Inverse Side)
      *
      * @var ArrayCollection<Group>
-     *
-     * @ORM\ManyToMany(targetEntity="Group")
-     * @ORM\JoinTable(name="s_filter_relations",
-     *     joinColumns={@ORM\JoinColumn(name="optionID", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="groupID", referencedColumnName="id")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_filter_relations')]
+    #[ORM\JoinColumn(name: 'optionID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'groupID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Property\Group::class)]
     private $groups;
 
     /**
      * @var ArrayCollection<Relation>
-     *
-     * @ORM\OneToMany(targetEntity="Relation", mappedBy="option")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Property\Relation::class, mappedBy: 'option')]
     private $relations;
 
     /**

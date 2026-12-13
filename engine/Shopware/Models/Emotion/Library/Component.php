@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion\Library;
@@ -29,18 +32,16 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Plugin\Plugin;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_library_component", uniqueConstraints={@ORM\UniqueConstraint(name="name_idx", columns={"name", "pluginID"})})
- */
+#[ORM\Table(name: 's_library_component')]
+#[ORM\UniqueConstraint(name: 'name_idx', columns: ['name', 'pluginID'])]
+#[ORM\Entity]
 class Component extends ModelEntity
 {
     /**
      * @var Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="emotionComponents")
-     * @ORM\JoinColumn(name="pluginID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'pluginID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'emotionComponents')]
     protected $plugin;
 
     /**
@@ -52,20 +53,18 @@ class Component extends ModelEntity
      * backend module) to configure which article has to been displayed.
      *
      * @var ArrayCollection<array-key, Field>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\Library\Field", mappedBy="component", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\Library\Field::class, mappedBy: 'component', orphanRemoval: true, cascade: ['persist'])]
     protected $fields;
 
     /**
      * Unique identifier field of the grid model.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
@@ -73,16 +72,14 @@ class Component extends ModelEntity
      * backend emotion module.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="convert_function", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'convert_function', type: 'string', length: 255, nullable: true)]
     private $convertFunction;
 
     /**
@@ -90,45 +87,40 @@ class Component extends ModelEntity
      * module of
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: false)]
     private $description;
 
     /**
      * Contains the template file which used to display the component data.
      *
      * @var string
-     *
-     * @ORM\Column(name="template", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'template', type: 'string', length: 255, nullable: false)]
     private $template;
 
     /**
      * Contains the css class for the component
      *
      * @var string
-     *
-     * @ORM\Column(name="cls", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'cls', type: 'string', length: 255, nullable: false)]
     private $cls;
 
     /**
      * The xType for the backend module.
      *
      * @var string
-     *
-     * @ORM\Column(name="x_type", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'x_type', type: 'string', length: 255, nullable: false)]
     private $xType;
 
     /**
      * Contains the plugin id which added this component to the library
      *
      * @var int|null
-     *
-     * @ORM\Column(name="pluginID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pluginID', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**

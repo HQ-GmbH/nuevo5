@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter;
@@ -30,109 +33,95 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Data model represents a non-customer shop visitor contact data.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_campaigns_maildata")
  */
+#[ORM\Table(name: 's_campaigns_maildata')]
+#[ORM\Entity]
 class ContactData extends ModelEntity
 {
     /**
      * The actual email address
      *
      * @var string
-     *
-     * @ORM\Column(name="email", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'email', type: 'string', nullable: false)]
     protected $email;
 
     /**
      * ID of the newsletter-group this data belongs to
      *
      * @var int
-     *
-     * @ORM\Column(name="groupID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'groupID', type: 'integer', nullable: false)]
     protected $groupId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="salutation", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'salutation', type: 'string', nullable: true)]
     protected $salutation = 'not_defined';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="title", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'title', type: 'string', nullable: true)]
     protected $title;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="firstname", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'firstname', type: 'string', nullable: true)]
     protected $firstName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="lastname", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'lastname', type: 'string', nullable: true)]
     protected $lastName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="street", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'street', type: 'string', length: 255, nullable: true)]
     protected $street;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="zipcode", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'zipcode', type: 'string', nullable: true)]
     protected $zipCode;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="city", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'city', type: 'string', nullable: true)]
     protected $city;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="added", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'added', type: 'datetime', nullable: false)]
     protected $added;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="double_optin_confirmed", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'double_optin_confirmed', type: 'datetime', nullable: false)]
     protected $doubleOptinConfirmed;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="deleted", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'deleted', type: 'datetime', nullable: true)]
     protected $deleted;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**

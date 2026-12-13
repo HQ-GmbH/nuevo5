@@ -315,7 +315,7 @@ class sMarketing implements Enlight_Hook
             $bannerStatistics = $this->modelManager->getRepository(TrackingBanner::class)->getOrCreateBannerStatsModel($getAffectedBanners['id']);
             $bannerStatistics->increaseViews();
             $this->modelManager->persist($bannerStatistics);
-            $this->modelManager->flush($bannerStatistics);
+            $this->modelManager->flush();
 
             if (!empty($getAffectedBanners['link'])) {
                 $query = [

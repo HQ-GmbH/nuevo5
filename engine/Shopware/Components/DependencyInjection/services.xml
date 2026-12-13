@@ -328,7 +328,7 @@
 
         <service id="model_annotations_factory" class="Shopware\Components\DependencyInjection\Bridge\ModelAnnotation"/>
 
-        <service id="modelannotations" class="Doctrine\ORM\Mapping\Driver\AnnotationDriver">
+        <service id="modelannotations" class="Nuevo5\Components\Model\ModelMappingDriver">
             <factory service="model_annotations_factory" method="factory"/>
             <argument type="service" id="Shopware\Components\Model\Configuration"/>
             <argument>%kernel.root_dir%/engine/Shopware/Models</argument>

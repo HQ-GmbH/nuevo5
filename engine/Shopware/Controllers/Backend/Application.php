@@ -26,10 +26,10 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\Mapping\ClassMetadataInfo;
+use Doctrine\ORM\Mapping\ManyToOneAssociationMapping;
+use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
-use Doctrine\Persistence\Proxy;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
@@ -854,18 +854,18 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
              *
              * So we have to remove the first level of the posted data.
              */
-            if ($mapping['type'] === ClassMetadataInfo::ONE_TO_ONE) {
-                $mappingData = $data[$mapping['fieldName']];
+            if ($mapping->isOneToOne()) {
+                $mappingData = $data[$mapping->fieldName];
                 if (\is_array($mappingData) && \array_key_exists(0, $mappingData)) {
-                    $data[$mapping['fieldName']] = $data[$mapping['fieldName']][0];
+                    $data[$mapping->fieldName] = $data[$mapping->fieldName][0];
                 }
             }
 
-            if (!$mapping['isOwningSide']) {
+            if (!$mapping->isOwningSide()) {
                 continue;
             }
 
-            if ($mapping['type'] === ClassMetadataInfo::MANY_TO_ONE && \array_key_exists('joinColumns', $mapping)) {
+            if ($mapping instanceof ManyToOneAssociationMapping && $mapping->joinColumns !== []) {
                 /**
                  * @ORM\ManyToOne associations.
                  *
@@ -877,24 +877,24 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
                  * After getting the property name of the join column,
                  * we can use the entity manager to find the target entity.
                  */
-                $column = $mapping['joinColumns'][0]['name'];
+                $column = $mapping->joinColumns[0]->name;
                 $field = $metaData->getFieldForColumn($column);
 
                 if ($data[$field]) {
-                    $associationModel = $this->getManager()->find($mapping['targetEntity'], $data[$field]);
+                    $associationModel = $this->getManager()->find($mapping->targetEntity, $data[$field]);
 
                     // proxies need to be loaded, otherwise the validation will be failed.
-                    if ($associationModel instanceof Proxy) {
-                        $associationModel->__load();
+                    if ($associationModel !== null) {
+                        $this->getManager()->initializeObject($associationModel);
                     }
-                    $data[$mapping['fieldName']] = $associationModel;
+                    $data[$mapping->fieldName] = $associationModel;
 
                     // remove the foreign key data.
-                    if ($field !== $mapping['fieldName']) {
+                    if ($field !== $mapping->fieldName) {
                         unset($data[$field]);
                     }
                 }
-            } elseif ($mapping['type'] === ClassMetadataInfo::MANY_TO_MANY) {
+            } elseif ($mapping->isManyToMany()) {
                 /**
                  * @ORM\ManyToMany associations.
                  *
@@ -912,15 +912,15 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
                  *                      array('id'=>3, ...)
                  *                  )
                  */
-                $associationData = $data[$mapping['fieldName']];
+                $associationData = $data[$mapping->fieldName];
                 $associationModels = [];
                 foreach ($associationData as $singleData) {
-                    $associationModel = $this->getManager()->find($mapping['targetEntity'], $singleData['id']);
+                    $associationModel = $this->getManager()->find($mapping->targetEntity, $singleData['id']);
                     if ($associationModel) {
                         $associationModels[] = $associationModel;
                     }
                 }
-                $data[$mapping['fieldName']] = $associationModels;
+                $data[$mapping->fieldName] = $associationModels;
             }
         }
 
@@ -988,16 +988,16 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     protected function getOwningSideAssociation($model, $property)
     {
         $metaData = $this->getManager()->getClassMetadata($model);
-        /** @var array{targetEntity: class-string<ModelEntity>, mappedBy: string, isOwningSide: bool} $mapping */
         $mapping = $metaData->getAssociationMapping($property);
 
-        if ($mapping['isOwningSide']) {
-            return $mapping;
+        if ($mapping->isOwningSide()) {
+            // Doctrine ORM 3 returns mapping objects; plugins get the array of Doctrine ORM 2 as before
+            return $mapping->toArray();
         }
 
-        $associationMetaData = $this->getManager()->getClassMetadata($mapping['targetEntity']);
+        $associationMetaData = $this->getManager()->getClassMetadata($mapping->targetEntity);
 
-        return $associationMetaData->getAssociationMapping($mapping['mappedBy']);
+        return $associationMetaData->getAssociationMapping((string) $mapping->mappedBy)->toArray();
     }
 
     /**
@@ -1248,9 +1248,11 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
         }
 
         $mapping = $mappings[$association];
-        $column = array_shift($mapping['joinColumns']);
+        if (!$mapping instanceof ToOneOwningSideMapping || $mapping->joinColumns === []) {
+            return null;
+        }
 
-        return $column['referencedColumnName'];
+        return $mapping->joinColumns[0]->referencedColumnName;
     }
 
     /**

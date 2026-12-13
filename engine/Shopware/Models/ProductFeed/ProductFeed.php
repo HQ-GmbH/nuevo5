@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\ProductFeed;
@@ -36,279 +39,239 @@ use Shopware_Controllers_Backend_MediaManager;
  *
  * The Shopware product feed  model represents a row of the s_export table.
  * The product feed model data set from the Shopware\Models\ProductFeed\Repository.
- *
- * @ORM\Table(name="s_export")
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_export')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\ProductFeed\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class ProductFeed extends ModelEntity
 {
     /**
      * @var bool
-     *
-     * @ORM\Column(name="dirty", type="boolean")
      */
+    #[ORM\Column(name: 'dirty', type: 'boolean')]
     protected $dirty = false;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductFeedAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\ProductFeed", mappedBy="productFeed", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\ProductFeed::class, mappedBy: 'productFeed', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="last_export", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'last_export', type: 'datetime', nullable: false)]
     private $lastExport;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="active", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: false)]
     private $active = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="hash", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'hash', type: 'string', length: 255, nullable: false)]
     private $hash;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`show`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`show`', type: 'integer', nullable: false)]
     private $show = 1;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="count_articles", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'count_articles', type: 'integer', nullable: false)]
     private $countArticles;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="expiry", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'expiry', type: 'datetime', nullable: false)]
     private $expiry;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`interval`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`interval`', type: 'integer', nullable: false)]
     private $interval;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="formatID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'formatID', type: 'integer', nullable: false)]
     private $formatId = 1;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="last_change", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'last_change', type: 'datetime', nullable: false)]
     private $lastChange;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="filename", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'filename', type: 'string', length: 255, nullable: false)]
     private $fileName;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="encodingID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'encodingID', type: 'integer', nullable: false)]
     private $encodingId = 1;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="categoryID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'categoryID', type: 'integer', nullable: true)]
     private $categoryId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="currencyID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'currencyID', type: 'integer', nullable: true)]
     private $currencyId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="customergroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'customergroupID', type: 'integer', nullable: true)]
     private $customerGroupId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="partnerID", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'partnerID', type: 'string', length: 255, nullable: true)]
     private $partnerId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="languageID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'languageID', type: 'integer', nullable: true)]
     private $languageId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="active_filter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'active_filter', type: 'integer', nullable: false)]
     private $activeFilter = 1;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="image_filter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'image_filter', type: 'integer', nullable: false)]
     private $imageFilter = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="stockmin_filter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'stockmin_filter', type: 'integer', nullable: false)]
     private $stockMinFilter = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="instock_filter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'instock_filter', type: 'integer', nullable: false)]
     private $instockFilter;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="price_filter", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'price_filter', type: 'float', nullable: false)]
     private $priceFilter;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="own_filter", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'own_filter', type: 'text', nullable: false)]
     private $ownFilter;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="header", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'header', type: 'text', nullable: false)]
     private $header;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="body", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'body', type: 'text', nullable: false)]
     private $body;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="footer", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'footer', type: 'text', nullable: false)]
     private $footer;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="count_filter", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'count_filter', type: 'integer', nullable: false)]
     private $countFilter;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="multishopID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'multishopID', type: 'integer', nullable: true)]
     private $shopId;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="cache_refreshed", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'cache_refreshed', type: 'datetime', nullable: true)]
     private $cacheRefreshed;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="variant_export", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'variant_export', type: 'integer', nullable: false)]
     private $variantExport = 1;
 
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Article\Supplier>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Supplier")
-     * @ORM\JoinTable(name="s_export_suppliers",
-     *     joinColumns={@ORM\JoinColumn(name="feedID", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="supplierID", referencedColumnName="id")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_export_suppliers')]
+    #[ORM\JoinColumn(name: 'feedID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'supplierID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Supplier::class)]
     private $suppliers;
 
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Article\Article>
-     *
-     * @ORM\ManyToMany(targetEntity="\Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_export_articles",
-     *     joinColumns={@ORM\JoinColumn(name="feedID", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="articleID", referencedColumnName="id")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_export_articles')]
+    #[ORM\JoinColumn(name: 'feedID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     private $articles;
 
     /**
      * @var \Doctrine\Common\Collections\ArrayCollection<\Shopware\Models\Category\Category>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Category\Category")
-     * @ORM\JoinTable(name="s_export_categories",
-     *     joinColumns={@ORM\JoinColumn(name="feedID", referencedColumnName="id")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="categoryID", referencedColumnName="id")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_export_categories')]
+    #[ORM\JoinColumn(name: 'feedID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Category\Category::class)]
     private $categories;
 
     /**
@@ -1021,11 +984,9 @@ class ProductFeed extends ModelEntity
         return $this->dirty;
     }
 
-    /**
-     * @ORM\PostLoad()
-     * @ORM\PreUpdate()
-     * @ORM\PrePersist()
-     */
+    #[ORM\PostLoad]
+    #[ORM\PreUpdate]
+    #[ORM\PrePersist]
     public function sanitizeFilename()
     {
         $this->fileName = basename($this->fileName);
@@ -1036,7 +997,7 @@ class ProductFeed extends ModelEntity
 
             // To prevent PrePersist event
             if ($this->id) {
-                Shopware()->Models()->flush($this);
+                Shopware()->Models()->flush();
             }
         }
     }

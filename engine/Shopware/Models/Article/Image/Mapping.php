@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article\Image;
@@ -34,43 +37,38 @@ use Shopware\Models\Article\Image;
  * The Image Mapping contains the configuration for the variant images. One mapping contains one or many
  * rule sets which contains the configured configurator options.
  * Based on the image mapping, the variant images will be extended from the main image of the article.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_article_img_mappings")
  */
+#[ORM\Table(name: 's_article_img_mappings')]
+#[ORM\Entity]
 class Mapping extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Image
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Image", inversedBy="mappings")
-     * @ORM\JoinColumn(name="image_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Image::class, inversedBy: 'mappings')]
     protected $image;
 
     /**
      * @var ArrayCollection<Rule>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image\Rule", mappedBy="mapping", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image\Rule::class, mappedBy: 'mapping', orphanRemoval: true, cascade: ['persist'])]
     protected $rules;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="image_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'image_id', type: 'integer', nullable: false)]
     private $imageId;
 
     public function __construct()

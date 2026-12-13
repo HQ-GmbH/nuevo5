@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Form;
@@ -42,138 +45,123 @@ use Shopware\Components\Model\ModelEntity;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `name` (`name`, `supportID`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_cms_support_fields")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_cms_support_fields')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Field extends ModelEntity
 {
     /**
      * The associated form
      *
      * @var Form
-     *
-     * @ORM\ManyToOne(targetEntity="Form", inversedBy="fields")
-     * @ORM\JoinColumn(name="supportID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'supportID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Form\Form::class, inversedBy: 'fields')]
     protected $form;
 
     /**
      * Primary Key - autoincrement value
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Error Message to display
      *
      * @var string
-     *
-     * @ORM\Column(name="error_msg", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'error_msg', type: 'string', length: 255, nullable: false)]
     private $errorMsg;
 
     /**
      * Name of Formfield
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * Addition note to display
      *
      * @var string|null
-     *
-     * @ORM\Column(name="note", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'note', type: 'string', length: 255, nullable: true)]
     private $note;
 
     /**
      * Type of formfield e.G. text / email / radio / textarea
      *
      * @var string
-     *
-     * @ORM\Column(name="typ", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'typ', type: 'string', length: 255, nullable: false)]
     private $typ;
 
     /**
      * Whether not this field is required
      *
      * @var int
-     *
-     * @ORM\Column(name="required", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'required', type: 'integer', nullable: false)]
     private $required;
 
     /**
      * The label to show in forms
      *
      * @var string
-     *
-     * @ORM\Column(name="label", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'label', type: 'string', length: 255, nullable: false)]
     private $label;
 
     /**
      * Class of display type. e.G. normal / street;nr
      *
      * @var string
-     *
-     * @ORM\Column(name="class", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'class', type: 'string', length: 255, nullable: false)]
     private $class;
 
     /**
      * Prefilled value of field. Mandatory on Dropdowns.
      *
      * @var string
-     *
-     * @ORM\Column(name="value", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'value', type: 'string', length: 255, nullable: false)]
     private $value;
 
     /**
      * Defines the date and time when the field was created
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="added", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'added', type: 'datetime', nullable: false)]
     private $added;
 
     /**
      * Position of this field in the current form
      *
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ticket_task", type="string", length=200, nullable=false)
      */
+    #[ORM\Column(name: 'ticket_task', type: 'string', length: 200, nullable: false)]
     private $ticketTask = '';
 
     /**
      * Primary key of associated form
      *
      * @var int
-     *
-     * @ORM\Column(name="supportID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'supportID', type: 'integer', nullable: false)]
     private $formId;
 
     /**
@@ -426,9 +414,8 @@ class Field extends ModelEntity
 
     /**
      * Sets added on pre persist
-     *
-     * @ORM\PrePersist()
      */
+    #[ORM\PrePersist]
     public function onPrePersist()
     {
         $this->added = new DateTime('now');

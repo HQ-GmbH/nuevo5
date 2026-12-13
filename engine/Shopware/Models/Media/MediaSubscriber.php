@@ -28,8 +28,9 @@
 namespace Shopware\Models\Media;
 
 use Doctrine\Common\EventSubscriber;
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Exception;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\DependencyInjection\Container;
@@ -58,6 +59,8 @@ class MediaSubscriber implements EventSubscriber
     /**
      * Set meta data on load
      *
+     * @param LifecycleEventArgs<EntityManagerInterface> $eventArgs
+     *
      * @return void
      */
     public function postLoad(LifecycleEventArgs $eventArgs)
@@ -68,6 +71,8 @@ class MediaSubscriber implements EventSubscriber
     /**
      * Set meta data on save
      *
+     * @param LifecycleEventArgs<EntityManagerInterface> $eventArgs
+     *
      * @return void
      */
     public function prePersist(LifecycleEventArgs $eventArgs)
@@ -77,6 +82,8 @@ class MediaSubscriber implements EventSubscriber
 
     /**
      * Live migration to fill width/height
+     *
+     * @param LifecycleEventArgs<EntityManagerInterface> $eventArgs
      *
      * @throws Exception
      */

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Banner\Banner;
@@ -66,7 +69,7 @@ class Shopware_Controllers_Frontend_Tracking extends Enlight_Controller_Action
         $trackingRepo = $this->get('models')->getRepository(TrackingBanner::class);
         $bannerStatistics = $trackingRepo->getOrCreateBannerStatsModel($bannerId);
         $bannerStatistics->increaseClicks();
-        $this->get('models')->flush($bannerStatistics);
+        $this->get('models')->flush();
         // Save
         $jumpTarget = $banner->getLink();
         if (!empty($jumpTarget)) {
@@ -92,7 +95,7 @@ class Shopware_Controllers_Frontend_Tracking extends Enlight_Controller_Action
             $statRepository = $this->get('models')->getRepository(TrackingBanner::class);
             $bannerStatistics = $statRepository->getOrCreateBannerStatsModel($bannerId);
             $bannerStatistics->increaseViews();
-            $this->get('models')->flush($bannerStatistics);
+            $this->get('models')->flush();
         } catch (Exception $e) {
             return false;
         }

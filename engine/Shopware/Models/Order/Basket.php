@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Order;
@@ -29,154 +32,132 @@ use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Attribute\OrderBasket as OrderBasketAttribute;
 
-/**
- * @ORM\Table(name="s_order_basket")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_order_basket')]
+#[ORM\Entity]
 class Basket extends ModelEntity
 {
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     protected $customerId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: true)]
     protected $articleId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="ordernumber", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'ordernumber', type: 'string', length: 255, nullable: true)]
     protected $orderNumber;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="tax_rate", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'tax_rate', type: 'float', nullable: false)]
     protected $taxRate = 0;
 
     /**
      * INVERSE SIDE
      *
      * @var OrderBasketAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\OrderBasket", mappedBy="orderBasket", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\OrderBasket::class, mappedBy: 'orderBasket', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="sessionID", type="string", length=70, nullable=false)
      */
+    #[ORM\Column(name: 'sessionID', type: 'string', length: 70, nullable: false)]
     private $sessionId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="partnerID", type="string", length=45, nullable=true)
      */
+    #[ORM\Column(name: 'partnerID', type: 'string', length: 45, nullable: true)]
     private $partnerId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="articlename", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'articlename', type: 'string', length: 255, nullable: false)]
     private $articleName = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="shippingfree", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shippingfree', type: 'integer', nullable: false)]
     private $shippingFree = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="quantity", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'quantity', type: 'integer', nullable: false)]
     private $quantity = 0;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="price", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'price', type: 'float', nullable: false)]
     private $price = 0;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="netprice", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'netprice', type: 'float', nullable: false)]
     private $netPrice = 0;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="datum", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'datum', type: 'datetime', nullable: true)]
     private $date;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="modus", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'modus', type: 'integer', nullable: false)]
     private $mode = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="esdarticle", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'esdarticle', type: 'integer', nullable: false)]
     private $esdArticle = 0;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="lastviewport", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'lastviewport', type: 'string', length: 255, nullable: false)]
     private $lastViewPort = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="useragent", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'useragent', type: 'string', length: 255, nullable: false)]
     private $userAgent = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="config", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'config', type: 'text', nullable: false)]
     private $config = '';
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="currencyFactor", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'currencyFactor', type: 'float', nullable: false)]
     private $currencyFactor = 1.0;
 
     /**

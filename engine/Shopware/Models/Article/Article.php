@@ -45,157 +45,110 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Shopware Article Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_articles")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_articles')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Article\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Article extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Tax|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Tax\Tax")
-     * @ORM\JoinColumn(name="taxID", referencedColumnName="id")
      */
     #[Assert\NotBlank]
     #[Assert\Valid]
+    #[ORM\JoinColumn(name: 'taxID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Tax\Tax::class)]
     protected $tax;
 
     /**
      * @var ArrayCollection<ProductCategory>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Category\Category")
-     * @ORM\JoinTable(name="s_articles_categories",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="categoryID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_categories')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Category\Category::class)]
     protected $categories;
 
     /**
      * @var ArrayCollection<ProductCategory>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Category\Category")
-     * @ORM\JoinTable(name="s_articles_categories_ro",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="categoryID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_categories_ro')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'categoryID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Category\Category::class)]
     protected $allCategories;
 
     /**
      * @var ArrayCollection<array-key, SeoCategory>
-     *
-     * @ORM\OneToMany(
-     *     targetEntity="Shopware\Models\Article\SeoCategory",
-     *     mappedBy="article",
-     *     orphanRemoval=true,
-     *     cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\SeoCategory::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $seoCategories;
 
     /**
      * @var ArrayCollection<CustomerGroup>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Customer\Group")
-     * @ORM\JoinTable(name="s_articles_avoid_customergroups",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="customergroupID", referencedColumnName="id", unique=true)
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_avoid_customergroups')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'customergroupID', referencedColumnName: 'id', unique: true)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Customer\Group::class)]
     protected $customerGroups;
 
     /**
      * @var ArrayCollection<ProductStream>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\ProductStream\ProductStream")
-     * @ORM\JoinTable(name="s_product_streams_articles",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="article_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="stream_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_product_streams_articles')]
+    #[ORM\JoinColumn(name: 'article_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'stream_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\ProductStream\ProductStream::class)]
     protected $relatedProductStreams;
 
     /**
      * OWNING SIDE
      *
      * @var PropertyGroup|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Property\Group", inversedBy="articles")
-     * @ORM\JoinColumn(name="filtergroupID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'filtergroupID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Property\Group::class, inversedBy: 'articles')]
     protected $propertyGroup;
 
     /**
      * @var ArrayCollection<Article>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_articles_relationships",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="relatedarticle", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_relationships')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'relatedarticle', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     protected $related;
 
     /**
      * @var ArrayCollection<Article>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Article")
-     * @ORM\JoinTable(name="s_articles_similar",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="relatedarticle", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_articles_similar')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'relatedarticle', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Article::class)]
     protected $similar;
 
     /**
      * OWNING SIDE
      *
      * @var Supplier|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Supplier", inversedBy="articles", cascade={"persist"})
-     * @ORM\JoinColumn(name="supplierID", referencedColumnName="id")
      */
     #[Assert\Valid]
+    #[ORM\JoinColumn(name: 'supplierID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Supplier::class, inversedBy: 'articles', cascade: ['persist'])]
     protected $supplier;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Detail>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Detail", mappedBy="article", cascade={"persist"})
-     * @ORM\OrderBy({"position" = "ASC"})
      */
     #[Assert\Valid]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Detail::class, mappedBy: 'article', cascade: ['persist'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     protected $details;
 
     /**
@@ -205,286 +158,246 @@ class Article extends ModelEntity
      *
      * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
      * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail", cascade={"persist", "remove"})
-     * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id", onDelete="SET NULL")
      */
     #[Assert\NotBlank]
     #[Assert\Valid]
+    #[ORM\JoinColumn(name: 'main_detail_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Detail::class, cascade: ['persist', 'remove'])]
     protected $mainDetail;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Link>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Link", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
     #[Assert\Valid]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Link::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $links;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Download>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Download", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
     #[Assert\Valid]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Download::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $downloads;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Image>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image", mappedBy="article", orphanRemoval=true, cascade={"persist"})
-     * @ORM\OrderBy({"position" = "ASC"})
      */
     #[Assert\Valid]
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     protected $images;
 
     /**
      * OWNING SIDE
      *
      * @var PriceGroup|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Price\Group")
-     * @ORM\JoinColumn(name="pricegroupID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'pricegroupID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Price\Group::class)]
     protected $priceGroup;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Vote>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Vote", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Vote::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $votes;
 
     /**
      * OWNING SIDE
      *
      * @var Set|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Configurator\Set", inversedBy="articles", cascade={"persist"})
-     * @ORM\JoinColumn(name="configurator_set_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'configurator_set_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Configurator\Set::class, inversedBy: 'articles', cascade: ['persist'])]
     protected $configuratorSet;
 
     /**
      * @var ArrayCollection<Value>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Property\Value", inversedBy="articles", cascade={"persist"})
-     * @ORM\JoinTable(name="s_filter_articles",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="articleID", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="valueID", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_filter_articles')]
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'valueID', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Property\Value::class, inversedBy: 'articles', cascade: ['persist'])]
     protected $propertyValues;
 
     /**
      * INVERSE SIDE
      *
      * @var Template|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Configurator\Template\Template", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Configurator\Template\Template::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $configuratorTemplate;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Esd>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Esd", mappedBy="article", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Esd::class, mappedBy: 'article', orphanRemoval: true, cascade: ['persist'])]
     protected $esds;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="main_detail_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'main_detail_id', type: 'integer', nullable: true)]
     private $mainDetailId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="supplierID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'supplierID', type: 'integer', nullable: true)]
     private $supplierId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="taxID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'taxID', type: 'integer', nullable: true)]
     private $taxId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="pricegroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'pricegroupID', type: 'integer', nullable: true)]
     private $priceGroupId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="filtergroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'filtergroupID', type: 'integer', nullable: true)]
     private $filterGroupId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="configurator_set_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'configurator_set_id', type: 'integer', nullable: true)]
     private $configuratorSetId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=100, nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'name', type: 'string', length: 100, nullable: false)]
     private $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="description", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: true)]
     private $description;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="description_long", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'description_long', type: 'text', nullable: true)]
     private $descriptionLong;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="datum", type="date", nullable=true)
      */
     #[Assert\Type('DateTimeInterface')]
+    #[ORM\Column(name: 'datum', type: 'date', nullable: true)]
     private $added;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="pseudosales", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'pseudosales', type: 'integer', nullable: false)]
     private $pseudoSales = 0;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="topseller", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'topseller', type: 'boolean', nullable: false)]
     private $highlight = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="keywords", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'keywords', type: 'text', nullable: true)]
     private $keywords;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="metaTitle", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'metaTitle', type: 'string', length: 255, nullable: true)]
     private $metaTitle;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="changetime", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'changetime', type: 'datetime', nullable: false)]
     private $changed;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="pricegroupActive", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'pricegroupActive', type: 'boolean', nullable: false)]
     private $priceGroupActive = false;
 
     /**
      * @var bool|null
      *
      * @deprecated 5.6 will be removed in 5.8
-     *
-     * @ORM\Column(name="laststock", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'laststock', type: 'boolean', nullable: true)]
     private $lastStock = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="crossbundlelook", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'crossbundlelook', type: 'integer', nullable: false)]
     private $crossBundleLook = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="notification", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'notification', type: 'boolean', nullable: false)]
     private $notification = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="template", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'template', type: 'string', length: 255, nullable: false)]
     private $template = '';
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="mode", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'mode', type: 'integer', nullable: false)]
     private $mode = 0;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="available_from", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'available_from', type: 'datetime', nullable: true)]
     private $availableFrom;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="available_to", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'available_to', type: 'datetime', nullable: true)]
     private $availableTo;
 
     public function __construct()
@@ -1300,10 +1213,8 @@ class Article extends ModelEntity
         $this->relatedProductStreams = $relatedProductStreams;
     }
 
-    /**
-     * @ORM\PrePersist()
-     * @ORM\PreUpdate()
-     */
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
     public function updateChangedTimestamp()
     {
         $this->changed = new DateTime();

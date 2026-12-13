@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Mail;
@@ -43,21 +46,19 @@ use Shopware\Models\Shop\Shop;
  *   - PRIMARY KEY (`id`)
  *   - UNIQUE KEY `name` (`name`, `supportID`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_config_mails_attachments")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_config_mails_attachments')]
+#[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 class Attachment extends File
 {
     /**
      * The role property is the owning side of the association between attachment and shop.
      *
      * @var Shop|null
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="shopID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'shopID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
@@ -65,10 +66,9 @@ class Attachment extends File
      * The role property is the owning side of the association between attachment and mail.
      *
      * @var Mail
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Mail\Mail", inversedBy="attachments")
-     * @ORM\JoinColumn(name="mailID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'mailID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Mail\Mail::class, inversedBy: 'attachments')]
     protected $mail;
 
     public function __construct(Mail $mail, Media $media, ?Shop $shop = null)
@@ -87,7 +87,7 @@ class Attachment extends File
     }
 
     /**
-     * @return Media
+     * @return Media|null
      */
     public function getMedia()
     {

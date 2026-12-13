@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -29,43 +32,38 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware Discount Model
- *
- * @ORM\Table(name="s_core_customergroups_discounts")
- * @ORM\Entity()
  */
+#[ORM\Table(name: 's_core_customergroups_discounts')]
+#[ORM\Entity]
 class Discount extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Group
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Customer\Group", inversedBy="discounts")
-     * @ORM\JoinColumn(name="groupID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Group::class, inversedBy: 'discounts')]
     protected $group;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="basketdiscount", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'basketdiscount', type: 'float', nullable: false)]
     private $discount;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="basketdiscountstart", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'basketdiscountstart', type: 'float', nullable: false)]
     private $value = 0;
 
     /**

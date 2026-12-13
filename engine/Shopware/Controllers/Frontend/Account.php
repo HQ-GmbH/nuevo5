@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -614,7 +617,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
         $customer->setEncoderName($this->get('passwordencoder')->getDefaultPasswordEncoderName());
 
         $this->get('models')->persist($customer);
-        $this->get('models')->flush($customer);
+        $this->get('models')->flush();
 
         // Perform a login for customer and redirect to account
         $this->Request()->setPost(['email' => $customer->getEmail(), 'password' => $form->get('password')->getData()]);

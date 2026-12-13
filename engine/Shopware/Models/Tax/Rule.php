@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Tax;
@@ -44,75 +47,65 @@ use Shopware\Models\Customer\Group;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_core_tax_rules")
  */
+#[ORM\Table(name: 's_core_tax_rules')]
+#[ORM\Entity]
 class Rule extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="tax", type="decimal", precision=10, scale=2, nullable=false)
      */
+    #[ORM\Column(name: 'tax', type: 'decimal', precision: 10, scale: 2, nullable: false)]
     private $tax = '0.0';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="areaID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'areaID', type: 'integer', nullable: true)]
     private $areaId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="countryID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'countryID', type: 'integer', nullable: true)]
     private $countryId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="stateID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'stateID', type: 'integer', nullable: true)]
     private $stateId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="groupID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'groupID', type: 'integer', nullable: false)]
     private $groupId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="customer_groupID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'customer_groupID', type: 'integer', nullable: false)]
     private $customerGroupId;
 
     /**
@@ -120,10 +113,9 @@ class Rule extends ModelEntity
      * The association is joined over the tax rule areaID field and the id field of the area.
      *
      * @var Area|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\Area")
-     * @ORM\JoinColumn(name="areaID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'areaID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\Area::class)]
     private $area;
 
     /**
@@ -131,10 +123,9 @@ class Rule extends ModelEntity
      * The association is joined over the tax rule countryID field and the id field of the country.
      *
      * @var Country|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\Country")
-     * @ORM\JoinColumn(name="countryID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'countryID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\Country::class)]
     private $country;
 
     /**
@@ -142,10 +133,9 @@ class Rule extends ModelEntity
      * The association is joined over the tax rule stateID field and the id field of the state.
      *
      * @var State|null
-     *
-     * @ORM\OneToOne(targetEntity="\Shopware\Models\Country\State")
-     * @ORM\JoinColumn(name="stateID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'stateID', referencedColumnName: 'id')]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Country\State::class)]
     private $state;
 
     /**
@@ -153,18 +143,16 @@ class Rule extends ModelEntity
      * The association is joined over the tax rule groupID field and the id field of the group.
      *
      * @var Tax
-     *
-     * @ORM\ManyToOne(targetEntity="Tax", inversedBy="rules")
-     * @ORM\JoinColumn(name="groupID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'groupID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Tax\Tax::class, inversedBy: 'rules')]
     private $group;
 
     /**
      * @var Group
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Group")
-     * @ORM\JoinColumn(name="customer_groupID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'customer_groupID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Group::class)]
     private $customerGroup;
 
     /**

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter\ContainerType;
@@ -30,10 +33,9 @@ use Shopware\Models\Newsletter\Container;
 
 /**
  * Shopware text model represents a banner container type.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_campaigns_banner")
  */
+#[ORM\Table(name: 's_campaigns_banner')]
+#[ORM\Entity]
 class Banner extends ModelEntity
 {
     /**
@@ -41,64 +43,57 @@ class Banner extends ModelEntity
      * Owning side of relation between container type 'article' and parent container
      *
      * @var Container
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Newsletter\Container", inversedBy="banner")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Newsletter\Container::class, inversedBy: 'banner')]
     protected $container;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * ID of the container this model belongs to
      *
      * @var int
-     *
-     * @ORM\Column(name="parentID", type="integer", length=11, nullable=false)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', length: 11, nullable: false)]
     private $containerId;
 
     /**
      * Image of the banner
      *
      * @var string
-     *
-     * @ORM\Column(name="image", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'image', type: 'string', nullable: false)]
     private $image;
 
     /**
      * link of the banner
      *
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link;
 
     /**
      * Link target, e.g. _blank / _parent
      *
      * @var string
-     *
-     * @ORM\Column(name="linkTarget", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'linkTarget', type: 'string', nullable: false)]
     private $target;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**

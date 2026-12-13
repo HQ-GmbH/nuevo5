@@ -35,9 +35,9 @@ use Doctrine\Common\Cache\CacheProvider;
 use Doctrine\Common\Cache\Psr6\CacheAdapter;
 use Doctrine\Common\Cache\RedisCache;
 use Doctrine\Common\Cache\XcacheCache;
-use Doctrine\Common\Proxy\AbstractProxyFactory;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\Configuration as BaseConfiguration;
+use Doctrine\ORM\Proxy\ProxyFactory;
 use Doctrine\ORM\Repository\RepositoryFactory;
 use DoctrineExtensions\Query\Mysql\DateFormat;
 use DoctrineExtensions\Query\Mysql\GroupConcat;
@@ -75,6 +75,13 @@ class Configuration extends BaseConfiguration
     protected $release;
 
     /**
+     * Directory of the generated Doctrine proxy classes (only used up to PHP 8.3, see constructor).
+     *
+     * @var string
+     */
+    protected $proxyDirectory = '';
+
+    /**
      * Doctrine cache provider behind the PSR-6 caches of the ORM (metadata, query and result cache).
      *
      * @var CacheProvider|null
@@ -93,11 +100,17 @@ class Configuration extends BaseConfiguration
         // That will be available for all entities without a custom repository class.
         $this->setDefaultRepositoryClassName('Shopware\Components\Model\ModelRepository');
 
-        $this->setProxyDir($options['proxyDir']);
-        $this->setProxyNamespace($options['proxyNamespace']);
+        $this->proxyDirectory = (string) $options['proxyDir'];
+        if (\PHP_VERSION_ID >= 80400) {
+            // Doctrine ORM 3 uses native lazy objects of PHP 8.4 instead of generated proxy classes
+            $this->enableNativeLazyObjects(true);
+        } else {
+            $this->setProxyDir($options['proxyDir']);
+            $this->setProxyNamespace($options['proxyNamespace']);
+            $this->setAutoGenerateProxyClasses(ProxyFactory::AUTOGENERATE_FILE_NOT_EXISTS);
+        }
 
         $this->setRepositoryFactory($repositoryFactory);
-        $this->setAutoGenerateProxyClasses(AbstractProxyFactory::AUTOGENERATE_FILE_NOT_EXISTS);
 
         $this->setAttributeDir($options['attributeDir']);
 
@@ -139,7 +152,7 @@ class Configuration extends BaseConfiguration
     {
         // Set namespace for doctrine cache provider to avoid collisions
         $namespace = $this->cacheNamespace !== null ? $this->cacheNamespace : md5(
-            $this->getProxyDir() . $this->release->getRevision()
+            $this->proxyDirectory . $this->release->getRevision()
         );
         $cache->setNamespace('dc2_' . $namespace . '_');
 
@@ -213,6 +226,13 @@ class Configuration extends BaseConfiguration
     }
 
     /**
+     * Docblock annotation reader of doctrine/annotations (service "models.annotations_reader").
+     *
+     * The core no longer reads the model mapping with it (Doctrine ORM 3, see ModelMappingDriver);
+     * the service is kept for plugins that read their own annotations.
+     *
+     * @deprecated since nuevo5 (D1b): doctrine/annotations is no longer maintained
+     *
      * @return Reader
      */
     public function getAnnotationsReader()
@@ -266,7 +286,7 @@ class Configuration extends BaseConfiguration
      *
      * @throws RuntimeException
      */
-    public function setProxyDir($dir)
+    public function setProxyDir($dir): void
     {
         if (!is_dir($dir)) {
             if (@mkdir($dir, 0777, true) === false && !is_dir($dir)) {

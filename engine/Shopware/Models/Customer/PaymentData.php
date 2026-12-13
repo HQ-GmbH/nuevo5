@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -37,99 +40,86 @@ use Shopware\Models\Payment\Payment;
  * It's used to store payment data
  * For now it will only be used for SEPA payments, but it's meant to be
  * extendable so that it can accommodate future scenarios
- *
- * @ORM\Entity(repositoryClass="PaymentDataRepository")
- * @ORM\Table(name="s_core_payment_data")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_core_payment_data')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Customer\PaymentDataRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class PaymentData extends ModelEntity
 {
     /**
      * @var Payment
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Payment\Payment", inversedBy="paymentData")
-     * @ORM\JoinColumn(name="payment_mean_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'payment_mean_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Payment\Payment::class, inversedBy: 'paymentData')]
     protected $paymentMean;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="payment_mean_id", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'payment_mean_id', type: 'integer', nullable: false)]
     protected $paymentMeanId;
 
     /**
      * @var Customer
-     *
-     * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Customer", inversedBy="paymentData")
-     * @ORM\JoinColumn(name="user_id", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Customer\Customer::class, inversedBy: 'paymentData')]
     protected $customer;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(name="use_billing_data", type="boolean", nullable=true)
      */
+    #[ORM\Column(name: 'use_billing_data', type: 'boolean', nullable: true)]
     protected $useBillingData;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bankname", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'bankname', type: 'string', length: 255, nullable: true)]
     protected $bankName;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bic", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'bic', type: 'string', length: 50, nullable: true)]
     protected $bic;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="iban", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'iban', type: 'string', length: 50, nullable: true)]
     protected $iban;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="account_number", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'account_number', type: 'string', length: 50, nullable: true)]
     protected $accountNumber;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="bank_code", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'bank_code', type: 'string', length: 50, nullable: true)]
     protected $bankCode;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="account_holder", type="string", length=50, nullable=true)
      */
+    #[ORM\Column(name: 'account_holder', type: 'string', length: 50, nullable: true)]
     protected $accountHolder;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="created_at", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'created_at', type: 'date', nullable: false)]
     protected $createdAt;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     public function __construct()

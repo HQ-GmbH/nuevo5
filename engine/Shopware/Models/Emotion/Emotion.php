@@ -44,11 +44,10 @@ use Shopware\Models\User\User;
  * Again, a grid which is assigned to an emotion is assigned to multiple other grid components.
  * A grid element may extend over several cells. The grid elements can be filled with components
  * from the component library, such as banners, items or text elements.
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_emotion")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_emotion')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Emotion\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Emotion extends ModelEntity
 {
     public const LISTING_VISIBILITY_ONLY_START = 'only_start';
@@ -61,17 +60,11 @@ class Emotion extends ModelEntity
      * The assigned grid will be displayed in front of the categories.
      *
      * @var ArrayCollection<Category>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Category\Category", inversedBy="emotions")
-     * @ORM\JoinTable(name="s_emotion_categories",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="emotion_id", referencedColumnName="id", nullable=false)
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="category_id", referencedColumnName="id", nullable=false)
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_emotion_categories')]
+    #[ORM\JoinColumn(name: 'emotion_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Category\Category::class, inversedBy: 'emotions')]
     protected $categories;
 
     /**
@@ -79,10 +72,9 @@ class Emotion extends ModelEntity
      * Contains the assigned \Shopware\Models\User\User which created this emotion.
      *
      * @var User|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\User\User")
-     * @ORM\JoinColumn(name="userID", referencedColumnName="id", nullable=true)
      */
+    #[ORM\JoinColumn(name: 'userID', referencedColumnName: 'id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\User\User::class)]
     protected $user;
 
     /**
@@ -92,106 +84,93 @@ class Emotion extends ModelEntity
      * and the assigned \Shopware\Models\Emotion\Library\Component which contains the data configuration.
      *
      * @var ArrayCollection<Element>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Emotion\Element", mappedBy="emotion", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Emotion\Element::class, mappedBy: 'emotion', orphanRemoval: true, cascade: ['persist'])]
     protected $elements;
 
     /**
      * INVERSE SIDE
      *
      * @var EmotionAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Emotion", mappedBy="emotion", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Emotion::class, mappedBy: 'emotion', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="show_listing", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'show_listing', type: 'boolean', nullable: false)]
     protected $showListing;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="template_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'template_id', type: 'integer', nullable: true)]
     protected $templateId;
 
     /**
      * @var Template|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Emotion\Template", inversedBy="emotions")
-     * @ORM\JoinColumn(name="template_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'template_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Template::class, inversedBy: 'emotions')]
     protected $template;
 
     /**
      * Unique identifier field for the shopware emotion.
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="parent_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'parent_id', type: 'integer', nullable: true)]
     private $parentId;
 
     /**
      * Is this emotion active
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active;
 
     /**
      * Contains the name of the emotion.
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
      * ID of the associated \Shopware\Models\User\User which created this emotion.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="userID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'userID', type: 'integer', nullable: true)]
     private $userId;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 1;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="device", type="string", length=255, nullable=true)
      */
+    #[ORM\Column(name: 'device', type: 'string', length: 255, nullable: true)]
     private $device = '0,1,2,3,4';
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="fullscreen", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'fullscreen', type: 'boolean', nullable: false)]
     private $fullscreen;
 
     /**
@@ -199,37 +178,32 @@ class Emotion extends ModelEntity
      * a date range in which the emotion will be displayed.
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="valid_from", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'valid_from', type: 'datetime', nullable: true)]
     private $validFrom;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="is_landingpage", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'is_landingpage', type: 'boolean', nullable: false)]
     private $isLandingPage;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="seo_title", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'seo_title', type: 'string', length: 255, nullable: false)]
     private $seoTitle;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="seo_keywords", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'seo_keywords', type: 'string', length: 255, nullable: false)]
     private $seoKeywords;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="seo_description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'seo_description', type: 'text', nullable: false)]
     private $seoDescription;
 
     /**
@@ -237,62 +211,54 @@ class Emotion extends ModelEntity
      * a date range in which the emotion will be displayed.
      *
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="valid_to", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'valid_to', type: 'datetime', nullable: true)]
     private $validTo;
 
     /**
      * Create date of the emotion.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="create_date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'create_date', type: 'datetime', nullable: false)]
     private $createDate;
 
     /**
      * Date of the last edit.
      *
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="modified", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'modified', type: 'datetime', nullable: false)]
     private $modified;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="`rows`", type="integer", nullable=false)
      */
+    #[ORM\Column(name: '`rows`', type: 'integer', nullable: false)]
     private $rows;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cols", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cols', type: 'integer', nullable: false)]
     private $cols;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cell_spacing", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cell_spacing', type: 'integer', nullable: false)]
     private $cellSpacing;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="cell_height", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'cell_height', type: 'integer', nullable: false)]
     private $cellHeight;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="article_height", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'article_height', type: 'integer', nullable: false)]
     private $articleHeight;
 
     /**
@@ -300,40 +266,31 @@ class Emotion extends ModelEntity
      * Used for shop limitation of single emotion landingpages.
      *
      * @var ArrayCollection<Shop>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinTable(name="s_emotion_shops",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="emotion_id", referencedColumnName="id"
-     *         )},
-     *         inverseJoinColumns={
-     *             @ORM\JoinColumn(name="shop_id", referencedColumnName="id")
-     *         }
-     *     )
      */
+    #[ORM\JoinTable(name: 's_emotion_shops')]
+    #[ORM\JoinColumn(name: 'emotion_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'shop_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Shop\Shop::class)]
     private $shops;
 
     /**
      * Contains the responsive mode of the emotion.
      *
      * @var string
-     *
-     * @ORM\Column(name="mode", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'mode', type: 'string', length: 255, nullable: false)]
     private $mode;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="preview_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'preview_id', type: 'integer', nullable: true)]
     private $previewId;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="preview_secret", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'preview_secret', type: 'string', nullable: true)]
     private $previewSecret;
 
     /**
@@ -342,23 +299,20 @@ class Emotion extends ModelEntity
      * only_listing => only displayed in category listing page
      *
      * @var string
-     *
-     * @ORM\Column(name="listing_visibility", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'listing_visibility', type: 'string', nullable: false)]
     private $listingVisibility = self::LISTING_VISIBILITY_ONLY_START;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="customer_stream_ids", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'customer_stream_ids', type: 'string', nullable: true)]
     private $customerStreamIds;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="replacement", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'replacement', type: 'string', nullable: true)]
     private $replacement;
 
     public function __construct()

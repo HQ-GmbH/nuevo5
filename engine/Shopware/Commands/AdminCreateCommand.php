@@ -176,7 +176,7 @@ class AdminCreateCommand extends ShopwareCommand
     {
         $em = $this->container->get(ModelManager::class);
         $em->persist($user);
-        $em->flush($user);
+        $em->flush();
     }
 
     private function createAdminUser(): User

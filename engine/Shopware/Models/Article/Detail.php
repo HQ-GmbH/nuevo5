@@ -37,287 +37,245 @@ use Shopware\Models\Article\Configurator\Option;
 use Shopware\Models\Attribute\Article as ProductAttribute;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_articles_details")
- */
+#[ORM\Table(name: 's_articles_details')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Article\Repository::class)]
 class Detail extends ModelEntity
 {
     /**
      * OWNING SIDE
      *
      * @var Article
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Article", inversedBy="details")
-     * @ORM\JoinColumn(name="articleID", referencedColumnName="id", nullable=false)
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\JoinColumn(name: 'articleID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Article::class, inversedBy: 'details')]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     protected $article;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Price>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Price", mappedBy="detail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Price::class, mappedBy: 'detail', orphanRemoval: true, cascade: ['persist'])]
     protected $prices;
 
     /**
      * INVERSE SIDE
      *
      * @var ProductAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Article", mappedBy="articleDetail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Article::class, mappedBy: 'articleDetail', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * OWNING SIDE
      *
      * @var Unit|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Article\Unit", inversedBy="articles", cascade={"persist"})
-     * @ORM\JoinColumn(name="unitID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'unitID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Article\Unit::class, inversedBy: 'articles', cascade: ['persist'])]
     protected $unit;
 
     /**
      * OWNING SIDE
      *
      * @var ArrayCollection<array-key, Option>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Article\Configurator\Option", inversedBy="articles")
-     * @ORM\JoinTable(name="s_article_configurator_option_relations",
-     *     joinColumns={
-     *         @ORM\JoinColumn(name="article_id", referencedColumnName="id")
-     *     },
-     *     inverseJoinColumns={
-     *         @ORM\JoinColumn(name="option_id", referencedColumnName="id")
-     *     }
-     * )
      */
+    #[ORM\JoinTable(name: 's_article_configurator_option_relations')]
+    #[ORM\JoinColumn(name: 'article_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'option_id', referencedColumnName: 'id')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Article\Configurator\Option::class, inversedBy: 'articles')]
     protected $configuratorOptions;
 
     /**
      * INVERSE SIDE
      *
      * @var Esd|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Esd", mappedBy="articleDetail", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Article\Esd::class, mappedBy: 'articleDetail', orphanRemoval: true, cascade: ['persist'])]
     protected $esd;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<Notification>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Notification", mappedBy="articleDetail")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Notification::class, mappedBy: 'articleDetail')]
     protected $notifications;
 
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<array-key, Image>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Article\Image", mappedBy="articleDetail", orphanRemoval=true, cascade={"persist"})
-     * @ORM\OrderBy({"position" = "ASC"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Article\Image::class, mappedBy: 'articleDetail', orphanRemoval: true, cascade: ['persist'])]
+    #[ORM\OrderBy(['position' => 'ASC'])]
     protected $images;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="articleID", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleID', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="unitID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'unitID', type: 'integer', nullable: true)]
     private $unitId;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ordernumber", type="string", nullable=false, unique=true)
      */
     #[ShopwareAssert\OrderNumber]
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'ordernumber', type: 'string', nullable: false, unique: true)]
     private $number = '';
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="suppliernumber", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'suppliernumber', type: 'string', nullable: true)]
     private $supplierNumber;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="kind", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'kind', type: 'integer', nullable: false)]
     private $kind = 2;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="additionaltext", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'additionaltext', type: 'string', nullable: true)]
     private $additionalText;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="instock", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'instock', type: 'integer', nullable: false)]
     private $inStock = 0;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="stockmin", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'stockmin', type: 'integer', nullable: true)]
     private $stockMin;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="laststock", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'laststock', type: 'boolean', nullable: false)]
     private $lastStock = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="weight", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'weight', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $weight;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="width", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'width', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $width;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="length", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'length', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $len;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="height", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'height', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $height;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="ean", type="string", nullable=true)
      */
+    #[ORM\Column(name: 'ean', type: 'string', nullable: true)]
     private $ean;
 
     /**
      * @var float
-     *
-     * @ORM\Column(name="purchaseprice", type="float", nullable=false)
      */
+    #[ORM\Column(name: 'purchaseprice', type: 'float', nullable: false)]
     private $purchasePrice = 0.0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="minpurchase", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'minpurchase', type: 'integer', nullable: false)]
     private $minPurchase = 1;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="purchasesteps", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'purchasesteps', type: 'integer', nullable: true)]
     private $purchaseSteps;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="maxpurchase", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'maxpurchase', type: 'integer', nullable: true)]
     private $maxPurchase;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="purchaseunit", type="decimal", precision=11, scale=4, nullable=true)
      */
+    #[ORM\Column(name: 'purchaseunit', type: 'decimal', precision: 11, scale: 4, nullable: true)]
     private $purchaseUnit;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="referenceunit", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'referenceunit', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $referenceUnit;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="packunit", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'packunit', type: 'text', nullable: true)]
     private $packUnit;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="shippingfree", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'shippingfree', type: 'boolean', nullable: false)]
     private $shippingFree = false;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="releasedate", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'releasedate', type: 'date', nullable: true)]
     private $releaseDate;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="shippingtime", type="string", length=11, nullable=true)
      */
+    #[ORM\Column(name: 'shippingtime', type: 'string', length: 11, nullable: true)]
     private $shippingTime;
 
     public function __construct()

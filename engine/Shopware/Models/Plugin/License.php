@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Plugin;
@@ -28,118 +31,101 @@ use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\ModelEntity;
 
-/**
- * @ORM\Table(name="s_core_licenses")
- * @ORM\Entity()
- */
+#[ORM\Table(name: 's_core_licenses')]
+#[ORM\Entity]
 class License extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="module", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'module', type: 'string', nullable: false)]
     private $module;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="host", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'host', type: 'string', nullable: false)]
     private $host;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="label", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'label', type: 'string', nullable: false)]
     private $label;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="license", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'license', type: 'string', nullable: false)]
     private $license;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="version", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'version', type: 'string', nullable: false)]
     private $version;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="notation", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'notation', type: 'string', nullable: false)]
     private $notation;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="type", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'integer', nullable: false)]
     private $type;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="source", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'source', type: 'integer', nullable: false)]
     private $source;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="added", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'added', type: 'date', nullable: true)]
     private $added;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="creation", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'creation', type: 'date', nullable: true)]
     private $creation;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="expiration", type="date", nullable=true)
      */
+    #[ORM\Column(name: 'expiration', type: 'date', nullable: true)]
     private $expiration;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="active", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'active', type: 'integer', nullable: true)]
     private $active;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="plugin_id", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'plugin_id', type: 'integer', nullable: true)]
     private $pluginId;
 
     /**
      * @var \Shopware\Models\Plugin\Plugin|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Plugin\Plugin", inversedBy="licenses")
-     * @ORM\JoinColumn(name="plugin_id", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'plugin_id', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Plugin\Plugin::class, inversedBy: 'licenses')]
     private $plugin;
 
     /**

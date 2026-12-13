@@ -20,18 +20,19 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Emotion;
 
-use Doctrine\ORM\Mapping as ORM;
-
 /**
  * Necessary to be able to search for landing pages only by using the backend store Shopware.store.Search.
  *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_emotion")
- * @ORM\HasLifecycleCallbacks()
+ * nuevo5: no longer an entity since Doctrine ORM 3, which rejects an entity class that extends another entity class
+ * without declared inheritance. The backend search (Shopware_Controllers_Backend_Search) maps the class name to
+ * Emotion with "isLandingPage = 1". Query landing pages via Emotion.
  */
 class LandingPage extends Emotion
 {

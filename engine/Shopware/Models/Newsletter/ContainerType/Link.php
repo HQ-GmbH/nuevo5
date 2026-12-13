@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter\ContainerType;
@@ -30,10 +33,9 @@ use Shopware\Models\Newsletter\Container;
 
 /**
  * Shopware text model represents a link container type.
- *
- * @ORM\Entity()
- * @ORM\Table(name="s_campaigns_links")
  */
+#[ORM\Table(name: 's_campaigns_links')]
+#[ORM\Entity]
 class Link extends ModelEntity
 {
     /**
@@ -41,64 +43,57 @@ class Link extends ModelEntity
      * Owning side of relation between container type 'article' and parent container
      *
      * @var Container|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Newsletter\Container", inversedBy="links")
-     * @ORM\JoinColumn(name="parentID", referencedColumnName="id")
      */
+    #[ORM\JoinColumn(name: 'parentID', referencedColumnName: 'id')]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Newsletter\Container::class, inversedBy: 'links')]
     protected $container;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * ID of the container this model belongs to
      *
      * @var int|null
-     *
-     * @ORM\Column(name="parentID", type="integer", length=11, nullable=true)
      */
+    #[ORM\Column(name: 'parentID', type: 'integer', length: 11, nullable: true)]
     private $containerId;
 
     /**
      * Description of the link / link text
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'string', nullable: false)]
     private $description;
 
     /**
      * the actual link
      *
      * @var string
-     *
-     * @ORM\Column(name="link", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'link', type: 'string', nullable: false)]
     private $link;
 
     /**
      * Link target, e.g. _blank / _parent
      *
      * @var string
-     *
-     * @ORM\Column(name="target", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'target', type: 'string', nullable: false)]
     private $target;
 
     /**
      * @var int position
-     *
-     * @ORM\Column(name="position", type="integer", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', length: 255, nullable: false)]
     private $position;
 
     /**

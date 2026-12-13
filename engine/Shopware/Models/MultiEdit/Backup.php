@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\MultiEdit;
@@ -30,70 +33,61 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware SwagMultiEdit Plugin - Backup Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_multi_edit_backup")
  */
+#[ORM\Table(name: 's_multi_edit_backup')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\MultiEdit\Repository::class)]
 class Backup extends ModelEntity
 {
     /**
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="filter_string", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'filter_string', type: 'string', nullable: false)]
     private $filterString;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="operation_string", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'operation_string', type: 'string', nullable: false)]
     private $operationString;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="items", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'items', type: 'integer', nullable: false)]
     private $items;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="date", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'date', type: 'datetime', nullable: false)]
     private $date;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="size", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'size', type: 'integer', nullable: false)]
     private $size;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="path", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'path', type: 'string', nullable: false)]
     private $path;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="hash", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'hash', type: 'string', nullable: false)]
     private $hash;
 
     /**

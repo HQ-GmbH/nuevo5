@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:1868e2ef-d4e1-590a-86af-78eb43f097b1",
+    "serialNumber": "urn:uuid:65785f1e-b453-59a0-a977-832b3ca2acd5",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "4f06085d20213e7a0ee39c8c688e14b6"
+                "value": "f3924a4d63447f741f5bd8e8da650658"
             },
             {
                 "name": "scope",
@@ -191,10 +191,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/annotations@1.14.4",
+            "bom-ref": "pkg:composer/doctrine/annotations@2.0.2",
             "name": "doctrine/annotations",
-            "version": "1.14.4",
-            "purl": "pkg:composer/doctrine/annotations@1.14.4",
+            "version": "2.0.2",
+            "purl": "pkg:composer/doctrine/annotations@2.0.2",
             "licenses": [
                 {
                     "license": {
@@ -206,7 +206,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/annotations.git",
-                    "comment": "reference 253dca476f70808a5aeed3a47cc2cc88c5cab915"
+                    "comment": "reference 901c2ee5d26eb64ff43c47976e114bf00843acf7"
                 },
                 {
                     "type": "website",
@@ -241,10 +241,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/collections@1.8.0",
+            "bom-ref": "pkg:composer/doctrine/collections@2.6.0",
             "name": "doctrine/collections",
-            "version": "1.8.0",
-            "purl": "pkg:composer/doctrine/collections@1.8.0",
+            "version": "2.6.0",
+            "purl": "pkg:composer/doctrine/collections@2.6.0",
             "licenses": [
                 {
                     "license": {
@@ -256,36 +256,11 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/collections.git",
-                    "comment": "reference 2b44dd4cbca8b5744327de78bafef5945c7e7b5e"
+                    "comment": "reference 7713da39d8e237f28411d6a616a3dce5e20d5de2"
                 },
                 {
                     "type": "website",
                     "url": "https://www.doctrine-project.org/projects/collections.html"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/doctrine/common@3.4.3",
-            "name": "doctrine/common",
-            "version": "3.4.3",
-            "purl": "pkg:composer/doctrine/common@3.4.3",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "MIT"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/doctrine/common.git",
-                    "comment": "reference 8b5e5650391f851ed58910b3e3d48a71062eeced"
-                },
-                {
-                    "type": "website",
-                    "url": "https://www.doctrine-project.org/projects/common.html"
                 }
             ]
         },
@@ -341,10 +316,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/event-manager@1.2.0",
+            "bom-ref": "pkg:composer/doctrine/event-manager@2.1.1",
             "name": "doctrine/event-manager",
-            "version": "1.2.0",
-            "purl": "pkg:composer/doctrine/event-manager@1.2.0",
+            "version": "2.1.1",
+            "purl": "pkg:composer/doctrine/event-manager@2.1.1",
             "licenses": [
                 {
                     "license": {
@@ -356,7 +331,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/event-manager.git",
-                    "comment": "reference 95aa4cb529f1e96576f3fda9f5705ada4056a520"
+                    "comment": "reference dda33921b198841ca8dbad2eaa5d4d34769d18cf"
                 },
                 {
                     "type": "website",
@@ -416,10 +391,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/lexer@2.1.1",
+            "bom-ref": "pkg:composer/doctrine/lexer@3.0.3",
             "name": "doctrine/lexer",
-            "version": "2.1.1",
-            "purl": "pkg:composer/doctrine/lexer@2.1.1",
+            "version": "3.0.3",
+            "purl": "pkg:composer/doctrine/lexer@3.0.3",
             "licenses": [
                 {
                     "license": {
@@ -431,7 +406,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/lexer.git",
-                    "comment": "reference 861c870e8b75f7c8f69c146c7f89cc1c0f1b49b6"
+                    "comment": "reference 71d305eaa6480d3d3460c7d053d1da7749fa9cca"
                 },
                 {
                     "type": "website",
@@ -441,10 +416,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/orm@2.20.14",
+            "bom-ref": "pkg:composer/doctrine/orm@3.8.0",
             "name": "doctrine/orm",
-            "version": "2.20.14",
-            "purl": "pkg:composer/doctrine/orm@2.20.14",
+            "version": "3.8.0",
+            "purl": "pkg:composer/doctrine/orm@3.8.0",
             "licenses": [
                 {
                     "license": {
@@ -456,7 +431,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/orm.git",
-                    "comment": "reference 68d6a262e35c7e4622a718e02af68eba0e9657a2"
+                    "comment": "reference 243f25157055d553da52d7c4bbe73c4623dadc61"
                 },
                 {
                     "type": "website",
@@ -466,10 +441,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/persistence@3.4.5",
+            "bom-ref": "pkg:composer/doctrine/persistence@4.2.1",
             "name": "doctrine/persistence",
-            "version": "3.4.5",
-            "purl": "pkg:composer/doctrine/persistence@3.4.5",
+            "version": "4.2.1",
+            "purl": "pkg:composer/doctrine/persistence@4.2.1",
             "licenses": [
                 {
                     "license": {
@@ -481,7 +456,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/persistence.git",
-                    "comment": "reference 703a29d8597336fb75f42eeabcdf3f2863156ca8"
+                    "comment": "reference d8293831c5b99449b2f63eb1e1bbdc202118daa6"
                 },
                 {
                     "type": "website",
@@ -2067,6 +2042,31 @@
                     "type": "vcs",
                     "url": "https://github.com/symfony/polyfill-php85.git",
                     "comment": "reference 94c794cb5ba51784bc259f11e9f128593297d8dc"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/polyfill-php86@1.44.1",
+            "name": "symfony/polyfill-php86",
+            "version": "1.44.1",
+            "purl": "pkg:composer/symfony/polyfill-php86@1.44.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/polyfill-php86.git",
+                    "comment": "reference f21550b79a9ab7aafc90c05837329890eed078af"
                 },
                 {
                     "type": "website",

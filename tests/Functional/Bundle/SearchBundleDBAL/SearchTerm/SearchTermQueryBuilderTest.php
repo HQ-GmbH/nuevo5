@@ -62,7 +62,7 @@ class SearchTermQueryBuilderTest extends TestCase
         }
 
         $product->setActive(false);
-        $modelManager->flush($product);
+        $modelManager->flush();
 
         $stmt = $query->executeQuery();
         $ranking = $stmt->fetchAllAssociative();

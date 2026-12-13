@@ -258,7 +258,7 @@ abstract class Resource implements ContainerAwareInterface
         if ($this->getAutoFlush()) {
             $this->getManager()->getConnection()->beginTransaction();
             try {
-                $this->getManager()->flush($entity);
+                $this->getManager()->flush();
                 $this->getManager()->getConnection()->commit();
                 $this->getManager()->clear();
             } catch (Exception $e) {

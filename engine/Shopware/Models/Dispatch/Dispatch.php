@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Dispatch;
@@ -50,10 +53,9 @@ use Shopware\Models\Payment\Payment;
  * <code>
  *   - PRIMARY KEY (`id`)
  * </code>
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_premium_dispatch")
  */
+#[ORM\Table(name: 's_premium_dispatch')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Dispatch\Repository::class)]
 class Dispatch extends ModelEntity
 {
     public const TYPE_STANDARD = 0;
@@ -82,38 +84,34 @@ class Dispatch extends ModelEntity
      * INVERSE SIDE
      *
      * @var ArrayCollection<ShippingCost>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\Dispatch\ShippingCost", mappedBy="dispatch", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\Dispatch\ShippingCost::class, mappedBy: 'dispatch', orphanRemoval: true, cascade: ['persist'])]
     protected $costsMatrix;
 
     /**
      * INVERSE SIDE
      *
      * @var DispatchAttribute|null
-     *
-     * @ORM\OneToOne(targetEntity="Shopware\Models\Attribute\Dispatch", mappedBy="dispatch", orphanRemoval=true, cascade={"persist"})
      */
+    #[ORM\OneToOne(targetEntity: \Shopware\Models\Attribute\Dispatch::class, mappedBy: 'dispatch', orphanRemoval: true, cascade: ['persist'])]
     protected $attribute;
 
     /**
      * Autoincrement ID
      *
      * @var int
-     *
-     * @ORM\Id()
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * Name of the Dispatch
      *
      * @var string
-     *
-     * @ORM\Column(name="name", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'name', type: 'string', length: 255, nullable: false)]
     private $name;
 
     /**
@@ -125,45 +123,40 @@ class Dispatch extends ModelEntity
      *  - Discount Shipping == 3
      *
      * @var self::TYPE_*
-     *
-     * @ORM\Column(name="type", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'type', type: 'integer', nullable: false)]
     private $type;
 
     /**
      * Description of this dispatch
      *
      * @var string
-     *
-     * @ORM\Column(name="description", type="text", nullable=false)
      */
+    #[ORM\Column(name: 'description', type: 'text', nullable: false)]
     private $description;
 
     /**
      * Comments to the Tracking Link
      *
      * @var string
-     *
-     * @ORM\Column(name="comment", type="string", length=255, nullable=false)
      */
+    #[ORM\Column(name: 'comment', type: 'string', length: 255, nullable: false)]
     private $comment;
 
     /**
      * Active flag
      *
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active;
 
     /**
      * Defines the position on which this dispatch will be displayed.
      *
      * @var int
-     *
-     * @ORM\Column(name="position", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'position', type: 'integer', nullable: false)]
     private $position;
 
     /**
@@ -175,9 +168,8 @@ class Dispatch extends ModelEntity
      *  - 3 == Custom calculation
      *
      * @var self::CALCULATION_*
-     *
-     * @ORM\Column(name="calculation", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'calculation', type: 'integer', nullable: false)]
     private $calculation;
 
     /**
@@ -189,9 +181,8 @@ class Dispatch extends ModelEntity
      *  - 3 == Display as basket item
      *
      * @var self::SURCHARGE_CALCULATION_*
-     *
-     * @ORM\Column(name="surcharge_calculation", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'surcharge_calculation', type: 'integer', nullable: false)]
     private $surchargeCalculation;
 
     /**
@@ -199,27 +190,24 @@ class Dispatch extends ModelEntity
      * If non is given the highest tax rate will apply
      *
      * @var int
-     *
-     * @ORM\Column(name="tax_calculation", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'tax_calculation', type: 'integer', nullable: false)]
     private $taxCalculation;
 
     /**
      * Defines the value after the shipping fee will be dropped.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="shippingfree", type="decimal", precision=10, scale=2, nullable=true)
      */
+    #[ORM\Column(name: 'shippingfree', type: 'decimal', precision: 10, scale: 2, nullable: true)]
     private $shippingFree = '0.0';
 
     /**
      * Id of the sub shop used for this dispatch
      *
      * @var int|null
-     *
-     * @ORM\Column(name="multishopID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'multishopID', type: 'integer', nullable: true)]
     private $multiShopId;
 
     /**
@@ -227,9 +215,8 @@ class Dispatch extends ModelEntity
      * there will be no restriction to a user group.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="customergroupID", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'customergroupID', type: 'integer', nullable: true)]
     private $customerGroupId;
 
     /**
@@ -240,9 +227,8 @@ class Dispatch extends ModelEntity
      *  - 2 == support but add shipping costs nevertheless.
      *
      * @var int
-     *
-     * @ORM\Column(name="bind_shippingFree", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'bind_shippingFree', type: 'integer', nullable: false)]
     private $bindShippingFree = 0;
 
     /**
@@ -250,9 +236,8 @@ class Dispatch extends ModelEntity
      * The time is given as an Integer in seconds.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="bind_time_from", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bind_time_from', type: 'integer', nullable: true)]
     private $bindTimeFrom;
 
     /**
@@ -260,9 +245,8 @@ class Dispatch extends ModelEntity
      * The time is given as an Integer in seconds.
      *
      * @var int|null
-     *
-     * @ORM\Column(name="bind_time_to", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bind_time_to', type: 'integer', nullable: true)]
     private $bindTimeTo;
 
     /**
@@ -273,18 +257,16 @@ class Dispatch extends ModelEntity
      *  - 2 == Order quantity + minimum stock
      *
      * @var int|null
-     *
-     * @ORM\Column(name="bind_instock", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bind_instock', type: 'integer', nullable: true)]
     private $bindInStock;
 
     /**
      * Just use this dispatch if there are sales articles in the shopping cart.
      *
      * @var int
-     *
-     * @ORM\Column(name="bind_laststock", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'bind_laststock', type: 'integer', nullable: false)]
     private $bindLastStock;
 
     /**
@@ -292,9 +274,8 @@ class Dispatch extends ModelEntity
      * The beginning of the weekdays is defined here
      *
      * @var int|null
-     *
-     * @ORM\Column(name="bind_weekday_from", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bind_weekday_from', type: 'integer', nullable: true)]
     private $bindWeekdayFrom;
 
     /**
@@ -302,9 +283,8 @@ class Dispatch extends ModelEntity
      * The ending of the weekdays is defined here
      *
      * @var int|null
-     *
-     * @ORM\Column(name="bind_weekday_to", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'bind_weekday_to', type: 'integer', nullable: true)]
     private $bindWeekdayTo;
 
     /**
@@ -312,9 +292,8 @@ class Dispatch extends ModelEntity
      * The start point is defined here.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="bind_weight_from", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'bind_weight_from', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $bindWeightFrom;
 
     /**
@@ -322,9 +301,8 @@ class Dispatch extends ModelEntity
      * The end point is defined here.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="bind_weight_to", type="decimal", precision=10, scale=3, nullable=true)
      */
+    #[ORM\Column(name: 'bind_weight_to', type: 'decimal', precision: 10, scale: 3, nullable: true)]
     private $bindWeightTo;
 
     /**
@@ -332,9 +310,8 @@ class Dispatch extends ModelEntity
      * The start price is defined here.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="bind_price_from", type="decimal", precision=10, scale=2, nullable=true)
      */
+    #[ORM\Column(name: 'bind_price_from', type: 'decimal', precision: 10, scale: 2, nullable: true)]
     private $bindPriceFrom;
 
     /**
@@ -342,88 +319,76 @@ class Dispatch extends ModelEntity
      * The end price is defined here.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="bind_price_to", type="decimal", precision=10, scale=2, nullable=true)
      */
+    #[ORM\Column(name: 'bind_price_to', type: 'decimal', precision: 10, scale: 2, nullable: true)]
     private $bindPriceTo;
 
     /**
      * Defines a SQL Query used to calculate the dispatch prices
      *
      * @var string|null
-     *
-     * @ORM\Column(name="bind_sql", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'bind_sql', type: 'text', nullable: true)]
     private $bindSql;
 
     /**
      * Link to the delivery tracking system.
      *
      * @var string|null
-     *
-     * @ORM\Column(name="status_link", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'status_link', type: 'text', nullable: true)]
     private $statusLink;
 
     /**
      * Defines a SQL Query used to calculate the dispatch prices
      *
      * @var string|null
-     *
-     * @ORM\Column(name="calculation_sql", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'calculation_sql', type: 'text', nullable: true)]
     private $calculationSql;
 
     /**
      * Contains all known countries for whom this dispatch is available.
      *
      * @var ArrayCollection<Country>
-     *
-     * @ORM\ManyToMany(targetEntity="\Shopware\Models\Country\Country")
-     * @ORM\JoinTable(name="s_premium_dispatch_countries",
-     *     joinColumns={@ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="countryID", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_premium_dispatch_countries')]
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'countryID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Country\Country::class)]
     private $countries;
 
     /**
      * A list of categories in which the dispatch is not allowed.
      *
      * @var ArrayCollection<Category>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Category\Category")
-     * @ORM\JoinTable(name="s_premium_dispatch_categories",
-     *     joinColumns={@ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="categoryID", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_premium_dispatch_categories')]
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'categoryID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Category\Category::class)]
     private $categories;
 
     /**
      * A list if payments means that are allowed this this dispatch
      *
      * @var ArrayCollection<Payment>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Payment\Payment")
-     * @ORM\JoinTable(name="s_premium_dispatch_paymentmeans",
-     *     joinColumns={@ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="paymentID", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_premium_dispatch_paymentmeans')]
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'paymentID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Payment\Payment::class)]
     private $payments;
 
     /**
      * A list of dates (holidays) on which this dispatch is not allowed.
      *
      * @var ArrayCollection<Holiday>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Dispatch\Holiday")
-     * @ORM\JoinTable(name="s_premium_dispatch_holidays",
-     *     joinColumns={@ORM\JoinColumn(name="dispatchID", referencedColumnName="id", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="holidayID", referencedColumnName="id", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_premium_dispatch_holidays')]
+    #[ORM\JoinColumn(name: 'dispatchID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'holidayID', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Dispatch\Holiday::class)]
     private $holidays;
 
     /**

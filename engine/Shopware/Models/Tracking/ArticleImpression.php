@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Tracking;
@@ -40,63 +43,56 @@ use Shopware\Components\Model\ModelEntity;
  *   - PRIMARY KEY (`id`)
  *   - INDEX (articleId)
  * </code>
- *
- * @ORM\Table(name="s_statistics_article_impression")
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\HasLifecycleCallbacks()
  */
+#[ORM\Table(name: 's_statistics_article_impression')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Tracking\Repository::class)]
+#[ORM\HasLifecycleCallbacks]
 class ArticleImpression extends ModelEntity
 {
     /**
      * Autoincrement Identifier
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="date", type="date", nullable=false)
      */
+    #[ORM\Column(name: 'date', type: 'date', nullable: false)]
     private $date;
 
     /**
      * ID of the article which should be tracked
      *
      * @var int
-     *
-     * @ORM\Column(name="articleId", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'articleId', type: 'integer', nullable: false)]
     private $articleId;
 
     /**
      * id of the shop which should be tracked
      *
      * @var int
-     *
-     * @ORM\Column(name="shopId", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'shopId', type: 'integer', nullable: false)]
     private $shopId;
 
     /**
      * Accumulated number of impressions
      *
      * @var int
-     *
-     * @ORM\Column(name="impressions", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'impressions', type: 'integer', nullable: false)]
     private $impressions;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="deviceType", type="string", length=50, nullable=false)
      */
+    #[ORM\Column(name: 'deviceType', type: 'string', length: 50, nullable: false)]
     private $deviceType;
 
     /**

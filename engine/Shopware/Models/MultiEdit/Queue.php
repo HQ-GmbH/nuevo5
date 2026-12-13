@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\MultiEdit;
@@ -31,72 +34,63 @@ use Shopware\Components\Model\ModelEntity;
 
 /**
  * Shopware SwagMultiEdit Plugin - Queue Model
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_multi_edit_queue")
  */
+#[ORM\Table(name: 's_multi_edit_queue')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\MultiEdit\Repository::class)]
 class Queue extends ModelEntity
 {
     /**
      * INVERSE SIDE
      *
      * @var ArrayCollection<\Shopware\Models\MultiEdit\QueueArticle>
-     *
-     * @ORM\OneToMany(targetEntity="Shopware\Models\MultiEdit\QueueArticle", mappedBy="queue", cascade={"persist"},  fetch="EXTRA_LAZY")
      */
+    #[ORM\OneToMany(targetEntity: \Shopware\Models\MultiEdit\QueueArticle::class, mappedBy: 'queue', cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     protected $articleDetails;
 
     /**
      * Unique identifier
      *
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="resource", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'resource', type: 'string', nullable: false)]
     private $resource;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="filter_string", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'filter_string', type: 'string', nullable: false)]
     private $filterString;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="operations", type="string", nullable=false)
      */
+    #[ORM\Column(name: 'operations', type: 'string', nullable: false)]
     private $operations;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="items", type="integer", nullable=false)
      */
+    #[ORM\Column(name: 'items', type: 'integer', nullable: false)]
     private $initialSize;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="active", type="boolean", nullable=false)
      */
+    #[ORM\Column(name: 'active', type: 'boolean', nullable: false)]
     private $active = false;
 
     /**
      * @var DateTimeInterface|null
-     *
-     * @ORM\Column(name="created", type="datetime", nullable=true)
      */
+    #[ORM\Column(name: 'created', type: 'datetime', nullable: true)]
     private $created;
 
     /**

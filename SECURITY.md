@@ -158,7 +158,7 @@ Verbleibende Dependabot-Warnungen der npm-Werkzeuge (nur Bauen und Testen der Th
 | `themes/Frontend/Responsive/package-lock.json` | `linkify-it` | 3.0.3 | 1 hoch | 5.0.2 (über `markdown-it`) | wie oben |
 | `themes/Frontend/Responsive/package-lock.json` | `glob` | 7.x | 1 mittel | 14.0.6 (über Grunt, Modernizr und Jest 28) | wie oben |
 
-Das aufgegebene Paket `symfony/debug` (Nachfolger `symfony/error-handler`) ist seit D2a (13.12.2026) nicht mehr in der Sperrdatei; der Kern verweist seit Phase B, Schritt B6 nicht mehr darauf. `composer audit` meldet weiter vier aufgegebene Pakete: `doctrine/annotations`, `doctrine/cache`, `doctrine/common` (Doctrine, Phase D) und das Entwicklungspaket `behat/transliterator`.
+Das aufgegebene Paket `symfony/debug` (Nachfolger `symfony/error-handler`) ist seit D2a (13.12.2026) nicht mehr in der Sperrdatei; der Kern verweist seit Phase B, Schritt B6 nicht mehr darauf. `composer audit` meldet noch zwei aufgegebene Pakete: `doctrine/annotations` (seit D1b nur noch für das Lesen von Plugin-Modellen mit Docblock-Annotationen, siehe `docs/handbuch/STICHPUNKTE.md`, „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“) und `doctrine/cache` (Doctrine, Phase D). `doctrine/common` ist seit D1b (13.12.2026) nicht mehr in der Sperrdatei, das Entwicklungspaket `behat/transliterator` seit D2c.
 
 ## 8. Sichere Entwicklung
 

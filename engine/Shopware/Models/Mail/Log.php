@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Mail;
@@ -33,101 +36,84 @@ use Shopware\Models\Order\Document\Document;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Shop\Shop;
 
-/**
- * @ORM\Entity(repositoryClass="LogRepository")
- * @ORM\Table(name="s_mail_log")
- */
+#[ORM\Table(name: 's_mail_log')]
+#[ORM\Entity(repositoryClass: \Shopware\Models\Mail\LogRepository::class)]
 class Log extends ModelEntity
 {
     /**
      * Primary Key
      *
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\GeneratedValue
      */
+    #[ORM\Id]
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\GeneratedValue]
     protected $id;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="subject", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'subject', type: 'text', nullable: true)]
     protected $subject;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="sender", type="string")
      */
+    #[ORM\Column(name: 'sender', type: 'string')]
     protected $sender;
 
     /**
      * @var Collection<Contact>
-     *
-     * @ORM\ManyToMany(targetEntity="Contact", cascade={"persist", "remove"}, fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(
-     *     name="s_mail_log_recipient",
-     *     joinColumns={@ORM\JoinColumn(name="log_id", referencedColumnName="id", onDelete="CASCADE", nullable=false)},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="contact_id", referencedColumnName="id", onDelete="CASCADE", nullable=false)}
-     * )
      */
+    #[ORM\JoinTable(name: 's_mail_log_recipient')]
+    #[ORM\JoinColumn(name: 'log_id', referencedColumnName: 'id', onDelete: 'CASCADE', nullable: false)]
+    #[ORM\InverseJoinColumn(name: 'contact_id', referencedColumnName: 'id', onDelete: 'CASCADE', nullable: false)]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Mail\Contact::class, cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
     protected $recipients;
 
     /**
      * @var DateTimeInterface
-     *
-     * @ORM\Column(name="sent_at", type="datetime", nullable=false)
      */
+    #[ORM\Column(name: 'sent_at', type: 'datetime', nullable: false)]
     protected $sentAt;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="content_html", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'content_html', type: 'text', nullable: true)]
     protected $contentHtml;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="content_text", type="text", nullable=true)
      */
+    #[ORM\Column(name: 'content_text', type: 'text', nullable: true)]
     protected $contentText;
 
     /**
      * @var Mail|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Mail\Mail")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Mail\Mail::class)]
     protected $type;
 
     /**
      * @var Order|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Order\Order")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Order\Order::class)]
     protected $order;
 
     /**
      * @var Shop|null
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * @var Collection<Document>
-     *
-     * @ORM\ManyToMany(targetEntity="Shopware\Models\Order\Document\Document", cascade={"persist"}, fetch="EXTRA_LAZY")
-     * @ORM\JoinTable(
-     *     name="s_mail_log_document",
-     *     joinColumns={@ORM\JoinColumn(name="log_id", referencedColumnName="id", onDelete="CASCADE")},
-     *     inverseJoinColumns={@ORM\JoinColumn(name="document_id", referencedColumnName="id", onDelete="CASCADE")}
-     * )
      */
+    #[ORM\JoinTable(name: 's_mail_log_document')]
+    #[ORM\JoinColumn(name: 'log_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'document_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Order\Document\Document::class, cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     protected $documents;
 
     public function __construct()

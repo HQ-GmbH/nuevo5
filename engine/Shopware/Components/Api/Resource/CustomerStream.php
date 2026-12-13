@@ -210,7 +210,7 @@ class CustomerStream extends Resource
         $this->validateStream($stream);
 
         $this->getManager()->persist($stream);
-        $this->getManager()->flush($stream);
+        $this->getManager()->flush();
 
         if ($index) {
             $this->indexStream($stream);
@@ -266,7 +266,7 @@ class CustomerStream extends Resource
             $this->insertCustomers($data['customers'], $stream->getId());
         }
 
-        $this->getManager()->flush($stream);
+        $this->getManager()->flush();
 
         return $stream;
     }
@@ -286,7 +286,7 @@ class CustomerStream extends Resource
         }
 
         $this->manager->remove($stream);
-        $this->manager->flush($stream);
+        $this->manager->flush();
 
         $this->connection->executeStatement(
             'DELETE FROM s_customer_streams_mapping WHERE stream_id = :id',

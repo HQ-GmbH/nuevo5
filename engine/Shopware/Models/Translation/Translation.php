@@ -32,51 +32,44 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Shop;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity()
- * @ORM\Table(name="s_core_translations")
- */
+#[ORM\Table(name: 's_core_translations')]
+#[ORM\Entity]
 class Translation extends ModelEntity
 {
     /**
      * @var Shop
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="objectlanguage", referencedColumnName="id", nullable=false)
      */
+    #[ORM\JoinColumn(name: 'objectlanguage', referencedColumnName: 'id', nullable: false)]
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
     protected $shop;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="id", type="integer", nullable=false)
-     * @ORM\Id()
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Column(name: 'id', type: 'integer', nullable: false)]
+    #[ORM\Id]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="objecttype", type="string", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'objecttype', type: 'string', nullable: false)]
     private $type;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="objectdata", type="string", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'objectdata', type: 'string', nullable: false)]
     private $data;
 
     /**
      * @var int
-     *
-     * @ORM\Column(name="objectkey", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'objectkey', type: 'integer', nullable: false)]
     private $key;
 
     /**
@@ -84,17 +77,15 @@ class Translation extends ModelEntity
      * Has no getter and setter function to prevent inconsistent data
      *
      * @var int
-     *
-     * @ORM\Column(name="objectlanguage", type="integer", nullable=false)
      */
     #[Assert\NotBlank]
+    #[ORM\Column(name: 'objectlanguage', type: 'integer', nullable: false)]
     private $shopId;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(name="dirty", type="integer", nullable=true)
      */
+    #[ORM\Column(name: 'dirty', type: 'integer', nullable: true)]
     private $dirty;
 
     /**
