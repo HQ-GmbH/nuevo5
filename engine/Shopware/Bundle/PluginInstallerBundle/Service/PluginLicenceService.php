@@ -250,7 +250,7 @@ class PluginLicenceService
         $connection = $this->connection;
         $builder = $connection->createQueryBuilder();
 
-        $builder->select(['license.module, license.label, license.expiration, license.license'])
+        $builder->select('license.module, license.label, license.expiration, license.license')
             ->from('s_core_licenses', 'license');
 
         $builderExecute = $builder->executeQuery();

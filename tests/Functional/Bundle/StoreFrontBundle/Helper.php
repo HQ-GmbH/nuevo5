@@ -486,7 +486,7 @@ class Helper
     public function getProductOptionsByName(int $articleId, array $optionNames): array
     {
         $query = $this->entityManager->getDBALQueryBuilder();
-        $query->select(['options.id', 'options.group_id', 'options.name', 'options.position'])
+        $query->select('options.id', 'options.group_id', 'options.name', 'options.position')
             ->from('s_article_configurator_options', 'options')
             ->innerJoin(
                 'options',
@@ -871,10 +871,10 @@ class Helper
         $ids = array_column($ids, 'id');
 
         $query = $this->entityManager->getDBALQueryBuilder();
-        $query->select([
+        $query->select(
             'relation.article_id',
             "CONCAT('|', GROUP_CONCAT(relation.option_id SEPARATOR '|'), '|') as options",
-        ]);
+        );
 
         $query->from('s_article_configurator_option_relations', 'relation')
             ->innerJoin('relation', 's_articles_details', 'variant', 'variant.id = relation.article_id')

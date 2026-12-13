@@ -366,7 +366,7 @@ class ProductProvider implements ProviderInterface
         }, $products);
 
         $query = $this->connection->createQueryBuilder();
-        $query->select(['mapping.articleID AS productId', 'categories.id', 'categories.path'])
+        $query->select('mapping.articleID AS productId', 'categories.id', 'categories.path')
             ->from('s_articles_categories', 'mapping')
             ->innerJoin('mapping', 's_categories', 'categories', 'categories.id = mapping.categoryID')
             ->where('mapping.articleID IN (:ids)')
@@ -405,8 +405,8 @@ class ProductProvider implements ProviderInterface
 
         $query
             ->addSelect('filterArticles.articleID as productId')
-            ->addSelect($this->fieldHelper->getPropertyOptionFields())
-            ->addSelect($this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getPropertyOptionFields())
+            ->addSelect(...$this->fieldHelper->getMediaFields())
             ->from('s_filter_articles', 'filterArticles')
             ->innerJoin('filterArticles', 's_filter_values', 'propertyOption', 'propertyOption.id = filterArticles.valueID')
             ->leftJoin('propertyOption', 's_media', 'media', 'propertyOption.media_id = media.id')

@@ -133,7 +133,7 @@ class GarbageCollectorFactory
 
         // value is just the media ID
         $singleSelectionColumns = $this->connection->createQueryBuilder()
-            ->select(['table_name', 'column_name'])
+            ->select('table_name', 'column_name')
             ->from('s_attribute_configuration')
             ->andWhere('entity = :entityName')
             ->andWhere('column_type = :columnType')
@@ -150,7 +150,7 @@ class GarbageCollectorFactory
 
         // values are separated by pipes '|'
         $multiSelectionColumns = $this->connection->createQueryBuilder()
-            ->select(['table_name', 'column_name'])
+            ->select('table_name', 'column_name')
             ->from('s_attribute_configuration')
             ->andWhere('entity = :entityName')
             ->andWhere('column_type = :columnType')
@@ -167,7 +167,7 @@ class GarbageCollectorFactory
 
         // values as path in html/smarty code
         $htmlColumns = $this->connection->createQueryBuilder()
-            ->select(['table_name', 'column_name'])
+            ->select('table_name', 'column_name')
             ->from('s_attribute_configuration')
             ->andWhere('column_type = :columnType')
             ->setParameters([

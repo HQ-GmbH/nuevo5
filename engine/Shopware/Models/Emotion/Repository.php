@@ -81,7 +81,7 @@ class Repository extends ModelRepository
     public function getListingQuery($filter = null, $filterBy = null, $categoryId = null)
     {
         $builder = $this->getEntityManager()->getConnection()->createQueryBuilder();
-        $builder->select([
+        $builder->select(
             'SQL_CALC_FOUND_ROWS emotions.id',
             'emotions.name',
             'emotions.active',
@@ -93,7 +93,7 @@ class Repository extends ModelRepository
             'emotions.modified',
             'emotions.listing_visibility as listingVisibility',
             'GROUP_CONCAT(categories.description ORDER BY categories.description ASC) AS categoriesNames',
-        ]);
+        );
 
         $builder->from('s_emotion', 'emotions')
             ->leftJoin('emotions', 's_emotion_categories', 'emotionCategories', 'emotions.id = emotionCategories.emotion_id')
@@ -162,7 +162,7 @@ class Repository extends ModelRepository
             $path = '%|' . $categoryId . '|%';
 
             $builder
-                ->addSelect([
+                ->addSelect(
                     '(
                     CASE
                         WHEN (selectedCategory.id IS NOT NULL AND emotions.is_landingpage = 0) THEN -10
@@ -171,7 +171,7 @@ class Repository extends ModelRepository
                         ELSE -5
                     END
                     ) as emotionGroup',
-                ])
+                )
                 ->leftJoin('emotions', 's_emotion_categories', 'selectedCategory', 'emotions.id = selectedCategory.emotion_id AND selectedCategory.category_id = :categoryId')
                 ->andWhere('categories.path LIKE :category OR categories.id = :categoryId')
                 ->andWhere('emotions.is_landingpage = 0')

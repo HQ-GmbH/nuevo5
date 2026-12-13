@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\Commands;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Nuevo5\Commands\DemoDataInstallCommand;
 use Nuevo5\DemoData\DemoDataCatalog;
 use Nuevo5\DemoData\DemoTheme;
@@ -116,7 +117,7 @@ class DemoDataInstallCommandTest extends TestCase
         static::assertSame(0, $this->countRows(
             'SELECT COUNT(*) FROM s_core_snippets WHERE `namespace` = :namespace AND `value` IN (:values)',
             ['namespace' => DemoTheme::SNIPPET_NAMESPACE, 'values' => array_values(DemoTheme::ENGLISH_SNIPPETS)],
-            ['values' => Connection::PARAM_STR_ARRAY]
+            ['values' => ArrayParameterType::STRING]
         ));
     }
 
@@ -443,8 +444,8 @@ class DemoDataInstallCommandTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed>      $params
-     * @param array<string, int|string> $types
+     * @param array<string, mixed>                                   $params
+     * @param array<string, ArrayParameterType|ParameterType|string> $types
      */
     private function countRows(string $sql, array $params = [], array $types = []): int
     {

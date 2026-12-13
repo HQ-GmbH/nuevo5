@@ -108,8 +108,8 @@ class ProductConfigurationGateway implements ProductConfigurationGatewayInterfac
         $query = $this->connection->createQueryBuilder();
 
         $query->select('variants.ordernumber as number')
-            ->addSelect($this->fieldHelper->getConfiguratorGroupFields())
-            ->addSelect($this->fieldHelper->getConfiguratorOptionFields());
+            ->addSelect(...$this->fieldHelper->getConfiguratorGroupFields())
+            ->addSelect(...$this->fieldHelper->getConfiguratorOptionFields());
 
         $query->from('s_article_configurator_option_relations', 'relations')
             ->innerJoin('relations', 's_articles_details', 'variants', 'variants.id = relations.article_id')

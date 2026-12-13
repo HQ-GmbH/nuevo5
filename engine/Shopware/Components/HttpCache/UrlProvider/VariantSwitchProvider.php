@@ -48,11 +48,11 @@ class VariantSwitchProvider extends ProductProvider
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['details.articleID', 'details.ordernumber', 'details.kind', "GROUP_CONCAT(
+            ->addSelect('details.articleID', 'details.ordernumber', 'details.kind', "GROUP_CONCAT(
                   'group[', opt.group_id, ']=', opt_rel.option_id
                   ORDER BY opt.group_id ASC
                   SEPARATOR '&')
-              AS 'link'"])
+              AS 'link'")
             ->where(sprintf('article.id IN (%s)', $this->prepareSubQuery()->getSQL()))
             ->groupBy('details.ordernumber')
             ->orderBy('details.ordernumber', 'ASC')
@@ -95,7 +95,7 @@ class VariantSwitchProvider extends ProductProvider
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(DISTINCT details.ordernumber)'])
+            ->addSelect('COUNT(DISTINCT details.ordernumber)')
             ->where(sprintf('article.id IN (%s)', $this->prepareSubQuery()->getSQL()))
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
@@ -120,7 +120,7 @@ class VariantSwitchProvider extends ProductProvider
     private function prepareSubQuery()
     {
         return parent::getBaseQuery()
-            ->addSelect(['DISTINCT details.articleID'])
+            ->addSelect('DISTINCT details.articleID')
             ->andWhere('details.kind = 1')
             ->orderBy('details.articleID', 'ASC');
     }

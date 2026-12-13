@@ -18,13 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Model;
 
-use Doctrine\Deprecations\Deprecation;
 use Doctrine\ORM\Mapping\ClassMetadata as OrmClassMetadata;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\ORM\Mapping\MappingAttribute;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\Mapping\Driver\ColocatedMappingDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriver;
+use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Doctrine\Mapping\AnnotationDriver;
 use ReflectionAttribute;
 use ReflectionClass;
@@ -75,14 +75,14 @@ class ModelMappingDriver implements MappingDriver
             return;
         }
 
-        Deprecation::trigger(
-            'nuevo5/nuevo5',
-            'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
+        // Reported after loading: classes that are no entity (e.g. \DateTime) fail with a mapping exception
+        $this->annotationDriver->loadMetadataForClass($className, $metadata);
+
+        BridgeDeprecation::trigger(
+            'orm-annotations-' . strtolower(str_replace('\\', '-', $className)),
             'The mapping of %s is read from docblock annotations (@ORM\...), which Doctrine ORM 3 no longer supports. nuevo5 reads them via a bridge; please switch the model to PHP attributes (#[ORM\...]).',
             $className
         );
-
-        $this->annotationDriver->loadMetadataForClass($className, $metadata);
     }
 
     public function isTransient(string $className): bool

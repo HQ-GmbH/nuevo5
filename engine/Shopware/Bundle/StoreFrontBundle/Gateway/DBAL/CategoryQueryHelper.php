@@ -62,9 +62,9 @@ class CategoryQueryHelper implements CategoryQueryHelperInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getCategoryFields())
-            ->addSelect($this->fieldHelper->getMediaFields())
-            ->addSelect($this->fieldHelper->getRelatedProductStreamFields())
+        $query->select(...$this->fieldHelper->getCategoryFields())
+            ->addSelect(...$this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getRelatedProductStreamFields())
             ->addSelect('GROUP_CONCAT(customerGroups.customergroupID) as __category_customer_groups')
         ;
 
@@ -95,7 +95,7 @@ class CategoryQueryHelper implements CategoryQueryHelperInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['mapping.articleID', 'GROUP_CONCAT(DISTINCT mapping.categoryID)']);
+        $query->select('mapping.articleID', 'GROUP_CONCAT(DISTINCT mapping.categoryID)');
 
         $query->from('s_articles_categories_ro', 'mapping')
             ->where('mapping.articleID IN (:ids)')

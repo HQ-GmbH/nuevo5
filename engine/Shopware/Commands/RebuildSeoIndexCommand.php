@@ -163,7 +163,7 @@ class RebuildSeoIndexCommand extends ShopwareCommand implements CompletionAwareI
             $query = $this->database->createQueryBuilder();
             $shops = $query->select('id')
                 ->from('s_core_shops', 'shops')
-                ->where('active', 1)
+                ->where('active = 1')
                 ->executeQuery()
                 ->fetchFirstColumn();
         }

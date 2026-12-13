@@ -98,13 +98,13 @@ class ShopGateway implements ShopGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
         $query
-            ->addSelect($this->fieldHelper->getShopFields())
-            ->addSelect($this->fieldHelper->getCurrencyFields())
-            ->addSelect($this->fieldHelper->getTemplateFields())
-            ->addSelect($this->fieldHelper->getLocaleFields())
-            ->addSelect($this->fieldHelper->getCustomerGroupFields())
-            ->addSelect($this->fieldHelper->getCategoryFields())
-            ->addSelect($this->fieldHelper->getMediaFields());
+            ->addSelect(...$this->fieldHelper->getShopFields())
+            ->addSelect(...$this->fieldHelper->getCurrencyFields())
+            ->addSelect(...$this->fieldHelper->getTemplateFields())
+            ->addSelect(...$this->fieldHelper->getLocaleFields())
+            ->addSelect(...$this->fieldHelper->getCustomerGroupFields())
+            ->addSelect(...$this->fieldHelper->getCategoryFields())
+            ->addSelect(...$this->fieldHelper->getMediaFields());
 
         $query->from('s_core_shops', 'shop')
             ->leftJoin('shop', 's_core_shops_attributes', 'shopAttribute', 'shopAttribute.shopID = shop.id')

@@ -407,7 +407,7 @@ class Shopware_Controllers_Frontend_Sitemap extends Enlight_Controller_Action
         $categoryId = $this->get(ContextServiceInterface::class)->getShopContext()->getShop()->getCategory()->getId();
 
         return $this->get(Connection::class)->createQueryBuilder()
-            ->select(['manufacturer.id', 'manufacturer.name'])
+            ->select('manufacturer.id', 'manufacturer.name')
             ->from('s_articles_supplier', 'manufacturer')
             ->innerJoin('manufacturer', 's_articles', 'product', 'product.supplierID = manufacturer.id')
             ->innerJoin('product', 's_articles_categories_ro', 'categories', 'categories.articleID = product.id AND categories.categoryID = :categoryId')

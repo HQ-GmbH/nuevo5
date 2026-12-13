@@ -293,14 +293,14 @@ class Shopware_Components_Config implements ArrayAccess
     {
         $builder = $this->_db->createQueryBuilder();
         $builder
-            ->select([
+            ->select(
                 'LOWER(REPLACE(e.name, "_", "")) as name',
                 'COALESCE(currentShop.value, parentShop.value, fallbackShop.value, e.value) as value',
                 'LOWER(REPLACE(forms.name, "_", "")) as form',
                 'currentShop.value as currentShopval',
                 'parentShop.value as parentShopval',
                 'fallbackShop.value as fallbackShopval',
-            ])
+            )
             ->from('s_core_config_elements', 'e')
             ->leftJoin(
                 'e',

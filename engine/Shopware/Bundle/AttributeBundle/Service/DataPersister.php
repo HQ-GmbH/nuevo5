@@ -183,12 +183,12 @@ class DataPersister implements DataPersisterInterface
     {
         $query = $this->connection->createQueryBuilder();
         $foreignKeyColumn = $this->mapping->getTableForeignKey($table);
-        $query->update($table, 'alias');
+        $query->update($table);
         foreach ($data as $column => $value) {
-            $query->set('alias.' . $column, ':_' . $column);
+            $query->set($column, ':_' . $column);
             $query->setParameter('_' . $column, $value);
         }
-        $query->where('alias.' . $foreignKeyColumn . ' = :_foreignKey');
+        $query->where($foreignKeyColumn . ' = :_foreignKey');
         $query->setParameter('_foreignKey', $foreignKey);
         $query->executeStatement();
     }
@@ -265,7 +265,7 @@ class DataPersister implements DataPersisterInterface
     {
         $builder = $this->connection->createQueryBuilder();
         $builder
-            ->select(['config.column_name'])
+            ->select('config.column_name')
             ->from('s_attribute_configuration', 'config')
             ->where('config.table_name = :tablename')
             ->andWhere('config.readonly = 1')

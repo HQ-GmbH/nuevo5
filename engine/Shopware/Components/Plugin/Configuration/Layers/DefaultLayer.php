@@ -63,10 +63,10 @@ class DefaultLayer implements ConfigurationLayerInterface
             )
             ->andWhere($builder->expr()->eq('corePlugins.name', ':' . $pluginNameKey))
             ->setParameter($pluginNameKey, $pluginName)
-            ->select([
+            ->select(
                 'coreConfigElements.name',
                 'coreConfigElements.value',
-            ])
+            )
             ->executeQuery()
             ->fetchAllKeyValue()
         ;

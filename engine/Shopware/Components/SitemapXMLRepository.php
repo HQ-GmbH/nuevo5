@@ -371,7 +371,7 @@ class SitemapXMLRepository
         $categoryId = $context->getShop()->getCategory()->getId();
 
         $query = $this->connection->createQueryBuilder();
-        $query->select(['manufacturer.id', 'manufacturer.name']);
+        $query->select('manufacturer.id', 'manufacturer.name');
 
         $query->from('s_articles_supplier', 'manufacturer');
         $query->innerJoin('manufacturer', 's_articles', 'product', 'product.supplierID = manufacturer.id')

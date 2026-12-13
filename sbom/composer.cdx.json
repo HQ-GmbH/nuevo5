@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:65785f1e-b453-59a0-a977-832b3ca2acd5",
+    "serialNumber": "urn:uuid:c529e1a1-7997-5ee1-9c65-d2eb3b8b64e3",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "f3924a4d63447f741f5bd8e8da650658"
+                "value": "f130c5204430daa03102545ec1269b6f"
             },
             {
                 "name": "scope",
@@ -266,10 +266,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/doctrine/dbal@3.10.7",
+            "bom-ref": "pkg:composer/doctrine/dbal@4.6.0",
             "name": "doctrine/dbal",
-            "version": "3.10.7",
-            "purl": "pkg:composer/doctrine/dbal@3.10.7",
+            "version": "4.6.0",
+            "purl": "pkg:composer/doctrine/dbal@4.6.0",
             "licenses": [
                 {
                     "license": {
@@ -281,7 +281,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/doctrine/dbal.git",
-                    "comment": "reference 92156a662c2e177a1c9305711a0ef3ee94dcdd2c"
+                    "comment": "reference 1b56fbfb22704712786fea81ff4bb156fcc6427e"
                 },
                 {
                     "type": "website",

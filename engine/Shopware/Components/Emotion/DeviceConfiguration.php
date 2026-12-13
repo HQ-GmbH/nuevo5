@@ -87,7 +87,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     public function get($categoryId)
     {
         $emotions = $this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'emotion.id',
                 'emotion.device as devices',
                 'emotion.show_listing as showListing',
@@ -97,7 +97,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
                 'emotion.position',
                 'emotion.listing_visibility',
                 'GROUP_CONCAT(shops.shop_id SEPARATOR \',\') as shopIds',
-            ])
+            )
             ->from('s_emotion', 'emotion')
             ->leftJoin('emotion', 's_emotion_shops', 'shops', 'shops.emotion_id = emotion.id')
             ->andWhere('emotion.active = 1')
@@ -135,11 +135,11 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     public function getById($emotionId)
     {
         $emotion = $this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'emotion.id',
                 'emotion.device as devices',
                 'emotion.show_listing as showListing',
-            ])
+            )
             ->from('s_emotion', 'emotion')
             ->where('emotion.id = :emotionId')
             ->setParameter('emotionId', $emotionId)
@@ -224,7 +224,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     private function getLandingPageQuery(): QueryBuilder
     {
         return $this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'emotion.id',
                 'emotion.position',
                 'emotion.device as devices',
@@ -237,7 +237,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
                 'emotion.customer_stream_ids',
                 'emotion.replacement',
                 'now()',
-            ])
+            )
             ->from('s_emotion', 'emotion')
             ->andWhere('emotion.active = 1')
             ->andWhere('emotion.is_landingpage = 1')
@@ -253,7 +253,7 @@ class DeviceConfiguration implements DeviceConfigurationInterface
     private function getLandingPageShopsQuery(): QueryBuilder
     {
         return $this->connection->createQueryBuilder()
-            ->select(['shops.shop_id'])
+            ->select('shops.shop_id')
             ->from('s_emotion_shops', 'shops')
             ->where('shops.emotion_id = :id');
     }

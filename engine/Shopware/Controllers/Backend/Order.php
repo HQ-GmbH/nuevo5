@@ -2289,7 +2289,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
     private function getVariantsStock(array $numbers): array
     {
         $query = Shopware()->Container()->get(Connection::class)->createQueryBuilder();
-        $query->select(['variant.ordernumber', 'variant.instock']);
+        $query->select('variant.ordernumber', 'variant.instock');
         $query->from('s_articles_details', 'variant');
         $query->where('variant.ordernumber IN (:numbers)');
         $query->setParameter('numbers', $numbers, ArrayParameterType::STRING);

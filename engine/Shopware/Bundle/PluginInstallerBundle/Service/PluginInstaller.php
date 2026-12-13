@@ -585,7 +585,7 @@ SQL;
     private function removeMenuEntries(int $pluginId)
     {
         $builder = $this->em->getConnection()->createQueryBuilder();
-        $builder->select(['id', 'controller', 'action']);
+        $builder->select('id', 'controller', 'action');
         $builder->from('s_core_menu');
         $builder->andWhere('pluginID = :pluginId');
         $builder->setParameter('pluginId', $pluginId);

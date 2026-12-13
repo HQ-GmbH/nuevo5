@@ -96,9 +96,9 @@ class PresetInstaller implements PresetInstallerInterface
 
         // Make default presets deletable when plugin is removed
         $modelManager->getConnection()->createQueryBuilder()
-            ->update('s_emotion_presets', 'preset')
-            ->set('preset.custom', '1')
-            ->where('preset.name IN (:names) AND preset.custom = 0')
+            ->update('s_emotion_presets')
+            ->set('custom', '1')
+            ->where('name IN (:names) AND custom = 0')
             ->setParameter('names', $slugifiedNames, ArrayParameterType::STRING)
             ->executeStatement();
 

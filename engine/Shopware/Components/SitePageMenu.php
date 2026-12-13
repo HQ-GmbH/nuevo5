@@ -197,7 +197,7 @@ class SitePageMenu
         $query = $this->connection->createQueryBuilder();
         $context = $this->shopContextService->createShopContext($shopId);
 
-        $query->select([
+        $query->select(
             'page.id',
             'page.description',
             'page.link',
@@ -205,7 +205,7 @@ class SitePageMenu
             'page.parentID',
             'groups.key as `group`',
             'mapping.key as mapping',
-        ]);
+        );
 
         $query->from('s_cms_static', 'page');
 

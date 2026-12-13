@@ -70,7 +70,7 @@ class ShopPageGateway implements ShopPageGatewayInterface
         $query = $this->connection->createQueryBuilder();
 
         $query->addSelect('page.id as arrayKey');
-        $query->addSelect($this->fieldHelper->getShopPageFields());
+        $query->addSelect(...$this->fieldHelper->getShopPageFields());
 
         $query->from('s_cms_static', 'page')
             ->leftJoin('page', 's_cms_static_attributes', 'pageAttribute', 'pageAttribute.cmsStaticID = page.id')

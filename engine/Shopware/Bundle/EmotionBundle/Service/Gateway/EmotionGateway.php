@@ -86,10 +86,10 @@ class EmotionGateway
     {
         $builder = $this->connection->createQueryBuilder();
 
-        $builder->select($this->fieldHelper->getEmotionFields())
+        $builder->select(...$this->fieldHelper->getEmotionFields())
                 ->addSelect("GROUP_CONCAT(emotion_categories.category_id SEPARATOR ',') as __emotion_category_ids")
                 ->addSelect("GROUP_CONCAT(emotion_shops.shop_id SEPARATOR ',') as __emotion_shop_ids")
-                ->addSelect($this->fieldHelper->getEmotionTemplateFields());
+                ->addSelect(...$this->fieldHelper->getEmotionTemplateFields());
 
         $builder->from('s_emotion', 'emotion')
                 ->leftJoin('emotion', 's_emotion_attributes', 'emotionAttribute', 'emotion.id = emotionAttribute.emotionID')

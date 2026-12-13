@@ -50,12 +50,12 @@ class BasketQueryHelper implements BasketQueryHelperInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             self::BASKET_TABLE_ALIAS . '.price as end_price',
             self::BASKET_TABLE_ALIAS . '.netprice as net_price',
             self::BASKET_TABLE_ALIAS . '.tax_rate',
             self::BASKET_TABLE_ALIAS . '.quantity',
-        ]);
+        );
 
         $query->from(self::BASKET_TABLE_NAME, self::BASKET_TABLE_ALIAS);
         $query->andWhere(self::BASKET_TABLE_ALIAS . '.modus = 0');
@@ -122,6 +122,6 @@ class BasketQueryHelper implements BasketQueryHelperInterface
      */
     public function getLastInsertId()
     {
-        return (int) $this->connection->lastInsertId(self::BASKET_TABLE_NAME);
+        return (int) $this->connection->lastInsertId();
     }
 }

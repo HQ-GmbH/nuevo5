@@ -91,7 +91,7 @@ class VoteGateway implements VoteGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->addSelect($this->fieldHelper->getVoteFields());
+        $query->addSelect(...$this->fieldHelper->getVoteFields());
 
         $query->from('s_articles_vote', 'vote')
             ->where('vote.articleID IN (:ids)')

@@ -107,11 +107,11 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
     public function fetchStreamsCustomerCount(array $streamIds)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'stream_id',
             'COUNT(DISTINCT customer_id) as customer_count',
             'SUM(IF(campaign.id IS NULL, 0, 1)) as newsletter_count',
-        ]);
+        );
 
         $query->from('s_customer_streams_mapping', 'mapping');
         $query->leftJoin('mapping', 's_user', 'customer', 'customer.id = mapping.customer_id');
@@ -226,7 +226,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
     {
         $streams = $this->connection
             ->createQueryBuilder()
-            ->select(['id', 'name'])
+            ->select('id', 'name')
             ->from('s_customer_streams')
             ->executeQuery()->fetchAllKeyValue();
 
@@ -293,7 +293,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
     public function fetchStreamsForCustomers(array $customerIds)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['customer_id', 'stream_id']);
+        $query->select('customer_id', 'stream_id');
         $query->from('s_customer_streams_mapping');
         $query->where('customer_id IN (:ids)');
         $query->setParameter('ids', $customerIds, ArrayParameterType::INTEGER);
@@ -311,7 +311,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
         $streamIds = array_keys(array_flip($streamIds));
 
         $query = $this->connection->createQueryBuilder();
-        $query->select(['streams.id as array_key', 'streams.id', 'streams.name']);
+        $query->select('streams.id as array_key', 'streams.id', 'streams.name');
         $query->from('s_customer_streams', 'streams');
         $query->where('streams.id IN (:ids)');
         $query->setParameter('ids', $streamIds, ArrayParameterType::INTEGER);
@@ -334,10 +334,10 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
 
         /** @var QueryBuilder $query */
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             $format,
             'ROUND(SUM(orders.invoice_amount / orders.currencyFactor), 2) as invoice_amount_sum',
-        ]);
+        );
 
         $query->from('s_order', 'orders');
         $query->andWhere('orders.status != :cancelStatus');
@@ -360,7 +360,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
     {
         /** @var \Doctrine\DBAL\Query\QueryBuilder $query */
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             "DATE_FORMAT(orders.ordertime, '%Y-%m')",
             "DATE_FORMAT(orders.ordertime, '%Y-%m') as yearMonth",
             'COUNT(DISTINCT orders.id) count_orders',
@@ -369,7 +369,7 @@ class CustomerStreamRepository implements CustomerStreamRepositoryInterface
             'MIN(orders.ordertime) as first_order_time',
             'MAX(orders.ordertime) as last_order_time',
             'ROUND(AVG(details.price / orders.currencyFactor), 2) as product_avg',
-        ]);
+        );
         $query->from('s_order', 'orders');
         $query->innerJoin('orders', 's_order_details', 'details', 'details.orderID = orders.id AND details.modus = 0');
         $query->andWhere('orders.status != :cancelStatus');

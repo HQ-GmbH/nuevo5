@@ -207,7 +207,7 @@ class CacheManager
         $builder
             ->from('s_core_config_values', 'v')
             ->join('v', 's_core_config_elements', 'e', 'v.element_id = e.id')
-            ->select(['v.shop_id', 'v.value', 'e.id as element_id'])
+            ->select('v.shop_id', 'v.value', 'e.id as element_id')
             ->where($builder->expr()->like('e.name', $builder->expr()->literal('routerlastupdate')));
 
         $values = $builder->executeQuery()->fetchAllAssociative();

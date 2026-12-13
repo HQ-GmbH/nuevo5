@@ -103,7 +103,7 @@ class CurrentPasswordValidator extends ConstraintValidator
     private function getUserData(): ?array
     {
         $userData = $this->modelManager->getConnection()->createQueryBuilder()
-            ->select(['password', 'encoder'])
+            ->select('password', 'encoder')
             ->from('s_user')
             ->where('id = :sUserId')
             ->setParameter('sUserId', $this->session->offsetGet('sUserId'))

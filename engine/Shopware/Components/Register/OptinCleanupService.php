@@ -83,7 +83,7 @@ class OptinCleanupService implements OptinCleanupServiceInterface
                 ->executeStatement();
 
             $queryBuilder = $this->connection->createQueryBuilder();
-            $queryBuilder->update('s_user', 'user')
+            $queryBuilder->update('s_user')
                 ->set('register_opt_in_id', 'NULL')
                 ->where('register_opt_in_id IN (:groupIds)')
                 ->setParameter('groupIds', $ids, ArrayParameterType::INTEGER)

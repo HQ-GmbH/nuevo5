@@ -63,7 +63,7 @@ class CustomerRepository extends GenericRepository implements EsAwareRepository
     public function getIterator()
     {
         $query = $this->entityManager->getConnection()->createQueryBuilder();
-        $query->select(['customer.id', 'customer.id']);
+        $query->select('customer.id', 'customer.id');
         $query->from('s_user', 'customer');
         $query->andWhere('customer.id > :lastId');
         $query->setParameter('lastId', 0);

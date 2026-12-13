@@ -66,7 +66,7 @@ class StaticProvider implements UrlProviderInterface
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['id', 'link'])
+            ->addSelect('id', 'link')
             ->setParameter('shop', $context->getShopId())
             ->orderBy('id');
 
@@ -98,13 +98,13 @@ class StaticProvider implements UrlProviderInterface
     public function getCount(Context $context)
     {
         $countSites = (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(id)'])
+            ->addSelect('COUNT(id)')
             ->setParameter('shop', $context->getShopId())
             ->executeQuery()
             ->fetchOne();
 
         $countSitesForXhr = (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(id)'])
+            ->addSelect('COUNT(id)')
             ->setParameter('shop', $context->getShopId())
             ->andWhere('link IS NULL OR link = ""')
             ->executeQuery()

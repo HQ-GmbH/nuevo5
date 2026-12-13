@@ -140,8 +140,8 @@ class VariantMediaGateway implements VariantMediaGatewayInterface
         $query = $this->connection->createQueryBuilder();
 
         $query->addSelect('variant.ordernumber as number')
-            ->addSelect($this->fieldHelper->getMediaFields())
-            ->addSelect($this->fieldHelper->getImageFields());
+            ->addSelect(...$this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getImageFields());
 
         $query->from('s_articles_img', 'image')
             ->innerJoin('image', 's_media', 'media', 'image.media_id = media.id')

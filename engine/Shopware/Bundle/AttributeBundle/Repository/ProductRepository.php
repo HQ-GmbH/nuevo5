@@ -74,7 +74,7 @@ class ProductRepository extends GenericRepository implements EsAwareRepository
         $query = $this->entityManager->getConnection()->createQueryBuilder();
 
         $query = $query
-            ->select(['products.id', 'products.ordernumber'])
+            ->select('products.id', 'products.ordernumber')
             ->from('s_articles_details', 'products')
             ->andWhere('products.id > :lastId')
             ->setParameter('lastId', 0)

@@ -130,7 +130,7 @@ class PluginLocalService
     public function getPluginsForUpdateCheck()
     {
         return $this->connection->createQueryBuilder()
-            ->select(['plugin.name', 'plugin.version'])
+            ->select('plugin.name', 'plugin.version')
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.capability_update = 1')
             ->executeQuery()
@@ -215,7 +215,7 @@ class PluginLocalService
     private function getQuery(): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'plugin.id',
             'plugin.name',
             'plugin.label',
@@ -246,7 +246,7 @@ class PluginLocalService
             'licence.creation as __licence_creation',
             'licence.expiration as __licence_expiration',
             'licence.license as __licence_license',
-        ]);
+        );
 
         $query->from('s_core_plugins', 'plugin')
             ->leftJoin('plugin', 's_core_config_forms', 'forms', 'forms.plugin_id = plugin.id')

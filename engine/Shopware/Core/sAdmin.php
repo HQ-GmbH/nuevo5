@@ -2550,7 +2550,7 @@ class sAdmin implements \Enlight_Hook
         }
 
         $calculationQueryBuilder = $this->connection->createQueryBuilder()
-            ->select(['id', 'calculation_sql'])
+            ->select('id', 'calculation_sql')
             ->from('s_premium_dispatch')
             ->where('active = 1')
             ->andWhere('calculation = 3');
@@ -2726,7 +2726,7 @@ class sAdmin implements \Enlight_Hook
 
         $sqlBasket = [];
         foreach ($basket as $key => $value) {
-            $sqlBasket[] = $this->connection->quote($value) . " as `$key`";
+            $sqlBasket[] = $this->connection->quote((string) $value) . " as `$key`";
         }
         $sqlBasket = implode(',', $sqlBasket);
 
@@ -2740,14 +2740,14 @@ class sAdmin implements \Enlight_Hook
             ->groupBy('dc.dispatchID');
 
         $queryBuilder = $this->connection->createQueryBuilder();
-        $queryBuilder->select([
+        $queryBuilder->select(
             'd.id as `key`',
             'd.id, d.name',
             'd.description',
             'd.calculation',
             'd.status_link',
             'b.*',
-        ])
+        )
             ->from('s_premium_dispatch', 'd')
             ->join('d', sprintf('(SELECT %s)', $sqlBasket), 'b', '1=1')
             ->join('d', 's_premium_dispatch_countries', 'dc', 'd.id = dc.dispatchID AND dc.countryID=b.countryID')
@@ -3290,7 +3290,7 @@ class sAdmin implements \Enlight_Hook
 
         if ($columnData !== null && !empty($attribute)) {
             $sqlProductOrderNumber = $this->connection->createQueryBuilder()
-                ->select(['s_articles_attributes.id'])
+                ->select('s_articles_attributes.id')
                 ->from('s_order_basket, s_articles_attributes, s_articles_details')
                 ->where('s_order_basket.sessionID = :sessionID')
                 ->andWhere('s_order_basket.modus = 0')
@@ -3304,7 +3304,7 @@ class sAdmin implements \Enlight_Hook
                 ->executeQuery()->fetchAssociative();
 
             $sqlProductId = $this->connection->createQueryBuilder()
-                ->select(['s_articles_attributes.id'])
+                ->select('s_articles_attributes.id')
                 ->from('s_order_basket, s_articles_attributes, s_articles_details')
                 ->where('s_order_basket.sessionID = :sessionID')
                 ->andWhere('s_order_basket.modus = 0')
@@ -4198,7 +4198,7 @@ SQL;
     private function getBasketQueryBuilder(string $amount, string $netAmount): QueryBuilder
     {
         $queryBuilder = $this->connection->createQueryBuilder()
-            ->select([
+            ->select(
                 'MIN(d.instock>=b.quantity) as instock',
                 'MIN(d.instock>=(b.quantity+d.stockmin)) as stockmin',
                 'MIN(a.laststock) as laststock',
@@ -4212,7 +4212,7 @@ SQL;
                 'MAX(d.height) as height',
                 'MAX(d.width) as width',
                 'u.id as userID',
-            ])
+            )
             ->from('s_order_basket', 'b')
             ->leftJoin('b', 's_articles', 'a', 'b.articleID = a.id AND b.modus = 0 AND b.esdarticle = 0')
             ->leftJoin('a', 's_articles_details', 'd', '(d.ordernumber = b.ordernumber) AND d.articleID = a.id')

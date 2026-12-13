@@ -91,7 +91,7 @@ class EsdGateway implements EsdGatewayInterface
     protected function getDefaultQuery(): QueryBuilder
     {
         return $this->connection->createQueryBuilder()
-            ->addSelect($this->fieldHelper->getEsdFields())
+            ->addSelect(...$this->fieldHelper->getEsdFields())
             ->from('s_articles_esd', 'esd')
             ->innerJoin('esd', 's_order_esd', 'orderEsd', 'esd.id = orderEsd.esdID')
             ->leftJoin('esd', 's_articles_esd_attributes', 'esdAttribute', 'esd.id = esdAttribute.esdID')
@@ -103,7 +103,7 @@ class EsdGateway implements EsdGatewayInterface
     protected function getFallbackQuery(): QueryBuilder
     {
         return $this->connection->createQueryBuilder()
-            ->select($this->fieldHelper->getEsdFields())
+            ->select(...$this->fieldHelper->getEsdFields())
             ->from('s_articles_esd', 'esd')
             ->innerJoin('esd', 's_articles_details', 'articlesDetails', 'esd.articledetailsID = articlesDetails.id')
             ->innerJoin('articlesDetails', 's_order_details', 'orderDetails', 'articlesDetails.ordernumber = orderDetails.articleordernumber')

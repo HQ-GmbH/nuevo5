@@ -69,9 +69,9 @@ class ConfiguratorOptionsGateway implements ConfiguratorOptionsGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->addSelect($this->fieldHelper->getConfiguratorGroupFields());
-        $query->addSelect($this->fieldHelper->getConfiguratorOptionFields());
-        $query->addSelect($this->fieldHelper->getMediaFields());
+        $query->addSelect(...$this->fieldHelper->getConfiguratorGroupFields());
+        $query->addSelect(...$this->fieldHelper->getConfiguratorOptionFields());
+        $query->addSelect(...$this->fieldHelper->getMediaFields());
 
         $query->from('s_article_configurator_groups', 'configuratorGroup');
         $query->innerJoin('configuratorGroup', 's_article_configurator_options', 'configuratorOption', 'configuratorOption.group_id = configuratorGroup.id');

@@ -293,13 +293,13 @@ class VariantHelper implements VariantHelperInterface
         $priceTable = $this->createListingPriceTable($criteria, $context);
         $onSalePriceTable = $this->createOnSaleListingPriceTable($criteria, $context);
 
-        $subQuery->addSelect([$this->getOnSalePriceColums()]);
-        $subQuery->addSelect([
+        $subQuery->addSelect($this->getOnSalePriceColums());
+        $subQuery->addSelect(
             'IFNULL(listing_price.cheapest_price, onsale_listing_price.cheapest_price) AS cheapest_price',
             'IFNULL(listing_price.variant_id, onsale_listing_price.variant_id) AS variant_id',
             'IFNULL(listing_price.different_price_count, onsale_listing_price.different_price_count) AS different_price_count',
             'IFNULL(listing_price.product_id, onsale_listing_price.product_id) AS product_id',
-        ]);
+        );
 
         $subQuery->leftJoin('variant', '(' . $priceTable->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
         $subQuery->leftJoin('variant', '(' . $onSalePriceTable->getSQL() . ')', 'onsale_listing_price', implode(' AND ', $variantOnSaleCondition));
@@ -349,11 +349,11 @@ class VariantHelper implements VariantHelperInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'prices.*',
             'MIN(' . $selection . ') AS cheapest_price',
             'COUNT(DISTINCT price) as different_price_count',
-        ]);
+        );
 
         $priceTable = $this->listingPriceHelper->getPriceTable($context);
         $priceTable->innerJoin('defaultPrice', 's_articles_details', 'details', 'details.id = defaultPrice.articledetailsID');
@@ -412,11 +412,11 @@ class VariantHelper implements VariantHelperInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'prices.*',
             'MAX(' . $selection . ') AS cheapest_price',
             'COUNT(DISTINCT price) as different_price_count',
-        ]);
+        );
 
         $priceTable = $this->listingPriceHelper->getPriceTable($context);
 

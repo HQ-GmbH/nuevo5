@@ -90,7 +90,7 @@ class GraduatedPricesGateway implements GraduatedPricesGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getPriceFields());
+        $query->select(...$this->fieldHelper->getPriceFields());
         $query->addSelect('variants.ordernumber as number');
         $query->addSelect('GREATEST(price.from, variants.minpurchase) __price_from');
 

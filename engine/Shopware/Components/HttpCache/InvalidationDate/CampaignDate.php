@@ -80,7 +80,7 @@ class CampaignDate implements InvalidationDateInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['valid_from', 'valid_to'])
+        $query->select('valid_from', 'valid_to')
             ->from('s_emotion', 'emotion')
             ->where('emotion.id = :resourceId')
             ->andWhere('emotion.active = 1')

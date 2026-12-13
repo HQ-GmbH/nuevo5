@@ -96,11 +96,11 @@ class CustomerOrderGateway
     private function fetchAmount($ids)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect([
+        $query->addSelect(
             'orders.userID as customer_id',
             'ROUND(SUM(orders.invoice_amount / orders.currencyFactor), 2)  as invoice_amount_sum',
             'ROUND(AVG(orders.invoice_amount / orders.currencyFactor), 2) as invoice_amount_avg',
-        ]);
+        );
         $query->from('s_order', 'orders');
         $query->andWhere('orders.status != :cancelStatus');
         $query->andWhere('orders.ordernumber IS NOT NULL');
@@ -121,7 +121,7 @@ class CustomerOrderGateway
     private function getCustomerOrders($ids)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect([
+        $query->addSelect(
             'orders.userID as customer_id',
             'COUNT(DISTINCT orders.id) count_orders',
 
@@ -135,7 +135,7 @@ class CustomerOrderGateway
             "GROUP_CONCAT(DISTINCT orders.subshopID SEPARATOR ',') as ordered_in_shops",
             "GROUP_CONCAT(DISTINCT orders.deviceType SEPARATOR ',') as ordered_with_devices",
             "GROUP_CONCAT(DISTINCT LOWER(DAYNAME(orders.ordertime)) SEPARATOR ',') as weekdays",
-        ]);
+        );
         $query->from('s_order', 'orders');
         $query->andWhere('orders.status != :cancelStatus');
         $query->andWhere('orders.ordernumber IS NOT NULL');
@@ -157,7 +157,7 @@ class CustomerOrderGateway
     private function getCustomersWithCanceledOrders($ids)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect(['orders.userID']);
+        $query->addSelect('orders.userID');
         $query->from('s_order', 'orders');
         $query->andWhere('orders.status = :cancelStatus');
         $query->andWhere('orders.userID IN (:ids)');
@@ -171,12 +171,12 @@ class CustomerOrderGateway
     private function fetchProducts($customerIds)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select([
+        $query->select(
             'orders.userID',
             "GROUP_CONCAT(DISTINCT details.articleordernumber SEPARATOR ',') as product_numbers",
             "GROUP_CONCAT(DISTINCT categories.categoryID SEPARATOR ',') as category_ids",
             "GROUP_CONCAT(DISTINCT product.supplierID SEPARATOR ',') as manufacturer_ids",
-        ]);
+        );
         $query->from('s_order', 'orders');
         $query->innerJoin('orders', 's_core_shops', 'shops', 'shops.id = orders.subshopID');
         $query->innerJoin('orders', 's_order_details', 'details', 'details.orderID = orders.id AND details.modus = 0');

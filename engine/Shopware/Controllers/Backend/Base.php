@@ -612,7 +612,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
      */
     public function getVariantsAction()
     {
-        $builder = Shopware()->Container()->get(Connection::class)->createQueryBuilder();
+        $connection = Shopware()->Container()->get(Connection::class);
+        $builder = $connection->createQueryBuilder();
 
         $fields = [
             'details.id',
@@ -629,7 +630,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             'taxes.tax',
         ];
 
-        $builder->select($fields);
+        $builder->select(...$fields);
         $builder->from('s_articles_details', 'details');
         $builder->innerJoin('details', 's_articles', 'articles', 'details.articleID = articles.id');
         $builder->innerJoin('articles', 's_core_tax', 'taxes', 'articles.taxID = taxes.id');
@@ -664,7 +665,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         $result = $builder->executeQuery()->fetchAllAssociative();
 
-        $total = (int) $builder->getConnection()->fetchOne('SELECT FOUND_ROWS()');
+        $total = (int) $connection->fetchOne('SELECT FOUND_ROWS()');
 
         $result = $this->addAdditionalTextForVariant($result);
 
@@ -1222,11 +1223,11 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         $builder = Shopware()->Container()->get(Connection::class)->createQueryBuilder();
 
-        $builder->select([
+        $builder->select(
             'details.id',
             'config_groups.name AS groupName',
             'config_options.name AS optionName',
-        ]);
+        );
 
         $builder->from('s_articles_details', 'details');
 

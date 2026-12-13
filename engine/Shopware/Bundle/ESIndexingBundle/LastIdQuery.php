@@ -28,6 +28,8 @@
 namespace Shopware\Bundle\ESIndexingBundle;
 
 use Doctrine\DBAL\Query\QueryBuilder;
+use LogicException;
+use Nuevo5\Components\Dbal\QueryBuilder as Nuevo5QueryBuilder;
 
 class LastIdQuery
 {
@@ -61,8 +63,11 @@ class LastIdQuery
         /** @var QueryBuilder $query */
         $query = clone $this->query;
 
-        // Get first column for distinct selection
-        $select = $query->getQueryPart('select');
+        // Get first column for distinct selection; Doctrine DBAL 4 only exposes it with the query builder of nuevo5
+        if (!$query instanceof Nuevo5QueryBuilder) {
+            throw new LogicException(sprintf('%s needs a query builder of the core connection (%s) to count the rows.', __METHOD__, Nuevo5QueryBuilder::class));
+        }
+        $select = $query->getSelectExpressions();
 
         $query->resetOrderBy();
         $query->select('COUNT(DISTINCT ' . array_shift($select) . ')');

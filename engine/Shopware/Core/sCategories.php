@@ -462,7 +462,7 @@ class sCategories implements Enlight_Hook
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['parent as id', 'COUNT(id) as childrenCount']);
+        $query->select('parent as id', 'COUNT(id) as childrenCount');
         $query->from('s_categories', 'category')
             ->where('parent IN ( :ids )')
             ->andWhere('category.active = 1')
@@ -484,7 +484,7 @@ class sCategories implements Enlight_Hook
     private function getCategoryIdsWithParent($ids)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['category.id', 'category.parent']);
+        $query->select('category.id', 'category.parent');
         $shopId = $this->contextService->getShopContext()->getShop()->getId();
 
         $query->from('s_categories', 'category')
@@ -510,7 +510,7 @@ class sCategories implements Enlight_Hook
     private function getCategoryPath($id)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['category.path'])
+        $query->select('category.path')
             ->from('s_categories', 'category')
             ->where('category.id = :id')
             ->setParameter('id', $id);

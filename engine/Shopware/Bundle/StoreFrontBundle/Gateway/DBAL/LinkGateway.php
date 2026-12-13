@@ -85,7 +85,7 @@ class LinkGateway implements LinkGatewayInterface
         $ids = array_unique($ids);
 
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getLinkFields());
+        $query->select(...$this->fieldHelper->getLinkFields());
 
         $query->from('s_articles_information', 'link')
             ->leftJoin('link', 's_articles_information_attributes', 'linkAttribute', 'linkAttribute.informationID = link.id')

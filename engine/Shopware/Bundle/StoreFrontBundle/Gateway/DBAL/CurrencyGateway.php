@@ -76,7 +76,7 @@ class CurrencyGateway implements CurrencyGatewayInterface
     private function getCurrencies(array $ids): array
     {
         $query = $this->connection->createQueryBuilder();
-        $query->addSelect($this->fieldHelper->getCurrencyFields())
+        $query->addSelect(...$this->fieldHelper->getCurrencyFields())
             ->from('s_core_currencies', 'currency')
             ->where('currency.id IN (:ids)')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER);

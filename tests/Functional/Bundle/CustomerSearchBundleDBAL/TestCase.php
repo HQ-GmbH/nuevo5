@@ -195,7 +195,7 @@ class TestCase extends Enlight_Components_Test_TestCase
         $data = $this->filterData($data, $table);
         $this->connection->insert($table, $data);
 
-        return (int) $this->connection->lastInsertId($table);
+        return (int) $this->connection->lastInsertId();
     }
 
     /**

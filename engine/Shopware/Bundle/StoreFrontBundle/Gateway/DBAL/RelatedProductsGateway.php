@@ -65,7 +65,7 @@ class RelatedProductsGateway implements RelatedProductsGatewayInterface
 
         $query = $this->connection->createQueryBuilder();
 
-        $query->select(['product.id', 'relatedVariant.ordernumber as number']);
+        $query->select('product.id', 'relatedVariant.ordernumber as number');
 
         $query->from('s_articles_relationships', 'relation')
             ->innerJoin('relation', 's_articles', 'product', 'product.id = relation.articleID')

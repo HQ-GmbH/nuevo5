@@ -86,7 +86,7 @@ class BasketAddBasketAttributesTest extends TestCase
     private function getDatabaseResult(): ?int
     {
         $result = $this->getContainer()->get('dbal_connection')->createQueryBuilder()
-            ->select(['basketAttributes.id'])
+            ->select('basketAttributes.id')
             ->from('s_order_basket', 'basket')
             ->join('basket', 's_order_basket_attributes', 'basketAttributes', 'basket.id = basketAttributes.basketID')
             ->where('basket.sessionID = :sessionId')
