@@ -301,16 +301,27 @@
 - Sicherheitsupdates innerhalb der Hauptversion (umgesetzt am 12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases): PHP-Pakete ohne Hauptversionssprung (Sperrdatei für PHP 8.2 aufgelöst; `laminas/laminas-code` 4.11.0 verlangt PHP 8.1 oder 8.2, Installation unter PHP 7.4/8.0 nicht mehr möglich, `composer.json` wird in Phase B umgestellt), u. a. jmespath.php (kritisch), PSR-7, FPDI, Symfony Serializer/Mime/Cache, PHPUnit; `vendor-bin/cs-fixer`; npm-Werkzeuge der Themes mit `npm audit fix` ohne `--force`.
 - Zahlen vorher → nachher: `composer audit` 56 → 38 Hinweise (Laufzeit 49 → 32, kritisch 1 → 0, hoch 10 → 6); Dependabot (nachgerechnet, nach dem Merge zu verifizieren) `composer.lock` 42 → 27, `vendor-bin/cs-fixer` 2 → 0, `themes/package-lock.json` 30 → 4, `themes/Frontend/Responsive/package-lock.json` 30 → 6.
 - Phase B, B7, Teil 1 (seit 13.12.2026 in Arbeit): HTTP-Client und Medienspeicher auf dem neuesten Stand ihrer Hauptversion, soweit ohne weiteren Hauptversionssprung möglich: Guzzle 7.18.0 (alle 14 Guzzle-Hinweise behoben) mit `guzzlehttp/promises` 2.6 (einziger Hauptversionssprung), AWS SDK 3.365.0, Google Cloud Storage 1.38.0 mit `google/cloud-core` 1.53.1 und `google/auth` 1.37.2, `firebase/php-jwt` 6.11.1. `composer audit` 38 → 24 Hinweise (Laufzeit 32 → 18).
-- Bleibt offen: AWS SDK (Fix erst ab 3.368 bzw. 3.371.4, diese verlangen `symfony/filesystem` ab 5.4.45; Wechsel mit Symfony in D2), Symfony-4.4-Komponenten, php-jwt und Flysystem (Phase D), npm-Werkzeuge nur mit erneuerter Werkzeugkette. Neuere Google-Pakete (`google/cloud-core` ab 1.54, `google/cloud-storage` ab 1.39) bringen `google/gax` mit gRPC und Protobuf als neue Pakete mit und sind deshalb nicht eingespielt; `google/auth` ab 1.38 verlangt `psr/cache` 2.
+- Bleibt offen (Stand B7): AWS SDK und Symfony-4.4-Komponenten (beides mit D2a erledigt, siehe unten), php-jwt und Flysystem (Phase D), npm-Werkzeuge nur mit erneuerter Werkzeugkette. Neuere Google-Pakete (`google/cloud-core` ab 1.54, `google/cloud-storage` ab 1.39) bringen `google/gax` mit gRPC und Protobuf als neue Pakete mit und sind deshalb nicht eingespielt; `google/auth` ab 1.38 verlangt `psr/cache` 2 (seit D2a ist `psr/cache` 3 in der Sperrdatei; das Update von `google/auth` allein wäre möglich, ist aber nicht eingespielt).
 - Phase B, B7, Teil 2 (seit 13.12.2026 in Arbeit): übrige Laufzeitpakete innerhalb ihrer Hauptversion, u. a. `voku/anti-xss` 4.1.50 (XSS-Filter des Kern-Plugins `InputFilter` und des Installers: mehrere Umgehungen laut CHANGELOG geschlossen, Ereignis-Attribute `on…` werden vollständig entfernt), `monolog/monolog` 2.11.1, `wikimedia/less.php` 4.4.1 (CSS der Themes Bare und Responsive mit Vorgabewerten gleich), `ramsey/uuid` 4.10.0, `setasign/fpdf` 1.9.0; in `recovery/common` `pimple/pimple` 3.6.2 und `voku/anti-xss` 4.1.50. Keine neuen Funde für `composer audit`.
 - Phase B, B7, Teil 3 (seit 13.12.2026 in Arbeit): Doctrine-Nebenpakete innerhalb ihrer Hauptversion (`doctrine/persistence` 3.4.5, `doctrine/annotations` 1.14.4, `doctrine/inflector` 2.1.1, `doctrine/deprecations` 1.2.0, `doctrine/lexer` 2.1.1, `beberlei/doctrineextensions` 1.4.0). `doctrine/orm`, `doctrine/dbal` und `doctrine/common` bleiben bis D1; `beberlei/doctrineextensions` 1.5 verlangt ORM 2.19.
 - Prüfung im Shop: Medienspeicher Amazon S3 und Google Cloud Storage sind nach dem Update nicht gegen echte Buckets getestet (zu verifizieren); die Schnittstellen, die der Kern nutzt, sind laut den CHANGELOGs der Pakete unverändert.
 - An Besucher ausgeliefert: aus npm nur die eingecheckten Bibliotheken unter `themes/Frontend/Responsive/frontend/_public/vendors/` (jQuery, flatpickr usw.); keine Warnung betrifft sie, ihre Versionen sind unverändert. Alle übrigen npm-Pakete dienen nur zum Bauen und Testen.
 - Erreichbarkeit: Ob eine Lücke in einem Shop ausnutzbar ist, ist nicht geprüft (zu verifizieren).
 - `symfony/debug` (aufgegeben, Phase B, B6, seit 13.12.2026 in Arbeit): Der Kern verweist nicht mehr darauf. Das Paket bleibt als Unterabhängigkeit von `symfony/error-handler` 4.4 in der Sperrdatei, weil Symfony 4.4 selbst darauf aufbaut; ein `replace` würde Symfony-Klassen entfernen. `composer audit` meldet es bis D2 (Symfony 5.4+) als aufgegeben. Für Plugin-Anbieter: Klassen unter `Symfony\Component\Debug\` sind bis D2 noch ladbar, neue Plugins nutzen `Symfony\Component\ErrorHandler\`.
+- Phase D, D2a (seit 13.12.2026 in Arbeit, [Symfony 5.4](#symfony-54-hinweise-fuer-betreiber)): Symfony 4.4 → 5.4 (auch `recovery/common`) und damit `aws/aws-sdk-php` 3.365.0 → 3.413.2 (verlangt `symfony/filesystem` ab 5.4.45). `composer audit --locked` 24 → 2 Hinweise: alle Hinweise zu Symfony (Laufzeit und Entwicklung, `symfony/yaml` und `symfony/dom-crawler` eingeschlossen) und zum AWS SDK sind behoben; es bleiben `firebase/php-jwt` und `league/flysystem` (je 1 niedrig, Phase D). `symfony/debug` ist nicht mehr in der Sperrdatei, `composer audit` meldet es nicht mehr als aufgegeben. Einige Unterabhängigkeiten kommen jetzt in 6.4 bzw. 7.4 (z. B. `symfony/cache` 6.4, `symfony/var-exporter` 7.4, `psr/cache` 3), weil Symfony 5.4 sie zulässt; Liste in `CHANGELOG.md`.
 - Hinweis für Betreiber: `README.md` weist oben darauf hin, dass nuevo5 eine Vorabversion ist und nicht für den Produktivbetrieb gedacht ist.
 - Aktualisieren: bei jeder Änderung an `composer.lock` oder den `package-lock.json` der Themes und vor jedem Release; der CI-Job „Composer-Audit (Bericht)“ zeigt die aktuelle Liste der PHP-Pakete, die Dependabot-Warnungen stehen im Reiter „Security“ des Repositorys.
 - Fundstellen: `SECURITY.md`, `README.md`, `docs/ROADMAP.md` (Phasen A, B, D), `.github/workflows/ci.yml` (Job `audit`), `composer.lock`, `vendor-bin/cs-fixer/composer.lock`, `themes/package.json` (`overrides`), `themes/package-lock.json`, `themes/Frontend/Responsive/package-lock.json`.
+
+<a id="symfony-54-hinweise-fuer-betreiber"></a>
+
+### Symfony 5.4: Hinweise für Betreiber
+
+- Was: Seit Phase D, Schritt D2a (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony 5.4 LTS statt 4.4 (Shop, Konsole, Installer und Updater). Damit sind alle `composer audit`-Hinweise zu Symfony behoben (siehe [Bekannte Schwachstellen der Abhängigkeiten](#bekannte-schwachstellen-der-abhaengigkeiten)). Am Bedienfeld ändert sich nichts.
+- Cookies: Cookies, die der Shop über Symfony setzt (z. B. `sUniqueID` des Merkzettels, `partner`, `nocache` des HTTP-Caches), tragen jetzt `SameSite=Lax`, wenn der Code keinen Wert angibt (Symfony-Vorgabe seit 5.0). Browser schicken sie dann nicht bei Formularen, die eine fremde Seite per POST an den Shop sendet. Das Sitzungscookie setzt PHP selbst und ist nicht betroffen. Ob Zahlungsarten mit Rücksprung per POST davon berührt sind, ist zu verifizieren.
+- Reverse-Proxy: Ist `trustedproxies` gesetzt und `trustedheaderset` wie vorgegeben `-1` (alle Header), wertet der Shop seit Symfony 5.2 zusätzlich `X-Forwarded-Prefix` als Basispfad aus. Proxys, die diesen Header mit einem anderen Pfad senden, ändern damit die erzeugten Links; dann `trustedheaderset` ohne das Bit `32` (`Request::HEADER_X_FORWARDED_PREFIX`) setzen.
+- Sitzungen: Bestehende Sitzungen bleiben gültig (gleicher Speicherschlüssel). Nach dem Einspielen den Cache leeren (`bin/console sw:cache:clear`), weil der Dienstcontainer neu erzeugt werden muss.
+- Fundstellen: `engine/Shopware/Kernel.php` (`trustedproxies`, `trustedheaderset`), `engine/Shopware/Configs/Default.php`, `vendor/symfony/http-foundation/CHANGELOG.md`.
 
 ### Korrektur Newsletter-Meldungstexte
 
@@ -478,6 +489,57 @@
 - Weitere Pakete (B7, Teil 2), für Plugins relevant: `voku/anti-xss` entfernt seit 4.1.50 alle Attribute `on` + Buchstaben, auch wenn ein Plugin sie über `removeEvilAttributes()` erlauben wollte (laut CHANGELOG bleibt nur `removeNeverAllowedOnEventsAfterwards()` dafür); `ramsey/uuid` 4.10 akzeptiert in `Uuid::fromString()` und den Prüfungen nur noch die Standardformen einer UUID; `wikimedia/less.php` 4.3 erklärt `Less_Parser::SetInput()`, `CacheFile()`, `AllParsedFiles()` und die Option `import_callback` für veraltet (der Theme-Compiler nutzt sie nicht).
 - Einstufung: kein beabsichtigter Plugin-Bruch des Kerns, aber Bruch für Plugins, die die entfernten Funktionen direkt aufrufen. Kern und übrige Pakete der Sperrdatei rufen sie nicht auf.
 - Fundstellen: `composer.json`, `composer.lock`, `vendor/guzzlehttp/promises/CHANGELOG.md`, `vendor/guzzlehttp/promises/UPGRADING.md`.
+
+<a id="symfony-54-aenderungen-fuer-plugins"></a>
+
+### Symfony 5.4: Änderungen für Plugins
+
+- Was: Seit Phase D, Schritt D2a (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony **5.4 LTS** statt 4.4, auch in `recovery/common` (`symfony/console`, `symfony/finder`). 5.4 ist ein Zwischenschritt ohne eigenes Release; es folgen 6.4 (D2b) und 7.4 LTS. Grundlage: `UPGRADE-5.0.md` bis `UPGRADE-5.4.md` von Symfony und die Tests des Kerns.
+- Unverändert für Plugins: Service-IDs, Enlight-Events, Hook-Proxys, `Shopware()`, `Shopware()->Container()->get('…')`, die Dienste `kernel`, `request_stack`, `events`, Controller-Tags `shopware.controller`, Parameter `kernel.name` und `kernel.root_dir` (Shopware stellt beide weiter selbst bereit), `Kernel::getName()` und `Kernel::getRootDir()`.
+- Brücken im Kern (Plugins müssen nichts ändern):
+  - `Container::set()` nimmt weiter beliebige Werte an, nicht nur Objekte (Symfony 5 erlaubt nur `?object`; der Kern setzt z. B. `sessionid` als Zeichenkette). In D2b (Symfony 6.4, `get(): ?object`) wird das neu bewertet.
+  - Controller mit dem Tag `shopware.controller` bekommen automatisch auch den Tag `controller.service_arguments` (`Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass`). `RegisterControllerArgumentLocatorsPass` darf seit Symfony 5.3 nicht mehr mit eigenem Tag konfiguriert werden; ab 6.0 gilt nur noch `controller.service_arguments`.
+- Brüche für Plugins, die Symfony direkt nutzen (Vorher → Nachher):
+  - Form-Erweiterungen: `getExtendedType()` gibt es nicht mehr.
+    ```php
+    // vorher (Symfony 4.4)
+    public function getExtendedType() { return FormType::class; }
+    // nachher (ab 4.2 möglich, ab 5.0 Pflicht)
+    public static function getExtendedTypes(): iterable { return [FormType::class]; }
+    ```
+  - Enlight-Event `kernel.terminate` (`KernelEvents::TERMINATE`, ausgelöst von `Shopware\Kernel::terminate()`): Der Parameter `postResponseEvent` enthält jetzt ein `Symfony\Component\HttpKernel\Event\TerminateEvent` statt `PostResponseEvent` (gleiche Methoden `getRequest()`, `getResponse()`, `getKernel()`). Name des Ereignisses und der Parameter bleiben. Typprüfungen auf `PostResponseEvent` anpassen. Ebenso entfallen `FilterResponseEvent` → `ResponseEvent`, `GetResponseEvent` → `RequestEvent`, `GetResponseForExceptionEvent` → `ExceptionEvent`, `FilterControllerEvent` → `ControllerEvent`.
+  - `HttpKernelInterface::MASTER_REQUEST` → `MAIN_REQUEST`, `isMasterRequest()` → `isMainRequest()`, `RequestStack::getMasterRequest()` → `getMainRequest()` (alte Namen veraltet seit 5.3, entfallen in 6.0).
+  - Validator-Annotationen:
+    ```php
+    // vorher                          // nachher
+    @Assert\Email(strict=false)        @Assert\Email
+    @Assert\DateTime()                 @Assert\Type("DateTimeInterface")   // für DateTime-Objekte; DateTime prüft seit 5.0 nur Zeichenketten
+    new NotBlank(['message' => null])  new NotBlank(['message' => ''])     // message muss ein String sein
+    ```
+  - `Request::getSession()` wirft seit 5.0 `SessionNotFoundException`, wenn keine Session gesetzt ist (z. B. auf der Konsole oder in Tests). Vorher `hasSession()` prüfen.
+    ```php
+    // vorher
+    $session = $request->getSession(); if ($session === null) { … }
+    // nachher
+    if (!$request->hasSession()) { … } $session = $request->getSession();
+    ```
+  - `$request->query->get('x')`, `->request->get()`, `->cookies->get()` (`InputBag`): Arrays sind seit 5.1 veraltet, ab 6.0 wirft der Aufruf `BadRequestException`. Für Arrays `->all('x')` (ab 5.1) bzw. `->all()['x'] ?? null`. `Enlight_Controller_Request_RequestHttp::getParam()` und `::get()` liefern Arrays weiter wie bisher.
+  - Dienst-XML: `<deprecated>` braucht seit 5.1 die Attribute `package` und `version`; ohne sie meldet Symfony eine Deprecation, ab 6.0 bricht das Laden des Containers ab.
+    ```xml
+    <!-- vorher --> <deprecated>The "%service_id%" service is deprecated.</deprecated>
+    <!-- nachher --> <deprecated package="mein/plugin" version="1.2.0">The "%service_id%" service is deprecated.</deprecated>
+    ```
+    `Definition::getDeprecationMessage($id)` → `getDeprecation($id)['message']`.
+  - Sessions: `NamespacedAttributeBag` ist veraltet (entfällt in 6.0); der Kern nutzt `AttributeBag` mit demselben Speicherschlüssel (`Shopware`, `ShopwareBackend`). Schlüssel mit „/“ werden nicht mehr als verschachtelter Pfad gelesen: `$session->get('a/b')` liefert nicht mehr `$session->get('a')['b']`. Der Kern nutzt keine solchen Schlüssel.
+  - Konsole: `execute()` muss eine Ganzzahl zurückgeben (sonst `TypeError`), z. B. `return Command::SUCCESS;` bzw. `return 0;`. Alle Kernbefehle tun das.
+  - `Response::setContent()` nimmt nur noch `?string` (z. B. `json_encode()` mit `(string)` absichern, `true` → `'1'`).
+  - `Container::set()` in eigenen Symfony-Containern bzw. in `ContainerBuilder`: nur Objekte oder `null`. Der Shopware-Container ist davon ausgenommen (Brücke, siehe oben).
+  - Symfony-EventDispatcher: `dispatch($event, $eventName)` (Ereignisobjekt zuerst; die alte Reihenfolge entfällt in 5.0). Enlight-Events (`Enlight_Event_EventManager::notify()` usw.) sind nicht betroffen.
+  - `symfony/process`: `new Process('befehl --option')` mit Zeichenkette gibt es nicht mehr; `new Process(['befehl', '--option'])` oder `Process::fromShellCommandline('…')`.
+  - Wegfallende Pakete: `symfony/debug` (Ersatz `symfony/error-handler`, z. B. `Symfony\Component\ErrorHandler\Debug::enable()`), `symfony/intl` (nicht mehr enthalten; ext-intl ist Pflicht) und `symfony/http-client-contracts`. `symfony/mime` ist ausdrücklich enthalten. Wer diese Pakete selbst braucht, bringt sie im Plugin mit.
+- Deprecations: Kern und Referenz-Testset lösen auf PHP 8.3 keine Symfony-Deprecations mehr aus (Funktionstests, Konsolenbefehle, Bestellprozess). Symfony meldet aber für Klassen, die Symfony-Klassen ableiten, „might add native return type … in the next major version“. Der Kern ergänzt diese Rückgabetypen bewusst erst in D2b gebündelt, weil Plugin-Unterklassen der Kernklassen (z. B. eigene Konsolenbefehle, `RequestHttp`, `AppCache`) sonst schon jetzt brechen würden. Für Plugin-Anbieter: eigene Unterklassen von Symfony-Klassen jetzt mit Rückgabetypen versehen, z. B. `protected function execute(InputInterface $input, OutputInterface $output): int`.
+- Rector (für das Plugin-Migrationstool, nicht im Projekt installiert): In `rectorphp/rector-symfony` (Stand `main` vom 10.12.2026) stecken die versionsabhängigen Regeln im Satz `config/sets/symfony/composer-based.php`, aktiviert über `RectorConfig::configure()->withComposerBased(symfony: true)`; die früheren Sätze `SymfonySetList::SYMFONY_50` … `SYMFONY_54` gibt es dort nicht mehr. Rector wählt die Regeln nach den installierten Paketversionen (`InstalledPackageResolver` in `rectorphp/rector`), muss also gegen eine nuevo5-Installation mit Symfony 5.4 laufen. Laut Quelltext abgedeckt: `PostResponseEvent` → `TerminateEvent` und die übrigen Ereignisklassen (Regel für `symfony/http-kernel` ab 4.3), `getExtendedType` → `static getExtendedTypes(): iterable` (Form ab 4.2), `MASTER_REQUEST` → `MAIN_REQUEST` und `isMasterRequest` → `isMainRequest` (HttpKernel ab 5.3), `getDeprecationMessage` → `getDeprecation` (DI und Config ab 5.1), Rückgabe `int` in `execute()` (`ConsoleExecuteReturnIntRector`, Konsole ab 4.4), Reihenfolge von `dispatch()` (`MakeDispatchFirstArgumentEventRector`), Cookie-Vorgaben (`CookieConstructorDefaultsRector`). Nicht abgedeckt (eigene nuevo5-Regeln nötig): Validator-Optionen `strict`, `DateTime` für Objekte und `message => null`, `getSession()` ohne `hasSession()`, `InputBag::get()` mit Arrays, `package`/`version` an XML-`<deprecated>`, `NamespacedAttributeBag`. Ob die Regeln auf echte Plugins fehlerfrei anwendbar sind, ist zu verifizieren.
+- Fundstellen: `composer.json`, `composer.lock`, `recovery/common/composer.json`, `engine/Shopware/Kernel.php`, `engine/Shopware/Components/DependencyInjection/Container.php`, `engine/Nuevo5/Components/DependencyInjection/Compiler/ControllerServiceArgumentsTagPass.php`, `engine/Shopware/Bundle/FormBundle/Extension/EventExtension.php`, `engine/Library/Enlight/Controller/Request/RequestHttp.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Session.php`, Liste aller Änderungen in `CHANGELOG.md`.
 
 ### Plugin-Bruch StoreClient
 

@@ -817,7 +817,7 @@ EOF;
                 $return[] = '';
             }
 
-            $return[] = sprintf('@deprecated %s', $definition->getDeprecationMessage($id));
+            $return[] = sprintf('@deprecated %s', $definition->getDeprecation($id)['message']);
         }
 
         $return = str_replace("\n     * \n", "\n     *\n", implode("\n     * ", $return));
@@ -865,7 +865,7 @@ EOF;
             $this->inlinedDefinitions = $this->getDefinitionsFromArguments([$definition], null, $this->serviceCalls);
 
             if ($definition->isDeprecated()) {
-                $code .= sprintf("        @trigger_error(%s, E_USER_DEPRECATED);\n\n", $this->export($definition->getDeprecationMessage($id)));
+                $code .= sprintf("        @trigger_error(%s, E_USER_DEPRECATED);\n\n", $this->export($definition->getDeprecation($id)['message']));
             } else {
                 foreach ($this->inlinedDefinitions as $def) {
                     foreach ($this->getClasses($def) as $class) {
@@ -1383,7 +1383,7 @@ EOF;
             $id = (string) $definition;
             $methodNameAlias = $this->generateMethodName($alias);
             $idExported = $this->export($id);
-            $messageExported = $this->export($definition->getDeprecationMessage($alias));
+            $messageExported = $this->export($definition->getDeprecation($alias)['message']);
             $code .= <<<EOF
 
     /*{$this->docStar}

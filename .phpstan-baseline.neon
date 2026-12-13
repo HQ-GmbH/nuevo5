@@ -2666,11 +2666,6 @@ parameters:
 			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
 
 		-
-			message: "#^Parameter \\#2 \\$path of method Symfony\\\\Component\\\\HttpFoundation\\\\ResponseHeaderBag\\:\\:removeCookie\\(\\) expects string, string\\|null given\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
-
-		-
 			message: "#^Property Symfony\\\\Component\\\\HttpFoundation\\\\Response\\:\\:\\$content \\(string\\) does not accept null\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
@@ -9042,11 +9037,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\ProductNumberSearch\\:\\:getProducts\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/SearchBundleDBAL/ProductNumberSearch.php
-
-		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, array\\<Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\FacetHandlerInterface\\> given\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundleDBAL/ProductNumberSearch.php
 
@@ -15516,11 +15506,6 @@ parameters:
 			path: engine/Shopware/Components/DependencyInjection/Bridge/Router.php
 
 		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, string given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Bridge/Session.php
-
-		-
 			message: "#^Method Shopware\\\\Components\\\\DependencyInjection\\\\Bridge\\\\Template\\:\\:factory\\(\\) has parameter \\$backendOptions with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/DependencyInjection/Bridge/Template.php
@@ -18364,11 +18349,6 @@ parameters:
 			message: "#^Call to an undefined method Shopware\\\\Components\\\\Password\\\\Encoder\\\\PasswordEncoderInterface\\:\\:isCompatible\\(\\)\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Password/Manager.php
-
-		-
-			message: "#^Property Symfony\\\\Component\\\\HttpKernel\\\\Bundle\\\\Bundle\\:\\:\\$container \\(Symfony\\\\Component\\\\DependencyInjection\\\\ContainerInterface\\) does not accept Symfony\\\\Component\\\\DependencyInjection\\\\ContainerInterface\\|null\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Plugin.php
 
 		-
 			message: "#^Call to an undefined method Enlight_Plugin_Namespace_Config\\:\\:getPluginId\\(\\)\\.$#"
@@ -24541,16 +24521,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Widgets.php
 
 		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getMessage\\(\\)\\.$#"
-			count: 3
-			path: engine/Shopware/Controllers/Frontend/Address.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getOrigin\\(\\)\\.$#"
-			count: 2
-			path: engine/Shopware/Controllers/Frontend/Address.php
-
-		-
 			message: "#^Cannot call method getArea\\(\\) on Shopware\\\\Models\\\\Country\\\\Country\\|null\\.$#"
 			count: 2
 			path: engine/Shopware/Controllers/Frontend/Address.php
@@ -24944,16 +24914,6 @@ parameters:
 			message: "#^Property sOrder\\:\\:\\$sUserData \\(array\\) does not accept array\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Frontend/Payment.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getMessage\\(\\)\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Register.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getOrigin\\(\\)\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Register.php
 
 		-
 			message: "#^Cannot call method getCountry\\(\\) on Shopware\\\\Models\\\\Customer\\\\Address\\|null\\.$#"
@@ -25883,11 +25843,6 @@ parameters:
 		-
 			message: "#^Parameter \\#2 \\$numberOfPages of method sAdmin\\:\\:getPagerStructure\\(\\) expects int, float\\|int given\\.$#"
 			count: 2
-			path: engine/Shopware/Core/sAdmin.php
-
-		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, string given\\.$#"
-			count: 1
 			path: engine/Shopware/Core/sAdmin.php
 
 		-

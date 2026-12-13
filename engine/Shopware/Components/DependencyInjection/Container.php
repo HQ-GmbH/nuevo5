@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\DependencyInjection;
@@ -46,6 +49,7 @@ class Container extends BaseContainer
      * The given name will be used as identifier.
      *
      * @param string $name
+     * @param mixed  $resource object, null or (legacy) any other value such as the session id string
      * @param string $scope
      *
      * @return Container
@@ -59,7 +63,13 @@ class Container extends BaseContainer
             unset($this->services[$name]);
         }
 
-        parent::set($name, $resource);
+        if ($resource === null || \is_object($resource)) {
+            parent::set($name, $resource);
+        } else {
+            // Symfony 5 only accepts objects and null. Shopware has always allowed other values as
+            // resources (e.g. "sessionid" as string), so these are stored directly as before.
+            $this->services[$name] = $resource;
+        }
 
         parent::get('events')->notify(
             'Enlight_Bootstrap_AfterRegisterResource_' . $name,

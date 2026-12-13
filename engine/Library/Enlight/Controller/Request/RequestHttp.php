@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -427,15 +430,16 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
      */
     public function get($key, $default = null)
     {
+        // Raw values via all(): since Symfony 5.1 InputBag::get() only returns scalar values (arrays are deprecated)
         switch (true) {
             case isset($this->_params[$key]):
                 return $this->_params[$key];
             case $this->query->has($key):
-                return $this->query->get($key);
+                return $this->query->all()[$key];
             case $this->request->has($key):
-                return $this->request->get($key);
+                return $this->request->all()[$key];
             case $this->cookies->has($key):
-                return $this->cookies->get($key);
+                return $this->cookies->all()[$key];
             case $key === 'REQUEST_URI':
                 return $this->getRequestUri();
             case $key === 'PATH_INFO':
@@ -748,12 +752,15 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
             return $this->_params[$key];
         }
 
-        if ($this->query->has($key) && $this->query->get($key) !== null) {
-            return $this->query->get($key);
+        // Raw values via all(): since Symfony 5.1 InputBag::get() only returns scalar values (arrays are deprecated)
+        $query = $this->query->all();
+        if (isset($query[$key])) {
+            return $query[$key];
         }
 
-        if ($this->request->has($key) && $this->request->get($key) !== null) {
-            return $this->request->get($key);
+        $post = $this->request->all();
+        if (isset($post[$key])) {
+            return $post[$key];
         }
 
         return $default;
