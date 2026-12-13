@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -169,7 +172,10 @@ class Enlight_Controller_Response_ResponseHttp extends Response implements Enlig
     {
         $headers = [];
 
-        foreach ($this->headers->all() as $key => $header) {
+        /** @var array<string, list<string|null>> $allHeaders */
+        $allHeaders = $this->headers->all();
+
+        foreach ($allHeaders as $key => $header) {
             $keyFormatted = self::formatHeader($key);
 
             foreach ($header as $entry) {

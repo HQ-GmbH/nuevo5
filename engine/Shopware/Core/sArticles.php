@@ -366,18 +366,18 @@ class sArticles implements Enlight_Hook
         ]);
 
         $query->setParameters([
-            ':productId' => $article,
-            ':name' => $sVoteName,
-            ':headline' => $sVoteSummary,
-            ':comment' => $sVoteComment,
-            ':points' => $sVoteStars,
-            ':datum' => $date,
-            ':active' => $active,
-            ':email' => $sVoteMail,
-            ':shopId' => $shopId,
+            'productId' => $article,
+            'name' => $sVoteName,
+            'headline' => $sVoteSummary,
+            'comment' => $sVoteComment,
+            'points' => $sVoteStars,
+            'datum' => $date,
+            'active' => $active,
+            'email' => $sVoteMail,
+            'shopId' => $shopId,
         ]);
 
-        $success = $query->execute();
+        $success = $query->executeStatement();
         if (empty($success)) {
             throw new Enlight_Exception('sSaveComment #00: Could not save comment');
         }

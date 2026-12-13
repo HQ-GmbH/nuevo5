@@ -305,7 +305,7 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
             ->where('name = :name')
             ->setParameter('name', $randomRoleName)
             ->setMaxResults(1)
-            ->execute()
+            ->executeQuery()
             ->fetchAssociative();
         static::assertIsArray($randomRole);
 
@@ -342,7 +342,7 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
         $user = $this->getBaseUserQuery()
             ->setMaxResults(1)
             ->orderBy('RAND(id)')
-            ->execute()
+            ->executeQuery()
             ->fetchAssociative();
 
         static::assertIsArray($user);
@@ -386,7 +386,7 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
             ->where('username = :username')
             ->setParameter('username', $username)
             ->setMaxResults(1)
-            ->execute()
+            ->executeQuery()
             ->fetchAssociative();
 
         static::assertIsArray($user);

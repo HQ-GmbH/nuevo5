@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\FormBundle\Extension;
 
 use Enlight_Event_EventManager;
 use Symfony\Component\Form\AbstractTypeExtension;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -56,13 +60,13 @@ class EventExtension extends AbstractTypeExtension
     }
 
     /**
-     * Returns the name of the type being extended.
+     * Returns the types being extended (Symfony 5: static getExtendedTypes() replaces getExtendedType()).
      *
-     * @return string The name of the type being extended
+     * @return iterable<class-string>
      */
-    public function getExtendedType()
+    public static function getExtendedTypes(): iterable
     {
-        return \Symfony\Component\Form\Extension\Core\Type\FormType::class;
+        return [FormType::class];
     }
 
     /**

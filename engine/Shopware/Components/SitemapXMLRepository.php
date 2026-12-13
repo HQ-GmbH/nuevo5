@@ -20,15 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
 
 use DateTime;
 use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\LastProductIdCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
@@ -124,7 +127,7 @@ class SitemapXMLRepository
      *
      * @param int[] $categoryIds
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      *
      * @return array
      */
@@ -140,12 +143,12 @@ class SitemapXMLRepository
 
         $statement = $this->connection->executeQuery(
             'SELECT id,changetime FROM s_articles WHERE id IN (:articleIds)',
-            [':articleIds' => $productIds],
-            [':articleIds' => Connection::PARAM_INT_ARRAY]
+            ['articleIds' => $productIds],
+            ['articleIds' => ArrayParameterType::INTEGER]
         );
 
         $products = [];
-        while ($product = $statement->fetch()) {
+        while ($product = $statement->fetchAssociative()) {
             $product['changed'] = new DateTime($product['changetime']);
             $product['urlParams'] = [
                 'sViewport' => 'detail',
@@ -225,10 +228,10 @@ class SitemapXMLRepository
         $result = $this->connection->executeQuery(
             $sql,
             [$blogIds],
-            [Connection::PARAM_INT_ARRAY]
+            [ArrayParameterType::INTEGER]
         );
 
-        while ($blog = $result->fetch()) {
+        while ($blog = $result->fetchAssociative()) {
             $blog['changed'] = new DateTime($blog['changed']);
             $blog['urlParams'] = [
                 'sViewport' => 'blog',
@@ -290,7 +293,7 @@ class SitemapXMLRepository
 
         $statement = $this->connection->executeQuery($sql, [$shopId]);
 
-        $keys = $statement->fetchAll(PDO::FETCH_COLUMN);
+        $keys = $statement->fetchFirstColumn();
 
         $siteRepository = $this->em->getRepository('Shopware\Models\Site\Site');
 
@@ -373,11 +376,11 @@ class SitemapXMLRepository
         $query->from('s_articles_supplier', 'manufacturer');
         $query->innerJoin('manufacturer', 's_articles', 'product', 'product.supplierID = manufacturer.id')
             ->innerJoin('product', 's_articles_categories_ro', 'categories', 'categories.articleID = product.id AND categories.categoryID = :categoryId')
-            ->setParameter(':categoryId', $categoryId);
+            ->setParameter('categoryId', $categoryId);
 
         $query->groupBy('manufacturer.id');
 
-        return $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        return $query->executeQuery()->fetchAllAssociative();
     }
 
     /**

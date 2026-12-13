@@ -30,6 +30,7 @@ namespace Shopware;
 use Enlight_Controller_Front;
 use Enlight_Controller_Request_RequestHttp as EnlightRequest;
 use Exception;
+use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use PDO;
 use RuntimeException;
 use Shopware;
@@ -92,7 +93,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Bundle\BundleInterface;
 use Symfony\Component\HttpKernel\DependencyInjection\MergeExtensionConfigurationPass;
 use Symfony\Component\HttpKernel\DependencyInjection\RegisterControllerArgumentLocatorsPass;
-use Symfony\Component\HttpKernel\Event\PostResponseEvent;
+use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\Kernel as SymfonyKernel;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -182,7 +183,7 @@ class Kernel extends SymfonyKernel
      *
      * @return SymfonyResponse
      */
-    public function handle(SymfonyRequest $request, $type = HttpKernelInterface::MASTER_REQUEST, $catch = true)
+    public function handle(SymfonyRequest $request, $type = HttpKernelInterface::MAIN_REQUEST, $catch = true)
     {
         if ($this->booted === false) {
             $this->boot();
@@ -430,7 +431,7 @@ class Kernel extends SymfonyKernel
     {
         if ($this->container && $this->container->initialized('events')) {
             $this->container->get('events')->notify(KernelEvents::TERMINATE, [
-                'postResponseEvent' => new PostResponseEvent($this, $request, $response),
+                'postResponseEvent' => new TerminateEvent($this, $request, $response),
                 'container' => $this->container,
             ]);
         }
@@ -517,7 +518,7 @@ class Kernel extends SymfonyKernel
             $this->getRootDir(),
             $this->getCacheDir(),
             $this->environment,
-            $this->name
+            $this->getName()
         );
 
         $this->config = $configLoader->loadConfig(
@@ -681,7 +682,8 @@ class Kernel extends SymfonyKernel
         $container->addCompilerPass(new RegisterDynamicController());
         $container->addCompilerPass(new RegisterTypeRepositories());
         $container->addCompilerPass(new ControllerCompilerPass());
-        $container->addCompilerPass(new RegisterControllerArgumentLocatorsPass('argument_resolver.service', 'shopware.controller'));
+        $container->addCompilerPass(new ControllerServiceArgumentsTagPass());
+        $container->addCompilerPass(new RegisterControllerArgumentLocatorsPass());
         $container->addCompilerPass(new VersionCompilerPass());
         $container->addCompilerPass(new DBALHandlerCompilerPass());
         $container->addCompilerPass(new ESHandlerCompilerPass());
@@ -746,7 +748,7 @@ class Kernel extends SymfonyKernel
             'kernel.project_dir' => realpath($this->getProjectDir()) ?: $this->getProjectDir(),
             'kernel.environment' => $this->environment,
             'kernel.debug' => $this->debug,
-            'kernel.name' => $this->name,
+            'kernel.name' => $this->getName(),
             'kernel.cache_dir' => $this->getCacheDir(),
             'kernel.logs_dir' => $this->getLogDir(),
             'kernel.bundles' => $bundles,
@@ -768,7 +770,7 @@ class Kernel extends SymfonyKernel
      */
     protected function getContainerClass()
     {
-        return $this->name . ucfirst($this->environment) . $this->pluginHash . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
+        return $this->getName() . ucfirst($this->environment) . $this->pluginHash . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
     }
 
     /**

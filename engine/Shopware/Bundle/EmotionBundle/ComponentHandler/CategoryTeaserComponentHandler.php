@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\ComponentHandler;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\PrepareDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
@@ -201,7 +203,7 @@ class CategoryTeaserComponentHandler implements ComponentHandlerInterface
             ->setParameter('categoryId', $categoryId)
             ->setParameter('path', '%|' . $categoryId . '|%');
 
-        $blogIds = $builder->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $blogIds = $builder->executeQuery()->fetchFirstColumn();
         shuffle($blogIds);
 
         return (int) reset($blogIds);

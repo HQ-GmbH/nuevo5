@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Article;
@@ -200,10 +203,13 @@ class Article extends ModelEntity
      *
      * @var Detail|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @Assert\NotBlank()
      * @Assert\Valid()
      * @ORM\OneToOne(targetEntity="Shopware\Models\Article\Detail", cascade={"persist", "remove"})
-     * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="main_detail_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $mainDetail;
 
@@ -376,7 +382,7 @@ class Article extends ModelEntity
     /**
      * @var DateTimeInterface|null
      *
-     * @Assert\DateTime()
+     * @Assert\Type("DateTimeInterface")
      * @ORM\Column(name="datum", type="date", nullable=true)
      */
     private $added;

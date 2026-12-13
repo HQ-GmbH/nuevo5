@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\Service\Gateway;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\EmotionBundle\Service\Gateway\Hydrator\EmotionElementHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -62,18 +66,16 @@ class EmotionElementGateway
     public function getList(array $emotionIds, ShopContextInterface $context)
     {
         $data = $this->getQuery($emotionIds)
-            ->execute()
-            ->fetchAll(PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociative();
 
         $elementIds = array_column($data, '__emotionElement_id');
 
-        $elementConfigs = $this->getConfigQuery($elementIds, $context)
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP);
+        $elementConfigs = GroupedResult::fetchAllAssociativeGrouped($this->getConfigQuery($elementIds, $context)
+            ->executeQuery());
 
-        $elementViewports = $this->getViewportsQuery($elementIds)
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP);
+        $elementViewports = GroupedResult::fetchAllAssociativeGrouped($this->getViewportsQuery($elementIds)
+            ->executeQuery());
 
         $elements = [];
         foreach ($data as $row) {
@@ -113,7 +115,7 @@ class EmotionElementGateway
                 ->innerJoin('emotionElement', 's_library_component', 'emotionLibraryComponent', 'emotionElement.componentID = emotionLibraryComponent.id');
 
         $builder->where('emotionElement.emotionID IN (:emotionIds)')
-                ->setParameter('emotionIds', $emotionIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('emotionIds', $emotionIds, ArrayParameterType::INTEGER);
 
         $builder->addOrderBy('emotionElement.start_row', 'ASC')
                 ->addOrderBy('emotionElement.start_col', 'ASC');
@@ -138,7 +140,7 @@ class EmotionElementGateway
                 ->innerJoin('emotionElementValue', 's_library_component_field', 'emotionLibraryComponentField', 'emotionElementValue.fieldID = emotionLibraryComponentField.id');
 
         $builder->where('emotionElementValue.elementID IN (:elementIds)')
-            ->setParameter('elementIds', $elementIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('elementIds', $elementIds, ArrayParameterType::INTEGER);
 
         $this->fieldHelper->addEmotionElementTranslation($builder, $context);
 
@@ -160,7 +162,7 @@ class EmotionElementGateway
         $builder->from('s_emotion_element_viewports', 'emotionElementViewport');
 
         $builder->where('emotionElementViewport.elementID IN (:elementIds)')
-            ->setParameter('elementIds', $elementIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('elementIds', $elementIds, ArrayParameterType::INTEGER);
 
         return $builder;
     }

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
@@ -64,7 +67,7 @@ class EmotionPresetTest extends TestCase
     public function testCreate(): void
     {
         $this->resource->create(['name' => 'test', 'presetData' => '[]']);
-        static::assertCount(1, $this->connection->fetchAll('SELECT * FROM s_emotion_presets'));
+        static::assertCount(1, $this->connection->fetchAllAssociative('SELECT * FROM s_emotion_presets'));
     }
 
     public function testCreateReturnsPersistedEntity(): void
@@ -368,7 +371,7 @@ class EmotionPresetTest extends TestCase
         $preset = $this->resource->create(['name' => 'test', 'presetData' => json_encode(['data'])]);
         $updated = $this->resource->update($preset->getId(), ['name' => 'updated']);
         static::assertSame('updated', $updated->getName());
-        static::assertCount(1, $this->connection->fetchAll("SELECT * FROM s_emotion_presets WHERE name = 'updated'"));
+        static::assertCount(1, $this->connection->fetchAllAssociative("SELECT * FROM s_emotion_presets WHERE name = 'updated'"));
     }
 
     public function testUpdateWithInvalidId(): void

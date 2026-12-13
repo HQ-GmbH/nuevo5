@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\ORMException;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
@@ -109,15 +112,15 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         $query->setFirstResult($offset)
             ->setMaxResults($limit);
 
-        $emotions = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $emotions = $query->executeQuery()->fetchAllAssociative();
 
         $query->select('COUNT(DISTINCT emotions.id) as count')
-            ->resetQueryPart('groupBy')
-            ->resetQueryPart('orderBy')
+            ->resetGroupBy()
+            ->resetOrderBy()
             ->setFirstResult(0)
             ->setMaxResults(1);
 
-        $count = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $count = $query->executeQuery()->fetchOne();
 
         $this->View()->assign([
             'success' => true,
@@ -153,7 +156,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         $builder->andWhere('emotions.is_landingpage = 1')
             ->andWhere('emotions.parent_id IS NULL');
 
-        $data = $builder->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $builder->executeQuery()->fetchAllAssociative();
 
         $this->View()->assign(['success' => true, 'data' => $data]);
     }
@@ -988,7 +991,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         if ($id !== null) {
             $builder->where('templates.id = :id')
-                ->setParameter(':id', $id);
+                ->setParameter('id', $id);
             $offset = 0;
             $limit = 1;
         }
@@ -1432,8 +1435,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         $languageIds = Shopware()->Container()->get(Connection::class)->createQueryBuilder()->select('id')
             ->from('s_core_shops', 'shops')
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         foreach ($languageIds as $id) {
             $data = $this->getTranslation()->read($id, 'emotion', $oldId);
@@ -1458,8 +1461,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         $languageIds = Shopware()->Container()->get(Connection::class)->createQueryBuilder()->select('id')
             ->from('s_core_shops', 'shops')
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         foreach ($emotions as $emotion) {
             if (empty($emotion['id'])) {
@@ -1524,8 +1527,8 @@ EOD;
             $key = $this->getElementIdentifier($el);
 
             Shopware()->Db()->executeQuery($sql, [
-                ':objectKey' => $el->getId(),
-                ':oldObjectKey' => $oldObjectKeys[$key],
+                'objectKey' => $el->getId(),
+                'oldObjectKey' => $oldObjectKeys[$key],
             ]);
         }
     }

@@ -20,13 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\SearchTerm;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
-use PDO;
+use Doctrine\DBAL\Exception as DBALException;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Components\MemoryLimit;
 use Shopware_Components_Config;
 
@@ -352,15 +356,14 @@ class SearchIndexer implements SearchIndexerInterface
     {
         $ids = array_column($keywords, 'id');
 
-        $translations = $this->connection->createQueryBuilder()
+        $translations = GroupedResult::fetchAllColumnGrouped($this->connection->createQueryBuilder()
             ->select(['objectkey', 'objectdata'])
             ->from('s_core_translations')
             ->where('objectkey IN (:ids)')
             ->andWhere('objecttype = :type')
-            ->setParameter(':type', 'category')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+            ->setParameter('type', 'category')
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
+            ->executeQuery());
 
         $mapping = [];
         foreach ($keywords as $keyword) {

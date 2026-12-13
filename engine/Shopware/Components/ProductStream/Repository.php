@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\ProductStream;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\SearchBundle\Condition\ProductIdCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -100,9 +102,9 @@ class Repository implements RepositoryInterface
         $query->select('article_id')
             ->from('s_product_streams_selection')
             ->where('stream_id = :productStreamId')
-            ->setParameter(':productStreamId', $productStreamId);
+            ->setParameter('productStreamId', $productStreamId);
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     private function getStreamById(int $productStreamId): array

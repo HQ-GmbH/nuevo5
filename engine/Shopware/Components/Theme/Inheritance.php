@@ -20,15 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Theme;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Enlight_Event_EventManager;
 use Enlight_Event_Exception;
 use Exception;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Theme;
@@ -398,7 +401,7 @@ class Inheritance
         $query->leftJoin('template', 's_core_plugins', 'plugin', 'plugin.id = template.plugin_id');
         $query->from('s_core_templates', 'template');
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 
     /**
@@ -444,9 +447,9 @@ class Inheritance
             $query->andWhere('element.less_compatible = 1');
         }
 
-        $query->setParameter(':shopId', $shopId);
-        $query->setParameter(':ids', $templateIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('shopId', $shopId);
+        $query->setParameter('ids', $templateIds, ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        return GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
     }
 }

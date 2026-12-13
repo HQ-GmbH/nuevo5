@@ -22,13 +22,16 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Emotion;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use Doctrine\DBAL\Statement;
+use Doctrine\DBAL\Result;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Emotion\DeviceConfiguration;
 
@@ -105,13 +108,13 @@ class DeviceConfigurationTest extends TestCase
      */
     private function createQueryMock(array $expectedResult): Connection
     {
-        $statement = $this->createMock(Statement::class);
-        $statement->method('fetchAllAssociative')
+        $result = $this->createMock(Result::class);
+        $result->method('fetchAllAssociative')
             ->willReturn($expectedResult);
 
         $query = $this->createMock(QueryBuilder::class);
-        $query->method('execute')
-            ->willReturn($statement);
+        $query->method('executeQuery')
+            ->willReturn($result);
 
         $query->method('andWhere')
             ->willReturn($query);

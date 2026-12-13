@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ListProductQueryHelperInterface;
@@ -80,11 +84,11 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
             ->addSelect('(' . $fallbackPriceQuery->getSQL() . ') as __product_fallback_price_count')
             ->addSelect('manufacturerMedia.id as __manufacturer_img_id')
         ;
-        $query->setParameter(':fallback', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('fallback', $context->getFallbackCustomerGroup()->getKey());
         if ($context->getCurrentCustomerGroup()->getId() !== $context->getFallbackCustomerGroup()->getId()) {
             $customerPriceQuery = $this->getPriceCountQuery(':current');
             $query->addSelect('(' . $customerPriceQuery->getSQL() . ') as __product_custom_price_count');
-            $query->setParameter(':current', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('current', $context->getCurrentCustomerGroup()->getKey());
         }
         $query->from('s_articles_details', 'variant')
             ->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID')
@@ -101,7 +105,7 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
             ->where('variant.ordernumber IN (:numbers)')
             ->andWhere('variant.active = 1')
             ->andWhere('product.active = 1')
-            ->setParameter(':numbers', $numbers, Connection::PARAM_STR_ARRAY);
+            ->setParameter('numbers', $numbers, ArrayParameterType::STRING);
         if ($this->config->get('hideNoInstock')) {
             $query->andHaving('__product_has_available_variants >= 1');
         }

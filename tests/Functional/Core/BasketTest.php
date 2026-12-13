@@ -2670,7 +2670,7 @@ class BasketTest extends TestCase
             $query->setParameter('excludeManufacturerId', $excludeManufacturerId);
         }
 
-        $randomProduct = $query->execute()->fetchAssociative();
+        $randomProduct = $query->executeQuery()->fetchAssociative();
         static::assertIsArray($randomProduct);
         static::assertArrayHasKey('id', $randomProduct);
         static::assertArrayHasKey('articleID', $randomProduct);

@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Components\Translation\ObjectTranslator;
@@ -167,12 +171,12 @@ class Shopware_Components_Translation
             ->where('`objecttype` = :type')
             ->andWhere('`objectkey` = :key')
             ->andWhere('`objectlanguage` = :language')
-            ->setParameter(':type', $type)
-            ->setParameter(':key', $merge ? 1 : $key)
-            ->setParameter(':language', $language);
+            ->setParameter('type', $type)
+            ->setParameter('key', $merge ? 1 : $key)
+            ->setParameter('language', $language);
 
-        $data = $query->execute()
-            ->fetch(\PDO::FETCH_COLUMN);
+        $data = $query->executeQuery()
+            ->fetchOne();
 
         return $this->unFilterData($type, $data, $merge ? $key : null);
     }
@@ -235,7 +239,7 @@ class Shopware_Components_Translation
             if (\is_array($key)) {
                 $queryBuilder
                     ->andWhere('t.objectkey IN (:objectKey)')
-                    ->setParameter('objectKey', $key, Connection::PARAM_INT_ARRAY);
+                    ->setParameter('objectKey', $key, ArrayParameterType::INTEGER);
             } else {
                 $queryBuilder
                     ->andWhere('t.objectkey = :objectKey')
@@ -243,7 +247,7 @@ class Shopware_Components_Translation
             }
         }
 
-        $data = $queryBuilder->execute()->fetchAll();
+        $data = $queryBuilder->executeQuery()->fetchAllAssociative();
 
         foreach ($data as &$translation) {
             $translation['objectdata'] = $this->unFilterData(
@@ -323,7 +327,7 @@ class Shopware_Components_Translation
                 ->setParameter('objectKey', $key);
         }
 
-        $queryBuilder->execute();
+        $queryBuilder->executeStatement();
     }
 
     /**
@@ -389,10 +393,10 @@ class Shopware_Components_Translation
             $this->connection->executeQuery(
                 $sql,
                 [
-                    ':type' => $type,
-                    ':data' => $serializedData,
-                    ':key' => $merge ? 1 : $key,
-                    ':language' => $language,
+                    'type' => $type,
+                    'data' => $serializedData,
+                    'key' => $merge ? 1 : $key,
+                    'language' => $language,
                 ]
             );
         } else {
@@ -405,9 +409,9 @@ class Shopware_Components_Translation
             $this->connection->executeQuery(
                 $sql,
                 [
-                    ':type' => $type,
-                    ':key' => $merge ? 1 : $key,
-                    ':language' => $language,
+                    'type' => $type,
+                    'key' => $merge ? 1 : $key,
+                    'language' => $language,
                 ]
             );
         }
@@ -567,12 +571,12 @@ class Shopware_Components_Translation
             return 1;
         }
 
-        $fallback = $this->connection->fetchColumn(
+        $fallback = $this->connection->fetchOne(
             'SELECT id FROM s_core_locales WHERE locale = "en_GB"'
         );
 
         // Fallback onto German if en_GB does not exist
-        return ((int) $fallback[0]) ?: 1;
+        return ((int) $fallback) ?: 1;
     }
 
     /**
@@ -663,27 +667,24 @@ class Shopware_Components_Translation
      */
     protected function fixArticleTranslation($languageId, $articleId, $data)
     {
-        $fallbacks = $this->connection->fetchAll(
+        $fallbacks = $this->connection->fetchAllAssociative(
             'SELECT id FROM s_core_shops WHERE fallback_id = :languageId',
-            [':languageId' => $languageId]
+            ['languageId' => $languageId]
         );
         $fallbacks = array_column($fallbacks, 'id');
 
         $data = $this->prepareArticleData($data);
         $this->addProductTranslation($articleId, $languageId, $data);
 
-        $existQuery = $this->connection->prepare(
-            "SELECT 1
+        $existSql = "SELECT 1
              FROM s_core_translations
              WHERE objectlanguage = :language
              AND objecttype = 'article'
-             AND objectkey = :articleId LIMIT 1"
-        );
+             AND objectkey = :articleId LIMIT 1";
 
         foreach ($fallbacks as $id) {
             // check if fallback ids contains an individual translation
-            $existQuery->execute([':language' => $id, ':articleId' => $articleId]);
-            $exist = $existQuery->fetch(PDO::FETCH_COLUMN);
+            $exist = $this->connection->fetchOne($existSql, ['language' => $id, 'articleId' => $articleId]);
 
             // if shop translation of fallback exists, skip
             if ($exist) {
@@ -709,7 +710,7 @@ class Shopware_Components_Translation
             'shippingtime' => isset($data['txtshippingtime']) ? (string) $data['txtshippingtime'] : '',
         ]);
 
-        $schemaManager = $this->connection->getSchemaManager();
+        $schemaManager = $this->connection->createSchemaManager();
         $columns = $schemaManager->listTableColumns('s_articles_translations');
         $columns = array_keys($columns);
 
@@ -730,9 +731,9 @@ class Shopware_Components_Translation
     {
         $query = $this->connection->executeQuery(
             'SELECT id FROM s_articles_translations WHERE articleID = :articleId AND languageID = :languageId LIMIT 1',
-            [':articleId' => $productId, ':languageId' => $languageId]
+            ['articleId' => $productId, 'languageId' => $languageId]
         );
-        $exist = $query->fetch(PDO::FETCH_COLUMN);
+        $exist = $query->fetchOne();
 
         if ($exist) {
             $this->updateProductTranslation($exist, $data);
@@ -749,9 +750,9 @@ class Shopware_Components_Translation
         $query->insert('s_articles_translations');
         foreach ($data as $key => $value) {
             $query->setValue($key, ':' . $key);
-            $query->setParameter(':' . $key, $value);
+            $query->setParameter($key, $value);
         }
-        $query->execute();
+        $query->executeStatement();
     }
 
     private function updateProductTranslation(int $id, array $data): void
@@ -761,11 +762,11 @@ class Shopware_Components_Translation
         $query->update('s_articles_translations', 'translation');
         foreach ($data as $key => $value) {
             $query->set($key, ':' . $key);
-            $query->setParameter(':' . $key, $value);
+            $query->setParameter($key, $value);
         }
 
         $query->where('id = :id');
-        $query->setParameter(':id', $id);
-        $query->execute();
+        $query->setParameter('id', $id);
+        $query->executeStatement();
     }
 }

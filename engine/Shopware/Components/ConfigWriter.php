@@ -20,14 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DBALException;
+use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 
 class ConfigWriter
 {
@@ -50,7 +52,7 @@ class ConfigWriter
     {
         $query = $this->getConfigValueByNameQuery($name, $namespace, $shopId);
 
-        $result = $query->execute()->fetch(PDO::FETCH_ASSOC);
+        $result = $query->executeQuery()->fetchAssociative();
 
         if ($result['configured']) {
             return unserialize($result['configured'], ['allowed_classes' => false]);
@@ -70,9 +72,9 @@ class ConfigWriter
 
         $query = $this->getConfigValueByNameQuery($name, $namespace, $shopId);
 
-        $result = $query->execute()->fetch(PDO::FETCH_ASSOC);
+        $result = $query->executeQuery()->fetchAssociative();
 
-        if ($result['valueId']) {
+        if ($result !== false && $result['valueId']) {
             $this->update($value, $result['valueId']);
 
             return;
@@ -101,12 +103,12 @@ class ConfigWriter
         $query->from('s_core_config_elements', 'element')
             ->leftJoin('element', 's_core_config_values', 'elementValues', 'elementValues.element_id = element.id AND elementValues.shop_id = :shopId')
             ->where('element.name = :name')
-            ->setParameter(':shopId', $shopId)
-            ->setParameter(':name', $name);
+            ->setParameter('shopId', $shopId)
+            ->setParameter('name', $name);
 
         if ($namespace) {
             $query->innerJoin('element', 's_core_config_forms', 'elementForm', 'elementForm.id = element.form_id AND elementForm.name = :namespace')
-                ->setParameter(':namespace', $namespace);
+                ->setParameter('namespace', $namespace);
         }
 
         return $query;
@@ -120,9 +122,9 @@ class ConfigWriter
      */
     private function update($value, $valueId)
     {
-        $this->connection->executeUpdate(
+        $this->connection->executeStatement(
             'UPDATE s_core_config_values SET value = :value WHERE id = :id',
-            [':value' => $value, ':id' => $valueId]
+            ['value' => $value, 'id' => $valueId]
         );
     }
 
@@ -135,9 +137,9 @@ class ConfigWriter
      */
     private function insert($value, $shopId, $elementId)
     {
-        $this->connection->executeUpdate(
+        $this->connection->executeStatement(
             'INSERT INTO s_core_config_values (element_id, shop_id, value) VALUES (:elementId, :shopId, :value)',
-            [':elementId' => $elementId, ':value' => $value, 'shopId' => $shopId]
+            ['elementId' => $elementId, 'value' => $value, 'shopId' => $shopId]
         );
     }
 }

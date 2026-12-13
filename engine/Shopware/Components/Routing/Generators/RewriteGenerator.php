@@ -20,13 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Routing\Generators;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Enlight_Event_EventManager;
-use PDO;
 use Shopware\Components\QueryAliasMapper;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\GeneratorListInterface;
@@ -247,7 +251,7 @@ class RewriteGenerator implements GeneratorListInterface
     }
 
     /**
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      *
      * @return array<string|false>
      */
@@ -257,16 +261,16 @@ class RewriteGenerator implements GeneratorListInterface
         $statement = $this->connection->executeQuery(
             $query,
             [
-                ':shopId' => $context->getShopId(),
-                ':orgPath' => $list,
+                'shopId' => $context->getShopId(),
+                'orgPath' => $list,
             ],
             [
-                ':shopId' => PDO::PARAM_INT,
-                ':orgPath' => Connection::PARAM_STR_ARRAY,
+                'shopId' => ParameterType::INTEGER,
+                'orgPath' => ArrayParameterType::STRING,
             ]
         );
 
-        $rows = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+        $rows = $statement->fetchAllKeyValue();
 
         foreach ($list as $key => $orgPath) {
             if (isset($rows[$orgPath])) {

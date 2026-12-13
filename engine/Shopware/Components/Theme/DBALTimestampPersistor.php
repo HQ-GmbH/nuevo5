@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Theme;
@@ -51,7 +54,7 @@ INNER JOIN s_core_config_elements
 WHERE s_core_config_values.shop_id = :shopId
 sql;
 
-        $timestamp = $this->connection->fetchColumn($sql, ['shopId' => $shopId]);
+        $timestamp = $this->connection->fetchOne($sql, ['shopId' => $shopId]);
 
         if ($timestamp !== false && ($timestamp = unserialize($timestamp, ['allowed_classes' => false])) !== false) {
             return $timestamp;
@@ -76,7 +79,7 @@ INSERT INTO s_core_config_values (`element_id`, `shop_id`, `value`) VALUES (
 ) ON DUPLICATE KEY UPDATE s_core_config_values.value = :value;
 sql;
 
-        $this->connection->executeUpdate(
+        $this->connection->executeStatement(
             $sql,
             [
                 'value' => serialize($timestamp),

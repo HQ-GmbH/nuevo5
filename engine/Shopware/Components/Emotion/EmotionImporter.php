@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Emotion;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
-use PDO;
 use Shopware\Components\Api\Resource\EmotionPreset;
 use Shopware\Components\Emotion\Exception\EmotionImportException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -157,8 +160,8 @@ class EmotionImporter implements EmotionImporterInterface
             ])
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name IN (:names)')
-            ->setParameter(':names', $technicalNames, Connection::PARAM_STR_ARRAY)
-            ->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+            ->setParameter('names', $technicalNames, ArrayParameterType::STRING)
+            ->executeQuery()->fetchAllAssociativeIndexed();
 
         foreach ($requiredPlugins as $requiredPlugin) {
             $plugin = $plugins[$requiredPlugin['name']];

@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CheapestPriceGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -103,14 +106,14 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
             ->leftJoin('variant', 's_core_units', 'unit', 'unit.id = variant.unitID')
             ->leftJoin('price', 's_articles_prices_attributes', 'priceAttribute', 'priceAttribute.priceID = price.id')
             ->andWhere('price.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
         $this->fieldHelper->addUnitTranslation($query, $context);
         $this->fieldHelper->addProductTranslation($query, $context);
         $this->fieldHelper->addVariantTranslation($query, $context);
         $this->fieldHelper->addPriceTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $prices = [];
         foreach ($data as $row) {
@@ -216,16 +219,16 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
          * select multiple cheapest product prices.
          */
         $query = $this->connection->createQueryBuilder();
-        $query->setParameter(':customerGroup', $customerGroup->getKey());
+        $query->setParameter('customerGroup', $customerGroup->getKey());
 
         $query->select('(' . $subQuery->getSQL() . ') as priceId')
             ->from('s_articles_prices', 'outerPrices')
             ->where('outerPrices.articleID IN (:products)')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':priceGroupCustomerGroup', $customerGroup->getId())
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER)
+            ->setParameter('priceGroupCustomerGroup', $customerGroup->getId())
             ->groupBy('outerPrices.articleID')
             ->having('priceId IS NOT NULL');
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 }

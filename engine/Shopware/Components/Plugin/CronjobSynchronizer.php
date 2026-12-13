@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin;
 
 use DateTime;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Shopware\Models\Plugin\Plugin;
@@ -73,7 +77,7 @@ class CronjobSynchronizer
             $plugin->getId(),
         ];
 
-        $id = $this->connection->fetchColumn($selectStatement, $params);
+        $id = $this->connection->fetchOne($selectStatement, $params);
 
         /*
          * Check if this cronjob's action is named without a preceding 'Shopware_CronJob_',
@@ -82,7 +86,7 @@ class CronjobSynchronizer
          */
         if (!$id && strpos($action, 'Shopware_CronJob_') !== 0) {
             $params[0] = 'Shopware_CronJob_' . $action;
-            $id = $this->connection->fetchColumn($selectStatement, $params);
+            $id = $this->connection->fetchOne($selectStatement, $params);
         }
 
         if ($id) {
@@ -106,8 +110,8 @@ class CronjobSynchronizer
         $builder->delete('s_crontab');
         $builder->where('action NOT IN (:cronjobActions)');
         $builder->andWhere('pluginID = :pluginId');
-        $builder->setParameter(':cronjobActions', $cronjobActions, Connection::PARAM_STR_ARRAY);
-        $builder->setParameter(':pluginId', $pluginId);
-        $builder->execute();
+        $builder->setParameter('cronjobActions', $cronjobActions, ArrayParameterType::STRING);
+        $builder->setParameter('pluginId', $pluginId);
+        $builder->executeStatement();
     }
 }

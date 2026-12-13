@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Components\Snippet\DatabaseHandler;
@@ -390,11 +391,11 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
 
         // Remove event subscribers
         $sql = 'DELETE FROM s_core_subscribes WHERE pluginID = ?';
-        $connection->executeUpdate($sql, [$id]);
+        $connection->executeStatement($sql, [$id]);
 
         // Remove crontab-entries
         $sql = 'DELETE FROM s_crontab WHERE pluginID = ?';
-        $connection->executeUpdate($sql, [$id]);
+        $connection->executeStatement($sql, [$id]);
 
         // Remove form
         $this->removeForm($bootstrap, $removeData);
@@ -408,11 +409,11 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
 
         // Remove menu-entries
         $sql = 'DELETE FROM s_core_menu WHERE pluginID = ?';
-        $connection->executeUpdate($sql, [$id]);
+        $connection->executeStatement($sql, [$id]);
 
         // Remove templates
         $sql = 'DELETE FROM s_core_templates WHERE plugin_id = ?';
-        $connection->executeUpdate($sql, [$id]);
+        $connection->executeStatement($sql, [$id]);
 
         // Remove emotion-components
         $sql = 'DELETE s_emotion_element_value, s_emotion_element
@@ -423,7 +424,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
                     ON s_library_component.id = s_emotion_element.componentID
                     AND s_library_component.pluginID = :pluginId';
 
-        $connection->executeUpdate($sql, [':pluginId' => $id]);
+        $connection->executeStatement($sql, ['pluginId' => $id]);
 
         $sql = 'DELETE s_library_component_field, s_library_component
                 FROM s_library_component_field
@@ -431,7 +432,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
                     ON s_library_component.id = s_library_component_field.componentID
                     AND s_library_component.pluginID = :pluginId';
 
-        $connection->executeUpdate($sql, [':pluginId' => $id]);
+        $connection->executeStatement($sql, ['pluginId' => $id]);
 
         $this->removePluginWidgets($id);
 
@@ -573,11 +574,11 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         ';
 
         $connection = $this->Application()->Container()->get(Connection::class);
-        $rows = $connection->fetchAll($sql, [
+        $rows = $connection->fetchAllAssociative($sql, [
             'namespace' => $this->name,
             'names' => self::DEPRECATED_PLUGINS,
         ], [
-            'names' => Connection::PARAM_STR_ARRAY,
+            'names' => ArrayParameterType::STRING,
         ]);
 
         $plugins = [];
@@ -654,11 +655,11 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         ';
 
         $connection = $this->Application()->Container()->get(Connection::class);
-        $listeners = $connection->fetchAll($sql, [
+        $listeners = $connection->fetchAllAssociative($sql, [
             'namespace' => $this->name,
             'names' => self::DEPRECATED_PLUGINS,
         ], [
-            'names' => Connection::PARAM_STR_ARRAY,
+            'names' => ArrayParameterType::STRING,
         ]);
 
         foreach ($listeners as $listenerKey => $listener) {
@@ -713,7 +714,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
             WHERE widgets.plugin_id = :pluginId
         ";
 
-        $connection->executeUpdate($sql, [':pluginId' => $pluginId]);
+        $connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**

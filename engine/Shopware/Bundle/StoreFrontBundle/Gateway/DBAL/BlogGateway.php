@@ -20,13 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\BlogGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\BlogHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -66,16 +70,14 @@ class BlogGateway implements BlogGatewayInterface
     public function getList(array $blogIds, ShopContextInterface $context)
     {
         $data = $this->getQuery($blogIds, $context)
-            ->execute()
-            ->fetchAll(PDO::FETCH_ASSOC);
+            ->executeQuery()
+            ->fetchAllAssociative();
 
-        $articles = $this->getProductsQuery(array_column($data, '__blog_id'))
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+        $articles = GroupedResult::fetchAllColumnGrouped($this->getProductsQuery(array_column($data, '__blog_id'))
+            ->executeQuery());
 
-        $medias = $this->getMediaQuery(array_column($data, '__blog_id'))
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+        $medias = GroupedResult::fetchAllColumnGrouped($this->getMediaQuery(array_column($data, '__blog_id'))
+            ->executeQuery());
 
         $blogs = [];
         foreach ($data as $row) {
@@ -118,7 +120,7 @@ class BlogGateway implements BlogGatewayInterface
 
         $this->fieldHelper->addBlogTranslation($query, $context);
 
-        $query->setParameter(':blogIds', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('blogIds', $ids, ArrayParameterType::INTEGER);
 
         return $query;
     }
@@ -134,7 +136,7 @@ class BlogGateway implements BlogGatewayInterface
             ->from('s_blog_assigned_articles', 'blogArticles')
             ->innerJoin('blogArticles', 's_articles_details', 'details', 'details.id = blogArticles.article_id')
             ->where('blogArticles.blog_id IN (:blogIds)')
-            ->setParameter(':blogIds', $blogIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('blogIds', $blogIds, ArrayParameterType::INTEGER);
 
         return $query;
     }
@@ -150,7 +152,7 @@ class BlogGateway implements BlogGatewayInterface
             ->from('s_blog_media', 'blogMedia')
             ->where('blogMedia.blog_id IN (:blogIds)')
             ->orderBy('preview', 'desc')
-            ->setParameter(':blogIds', $blogIds, Connection::PARAM_INT_ARRAY);
+            ->setParameter('blogIds', $blogIds, ArrayParameterType::INTEGER);
 
         return $query;
     }

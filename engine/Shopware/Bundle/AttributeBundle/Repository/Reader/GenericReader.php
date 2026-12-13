@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Repository\Reader;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\QueryBuilder;
 
@@ -50,7 +53,7 @@ class GenericReader implements ReaderInterface
     {
         $query = $this->createListQuery();
         $query->andWhere($this->getIdentifierField() . ' IN (:ids)');
-        $query->setParameter('ids', $identifiers, Connection::PARAM_STR_ARRAY);
+        $query->setParameter('ids', $identifiers, ArrayParameterType::STRING);
         $data = $query->getQuery()->getArrayResult();
         $result = [];
 

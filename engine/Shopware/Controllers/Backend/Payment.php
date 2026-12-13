@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Country\Country;
@@ -107,7 +110,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             $existingModel = $repository->findByName($params['name']);
 
             if ($existingModel) {
-                throw new \Doctrine\ORM\ORMException('The name is already in use.');
+                throw new \RuntimeException('The name is already in use.');
             }
             if ($params['source'] == 0) {
                 $params['source'] = null;
@@ -135,7 +138,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
 
             $params['id'] = $paymentModel->getId();
             $this->View()->assign(['success' => true, 'data' => $params]);
-        } catch (\Doctrine\ORM\ORMException $e) {
+        } catch (\Doctrine\ORM\Exception\ORMException|\RuntimeException $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
     }
@@ -206,7 +209,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             }
 
             $this->View()->assign(['success' => true, 'data' => $data]);
-        } catch (\Doctrine\ORM\ORMException $e) {
+        } catch (\Doctrine\ORM\Exception\ORMException $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
     }

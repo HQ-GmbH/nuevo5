@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Provider;
 
 use DateTime;
-use Doctrine\DBAL\Driver\Connection as ConnectionInterface;
-use PDO;
+use Doctrine\DBAL\Connection as ConnectionInterface;
 use Shopware\Bundle\SitemapBundle\Struct\Url;
 use Shopware\Bundle\SitemapBundle\UrlProviderInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -113,8 +115,8 @@ class StaticUrlProvider implements UrlProviderInterface
             ->innerJoin('shopPages', 's_cms_static_groups', 'shopGroups', 'shopGroups.id = shopPages.group_id')
             ->where('shopPages.shop_id = :shopId')
             ->setParameter('shopId', $shopId)
-            ->execute()
-            ->fetchAll(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchFirstColumn();
 
         $sites = [];
         foreach ($keys as $key) {
@@ -123,7 +125,7 @@ class StaticUrlProvider implements UrlProviderInterface
                 ->select('*')
                 ->where('sites.active = 1')
                 ->andWhere(
-                    $builder->expr()->orX(
+                    $builder->expr()->or(
                         $builder->expr()->eq('sites.grouping', ':g1'),   //  = bottom
                         $builder->expr()->like('sites.grouping', ':g2'), // like 'bottom|%
                         $builder->expr()->like('sites.grouping', ':g3'), // like '|bottom
@@ -131,7 +133,7 @@ class StaticUrlProvider implements UrlProviderInterface
                     )
                 )
                 ->andWhere(
-                    $builder->expr()->orX(
+                    $builder->expr()->or(
                         $builder->expr()->like('sites.shop_ids', ':shopId'),
                         $builder->expr()->isNull('sites.shop_ids')
                     )
@@ -141,8 +143,8 @@ class StaticUrlProvider implements UrlProviderInterface
                 ->setParameter('g3', '%|' . $key)
                 ->setParameter('g4', '%|' . $key . '|%')
                 ->setParameter('shopId', '%|' . $shopId . '|%')
-                ->execute()
-                ->fetchAll(PDO::FETCH_ASSOC);
+                ->executeQuery()
+                ->fetchAllAssociative();
 
             foreach ($current as $item) {
                 $sites[$item['id']] = $item;

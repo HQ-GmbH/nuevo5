@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL;
@@ -109,8 +112,8 @@ class VariantHelper implements VariantHelperInterface
             ->where('unique_key = :key')
             ->andWhere('active = 1')
             ->setParameter('key', 'VariantFacet')
-            ->execute()
-            ->fetchColumn();
+            ->executeQuery()
+            ->fetchOne();
 
         if (empty($json)) {
             return $this->variantFacet = null;
@@ -200,7 +203,7 @@ class VariantHelper implements VariantHelperInterface
         }
 
         if (!$query->hasState('variant_group_by')) {
-            $query->resetQueryPart('groupBy');
+            $query->resetGroupBy();
         }
 
         $query->addState('variant_group_by');
@@ -241,11 +244,11 @@ class VariantHelper implements VariantHelperInterface
 
         $query->andWhere('variant.active = 1');
 
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
 
         if ($this->hasDifferentCustomerGroups($context)) {
-            $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
 
         $query->addState(self::VARIANT_LISTING_PRICE_JOINED);
@@ -300,18 +303,18 @@ class VariantHelper implements VariantHelperInterface
 
         $subQuery->leftJoin('variant', '(' . $priceTable->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
         $subQuery->leftJoin('variant', '(' . $onSalePriceTable->getSQL() . ')', 'onsale_listing_price', implode(' AND ', $variantOnSaleCondition));
-        $subQuery->resetQueryPart('groupBy');
+        $subQuery->resetGroupBy();
 
         $query->addSelect('listing_price.*');
         $query->leftJoin('variant', '(' . $subQuery->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
 
         $query->andWhere('variant.active = 1');
 
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
 
         if ($this->hasDifferentCustomerGroups($context)) {
-            $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
 
         $query->addState(self::VARIANT_LISTING_PRICE_JOINED);
@@ -388,11 +391,11 @@ class VariantHelper implements VariantHelperInterface
             $query->andWhere('prices.from = 1');
         }
 
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
 
         if ($this->hasDifferentCustomerGroups($context)) {
-            $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
 
         $query->addGroupBy('prices.articleID');
@@ -448,11 +451,11 @@ class VariantHelper implements VariantHelperInterface
             $query->addGroupBy($tableKey . '.option_id');
         }
 
-        $query->setParameter(':fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
-        $query->setParameter(':priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
+        $query->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey());
+        $query->setParameter('priceGroupCustomerGroup', $context->getCurrentCustomerGroup()->getId());
 
         if ($this->hasDifferentCustomerGroups($context)) {
-            $query->setParameter(':currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
+            $query->setParameter('currentCustomerGroup', $context->getCurrentCustomerGroup()->getKey());
         }
 
         $query->addGroupBy('prices.articleID');

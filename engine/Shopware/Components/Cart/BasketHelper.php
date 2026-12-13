@@ -20,11 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart;
 
-use PDO;
 use Shopware\Components\Cart\Struct\DiscountContext;
 use Shopware\Components\Cart\Struct\Price;
 
@@ -79,12 +81,12 @@ class BasketHelper implements BasketHelperInterface
             );
 
             $query = $this->basketQueryHelper->getInsertDiscountQuery($discountContext);
-            $query->execute();
+            $query->executeStatement();
 
             $discountContext->setBasketId($this->basketQueryHelper->getLastInsertId());
 
             $query = $this->basketQueryHelper->getInsertDiscountAttributeQuery($discountContext);
-            $query->execute();
+            $query->executeStatement();
         }
     }
 
@@ -97,7 +99,7 @@ class BasketHelper implements BasketHelperInterface
             $discountContext
         );
 
-        $rows = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $query->executeQuery()->fetchAllAssociative();
 
         return array_map(function ($row) {
             return new Price(

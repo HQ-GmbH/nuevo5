@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\CustomerSearchBundleDBAL\Indexing;
@@ -27,7 +30,6 @@ namespace Shopware\Bundle\CustomerSearchBundleDBAL\Indexing;
 use DateTime;
 use Doctrine\DBAL\Connection;
 use Enlight\Event\SubscriberInterface;
-use PDO;
 use Shopware\Bundle\ESIndexingBundle\LastIdQuery;
 use Shopware\Components\Api\Resource\CustomerStream;
 use Shopware\Components\CustomerStream\StreamIndexerInterface;
@@ -82,7 +84,7 @@ class CronJobSubscriber implements SubscriberInterface
         $query = $this->createQuery();
 
         $this->connection->transactional(function () use ($query) {
-            $this->connection->executeUpdate('DELETE FROM s_customer_search_index');
+            $this->connection->executeStatement('DELETE FROM s_customer_search_index');
 
             while ($ids = $query->fetch()) {
                 $this->searchIndexer->populate($ids);
@@ -122,7 +124,7 @@ class CronJobSubscriber implements SubscriberInterface
         $query->select(['id', 'name', 'conditions', 'freeze_up', 'static']);
         $query->from('s_customer_streams', 'streams');
 
-        return $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        return $query->executeQuery()->fetchAllAssociative();
     }
 
     private function createQuery(): LastIdQuery
@@ -131,7 +133,7 @@ class CronJobSubscriber implements SubscriberInterface
         $query->select(['id', 'id']);
         $query->from('s_user', 'u');
         $query->where('u.id > :lastId');
-        $query->setParameter(':lastId', 0);
+        $query->setParameter('lastId', 0);
         $query->orderBy('u.id', 'ASC');
         $query->setMaxResults(100);
 

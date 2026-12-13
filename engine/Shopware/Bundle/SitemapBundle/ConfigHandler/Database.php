@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\ConfigHandler;
@@ -53,7 +56,7 @@ class Database implements ConfigHandlerInterface
     public function saveCustomUrls(array $customUrls): void
     {
         // Easier than to detect changes, e.g. like deleting a row while adding a new one.
-        $this->connection->exec('TRUNCATE s_sitemap_custom');
+        $this->connection->executeStatement('TRUNCATE s_sitemap_custom');
 
         $customUrls = array_map(static function (array $customUrl) {
             if (\array_key_exists('shopId', $customUrl)) {
@@ -91,7 +94,7 @@ class Database implements ConfigHandlerInterface
     public function saveExcludedUrls(array $excludedUrls): void
     {
         // Easier than to detect changes, e.g. like deleting a row while adding a new one.
-        $this->connection->exec('TRUNCATE s_sitemap_exclude');
+        $this->connection->executeStatement('TRUNCATE s_sitemap_exclude');
 
         $excludedUrls = array_map(static function (array $excludedUrl) {
             if (\array_key_exists('shopId', $excludedUrl)) {
@@ -118,7 +121,7 @@ class Database implements ConfigHandlerInterface
 
     private function fetchExcludedUrls(): array
     {
-        $excludedUrls = $this->connection->fetchAll('SELECT * FROM s_sitemap_exclude');
+        $excludedUrls = $this->connection->fetchAllAssociative('SELECT * FROM s_sitemap_exclude');
 
         $excludedUrls = array_map(static function (array $excludedUrl) {
             $excludedUrl['shopId'] = $excludedUrl['shop_id'];
@@ -132,7 +135,7 @@ class Database implements ConfigHandlerInterface
 
     private function fetchCustomUrls(): array
     {
-        $customUrls = $this->connection->fetchAll('SELECT * FROM s_sitemap_custom');
+        $customUrls = $this->connection->fetchAllAssociative('SELECT * FROM s_sitemap_custom');
 
         $customUrls = array_map(static function (array $customUrl) {
             $customUrl['lastMod'] = $customUrl['last_mod'];

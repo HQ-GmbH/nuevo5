@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundleDBAL;
@@ -35,14 +38,14 @@ class SearchIndexerTest extends TestCase
      * Tests building the search index.
      * Example data is loaded and search index is populated with these values (see data.sql).
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     public function testSearchIndexer(): void
     {
         $connection = Shopware()->Models()->getConnection();
 
         // Load example content
-        $connection->exec(file_get_contents(__DIR__ . '/fixtures/data.sql'));
+        $connection->executeStatement(file_get_contents(__DIR__ . '/fixtures/data.sql'));
 
         // Build search index with populated values
         Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
@@ -57,8 +60,8 @@ class SearchIndexerTest extends TestCase
         // As keywords matching on more than 90% of the referenced table should be deleted, all keywords beginning with "test" should've disappeared.
         // "foo" and "bar" should both be retained, as they match on less than 90% of translations.
 
-        $keywords = array_column($connection->fetchAll('SELECT * FROM s_search_keywords'), 'keyword');
-        $index = $connection->fetchAll('SELECT * FROM s_search_index');
+        $keywords = array_column($connection->fetchAllAssociative('SELECT * FROM s_search_keywords'), 'keyword');
+        $index = $connection->fetchAllAssociative('SELECT * FROM s_search_index');
 
         static::assertEquals(['examplearticle', 'examplecategory', 'examplesupplier', 'exampleordernumber', 'foo', 'bar'], $keywords);
 

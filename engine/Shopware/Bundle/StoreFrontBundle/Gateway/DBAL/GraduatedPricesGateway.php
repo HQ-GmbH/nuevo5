@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\GraduatedPricesGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Customer\Group;
@@ -96,15 +99,15 @@ class GraduatedPricesGateway implements GraduatedPricesGatewayInterface
             ->leftJoin('price', 's_articles_prices_attributes', 'priceAttribute', 'priceAttribute.priceID = price.id')
             ->where('price.articledetailsID IN (:products)')
             ->andWhere('price.pricegroup = :customerGroup')
-            ->andWhere($query->expr()->orX('price.to >= variants.minpurchase', 'price.to = "beliebig"'))
+            ->andWhere($query->expr()->or('price.to >= variants.minpurchase', 'price.to = "beliebig"'))
             ->orderBy('price.articledetailsID', 'ASC')
             ->addOrderBy('price.from', 'ASC')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY)
-            ->setParameter(':customerGroup', $customerGroup->getKey());
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER)
+            ->setParameter('customerGroup', $customerGroup->getKey());
 
         $this->fieldHelper->addPriceTranslation($query, $context);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $prices = [];
         foreach ($data as $row) {

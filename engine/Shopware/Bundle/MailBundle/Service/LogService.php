@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\Service;
@@ -27,7 +30,6 @@ namespace Shopware\Bundle\MailBundle\Service;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
 use Exception;
-use PDO;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
 use Shopware\Bundle\MailBundle\Service\Filter\MailFilterInterface;
 use Shopware\Models\Mail\Log;
@@ -161,7 +163,7 @@ class LogService implements LogServiceInterface
         $recipients = array_unique(array_filter(array_map('trim', $recipients)));
 
         $sql = 'SELECT LOWER(mail_address), id FROM s_mail_log_contact WHERE mail_address IN (:addresses)';
-        $foundRecipients = $this->connection->executeQuery($sql, ['addresses' => $recipients])->fetchAll(PDO::FETCH_KEY_PAIR);
+        $foundRecipients = $this->connection->executeQuery($sql, ['addresses' => $recipients])->fetchAllKeyValue();
 
         foreach ($recipients as $recipient) {
             if (\array_key_exists($recipient, $foundRecipients)) {

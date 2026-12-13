@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Privacy;
@@ -55,7 +58,7 @@ class PrivacyService implements PrivacyServiceInterface
               AND u.`firstlogin` < :threshold
               AND o.`id` IS NULL
 SQL;
-        $this->connection->executeUpdate($query, ['threshold' => $threshold]);
+        $this->connection->executeStatement($query, ['threshold' => $threshold]);
     }
 
     /**
@@ -72,12 +75,12 @@ SQL;
             WHERE o.`status` = -1 
               AND o.`ordertime` < :threshold 
 SQL;
-        $this->connection->executeUpdate($query, ['threshold' => $threshold]);
+        $this->connection->executeStatement($query, ['threshold' => $threshold]);
 
         $query = <<<'SQL'
             DELETE b FROM `s_order_basket` b
             WHERE b.`datum` < :threshold 
 SQL;
-        $this->connection->executeUpdate($query, ['threshold' => $threshold]);
+        $this->connection->executeStatement($query, ['threshold' => $threshold]);
     }
 }

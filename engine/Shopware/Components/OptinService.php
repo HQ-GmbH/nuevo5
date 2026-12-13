@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -65,12 +68,11 @@ SQL;
         $serializedData = serialize($data);
         $newDatum = date('Y-m-d H:i:s', time() + $duration);
 
-        $statement = $this->connection->prepare($sql);
-        $statement->execute([
-            ':type' => $type,
-            ':datum' => $newDatum,
-            ':hash' => $hash,
-            ':data' => $serializedData,
+        $this->connection->executeStatement($sql, [
+            'type' => $type,
+            'datum' => $newDatum,
+            'hash' => $hash,
+            'data' => $serializedData,
         ]);
 
         return $hash;
@@ -99,14 +101,11 @@ SQL;
 
         $currentDate = (new DateTimeImmutable())->format('Y-m-d H:i:s');
 
-        $statement = $this->connection->prepare($sql);
-        $statement->execute([
-            ':type' => $type,
-            ':hash' => $hash,
-            ':currentDate' => $currentDate,
+        $data = $this->connection->fetchOne($sql, [
+            'type' => $type,
+            'hash' => $hash,
+            'currentDate' => $currentDate,
         ]);
-
-        $data = $statement->fetchColumn();
 
         if (empty($data)) {
             return null;
@@ -133,10 +132,9 @@ SQL;
             WHERE hash = :hash AND type = :type
 SQL;
 
-        $statement = $this->connection->prepare($sql);
-        $statement->execute([
-            ':type' => $type,
-            ':hash' => $hash,
+        $this->connection->executeStatement($sql, [
+            'type' => $type,
+            'hash' => $hash,
         ]);
     }
 }

@@ -20,14 +20,17 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
 use DateTime;
 use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Driver\ResultStatement;
 use Enlight_Event_EventManager;
 use Exception;
 use InvalidArgumentException;
@@ -187,7 +190,7 @@ class PluginInstaller
      * @param bool $removeData
      *
      * @throws Exception
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      * @throws \Doctrine\ORM\OptimisticLockException
      *
      * @return UninstallContext
@@ -335,7 +338,7 @@ class PluginInstaller
                 $info = [];
             }
 
-            $currentPluginInfo = $this->em->getConnection()->fetchAssoc(
+            $currentPluginInfo = $this->em->getConnection()->fetchAssociative(
                 'SELECT * FROM s_core_plugins WHERE `name` LIKE ?',
                 [$plugin->getName()]
             );
@@ -522,7 +525,7 @@ class PluginInstaller
     /**
      * @param int $pluginId
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeEmotionComponents($pluginId)
     {
@@ -535,7 +538,7 @@ class PluginInstaller
                     ON s_library_component.id = s_emotion_element.componentID
                     AND s_library_component.pluginID = :pluginId';
 
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
 
         $sql = 'DELETE s_library_component_field, s_library_component
                 FROM s_library_component_field
@@ -543,13 +546,13 @@ class PluginInstaller
                     ON s_library_component.id = s_library_component_field.componentID
                     AND s_library_component.pluginID = :pluginId';
 
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
      * @param int $pluginId
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeFormsAndElements($pluginId)
     {
@@ -562,22 +565,22 @@ LEFT JOIN s_core_config_element_translations ON s_core_config_element_translatio
 LEFT JOIN s_core_config_values ON s_core_config_values.element_id = s_core_config_elements.id
 WHERE s_core_config_forms.plugin_id = :pluginId
 SQL;
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
      * @param int $pluginId
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeTemplates($pluginId)
     {
         $sql = 'DELETE FROM s_core_templates WHERE plugin_id = :pluginId';
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeMenuEntries(int $pluginId)
     {
@@ -585,12 +588,9 @@ SQL;
         $builder->select(['id', 'controller', 'action']);
         $builder->from('s_core_menu');
         $builder->andWhere('pluginID = :pluginId');
-        $builder->setParameter(':pluginId', $pluginId);
+        $builder->setParameter('pluginId', $pluginId);
 
-        /** @var ResultStatement<array> $statement */
-        $statement = $builder->execute();
-
-        $menuItems = $statement->fetchAll();
+        $menuItems = $builder->executeQuery()->fetchAllAssociative();
 
         if (\count($menuItems) === 0) {
             return;
@@ -612,33 +612,33 @@ SQL;
         $this->em->getConnection()->executeQuery(
             'DELETE FROM s_core_snippets WHERE namespace = "backend/index/view/main" AND `name` IN (:names)',
             ['names' => $deleteSnippets],
-            ['names' => Connection::PARAM_STR_ARRAY]
+            ['names' => ArrayParameterType::STRING]
         );
 
         $sql = 'DELETE FROM s_core_menu WHERE pluginID = :pluginId';
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
      * @param int $pluginId
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeCrontabEntries($pluginId)
     {
         $sql = 'DELETE FROM s_crontab WHERE pluginID = :pluginId';
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
      * @param int $pluginId
      *
-     * @throws \Doctrine\DBAL\DBALException
+     * @throws \Doctrine\DBAL\Exception
      */
     private function removeEventSubscribers($pluginId)
     {
         $sql = 'DELETE FROM s_core_subscribes WHERE pluginID = :pluginId';
-        $this->connection->executeStatement($sql, [':pluginId' => $pluginId]);
+        $this->connection->executeStatement($sql, ['pluginId' => $pluginId]);
     }
 
     /**
