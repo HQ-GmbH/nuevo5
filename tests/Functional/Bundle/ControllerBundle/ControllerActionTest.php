@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\ControllerBundle;
@@ -30,6 +33,7 @@ use Enlight_Controller_Request_RequestTestCase as TestRequest;
 use Enlight_Controller_Response_ResponseTestCase as TestResponse;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\DependencyInjection\LegacyPhpDumper;
@@ -75,9 +79,8 @@ class ControllerActionTest extends TestCase
         $containerBuilder = new ContainerBuilder();
         $loader = new XmlFileLoader($containerBuilder, new FileLocator([__DIR__ . '/Resources/']));
         $loader->load('services.xml');
-        $containerBuilder->addCompilerPass(
-            new RegisterControllerArgumentLocatorsPass('argument_resolver.service', 'shopware.controller')
-        );
+        $containerBuilder->addCompilerPass(new ControllerServiceArgumentsTagPass());
+        $containerBuilder->addCompilerPass(new RegisterControllerArgumentLocatorsPass());
         $containerBuilder->compile();
 
         $dumper = new LegacyPhpDumper($containerBuilder);
