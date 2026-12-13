@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\HttpCache;
@@ -96,7 +99,7 @@ class AppCache extends HttpCache
      *
      * @api
      */
-    public function handle(Request $request, $type = HttpKernelInterface::MASTER_REQUEST, $catch = true)
+    public function handle(Request $request, $type = HttpKernelInterface::MAIN_REQUEST, $catch = true)
     {
         $this->checkSltCookie($request);
 
@@ -240,7 +243,7 @@ class AppCache extends HttpCache
 
         $cacheTag = $response->headers->get('x-shopware-allow-nocache') ?? '';
         $cacheTag = explode(', ', $cacheTag);
-        $noCacheCookie = $request->cookies->get('nocache');
+        $noCacheCookie = (string) $request->cookies->get('nocache');
 
         foreach ($cacheTag as $cacheTagValue) {
             if (str_contains($noCacheCookie, $cacheTagValue)) {

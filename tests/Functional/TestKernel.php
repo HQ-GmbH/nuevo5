@@ -69,7 +69,7 @@ class TestKernel extends Kernel
 
     protected function getContainerClass(): string
     {
-        return $this->name . ucfirst($this->environment) . sha1((string) rand(0, PHP_INT_MAX)) . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
+        return $this->getName() . ucfirst($this->environment) . sha1((string) rand(0, PHP_INT_MAX)) . ($this->debug ? 'Debug' : '') . 'ProjectContainer';
     }
 
     protected function prepareContainer(ContainerBuilder $container): void
