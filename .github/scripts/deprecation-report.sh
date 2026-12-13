@@ -3,7 +3,7 @@
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 #
-# Deprecation report for the probe jobs of the CI (PHP versions that composer.json does not allow yet).
+# Deprecation report for the CI jobs on PHP 8.4 and 8.5 (probe jobs until Roadmap Phase B, B8).
 # Report only: the script always exits with 0, so it never decides a job.
 #
 #   deprecation-report.sh lint <dir>...        compile-time deprecations (php -l) in the given directories,
