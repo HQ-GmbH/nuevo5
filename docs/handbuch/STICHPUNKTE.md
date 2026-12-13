@@ -325,6 +325,27 @@
 - Bestehende Shops: Migration 3008 legt die Textbausteine an; vorhandene Bausteine gleichen Namens bleiben unverändert.
 - Fundstellen: `engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/Hydrator/CustomListingHydrator.php`, `engine/Shopware/Bundle/StoreFrontBundle/DependencyInjection/services.xml`, `snippets/frontend/listing/nuevo5_default_labels.ini`, `_sql/migrations/3008-default-listing-labels.php`, Tests `tests/Unit/Bundle/StoreFrontBundle/Gateway/Dbal/CustomListingHydratorTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3008Test.php`.
 
+### Google-Produktexporte
+
+- Was: Die mitgelieferten Produktexporte „Google Produktsuche“ (Textdatei mit Tabulatoren) und „Google Produktsuche XML“ (RSS 2.0) liefern Felder und Werte nach der Produktdatenspezifikation des Google Merchant Center (Hilfeseiten „Product data specification“, „Shipping [shipping]“, „Submit attributes and attribute values“, Stand 2026-12-13):
+  - Attributnamen englisch (`id`, `title`, `price`, `availability` …), Werte für Verfügbarkeit `in_stock`, `out_of_stock`, `preorder`, `backorder` und Zustand `new`.
+  - GTIN aus dem Feld EAN des Artikels (nur 8, 12, 13 oder 14 Ziffern, sonst ohne GTIN), Herstellernummer als `mpn`.
+  - Preis und Versandkosten mit Punkt und Währung, z. B. `19.99 EUR`.
+  - ID ist die Bestellnummer (eindeutig auch bei Varianten). Achtung: Im XML-Export war die ID bisher die Artikel-ID. Google behandelt Artikel mit neuer ID als neue Artikel; Auswirkung auf bestehende Kampagnen zu verifizieren.
+  - Verfügbarkeit: Abverkaufsartikel ohne Bestand `out_of_stock`, Erscheinungsdatum in der Zukunft `preorder` mit `availability_date`, ohne Bestand bestellbar `backorder`, sonst `in_stock`; Download-Artikel (ESD) `in_stock`.
+  - Links mit `https`, wenn der Shop sicher ist (Einstellung „SSL verwenden“ des Shops, Menüpfad zu verifizieren).
+  - Bild in Originalgröße. Google verlangt laut Spezifikation künftig mindestens 500 × 500 Pixel (Durchsetzung ab 31.01.2027).
+- Wo: Backend, Marketing > Produktexporte (Menüpfad zu verifizieren), Vorlagen „Google Produktsuche“ und „Google Produktsuche XML“, Reiter mit Kopf, Inhalt und Fuß der Vorlage.
+- Bestehende Shops: Migration 3014 ersetzt eine Vorlage nur, wenn Kopf, Inhalt und Fuß noch genau dem ausgelieferten Text entsprechen. **Angepasste Vorlagen werden nicht überschrieben**, auch nicht bei kleinen Änderungen. Wer die Vorlage angepasst hat, übernimmt die Korrekturen selbst (Vergleich mit einer neuen Installation oder mit `_sql/migrations/3014-google-product-feed-templates.php`). Kopien der unveränderten Vorlage werden ebenfalls aktualisiert.
+- Selbst prüfen (alle Shops):
+  - Versandkosten: Die Vorlagen berechnen die Versandkosten für Deutschland (`DE`) mit der Zahlungsart „prepayment“ (Vorkasse) und nennen den Dienst „Standard“. Andere Länder oder Zahlungsarten im Inhalt der Vorlage anpassen (Kommentar in der Vorlage). Gibt es keine passende Versandart, entfällt die Versandangabe; Google verlangt Versandkosten für Deutschland; ob sie stattdessen in den Versandeinstellungen des Merchant Center genügen, ist zu verifizieren.
+  - Google-Produktkategorie: optional; bei Bedarf als ID aus der Google-Taxonomie ergänzen (Kommentar in der Vorlage).
+  - Marke: Artikel ohne Hersteller erscheinen ohne `brand`; Google verlangt die Marke für neue Produkte (Ausnahmen laut Spezifikation).
+  - Preis 0 und gebrauchte Ware: Google lehnt Preis 0 ab; für gebrauchte oder generalüberholte Ware `condition` anpassen.
+  - Textdatei: Zeichenkodierung der Vorlage ist weiterhin ISO-8859-1; welche Kodierungen Google annimmt, ist zu verifizieren. Kategorienamen mit Komma oder Doppelpunkt in `product_type` sind zu verifizieren (Google trennt wiederholte Werte mit Komma).
+  - Nach der Änderung den Export im Merchant Center neu abrufen lassen und die Diagnose prüfen.
+- Fundstellen: `_sql/install/latest.sql` (`s_export`, IDs 1 und 15), `_sql/migrations/3014-google-product-feed-templates.php`, `engine/Shopware/Core/sExport.php` (verfügbare Variablen `$sArticle`, `$sCurrency`, `$shopData`, `$sSettings`, Modifikatoren `image`, `link`, `category`, `shippingcost`), Tests `tests/Functional/Core/GoogleProductFeedTemplatesTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3014Test.php`.
+
 ### Eigene Demodaten
 
 - Was: neutrale Demodaten von nuevo5 für Demo- und Testshops, mit eigenen Bildern: 5 Kategorien (Küche, Wohnen, Büro, Garten, Freizeit), 24 Artikel mit Kurz- und Langbeschreibung, Preis, Lagerbestand und Gewicht, davon ein Variantenartikel „Leinenkissen“ (Bezugsfarbe × Kissenmaß, 6 Varianten, je Farbe ein Variantenbild), Eigenschaftengruppe „nuevo5 Demo-Eigenschaften“ mit dem Filter „Material“, Zubehör und ähnliche Artikel, 3 erfundene Hersteller (Tannolin Haushaltswaren, Brisolo Studio, Feldkant Gartenbedarf), eine Einkaufswelt für die Startseite (Banner und Artikel-Slider) und ein Blogbeitrag in der Blog-Kategorie „Ratgeber“. Texte auf Deutsch und Englisch, ohne Werbung, ohne externe Links.
