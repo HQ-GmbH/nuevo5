@@ -34,17 +34,19 @@ use Shopware_Components_Translation;
  * Installs and removes the nuevo5 demo data (catalogue in catalog.php, images in images/).
  *
  * Everything is created through the API resources of the core (manufacturers, categories, property group, media,
- * articles) or, where no resource exists, with plain SQL (shopping world, blog post). Existing data is never changed,
- * apart from translations and accessory assignments of the demo articles themselves.
+ * articles) or, where no resource exists, with plain SQL (shopping world, blog post, premiums). Existing data is never
+ * changed, apart from translations and accessory assignments of the demo articles themselves and the premiums of the
+ * old demo data described at UPSTREAM_DEMO_PREMIUMS.
  *
  * The demo data is recognised by
- *  - the order numbers of the catalogue (prefix N5-),
+ *  - the order numbers of the catalogue (prefix N5-), also for the entries in s_addon_premiums,
  *  - the category attribute "attribute1" = "nuevo5-demodata:<key>",
  *  - the media name prefix "nuevo5-demo-" in the albums used by the demo data,
  *  - the names of manufacturers, configurator groups, property group, shopping world and configurator sets from the
  *    catalogue (these are only removed if nothing else uses them).
  *
  * @phpstan-import-type Article from DemoDataCatalog
+ * @phpstan-import-type Premium from DemoDataCatalog
  * @phpstan-import-type Texts from DemoDataCatalog
  */
 class DemoDataInstaller
@@ -60,6 +62,20 @@ class DemoDataInstaller
     private const CUSTOMER_GROUP = 'EK';
 
     private const VIEWPORTS = ['xs', 's', 'm', 'l', 'xl'];
+
+    /**
+     * Premiums of the old demo data (_sql/demo/latest.sql): order number => basket value and name of the old demo
+     * article. install() removes such an entry only if it matches these values exactly (order number, export number,
+     * basket value, all shops) and its article is missing, or is inactive (article or main variant) and still has the
+     * name of the old demo article, i.e. when the old demo articles were removed or deactivated. Such a premium would
+     * show an old demo article (whose images may be gone) beside the new demo premiums. Entries with other values,
+     * active articles and renamed articles belong to the shop operator and are never touched.
+     */
+    private const UPSTREAM_DEMO_PREMIUMS = [
+        'SW10209' => ['startPrice' => 50.0, 'name' => 'Prämienartikel ab 50 Euro Warenkorb Wert'],
+        'SW10238' => ['startPrice' => 100.0, 'name' => 'Prämienartikel ab 100 Euro Warenkorbwert'],
+        'SW10221' => ['startPrice' => 250.0, 'name' => 'Prämienartikel ab 250 Euro Warenkorb Wert'],
+    ];
 
     private Container $container;
 
@@ -118,6 +134,8 @@ class DemoDataInstaller
             }
             $created[] = $this->installArticle($article, $manufacturerIds, $categoryIds[$article['category']], $propertyGroupId, $englishShopId);
         }
+        $this->installPremiums($manufacturerIds, $propertyGroupId, $englishShopId);
+        $this->removeOutdatedUpstreamPremiums();
         $this->installAssignments();
         $this->translateConfigurator($englishShopId);
         $this->translateProperties($propertyGroupId, $englishShopId);
@@ -142,6 +160,7 @@ class DemoDataInstaller
         $this->stats = [];
         $this->removeBlog();
         $this->removeEmotion();
+        $this->removePremiums();
         $this->removeArticles();
         $this->removeConfigurator();
         $this->removePropertyGroup();
@@ -199,21 +218,94 @@ class DemoDataInstaller
     }
 
     /**
-     * @param Article            $article
+     * Premium articles and their entries in s_addon_premiums (for all shops). An entry is only created if none exists
+     * for the order number yet, so a basket value changed by the operator is kept.
+     *
+     * As usual for premium articles, they are inactive and not assigned to a category: they cannot be bought on their
+     * own and do not appear in listings, search or on a detail page. sMarketing::sGetPremiums() offers inactive
+     * premium articles in the basket and sBasket::sInsertPremium() adds them for 0.
+     *
      * @param array<string, int> $manufacturerIds
      */
-    private function installArticle(array $article, array $manufacturerIds, int $categoryId, int $propertyGroupId, ?int $englishShopId): int
+    private function installPremiums(array $manufacturerIds, int $propertyGroupId, ?int $englishShopId): void
+    {
+        foreach ($this->catalog->getPremiums() as $premium) {
+            if ($this->findArticleId($premium['number']) === null) {
+                $this->installArticle($premium, $manufacturerIds, null, $propertyGroupId, $englishShopId);
+            }
+            $existing = $this->connection->fetchOne(
+                'SELECT id FROM s_addon_premiums WHERE ordernumber = :number LIMIT 1',
+                ['number' => $premium['number']]
+            );
+            if ($existing !== false && $existing !== null) {
+                continue;
+            }
+            $this->connection->insert('s_addon_premiums', [
+                'startprice' => $premium['startprice'],
+                'ordernumber' => $premium['number'],
+                'ordernumber_export' => $premium['number'],
+                'subshopID' => 0,
+            ]);
+            $this->increment('premiums');
+            $this->log(sprintf('Premium %s from a basket value of %.2f created.', $premium['number'], $premium['startprice']));
+        }
+    }
+
+    /**
+     * See UPSTREAM_DEMO_PREMIUMS.
+     */
+    private function removeOutdatedUpstreamPremiums(): void
+    {
+        foreach (self::UPSTREAM_DEMO_PREMIUMS as $number => $upstream) {
+            $ids = $this->fetchIds(
+                'SELECT id FROM s_addon_premiums
+                 WHERE ordernumber = :number AND ordernumber_export = :export AND subshopID = 0 AND ABS(startprice - :startPrice) < 0.001',
+                ['number' => $number, 'export' => $number, 'startPrice' => $upstream['startPrice']]
+            );
+            if ($ids === []) {
+                continue;
+            }
+            $article = $this->connection->fetchAssociative(
+                'SELECT a.name, a.active, main.active AS mainActive FROM s_articles_details d
+                 INNER JOIN s_articles a ON a.id = d.articleID
+                 LEFT JOIN s_articles_details main ON main.id = a.main_detail_id
+                 WHERE d.ordernumber = :number
+                 LIMIT 1',
+                ['number' => $number]
+            );
+            if (\is_array($article)) {
+                $inactive = (int) $article['active'] === 0 || (int) $article['mainActive'] === 0;
+                if (!$inactive || $article['name'] !== $upstream['name']) {
+                    continue;
+                }
+            }
+            $this->connection->executeStatement(
+                'DELETE FROM s_addon_premiums WHERE id IN (:ids)',
+                ['ids' => $ids],
+                ['ids' => Connection::PARAM_INT_ARRAY]
+            );
+            $this->increment('old demo premiums removed');
+            $this->log(sprintf('Premium %s of the old demo data removed, its article is missing or an inactive old demo article.', $number));
+        }
+    }
+
+    /**
+     * @param Article|Premium    $article
+     * @param array<string, int> $manufacturerIds
+     * @param int|null           $categoryId      null for premium articles, which are created inactive and without category
+     */
+    private function installArticle(array $article, array $manufacturerIds, ?int $categoryId, int $propertyGroupId, ?int $englishShopId): int
     {
         $property = $this->catalog->getPropertyGroup();
         $params = [
             'name' => $article['name']['de'],
             'description' => $article['description']['de'],
             'descriptionLong' => $article['descriptionLong']['de'],
-            'active' => true,
+            'active' => $categoryId !== null,
             'highlight' => $article['highlight'] ?? false,
             'taxId' => $this->getTaxId($article['taxRate']),
             'supplierId' => $manufacturerIds[$article['manufacturer']],
-            'categories' => [['id' => $categoryId]],
+            'categories' => $categoryId === null ? [] : [['id' => $categoryId]],
             'filterGroupId' => $propertyGroupId,
             'propertyValues' => [[
                 'option' => ['name' => $property['option']['de'], 'filterable' => true],
@@ -475,7 +567,7 @@ class DemoDataInstaller
         $this->writeMissingTranslation($englishShopId, 'propertyoption', (int) $optionId, ['optionName' => $property['option']['en']]);
 
         $values = [];
-        foreach ($this->catalog->getArticles() as $article) {
+        foreach (array_merge($this->catalog->getArticles(), $this->catalog->getPremiums()) as $article) {
             $values[$article['material']['de']] = $article['material']['en'];
         }
         foreach ($values as $german => $english) {
@@ -752,6 +844,25 @@ class DemoDataInstaller
         $this->connection->delete('s_emotion_attributes', ['emotionID' => $emotionId]);
         $this->connection->delete('s_emotion', ['id' => $emotionId]);
         $this->increment('shopping worlds');
+    }
+
+    /**
+     * Entries in s_addon_premiums of the premium articles of the catalogue. Premiums of the old demo data removed by
+     * install() are not restored.
+     */
+    private function removePremiums(): void
+    {
+        $numbers = array_map(static function (array $premium): string {
+            return $premium['number'];
+        }, $this->catalog->getPremiums());
+        $removed = $this->connection->executeStatement(
+            'DELETE FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
+            ['numbers' => $numbers],
+            ['numbers' => Connection::PARAM_STR_ARRAY]
+        );
+        if ($removed > 0) {
+            $this->stats['premiums'] = (int) $removed;
+        }
     }
 
     private function removeArticles(): void

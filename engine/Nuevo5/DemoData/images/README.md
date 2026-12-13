@@ -20,4 +20,9 @@ Neu erzeugen (Ausgabe ist deterministisch):
 php build/demodata/generate-images.php
 ```
 
+Die eingecheckten Dateien entsprechen byteweise der Ausgabe unter PHP 8.4 und 8.5 (mit PHP gebündeltes GD). Unter
+PHP 8.3 weichen einzelne Bilder in den JPEG-Daten minimal ab. Nur bestimmte Bilder erzeugen: Teil des Dateinamens als
+zweites Argument, z. B. `php build/demodata/generate-images.php engine/Nuevo5/DemoData/images praemie` für die drei
+Prämienbilder (`nuevo5-demo-praemie-*.jpg`).
+
 Verwendet werden die Bilder vom Befehl `bin/console nuevo5:demodata:install` (Katalog: `../catalog.php`).

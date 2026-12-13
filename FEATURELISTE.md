@@ -76,6 +76,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
 | Eigene neutrale Demodaten mit selbst erzeugten Bildern (5 Kategorien, 24 Artikel mit Variantenartikel, Filter, Zubehör, 3 erfundene Hersteller, Einkaufswelt, Blogbeitrag; Deutsch und Englisch), Befehl `nuevo5:demodata:install`, Entfernen mit `--remove`, `make demo-nuevo5` | umgesetzt | Betreiber, Entwicklung | 2026-12-12 | [Eigene Demodaten](docs/handbuch/STICHPUNKTE.md#eigene-demodaten) |
+| Demodaten: drei eigene Prämienartikel (Gratisartikel ab 50/100/250 € Warenkorbwert) mit eigenen Bildern; Prämienartikel inaktiv und ohne Kategorie; Prämien der alten Demodaten mit fehlendem oder deaktiviertem Alt-Artikel werden ersetzt | umgesetzt | Betreiber, Entwicklung | 2026-12-13 | [Eigene Demodaten](docs/handbuch/STICHPUNKTE.md#eigene-demodaten) |
 | Alte Demodaten `_sql/demo/latest.sql` unverändert als Testdaten der CI eingeordnet, nicht für Demoshops | umgesetzt | Entwicklung | 2026-12-12 | [Eigene Demodaten](docs/handbuch/STICHPUNKTE.md#eigene-demodaten) |
 
 ## Verbindungen nach außen und Datenschutz
