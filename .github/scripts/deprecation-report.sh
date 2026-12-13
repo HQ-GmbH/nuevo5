@@ -86,6 +86,38 @@ report() {
     fi
 }
 
+# Lists every runtime deprecation in the project's own code (engine/, recovery/ without its vendor/, tests/,
+# bin/) with file and line: Roadmap Phase B, B5 accepts no deprecations there (vendor/ is report only).
+own_code() {
+    local log="$1" count
+    grep -E 'PHP Deprecated:' "$log" \
+        | sed -E "s/^.*PHP Deprecated:[[:space:]]+(.*) in (.+) on line ([0-9]+)\$/\\2:\\3${tab}\\1/" \
+        | grep "$tab" | relative \
+        | grep -E '^(engine|recovery|tests|bin)/' | grep -vE '^recovery/common/vendor/' \
+        | sort | uniq -c | sort -rn > "$work/own" || true
+    count="$(wc -l < "$work/own" | tr -d ' ')"
+    {
+        if [[ "$count" -eq 0 ]]; then
+            echo "Eigener Code (engine/, recovery/, tests/, bin/): keine Laufzeit-Deprecations."
+            echo
+        else
+            echo "Eigener Code (engine/, recovery/, tests/, bin/): ${count} Fundstellen mit Laufzeit-Deprecations."
+            echo
+            echo '<details><summary>Fundstellen im eigenen Code (Anzahl, Datei:Zeile, Meldung)</summary>'
+            echo
+            echo '```'
+            sed -E 's/[[:space:]]+/ /g' "$work/own" | cut -c1-260 | head -100
+            echo '```'
+            echo '</details>'
+            echo
+        fi
+    } > "$work/own.md"
+    cat "$work/own.md"
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        cat "$work/own.md" >> "$GITHUB_STEP_SUMMARY"
+    fi
+}
+
 case "$mode" in
     lint)
         [[ $# -gt 0 ]] || { echo "usage: $0 lint <dir>..." >&2; exit 0; }
@@ -129,6 +161,7 @@ case "$mode" in
             | sed -E "s/^.*PHP Deprecated:[[:space:]]+(.*) in (.+) on line [0-9]+\$/\\2${tab}\\1/" \
             | grep "$tab" | relative > "$work/findings" || true
         report "$title" "$work/findings" "Meldungen im Log"
+        own_code "$file"
         ;;
     *)
         echo "usage: $0 lint <dir>... | log <file> [title]" >&2

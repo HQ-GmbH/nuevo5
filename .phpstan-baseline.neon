@@ -2871,11 +2871,6 @@ parameters:
 			path: engine/Library/Enlight/Event/Handler/Plugin.php
 
 		-
-			message: "#^Unreachable statement \\- code above always terminates\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Event/Handler/Plugin.php
-
-		-
 			message: "#^Variable \\$plugin might not be defined\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Event/Handler/Plugin.php
@@ -14676,19 +14671,9 @@ parameters:
 			path: engine/Shopware/Components/Captcha/AbstractCaptcha.php
 
 		-
-			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Captcha/DefaultCaptcha.php
-
-		-
 			message: "#^Parameter \\#1 \\$image of function imagepng expects GdImage, resource given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Captcha/DefaultCaptcha.php
-
-		-
-			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Captcha/LegacyCaptcha.php
 
 		-
 			message: "#^Parameter \\#1 \\$image of function imagepng expects GdImage, resource given\\.$#"
@@ -20683,11 +20668,6 @@ parameters:
 		-
 			message: "#^Parameter \\#1 \\$image of function imagecolorat expects GdImage, resource given\\.$#"
 			count: 1
-			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
-
-		-
-			message: "#^Parameter \\#1 \\$image of function imagedestroy expects GdImage, resource given\\.$#"
-			count: 2
 			path: engine/Shopware/Components/Thumbnail/Generator/Basic.php
 
 		-

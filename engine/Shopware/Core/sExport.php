@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -463,7 +466,7 @@ class sExport implements Enlight_Hook
                 }
 
                 if ($char_set !== 'UTF-8') {
-                    $string = utf8_decode($string);
+                    $string = mb_convert_encoding((string) $string, 'ISO-8859-1', 'UTF-8');
                 }
                 $string = html_entity_decode($string, ENT_NOQUOTES, $char_set);
 
@@ -471,7 +474,7 @@ class sExport implements Enlight_Hook
 
             case 'xml':
                 if ($char_set !== 'UTF-8') {
-                    $string = utf8_decode($string);
+                    $string = mb_convert_encoding((string) $string, 'ISO-8859-1', 'UTF-8');
                 }
 
                 return $string;

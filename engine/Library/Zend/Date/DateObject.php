@@ -17,6 +17,9 @@
  * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
  * @version    $Id$
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -911,17 +914,10 @@ abstract class Zend_Date_DateObject {
      */
     protected function calcSun($location, $horizon, $rise = false)
     {
-        // timestamp within 32bit
-        if (abs($this->_unixTimestamp) <= 0x7FFFFFFF) {
-            if ($rise === false) {
-                return date_sunset($this->_unixTimestamp, SUNFUNCS_RET_TIMESTAMP, $location['latitude'],
-                                   $location['longitude'], 90 + $horizon, $this->getGmtOffset() / 3600);
-            }
-            return date_sunrise($this->_unixTimestamp, SUNFUNCS_RET_TIMESTAMP, $location['latitude'],
-                                $location['longitude'], 90 + $horizon, $this->getGmtOffset() / 3600);
-        }
-
-        // self calculation - timestamp bigger than 32bit
+        // Self calculation for all timestamps: date_sunrise()/date_sunset() are deprecated since PHP 8.1, and
+        // they received the zenith as 90 + $horizon although $horizon is the cosine of the zenith (see
+        // Zend_Date::_checkLocation()), so their results were off. The calculation below was already used for
+        // timestamps beyond 32 bit and interprets $horizon correctly.
         // fix circle values
         $quarterCircle      = 0.5 * M_PI;
         $halfCircle         =       M_PI;

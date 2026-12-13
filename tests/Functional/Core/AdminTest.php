@@ -2539,7 +2539,6 @@ class AdminTest extends TestCase
     public function testOverwriteShippingAddressShouldAcceptUpperCaseCheckoutControllerName(): void
     {
         $reflectionMethod = TestReflectionHelper::getMethod(sAdmin::class, 'overwriteShippingAddress');
-        $reflectionMethod->setAccessible(true);
 
         $request = $this->front->Request();
         static::assertInstanceOf(Enlight_Controller_Request_Request::class, $request);
