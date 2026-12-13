@@ -46,6 +46,7 @@ parameters:
         - engine/Library/Enlight
         - themes/Frontend/Bare/Theme.php
         - themes/Frontend/Responsive/Theme.php
+        - themes/Frontend/Nuevo5/Theme.php
         - tools
     excludePaths:
         - engine/Shopware/Plugins/Community

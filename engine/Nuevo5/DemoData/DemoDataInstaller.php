@@ -29,6 +29,7 @@ use Shopware\Components\Api\Resource\Media as MediaResource;
 use Shopware\Components\Api\Resource\PropertyGroup as PropertyGroupResource;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Theme\Installer as ThemeInstaller;
 use Shopware_Components_Translation;
 
 /**
@@ -37,7 +38,7 @@ use Shopware_Components_Translation;
  * Everything is created through the API resources of the core (manufacturers, categories, property group, media,
  * articles) or, where no resource exists, with plain SQL (shopping world, blog post, premiums). Existing data is never
  * changed, apart from translations and accessory assignments of the demo articles themselves and the premiums of the
- * old demo data described at UPSTREAM_DEMO_PREMIUMS.
+ * old demo data described at UPSTREAM_DEMO_PREMIUMS. The theme of the default shop is set to nuevo5 (DemoTheme).
  *
  * The demo data is recognised by
  *  - the order numbers of the catalogue (prefix N5-), also for the entries in s_addon_premiums,
@@ -142,6 +143,7 @@ class DemoDataInstaller
         $this->translateProperties($propertyGroupId, $englishShopId);
         $this->installEmotion($mainCategoryId, $englishShopId);
         $this->installBlog($mainCategoryId, $englishShopId);
+        $this->addStats($this->getDemoTheme()->install($shop['id'], $englishShopId));
         $this->models->clear();
 
         if ($created === []) {
@@ -168,6 +170,7 @@ class DemoDataInstaller
         $this->removeCategories();
         $this->removeManufacturers();
         $this->removeMedia();
+        $this->addStats($this->getDemoTheme()->remove());
         $this->models->clear();
 
         return $this->stats;
@@ -1161,6 +1164,21 @@ class DemoDataInstaller
     private function fetchIds(string $sql, array $params, array $types = []): array
     {
         return array_values(array_map('intval', $this->connection->fetchFirstColumn($sql, $params, $types)));
+    }
+
+    /**
+     * @param array<string, int> $stats
+     */
+    private function addStats(array $stats): void
+    {
+        foreach ($stats as $type => $count) {
+            $this->stats[$type] = ($this->stats[$type] ?? 0) + $count;
+        }
+    }
+
+    private function getDemoTheme(): DemoTheme
+    {
+        return new DemoTheme($this->connection, $this->container->get(ThemeInstaller::class));
     }
 
     private function increment(string $type): void
