@@ -1,12 +1,12 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8b46715c3a61798cdd7becefd8ebd0a9`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `152c8cb69905d2b62d56db1cd9382f0f`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
 |---|---|---|
 | `aws/aws-crt-php` | 1.2.7 | Apache-2.0 |
-| `aws/aws-sdk-php` | 3.337.3 | Apache-2.0 |
+| `aws/aws-sdk-php` | 3.365.0 | Apache-2.0 |
 | `bcremer/line-reader` | 1.3.0 | MIT |
 | `beberlei/assert` | 3.3.2 | BSD-2-Clause |
 | `beberlei/doctrineextensions` | 1.3.0 | BSD-3-Clause |
@@ -27,18 +27,17 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `dompdf/dompdf` | 3.1.6 | LGPL-2.1 |
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later |
 | `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later |
-| `elasticsearch/elasticsearch` | 7.17.2 | Apache-2.0 oder LGPL-2.1-only |
+| `elasticsearch/elasticsearch` | 7.17.3 | Apache-2.0 oder LGPL-2.1-only |
 | `ezimuel/guzzlestreams` | 3.1.0 | MIT |
-| `ezimuel/ringphp` | 1.2.2 | MIT |
+| `ezimuel/ringphp` | 1.4.1 | MIT |
 | `fig/link-util` | 1.1.2 | MIT |
-| `firebase/php-jwt` | 6.5.0 | BSD-3-Clause |
+| `firebase/php-jwt` | 6.11.1 | BSD-3-Clause |
 | `friendsofphp/proxy-manager-lts` | 1.0.16 | MIT |
-| `google/auth` | 1.28.0 | Apache-2.0 |
-| `google/cloud-core` | 1.51.2 | Apache-2.0 |
-| `google/cloud-storage` | 1.31.2 | Apache-2.0 |
-| `google/crc32` | 0.2.0 | Apache-2.0 |
-| `guzzlehttp/guzzle` | 7.9.3 | MIT |
-| `guzzlehttp/promises` | 1.5.3 | MIT |
+| `google/auth` | 1.37.2 | Apache-2.0 |
+| `google/cloud-core` | 1.53.1 | Apache-2.0 |
+| `google/cloud-storage` | 1.38.0 | Apache-2.0 |
+| `guzzlehttp/guzzle` | 7.18.0 | MIT |
+| `guzzlehttp/promises` | 2.6.2 | MIT |
 | `guzzlehttp/psr7` | 2.13.7 | MIT |
 | `laminas/laminas-code` | 4.20.0 | BSD-3-Clause |
 | `laminas/laminas-escaper` | 2.19.0 | BSD-3-Clause |
@@ -61,8 +60,8 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `ralouphie/getallheaders` | 3.0.3 | MIT |
 | `ramsey/collection` | 1.3.0 | MIT |
 | `ramsey/uuid` | 4.2.3 | MIT |
-| `react/promise` | 2.10.0 | MIT |
-| `rize/uri-template` | 0.3.5 | MIT |
+| `react/promise` | 2.11.0 | MIT |
+| `rize/uri-template` | 0.3.8 | MIT |
 | `sabberworm/php-css-parser` | 9.5.0 | MIT |
 | `setasign/fpdf` | 1.8.5 | MIT |
 | `setasign/fpdi` | 2.6.11 | MIT |
