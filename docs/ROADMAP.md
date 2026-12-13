@@ -306,7 +306,7 @@ Termine laut php.net, gelesen am 11.12.2026.
 
 - Wöchentlich `composer audit` und Blick auf die Dependabot-Warnungen; Sicherheits-Patches innerhalb der Hauptversion werden unabhängig von den Phasen eingespielt, gebündelt in eigenen PRs.
 - Schwachstellenprozess nach [`SECURITY.md`](../SECURITY.md).
-- Plugin-Schnittstellen bleiben so weit wie möglich unverändert. Unvermeidbare Brüche (Symfony 7.4, Doctrine ORM 3 / DBAL 4, Smarty 4) werden angekündigt, im ersten Release gebündelt und vom Plugin-Migrationstool abgedeckt. Weitere Brüche (D6) folgen gebündelt in einer späteren Major-Version.
+- Plugin-Schnittstellen bleiben so weit wie möglich unverändert. Wo der Kern selbst etwas umbenennt oder ersetzt, leiten Brücken die alten Aufrufe weiter (Namespace-Brücke, Ereignis-Brücke für jQuery-Plugins, Kompatibilitätsmodus für Ext-JS-Plugins). Brüche aus den Bibliotheken selbst (Symfony 7.4, Doctrine ORM 3 / DBAL 4, Smarty 4) lassen sich nicht vollständig überbrücken: Sie werden angekündigt, im ersten Release gebündelt und vom Plugin-Migrationstool abgedeckt. Weitere Brüche (D6) folgen gebündelt in einer späteren Major-Version.
 
 ---
 
