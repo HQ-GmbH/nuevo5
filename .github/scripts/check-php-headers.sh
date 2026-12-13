@@ -14,7 +14,7 @@ set -euo pipefail
 
 # The root commit of this repository is the unchanged import of Shopware 5.7.20 (tag v5.7.20).
 base="${HEADER_CHECK_BASE:-$(git rev-list --max-parents=0 HEAD | tail -n 1)}"
-paths=(_sql/migrations engine/Nuevo5 engine/Shopware tests recovery themes/Frontend)
+paths=(_sql/migrations engine/Nuevo5 engine/Shopware tests recovery themes/Frontend tools)
 notice="Modified by the nuevo5 project"
 spdx="SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception"
 # Assembled from two parts so that this script does not match its own pattern.
