@@ -60,7 +60,7 @@ class DefaultShopLayer extends AbstractShopConfigurationLayer
             ->select('1')
             ->from('s_core_shops')
             ->andWhere($queryBuilder->expr()->eq('id', ':id'))
-            ->andWhere($queryBuilder->expr()->gt('`default`', 0))
+            ->andWhere($queryBuilder->expr()->gt('`default`', '0'))
             ->setParameter('id', $shopId)
             ->executeQuery()->fetchOne() !== false;
     }

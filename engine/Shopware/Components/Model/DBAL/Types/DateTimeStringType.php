@@ -30,7 +30,7 @@ namespace Shopware\Components\Model\DBAL\Types;
 use DateTime;
 use DateTimeInterface;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
-use Doctrine\DBAL\Types\ConversionException;
+use Doctrine\DBAL\Types\Exception\InvalidFormat;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 
@@ -39,17 +39,12 @@ use Doctrine\DBAL\Types\Types;
  */
 class DateTimeStringType extends Type
 {
-    public function getName()
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
-        return Types::DATETIME_MUTABLE;
+        return $platform->getDateTimeTypeDeclarationSQL($column);
     }
 
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
-    {
-        return $platform->getDateTimeTypeDeclarationSQL($fieldDeclaration);
-    }
-
-    public function convertToDatabaseValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
     {
         if (!$value instanceof DateTimeInterface && !empty($value)) {
             trigger_error('Deprecated the implicit conversion of strings to DateTime objects in Doctrine entities, it will be removed in Shopware 5.7. Relying on this conversion will throw a deprecation warning till then, please only insert DateTime objects.', E_USER_DEPRECATED);
@@ -62,7 +57,7 @@ class DateTimeStringType extends Type
                 ? $value->format($platform->getDateTimeFormatString()) : null;
     }
 
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?DateTime
     {
         if ($value === null) {
             return null;
@@ -70,7 +65,7 @@ class DateTimeStringType extends Type
 
         $val = DateTime::createFromFormat($platform->getDateTimeFormatString(), $value);
         if (!$val) {
-            throw ConversionException::conversionFailedFormat($value, Types::DATETIME_MUTABLE, $platform->getDateTimeFormatString());
+            throw InvalidFormat::new((string) $value, Types::DATETIME_MUTABLE, $platform->getDateTimeFormatString());
         }
 
         return $val;

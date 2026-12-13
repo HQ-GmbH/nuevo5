@@ -105,7 +105,7 @@ class DataCollectionResolver implements DataCollectionResolverInterface
     private function convertMediaPathsToIds(array $mediaPaths = []): array
     {
         return $this->connection->createQueryBuilder()
-            ->select(['id'])
+            ->select('id')
             ->from('s_media')
             ->where('path in (:paths)')
             ->setParameter('paths', $mediaPaths, ArrayParameterType::STRING)

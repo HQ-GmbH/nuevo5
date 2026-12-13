@@ -1067,14 +1067,14 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
     private function getShopsQueryBuilder(): QueryBuilder
     {
         $builder = $this->getManager()->getDBALQueryBuilder();
-        $builder->select([
+        $builder->select(
             's.id',
             's.name',
             'c.currency',
             'c.name AS currencyName',
             'c.templateChar AS currencyChar',
             '(c.symbol_position = 16) currencyAtEnd',
-        ])
+        )
             ->from('s_core_shops', 's')
             ->leftJoin('s', 's_core_currencies', 'c', 's.currency_id = c.id')
             ->orderBy('s.default', 'desc')
@@ -1170,7 +1170,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
     private function getShopNames(): array
     {
         $builder = $this->getManager()->getDBALQueryBuilder();
-        $builder->select(['s.id', 's.name'])
+        $builder->select('s.id', 's.name')
             ->from('s_core_shops', 's')
             ->orderBy('s.default', 'DESC')
             ->addOrderBy('s.name');

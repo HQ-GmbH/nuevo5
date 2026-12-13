@@ -111,7 +111,7 @@ class SyncBacklogCommand extends ShopwareCommand
     {
         $query = $this->container->get(\Doctrine\DBAL\Connection::class)->createQueryBuilder();
         $query = $query
-            ->select(['products.id', 'products.ordernumber'])
+            ->select('products.id', 'products.ordernumber')
             ->from('s_articles_details', 'products')
             ->andWhere('products.id > :lastId')
             ->andWhere('products.articleID = :article')

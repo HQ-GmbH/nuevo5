@@ -47,9 +47,11 @@ use DoctrineExtensions\Query\Mysql\Regexp;
 use DoctrineExtensions\Query\Mysql\Replace;
 use Exception;
 use Nuevo5\Components\Dbal\Types\JsonArrayType;
+use Nuevo5\Doctrine\Dbal\ObjectType;
 use Redis;
 use RuntimeException;
 use Shopware\Components\CacheManager;
+use Shopware\Components\Model\DBAL\Types\AllowInvalidArrayType;
 use Shopware\Components\ShopwareReleaseStruct;
 use Zend_Cache_Core;
 
@@ -96,6 +98,9 @@ class Configuration extends BaseConfiguration
      */
     public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release)
     {
+        // Doctrine DBAL 4 initializes the schema asset filter in the constructor
+        parent::__construct();
+
         // Specifies the FQCN of a subclass of the EntityRepository.
         // That will be available for all entities without a custom repository class.
         $this->setDefaultRepositoryClassName('Shopware\Components\Model\ModelRepository');
@@ -116,11 +121,11 @@ class Configuration extends BaseConfiguration
 
         Type::overrideType('datetime', \Shopware\Components\Model\DBAL\Types\DateTimeStringType::class);
         Type::overrideType('date', \Shopware\Components\Model\DBAL\Types\DateStringType::class);
-        Type::overrideType('array', \Shopware\Components\Model\DBAL\Types\AllowInvalidArrayType::class);
-        if (!Type::hasType(JsonArrayType::NAME)) {
-            // Doctrine DBAL 3 no longer ships "json_array"; keep it available for plugin models.
-            Type::addType(JsonArrayType::NAME, JsonArrayType::class);
-        }
+        // Doctrine DBAL 4 no longer ships the types "array" and "object", DBAL 3 no longer "json_array".
+        // nuevo5 registers them under the same names, so existing columns and plugin models keep working.
+        self::registerType(AllowInvalidArrayType::NAME, AllowInvalidArrayType::class);
+        self::registerType(ObjectType::NAME, ObjectType::class);
+        self::registerType(JsonArrayType::NAME, JsonArrayType::class);
 
         $this->addCustomStringFunction('DATE_FORMAT', DateFormat::class);
         $this->addCustomStringFunction('IFNULL', IfNull::class);
@@ -345,5 +350,22 @@ class Configuration extends BaseConfiguration
         }
 
         return new $provider();
+    }
+
+    /**
+     * Registers a column type in the global type registry of Doctrine DBAL; an existing type of the same name is
+     * replaced, as Type::overrideType() did for "array" before Doctrine DBAL 4.
+     *
+     * @param class-string<Type> $className
+     */
+    private static function registerType(string $name, string $className): void
+    {
+        if (Type::hasType($name)) {
+            Type::overrideType($name, $className);
+
+            return;
+        }
+
+        Type::addType($name, $className);
     }
 }

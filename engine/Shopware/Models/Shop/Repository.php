@@ -611,7 +611,7 @@ class Repository extends ModelRepository
     private function getDbalShopsQuery()
     {
         $query = $this->getEntityManager()->getConnection()->createQueryBuilder();
-        $query->select([
+        $query->select(
             'shop.id',
             'shop.name',
             'shop.base_url',
@@ -623,7 +623,7 @@ class Repository extends ModelRepository
             'IFNULL(main_shop.base_path, shop.base_path) as base_path',
             'IFNULL(main_shop.template_id, shop.template_id) as template_id',
             'IFNULL(main_shop.customer_scope, shop.customer_scope) as customer_scope',
-        ]);
+        );
         $query->from('s_core_shops', 'shop');
         $query->leftJoin('shop', 's_core_shops', 'main_shop', 'shop.main_id = main_shop.id');
 

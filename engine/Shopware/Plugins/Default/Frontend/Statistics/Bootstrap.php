@@ -415,9 +415,9 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
         }
         // Use plain sql, because the http cache should no be cleared
         $query = $connection->createQueryBuilder()
-            ->update('s_blog', 'b')
-            ->set('b.views', 'IFNULL(b.views, 0) + 1')
-            ->where('b.id = :id')
+            ->update('s_blog')
+            ->set('views', 'IFNULL(views, 0) + 1')
+            ->where('id = :id')
             ->setParameter('id', $blogArticleId);
         $query->executeStatement();
 

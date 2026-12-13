@@ -66,7 +66,7 @@ class CategoryProvider implements UrlProviderInterface
     public function getUrls(Context $context, $limit = null, $offset = null)
     {
         $qb = $this->getBaseQuery()
-            ->addSelect(['cat.id', 'cat.blog'])
+            ->addSelect('cat.id', 'cat.blog')
             ->orderBy('ISNULL(cat.path)', 'DESC')
             ->addOrderBy('id', 'ASC')
             ->setParameter('shop', $context->getShopId())
@@ -106,7 +106,7 @@ class CategoryProvider implements UrlProviderInterface
     public function getCount(Context $context)
     {
         return (int) $this->getBaseQuery()
-            ->addSelect(['COUNT(cat.id)'])
+            ->addSelect('COUNT(cat.id)')
             ->setParameter('shop', $context->getShopId())
             ->andWhere('cat.shops IS NULL OR cat.shops LIKE :shopLike')
             ->setParameter('shopLike', '%|' . $context->getShopId() . '|%')

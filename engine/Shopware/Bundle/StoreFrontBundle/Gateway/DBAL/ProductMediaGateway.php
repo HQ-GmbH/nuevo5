@@ -168,8 +168,8 @@ class ProductMediaGateway implements ProductMediaGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select($this->fieldHelper->getMediaFields())
-            ->addSelect($this->fieldHelper->getImageFields());
+        $query->select(...$this->fieldHelper->getMediaFields())
+            ->addSelect(...$this->fieldHelper->getImageFields());
 
         $query->from('s_articles_img', 'image')
             ->innerJoin('image', 's_media', 'media', 'image.media_id = media.id')

@@ -77,7 +77,7 @@ class CustomerGroupGateway implements CustomerGroupGatewayInterface
     public function getList(array $keys)
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select($this->fieldHelper->getCustomerGroupFields());
+        $query->select(...$this->fieldHelper->getCustomerGroupFields());
 
         $query->from('s_core_customergroups', 'customerGroup')
             ->leftJoin('customerGroup', 's_core_customergroups_attributes', 'customerGroupAttribute', 'customerGroupAttribute.customerGroupID = customerGroup.id')

@@ -152,7 +152,7 @@ class ProductReader extends GenericReader
         $ids = array_column($products, 'articleId');
 
         $query = $this->entityManager->getConnection()->createQueryBuilder();
-        $query->select(['articleID', 'GROUP_CONCAT(categoryID)']);
+        $query->select('articleID', 'GROUP_CONCAT(categoryID)');
         $query->from('s_articles_categories_ro');
         $query->where('articleID IN (:ids)');
         $query->groupBy('articleID');
@@ -183,7 +183,7 @@ class ProductReader extends GenericReader
         $variantIds = array_column($products, 'variantId');
 
         $query = $this->entityManager->getConnection()->createQueryBuilder();
-        $query->select(['articledetailsID', 'price']);
+        $query->select('articledetailsID', 'price');
         $query->from('s_articles_prices');
         $query->where('articleID IN (:ids)');
         $query->andWhere('articledetailsID IN (:variantIds)');

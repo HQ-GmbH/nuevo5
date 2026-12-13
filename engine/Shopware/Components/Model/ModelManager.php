@@ -30,7 +30,6 @@ namespace Shopware\Components\Model;
 use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
-use Doctrine\Deprecations\Deprecation;
 use Doctrine\Inflector\Inflector;
 use Doctrine\Inflector\NoopWordInflector;
 use Doctrine\ORM\EntityManager;
@@ -41,6 +40,7 @@ use Doctrine\ORM\Mapping\PropertyAccessors\PropertyAccessor;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use InvalidArgumentException;
+use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Components\Model\ClassUtils;
 use Shopware\Components\Model\Query\SqlWalker\ForceIndexWalker;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
@@ -109,9 +109,8 @@ class ModelManager extends EntityManager
     public function flush($entity = null): void
     {
         if ($entity !== null) {
-            Deprecation::trigger(
-                'nuevo5/nuevo5',
-                'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
+            BridgeDeprecation::trigger(
+                'orm-flush-argument',
                 'Calling %s() with an argument is deprecated, Doctrine ORM 3 always flushes all pending changes. Call flush() without argument.',
                 __METHOD__
             );
@@ -137,9 +136,8 @@ class ModelManager extends EntityManager
             return;
         }
 
-        Deprecation::trigger(
-            'nuevo5/nuevo5',
-            'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/STICHPUNKTE.md',
+        BridgeDeprecation::trigger(
+            'orm-clear-argument',
             'Calling %s() with an entity name is deprecated, Doctrine ORM 3 only clears the whole entity manager. Use detach() for single entities or clear() without argument.',
             __METHOD__
         );
@@ -154,11 +152,14 @@ class ModelManager extends EntityManager
     }
 
     /**
+     * Returns a query builder of the connection; with the core connection it keeps the methods of Doctrine DBAL 3
+     * that are bridged by nuevo5 (see Nuevo5\Components\Dbal\QueryBuilder).
+     *
      * @return DBALQueryBuilder
      */
     public function getDBALQueryBuilder()
     {
-        return new DBALQueryBuilder($this->getConnection());
+        return $this->getConnection()->createQueryBuilder();
     }
 
     /**

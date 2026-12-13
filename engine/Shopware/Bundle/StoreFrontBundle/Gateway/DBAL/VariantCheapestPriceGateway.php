@@ -109,8 +109,8 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
          */
         $cheapestPriceQuery = $this->getCheapestPriceQuery($mainQuery, $criteria);
 
-        $mainQuery->select($this->fieldHelper->getPriceFields())
-            ->addSelect($this->fieldHelper->getUnitFields())
+        $mainQuery->select(...$this->fieldHelper->getPriceFields())
+            ->addSelect(...$this->fieldHelper->getUnitFields())
             ->addSelect('variantCheapestPrice.ordernumber as __variant_ordernumber')
             ->addSelect('variantCheapestPrice.different_price_count as __different_price_count');
 

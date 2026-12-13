@@ -778,21 +778,21 @@
   - `Connection::fetchAll()`, `fetchAssoc()`, `fetchArray()`, `fetchColumn()` → `fetchAllAssociative()`, `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`.
   - Ergebnis von `executeQuery()`/`QueryBuilder` ist `Doctrine\DBAL\Result`: `fetch()`, `fetchAll()`, `fetchColumn()` und PDO-Abrufmodi (`PDO::FETCH_*`, `FetchMode`) gibt es nicht mehr. Ersatz: `PDO::FETCH_ASSOC` → `fetchAssociative()`/`fetchAllAssociative()`, `PDO::FETCH_COLUMN` → `fetchOne()`/`fetchFirstColumn()`, `PDO::FETCH_NUM` → `fetchNumeric()`/`fetchAllNumeric()`, `PDO::FETCH_KEY_PAIR` → `fetchAllKeyValue()`, `PDO::FETCH_GROUP|PDO::FETCH_UNIQUE` → `fetchAllAssociativeIndexed()`. Für `PDO::FETCH_GROUP` (ohne `UNIQUE`) gibt es in DBAL keinen Ersatz; der Kern nutzt dafür `Nuevo5\Components\Dbal\GroupedResult::fetchAllAssociativeGrouped()` bzw. `::fetchAllColumnGrouped()` (für `PDO::FETCH_GROUP|PDO::FETCH_COLUMN`), Plugins dürfen sie mitbenutzen.
   - Typ-Konstanten an `Doctrine\DBAL\Types\Type` (`Type::TARRAY`, `Type::DATE`, `Type::DATETIME`, …) → `Doctrine\DBAL\Types\Types` (`Types::ARRAY`, `Types::DATE_MUTABLE`, `Types::DATETIME_MUTABLE`, …).
-  - Spaltentyp `json_array` → `json`. Übergangsweise registriert nuevo5 `json_array` selbst (`Nuevo5\Components\Dbal\Types\JsonArrayType`, wie bisher leeres Array bei leerer Spalte, als veraltet markiert, fällt mit D1b weg).
+  - Spaltentyp `json_array` → `json`. Übergangsweise registriert nuevo5 `json_array` selbst (`Nuevo5\Components\Dbal\Types\JsonArrayType`, wie bisher leeres Array bei leerer Spalte, als veraltet markiert; bleibt auch unter DBAL 4 registriert).
   - `Doctrine\DBAL\DBALException` → `Doctrine\DBAL\Exception`.
   - `Doctrine\DBAL\Driver\Statement`, `Driver\ResultStatement`, `ForwardCompatibility\*` → `Doctrine\DBAL\Statement` bzw. `Doctrine\DBAL\Result`.
   - `Doctrine\DBAL\Connection` erfüllt nicht mehr `Doctrine\DBAL\Driver\Connection`. Typangaben auf `Driver\Connection` für den Dienst `dbal_connection` schlagen fehl → `Doctrine\DBAL\Connection` verwenden.
   - Eine eigene PDO-Verbindung kann DBAL nicht mehr per Parameter `pdo` übernehmen. Der Kern löst das mit einem eigenen Treiber (`Nuevo5\Components\Dbal\SharedPdoMySqlDriver`). Wer die native Verbindung braucht: `$connection->getNativeConnection()` statt `getWrappedConnection()`.
   - Hilfsklasse `Doctrine\DBAL\Tools\Console\Helper\ConnectionHelper` entfernt (Konsole nutzt die Befehle der ORM-Konsole direkt).
-- Übergangslösung im Kern: DBAL 3 akzeptiert keine Parameternamen mit führendem Doppelpunkt mehr (`[':id' => 1]` → Fehler „Named parameter "id" does not have a bound value“). `Nuevo5\Components\Dbal\Connection` entfernt den Doppelpunkt bei `executeQuery()`, `executeCacheQuery()` und `executeStatement()` (damit auch bei allen `fetch*()`-Methoden und dem DBAL-QueryBuilder) und meldet das als Doctrine-Deprecation (`nuevo5/nuevo5`). Plugins sollten die Namen ohne Doppelpunkt schreiben (`['id' => 1]`, `->setParameter('id', 1)`); die Übergangslösung fällt mit D1b weg. Nicht abgedeckt: `Statement::bindValue()` nach `prepare()`.
+- Übergangslösung im Kern: DBAL 3 akzeptiert keine Parameternamen mit führendem Doppelpunkt mehr (`[':id' => 1]` → Fehler „Named parameter "id" does not have a bound value“). `Nuevo5\Components\Dbal\Connection` entfernt den Doppelpunkt bei `executeQuery()`, `executeCacheQuery()` und `executeStatement()` (damit auch bei allen `fetch*()`-Methoden und dem DBAL-QueryBuilder) und meldet das als Doctrine-Deprecation (`nuevo5/nuevo5`). Plugins sollten die Namen ohne Doppelpunkt schreiben (`['id' => 1]`, `->setParameter('id', 1)`); die Übergangslösung bleibt auch unter DBAL 4 (D1b). Nicht abgedeckt: `Statement::bindValue()` nach `prepare()`.
 - Veraltet in DBAL 3, entfernt in DBAL 4 (funktioniert noch, bitte umstellen):
   - `QueryBuilder::execute()` → `executeQuery()` (SELECT) bzw. `executeStatement()` (INSERT/UPDATE/DELETE, liefert die Anzahl Zeilen).
   - `Connection::executeUpdate()`, `exec()` → `executeStatement()`; `query()` → `executeQuery()`.
   - Parameter an `Statement::execute()`/`executeQuery()`/`executeStatement()` und `bindParam()` → Parameter direkt an `Connection::executeQuery()`/`executeStatement()` bzw. `bindValue()`.
   - `Connection::PARAM_INT_ARRAY`, `PARAM_STR_ARRAY` → `Doctrine\DBAL\ArrayParameterType::INTEGER`, `::STRING`; `PDO::PARAM_INT`, `PDO::PARAM_STR` → `Doctrine\DBAL\ParameterType::INTEGER`, `::STRING`.
-  - `ExpressionBuilder::andX()`, `orX()` → `and()`, `or()`; `QueryBuilder::resetQueryPart('where'|'groupBy'|'orderBy'|…)` → `resetWhere()`, `resetGroupBy()`, `resetOrderBy()`, …; `getQueryPart()` und `QueryBuilder::getConnection()` ohne Ersatz (der Kern nutzt beide noch, Umstellung in D1b).
+  - `ExpressionBuilder::andX()`, `orX()` → `and()`, `or()`; `QueryBuilder::resetQueryPart('where'|'groupBy'|'orderBy'|…)` → `resetWhere()`, `resetGroupBy()`, `resetOrderBy()`, …; `getQueryPart()` und `QueryBuilder::getConnection()` ohne Ersatz in DBAL (seit D1b als Brücke erhalten; für die Select-Ausdrücke gibt es `getSelectExpressions()`).
   - `Connection::getSchemaManager()` → `createSchemaManager()`; `listTableDetails()` → `introspectTable()`; `createSchema()` → `introspectSchema()`; `Comparator::compare()`/`SchemaDiff::toSql()` → `$schemaManager->createComparator()->compareSchemas()` und `$platform->getAlterSchemaSQL($diff)`; `ForeignKeyConstraint::getColumns()` → `getLocalColumns()`; `Type::getName()` → `Type::getTypeRegistry()->lookupName($type)`.
-  - Spaltentypen `array` und `object` (in DBAL 4 entfernt; der Kern nutzt `array` noch, D1b).
+  - Spaltentypen `array` und `object` (in DBAL 4 entfernt; nuevo5 registriert beide seit D1b selbst, Abschnitt „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“).
 - ORM 2.20 (funktioniert noch, entfällt mit ORM 3):
   - `Doctrine\ORM\ORMException` → `Doctrine\ORM\Exception\ORMException` (Kern umgestellt; `catch (Doctrine\ORM\ORMException)` fängt weiterhin auch die neuen Ausnahmen).
   - `LifecycleEventArgs::getEntity()`, `getEntityManager()` → `getObject()`, `getObjectManager()`.
@@ -847,7 +847,7 @@
 
 ### Doctrine ORM 3 / DBAL 4: Änderungen für Plugins
 
-- Was: Seit Phase D, D1b (in Arbeit seit 13.12.2026) liefert nuevo5 `doctrine/orm` 3.8 statt 2.20 (Teil 1, D1b-1); `doctrine/dbal` 4 folgt in Teil 2 (D1b-2, Abschnitt wird dann ergänzt). Mit ORM 3 angehoben: `doctrine/persistence` 4, `doctrine/collections` 2, `doctrine/event-manager` 2, `doctrine/lexer` 3, `doctrine/annotations` 2 (nur noch für die Annotation-Brücke, auf Packagist als aufgegeben markiert). `doctrine/common` ist nicht mehr installiert. Einstufung: Bruch für Plugins, die die unten genannten entfernten APIs nutzen; Plugin-Modelle mit Docblock-Annotationen und die Kern-Schnittstellen bleiben nutzbar. Quelle der Doctrine-Angaben: `vendor/doctrine/orm/UPGRADE.md` (Abschnitte „Upgrade to 3.0“ und folgende) und der Quelltext von `doctrine/orm` 3.8.0.
+- Was: Seit Phase D, D1b (13.12.2026) liefert nuevo5 `doctrine/orm` 3.8 statt 2.20 (Teil 1, D1b-1) und `doctrine/dbal` 4.6 statt 3.10 (Teil 2, D1b-2; Angaben ab „DBAL 4 (Teil 2, D1b-2)“ weiter unten). Mit ORM 3 angehoben: `doctrine/persistence` 4, `doctrine/collections` 2, `doctrine/event-manager` 2, `doctrine/lexer` 3, `doctrine/annotations` 2 (nur noch für die Annotation-Brücke, auf Packagist als aufgegeben markiert). `doctrine/common` ist nicht mehr installiert. Einstufung: Bruch für Plugins, die die unten genannten entfernten APIs nutzen; Plugin-Modelle mit Docblock-Annotationen und die Kern-Schnittstellen bleiben nutzbar. Quelle der Doctrine-Angaben: `vendor/doctrine/orm/UPGRADE.md` (Abschnitte „Upgrade to 3.0“ und folgende) und der Quelltext von `doctrine/orm` 3.8.0.
 - Unverändert: `Shopware()->Models()` und der Dienst `models` (`Shopware\Components\Model\ModelManager`, weiter Unterklasse von `Doctrine\ORM\EntityManager`; die Klasse ist in ORM 3 nur per Docblock `@final`, nicht nativ final), Repository-Methoden, Enlight-Ereignisse der Modelle (`<Modellklasse>::prePersist`, `::postUpdate` usw.), Attribut-Modelle (`Shopware\Models\Attribute\*`, werden jetzt mit PHP-Attributen erzeugt), Dienst `modelannotations` (jetzt `Nuevo5\Components\Model\ModelMappingDriver`), Aliase `Doctrine\ORM\Mapping\Driver\AnnotationDriver` und `models.annotations_reader` im Container.
 - Brücken im Kern (funktionieren weiter und melden eine Doctrine-Deprecation mit Paket `nuevo5/nuevo5`; bitte umstellen):
   - Plugin-Modelle mit Docblock-Annotationen (`@ORM\Entity`, `@ORM\Column`, …): ORM 3 liest nur noch PHP-Attribute und XML. `Nuevo5\Components\Model\ModelMappingDriver` entscheidet je Klasse: Trägt die Klassendeklaration ein Mapping-Attribut (`#[ORM\Entity]`, `#[ORM\MappedSuperclass]`, …), liest der Attribut-Treiber von Doctrine; sonst liest die Annotation-Brücke (`engine/Library/Doctrine/Nuevo5`, MIT) die Docblocks und erzeugt dieselben Metadaten. `@ORM\JoinColumns({…})` und die Optionen `indexes`/`uniqueConstraints` von `@ORM\Table` werden umgesetzt; `@ORM\JoinTable` auf der inversen Seite (`mappedBy`) einer ManyToMany-Zuordnung wird wie in ORM 2 ignoriert (ORM 3 würde es ablehnen). Unbekannte Annotationen außerhalb von `Doctrine\ORM\Mapping` werden übersprungen. Eine Klasse wird entweder über Attribute oder über Annotationen gelesen, nicht gemischt; Elternklassen (`MappedSuperclass`) dürfen die andere Schreibweise nutzen.
@@ -931,6 +931,83 @@
 
 - Rector: nuevo5 hat die Kern-Modelle mit Rector 2.9.4 umgestellt (`RectorConfig::configure()->withAttributesSets(doctrine: true)`, nicht Teil von nuevo5). Rector setzt relative Klassennamen in `targetEntity` und `repositoryClass` ohne Namensraum ein (`targetEntity="Detail"` wird zu `\Detail::class`); diese Stellen danach von Hand mit dem Namensraum der Modellklasse ergänzen. `JoinTable` auf inversen ManyToMany-Seiten entfernen. Den `flush()`-Aufruf ohne Argument und `Doctrine\ORM\Exception\ORMException` stellen die ORM-3-Regeln von `rector/rector-doctrine` um (siehe Abschnitt „Doctrine DBAL 3 / ORM 2.20“).
 - Fundstellen: `composer.json`, `composer.lock`, `engine/Nuevo5/Components/Model/` (`ModelMappingDriver`, `LegacyDoctrineClasses`, `ClassUtils`), `engine/Nuevo5/Components/Console/EntityManagerHelper.php`, `engine/Library/Doctrine/Nuevo5/` (Annotation-Brücke), `engine/Library/Doctrine/ORM/Proxy/ProxyFactory.php` und `engine/Library/Doctrine/ORM/Persisters/Entity/BasicEntityPersister.php` (Überschreibungen auf ORM 3.8.0 übertragen), `engine/Shopware/Components/Model/` (`Configuration`, `ModelManager`, `QueryBuilder`, `ModelRepository`, `Generator`), `tests/Unit/Components/Model/ModelMappingDriverTest.php`, `vendor/doctrine/orm/UPGRADE.md`.
+- DBAL 4 (Teil 2, D1b-2): `doctrine/dbal` 4.6 statt 3.10. Quelle der Doctrine-Angaben: `UPGRADE.md` von `doctrine/dbal` 4.6.0 (Abschnitte „Upgrade to 4.0“ und folgende; nicht im Paket enthalten, im Quell-Repository von Doctrine) und der Quelltext von `doctrine/dbal` 4.6.0. Unverändert: `Shopware()->Db()` (Zend-Adapter auf derselben PDO-Verbindung), Dienste `dbal_connection` und `Doctrine\DBAL\Connection` (weiter `Nuevo5\Components\Dbal\Connection`), `ModelManager::getDBALQueryBuilder()`, der Search-QueryBuilder (`Shopware\Bundle\SearchBundleDBAL\QueryBuilder`, `getConnection()` bleibt dort Teil der Such-API).
+- Brücken für DBAL 4 im Kern (gelten für die Verbindung des Kerns und alles, was sie erzeugt; melden eine Doctrine-Deprecation mit Paket `nuevo5/nuevo5`, jede Brücke mit eigener Kennung im Link, z. B. `…/STICHPUNKTE.md#dbal-querybuilder-execute`, damit `doctrine/deprecations` sie getrennt meldet. Doctrine-Deprecations sind standardmäßig aus; mit der Umgebungsvariablen `DOCTRINE_DEPRECATIONS=trigger` (z. B. `SetEnv` im Webserver oder vor `bin/console`) werden sie als PHP-Deprecation ausgegeben und landen im Shop auf Stufe DEBUG im Log `var/log/core_<Umgebung>-<Datum>.log`; bitte umstellen):
+  - Verbindung: `executeUpdate()`, `exec()` → `executeStatement()`; `query()` → `executeQuery()`; `getSchemaManager()` → `createSchemaManager()`; `getExpressionBuilder()` → `createExpressionBuilder()`; `getWrappedConnection()` → `getNativeConnection()` (PDO).
+  - `lastInsertId('name')`: Das Argument wird ignoriert. Ohne Identitätswert wirft DBAL 4 eine Ausnahme (UPGRADE.md: „`Connection::lastInsertId()` throws an exception when there's no identity value“); der Kern liefert wie DBAL 3 unter MySQL `"0"`.
+  - `quote($wert)` mit Zahl, `null` oder zweitem Argument (Parametertyp): DBAL 4 nimmt nur Zeichenketten (UPGRADE.md: „`Statement::quote()` only accepts strings“). Der Kern wandelt den Wert in eine Zeichenkette (`null` → `''`) und ignoriert den Typ. Besser: Parameter statt `quote()`.
+  - Parametertypen als Ganzzahl (`\PDO::PARAM_INT`, `\PDO::PARAM_STR`, `\PDO::PARAM_BOOL`, `\PDO::PARAM_NULL`, `\PDO::PARAM_LOB` und die Zahlenwerte von `Connection::PARAM_INT_ARRAY`/`PARAM_STR_ARRAY` aus DBAL 3) an `executeQuery()`, `executeStatement()`, allen `fetch*()`-Methoden, `insert()`/`update()`/`delete()`, `QueryBuilder::setParameter()`/`setParameters()` und `Statement::bindValue()`: DBAL 4 verlangt die Enums `Doctrine\DBAL\ParameterType` und `Doctrine\DBAL\ArrayParameterType`. Der Kern wandelt die Zahlen um (`Nuevo5\Components\Dbal\LegacyParameterTypes`).
+  - Ergebnis (`Nuevo5\Doctrine\Dbal\Result`, Unterklasse von `Doctrine\DBAL\Result`): `fetch()` und `fetchAll()` mit `PDO::FETCH_ASSOC` (Standard), `PDO::FETCH_NUM` oder `PDO::FETCH_COLUMN` bzw. den Konstanten von `Doctrine\DBAL\FetchMode` (Klasse als Alias wieder vorhanden: `ASSOCIATIVE`, `NUMERIC`, `COLUMN`). Andere Abrufmodi werfen wie in DBAL 3 eine Ausnahme. Ersatz: `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`.
+  - Vorbereitete Anweisung (`Nuevo5\Doctrine\Dbal\Statement`, aus `prepare()`): `execute($params)`, `executeQuery($params)` und `executeStatement($params)` mit Parametern (DBAL 4: `execute()` privat, Parameter nur noch per `bindValue()`). `bindParam()` ist entfernt und nicht überbrückt → `bindValue()`.
+  - QueryBuilder (`Nuevo5\Components\Dbal\QueryBuilder`, aus `createQueryBuilder()`): `execute()` (SELECT/UNION → `Result`, sonst Anzahl Zeilen) → `executeQuery()` bzw. `executeStatement()`; `getConnection()` → die Verbindung, die den QueryBuilder erzeugt hat; `select(['a', 'b'])`, `addSelect([...])`, `groupBy([...])`, `addGroupBy([...])` mit Array → variable Argumente (`select('a', 'b')` bzw. `select(...$felder)`); `update('tabelle', 'alias')`, `delete('tabelle', 'alias')` → `update('tabelle alias')` bzw. Spalten ohne Alias; `resetQueryPart('where'|'groupBy'|'having'|'orderBy')` und `resetQueryParts([...])` → `resetWhere()`, `resetGroupBy()`, `resetHaving()`, `resetOrderBy()` (andere Teile werfen eine `LogicException`); `getQueryPart('select')`/`getQueryParts()` (nur noch der Teil `select`) → `getSelectExpressions()` (Ergänzung von nuevo5, nicht veraltet; DBAL 4 gibt die Teile nicht mehr heraus).
+  - `ExpressionBuilder::andX()`, `orX()` → `and()`, `or()`. Das Ergebnis kennt weiter `add()` und `addMultiple()` (`null` und leere Ausdrücke werden wie in DBAL 3 übersprungen), `count()` und `__toString()`. Ersatz für schrittweises Aufbauen: Bedingungen in einem Array sammeln und `$expr->and(...$bedingungen)` bzw. `CompositeExpression::with()`.
+  - Spaltentypen `array` und `object` (in DBAL 4 entfernt, UPGRADE.md: „Removed `ArrayType`, `ObjectType`“): Der Kern registriert beide selbst, `array` wie bisher mit `Shopware\Components\Model\DBAL\Types\AllowInvalidArrayType` (unlesbare Werte → leeres Array), `object` mit `Nuevo5\Doctrine\Dbal\ObjectType` (Kopie aus `doctrine/dbal` 3.10.7, MIT). Format in der Datenbank unverändert (PHP-`serialize()`), keine Datenmigration. Geprüft: Alle Werte der Kern-Spalten mit diesen Typen (`s_core_config_values.value`, `s_core_config_elements.value` und `.options`, `s_core_config_mails.context`, `s_core_templates_config_elements.default_value`/`.selection`/`.attributes`, `s_core_templates_config_set.element_values`, `s_core_templates_config_layout.attributes`, `s_core_templates_config_values.value`) liefern unter DBAL 3 und DBAL 4 dieselben PHP-Werte. Für neue Spalten trotzdem `json` verwenden (PHP-`unserialize()` auf Datenbankwerten ist ein Sicherheitsrisiko). `json_array` bleibt ebenfalls registriert (`Nuevo5\Components\Dbal\Types\JsonArrayType`, veraltet).
+  - Datumsspalten: DBAL 4 liest die Spaltenarten `DATE`, `DATETIME`, `TIMESTAMP`, `TIME` und `YEAR` beim Einlesen des Schemas als `date_immutable` usw. (UPGRADE.md, Tabelle „Doctrine type“). Der Kern ordnet sie wie bisher `date`, `datetime` und `time` zu (Attribut-Verwaltung, erzeugte Attribut-Modelle, `TypeMapping`).
+- Entfernt in DBAL 4 ohne Brücke (Aufruf führt zu einem Fehler):
+  - Konstanten `Connection::PARAM_INT_ARRAY`, `PARAM_STR_ARRAY`, `PARAM_ASCII_STR_ARRAY` (Konstanten einer Doctrine-Klasse lassen sich nicht nachrüsten) → `ArrayParameterType::INTEGER`, `::STRING`, `::ASCII`. Ebenso die Ganzzahl-Konstanten von `ParameterType` (jetzt ein Enum, `ParameterType::INTEGER` ist kein `int` mehr).
+  - Typ-Unterklassen brauchen die nativen Signaturen von DBAL 4: `convertToPHPValue(mixed $value, AbstractPlatform $platform): mixed`, `convertToDatabaseValue(mixed $value, AbstractPlatform $platform): mixed`, `getSQLDeclaration(array $column, AbstractPlatform $platform): string`. `getName()` und `requiresSQLCommentHint()` ruft DBAL nicht mehr auf (Kommentare `(DC2Type:…)` an Spalten entfallen; vorhandene Kommentare schaden nicht). Name des Typs einer Spalte: `$column->getTypeName()` (DBAL 4.6; `Type::getTypeRegistry()->lookupName()` geht noch, ist aber veraltet).
+  - `Connection::getEventManager()`, das dritte Argument `$eventManager` von `DriverManager::getConnection()` und die DBAL-Ereignisse (`postConnect`, Transaktions- und Schema-Ereignisse; Namensraum `Doctrine\DBAL\Event` entfernt) → Treiber-Middlewares; Sitzungsvariablen über `config.php` (`db` → `session`). Der Ereignis-Manager des ORM (`Shopware()->Models()->getEventManager()`) bleibt.
+  - `Connection::connect()` ist geschützt (UPGRADE.md: „Removed `Connection::getWrappedConnection()`, `Connection::connect()` made `protected`“); eine Verbindung baut DBAL bei der ersten Abfrage selbst auf.
+  - `CompositeExpression::add()`, `addMultiple()` an selbst erzeugten Ausdrücken (`new CompositeExpression(...)`, `CompositeExpression::and(...)`) → `with()`.
+  - `QueryBuilder::getType()`, `getState()`, `add()` (`->add('where', …)` → `where(…)`) und die Konstanten `QueryBuilder::SELECT`, `DELETE`, `UPDATE`.
+  - `serverVersion` in `config.php` (`db` → `serverVersion`, Standard leer) muss drei Zahlen haben (`'8.0.31'` statt `'8.0'`); das Präfix `mariadb-` ist nicht mehr erlaubt (`'10.11.6-MariaDB'`).
+  - Datenbank-Versionen: DBAL 4 unterstützt MySQL ab 5.7 und MariaDB ab 10.4.3 (UPGRADE.md: „Removed support for MySQL 5.6 and older“, „Removed support for MariaDB 10.4.2 and older“); ältere MariaDB-Versionen bekommen die allgemeine MariaDB-Plattform ohne Gewähr. Veraltet und mit DBAL 5 entfallend: MySQL 5.7 bis 8.3 und MariaDB vor 10.11 (Deprecation von `doctrine/dbal` beim Verbindungsaufbau). Die Systemprüfung von nuevo5 (`System.xml`, MariaDB ab 10.1) ist noch nicht angepasst.
+  - MySQL-Tabellen ohne Angabe von Zeichensatz, Sortierung und Speicher-Engine (z. B. per `SchemaTool` oder `Schema::createTable()`) übernehmen die Vorgaben der Datenbank; DBAL setzt keine eigenen mehr. Der Kern gibt über `db` → `defaultTableOptions` weiter `utf8`/`utf8_unicode_ci` vor.
+  - Ganzzahlen aus `BIGINT`-Spalten liefert die ORM-Hydrierung als `int` (vorher Zeichenkette), soweit der Wert in einen PHP-`int` passt. Direkte Abfragen über die Verbindung liefern weiter Zeichenketten (Verbindung ohne native Typen).
+  - Schema-API: `AbstractSchemaManager::listTableDetails()` → `introspectTable()`, `createSchema()` → `introspectSchema()`, `Comparator::compare()` → `$schemaManager->createComparator()->compareSchemas()`, `SchemaDiff::toSql()` → `$platform->getAlterSchemaSQL($diff)`, `AbstractPlatform::getName()` → `instanceof`-Prüfung der Plattform (z. B. `AbstractMySQLPlatform`).
+- Veraltet in DBAL 4.6 (funktioniert noch, entfällt mit DBAL 5; der Kern nutzt einige davon noch): statische Methoden von `Doctrine\DBAL\Types\Type` (`getType()`, `addType()`, `overrideType()`, `hasType()`, `lookupName()`, `getTypeRegistry()`) → Typen über den `TypeProvider` der Verbindung (`$connection->getConfiguration()->getTypeProvider()->get('money')`); `AbstractAsset::getName()` an Tabellen, Spalten und Indizes → `getObjectName()`; `Table::addColumn()` u. a. → Editoren (`Table::editor()`); `Types::DATE_MUTABLE`, `DATETIME_MUTABLE`, `TIME_MUTABLE` (veränderliche Datumstypen) → `*_IMMUTABLE`.
+- Beispiele DBAL 4 (MIT-0: frei kopierbarer eigener Beispielcode):
+
+  ```php
+  // vorher (DBAL 3; mit nuevo5 weiter lauffähig, aber veraltet)
+  $rows = $connection->executeQuery(
+      'SELECT id, name FROM s_articles WHERE id IN (:ids)',
+      ['ids' => $ids],
+      ['ids' => Connection::PARAM_INT_ARRAY]
+  )->fetchAll(\PDO::FETCH_ASSOC);
+  $query = $connection->createQueryBuilder();
+  $query->select(['product.id', 'product.name'])
+      ->from('s_articles', 'product')
+      ->where($query->expr()->andX('product.active = 1', 'product.id > :id'))
+      ->setParameter('id', 5, \PDO::PARAM_INT);
+  $ids = $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+  $connection->executeUpdate('UPDATE s_articles SET changetime = NOW() WHERE id = ?', [$id]);
+
+  // nachher (DBAL 4)
+  $rows = $connection->executeQuery(
+      'SELECT id, name FROM s_articles WHERE id IN (:ids)',
+      ['ids' => $ids],
+      ['ids' => ArrayParameterType::INTEGER]
+  )->fetchAllAssociative();
+  $query = $connection->createQueryBuilder();
+  $query->select('product.id', 'product.name')
+      ->from('s_articles', 'product')
+      ->where($query->expr()->and('product.active = 1', 'product.id > :id'))
+      ->setParameter('id', 5, ParameterType::INTEGER);
+  $ids = $query->executeQuery()->fetchFirstColumn();
+  $connection->executeStatement('UPDATE s_articles SET changetime = NOW() WHERE id = ?', [$id]);
+  ```
+
+  ```php
+  // vorher (eigener Spaltentyp, DBAL 3)
+  public function convertToPHPValue($value, AbstractPlatform $platform)
+  {
+      return $value === null ? null : new Money((int) $value);
+  }
+
+  public function getName()
+  {
+      return 'money';
+  }
+
+  // nachher (DBAL 4)
+  public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?Money
+  {
+      return $value === null ? null : new Money((int) $value);
+  }
+  ```
+
+- Fundstellen DBAL 4: `engine/Nuevo5/Components/Dbal/` (`Connection`, `QueryBuilder`, `ExpressionBuilder`, `LegacyCompositeExpression`, `LegacyParameterTypes`, `Types/JsonArrayType.php`), `engine/Library/Doctrine/Nuevo5/Dbal/` (`Result`, `Statement`, `ObjectType`, `FetchMode`; Kopien aus `doctrine/dbal` 3.10.7, MIT), `engine/Shopware/Components/Model/Configuration.php` (Typen `array`, `object`, `json_array`), `engine/Shopware/Components/DependencyInjection/Bridge/Models.php` (Datumstypen), `tests/Functional/Components/Dbal/Dbal4BridgeTest.php`.
 
 ---
 
@@ -1007,6 +1084,7 @@
 
 - Was: `.php-cs-fixer.php`: Regel `header_comment` entfernt (sie würde Änderungsvermerk und Dateikopf entfernen), Regel `no_blank_lines_after_phpdoc` abgeschaltet. `.gitattributes`: `README.md`, `CHANGELOG.md` und `THIRD-PARTY-NOTICES.md` sind in Archiven enthalten, weil sie Pflichthinweise tragen; übrige `*.md` und `.github/` bleiben `export-ignore`.
 - Werkzeugversionen (Phase B, B3, 2026-12-12): PHPStan 1.12 mit den Erweiterungen für Doctrine, PHPUnit und Symfony sowie `staabm/phpstan-dba` 0.2, PHPUnit 9.6, Prophecy 1.27, PHP-CS-Fixer 3.95 (in `vendor-bin/cs-fixer`). Alle laufen auf PHP 8.2 bis 8.5. Grundsatz: Werkzeuge nur innerhalb ihrer Hauptversion; PHPStan 2 und PHPUnit 10 ff. sind eigene Schritte.
+- Werkzeugversionen seit Phase D, D1b (2026-12-13): PHPStan 2.4 mit den Erweiterungen für Doctrine (2.1), PHPUnit (2.1) und Symfony (2.1) sowie `staabm/phpstan-dba` 0.5, weil die bisherigen Reihen Doctrine DBAL 4 nicht unterstützen. Die Baseline (`.phpstan-baseline.neon`) hat seitdem das Format von PHPStan 2 (`rawMessage`, `identifier`).
 - PHP-CS-Fixer: Regeln, deren Vorgaben sich nach 3.18 geändert haben, sind in beiden Konfigurationen auf das bisherige Verhalten festgelegt (Kommentar „pinned to the previous behaviour“); `sprintf` ist von `native_function_invocation` ausgenommen. So formatiert ein Werkzeug-Update den Upstream-Code nicht massenhaft um.
 - Werkzeuge unter `tools/` (seit 13.12.2026, Umstiegs-Check): PHPStan (`.phpstan.neon`, `paths`), PHP-CS-Fixer (`.php-cs-fixer.php`, Finder) und die Kopfprüfung schließen `tools` ein. Der Umstiegs-Check muss trotz `phpVersion` 80300 in PHPStan auf PHP 7.4 lauffähig bleiben; das sichert `tests/Unit/Tools/UmstiegsCheckTest.php` ab (Tokens und Funktionen ab PHP 8.0).
 - PHPStan-Baseline: neu erzeugen mit `make generate-phpstan-baseline` auf einem frisch installierten Shop (`make init`), weil PHPStan den Container (`var/cache/…/container.xml`) und die Doctrine-Proxys liest.

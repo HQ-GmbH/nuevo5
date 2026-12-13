@@ -146,7 +146,7 @@ class PluginCheck
     private function getUserInstalledPlugins(): array
     {
         $query = $this->container->get(Connection::class)->createQueryBuilder();
-        $query->select(['plugin.name', 'plugin.label', 'plugin.version'])
+        $query->select('plugin.name', 'plugin.label', 'plugin.version')
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.name NOT IN (:names)')
             ->andWhere('plugin.source != :source')

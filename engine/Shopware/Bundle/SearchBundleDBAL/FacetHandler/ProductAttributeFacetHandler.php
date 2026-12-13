@@ -200,10 +200,10 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
     ): ?RangeFacetResult {
         $sqlField = 'productAttribute.' . $facet->getField();
 
-        $query->select([
+        $query->select(
             'MIN(' . $sqlField . ') as minValues',
             'MAX(' . $sqlField . ') as maxValues',
-        ]);
+        );
 
         $result = $query->executeQuery()->fetchAssociative();
 

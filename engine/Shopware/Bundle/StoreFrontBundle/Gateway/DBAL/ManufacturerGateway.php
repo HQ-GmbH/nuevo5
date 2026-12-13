@@ -84,7 +84,7 @@ class ManufacturerGateway implements ManufacturerGatewayInterface
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->addSelect($this->fieldHelper->getManufacturerFields());
+        $query->addSelect(...$this->fieldHelper->getManufacturerFields());
         $query->addSelect('media.id as __manufacturer_img_id');
 
         $query->from('s_articles_supplier', 'manufacturer')

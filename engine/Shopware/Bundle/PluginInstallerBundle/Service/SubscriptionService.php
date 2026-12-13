@@ -270,7 +270,7 @@ class SubscriptionService
     private function getPluginsNameAndVersion(): array
     {
         return $this->connection->createQueryBuilder()
-            ->select(['plugin.name', 'plugin.version', 'plugin.active'])
+            ->select('plugin.name', 'plugin.version', 'plugin.active')
             ->from('s_core_plugins', 'plugin')
             ->executeQuery()
             ->fetchAllAssociative();

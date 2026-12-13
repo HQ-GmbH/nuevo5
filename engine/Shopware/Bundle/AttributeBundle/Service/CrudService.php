@@ -352,7 +352,7 @@ class CrudService implements CrudServiceInterface
             return $defaultValue;
         }
         if ($typeArray['quoteDefaultValue']) {
-            return $this->entityManager->getConnection()->quote($defaultValue);
+            return $this->entityManager->getConnection()->quote((string) $defaultValue);
         }
 
         return $defaultValue;

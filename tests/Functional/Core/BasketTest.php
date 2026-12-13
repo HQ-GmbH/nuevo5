@@ -1949,7 +1949,7 @@ class BasketTest extends TestCase
                 'basketdiscountstart' => 10,
             ]
         );
-        $customerGroupDiscountId = $this->connection->lastInsertId('s_core_customergroups_discounts');
+        $customerGroupDiscountId = $this->connection->lastInsertId();
         // Setup the user and their session
         $customer = $this->createDummyCustomer();
         $this->connection->update(

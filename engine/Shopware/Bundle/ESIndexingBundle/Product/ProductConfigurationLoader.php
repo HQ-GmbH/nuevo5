@@ -79,10 +79,10 @@ class ProductConfigurationLoader
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->select([
+        $query->select(
             'variant.articleID',
             "GROUP_CONCAT(DISTINCT relations.option_id ORDER BY relations.option_id  SEPARATOR '-') as combinations",
-        ]);
+        );
 
         $query->from('s_article_configurator_option_relations', 'relations');
         $query->innerJoin(
@@ -121,9 +121,9 @@ class ProductConfigurationLoader
         $query = $this->connection->createQueryBuilder();
         $query->addSelect('product.id as array_key');
 
-        $query->addSelect($this->fieldHelper->getConfiguratorSetFields())
-            ->addSelect($this->fieldHelper->getConfiguratorGroupFields())
-            ->addSelect($this->fieldHelper->getConfiguratorOptionFields())
+        $query->addSelect(...$this->fieldHelper->getConfiguratorSetFields())
+            ->addSelect(...$this->fieldHelper->getConfiguratorGroupFields())
+            ->addSelect(...$this->fieldHelper->getConfiguratorOptionFields())
         ;
 
         $this->fieldHelper->addConfiguratorGroupTranslation($query, $context);

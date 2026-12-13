@@ -155,7 +155,7 @@ class ProductNumberService implements ProductNumberServiceInterface
     private function getNumberBySelection(int $productId, array $selection): string
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['variant.ordernumber'])
+        $query->select('variant.ordernumber')
             ->from('s_articles_details', 'variant')
             ->where('variant.articleID = :productId')
             ->andWhere('variant.active = 1')
@@ -241,7 +241,7 @@ class ProductNumberService implements ProductNumberServiceInterface
     private function getProductNumberQuery(): QueryBuilder
     {
         $query = $this->connection->createQueryBuilder();
-        $query->select(['variant.ordernumber']);
+        $query->select('variant.ordernumber');
         $query->from('s_articles_details', 'variant');
         $query->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID AND variant.active = 1');
         $query->setMaxResults(1);

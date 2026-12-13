@@ -68,8 +68,8 @@ class PriceGroupDiscountGateway implements PriceGroupDiscountGatewayInterface
         $query = $this->connection->createQueryBuilder();
 
         $query->addSelect('priceGroupDiscount.groupID')
-            ->addSelect($this->fieldHelper->getPriceGroupDiscountFields())
-            ->addSelect($this->fieldHelper->getPriceGroupFields());
+            ->addSelect(...$this->fieldHelper->getPriceGroupDiscountFields())
+            ->addSelect(...$this->fieldHelper->getPriceGroupFields());
 
         $query->from('s_core_pricegroups_discounts', 'priceGroupDiscount')
             ->innerJoin('priceGroupDiscount', 's_core_pricegroups', 'priceGroup', 'priceGroup.id = priceGroupDiscount.groupID')

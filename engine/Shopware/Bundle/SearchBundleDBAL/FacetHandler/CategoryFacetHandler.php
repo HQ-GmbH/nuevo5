@@ -116,7 +116,7 @@ class CategoryFacetHandler implements PartialFacetHandlerInterface
         $query = $this->queryBuilderFactory->createQuery($reverted, $context);
         $query->resetOrderBy();
         $query->resetGroupBy();
-        $query->select(['productCategoryFacet.categoryID']);
+        $query->select('productCategoryFacet.categoryID');
         $query->innerJoin('product', 's_articles_categories_ro', 'productCategoryFacet', 'productCategoryFacet.articleID = product.id');
         $query->groupBy('productCategoryFacet.categoryID');
 

@@ -64,7 +64,7 @@ class SubShopLayer extends AbstractShopConfigurationLayer
                 ->from('s_core_shops')
                 ->andWhere($queryBuilder->expr()->eq('id', ':id'))
                 ->andWhere($queryBuilder->expr()->isNull('main_id'))
-                ->andWhere($queryBuilder->expr()->lt('`default`', 1))
+                ->andWhere($queryBuilder->expr()->lt('`default`', '1'))
                 ->setParameter('id', $shopId)
                 ->executeQuery()->fetchOne() !== false
         ;

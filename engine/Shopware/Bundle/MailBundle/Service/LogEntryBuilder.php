@@ -254,7 +254,7 @@ class LogEntryBuilder implements LogEntryBuilderInterface
 
         $qb->select('*')
             ->from($tableName)
-            ->add('where', $qb->expr()->in('mail_address', ':recipients'))
+            ->where($qb->expr()->in('mail_address', ':recipients'))
             ->setParameter('recipients', $recipients, ArrayParameterType::STRING);
 
         return $qb->executeQuery()->fetchAllAssociative();

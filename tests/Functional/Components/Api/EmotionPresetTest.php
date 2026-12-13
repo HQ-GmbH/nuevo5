@@ -434,7 +434,7 @@ class EmotionPresetTest extends TestCase
     private function insertPreset(array $preset, array $translations = [], array $localPlugins = []): void
     {
         $this->connection->insert('s_emotion_presets', $preset);
-        $id = $this->connection->lastInsertId('s_emotion_presets');
+        $id = $this->connection->lastInsertId();
 
         foreach ($translations as $translation) {
             $translation['presetID'] = $id;

@@ -378,7 +378,7 @@ class CustomerTest extends AbstractApiTestCase
     public function testGetCustomerWithNumberAsIdWithDuplicateNumberThrowsException(): void
     {
         $existingCustomer = $this->getContainer()->get(Connection::class)->createQueryBuilder()
-            ->select(['id', 'customernumber'])
+            ->select('id', 'customernumber')
             ->from('s_user')
             ->setMaxResults(1)
             ->executeQuery()

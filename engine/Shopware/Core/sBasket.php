@@ -680,12 +680,12 @@ class sBasket implements \Enlight_Hook
 
         $qb = $this->connection->createQueryBuilder();
         $qb
-            ->select(['product.taxID'])
+            ->select('product.taxID')
             ->from('s_order_basket', 'basket')
             ->join('basket', 's_articles', 'product', 'product.id = basket.articleID')
             ->where($qb->expr()->and(
                 $qb->expr()->eq('basket.sessionID', ':sessionId'),
-                $qb->expr()->eq('basket.modus', CartPositionsMode::PRODUCT)
+                $qb->expr()->eq('basket.modus', (string) CartPositionsMode::PRODUCT)
             ))
             ->orderBy('basket.tax_rate', 'DESC')
             ->setMaxResults(1)

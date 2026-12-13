@@ -759,7 +759,7 @@ class Shopware_Components_Translation
     {
         $query = $this->connection->createQueryBuilder();
 
-        $query->update('s_articles_translations', 'translation');
+        $query->update('s_articles_translations');
         foreach ($data as $key => $value) {
             $query->set($key, ':' . $key);
             $query->setParameter($key, $value);

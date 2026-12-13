@@ -93,10 +93,10 @@ class VoteAverageFacetHandler implements PartialFacetHandlerInterface
         }
 
         $query->groupBy('voteAverage.average');
-        $query->select([
+        $query->select(
             'voteAverage.average',
             'COUNT(voteAverage.average) as count',
-        ]);
+        );
 
         $data = $query->executeQuery()->fetchAllAssociative();
 

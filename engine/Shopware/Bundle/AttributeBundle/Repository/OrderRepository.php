@@ -63,7 +63,7 @@ class OrderRepository extends GenericRepository implements EsAwareRepository
     public function getIterator()
     {
         $query = $this->entityManager->getConnection()->createQueryBuilder();
-        $query->select(['orders.id', 'orders.id']);
+        $query->select('orders.id', 'orders.id');
         $query->from('s_order', 'orders');
         $query->andWhere('orders.id > :lastId');
         $query->setParameter('lastId', 0);

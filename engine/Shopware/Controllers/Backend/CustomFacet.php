@@ -63,13 +63,13 @@ class Shopware_Controllers_Backend_CustomFacet extends Shopware_Controllers_Back
         $data = $connection->fetchAssociative(
             'SELECT `hidefilter`, `facet_ids` FROM s_categories WHERE id = :id',
             ['id' => $categoryId]
-        );
+        ) ?: [];
 
         $connection->executeStatement(
             'UPDATE s_categories SET `hidefilter` = :hideFilter, `facet_ids` = :facetIds WHERE path LIKE :path',
             [
-                'hideFilter' => (int) $data['hideFilter'],
-                'facetIds' => (string) $data['facet_ids'],
+                'hideFilter' => (int) ($data['hideFilter'] ?? 0),
+                'facetIds' => (string) ($data['facet_ids'] ?? ''),
                 'path' => '%|' . $categoryId . '|%',
             ]
         );
