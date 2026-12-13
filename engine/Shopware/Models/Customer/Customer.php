@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Customer;
@@ -172,8 +175,11 @@ class Customer extends LazyFetchModelEntity
      *
      * @var Address|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_billing_address_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="default_billing_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $defaultBillingAddress;
 
@@ -182,8 +188,11 @@ class Customer extends LazyFetchModelEntity
      *
      * @var Address|null
      *
+     * onDelete only tells Doctrine ORM 2.16+ to ignore this reference when ordering deletions
+     * (otherwise the mutual reference is reported as a cycle); the column has no foreign key.
+     *
      * @ORM\ManyToOne(targetEntity="\Shopware\Models\Customer\Address", inversedBy="customer")
-     * @ORM\JoinColumn(name="default_shipping_address_id", referencedColumnName="id")
+     * @ORM\JoinColumn(name="default_shipping_address_id", referencedColumnName="id", onDelete="SET NULL")
      */
     protected $defaultShippingAddress;
 
@@ -307,7 +316,7 @@ class Customer extends LazyFetchModelEntity
      *
      * @var string
      *
-     * @Assert\Email(strict=false)
+     * @Assert\Email
      * @Assert\NotBlank()
      * @ORM\Column(name="email", type="string", length=70, nullable=false)
      */

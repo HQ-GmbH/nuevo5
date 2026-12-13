@@ -27,9 +27,9 @@
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
-use Doctrine\ORM\ORMException;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;

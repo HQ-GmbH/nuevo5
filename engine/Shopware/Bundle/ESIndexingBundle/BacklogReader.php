@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
 
 class BacklogReader implements BacklogReaderInterface
@@ -46,10 +48,10 @@ class BacklogReader implements BacklogReaderInterface
             ->select('value')
             ->from('s_core_config_elements', 'elements')
             ->where('elements.name = :name')
-            ->setParameter(':name', 'lastBacklogId')
+            ->setParameter('name', 'lastBacklogId')
             ->setMaxResults(1)
-            ->execute()
-            ->fetch(PDO::FETCH_COLUMN);
+            ->executeQuery()
+            ->fetchOne();
 
         return (int) unserialize($value, ['allowed_classes' => false]);
     }
@@ -61,7 +63,7 @@ class BacklogReader implements BacklogReaderInterface
     {
         $this->connection->executeStatement(
             "UPDATE s_core_config_elements SET value = :value WHERE name = 'lastBacklogId'",
-            [':value' => serialize($lastId)]
+            ['value' => serialize($lastId)]
         );
     }
 
@@ -75,10 +77,10 @@ class BacklogReader implements BacklogReaderInterface
             ->from('s_es_backlog', 'backlog')
             ->andWhere('backlog.id > :lastId')
             ->orderBy('backlog.id', 'ASC')
-            ->setParameter(':lastId', $lastId)
+            ->setParameter('lastId', $lastId)
             ->setMaxResults($limit);
 
-        $data = $query->execute()->fetchAllAssociative();
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $result = [];
         foreach ($data as $row) {

@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Service\BaseProductFactoryServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 
@@ -65,9 +68,9 @@ class BaseProductFactoryService implements BaseProductFactoryServiceInterface
         ]);
         $query->from('s_articles_details', 'variant')
             ->where('variant.ordernumber IN(:numbers)')
-            ->setParameter(':numbers', $numbers, Connection::PARAM_STR_ARRAY);
+            ->setParameter('numbers', $numbers, ArrayParameterType::STRING);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $products = [];
         foreach ($data as $row) {

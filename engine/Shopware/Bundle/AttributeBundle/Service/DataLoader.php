@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Service;
 
 use Doctrine\DBAL\Connection;
 use Exception;
-use PDO;
 
 class DataLoader implements DataLoaderInterface
 {
@@ -67,11 +69,11 @@ class DataLoader implements DataLoaderInterface
         $query->select('alias.*')
             ->from($table, 'alias')
             ->where('alias.' . $foreignKeyColumn . ' = :foreignKey')
-            ->setParameter(':foreignKey', $foreignKey)
+            ->setParameter('foreignKey', $foreignKey)
             ->setFirstResult(0)
             ->setMaxResults(1);
 
-        return $query->execute()->fetch(PDO::FETCH_ASSOC) ?: [];
+        return $query->executeQuery()->fetchAssociative() ?: [];
     }
 
     /**
@@ -89,10 +91,10 @@ class DataLoader implements DataLoaderInterface
         $query->select('translation.*');
         $query->from('s_core_translations', 'translation');
         $query->where('translation.objecttype = :type');
-        $query->setParameter(':type', $table);
+        $query->setParameter('type', $table);
         $query->andWhere('objectkey = :key');
-        $query->setParameter(':key', $foreignKey);
+        $query->setParameter('key', $foreignKey);
 
-        return $query->execute()->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return $query->executeQuery()->fetchAllAssociative() ?: [];
     }
 }

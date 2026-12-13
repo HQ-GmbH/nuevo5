@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Plugin;
 
-use Doctrine\DBAL\Connection;
-use PDO;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Models\Config\ElementTranslation;
@@ -132,10 +134,10 @@ class FormSynchronizer
         $query->from('s_core_config_elements', 'elements');
         $query->innerJoin('elements', 's_core_config_forms', 'form', 'elements.form_id = form.id AND form.plugin_id = :pluginId');
         $query->where('elements.name NOT IN (:names)');
-        $query->setParameter(':names', $names, Connection::PARAM_STR_ARRAY);
-        $query->setParameter(':pluginId', $plugin->getId());
+        $query->setParameter('names', $names, ArrayParameterType::STRING);
+        $query->setParameter('pluginId', $plugin->getId());
 
-        $ids = $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $query->executeQuery()->fetchFirstColumn();
 
         if (empty($ids)) {
             return;
@@ -145,22 +147,22 @@ class FormSynchronizer
         $query = $this->em->getConnection()->createQueryBuilder();
         $query->delete('s_core_config_elements');
         $query->where('id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
-        $query->execute();
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
+        $query->executeStatement();
 
         // saved values
         $query = $this->em->getConnection()->createQueryBuilder();
         $query->delete('s_core_config_values');
         $query->where('element_id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
-        $query->execute();
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
+        $query->executeStatement();
 
         // translations
         $query = $this->em->getConnection()->createQueryBuilder();
         $query->delete('s_core_config_element_translations');
         $query->where('element_id IN (:ids)');
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
-        $query->execute();
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
+        $query->executeStatement();
     }
 
     /**

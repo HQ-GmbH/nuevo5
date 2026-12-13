@@ -27,10 +27,9 @@
 
 namespace Shopware\Components\Emotion\Preset;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query;
-use PDO;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Emotion\Emotion;
 
@@ -233,9 +232,9 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
             ->select('plugin.name, plugin.label, plugin.version')
             ->from('s_core_plugins', 'plugin')
             ->where('plugin.id IN (:ids)')
-            ->setParameter('ids', $pluginIds, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_ASSOC);
+            ->setParameter('ids', $pluginIds, ArrayParameterType::INTEGER)
+            ->executeQuery()
+            ->fetchAllAssociative();
     }
 
     /**
@@ -279,8 +278,8 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
             ->where('translation.objecttype = "emotion" AND translation.objectkey = :emotionId')
             ->orWhere('translation.objectkey IN (:ids)')
             ->setParameter('emotionId', $emotionId)
-            ->setParameter('ids', $elementIds, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll();
+            ->setParameter('ids', $elementIds, ArrayParameterType::INTEGER)
+            ->executeQuery()
+            ->fetchAllAssociative();
     }
 }

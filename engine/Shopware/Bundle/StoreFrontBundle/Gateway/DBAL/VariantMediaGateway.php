@@ -27,9 +27,10 @@
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\MediaHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\VariantMediaGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -89,9 +90,9 @@ class VariantMediaGateway implements VariantMediaGatewayInterface
         $query->andWhere('childImage.article_detail_id IN (:products)')
             ->orderBy('image.main')
             ->addOrderBy('image.position')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $result = [];
         foreach ($data as $row) {
@@ -120,9 +121,9 @@ class VariantMediaGateway implements VariantMediaGatewayInterface
         $query->andWhere('childImage.article_detail_id IN (:products)')
             ->orderBy('image.main')
             ->addOrderBy('image.position')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_GROUP);
+        $data = GroupedResult::fetchAllAssociativeGrouped($query->executeQuery());
 
         $result = [];
         foreach ($data as $number => $row) {

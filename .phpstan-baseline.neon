@@ -2666,11 +2666,6 @@ parameters:
 			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
 
 		-
-			message: "#^Parameter \\#2 \\$path of method Symfony\\\\Component\\\\HttpFoundation\\\\ResponseHeaderBag\\:\\:removeCookie\\(\\) expects string, string\\|null given\\.$#"
-			count: 1
-			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
-
-		-
 			message: "#^Property Symfony\\\\Component\\\\HttpFoundation\\\\Response\\:\\:\\$content \\(string\\) does not accept null\\.$#"
 			count: 1
 			path: engine/Library/Enlight/Controller/Response/ResponseHttp.php
@@ -3951,6 +3946,11 @@ parameters:
 			path: engine/Shopware/Bootstrap.php
 
 		-
+			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\CurrentPasswordValidator\\:\\:getUserData\\(\\) should return array\\{password\\: string, encoder\\: string\\}\\|null but returns array\\<string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/AccountBundle/Constraint/CurrentPasswordValidator.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Constraint\\\\CurrentPasswordValidator\\:\\:validate\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Constraint/CurrentPasswordValidator.php
@@ -4121,7 +4121,7 @@ parameters:
 			path: engine/Shopware/Bundle/AccountBundle/Service/StoreFrontCustomerGreetingService.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Service\\\\StoreFrontCustomerGreetingService\\:\\:fetchUserInfo\\(\\) should return array\\|null but returns array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Method Shopware\\\\Bundle\\\\AccountBundle\\\\Service\\\\StoreFrontCustomerGreetingService\\:\\:fetchUserInfo\\(\\) should return array\\|null but returns array\\<string, string\\|null\\>\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AccountBundle/Service/StoreFrontCustomerGreetingService.php
 
@@ -4254,6 +4254,11 @@ parameters:
 			message: "#^Method Shopware\\\\Bundle\\\\AttributeBundle\\\\Repository\\\\ProductRepository\\:\\:getMapping\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/AttributeBundle/Repository/ProductRepository.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\AttributeBundle\\\\Repository\\\\Reader\\\\CategoryReader\\:\\:getParents\\(\\) should return array\\<int, string\\> but returns array\\<int\\|string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/AttributeBundle/Repository/Reader/CategoryReader.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\AttributeBundle\\\\Repository\\\\RepositoryInterface\\:\\:get\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -5592,11 +5597,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\CustomerSearchBundleDBAL\\\\Indexing\\\\SearchIndexer\\:\\:buildData\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/CustomerSearchBundleDBAL/Indexing/SearchIndexer.php
-
-		-
-			message: "#^Method Shopware\\\\Bundle\\\\CustomerSearchBundleDBAL\\\\Indexing\\\\SearchIndexer\\:\\:createInsertQuery\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/CustomerSearchBundleDBAL/Indexing/SearchIndexer.php
 
@@ -7981,11 +7981,6 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginCategoryService.php
 
 		-
-			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginCategoryService\\:\\:getPseudoCategories\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginCategoryService.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginCategoryService\\:\\:synchronize\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginCategoryService.php
@@ -8076,7 +8071,7 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_plugins\\.id\" expects value type int, got type numeric\\-string$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
@@ -8106,13 +8101,8 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed$#"
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
-
-		-
 			message: "#^Query error\\: Column \"s_core_plugins\\.version\" expects value type string, got type mixed~null$#"
-			count: 1
+			count: 2
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginInstaller.php
 
 		-
@@ -8151,6 +8141,11 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
 
 		-
+			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginLicenceService\\:\\:getLocalLicenseByPluginName\\(\\) should return array but returns array\\<string, mixed\\>\\|false\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginLicenceService\\:\\:updateLocalLicenseExpirationInformation\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
@@ -8169,6 +8164,16 @@ parameters:
 			message: "#^Query error\\: Column \"s_core_licenses\\.id\" expects value type int, got type mixed$#"
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLicenceService.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginLocalService\\:\\:getPluginsForUpdateCheck\\(\\) should return array\\<string, string\\> but returns array\\<int\\|string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLocalService.php
+
+		-
+			message: "#^Parameter \\#1 \\$plugins of method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginLocalService\\:\\:iteratePlugins\\(\\) expects array\\<string, mixed\\>, array\\<int, array\\<string, mixed\\>\\> given\\.$#"
+			count: 2
+			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginLocalService.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\PluginInstallerBundle\\\\Service\\\\PluginStoreService\\:\\:getLicences\\(\\) return type has no value type specified in iterable type array\\.$#"
@@ -9086,6 +9091,11 @@ parameters:
 			path: engine/Shopware/Bundle/SearchBundle/TemplateSwitchable.php
 
 		-
+			message: "#^Parameter \\#2 \\$stats of method Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\FacetHandler\\\\ProductDimensionsFacetHandler\\:\\:createRangeFacet\\(\\) expects array\\<string, string\\>, array\\<string, mixed\\>\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/SearchBundleDBAL/FacetHandler/ProductDimensionsFacetHandler.php
+
+		-
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\ListingPriceHelper\\:\\:getPriceColumns\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundleDBAL/ListingPriceHelper.php
@@ -9112,11 +9122,6 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\ProductNumberSearch\\:\\:getProducts\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/SearchBundleDBAL/ProductNumberSearch.php
-
-		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, array\\<Shopware\\\\Bundle\\\\SearchBundleDBAL\\\\FacetHandlerInterface\\> given\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SearchBundleDBAL/ProductNumberSearch.php
 
@@ -9461,16 +9466,6 @@ parameters:
 			path: engine/Shopware/Bundle/SitemapBundle/Provider/CustomUrlProvider.php
 
 		-
-			message: "#^Call to an undefined method Doctrine\\\\DBAL\\\\Driver\\\\Connection\\:\\:createQueryBuilder\\(\\)\\.$#"
-			count: 1
-			path: engine/Shopware/Bundle/SitemapBundle/Provider/ProductUrlProvider.php
-
-		-
-			message: "#^Call to an undefined method Doctrine\\\\DBAL\\\\Driver\\\\Connection\\:\\:createQueryBuilder\\(\\)\\.$#"
-			count: 2
-			path: engine/Shopware/Bundle/SitemapBundle/Provider/StaticUrlProvider.php
-
-		-
 			message: "#^Method Shopware\\\\Bundle\\\\SitemapBundle\\\\Provider\\\\StaticUrlProvider\\:\\:getSitesByShopId\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/SitemapBundle/Provider/StaticUrlProvider.php
@@ -9649,6 +9644,46 @@ parameters:
 			message: "#^Parameter \\#1 \\$voteAverage of method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\ListProduct\\:\\:setVoteAverage\\(\\) expects Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\VoteAverage, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Product\\\\VoteAverage\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/StoreFrontBundle/Common/StructHelper.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CategoryGateway\\:\\:getMapping\\(\\) should return array\\<int, string\\> but returns array\\<int\\|string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CategoryGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\ConfiguratorGateway\\:\\:getConfiguratorMedia\\(\\) should return array\\<int, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Media\\> but returns array\\<int\\|string, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Media\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/ConfiguratorGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\ConfiguratorGateway\\:\\:getProductCombinations\\(\\) should return array\\<int, array\\<string\\>\\> but returns array\\<int\\|string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/ConfiguratorGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CustomFacetGateway\\:\\:fetchAssignedStreams\\(\\) should return array\\<int, array\\<string, mixed\\>\\> but returns array\\<int\\|string, array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CustomFacetGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CustomFacetGateway\\:\\:getCategoryMapping\\(\\) should return array\\<int, array\\<int\\>\\> but returns array\\<int\\|string, array\\<int\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CustomFacetGateway.php
+
+		-
+			message: "#^Parameter \\#1 \\$data of method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CustomFacetGateway\\:\\:hydrate\\(\\) expects array\\<string, mixed\\>, array\\<int, array\\<string, mixed\\>\\> given\\.$#"
+			count: 2
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CustomFacetGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CustomSortingGateway\\:\\:getCategoryMapping\\(\\) should return array\\<int, array\\<int\\>\\> but returns array\\<int\\|string, array\\<int\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CustomSortingGateway.php
+
+		-
+			message: "#^Parameter \\#1 \\$data of method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\CustomSortingGateway\\:\\:hydrate\\(\\) expects array\\<string, mixed\\>, array\\<int, array\\<string, mixed\\>\\> given\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/CustomSortingGateway.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\FieldHelper\\:\\:addCategoryMainDataTranslation\\(\\) has no return type specified\\.$#"
@@ -10224,6 +10259,26 @@ parameters:
 			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\Hydrator\\\\VoteHydrator\\:\\:sortByPointsDescending\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/Hydrator/VoteHydrator.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\ShopPageGateway\\:\\:getList\\(\\) should return array\\<int, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\ShopPage\\> but returns array\\<int\\|string, Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\ShopPage\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/ShopPageGateway.php
+
+		-
+			message: "#^Parameter \\#1 \\$data of method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Gateway\\\\DBAL\\\\Hydrator\\\\MediaHydrator\\:\\:hydrateProductImage\\(\\) expects array, array\\<string, mixed\\>\\|null given\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Gateway/DBAL/VariantMediaGateway.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Service\\\\Core\\\\CategoryDepthService\\:\\:get\\(\\) should return array\\<int\\> but returns array\\<int, int\\|string\\>\\.$#"
+			count: 2
+			path: engine/Shopware/Bundle/StoreFrontBundle/Service/Core/CategoryDepthService.php
+
+		-
+			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Service\\\\Core\\\\HrefLangService\\:\\:getLanguageShops\\(\\) should return array\\<array\\{id\\: int, locale\\: string\\}\\> but returns list\\<array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Bundle/StoreFrontBundle/Service/Core/HrefLangService.php
 
 		-
 			message: "#^Method Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\Address\\:\\:setAdditionalAddressLine1\\(\\) has no return type specified\\.$#"
@@ -12366,12 +12421,12 @@ parameters:
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 2
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type non\\-falsy\\-string&numeric\\-string$#"
 			count: 1
 			path: engine/Shopware/Commands/FirstRunWizardDisableCommand.php
 
@@ -12381,12 +12436,12 @@ parameters:
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.element_id\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 2
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
+			message: "#^Query error\\: Column \"s_core_config_values\\.id\" expects value type int, got type non\\-falsy\\-string&numeric\\-string$#"
 			count: 1
 			path: engine/Shopware/Commands/FirstRunWizardEnableCommand.php
 
@@ -12429,11 +12484,6 @@ parameters:
 			message: "#^Method Shopware\\\\Commands\\\\ListProductFeedCommand\\:\\:formatInterval\\(\\) has parameter \\$interval with no type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/ListProductFeedCommand.php
-
-		-
-			message: "#^Cannot call method fetchAll\\(\\) on PDOStatement\\|false\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
 
 		-
 			message: "#^Method Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:configure\\(\\) has no return type specified\\.$#"
@@ -12482,11 +12532,6 @@ parameters:
 
 		-
 			message: "#^Property Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:\\$columns type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
-
-		-
-			message: "#^Property Shopware\\\\Commands\\\\MigrateArticleAttributeTranslationsCommand\\:\\:\\$connection \\(PDO\\) does not accept Doctrine\\\\DBAL\\\\Connection\\.$#"
 			count: 1
 			path: engine/Shopware/Commands/MigrateArticleAttributeTranslationsCommand.php
 
@@ -14486,6 +14531,11 @@ parameters:
 			path: engine/Shopware/Components/BasketSignature/BasketPersister.php
 
 		-
+			message: "#^Parameter \\#1 \\$json of function json_decode expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/BasketSignature/BasketPersister.php
+
+		-
 			message: "#^Query error\\: Column \"s_order_basket_signatures\\.basket\" expects value type string, got type non\\-empty\\-string\\|false$#"
 			count: 1
 			path: engine/Shopware/Components/BasketSignature/BasketPersister.php
@@ -14709,6 +14759,21 @@ parameters:
 			message: "#^Method Shopware\\\\Components\\\\Cart\\\\CartOrderNumberProviderInterface\\:\\:getAll\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Cart/CartOrderNumberProviderInterface.php
+
+		-
+			message: "#^Parameter \\#2 \\$y of method Doctrine\\\\DBAL\\\\Query\\\\Expression\\\\ExpressionBuilder\\:\\:in\\(\\) expects array\\<string\\>\\|string, array\\<int, int\\|string\\> given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Cart/CartPersistService.php
+
+		-
+			message: "#^Property Shopware\\\\Components\\\\Cart\\\\CartPersistService\\:\\:\\$cart \\(array\\<int, array\\<string, mixed\\>\\>\\) does not accept array\\<int\\|string, array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Cart/CartPersistService.php
+
+		-
+			message: "#^Property Shopware\\\\Components\\\\Cart\\\\CartPersistService\\:\\:\\$cartAttributes \\(array\\<int, array\\<string, mixed\\>\\>\\) does not accept array\\<int\\|string, array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Cart/CartPersistService.php
 
 		-
 			message: "#^Query error\\: Argument \\#1 is not a constant array, got array\\<string, mixed\\>$#"
@@ -15316,6 +15381,16 @@ parameters:
 			path: engine/Shopware/Components/ConfigLoader.php
 
 		-
+			message: "#^Cannot access offset 'configured' on array\\<string, mixed\\>\\|false\\.$#"
+			count: 1
+			path: engine/Shopware/Components/ConfigWriter.php
+
+		-
+			message: "#^Cannot access offset 'elementId' on array\\<string, mixed\\>\\|false\\.$#"
+			count: 1
+			path: engine/Shopware/Components/ConfigWriter.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\ConfigWriter\\:\\:get\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/ConfigWriter.php
@@ -15579,11 +15654,6 @@ parameters:
 			message: "#^Parameter \\#1 \\$request of static method Shopware\\\\Components\\\\Routing\\\\Context\\:\\:getGlobalParamsFromRequest\\(\\) expects Enlight_Controller_Request_Request, Enlight_Controller_Request_Request\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/DependencyInjection/Bridge/Router.php
-
-		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, string given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/DependencyInjection/Bridge/Session.php
 
 		-
 			message: "#^Call to an undefined method Enlight_Template_Manager\\:\\:setDefaultResourceType\\(\\)\\.$#"
@@ -15876,6 +15946,11 @@ parameters:
 			path: engine/Shopware/Components/Emotion/EmotionExporter.php
 
 		-
+			message: "#^Parameter \\#1 \\$string of method Shopware\\\\Components\\\\Slug\\\\SlugInterface\\:\\:slugify\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Emotion/EmotionExporter.php
+
+		-
 			message: "#^Method Shopware\\\\Components\\\\Emotion\\\\EmotionImporter\\:\\:checkRequiredPlugins\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Emotion/EmotionImporter.php
@@ -15932,6 +16007,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\Emotion\\\\EmotionTranslationImporter\\:\\:processAutoMapping\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Emotion/EmotionTranslationImporter.php
+
+		-
+			message: "#^Offset string does not exist on list\\<mixed\\>\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Emotion/EmotionTranslationImporter.php
 
@@ -17681,11 +17761,6 @@ parameters:
 			path: engine/Shopware/Components/Model/Configuration.php
 
 		-
-			message: "#^Parameter \\#2 \\$cache of class Doctrine\\\\Common\\\\Annotations\\\\CachedReader constructor expects Doctrine\\\\Common\\\\Cache\\\\Cache, Doctrine\\\\Common\\\\Cache\\\\Cache\\|null given\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Model/Configuration.php
-
-		-
 			message: "#^Method Shopware\\\\Components\\\\Model\\\\DBAL\\\\Result\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Model/DBAL/Result.php
@@ -18436,11 +18511,6 @@ parameters:
 			path: engine/Shopware/Components/Password/Manager.php
 
 		-
-			message: "#^Property Symfony\\\\Component\\\\HttpKernel\\\\Bundle\\\\Bundle\\:\\:\\$container \\(Symfony\\\\Component\\\\DependencyInjection\\\\ContainerInterface\\) does not accept Symfony\\\\Component\\\\DependencyInjection\\\\ContainerInterface\\|null\\.$#"
-			count: 1
-			path: engine/Shopware/Components/Plugin.php
-
-		-
 			message: "#^Call to an undefined method Enlight_Plugin_Namespace_Config\\:\\:getPluginId\\(\\)\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/Bootstrap.php
@@ -18691,7 +18761,7 @@ parameters:
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php
 
 		-
-			message: "#^Query error\\: Column \"s_crontab\\.id\" expects value type int, got type mixed~\\(0\\|0\\.0\\|''\\|'0'\\|array\\{\\}\\|false\\|null\\)$#"
+			message: "#^Query error\\: Column \"s_crontab\\.id\" expects value type int, got type non\\-falsy\\-string&numeric\\-string$#"
 			count: 1
 			path: engine/Shopware/Components/Plugin/CronjobSynchronizer.php
 
@@ -18848,6 +18918,11 @@ parameters:
 		-
 			message: "#^Method Shopware_Components_Plugin_Namespace\\:\\:updatePlugin\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
+			path: engine/Shopware/Components/Plugin/Namespace.php
+
+		-
+			message: "#^Parameter \\#1 \\$datetime of class DateTime constructor expects string, string\\|null given\\.$#"
+			count: 2
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
 		-
@@ -19477,6 +19552,11 @@ parameters:
 
 		-
 			message: "#^Method Shopware\\\\Components\\\\SitemapXMLRepository\\:\\:readSupplierUrls\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: engine/Shopware/Components/SitemapXMLRepository.php
+
+		-
+			message: "#^Parameter \\#1 \\$datetime of class DateTime constructor expects string, string\\|null given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/SitemapXMLRepository.php
 
@@ -20861,6 +20941,11 @@ parameters:
 			path: engine/Shopware/Components/Translation.php
 
 		-
+			message: "#^Parameter \\#1 \\$id of method Shopware_Components_Translation\\:\\:updateProductTranslation\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Translation.php
+
+		-
 			message: "#^Parameter \\#1 \\$languageId of method Shopware_Components_Translation\\:\\:fixArticleTranslation\\(\\) expects int, int\\|string given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Translation.php
@@ -20872,6 +20957,11 @@ parameters:
 
 		-
 			message: "#^Parameter \\#2 \\$data of method Shopware_Components_Translation\\:\\:filterData\\(\\) expects array, array\\|null given\\.$#"
+			count: 1
+			path: engine/Shopware/Components/Translation.php
+
+		-
+			message: "#^Parameter \\#2 \\$languageId of method Shopware_Components_Translation\\:\\:addProductTranslation\\(\\) expects int, string given\\.$#"
 			count: 1
 			path: engine/Shopware/Components/Translation.php
 
@@ -20994,6 +21084,11 @@ parameters:
 			message: "#^Method Shopware_Controllers_Backend_Address\\:\\:getQueryPaginator\\(\\) should return Doctrine\\\\ORM\\\\Tools\\\\Pagination\\\\Paginator\\<array\\<string, mixed\\>\\|Shopware\\\\Models\\\\Customer\\\\Address\\> but returns Doctrine\\\\ORM\\\\Tools\\\\Pagination\\\\Paginator\\<Shopware\\\\Models\\\\Customer\\\\Address\\>\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Address.php
+
+		-
+			message: "#^Method Shopware_Controllers_Backend_Analytics\\:\\:getShopNames\\(\\) should return array\\<int, string\\> but returns array\\<int\\|string, mixed\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Analytics.php
 
 		-
 			message: "#^Parameter \\#1 \\$array \\(list\\<array\\{host\\: string, orderCount\\: int\\<1, max\\>, turnover\\: \\(float\\|int\\), average\\: 0, newCustomers\\: int\\<0, max\\>, turnoverNewCustomer\\: \\(float\\|int\\), averageNewCustomer\\: 0, regularCustomers\\: int\\<0, max\\>, \\.\\.\\.\\}\\>\\) of array_values is already a list, call has no effect\\.$#"
@@ -22711,12 +22806,12 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/CoreLicense.php
 
 		-
-			message: "#^Cannot access offset 'facet_ids' on array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Cannot access offset 'facet_ids' on array\\{hidefilter\\: numeric\\-string, facet_ids\\: string\\|null\\}\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/CustomFacet.php
 
 		-
-			message: "#^Cannot access offset 'hideFilter' on array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Cannot access offset 'hideFilter' on array\\{hidefilter\\: numeric\\-string, facet_ids\\: string\\|null\\}\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/CustomFacet.php
 
@@ -22731,12 +22826,12 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/CustomFacet.php
 
 		-
-			message: "#^Cannot access offset 'hide_sortings' on array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Cannot access offset 'hide_sortings' on array\\{hide_sortings\\: numeric\\-string, sorting_ids\\: string\\|null\\}\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/CustomSorting.php
 
 		-
-			message: "#^Cannot access offset 'sorting_ids' on array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Cannot access offset 'sorting_ids' on array\\{hide_sortings\\: numeric\\-string, sorting_ids\\: string\\|null\\}\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/CustomSorting.php
 
@@ -24496,6 +24591,11 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/UserConfig.php
 
 		-
+			message: "#^Parameter \\#1 \\$json of function json_decode expects string, string\\|false given\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/UserConfig.php
+
+		-
 			message: "#^Cannot call method getId\\(\\) on Shopware\\\\Models\\\\User\\\\Role\\|null\\.$#"
 			count: 2
 			path: engine/Shopware/Controllers/Backend/UserManager.php
@@ -24601,6 +24701,11 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/UserManager.php
 
 		-
+			message: "#^Method Shopware_Controllers_Backend_Vote\\:\\:getShops\\(\\) should return array\\<int, array\\<string, mixed\\>\\> but returns array\\<int\\|string, array\\<string, mixed\\>\\>\\.$#"
+			count: 1
+			path: engine/Shopware/Controllers/Backend/Vote.php
+
+		-
 			message: "#^Parameter \\#1 \\$list of method Shopware_Controllers_Backend_Vote\\:\\:assignShops\\(\\) expects array\\{success\\: true, data\\: array\\<array\\<string, mixed\\>\\>, total\\: int\\}, array\\{success\\: true, data\\: array\\<array\\<string, mixed\\>\\|Shopware\\\\Models\\\\Article\\\\Vote\\>, total\\: int\\} given\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Vote.php
@@ -24619,16 +24724,6 @@ parameters:
 			message: "#^PHPDoc tag @var for variable \\$result has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Widgets.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getMessage\\(\\)\\.$#"
-			count: 3
-			path: engine/Shopware/Controllers/Frontend/Address.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getOrigin\\(\\)\\.$#"
-			count: 2
-			path: engine/Shopware/Controllers/Frontend/Address.php
 
 		-
 			message: "#^Cannot call method getArea\\(\\) on Shopware\\\\Models\\\\Country\\\\Country\\|null\\.$#"
@@ -25024,16 +25119,6 @@ parameters:
 			message: "#^Property sOrder\\:\\:\\$sUserData \\(array\\) does not accept array\\|null\\.$#"
 			count: 1
 			path: engine/Shopware/Controllers/Frontend/Payment.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getMessage\\(\\)\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Register.php
-
-		-
-			message: "#^Call to an undefined method Symfony\\\\Component\\\\Form\\\\FormError\\|Symfony\\\\Component\\\\Form\\\\FormErrorIterator\\:\\:getOrigin\\(\\)\\.$#"
-			count: 1
-			path: engine/Shopware/Controllers/Frontend/Register.php
 
 		-
 			message: "#^Cannot call method getCountry\\(\\) on Shopware\\\\Models\\\\Customer\\\\Address\\|null\\.$#"
@@ -25966,11 +26051,6 @@ parameters:
 			path: engine/Shopware/Core/sAdmin.php
 
 		-
-			message: "#^Parameter \\#2 \\$resource of method Shopware\\\\Components\\\\DependencyInjection\\\\Container\\:\\:set\\(\\) expects object\\|null, string given\\.$#"
-			count: 1
-			path: engine/Shopware/Core/sAdmin.php
-
-		-
 			message: "#^Parameter \\#3 \\$discount_tax of method sAdmin\\:\\:handleBasketDiscount\\(\\) expects float, float\\|int\\|false given\\.$#"
 			count: 1
 			path: engine/Shopware/Core/sAdmin.php
@@ -26859,6 +26939,16 @@ parameters:
 			message: "#^Parameter \\#3 \\$subject of function str_replace expects array\\|string, string\\|null given\\.$#"
 			count: 2
 			path: engine/Shopware/Core/sExport.php
+
+		-
+			message: "#^Parameter \\#2 \\$id of method sArticles\\:\\:sGetTranslation\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: engine/Shopware/Core/sMarketing.php
+
+		-
+			message: "#^Parameter \\#2 \\$variantId of class Shopware\\\\Bundle\\\\StoreFrontBundle\\\\Struct\\\\ListProduct constructor expects int, string given\\.$#"
+			count: 1
+			path: engine/Shopware/Core/sMarketing.php
 
 		-
 			message: "#^Call to an undefined method Enlight_Event_EventArgs\\:\\:getValues\\(\\)\\.$#"
@@ -34056,7 +34146,7 @@ parameters:
 			path: engine/Shopware/Models/Snippet/SnippetRepository.php
 
 		-
-			message: "#^Cannot access offset 'tax' on array\\<string, mixed\\>\\|false\\.$#"
+			message: "#^Cannot access offset 'tax' on array\\{id\\?\\: non\\-falsy\\-string&numeric\\-string, tax\\: numeric\\-string\\}\\|false\\.$#"
 			count: 1
 			path: engine/Shopware/Models/Tax/Repository.php
 
@@ -36291,6 +36381,16 @@ parameters:
 			path: tests/Functional/Bundle/AttributeBundle/SchemaOperatorTest.php
 
 		-
+			message: "#^Parameter \\#1 \\$item of method Shopware\\\\Bundle\\\\ContentTypeBundle\\\\FieldResolver\\\\AbstractResolver\\:\\:add\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/ContentTypeBundle/FieldResolver/ProductResolverTest.php
+
+		-
+			message: "#^Parameter \\#1 \\$item of method Shopware\\\\Bundle\\\\ContentTypeBundle\\\\FieldResolver\\\\AbstractResolver\\:\\:get\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/ContentTypeBundle/FieldResolver/ProductResolverTest.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Bundle\\\\ContentTypeBundle\\\\Services\\\\ExtjsBuilderTest\\:\\:dataProviderColumnFields\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/ContentTypeBundle/Services/ExtjsBuilderTest.php
@@ -36771,6 +36871,61 @@ parameters:
 			path: tests/Functional/Bundle/MediaBundle/MediaReplaceServiceTest.php
 
 		-
+			message: "#^Parameter \\#3 \\$value of method sArticles\\:\\:sGetPromotionById\\(\\) expects int\\|string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/OrderListProductService.php
+
+		-
+			message: "#^Cannot access offset 'currency' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'dispatchID' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'invoice_amount' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'invoice_amount_net' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'invoice_shipping' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'invoice_shipping_net' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'invoice_shipping…' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'language' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'paymentID' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
+			message: "#^Cannot access offset 'userID' on array\\{id\\: numeric\\-string, ordernumber\\: string\\|null, userID\\: numeric\\-string\\|null, invoice_amount\\: numeric\\-string, invoice_amount_net\\: numeric\\-string, invoice_shipping\\: numeric\\-string, invoice_shipping_net\\: numeric\\-string, invoice_shipping_tax_rate\\: numeric\\-string\\|null, \\.\\.\\.\\}\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/OrderBundle/StockServiceTest.php
+
+		-
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Bundle\\\\SearchBundle\\\\Condition\\\\PropertyConditionTest\\:\\:createPropertyCombination\\(\\) has parameter \\$properties with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundle/Condition/PropertyConditionTest.php
@@ -37081,24 +37236,34 @@ parameters:
 			path: tests/Functional/Bundle/SearchBundle/Sorting/ReleaseDateSortingTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_filter\\.id\" expects value type int, got type mixed$#"
+			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Bundle\\\\SearchBundleDBAL\\\\FacetHandler\\\\PropertyFacetHandlerTest\\:\\:updateBottleSizePropertyPositions\\(\\) should return array\\<array\\<string, string\\>\\> but returns array\\<string, string\\>\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_filter_values\\.id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_filter\\.id\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_filter_values\\.position\" expects value type int, got type \\(int\\|string\\)$#"
+			message: "#^Query error\\: Column \"s_filter_values\\.id\" expects value type int, got type numeric\\-string$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
 
 		-
-			message: "#^Parameter \\#1 \\$sql of method Doctrine\\\\DBAL\\\\Connection\\:\\:exec\\(\\) expects string, string\\|false given\\.$#"
+			message: "#^Query error\\: Column \"s_filter_values\\.position\" expects value type int, got type numeric\\-string$#"
+			count: 1
+			path: tests/Functional/Bundle/SearchBundleDBAL/FacetHandler/PropertyFacetHandlerTest.php
+
+		-
+			message: "#^Parameter \\#1 \\$sql of method Doctrine\\\\DBAL\\\\Connection\\:\\:executeStatement\\(\\) expects string, string\\|false given\\.$#"
 			count: 1
 			path: tests/Functional/Bundle/SearchBundleDBAL/SearchIndexerTest.php
+
+		-
+			message: "#^Offset 'product_id' might not exist on array\\<string, mixed\\>\\|null\\.$#"
+			count: 1
+			path: tests/Functional/Bundle/SearchBundleDBAL/SearchTerm/SearchTermQueryBuilderTest.php
 
 		-
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Bundle\\\\SitemapBundle\\\\SitemapLockTest\\:\\:testLocks\\(\\) has no return type specified\\.$#"
@@ -37691,6 +37856,26 @@ parameters:
 			path: tests/Functional/Components/Api/PropertyGroupTest.php
 
 		-
+			message: "#^Parameter \\#1 \\$id of method Shopware\\\\Components\\\\Api\\\\Resource\\\\Translation\\:\\:delete\\(\\) expects int, string given\\.$#"
+			count: 1
+			path: tests/Functional/Components/Api/TranslationTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$number of method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Api\\\\TranslationTest\\:\\:numberDelete\\(\\) expects string, string\\|null given\\.$#"
+			count: 3
+			path: tests/Functional/Components/Api/TranslationTest.php
+
+		-
+			message: "#^Parameter \\#3 \\$number of method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Api\\\\TranslationTest\\:\\:numberCreate\\(\\) expects string, string\\|null given\\.$#"
+			count: 3
+			path: tests/Functional/Components/Api/TranslationTest.php
+
+		-
+			message: "#^Parameter \\#3 \\$number of method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Api\\\\TranslationTest\\:\\:numberUpdate\\(\\) expects string, string\\|null given\\.$#"
+			count: 3
+			path: tests/Functional/Components/Api/TranslationTest.php
+
+		-
 			message: "#^Query error\\: Column \"s_core_plugins\\.added\" expects value type string, got type DateTime$#"
 			count: 1
 			path: tests/Functional/Components/CacheSubscriberTest.php
@@ -37724,6 +37909,11 @@ parameters:
 			message: "#^Query error\\: Column \"s_order_basket\\.sessionID\" expects value type string\\|null, got type mixed$#"
 			count: 4
 			path: tests/Functional/Components/Cart/CartPersistServiceTest.php
+
+		-
+			message: "#^Offset 'test_attr' does not exist on array\\{id\\: numeric\\-string, detailID\\: numeric\\-string\\|null, attribute1\\: string\\|null, attribute2\\: string\\|null, attribute3\\: string\\|null, attribute4\\: string\\|null, attribute5\\: string\\|null, attribute6\\: string\\|null\\}\\.$#"
+			count: 1
+			path: tests/Functional/Components/Cart/CartToOrderAttributeTest.php
 
 		-
 			message: "#^Query error\\: Column \"s_core_tax\\.tax\" expects value type numeric\\-string, got type 7\\.75$#"
@@ -37811,7 +38001,12 @@ parameters:
 			path: tests/Functional/Components/DependencyInjection/ContainerTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_translations\\.objectkey\" expects value type int, got type mixed$#"
+			message: "#^Parameter \\#1 \\$emotionId of method Shopware\\\\Components\\\\Emotion\\\\Preset\\\\EmotionToPresetDataTransformer\\:\\:transform\\(\\) expects int, string\\|false given\\.$#"
+			count: 2
+			path: tests/Functional/Components/Emotion/Preset/EmotionToPresetDataTransformerTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_translations\\.objectkey\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Components/Emotion/Preset/EmotionToPresetDataTransformerTest.php
 
@@ -37966,7 +38161,7 @@ parameters:
 			path: tests/Functional/Components/Plugin/ConfigReaderTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Components/Plugin/ConfigReaderTest.php
 
@@ -37986,7 +38181,7 @@ parameters:
 			path: tests/Functional/Components/Plugin/ConfigWriterTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Components/Plugin/ConfigWriterTest.php
 
@@ -38026,7 +38221,7 @@ parameters:
 			path: tests/Functional/Components/Plugin/LegacyConfigReaderTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Components/Plugin/LegacyConfigReaderTest.php
 
@@ -38046,7 +38241,7 @@ parameters:
 			path: tests/Functional/Components/Plugin/LegacyConfigWriterTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_config_forms\\.parent_id\" expects value type int\\|null, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Components/Plugin/LegacyConfigWriterTest.php
 
@@ -38194,6 +38389,11 @@ parameters:
 			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Components\\\\Privacy\\\\IpAnonymizerTest\\:\\:testIpAnonymizer\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: tests/Functional/Components/Privacy/IpAnonymizerTest.php
+
+		-
+			message: "#^Parameter \\#1 \\$datetime of class DateTime constructor expects string, string\\|false\\|null given\\.$#"
+			count: 3
+			path: tests/Functional/Components/Privacy/PrivacyServiceTest.php
 
 		-
 			message: "#^Query error\\: Column \"s_user\\.active\" expects value type int, got type '1'$#"
@@ -38461,6 +38661,11 @@ parameters:
 			path: tests/Functional/Controllers/Backend/AnalyticsTest.php
 
 		-
+			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Controllers\\\\Backend\\\\ArticleTest\\:\\:addToBasket\\(\\) should return string but returns string\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Controllers/Backend/ArticleTest.php
+
+		-
 			message: "#^Access to an undefined property Enlight_View_Default\\:\\:\\$data\\.$#"
 			count: 2
 			path: tests/Functional/Controllers/Backend/CustomerTest.php
@@ -38664,6 +38869,16 @@ parameters:
 			message: "#^Property Shopware\\\\Tests\\\\Functional\\\\Controllers\\\\Backend\\\\MailTest\\:\\:\\$testData type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: tests/Functional/Controllers/Backend/MailTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$haystack of static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertStringContainsString\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Controllers/Backend/MediaManagerTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$haystack of static method PHPUnit\\\\Framework\\\\Assert\\:\\:assertStringNotContainsString\\(\\) expects string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Controllers/Backend/MediaManagerTest.php
 
 		-
 			message: "#^Access to an undefined property Enlight_View_Default\\:\\:\\$data\\.$#"
@@ -38926,6 +39141,11 @@ parameters:
 			path: tests/Functional/Controllers/Backend/WidgetsTest.php
 
 		-
+			message: "#^Method Shopware\\\\Tests\\\\Functional\\\\Controllers\\\\Frontend\\\\AccountTest\\:\\:getNextResetHash\\(\\) should return string but returns string\\|false\\.$#"
+			count: 1
+			path: tests/Functional/Controllers/Frontend/AccountTest.php
+
+		-
 			message: "#^Access to an undefined property Shopware\\\\Tests\\\\Functional\\\\Controllers\\\\Frontend\\\\BlogTest\\:\\:\\$connection\\.$#"
 			count: 3
 			path: tests/Functional/Controllers/Frontend/BlogTest.php
@@ -39036,13 +39256,58 @@ parameters:
 			path: tests/Functional/Core/AdminTest.php
 
 		-
-			message: "#^Query error\\: Argument \\#1 is not a constant array, got array\\<string, mixed\\>$#"
-			count: 7
+			message: "#^Parameter \\#1 \\$payment of method sAdmin\\:\\:sGetPaymentMean\\(\\) expects int\\|string, string\\|false given\\.$#"
+			count: 1
 			path: tests/Functional/Core/AdminTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_countries\\.id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_countries\\.active\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.allow_shipping\" expects value type int, got type numeric\\-string$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.areaID\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.display_state_in_registration\" expects value type int, got type numeric\\-string$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.force_state_in_registration\" expects value type int, got type numeric\\-string$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.id\" expects value type int, got type numeric\\-string$#"
 			count: 2
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.position\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.taxfree\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.taxfree_ustid\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_countries\\.taxfree_ustid_checked\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
 			path: tests/Functional/Core/AdminTest.php
 
 		-
@@ -39061,8 +39326,18 @@ parameters:
 			path: tests/Functional/Core/AdminTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_core_translations\\.id\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_core_translations\\.dirty\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 6
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_translations\\.id\" expects value type int, got type numeric\\-string$#"
 			count: 12
+			path: tests/Functional/Core/AdminTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_core_translations\\.objectkey\" expects value type int, got type numeric\\-string$#"
+			count: 6
 			path: tests/Functional/Core/AdminTest.php
 
 		-
@@ -39271,17 +39546,37 @@ parameters:
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_articles\\.id\" expects value type int, got type mixed$#"
-			count: 4
+			message: "#^Parameter \\#1 \\$id of method sBasket\\:\\:sDeleteNote\\(\\) expects int, string given\\.$#"
+			count: 2
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_articles\\.taxID\" expects value type int\\|null, got type mixed$#"
+			message: "#^Parameter \\#1 \\$id of method sBasket\\:\\:sDeleteNote\\(\\) expects int, string\\|false given\\.$#"
 			count: 1
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_articles_details\\.id\" expects value type int, got type mixed$#"
+			message: "#^Parameter \\#2 \\$quantity of method sBasket\\:\\:sAddArticle\\(\\) expects int, float\\|int given\\.$#"
+			count: 2
+			path: tests/Functional/Core/BasketTest.php
+
+		-
+			message: "#^Parameter \\#2 \\$replace of function str_replace expects array\\|string, string\\|false given\\.$#"
+			count: 1
+			path: tests/Functional/Core/BasketTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_articles\\.id\" expects value type int, got type numeric\\-string$#"
+			count: 4
+			path: tests/Functional/Core/BasketTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_articles\\.taxID\" expects value type int\\|null, got type numeric\\-string\\|null$#"
+			count: 1
+			path: tests/Functional/Core/BasketTest.php
+
+		-
+			message: "#^Query error\\: Column \"s_articles_details\\.id\" expects value type int, got type numeric\\-string$#"
 			count: 2
 			path: tests/Functional/Core/BasketTest.php
 
@@ -39291,27 +39586,12 @@ parameters:
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_emarketing_vouchers\\.customergroup\" expects value type int\\|null, got type mixed$#"
+			message: "#^Query error\\: Column \"s_emarketing_vouchers\\.customergroup\" expects value type int\\|null, got type numeric\\-string$#"
 			count: 1
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_emarketing_vouchers\\.restrictarticles\" expects value type string, got type mixed$#"
-			count: 1
-			path: tests/Functional/Core/BasketTest.php
-
-		-
-			message: "#^Query error\\: Column \"s_emarketing_vouchers\\.taxconfig\" expects value type string, got type mixed$#"
-			count: 1
-			path: tests/Functional/Core/BasketTest.php
-
-		-
-			message: "#^Query error\\: Column \"s_order_basket\\.articleID\" expects value type int, got type mixed$#"
-			count: 12
-			path: tests/Functional/Core/BasketTest.php
-
-		-
-			message: "#^Query error\\: Column \"s_order_basket\\.ordernumber\" expects value type string, got type mixed$#"
+			message: "#^Query error\\: Column \"s_order_basket\\.articleID\" expects value type int, got type numeric\\-string$#"
 			count: 12
 			path: tests/Functional/Core/BasketTest.php
 
@@ -39321,17 +39601,17 @@ parameters:
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_order_basket\\.quantity\" expects value type int, got type \\(float\\|int\\)$#"
+			message: "#^Query error\\: Column \"s_order_basket\\.quantity\" expects value type int, got type float\\|int$#"
 			count: 4
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_order_basket\\.tax_rate\" expects value type float\\|int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_order_basket\\.tax_rate\" expects value type float\\|int, got type numeric\\-string$#"
 			count: 2
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_premium_shippingcosts\\.dispatchID\" expects value type int, got type mixed$#"
+			message: "#^Query error\\: Column \"s_premium_shippingcosts\\.dispatchID\" expects value type int, got type numeric\\-string\\|false$#"
 			count: 1
 			path: tests/Functional/Core/BasketTest.php
 
@@ -39341,7 +39621,7 @@ parameters:
 			path: tests/Functional/Core/BasketTest.php
 
 		-
-			message: "#^Query error\\: Column \"s_user\\.customergroup\" expects value type string, got type mixed$#"
+			message: "#^Query error\\: Column \"s_user\\.customergroup\" expects value type string, got type string\\|null$#"
 			count: 2
 			path: tests/Functional/Core/BasketTest.php
 

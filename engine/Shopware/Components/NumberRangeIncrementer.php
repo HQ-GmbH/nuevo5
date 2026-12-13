@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -47,13 +50,13 @@ class NumberRangeIncrementer implements NumberRangeIncrementerInterface
     {
         $this->connection->beginTransaction();
         try {
-            $number = $this->connection->fetchColumn('SELECT number FROM s_order_number WHERE name = ? FOR UPDATE', [$name]);
+            $number = $this->connection->fetchOne('SELECT number FROM s_order_number WHERE name = ? FOR UPDATE', [$name]);
 
             if ($number === false) {
                 throw new RuntimeException(sprintf('Number range with name "%s" does not exist.', $name));
             }
 
-            $this->connection->executeUpdate('UPDATE s_order_number SET number = number + 1 WHERE name = ?', [$name]);
+            $this->connection->executeStatement('UPDATE s_order_number SET number = number + 1 WHERE name = ?', [$name]);
             ++$number;
             $this->connection->commit();
         } catch (Exception $e) {

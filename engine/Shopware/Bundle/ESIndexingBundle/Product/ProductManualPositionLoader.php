@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\Product;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
+use Nuevo5\Components\Dbal\GroupedResult;
 
 class ProductManualPositionLoader implements ProductManualPositionLoaderInterface
 {
@@ -41,13 +45,12 @@ class ProductManualPositionLoader implements ProductManualPositionLoaderInterfac
 
     public function get(array $productIds): array
     {
-        $data = $this->connection->createQueryBuilder()
+        $data = GroupedResult::fetchAllAssociativeGrouped($this->connection->createQueryBuilder()
             ->select('product_id, category_id, position')
             ->from('s_categories_manual_sorting')
             ->where('product_id IN (:ids)')
-            ->setParameter('ids', $productIds, Connection::PARAM_INT_ARRAY)
-            ->execute()
-            ->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_ASSOC);
+            ->setParameter('ids', $productIds, ArrayParameterType::INTEGER)
+            ->executeQuery());
 
         foreach ($data as &$fetchGroup) {
             foreach ($fetchGroup as &$item) {

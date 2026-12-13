@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Analytics;
 
 use DateTimeInterface;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
 use Enlight_Event_EventManager;
@@ -495,7 +499,7 @@ class Repository
         }
         if (!empty($shopIds)) {
             $builder->andWhere('search.shop_id IN (:shopIds)')
-                ->setParameter('shopIds', $shopIds, Connection::PARAM_INT_ARRAY);
+                ->setParameter('shopIds', $shopIds, ArrayParameterType::INTEGER);
         }
 
         $this->addDateRangeCondition($builder, 'datum', $from, $to);
@@ -957,11 +961,11 @@ class Repository
 
         if ($from instanceof DateTimeInterface) {
             $builder->andWhere('articleImpression.date >= :fromDate')
-                ->setParameter(':fromDate', $from->format('Y-m-d H:i:s'));
+                ->setParameter('fromDate', $from->format('Y-m-d H:i:s'));
         }
         if ($to instanceof DateTimeInterface) {
             $builder->andWhere('articleImpression.date <= :toDate')
-                ->setParameter(':toDate', $to->format('Y-m-d H:i:s'));
+                ->setParameter('toDate', $to->format('Y-m-d H:i:s'));
         }
         if ($sort !== []) {
             $this->addSort($builder, $sort);
@@ -1433,7 +1437,7 @@ class Repository
 
         if ($shop instanceof Shop && $shop->getHost()) {
             $builder->andWhere('orders.referer NOT LIKE :hostname')
-                ->setParameter(':hostname', '%' . $shop->getHost() . '%');
+                ->setParameter('hostname', '%' . $shop->getHost() . '%');
         }
 
         return $builder;

@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Dispatch;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Shopware\Components\Model\ModelRepository;
@@ -312,7 +315,7 @@ class Repository extends ModelRepository
         // Use the filter
         if (!empty($filters['usedIds'])) {
             $builder->andWhere('payment.id NOT IN (:usedIds)')
-                ->setParameter('usedIds', $filters['usedIds'], Connection::PARAM_INT_ARRAY);
+                ->setParameter('usedIds', $filters['usedIds'], ArrayParameterType::INTEGER);
         }
 
         return $builder;
@@ -371,11 +374,11 @@ class Repository extends ModelRepository
         // Use the filter
         if (!empty($filters['usedIds'])) {
             $builder->andWhere('country.id NOT IN (:usedIds)')
-                ->setParameter('usedIds', $filters['usedIds'], Connection::PARAM_INT_ARRAY);
+                ->setParameter('usedIds', $filters['usedIds'], ArrayParameterType::INTEGER);
         }
         if (!empty($filters['onlyIds'])) {
             $builder->andWhere('country.id IN (:onlyIds)')
-                ->setParameter('onlyIds', $filters['onlyIds'], Connection::PARAM_INT_ARRAY);
+                ->setParameter('onlyIds', $filters['onlyIds'], ArrayParameterType::INTEGER);
         }
 
         return $builder;
@@ -425,7 +428,7 @@ class Repository extends ModelRepository
         // use the filter
         if (!empty($filter['usedIds'])) {
             $builder->andWhere('country.id NOT IN (:usedIds)')
-                ->setParameter('usedIds', $filter['usedIds'], Connection::PARAM_INT_ARRAY);
+                ->setParameter('usedIds', $filter['usedIds'], ArrayParameterType::INTEGER);
         }
 
         return $builder;

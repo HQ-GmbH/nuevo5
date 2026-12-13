@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\MediaHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ProductMediaGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -87,9 +90,9 @@ class ProductMediaGateway implements ProductMediaGatewayInterface
             ->andWhere('image.articleID IN (:products)')
             ->orderBy('image.main')
             ->addOrderBy('image.position')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $result = [];
         foreach ($data as $row) {
@@ -117,9 +120,9 @@ class ProductMediaGateway implements ProductMediaGatewayInterface
 
         $query->where('image.main = 1')
             ->andWhere('image.articleID IN (:products)')
-            ->setParameter(':products', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('products', $ids, ArrayParameterType::INTEGER);
 
-        $data = $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $covers = [];
         foreach ($data as $row) {

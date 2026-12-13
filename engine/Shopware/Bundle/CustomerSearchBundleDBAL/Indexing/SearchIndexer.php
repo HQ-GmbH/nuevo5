@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\CustomerSearchBundleDBAL\Indexing;
@@ -51,10 +54,10 @@ class SearchIndexer implements SearchIndexerInterface
     public function populate(array $ids)
     {
         $this->connection->transactional(function () use ($ids) {
-            $insert = $this->createInsertQuery();
+            $insertSql = $this->getInsertSql();
             $customers = $this->provider->get($ids);
             foreach ($customers as $customer) {
-                $insert->execute($this->buildData($customer));
+                $this->connection->executeStatement($insertSql, $this->buildData($customer));
             }
         });
     }
@@ -66,12 +69,12 @@ class SearchIndexer implements SearchIndexerInterface
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be removed with 5.8. Will be removed without replacement.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        $this->connection->executeUpdate('DELETE FROM s_customer_search_index');
+        $this->connection->executeStatement('DELETE FROM s_customer_search_index');
     }
 
     public function cleanupIndex()
     {
-        $this->connection->executeUpdate('
+        $this->connection->executeStatement('
             DELETE search_index FROM s_customer_search_index search_index
             LEFT JOIN s_user customer
                 ON customer.id = search_index.id
@@ -136,10 +139,9 @@ class SearchIndexer implements SearchIndexerInterface
         return $data;
     }
 
-    private function createInsertQuery()
+    private function getInsertSql(): string
     {
-        return $this->connection->prepare(
-            'INSERT INTO s_customer_search_index (
+        return 'INSERT INTO s_customer_search_index (
                 id,
                 email,
                 active,
@@ -235,8 +237,7 @@ class SearchIndexer implements SearchIndexerInterface
                 :ordered_products_of_categories,
                 :ordered_products_of_manufacturer,
                 NOW()
-            )'
-        );
+            )';
     }
 
     private function implodeUnique($array)

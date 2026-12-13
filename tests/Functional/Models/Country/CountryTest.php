@@ -22,12 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models\Country;
 
 use Enlight_Components_Test_Controller_TestCase;
-use PDO;
 use Shopware\Models\Country\Country;
 
 class CountryTest extends Enlight_Components_Test_Controller_TestCase
@@ -48,8 +50,7 @@ class CountryTest extends Enlight_Components_Test_Controller_TestCase
     {
         $connection = Shopware()->Models()->getConnection();
 
-        $statement = $connection->prepare('INSERT INTO `s_core_countries` (countryname, countryiso, active, iso3) VALUES (:name, :iso, :active, :iso3)');
-        $statement->execute([
+        $connection->executeStatement('INSERT INTO `s_core_countries` (countryname, countryiso, active, iso3) VALUES (:name, :iso, :active, :iso3)', [
             'name' => 'Test Country',
             'iso' => 'TS',
             'iso3' => 'TST',
@@ -59,12 +60,9 @@ class CountryTest extends Enlight_Components_Test_Controller_TestCase
 
         $id = (int) $connection->lastInsertId();
 
-        $statement = $connection->prepare('SELECT * FROM `s_core_countries` WHERE id = :id');
-        $statement->execute([
+        $result = $connection->fetchAllAssociative('SELECT * FROM `s_core_countries` WHERE id = :id', [
             'id' => $id,
         ]);
-
-        $result = $statement->fetchAll(PDO::FETCH_ASSOC);
         static::assertArrayHasKey('id', $result[0]);
         static::assertArrayHasKey('countryname', $result[0]);
         static::assertArrayHasKey('countryiso', $result[0]);

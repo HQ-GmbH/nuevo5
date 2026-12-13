@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AttributeBundle\Repository\Reader;
 
-use Doctrine\DBAL\Connection;
-use PDO;
+use Doctrine\DBAL\ArrayParameterType;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ContextService;
@@ -154,9 +156,9 @@ class ProductReader extends GenericReader
         $query->from('s_articles_categories_ro');
         $query->where('articleID IN (:ids)');
         $query->groupBy('articleID');
-        $query->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
 
-        $categories = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $categories = $query->executeQuery()->fetchAllKeyValue();
 
         foreach ($products as &$product) {
             $mapping = [];
@@ -186,10 +188,10 @@ class ProductReader extends GenericReader
         $query->where('articleID IN (:ids)');
         $query->andWhere('articledetailsID IN (:variantIds)');
         $query->andWhere('`from` = 1');
-        $query->setParameter('ids', $ids, Connection::PARAM_INT_ARRAY);
-        $query->setParameter('variantIds', $variantIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
+        $query->setParameter('variantIds', $variantIds, ArrayParameterType::INTEGER);
 
-        $prices = $query->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        $prices = $query->executeQuery()->fetchAllKeyValue();
 
         foreach ($products as &$product) {
             $id = $product['variantId'];

@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Commands;
 
-use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\CustomerStream\CustomerStream;
@@ -112,7 +115,7 @@ class StreamIndexPopulateCommand extends ShopwareCommand implements CompletionAw
 
         if (!empty($ids)) {
             $query->where('stream.id IN (:ids)');
-            $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         }
 
         return $query->getQuery()->getResult(AbstractQuery::HYDRATE_OBJECT);

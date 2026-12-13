@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Assert\Assertion;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CategoryGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CategoryQueryHelperInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CategoryHydrator;
@@ -104,7 +106,7 @@ class CategoryGateway implements CategoryGatewayInterface
      */
     public function getList(array $ids, ShopContextInterface $context)
     {
-        $data = $this->getQuery($ids, $context)->execute()->fetchAll(PDO::FETCH_ASSOC);
+        $data = $this->getQuery($ids, $context)->executeQuery()->fetchAllAssociative();
 
         // use php usort instead of running mysql order by to prevent file-sort and temporary table statement
         usort($data, function ($a, $b) {
@@ -141,7 +143,7 @@ class CategoryGateway implements CategoryGatewayInterface
      */
     protected function getMapping(array $ids)
     {
-        return $this->queryHelper->getMapping($ids)->execute()->fetchAll(PDO::FETCH_KEY_PAIR);
+        return $this->queryHelper->getMapping($ids)->executeQuery()->fetchAllKeyValue();
     }
 
     /**

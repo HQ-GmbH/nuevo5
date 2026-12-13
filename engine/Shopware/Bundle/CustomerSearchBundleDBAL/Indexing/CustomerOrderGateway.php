@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\CustomerSearchBundleDBAL\Indexing;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PDO;
 
 class CustomerOrderGateway
 {
@@ -103,11 +106,11 @@ class CustomerOrderGateway
         $query->andWhere('orders.ordernumber IS NOT NULL');
         $query->andWhere("orders.ordernumber != '0'");
         $query->andWhere('orders.userID IN (:ids)');
-        $query->setParameter(':cancelStatus', -1);
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('cancelStatus', -1);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         $query->groupBy('orders.userID');
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 
     /**
@@ -139,11 +142,11 @@ class CustomerOrderGateway
         $query->andWhere("orders.ordernumber != '0'");
         $query->innerJoin('orders', 's_order_details', 'details', 'details.orderID = orders.id AND details.modus = 0');
         $query->andWhere('orders.userID IN (:ids)');
-        $query->setParameter(':cancelStatus', -1);
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('cancelStatus', -1);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         $query->groupBy('orders.userID');
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 
     /**
@@ -158,11 +161,11 @@ class CustomerOrderGateway
         $query->from('s_order', 'orders');
         $query->andWhere('orders.status = :cancelStatus');
         $query->andWhere('orders.userID IN (:ids)');
-        $query->setParameter(':cancelStatus', -1);
-        $query->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('cancelStatus', -1);
+        $query->setParameter('ids', $ids, ArrayParameterType::INTEGER);
         $query->groupBy('orders.userID');
 
-        return $query->execute()->fetchAll(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     private function fetchProducts($customerIds)
@@ -182,15 +185,15 @@ class CustomerOrderGateway
         $query->innerJoin('mapping', 's_articles_categories_ro', 'categories', 'categories.articleID = mapping.articleID AND categories.parentCategoryID = mapping.parentCategoryID');
 
         $query->andWhere('orders.userID IN (:customerIds)');
-        $query->setParameter(':customerIds', $customerIds, Connection::PARAM_INT_ARRAY);
+        $query->setParameter('customerIds', $customerIds, ArrayParameterType::INTEGER);
 
         $query->andWhere('orders.status != :cancelStatus');
         $query->andWhere('orders.ordernumber IS NOT NULL');
         $query->andWhere("orders.ordernumber != '0'");
-        $query->setParameter(':cancelStatus', -1);
+        $query->setParameter('cancelStatus', -1);
 
         $query->groupBy('orders.userID');
 
-        return $query->execute()->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_UNIQUE);
+        return $query->executeQuery()->fetchAllAssociativeIndexed();
     }
 }

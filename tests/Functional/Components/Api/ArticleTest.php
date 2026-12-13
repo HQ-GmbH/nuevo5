@@ -1861,7 +1861,7 @@ class ArticleTest extends TestCase
         $createdIds = Shopware()->Db()->fetchCol(
             'SELECT id FROM s_articles_img WHERE articleID = :productId',
             [
-                ':productId' => $product->getId(),
+                'productId' => $product->getId(),
             ]
         );
 
@@ -1875,7 +1875,7 @@ class ArticleTest extends TestCase
         $updateIds = Shopware()->Db()->fetchCol(
             'SELECT id FROM s_articles_img WHERE articleID = :productId',
             [
-                ':productId' => $product->getId(),
+                'productId' => $product->getId(),
             ]
         );
 
@@ -1901,7 +1901,7 @@ class ArticleTest extends TestCase
         $updateIds = Shopware()->Db()->fetchCol(
             'SELECT id FROM s_articles_img WHERE articleID = :productId',
             [
-                ':productId' => $product->getId(),
+                'productId' => $product->getId(),
             ]
         );
 
@@ -1923,7 +1923,7 @@ class ArticleTest extends TestCase
         $updateIds = Shopware()->Db()->fetchCol(
             'SELECT id FROM s_articles_img WHERE articleID = :productId',
             [
-                ':productId' => $product->getId(),
+                'productId' => $product->getId(),
             ]
         );
 

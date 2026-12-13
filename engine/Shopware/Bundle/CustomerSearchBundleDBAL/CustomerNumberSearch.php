@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\CustomerSearchBundleDBAL;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\CustomerSearchBundle\BaseCustomer;
 use Shopware\Bundle\CustomerSearchBundle\CustomerNumberSearchInterface;
 use Shopware\Bundle\CustomerSearchBundle\CustomerNumberSearchResult;
@@ -130,16 +132,16 @@ class CustomerNumberSearch implements CustomerNumberSearchInterface
 
         $query->addSelect('customer.id, customer.customernumber, customer.email');
 
-        return $query->execute()->fetchAll(PDO::FETCH_ASSOC);
+        return $query->executeQuery()->fetchAllAssociative();
     }
 
     private function fetchTotal(QueryBuilder $query)
     {
         $query->select('COUNT(DISTINCT customer.id)');
-        $query->resetQueryPart('groupBy');
+        $query->resetGroupBy();
         $query->setFirstResult(0);
         $query->setMaxResults(1);
 
-        return $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchOne();
     }
 }

@@ -149,9 +149,9 @@ class SettingsLabelsFindMissingCommand extends ShopwareCommand implements Comple
             ->where('trans.form_id IS NULL')
             ->andWhere('form.name IS NOT NULL')
             ->setParameter('localeId', $locale->getId())
-            ->execute();
+            ->executeQuery();
 
-        $missingFormLabels = $statement->fetchAll();
+        $missingFormLabels = $statement->fetchAllAssociative();
 
         $output->writeln('<info></info>');
         $output->writeln('<info>' . \count($missingFormLabels) . ' missing form labels detected</info>');
@@ -188,9 +188,9 @@ class SettingsLabelsFindMissingCommand extends ShopwareCommand implements Comple
             ->andWhere('elem.name IS NOT NULL')
             ->andWhere('form.name IS NOT NULL')
             ->setParameter('localeId', $locale->getId())
-            ->execute();
+            ->executeQuery();
 
-        $missingElementLabels = $statement->fetchAll();
+        $missingElementLabels = $statement->fetchAllAssociative();
 
         $output->writeln('<info></info>');
         $output->writeln('<info>' . \count($missingElementLabels) . ' missing element labels detected</info>');

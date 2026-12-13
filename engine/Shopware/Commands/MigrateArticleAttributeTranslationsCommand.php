@@ -28,9 +28,7 @@
 namespace Shopware\Commands;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Driver\Statement;
 use Exception;
-use PDO;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -43,7 +41,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
 {
     /**
-     * @var PDO
+     * @var Connection
      */
     private $connection;
 
@@ -51,11 +49,6 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
      * @var array
      */
     private $columns;
-
-    /**
-     * @var Statement
-     */
-    private $updateStatement;
 
     /**
      * {@inheritdoc}
@@ -75,14 +68,16 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
         $io = new SymfonyStyle($input, $output);
 
         $this->connection = $this->container->get(Connection::class);
-        $this->updateStatement = $this->connection->prepare('UPDATE s_core_translations SET objectdata=:data WHERE id=:id');
         $this->columns = $this->getColumns();
 
         $result = $this->connection
-            ->query('SELECT MAX(id) AS maxId, count(1) AS count FROM s_core_translations;')
-            ->fetch(PDO::FETCH_ASSOC);
+            ->executeQuery('SELECT MAX(id) AS maxId, count(1) AS count FROM s_core_translations;')
+            ->fetchAssociative();
+        if ($result === false) {
+            return 0;
+        }
 
-        $this->migrate($io->createProgressBar($result['count']), $result['maxId']);
+        $this->migrate($io->createProgressBar((int) $result['count']), (int) $result['maxId']);
 
         return 0;
     }
@@ -92,8 +87,7 @@ class MigrateArticleAttributeTranslationsCommand extends ShopwareCommand
      */
     private function migrate(ProgressBar $progressBar, $maxId)
     {
-        $selectStatement = $this->connection->prepare(
-            <<<'EOL'
+        $selectSql = <<<'EOL'
 SELECT id, objectdata
 FROM s_core_translations
 WHERE objecttype IN ("article", "variantMain", "variant")
@@ -101,15 +95,13 @@ AND id > :lastId
 AND id <= :maxId
 ORDER BY id ASC
 LIMIT 250
-EOL
-        );
+EOL;
 
         $lastId = 0;
         $progressBar->start();
 
         do {
-            $selectStatement->execute([':lastId' => $lastId, ':maxId' => $maxId]);
-            $rows = $selectStatement->fetchAll(PDO::FETCH_ASSOC);
+            $rows = $this->connection->fetchAllAssociative($selectSql, ['lastId' => $lastId, 'maxId' => $maxId]);
 
             if (empty($rows)) {
                 continue;
@@ -129,7 +121,7 @@ EOL
      */
     private function getColumns()
     {
-        $columns = $this->connection->query('SHOW COLUMNS FROM s_articles_attributes')->fetchAll(PDO::FETCH_ASSOC);
+        $columns = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM s_articles_attributes');
 
         $columns = array_column($columns, 'Field');
 
@@ -220,7 +212,7 @@ EOL
     {
         $values = $this->getUpdatedTranslations($rows, $this->columns);
         foreach ($values as $id => $objectData) {
-            $this->updateStatement->execute([':id' => $id, ':data' => $objectData]);
+            $this->connection->executeStatement('UPDATE s_core_translations SET objectdata=:data WHERE id=:id', ['id' => $id, 'data' => $objectData]);
         }
     }
 }

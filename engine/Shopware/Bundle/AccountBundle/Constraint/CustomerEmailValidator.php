@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AccountBundle\Constraint;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Components\Validator\EmailValidatorInterface;
 use Shopware\Models\Customer\Customer;
@@ -141,7 +143,7 @@ class CustomerEmailValidator extends ConstraintValidator
             $builder->setParameter('userId', $customerId);
         }
 
-        $id = $builder->execute()->fetch(PDO::FETCH_COLUMN);
+        $id = $builder->executeQuery()->fetchOne();
 
         return $id == 1;
     }

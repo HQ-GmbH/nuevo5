@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use RuntimeException;
 use Shopware\Bundle\StoreFrontBundle\Service\ProductNumberServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
@@ -57,9 +59,9 @@ class ProductNumberService implements ProductNumberServiceInterface
             ->from('s_articles_details', 'variant')
             ->innerJoin('variant', 's_articles', 'product', 'product.main_detail_id = variant.id')
             ->where('variant.articleID = :id')
-            ->setParameter(':id', $productId);
+            ->setParameter('id', $productId);
 
-        $number = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $number = $query->executeQuery()->fetchOne();
 
         if (!$number) {
             throw new RuntimeException(sprintf('No valid product number found by id %d', $productId));
@@ -110,8 +112,8 @@ class ProductNumberService implements ProductNumberServiceInterface
 
     private function hasNotificationsActive(int $productId): bool
     {
-        $pluginActive = $this->connection->fetchColumn("SELECT `active` FROM s_core_plugins WHERE name = 'Notification'");
-        $notificationEnabled = $this->connection->fetchColumn('SELECT `notification` FROM s_articles WHERE id = :productId', [':productId' => $productId]);
+        $pluginActive = $this->connection->fetchOne("SELECT `active` FROM s_core_plugins WHERE name = 'Notification'");
+        $notificationEnabled = $this->connection->fetchOne('SELECT `notification` FROM s_articles WHERE id = :productId', ['productId' => $productId]);
 
         return $pluginActive && $notificationEnabled;
     }
@@ -140,9 +142,9 @@ class ProductNumberService implements ProductNumberServiceInterface
         $query->select('variant.articleID')
             ->from('s_articles_details', 'variant')
             ->where('variant.ordernumber = :number')
-            ->setParameter(':number', $number);
+            ->setParameter('number', $number);
 
-        return (int) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (int) $query->executeQuery()->fetchOne();
     }
 
     /**
@@ -159,7 +161,7 @@ class ProductNumberService implements ProductNumberServiceInterface
             ->andWhere('variant.active = 1')
             ->setFirstResult(0)
             ->setMaxResults(1)
-            ->setParameter(':productId', $productId);
+            ->setParameter('productId', $productId);
 
         foreach ($selection as $optionId) {
             $alias = 'option_' . (int) $optionId;
@@ -171,7 +173,7 @@ class ProductNumberService implements ProductNumberServiceInterface
                 'variant.id = ' . $alias . '.article_id
                  AND ' . $alias . '.option_id = :' . $alias
             );
-            $query->setParameter(':' . $alias, (int) $optionId);
+            $query->setParameter($alias, (int) $optionId);
         }
 
         if ($this->config->get('hideNoInstock')) {
@@ -179,7 +181,7 @@ class ProductNumberService implements ProductNumberServiceInterface
             $query->andWhere('(variant.laststock * variant.instock) >= (variant.laststock * variant.minpurchase)');
         }
 
-        return (string) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (string) $query->executeQuery()->fetchOne();
     }
 
     private function isNumberAvailable(string $number): bool
@@ -188,9 +190,9 @@ class ProductNumberService implements ProductNumberServiceInterface
 
         $query->andWhere('variant.ordernumber = :number')
             ->andWhere('(variant.laststock * variant.instock) >= (variant.laststock * variant.minpurchase)')
-            ->setParameter(':number', $number);
+            ->setParameter('number', $number);
 
-        $selected = $query->execute()->fetch(PDO::FETCH_COLUMN);
+        $selected = $query->executeQuery()->fetchOne();
 
         return (bool) $selected;
     }
@@ -202,9 +204,9 @@ class ProductNumberService implements ProductNumberServiceInterface
         $query->andWhere('variant.id = product.main_detail_id')
             ->andWhere('product.id = :productId')
             ->andWhere('(variant.laststock * variant.instock) >= (variant.laststock * variant.minpurchase)')
-            ->setParameter(':productId', $productId);
+            ->setParameter('productId', $productId);
 
-        return (string) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (string) $query->executeQuery()->fetchOne();
     }
 
     /**
@@ -216,9 +218,9 @@ class ProductNumberService implements ProductNumberServiceInterface
 
         $query->andWhere('product.id = :productId');
         $query->setMaxResults(1);
-        $query->setParameter(':productId', $productId);
+        $query->setParameter('productId', $productId);
 
-        return (string) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (string) $query->executeQuery()->fetchOne();
     }
 
     /**
@@ -231,9 +233,9 @@ class ProductNumberService implements ProductNumberServiceInterface
         $query->andWhere('product.id = :productId');
         $query->andWhere('(variant.laststock * variant.instock) >= (variant.laststock * variant.minpurchase)');
         $query->setMaxResults(1);
-        $query->setParameter(':productId', $productId);
+        $query->setParameter('productId', $productId);
 
-        return (string) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (string) $query->executeQuery()->fetchOne();
     }
 
     private function getProductNumberQuery(): QueryBuilder
@@ -257,10 +259,10 @@ class ProductNumberService implements ProductNumberServiceInterface
             ->from('s_articles_categories_ro', 'categories')
             ->where('categories.articleID = :productId')
             ->andWhere('categories.categoryID = :categoryId')
-            ->setParameter(':productId', $productId)
-            ->setParameter(':categoryId', $shop->getCategory()->getId())
+            ->setParameter('productId', $productId)
+            ->setParameter('categoryId', $shop->getCategory()->getId())
             ->setMaxResults(1);
 
-        return (bool) $query->execute()->fetch(PDO::FETCH_COLUMN);
+        return (bool) $query->executeQuery()->fetchOne();
     }
 }

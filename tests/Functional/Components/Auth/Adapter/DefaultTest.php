@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Auth\Adapter;
@@ -50,7 +53,7 @@ class DefaultTest extends TestCase
         $connection = $this->getContainer()->get('dbal_connection');
         static::assertInstanceOf(Connection::class, $connection);
 
-        $insertResult = (bool) $connection->exec($sql);
+        $insertResult = (bool) $connection->executeStatement($sql);
         static::assertTrue($insertResult);
 
         $session = $this->getContainer()->get('session');

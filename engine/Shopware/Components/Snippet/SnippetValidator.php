@@ -20,12 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Snippet;
 
 use Doctrine\DBAL\Connection;
-use PDO;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -115,7 +117,7 @@ class SnippetValidator
         $locales = $this->db->executeQuery(
             'SELECT locale
             FROM `s_core_locales`'
-        )->fetchAll(PDO::FETCH_COLUMN);
+        )->fetchFirstColumn();
 
         return $locales;
     }

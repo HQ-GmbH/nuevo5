@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\DBAL\Connection;
@@ -103,7 +106,7 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
 
         $this->Response()->headers->set('content-type', 'application/json', true);
         $this->Response()->setStatusCode($responseCode);
-        $this->Response()->setContent($body);
+        $this->Response()->setContent((string) $body);
     }
 
     /**
@@ -313,9 +316,9 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
             ->from('s_categories', 'category')
             ->where('category.parent = :parentId')
             ->andWhere('category.active = 1')
-            ->setParameter(':parentId', $categoryId);
+            ->setParameter('parentId', $categoryId);
 
-        return array_map('\intval', $query->execute()->fetchFirstColumn());
+        return array_map('\intval', $query->executeQuery()->fetchFirstColumn());
     }
 
     private function setSearchResultResponse(ProductSearchResult $result): void

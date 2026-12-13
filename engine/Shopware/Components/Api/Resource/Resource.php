@@ -46,6 +46,7 @@ use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
 use Shopware_Components_Acl as AclComponent;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
+use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 use Zend_Acl_Role_Interface;
 
@@ -301,7 +302,7 @@ abstract class Resource implements ContainerAwareInterface
                 }
                 $message = $e->getMessage();
                 if ($e instanceof ValidationException && $e->getViolations() instanceof ConstraintViolationList) {
-                    $message = implode("\n", $e->getViolations()->getIterator()->getArrayCopy());
+                    $message = self::violationsToString($e->getViolations());
                 }
 
                 $results[$key] = [
@@ -361,7 +362,7 @@ abstract class Resource implements ContainerAwareInterface
                 }
                 $message = $e->getMessage();
                 if ($e instanceof ValidationException && $e->getViolations() instanceof ConstraintViolationList) {
-                    $message = implode("\n", $e->getViolations()->getIterator()->getArrayCopy());
+                    $message = self::violationsToString($e->getViolations());
                 }
 
                 $results[$key] = [
@@ -636,5 +637,18 @@ abstract class Resource implements ContainerAwareInterface
         $this->getContainer()->load('dbal_connection');
 
         $this->setManager($this->getContainer()->get(ModelManager::class));
+    }
+
+    /**
+     * Joins the violations with line breaks, as implode() did with the string representation of each violation.
+     */
+    private static function violationsToString(ConstraintViolationList $violations): string
+    {
+        $messages = [];
+        foreach ($violations as $violation) {
+            $messages[] = $violation instanceof ConstraintViolation ? (string) $violation : (string) $violation->getMessage();
+        }
+
+        return implode("\n", $messages);
     }
 }

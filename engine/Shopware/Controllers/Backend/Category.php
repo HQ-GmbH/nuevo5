@@ -368,9 +368,9 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
         $builder->setFirstResult($offset);
         $builder->setMaxResults($limit);
         $builder->setParameters($params);
-        $result = $builder->execute()->fetchAll();
+        $result = $builder->executeQuery()->fetchAllAssociative();
 
-        $count = $this->get(\Doctrine\DBAL\Connection::class)->fetchColumn('SELECT FOUND_ROWS()');
+        $count = $this->get(\Doctrine\DBAL\Connection::class)->fetchOne('SELECT FOUND_ROWS()');
 
         $this->View()->assign([
             'success' => true,
@@ -775,7 +775,7 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
             );
 
             $childrenStmt = $this->get('db')->prepare('SELECT id FROM s_categories WHERE parent = :parent');
-            $childrenStmt->execute([':parent' => $categoryId]);
+            $childrenStmt->execute(['parent' => $categoryId]);
             $children = $childrenStmt->fetchAll(PDO::FETCH_COLUMN);
 
             if (\count($children)) {

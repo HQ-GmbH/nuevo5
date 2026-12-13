@@ -20,13 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
-use PDO;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\TaxHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\TaxGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Country;
@@ -72,8 +74,8 @@ class TaxGateway implements TaxGatewayInterface
         $query->select($this->fieldHelper->getTaxFields())
             ->from('s_core_tax', 'tax');
 
-        $statement = $query->execute();
-        $data = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $statement = $query->executeQuery();
+        $data = $statement->fetchAllAssociative();
 
         $rules = [];
 
@@ -85,11 +87,11 @@ class TaxGateway implements TaxGatewayInterface
         );
 
         foreach ($data as $tax) {
-            $query->setParameter(':taxId', $tax['__tax_id']);
+            $query->setParameter('taxId', $tax['__tax_id']);
 
-            $statement = $query->execute();
+            $statement = $query->executeQuery();
 
-            $area = $statement->fetch(PDO::FETCH_ASSOC);
+            $area = $statement->fetchAssociative();
 
             if (!empty($area['__taxRule_tax'])) {
                 $area['__taxRule_name'] = $tax['__tax_description'];
@@ -129,10 +131,10 @@ class TaxGateway implements TaxGatewayInterface
             ->addOrderBy('taxRule.areaID', 'DESC')
             ->addOrderBy('taxRule.countryID', 'DESC')
             ->addOrderBy('taxRule.stateID', 'DESC')
-            ->setParameter(':area', $areaId)
-            ->setParameter(':country', $countryId)
-            ->setParameter(':state', $stateId)
-            ->setParameter(':customerGroup', $customerGroup->getId())
+            ->setParameter('area', $areaId)
+            ->setParameter('country', $countryId)
+            ->setParameter('state', $stateId)
+            ->setParameter('customerGroup', $customerGroup->getId())
             ->setFirstResult(0)
             ->setMaxResults(1);
 

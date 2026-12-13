@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\DependencyInjection\Bridge;
@@ -30,6 +33,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use InvalidArgumentException;
+use Nuevo5\Components\Dbal\Connection as NuevoConnection;
+use Nuevo5\Components\Dbal\SharedPdoMySqlDriver;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -115,9 +120,12 @@ class Db
         EventManager $eventManager,
         $pdo
     ) {
-        $options['pdo'] = $pdo;
+        // DBAL 3 no longer accepts a user-provided PDO instance; SharedPdoMySqlDriver wraps the shared connection.
+        $options[SharedPdoMySqlDriver::PARAM_PDO] = $pdo;
 
         $options['driver'] = $options['adapter'];
+        $options['driverClass'] = $options['driverClass'] ?? SharedPdoMySqlDriver::class;
+        $options['wrapperClass'] = $options['wrapperClass'] ?? NuevoConnection::class;
         $options['user'] = $options['username'];
 
         unset($options['username'], $options['adapter']);

@@ -27,7 +27,9 @@
 
 namespace Shopware\Components\Model;
 
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
+use Doctrine\DBAL\Types\Type;
 use Exception;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -177,7 +179,7 @@ class %className% extends ModelEntity
     /**
      * Contains the schema manager which is used to get the database definition
      *
-     * @var AbstractSchemaManager
+     * @var AbstractSchemaManager<AbstractPlatform>
      */
     protected $schemaManager;
 
@@ -203,8 +205,9 @@ class %className% extends ModelEntity
     protected $modelPath = '';
 
     /**
-     * @param string $path
-     * @param string $modelPath
+     * @param AbstractSchemaManager<AbstractPlatform> $schemaManager
+     * @param string                                  $path
+     * @param string                                  $modelPath
      */
     public function __construct(AbstractSchemaManager $schemaManager, $path, $modelPath)
     {
@@ -230,7 +233,7 @@ class %className% extends ModelEntity
     }
 
     /**
-     * @return AbstractSchemaManager
+     * @return AbstractSchemaManager<AbstractPlatform>
      */
     public function getSchemaManager()
     {
@@ -264,7 +267,7 @@ class %className% extends ModelEntity
      */
     public function getSourceCodeForTable($tableName)
     {
-        $table = $this->getSchemaManager()->listTableDetails($tableName);
+        $table = $this->getSchemaManager()->introspectTable($tableName);
 
         return $this->generateModel($table);
     }
@@ -301,7 +304,7 @@ class %className% extends ModelEntity
                 continue;
             }
 
-            $table = $this->getSchemaManager()->listTableDetails($tableName);
+            $table = $this->getSchemaManager()->introspectTable($tableName);
 
             $sourceCode = $this->generateModel($table);
             $result = $this->createModelFile($table, $sourceCode);
@@ -360,7 +363,7 @@ class %className% extends ModelEntity
             return 'string';
         }
 
-        return $column->getType()->getName();
+        return Type::getTypeRegistry()->lookupName($column->getType());
     }
 
     /**
@@ -605,7 +608,7 @@ class %className% extends ModelEntity
 
         $source = str_replace('%nullable%', $this->getColumnNullProperty($column), $source);
 
-        $source = str_replace('%columnType%', $column->getType()->getName(), $source);
+        $source = str_replace('%columnType%', Type::getTypeRegistry()->lookupName($column->getType()), $source);
 
         $source = str_replace('%propertyType%', $this->getPropertyTypeOfColumnType($column), $source);
 
@@ -743,7 +746,7 @@ class %className% extends ModelEntity
         $associations = [];
         /** @var \Doctrine\DBAL\Schema\ForeignKeyConstraint $foreignKey */
         foreach ($table->getForeignKeys() as $foreignKey) {
-            if ($table->getName() === 's_articles_attributes' && $foreignKey->getColumns()[0] === 'articleID') {
+            if ($table->getName() === 's_articles_attributes' && $foreignKey->getLocalColumns()[0] === 'articleID') {
                 continue;
             }
 
@@ -904,7 +907,7 @@ class %className% extends ModelEntity
         $columns = [];
         /** @var \Doctrine\DBAL\Schema\ForeignKeyConstraint $foreignKey */
         foreach ($table->getForeignKeys() as $foreignKey) {
-            if ($table->getName() === 's_articles_attributes' && $foreignKey->getColumns()[0] === 'articleID') {
+            if ($table->getName() === 's_articles_attributes' && $foreignKey->getLocalColumns()[0] === 'articleID') {
                 continue;
             }
 

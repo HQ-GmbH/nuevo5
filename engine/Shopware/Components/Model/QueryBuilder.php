@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Model;
@@ -310,7 +313,8 @@ class QueryBuilder extends BaseQueryBuilder
 
         $em = $this->getEntityManager();
 
-        if ($em->isDebugModeEnabled() && $this->getType() === self::SELECT) {
+        // Only SELECT statements carry a select part; ORM 3 removes QueryBuilder::getType().
+        if ($em->isDebugModeEnabled() && $this->getDQLPart('select') !== []) {
             $em->addCustomHints($query, null, false, true);
         }
 

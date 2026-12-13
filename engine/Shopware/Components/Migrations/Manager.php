@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Migrations;
@@ -279,9 +282,9 @@ class Manager
         $sql = 'REPLACE s_schema_version (version, start_date, name) VALUES (:version, :date, :name)';
         $stmt = $this->connection->prepare($sql);
         $stmt->execute([
-            ':version' => $migration->getVersion(),
-            ':date' => date('Y-m-d H:i:s'),
-            ':name' => $migration->getLabel(),
+            'version' => $migration->getVersion(),
+            'date' => date('Y-m-d H:i:s'),
+            'name' => $migration->getLabel(),
         ]);
     }
 
@@ -290,8 +293,8 @@ class Manager
         $sql = 'UPDATE s_schema_version SET complete_date = :date WHERE version = :version';
         $stmt = $this->connection->prepare($sql);
         $stmt->execute([
-            ':version' => $migration->getVersion(),
-            ':date' => date('Y-m-d H:i:s'),
+            'version' => $migration->getVersion(),
+            'date' => date('Y-m-d H:i:s'),
         ]);
     }
 
@@ -300,8 +303,8 @@ class Manager
         $updateVersionSql = 'UPDATE s_schema_version SET error_msg = :msg WHERE version = :version';
         $stmt = $this->connection->prepare($updateVersionSql);
         $stmt->execute([
-            ':version' => $migration->getVersion(),
-            ':msg' => $e->getMessage(),
+            'version' => $migration->getVersion(),
+            'msg' => $e->getMessage(),
         ]);
     }
 

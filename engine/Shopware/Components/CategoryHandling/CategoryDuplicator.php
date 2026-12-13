@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\CategoryHandling;
@@ -71,7 +74,7 @@ class CategoryDuplicator
     {
         $originalCategoryStmt = $this->connection
             ->prepare('SELECT * FROM s_categories WHERE id = :id');
-        $originalCategoryStmt->execute([':id' => $originalCategoryId]);
+        $originalCategoryStmt->execute(['id' => $originalCategoryId]);
         $originalCategory = $originalCategoryStmt->fetch(PDO::FETCH_ASSOC);
 
         if (empty($originalCategory)) {
@@ -80,7 +83,7 @@ class CategoryDuplicator
 
         $newPosStmt = $this->connection
             ->prepare('SELECT MAX(`position`) FROM s_categories WHERE parent = :parent');
-        $newPosStmt->execute([':parent' => $parentId]);
+        $newPosStmt->execute(['parent' => $parentId]);
         $newPos = (int) $newPosStmt->fetchColumn();
         $originalCategory['position'] = $newPos + 1;
 
@@ -123,8 +126,8 @@ class CategoryDuplicator
         );
         $stmt->execute(
             [
-                ':newCategoryID' => $newCategoryId,
-                ':categoryID' => $originalCategoryId,
+                'newCategoryID' => $newCategoryId,
+                'categoryID' => $originalCategoryId,
             ]
         );
     }
@@ -155,7 +158,7 @@ class CategoryDuplicator
         $assocProductsStmt = $this->connection->prepare(
             'SELECT articleID FROM s_articles_categories WHERE categoryID = :categoryID'
         );
-        $assocProductsStmt->execute([':categoryID' => $originalCategoryId]);
+        $assocProductsStmt->execute(['categoryID' => $originalCategoryId]);
         $products = $assocProductsStmt->fetchAll(PDO::FETCH_COLUMN, 0);
 
         if ($products) {
@@ -193,7 +196,7 @@ class CategoryDuplicator
         }
 
         if ($categoryPath != $path) {
-            $updateStmt->execute([':path' => $path, ':categoryId' => $categoryId]);
+            $updateStmt->execute(['path' => $path, 'categoryId' => $categoryId]);
 
             return 1;
         }

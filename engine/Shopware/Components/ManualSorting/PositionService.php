@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\ManualSorting;
@@ -82,13 +85,13 @@ class PositionService implements PositionServiceInterface
 
     public function assign(int $categoryId = 3, int $sortingId = 1, array $positions = []): void
     {
-        $prepare = $this->connection->prepare('
+        $insertSql = '
 INSERT INTO s_categories_manual_sorting (category_id, product_id, `position`)
 VALUES (:category, :product, :position)
 ON DUPLICATE KEY UPDATE
-   `position` = :position ');
+   `position` = :position ';
 
-        $maxValue = (int) $this->connection->fetchColumn('SELECT MAX(position) FROM s_categories_manual_sorting WHERE category_id = ?', [
+        $maxValue = (int) $this->connection->fetchOne('SELECT MAX(position) FROM s_categories_manual_sorting WHERE category_id = ?', [
             $categoryId,
         ]);
 
@@ -119,7 +122,7 @@ ON DUPLICATE KEY UPDATE
                 break;
             }
 
-            $prepare->execute([
+            $this->connection->executeStatement($insertSql, [
                 'category' => $categoryId,
                 'product' => $product['id'],
                 'position' => $i,
@@ -131,7 +134,7 @@ ON DUPLICATE KEY UPDATE
         }
 
         foreach ($positions as $productId => $position) {
-            $prepare->execute([
+            $this->connection->executeStatement($insertSql, [
                 'category' => $categoryId,
                 'product' => $productId,
                 'position' => $position,
