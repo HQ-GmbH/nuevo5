@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-13; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/account/index.tpl'}
 
 {* Breadcrumb *}
@@ -117,7 +119,7 @@
                                                         {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
                                                         data-datepicker="true"
                                                         class="datepicker text {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
-                                                        data-minDate="{date('Y')-120}-1-1"
+                                                        data-minDate="{($smarty.now|date_format:'Y')-120}-1-1"
                                                         data-maxDate="today"
                                                         data-defaultDate="{$form_data.profile.birthday.year}-{$form_data.profile.birthday.month}-{$form_data.profile.birthday.day}"
                                                         placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">
@@ -161,7 +163,7 @@
 
                                                             <option{if {config name="requireBirthdayField"} && $form_data.profile.birthday.year} disabled="disabled"{/if} value="">{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}</option>
 
-                                                            {for $year = date("Y") to date("Y")-120 step=-1}
+                                                            {for $year = $smarty.now|date_format:'Y' to ($smarty.now|date_format:'Y')-120 step=-1}
                                                                 <option value="{$year}" {if $year == $form_data.profile.birthday.year}selected{/if}>{$year}</option>
                                                             {/for}
                                                         </select>

@@ -611,7 +611,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         $frontendThemeDirectory = Shopware()->Container()->get(PathResolver::class)->getFrontendThemeDirectory();
 
         $this->_template = clone Shopware()->Template();
-        $this->_view = $this->_template->createData();
+        // Same as createData(); Smarty 4 declares a wrong return type for createData()
+        $this->_view = new Smarty_Data(null, $this->_template);
 
         $path = basename($this->_subshop['doc_template']);
 

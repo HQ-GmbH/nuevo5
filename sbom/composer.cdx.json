@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:ae88616e-1b06-5dc6-8b42-15b3a13a3013",
+    "serialNumber": "urn:uuid:4f63a556-57b6-5fd3-bde0-053ae8923030",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "2785470ff29fd0933daaca91394bff55"
+                "value": "6df6f133e0f40941ccf55f018d4e32f4"
             },
             {
                 "name": "scope",
@@ -1454,6 +1454,31 @@
                 {
                     "type": "website",
                     "url": "https://www.setasign.com/fpdi"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/smarty/smarty@4.6.1",
+            "name": "smarty/smarty",
+            "version": "4.6.1",
+            "purl": "pkg:composer/smarty/smarty@4.6.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "LGPL-3.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/smarty-php/smarty.git",
+                    "comment": "reference 3f60fe2058b8b3944907038afc0296a1e55c61b9"
+                },
+                {
+                    "type": "website",
+                    "url": "https://smarty-php.github.io/smarty/"
                 }
             ]
         },
