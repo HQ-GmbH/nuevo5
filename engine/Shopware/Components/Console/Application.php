@@ -80,7 +80,7 @@ class Application extends BaseApplication
      *
      * @return int 0 if everything went fine, or an error code
      */
-    public function doRun(InputInterface $input, OutputInterface $output)
+    public function doRun(InputInterface $input, OutputInterface $output): int
     {
         try {
             $this->kernel->boot();
@@ -102,6 +102,15 @@ class Application extends BaseApplication
         }
 
         return parent::doRun($input, $output);
+    }
+
+    /**
+     * Bridge for plugins: Symfony 7.4 deprecates Application::add() and removes it in 8.0. Plugins call
+     * $application->add() in registerCommands(); this override forwards to addCommand() without a deprecation.
+     */
+    public function add(Command $command): ?Command
+    {
+        return $this->addCommand($command);
     }
 
     /**
@@ -175,7 +184,7 @@ class Application extends BaseApplication
 
         foreach ($collection as $command) {
             if ($command instanceof Command) {
-                $this->add($command);
+                $this->addCommand($command);
             }
 
             if ($command instanceof ContainerAwareInterface) {
@@ -193,7 +202,10 @@ class Application extends BaseApplication
     {
         if ($this->kernel->getContainer()->hasParameter('console.command.ids')) {
             foreach ($this->kernel->getContainer()->getParameter('console.command.ids') as $id) {
-                $this->add($this->kernel->getContainer()->get($id));
+                $command = $this->kernel->getContainer()->get($id);
+                if ($command instanceof Command) {
+                    $this->addCommand($command);
+                }
             }
         }
     }

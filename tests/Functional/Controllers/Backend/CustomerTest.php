@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -67,7 +70,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         $params = [
             'customerID' => $customer->getId(),
         ];
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($params);
         $this->dispatch('/backend/Customer/getDetail');
 
         $body = $this->View()->getAssign();
@@ -98,7 +102,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
             'paymentId' => $debit->getId(),
             'changed' => $customer->getChanged()->format('c'),
         ];
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($params);
         $this->dispatch('/backend/Customer/save');
         $jsonBody = $this->View()->getAssign();
 
@@ -135,7 +140,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
                 'useBillingData' => false,
             ]],
         ];
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($params);
         $this->dispatch('/backend/Customer/save');
         $jsonBody = $this->View()->getAssign();
 
@@ -176,7 +182,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
             'email' => 'debit@shopware.de',
             'newPassword' => '222',
         ];
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($params);
         $this->dispatch('/backend/Customer/save');
         $jsonBody = $this->View()->getAssign();
 
@@ -215,7 +222,9 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
         Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
 
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($params);
 
         $this->dispatch('/backend/Address/create');
 
@@ -279,7 +288,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
             ]],
             'changed' => $dummyData->getChanged()->format('c'),
         ];
-        $this->Request()->setMethod('POST')->setPost($params);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($params);
         $this->dispatch('/backend/Customer/save');
         $jsonBody = $this->View()->getAssign();
 
@@ -361,17 +371,15 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         ];
 
         // Try to change the entity with the correct timestamp. This should work
-        $this->Request()
-            ->setMethod('POST')
-            ->setPost($postData);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($postData);
         $this->dispatch('backend/Customer/save');
         static::assertTrue($this->View()->success);
 
         // Now use an outdated timestamp. The controller should detect this and fail.
         $postData['changed'] = '2008-08-07 18:11:31';
-        $this->Request()
-            ->setMethod('POST')
-            ->setPost($postData);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($postData);
         $this->dispatch('backend/Customer/save');
         static::assertFalse($this->View()->success);
     }

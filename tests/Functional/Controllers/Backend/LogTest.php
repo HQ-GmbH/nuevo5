@@ -69,7 +69,8 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
         Shopware()->Container()->get(\Doctrine\DBAL\Connection::class)->beginTransaction();
 
         $this->Request()->setClientIp('10.0.0.3', false);
-        $this->Request()->setMethod('POST')->setPost(
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(
             [
                 'type' => 'backend',
                 'key' => 'Log',
@@ -101,7 +102,8 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testDeleteLogs($lastId)
     {
-        $this->Request()->setMethod('POST')->setPost(['id' => $lastId]);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $lastId]);
 
         $this->dispatch('backend/log/deleteLogs');
 
@@ -122,7 +124,8 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
         Shopware()->Container()->get(\Doctrine\DBAL\Connection::class)->beginTransaction();
 
         $this->Request()->setClientIp('10.0.0.3', false);
-        $this->Request()->setMethod('POST')->setPost(
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(
             [
                 'type' => 'backend',
                 'key' => 'Log',
@@ -178,7 +181,8 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
         $coreLogger->info('Running test...');
 
         // test against limit
-        $this->Request()->setMethod('GET')->setParams([
+        $this->Request()->setMethod('GET');
+        $this->Request()->setParams([
             'limit' => 1,
         ]);
         $this->dispatch('backend/log/getLogFileList');

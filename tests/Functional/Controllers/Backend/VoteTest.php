@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -66,7 +69,8 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
 
         // Testing the search-function
         $filter = ['filter' => json_encode([['value' => 'test']])];
-        $this->Request()->setMethod('POST')->setPost($filter);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($filter);
         $this->dispatch('backend/premium/getPremiumArticles');
 
         static::assertTrue($this->View()->getAssign('success'));
@@ -86,7 +90,8 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
     public function testAnswerVote(array $data): void
     {
         $data['answer'] = 'Test';
-        $this->Request()->setMethod('POST')->setPost($data);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($data);
 
         $this->dispatch('backend/vote/update');
 
@@ -110,7 +115,9 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
 
         $data['active'] = 1;
 
-        $this->Request()->setMethod('POST')->setPost($data);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($data);
 
         $this->dispatch('backend/vote/update');
 
@@ -127,7 +134,8 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
      */
     public function testDeleteVote(array $data): void
     {
-        $this->Request()->setMethod('POST')->setPost($data);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost($data);
         $this->dispatch('backend/vote/delete');
         static::assertTrue($this->View()->getAssign('success'));
     }

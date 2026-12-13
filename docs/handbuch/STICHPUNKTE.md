@@ -317,7 +317,9 @@
 
 ### Symfony 6.4/7.4: Hinweise für Betreiber
 
-- Was: Seit Phase D, Schritt D2b (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony 6.4 LTS statt 5.4 (Shop, Konsole, Installer und Updater). Am Bedienfeld ändert sich nichts.
+- Was: Seit Phase D, Schritt D2b (in Arbeit seit 13.12.2026) nutzt nuevo5 Symfony 6.4 LTS statt 5.4, seit Schritt D2c (13.12.2026) Symfony **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029) für Shop, Konsole, Installer und Updater. PHP 8.3 bleibt unterstützt. Am Bedienfeld ändert sich nichts.
+- Ungültige Werte im Cookie `allowCookie` und in den Parametern `blogId` (Statistik) bzw. `mapCustomerAccountValue` (Backend Partner) zählen wie bisher als `0`; Symfony 7 würde dafür einen Fehler „Bad Request“ melden.
+- Hinweise im Log (nur wenn Deprecations protokolliert werden): Beim Neuaufbau des Dienstcontainers meldet Symfony 7.4 für jede `services.xml` (Kern und Plugins) die Deprecation „XML configuration format is deprecated“. Sie ist harmlos und erst vor Symfony 8 zu beheben.
 - E-Mail-Adressen: Wo der Kern E-Mail-Adressen über das Modell `Customer` prüft (z. B. REST-API), gilt jetzt der Modus `html5` von Symfony: Umlaute oder andere Nicht-ASCII-Zeichen im lokalen Teil werden abgelehnt, Umlautdomains nur als Punycode angenommen. Ob Registrierung und Konto im Shop davon berührt sind, ist zu verifizieren.
 - Elasticsearch: Die Abfragebibliothek kommt jetzt aus `handcraftedinthealps/elasticsearch-dsl` (gleicher Namensraum, Elasticsearch 7). Ob die Suche mit Elasticsearch unverändert arbeitet, ist zu verifizieren (die Tests mit Elasticsearch laufen derzeit weder lokal noch in der CI).
 - Nach dem Einspielen den Cache leeren (`bin/console sw:cache:clear`), weil der Dienstcontainer neu erzeugt werden muss.
@@ -617,6 +619,44 @@
   - `Kernel::registerContainerConfiguration()` gibt keinen `ContainerBuilder` mehr zum Zusammenführen zurück (`UPGRADE-6.0.md`, HttpKernel); `Kernel::stripComments()` ist veraltet (entfällt in 7.0).
   - `ContainerAwareInterface`/`ContainerAwareTrait` von **Symfony** sind veraltet (entfallen in 7.0); `BundleInterface` erweitert sie nicht mehr. Plugins nutzen die gleichnamige Schnittstelle von Shopware oder Konstruktor-Injektion.
 - Deprecations: Kern, Konsole und Referenz-Testset lösen auf PHP 8.3 keine Symfony-Deprecations aus. Der `DebugClassLoader` meldet für Kernklassen keine fehlenden Rückgabetypen mehr.
+- Symfony 7.4 (Phase D, Schritt D2c, seit 13.12.2026): nuevo5 nutzt Symfony **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), auch in `recovery/common`. Alle 7.4-Pakete verlangen laut ihrer `composer.json` höchstens PHP 8.2; PHP 8.3 bleibt unterstützt. Grundlage: `UPGRADE-7.0.md` bis `UPGRADE-7.4.md`.
+- Unverändert für Plugins in 7.4: `Shopware\Components\Plugin` (`Bundle::build()`, `boot()`, `registerCommands()` haben auch in 7.4 keine nativen Typen), Enlight-Events, Service-IDs.
+- Weitere Brücken im Kern (7.4):
+  - `Shopware\Components\Console\Application::add()` leitet an `addCommand()` weiter, ohne Deprecation. Symfony 7.4 erklärt `Application::add()` für veraltet und entfernt es in 8.0; Plugins rufen es in `registerCommands()` auf und müssen nichts ändern.
+  - Constraints des Kerns mit Optionen (`CustomerEmail`, `FormEmail`, `CurrentPassword`, `UserName`, `UserEmail`, `Unique`, `Exists`) werten das Options-Array selbst aus (`Nuevo5\Components\Validator\LegacyConstraintOptionsTrait`). `new CustomerEmail(['shop' => $shop])` funktioniert weiter ohne Deprecation; Symfony 7.4 erklärt die Auswertung von Optionen in der Basisklasse `Constraint` für veraltet.
+- Brüche für Plugins durch 7.4 (Vorher → Nachher):
+  - `Container::set()` und `Container::reset()` geben nichts mehr zurück (nativ `void` in Symfony 7). Verkettungen trennen:
+    ```php
+    // vorher
+    Shopware()->Container()->reset('plugins')->load('plugins');
+    // nachher
+    Shopware()->Container()->reset('plugins');
+    Shopware()->Container()->load('plugins');
+    ```
+  - `Enlight_Controller_Request_RequestTestCase::setMethod()` gibt nichts mehr zurück (nativ `void` in `Request::setMethod()`); in Plugin-Tests `$this->Request()->setMethod('POST')->setPost([...])` in zwei Anweisungen trennen.
+  - Konsolenbefehle: `execute()` braucht nativ `: int` (Fatal Error ohne). `protected static $defaultName`/`$defaultDescription` gibt es nicht mehr; Name über `#[AsCommand(name: '…')]`, `setName()` in `configure()` oder das Attribut `command` am Tag `console.command`.
+    ```php
+    // vorher
+    protected function execute(InputInterface $input, OutputInterface $output) { …; return 0; }
+    // nachher
+    protected function execute(InputInterface $input, OutputInterface $output): int { …; return Command::SUCCESS; }
+    ```
+  - Eigene Constraints: `validatedBy(): string` und `getTargets(): string|array` sind nativ typisiert. Optionen als Array an Symfony-Constraints sind seit 7.3 veraltet (entfallen in 8.0): `new NotBlank(['message' => ''])` → `new NotBlank(message: '')`, `new Regex(['pattern' => $p, 'match' => false])` → `new Regex(pattern: $p, match: false)`. Eigene Constraints, die sich auf die Optionsauswertung der Basisklasse verlassen, lösen in 7.4 eine Deprecation aus; Abhilfe: eigener Konstruktor mit benannten Argumenten und `#[HasNamedArguments]` (`UPGRADE-7.3.md`, Validator) oder der nuevo5-Trait oben.
+    ```php
+    // nachher (eigener Constraint)
+    #[HasNamedArguments]
+    public function __construct(public ?Shop $shop = null, ?array $groups = null, mixed $payload = null)
+    {
+        parent::__construct(null, $groups, $payload);
+    }
+    ```
+  - `Enlight_Controller_Response_ResponseHttp::getBody()` liefert nach `clearBody()` eine leere Zeichenkette statt `null` (`Response::$content` ist in Symfony 7 als `string` typisiert); Prüfungen auf `=== null` durch `=== ''` ersetzen.
+  - Daten-Transformer: `transform(mixed $value): mixed` und `reverseTransform(mixed $value): mixed` nativ.
+  - `ArgumentValueResolverInterface`, `ContainerAwareInterface`/`ContainerAwareTrait` von Symfony, `Kernel::stripComments()`, `ValidatorBuilder::enableAnnotationMapping()`, `Email::VALIDATION_MODE_LOOSE` und `Request::getContentType()` (→ `getContentTypeFormat()`) sind entfernt (`UPGRADE-7.0.md`).
+  - `$request->query->getInt('x')` (ebenso `cookies`, `request`, `getBoolean()`): ungültige Werte (z. B. `abc`) werfen seit 7.0 `BadRequestException` statt `0` zu liefern. Der Kern liest solche Werte mit `(int) $bag->get('x', 0)`; Plugins sollten dasselbe tun, wenn die Eingabe vom Browser kommt (Cookies, Query).
+  - Dienst-XML: `<argument type="tagged" …>` ist seit 7.2 veraltet → `type="tagged_iterator"` (der Kern ist umgestellt).
+- Verbleibende Deprecations (Vendor, nicht im eigenen Code behebbar ohne Formatwechsel): „XML configuration format is deprecated“ (`symfony/dependency-injection` 7.4) bei jedem Laden einer `services.xml`, auch der Plugins. Vor Symfony 8 müssen Kern und Plugins ihre Dienstdefinitionen auf PHP oder YAML umstellen; bis dahin funktioniert XML unverändert. Eigener Code: `Enlight_Controller_Response_ResponseHttp` überschreibt `Response::isRedirect()`, das Symfony als final markiert (`@final`, Meldung des `DebugClassLoader`).
+- Rector (7.4): wie oben über `withComposerBased(symfony: true)` gegen eine Installation mit Symfony 7.4. Eigene nuevo5-Regeln nötig für: Verkettung nach `Container::set()`/`reset()` und `RequestTestCase::setMethod()`, `getInt()` auf Browser-Eingaben, `type="tagged"` in XML.
 - Rector (für das Plugin-Migrationstool, nicht im Projekt installiert): wie bei Symfony 5.4 über `RectorConfig::configure()->withComposerBased(symfony: true)` gegen eine nuevo5-Installation mit Symfony 6.4; die Regeln richten sich nach den installierten Paketversionen. Eigene nuevo5-Regeln nötig für `Container::getValue()`, die Rückgabetypen an Shopware- und Enlight-Kernklassen und die E-Mail-Prüfung. Ob die Regeln auf echte Plugins fehlerfrei anwendbar sind, ist zu verifizieren.
 - Fundstellen: `composer.json`, `composer.lock`, `recovery/common/composer.json`, `engine/Shopware/Components/DependencyInjection/Container.php`, `engine/Shopware/Components/DependencyInjection/services.xml`, `engine/Shopware/Components/DependencyInjection/LegacyPhpDumper.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Validator.php`, `engine/Shopware/Bundle/ControllerBundle/ArgumentResolver/`, `engine/Shopware/Kernel.php`, Liste aller Änderungen in `CHANGELOG.md`.
 

@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-13; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -20,9 +24,9 @@
 
         <service id="shopware_elastic_search.shop_indexer_factory"
                  class="Shopware\Bundle\ESIndexingBundle\DependencyInjection\Factory\ShopIndexerFactory">
-            <argument type="tagged" tag="shopware_elastic_search.data_indexer"/>
-            <argument type="tagged" tag="shopware_elastic_search.mapping"/>
-            <argument type="tagged" tag="shopware_elastic_search.settings"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.data_indexer"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.mapping"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.settings"/>
         </service>
 
         <service id="shopware_elastic_search.shop_indexer" class="Shopware\Bundle\ESIndexingBundle\ShopIndexer">
@@ -70,7 +74,7 @@
         <service id="shopware_elastic_search.backlog_processor"
                  class="Shopware\Bundle\ESIndexingBundle\BacklogProcessor">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
-            <argument type="tagged" tag="shopware_elastic_search.synchronizer"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.synchronizer"/>
             <argument type="service" id="events"/>
         </service>
 
@@ -229,7 +233,7 @@
         <service class="Shopware\Bundle\ESIndexingBundle\Commands\BacklogSyncCommand"
                  id="shopware_elastic_search.commands.backlog_sync_command">
             <argument>%shopware.es.batchsize%</argument>
-            <argument type="tagged" tag="shopware_elastic_search.mapping"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.mapping"/>
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\BacklogReader"/>
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\IdentifierSelector"/>
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\IndexFactory"/>

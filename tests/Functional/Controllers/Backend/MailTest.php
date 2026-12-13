@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -57,7 +60,9 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
     {
         $this->testData['name'] .= uniqid((string) rand());
 
-        $this->Request()->setMethod('POST')->setPost($this->testData);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($this->testData);
         $response = $this->dispatch('/backend/mail/createMail');
         $jsonBody = json_decode($response->getBody(), true);
 
@@ -116,7 +121,9 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
             'subject' => 'foobar',
         ];
 
-        $this->Request()->setMethod('POST')->setPost($updateTestData);
+        $this->Request()->setMethod('POST');
+
+        $this->Request()->setPost($updateTestData);
         $response = $this->dispatch('/backend/mail/updateMail?id=' . $id);
         $jsonBody = json_decode($response->getBody(), true);
 

@@ -20,14 +20,20 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\AccountBundle\Constraint;
 
+use Nuevo5\Components\Validator\LegacyConstraintOptionsTrait;
 use Symfony\Component\Validator\Constraint;
 
 class CurrentPassword extends Constraint
 {
+    use LegacyConstraintOptionsTrait;
+
     /**
      * @var string
      */
@@ -39,9 +45,15 @@ class CurrentPassword extends Constraint
     public $namespace = 'frontend';
 
     /**
-     * @return string
+     * @param array<string, mixed>|null $options
+     * @param array<string>|null        $groups
      */
-    public function validatedBy()
+    public function __construct(?array $options = null, ?array $groups = null, mixed $payload = null)
+    {
+        $this->initializeOptions($options, $groups, $payload);
+    }
+
+    public function validatedBy(): string
     {
         return 'CurrentPasswordValidator';
     }

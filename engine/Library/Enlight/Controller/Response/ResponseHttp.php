@@ -321,7 +321,8 @@ class Enlight_Controller_Response_ResponseHttp extends Response implements Enlig
      */
     public function setBody($content, $name = null)
     {
-        $this->content = $content;
+        // Response::$content is typed string since Symfony 7.
+        $this->content = (string) $content;
 
         return $this;
     }
@@ -341,7 +342,8 @@ class Enlight_Controller_Response_ResponseHttp extends Response implements Enlig
      */
     public function clearBody($name = null)
     {
-        $this->content = null;
+        // Response::$content is typed string since Symfony 7; an empty body is ''.
+        $this->content = '';
 
         return true;
     }

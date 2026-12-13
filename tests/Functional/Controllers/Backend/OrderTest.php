@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -117,10 +120,9 @@ class OrderTest extends ControllerTestCase
         $this->authPlugin->setNoAuth();
 
         // Delete the order position
-        $this->Request()
-                ->setMethod(Request::METHOD_POST)
-                ->setPost('id', '15315352')
-                ->setPost('orderID', '15315351');
+        $this->Request()->setMethod(Request::METHOD_POST);
+        $this->Request()->setPost('id', '15315352');
+        $this->Request()->setPost('orderID', '15315351');
         $this->dispatch('backend/Order/deletePosition');
         static::assertSame(106.87, $this->getInvoiceAmount());
     }
@@ -144,9 +146,8 @@ class OrderTest extends ControllerTestCase
 
         static::assertCount(0, $documents);
 
-        $this->Request()
-            ->setMethod(Request::METHOD_POST)
-            ->setPost($postData);
+        $this->Request()->setMethod(Request::METHOD_POST);
+        $this->Request()->setPost($postData);
 
         $response = $this->dispatch('backend/Order/batchProcess')->getBody();
         static::assertIsString($response);
@@ -199,13 +200,15 @@ class OrderTest extends ControllerTestCase
         ];
 
         // Try to change the entity with the correct timestamp. This should work
-        $this->Request()->setMethod(Request::METHOD_POST)->setPost($postData);
+        $this->Request()->setMethod(Request::METHOD_POST);
+        $this->Request()->setPost($postData);
         $this->dispatch('backend/Order/save');
         static::assertTrue($this->View()->getAssign('success'));
 
         // Now use an outdated timestamp. The controller should detect this and fail.
         $postData['changed'] = '2008-08-07 18:11:31';
-        $this->Request()->setMethod(Request::METHOD_POST)->setPost($postData);
+        $this->Request()->setMethod(Request::METHOD_POST);
+        $this->Request()->setPost($postData);
         $this->dispatch('backend/Order/batchProcess');
         static::assertFalse($this->View()->getAssign('success'));
     }
@@ -734,9 +737,8 @@ class OrderTest extends ControllerTestCase
             'expression' => null,
             'value' => $supplierId,
         ]];
-        $this->Request()
-            ->setMethod(Request::METHOD_GET)
-            ->setPost('filter', json_encode($filter));
+        $this->Request()->setMethod(Request::METHOD_GET);
+        $this->Request()->setPost('filter', json_encode($filter));
         $response = $this->dispatch('backend/Order/getList')->getBody();
         static::assertIsString($response);
         $data = json_decode($response, true);

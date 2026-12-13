@@ -160,21 +160,21 @@
         <service id="router" class="Shopware\Components\Routing\Router">
             <factory service="router_factory" method="factory"/>
             <argument type="service" id="events"/>
-            <argument type="tagged" tag="router.matcher"/>
-            <argument type="tagged" tag="router.generator"/>
-            <argument type="tagged" tag="router.pre_filter"/>
-            <argument type="tagged" tag="router.post_filter"/>
+            <argument type="tagged_iterator" tag="router.matcher"/>
+            <argument type="tagged_iterator" tag="router.generator"/>
+            <argument type="tagged_iterator" tag="router.pre_filter"/>
+            <argument type="tagged_iterator" tag="router.post_filter"/>
         </service>
 
         <service id="default_router" class="Shopware\Components\Routing\Router">
             <factory service="router_factory" method="factory"/>
             <argument type="service" id="events"/>
-            <argument type="tagged" tag="router.matcher"/>
+            <argument type="tagged_iterator" tag="router.matcher"/>
             <argument type="collection">
                 <argument key="default" type="service" id="shopware.routing.generators.default_generator"/>
             </argument>
-            <argument type="tagged" tag="router.pre_filter"/>
-            <argument type="tagged" tag="router.post_filter"/>
+            <argument type="tagged_iterator" tag="router.pre_filter"/>
+            <argument type="tagged_iterator" tag="router.post_filter"/>
         </service>
 
         <service id="dispatcher" class="Enlight_Controller_Dispatcher_Default">
@@ -781,7 +781,7 @@
         </service>
 
         <service id="shopware.captcha.repository" class="Shopware\Components\Captcha\CaptchaRepository">
-            <argument type="tagged" tag="shopware.captcha"/>
+            <argument type="tagged_iterator" tag="shopware.captcha"/>
             <argument type="service" id="Shopware_Components_Config"/>
             <argument type="service" id="service_container"/>
         </service>
@@ -830,7 +830,7 @@
             <argument type="service" id="Shopware\Components\Model\ModelManager"/>
             <argument type="service" id="Shopware\Components\ContainerAwareEventManager"/>
             <!-- Preset element handlers -->
-            <argument type="tagged" tag="shopware.emotion.preset_component_handler"/>
+            <argument type="tagged_iterator" tag="shopware.emotion.preset_component_handler"/>
             <argument>%shopware.app.rootDir%</argument>
         </service>
 
@@ -1013,7 +1013,7 @@
 
         <!-- Filesystem -->
         <service id="shopware.filesystem_factory" class="Shopware\Components\Filesystem\FilesystemFactory">
-            <argument type="tagged" tag="shopware_media.adapter"/>
+            <argument type="tagged_iterator" tag="shopware_media.adapter"/>
         </service>
 
         <service id="shopware.filesystem.public" class="League\Flysystem\FilesystemInterface">

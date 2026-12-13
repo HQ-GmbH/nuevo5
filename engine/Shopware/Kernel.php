@@ -185,7 +185,7 @@ class Kernel extends SymfonyKernel
         }
 
         /** @var Enlight_Controller_Front $front */
-        $front = $this->container->get('front');
+        $front = $this->getContainer()->get('front');
 
         $enlightRequest = $this->transformSymfonyRequestToEnlightRequest($request);
 
@@ -261,7 +261,7 @@ class Kernel extends SymfonyKernel
                 continue;
             }
 
-            $this->container->get('events')->addSubscriber($bundle);
+            $this->getContainer()->get('events')->addSubscriber($bundle);
         }
 
         $this->booted = true;
@@ -381,7 +381,7 @@ class Kernel extends SymfonyKernel
      */
     public function getContainer(): ContainerInterface
     {
-        if ($this->container === null) {
+        if (!$this->container instanceof Container) {
             throw new LogicException('Cannot retrieve the container from a non-booted kernel.');
         }
 
@@ -527,8 +527,9 @@ class Kernel extends SymfonyKernel
      */
     protected function initializeShopware()
     {
-        $this->shopware = new Shopware($this->container);
-        $this->container->setApplication($this->shopware);
+        $container = $this->getContainer();
+        $this->shopware = new Shopware($container);
+        $container->setApplication($this->shopware);
     }
 
     /**
@@ -561,7 +562,7 @@ class Kernel extends SymfonyKernel
 
         $this->container = new $class();
         $this->container->set('kernel', $this);
-        $this->container->set('db_connection', $this->connection);
+        $this->getContainer()->set('db_connection', $this->connection);
     }
 
     /**

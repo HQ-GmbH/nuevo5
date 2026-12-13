@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Controller;
@@ -71,10 +74,9 @@ class AccountTest extends ControllerTestCase
         $deleteFolderOnTearDown = !$filesystem->has($filePath) ? $filePath : false;
         $filesystem->put($filePath, $loremIpsum);
 
-        $this->Request()
-            ->setMethod('POST')
-            ->setPost('email', 'test@example.com')
-            ->setPost('password', 'shopware');
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost('email', 'test@example.com');
+        $this->Request()->setPost('password', 'shopware');
 
         $this->dispatch('/account/login');
         $this->reset();
@@ -105,9 +107,9 @@ class AccountTest extends ControllerTestCase
     {
         static::assertEmpty($this->session->offsetGet('sUserId'));
 
-        $this->Request()->setMethod('POST')
-            ->setPost('email', 'test@example.com')
-            ->setPost('password', 'shopware');
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost('email', 'test@example.com');
+        $this->Request()->setPost('password', 'shopware');
 
         $this->dispatch('/account/login');
 
@@ -225,8 +227,8 @@ class AccountTest extends ControllerTestCase
         static::assertInstanceOf(Enlight_Components_Db_Adapter_Pdo_Mysql::class, $database);
 
         $userData = $database->fetchRow($sql);
-        $this->Request()->setMethod('POST')
-            ->setPost('email', $userData['email'])
-            ->setPost('passwordMD5', $userData['password']);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost('email', $userData['email']);
+        $this->Request()->setPost('passwordMD5', $userData['password']);
     }
 }
