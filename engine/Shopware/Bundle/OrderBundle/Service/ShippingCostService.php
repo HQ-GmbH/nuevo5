@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\OrderBundle\Service;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Math\Rounding;
 use RuntimeException;
 use Shopware\Models\Dispatch\Dispatch;
 
@@ -44,13 +48,13 @@ class ShippingCostService implements ShippingCostServiceInterface
     {
         switch (true) {
             case $calculationType === Dispatch::CALCULATION_WEIGHT:
-                return round((float) ($basket['weight'] ?? 1.0), 3);
+                return Rounding::round((float) ($basket['weight'] ?? 1.0), 3);
             case $calculationType === Dispatch::CALCULATION_PRICE:
-                return round((float) ($basket['amount'] ?? 1.0), 2);
+                return Rounding::round((float) ($basket['amount'] ?? 1.0), 2);
             case $calculationType === Dispatch::CALCULATION_NUMBER_OF_PRODUCTS:
-                return round((float) ($basket['count_article'] ?? 1.0));
+                return Rounding::round((float) ($basket['count_article'] ?? 1.0));
             case $calculationType === Dispatch::CALCULATION_CUSTOM:
-                return round((float) ($basket['calculation_value_' . $dispatchData['id']] ?? 1.0), 2);
+                return Rounding::round((float) ($basket['calculation_value_' . $dispatchData['id']] ?? 1.0), 2);
         }
 
         throw new RuntimeException(sprintf('Shipping calculation type "%d" not supported', $calculationType));

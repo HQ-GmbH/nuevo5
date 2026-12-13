@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
 use Shopware\Bundle\CartBundle\CheckoutKey;
@@ -615,7 +616,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 }
 
                 if ($this->_net === true) {
-                    $position['netto'] = round($position['price'], 2);
+                    $position['netto'] = Rounding::round($position['price'], 2);
                     $position['price'] = Shopware()->Container()->get('shopware.cart.net_rounding')->round($position['price'], $position['tax'], 1);
                 } else {
                     $position['netto'] = $position['price'] / (100 + $position['tax']) * 100;
@@ -660,8 +661,8 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 $position['netto'] = 0;
             }
 
-            $position['amount_netto'] = round($position['netto'] * $position['quantity'], 2);
-            $position['amount'] = round($position['price'] * $position['quantity'], 2);
+            $position['amount_netto'] = Rounding::round($position['netto'] * $position['quantity'], 2);
+            $position['amount'] = Rounding::round($position['price'] * $position['quantity'], 2);
 
             $this->_amountNetto += $position['amount_netto'];
             $this->_amount += $position['amount'];
@@ -978,7 +979,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         ]);
 
         if ($taxRate === false) {
-            $taxRate = round($approximateTaxRate);
+            $taxRate = Rounding::round($approximateTaxRate);
         }
 
         return (float) $taxRate;

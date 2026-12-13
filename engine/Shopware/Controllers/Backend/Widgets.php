@@ -28,6 +28,7 @@
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\ORMException;
 use Nuevo5\Components\News\NewsProvider;
+use Nuevo5\Math\Rounding;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Mail;
 use Shopware\Models\Shop\Locale;
@@ -236,8 +237,8 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
             $fetchAmount['yesterday'] = 0.00;
         }
 
-        $fetchAmount['today'] = round($fetchAmount['today'], 2);
-        $fetchAmount['yesterday'] = round($fetchAmount['yesterday'], 2);
+        $fetchAmount['today'] = Rounding::round($fetchAmount['today'], 2);
+        $fetchAmount['yesterday'] = Rounding::round($fetchAmount['yesterday'], 2);
 
         // Get visitors
         $fetchVisitors = $this->get('db')->fetchRow(
@@ -314,9 +315,9 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         );
 
         if ($fetchConversion['visitors'] != 0) {
-            $fetchConversion = number_format($fetchConversion['countOrders'] / $fetchConversion['visitors'] * 100, 2);
+            $fetchConversion = Rounding::numberFormat($fetchConversion['countOrders'] / $fetchConversion['visitors'] * 100, 2);
         } else {
-            $fetchConversion = number_format(0, 2);
+            $fetchConversion = Rounding::numberFormat(0, 2);
         }
 
         $namespace = $this->get('snippets')->getNamespace('backend/widget/controller');
@@ -463,7 +464,7 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
             );
 
             if ($order['currencyFactor'] != 0) {
-                $amount = round($order['invoice_amount'] / $order['currencyFactor'], 2);
+                $amount = Rounding::round($order['invoice_amount'] / $order['currencyFactor'], 2);
             } else {
                 $amount = 0;
             }

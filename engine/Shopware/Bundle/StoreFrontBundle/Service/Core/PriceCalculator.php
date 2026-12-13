@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
+use Nuevo5\Math\Rounding;
 use Shopware\Bundle\StoreFrontBundle\Service\PriceCalculatorInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Tax;
@@ -67,7 +71,7 @@ class PriceCalculator implements PriceCalculatorInterface
          * check if the customer group should see gross prices.
          */
         if (!$customerGroup->displayGrossPrices()) {
-            return round($price, 2);
+            return Rounding::round($price, 2);
         }
 
         /**
@@ -89,6 +93,6 @@ class PriceCalculator implements PriceCalculatorInterface
          */
         $price = $price * (100 + $tax->getTax()) / 100;
 
-        return round($price, 2);
+        return Rounding::round($price, 2);
     }
 }
