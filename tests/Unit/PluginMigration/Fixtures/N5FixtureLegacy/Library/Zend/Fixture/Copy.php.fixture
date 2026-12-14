@@ -1,0 +1,7 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+class Zend_Fixture_Copy // expect: zend-bundled-copy
+{
+}

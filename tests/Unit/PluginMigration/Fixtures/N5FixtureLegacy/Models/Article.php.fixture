@@ -1,0 +1,22 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Models;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Text that mentions @ORM\Entity in prose is no finding.
+ *
+ * @ORM\Entity(repositoryClass="FixtureRepository") // expect: orm-annotations
+ * @ORM\Table(name="s_fixture_article")
+ */
+class Article
+{
+    /**
+     * @Assert\NotBlank() // expect: symfony-validator-annotations
+     */
+    private $name;
+}

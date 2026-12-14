@@ -1,0 +1,9 @@
+{
+    "name": "fixture/clean-plugin",
+    "description": "nuevo5 test fixture (tests/Unit/PluginMigration); test data",
+    "type": "shopware-platform-plugin",
+    "license": "MIT",
+    "require": {
+        "php": "^8.1"
+    }
+}

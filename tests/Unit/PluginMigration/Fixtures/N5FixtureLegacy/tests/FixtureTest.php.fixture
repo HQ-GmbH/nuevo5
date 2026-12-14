@@ -1,0 +1,32 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Tests;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class FixtureTest extends TestCase
+{
+    /**
+     * @dataProvider provider // expect: phpunit-annotations
+     */
+    public function testLegacy(int $value): void
+    {
+        $mock = $this->getMockForAbstractClass('Fixture'); // expect: phpunit-removed-mock-api
+        $mock->expects(static::once())->method('run')->will($this->returnValue(1)); // expect: phpunit-removed-mock-api
+    }
+
+    #[DataProvider('provider')]
+    public function testModern(int $value): void
+    {
+        $mock = $this->createMock('Fixture');
+        $mock->method('run')->willReturn(1);
+    }
+
+    public static function provider(): array
+    {
+        return [[1]];
+    }
+}

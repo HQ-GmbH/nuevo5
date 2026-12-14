@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); test data.
+     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
+<container xmlns="http://symfony.com/schema/dic/services">
+    <services>
+        <service id="n5_fixture_clean.subscriber" class="N5FixtureClean\Subscriber\Frontend">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="n5_fixture_clean.filesystem.private"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+    </services>
+</container>

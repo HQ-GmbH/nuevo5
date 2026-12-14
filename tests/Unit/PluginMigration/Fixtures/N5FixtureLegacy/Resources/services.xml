@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); test data.
+     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="n5_fixture.subscriber" class="N5FixtureLegacy\Subscriber\SymfonyUsage">
+            <argument type="tagged">n5_fixture.handler</argument> <!-- expect: symfony-xml-tagged -->
+            <argument type="tagged_iterator" tag="n5_fixture.handler"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+        <service id="n5_fixture.old" class="N5FixtureLegacy\Components\DoctrineUsage">
+            <deprecated>The service is deprecated.</deprecated> <!-- expect: symfony-xml-deprecated-without-package -->
+        </service>
+        <service id="n5_fixture.older" class="N5FixtureLegacy\Components\DoctrineUsage">
+            <deprecated package="fixture/legacy-plugin" version="1.0">The service is deprecated.</deprecated>
+        </service>
+        <service id="shopware.fixture_replaced" class="N5FixtureLegacy\Components\DoctrineUsage"/> <!-- expect: nuevo5-core-service-override -->
+        <service id="n5_fixture.decorator" class="N5FixtureLegacy\Components\DoctrineUsage" decorates="shopware_storefront.list_product_service"/>
+    </services>
+</container>

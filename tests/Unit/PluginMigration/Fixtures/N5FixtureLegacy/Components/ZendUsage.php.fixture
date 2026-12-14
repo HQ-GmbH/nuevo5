@@ -1,0 +1,34 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+class ZendUsage
+{
+    public function select($select, \Enlight_Components_Table $table, $rowset): void
+    {
+        $select->order('RAND()'); // expect: zend-db-select-order-expression
+        $select->order('name ASC');
+        $select->group('COALESCE(main_id, 0)'); // expect: zend-db-select-order-expression
+        $rows = $table->fetchAll(null, 'RAND()'); // expect: zend-db-select-order-expression
+        $rows = $table->fetchAll(null, 'name');
+        $first = $rowset->rewind()->current(); // expect: zend-rowset-chaining
+        $mail = new \Zend_Mail('UTF-8', 'shop.example'); // expect: zend-mail-hostname
+        $mail = new \Zend_Mail('UTF-8');
+        $cache = new \Zend_Cache_Backend_Xcache(); // expect: zend-removed-classes
+    }
+}
+
+class FixtureRowset extends \Zend_Db_Table_Rowset_Abstract
+{
+    public function count() // expect: zend-rowset-return-types
+    {
+        return 0;
+    }
+
+    public function valid(): bool
+    {
+        return false;
+    }
+}
