@@ -61,6 +61,10 @@ Thumbs.db
 /var/log/*
 !/var/log/.htaccess
 
+# nuevo5: work directories of the plugin migration tool
+/var/plugin-migration/*
+!/var/plugin-migration/.htaccess
+
 # User provided content
 /media/archive/*
 /media/image/*
