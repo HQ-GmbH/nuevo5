@@ -32,7 +32,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 | 3 | PHP 8.3 bis 8.5, Abhängigkeiten auf aktuellem Stand ihrer Hauptversion | B | ✓ erledigt am 13.12.2026 |
 | 4 | Doctrine ORM 3 / DBAL 4, über ORM 2.20 als Brücke (Zwischenschritt ohne eigenes Release) | D1 | ✓ erledigt am 13.12.2026 |
 | 5 | Symfony 4.4 → 5.4 → 6.4 → 7.4 LTS (Zwischenschritte ohne eigenes Release) | D2 | ✓ erledigt am 13.12.2026 |
-| 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | offen (D3 ✓ erledigt am 13.12.2026; D4a ✓ erledigt am 14.12.2026; D5 offen) |
+| 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | offen (D3 ✓ erledigt am 13.12.2026; D4a ✓ erledigt am 14.12.2026; D5a ✓ erledigt am 14.12.2026; D5b, D5c, D5d, D5e, D5f offen) |
 | 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
 | 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 | offen |
 | parallel | Plugin-Migrationstool: Grundgerüst früh, jeder Stack-Schritt liefert seine Regeln in die gemeinsame Regel-Engine (D1 Doctrine, D2 Symfony, D3 Smarty 4, F jQuery-Ersatz); fertig zum ersten Release | Grundsatz, D1–D3, F | offen |
@@ -232,7 +232,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 | D2 | Symfony 4.4 → 5.4 → 6.4 → **7.4 LTS** (Bugfixes bis 11/2028, Sicherheit bis 11/2029), ausdrücklich auch `recovery/common` für Installer und Updater (eigene `composer.json`, u. a. `symfony/console` und `symfony/finder` 4.4) | L | mittel | ✓ erledigt am 13.12.2026 |
 | D3 | Smarty 3.1 → 4.6 (Composer statt eingebetteter Kopie, LGPL-3.0) | L | mittel | ✓ erledigt am 13.12.2026 |
 | D4 | Zend Framework 1 → `shardj/zf1-future` (BSD-3-Clause), danach schrittweise Ablösung; D4a: Ersatz der eingebetteten Kopie durch zf1-future (✓ erledigt am 14.12.2026), schrittweise Ablösung offen | M / XL | gering / hoch | offen |
-| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit | M | gering–mittel | offen |
+| D5 | Monolog 3, Flysystem 3, Elasticsearch-Client (mit `react/promise` 3 statt 2, kommt über `ezimuel/ringphp`), less.php, PHPUnit; Teilschritte nach Risiko: D5a `wikimedia/less.php` 5, D5b `react/promise` 3 (Elasticsearch-Client bleibt 7.17), D5c Monolog 3 mit `psr/log` 2, D5d Flysystem 3 mit den Adaptern für S3 und Google Cloud Storage, D5e PHPUnit 12 (nur Entwicklung), D5f `google/auth` mit `firebase/php-jwt` 7 (Sicherheitshinweis, baut auf D5c auf) | M | gering–mittel | offen |
 | D6 | Große Brüche: Smarty 5, Ablösung von Zend_Db, Abschaltung des Ext-JS-Backends | XL | hoch, eigene Major-Version | offen |
 
 D1 bis D5 (D4 in der ersten Stufe) gehören zum ersten Release, D6 folgt in einer späteren Major-Version. D1 und D2 können je nach Sicherheitslage getauscht werden. Zwischenstände (Symfony 5.4 und 6.4, Doctrine ORM 2.20) sind Zwischenschritte ohne eigenes Release.

@@ -434,6 +434,9 @@ class Compiler
         $config = [
             'compress' => $settings->getCompressCss(),
             'sourceMap' => $settings->getCreateSourceMap(),
+            // nuevo5: less.php 5 evaluates divisions outside parentheses only with "always" (default there:
+            // "parens-division"); keeps the behaviour of less.php 4 for themes of plugins, e.g. "@width / 2".
+            'math' => 'always',
         ];
 
         if ($settings->getCreateSourceMap()) {

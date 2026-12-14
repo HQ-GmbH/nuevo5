@@ -86,7 +86,7 @@
         "symfony/validator": "^7.4",
         "symfony/web-link": "^7.4",
         "voku/anti-xss": "~4.1.50",
-        "wikimedia/less.php": "4.4.1"
+        "wikimedia/less.php": "5.5.2"
     },
     "replace": {
         "shopware/shopware": "5.7.20",

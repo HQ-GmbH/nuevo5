@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `a2dc68f322b04c80dec4b6e3e1cd4dc5`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `00a4cd10e94f6a3b5b41d4894b5ea0a5`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -107,4 +107,4 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `voku/anti-xss` | 4.1.50 | MIT |
 | `voku/portable-ascii` | 2.1.1 | MIT |
 | `voku/portable-utf8` | 6.1.2 | (Apache-2.0 or GPL-2.0) |
-| `wikimedia/less.php` | 4.4.1 | Apache-2.0 |
+| `wikimedia/less.php` | 5.5.2 | Apache-2.0 |
