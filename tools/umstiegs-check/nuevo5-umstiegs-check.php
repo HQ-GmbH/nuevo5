@@ -61,7 +61,7 @@ const TARGET_PHP_VERSIONS = ['8.3', '8.4', '8.5'];
 
 /** Database requirements of nuevo5 (engine/Shopware/Components/Check/Data/System.xml) and the version used in CI. */
 const MIN_MYSQL = '5.7.0';
-const MIN_MARIADB = '10.1.0';
+const MIN_MARIADB = '10.4.3';
 const CI_MYSQL = '8.0';
 
 const STATUS_OK = 'OK';
