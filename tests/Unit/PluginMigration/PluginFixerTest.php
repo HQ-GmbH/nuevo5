@@ -1,0 +1,231 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\PluginMigration;
+
+use FilesystemIterator;
+use Nuevo5\PluginMigration\Fix\FixContext;
+use Nuevo5\PluginMigration\Fix\FixerRegistry;
+use Nuevo5\PluginMigration\Fix\PluginFixer;
+use Nuevo5\PluginMigration\Fix\UnifiedDiff;
+use Nuevo5\PluginMigration\Migration\PluginWriter;
+use Nuevo5\PluginMigration\Rule\RuleSet;
+use Nuevo5\PluginMigration\Scanner\PluginScanner;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use SplFileInfo;
+
+/**
+ * The automatic rewrites of the plugin migration (engine/Nuevo5/PluginMigration/Fix).
+ */
+class PluginFixerTest extends TestCase
+{
+    /**
+     * Every fixer named by a rule exists, and every fixer has a case in fixerProvider().
+     */
+    public function testEveryRuleFixerExistsAndIsTested(): void
+    {
+        $registry = FixerRegistry::createDefault();
+        $tested = array_unique(array_map(static fn (array $case): string => $case[0], iterator_to_array(self::fixerProvider())));
+        $used = [];
+        foreach (RuleSet::createDefault()->all() as $rule) {
+            if ($rule->fix === null) {
+                continue;
+            }
+            $key = (string) $rule->fix['fixer'];
+            static::assertTrue($registry->has($key), $rule->id . ': unknown fixer ' . $key);
+            static::assertContains($key, $tested, 'No test case for fixer ' . $key);
+            $used[] = $key;
+        }
+        static::assertNotSame([], $used);
+    }
+
+    #[DataProvider('fixerProvider')]
+    public function testFixer(string $fixer, string $before, string $after): void
+    {
+        $code = "<?php\n" . $before . "\n";
+        $lines = array_fill_keys(range(1, substr_count($code, "\n") + 1), true);
+
+        $result = PluginFixer::createDefault()->fixCode($code, [$fixer => $lines], new FixContext());
+
+        static::assertSame("<?php\n" . $after . "\n", $result ?? $code);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function fixerProvider(): iterable
+    {
+        yield 'parameter colon in setParameter' => ['parameter-colon', '$qb->setParameter(\':id\', 1);', '$qb->setParameter(\'id\', 1);'];
+        yield 'parameter colon in array keys' => ['parameter-colon', '$c->fetchAssoc(\'SELECT :a\', [\':a\' => 1, \'b\' => 2]);', '$c->fetchAssoc(\'SELECT :a\', [\'a\' => 1, \'b\' => 2]);'];
+        yield 'parameter colon in setParameters' => ['parameter-colon', '$qb->setParameters([":a" => 1]);', '$qb->setParameters(["a" => 1]);'];
+        yield 'parameter without colon unchanged' => ['parameter-colon', '$qb->setParameter($name, 1);', '$qb->setParameter($name, 1);'];
+        yield 'implicit nullable class' => ['implicit-nullable', 'function f(Foo $x = null) {}', 'function f(?Foo $x = null) {}'];
+        yield 'implicit nullable scalar' => ['implicit-nullable', 'function f(int $x = null) {}', 'function f(?int $x = null) {}'];
+        yield 'implicit nullable union' => ['implicit-nullable', 'function f(int|string $x = null) {}', 'function f(int|string|null $x = null) {}'];
+        yield 'explicit nullable unchanged' => ['implicit-nullable', 'function f(?Foo $x = null, mixed $y = null) {}', 'function f(?Foo $x = null, mixed $y = null) {}'];
+        yield 'zend order expression' => ['zend-db-expr', '$select->order(\'RAND()\');', '$select->order(new \Zend_Db_Expr(\'RAND()\'));'];
+        yield 'zend group expression' => ['zend-db-expr', '$select->group(\'COALESCE(a, 0) DESC\');', '$select->group(new \Zend_Db_Expr(\'COALESCE(a, 0) DESC\'));'];
+        yield 'zend table fetchAll' => ['zend-db-expr', '$table->fetchAll(null, \'RAND()\');', '$table->fetchAll(null, new \Zend_Db_Expr(\'RAND()\'));'];
+        yield 'zend column unchanged' => ['zend-db-expr', '$select->order(\'name ASC\');', '$select->order(\'name ASC\');'];
+        yield 'get_class in class' => ['get-class', 'class A { function f() { return get_class(); } }', 'class A { function f() { return self::class; } }'];
+        yield 'get_class with argument unchanged' => ['get-class', 'class A { function f() { return get_class($this); } }', 'class A { function f() { return get_class($this); } }'];
+        yield 'master request method' => ['main-request', 'if ($event->isMasterRequest()) {}', 'if ($event->isMainRequest()) {}'];
+        yield 'master request constant' => ['main-request', "use Symfony\\Component\\HttpKernel\\HttpKernelInterface;\n\$t = HttpKernelInterface::MASTER_REQUEST;", "use Symfony\\Component\\HttpKernel\\HttpKernelInterface;\n\$t = \\Symfony\\Component\\HttpKernel\\HttpKernelInterface::MAIN_REQUEST;"];
+        yield 'other constant unchanged' => ['main-request', '$t = Other::MASTER_REQUEST;', '$t = Other::MASTER_REQUEST;'];
+        yield 'request content type' => ['request-content-type', '$f = $request->getContentType();', '$f = $request->getContentTypeFormat();'];
+        yield 'flysystem visibility' => ['flysystem-visibility', '$v = \League\Flysystem\AdapterInterface::VISIBILITY_PRIVATE;', '$v = \League\Flysystem\Visibility::PRIVATE;'];
+        yield 'array parameter type' => ['array-parameter-type', "use Doctrine\\DBAL\\Connection;\n\$t = [Connection::PARAM_STR_ARRAY];", "use Doctrine\\DBAL\\Connection;\n\$t = [\\Doctrine\\DBAL\\ArrayParameterType::STRING];"];
+        yield 'directory separator' => ['directory-separator', '$p = __DIR__ . DS . \'a\';', '$p = __DIR__ . DIRECTORY_SEPARATOR . \'a\';'];
+        yield 'namespaced DS unchanged' => ['directory-separator', '$p = Foo\DS;', '$p = Foo\DS;'];
+    }
+
+    public function testOnlyLinesWithFindingsAreChanged(): void
+    {
+        $code = "<?php\n\$qb->setParameter(':a', 1);\n\$qb->setParameter(':b', 2);\n";
+
+        $result = PluginFixer::createDefault()->fixCode($code, ['parameter-colon' => [3 => true]], new FixContext());
+
+        static::assertSame("<?php\n\$qb->setParameter(':a', 1);\n\$qb->setParameter('b', 2);\n", $result);
+    }
+
+    public function testRenameIsSkippedIfThePluginDeclaresTheMethod(): void
+    {
+        $code = "<?php\n\$this->isMasterRequest();\n";
+
+        static::assertNull(PluginFixer::createDefault()->fixCode($code, ['main-request' => [2 => true]], new FixContext(['ismasterrequest' => true])));
+    }
+
+    public function testFormattingAndCommentsArePreserved(): void
+    {
+        $code = "<?php\n// comment\nfunction f(Foo   \$x = null,   \$y = 1) /* keep */\n{\n    return \$y;\n}\n";
+
+        $result = PluginFixer::createDefault()->fixCode($code, ['implicit-nullable' => [3 => true]], new FixContext());
+
+        static::assertSame("<?php\n// comment\nfunction f(?Foo   \$x = null,   \$y = 1) /* keep */\n{\n    return \$y;\n}\n", $result);
+    }
+
+    public function testInvalidCodeIsNotChanged(): void
+    {
+        static::assertNull(PluginFixer::createDefault()->fixCode("<?php\nfunction (\n", ['get-class' => [2 => true]], new FixContext()));
+    }
+
+    public function testUnifiedDiff(): void
+    {
+        static::assertSame('', UnifiedDiff::create("a\n", "a\n", 'a/x', 'b/x'));
+        static::assertSame(
+            "--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n",
+            UnifiedDiff::create("a\nb\nc", "a\nB\nc", 'a/x', 'b/x')
+        );
+        static::assertSame(
+            "--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n a\n+n\n b\n",
+            UnifiedDiff::create("a\nb", "a\nn\nb", 'a/x', 'b/x')
+        );
+    }
+
+    /**
+     * Fixes the legacy fixture plugin into a copy: the original stays unchanged, the fixed findings are gone from
+     * the copy and no new findings appear.
+     */
+    public function testFixedCopyOfFixturePlugin(): void
+    {
+        $source = FixturePlugin::materialize('N5FixtureLegacy');
+        $output = FixturePlugin::createTemporaryDirectory();
+        try {
+            $before = self::checksums($source);
+            $scanner = PluginScanner::createDefault();
+            $report = $scanner->scan($source);
+            $patches = PluginFixer::createDefault()->fix($report, $source);
+            static::assertNotSame([], $patches);
+
+            $written = (new PluginWriter())->write($source, $output . '/out', $patches);
+            static::assertSame($before, self::checksums($source), 'The original must not change.');
+            static::assertSame('N5FixtureLegacy', basename($written));
+
+            $after = $scanner->scan($written);
+            $keys = static fn (array $findings): array => array_map(static fn ($finding): string => $finding->file . ':' . $finding->rule->id, $findings);
+            $beforeKeys = $keys($report->findings);
+            $afterKeys = $keys($after->findings);
+            static::assertSame([], array_values(array_diff($afterKeys, $beforeKeys)), 'The fixes must not cause new findings.');
+            foreach ($after->findings as $finding) {
+                static::assertFalse(
+                    self::lineWasPatched($patches, $finding->file, $finding->line, $finding->rule->id),
+                    'Still reported after the fix: ' . $finding->file . ':' . $finding->line . ' ' . $finding->rule->id
+                );
+            }
+            static::assertLessThan(\count($report->findings), \count($after->findings));
+        } finally {
+            FixturePlugin::remove($source);
+            FixturePlugin::remove($output);
+        }
+    }
+
+    public function testWriterRefusesExistingOrNestedTarget(): void
+    {
+        $source = FixturePlugin::materialize('N5FixtureClean');
+        try {
+            $writer = new PluginWriter();
+            try {
+                $writer->write($source, $source, []);
+                static::fail('Existing target accepted');
+            } catch (RuntimeException) {
+            }
+            $this->expectException(RuntimeException::class);
+            $writer->write($source, $source . '/N5FixtureClean/Resources/out', []);
+        } finally {
+            FixturePlugin::remove($source);
+        }
+    }
+
+    /**
+     * @param list<\Nuevo5\PluginMigration\Fix\FilePatch> $patches
+     */
+    private static function lineWasPatched(array $patches, string $file, int $line, string $rule): bool
+    {
+        foreach ($patches as $patch) {
+            if ($patch->file === $file && \in_array($rule, $patch->rules, true)) {
+                $before = explode("\n", $patch->before);
+                $after = explode("\n", $patch->after);
+
+                return ($before[$line - 1] ?? null) !== ($after[$line - 1] ?? null);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function checksums(string $directory): array
+    {
+        $sums = [];
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile()) {
+                $sums[substr($file->getPathname(), \strlen($directory))] = (string) md5_file($file->getPathname());
+            }
+        }
+        ksort($sums);
+
+        return $sums;
+    }
+}

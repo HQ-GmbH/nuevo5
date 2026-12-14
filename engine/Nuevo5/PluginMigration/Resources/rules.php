@@ -68,6 +68,7 @@ $rules = [
         'outcome' => 'works',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
         'hint' => 'DBAL 3 und 4 erwarten Parameternamen ohne führenden Doppelpunkt (`[\'id\' => 1]`, `->setParameter(\'id\', 1)`). Die Verbindung von nuevo5 entfernt den Doppelpunkt noch und meldet eine Deprecation (Kennung `dbal-parameter-colon`); im SQL bleibt der Doppelpunkt.',
+        'fix' => ['fixer' => 'parameter-colon'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['setParameter'], 'argString' => ['index' => 0, 'pattern' => '/^:/']],
             ['type' => 'method_call', 'methods' => ['executeQuery', 'executeStatement', 'executeCacheQuery', 'executeUpdate', 'fetchAllAssociative', 'fetchAssociative', 'fetchOne', 'fetchNumeric', 'fetchAllNumeric', 'fetchFirstColumn', 'fetchAllKeyValue', 'fetchAllAssociativeIndexed', 'fetchAll', 'fetchAssoc', 'fetchColumn', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => true, 'argArrayKey' => ['index' => 1, 'pattern' => '/^:/']],
@@ -92,6 +93,7 @@ $rules = [
         'outcome' => 'blocked',
         'anchor' => 'doctrine-orm-3-dbal-4-aenderungen-fuer-plugins',
         'hint' => 'DBAL 4 hat die Konstanten entfernt; Konstanten einer Doctrine-Klasse lassen sich nicht nachrüsten. Ersatz ist das Enum `Doctrine\DBAL\ArrayParameterType`.',
+        'fix' => ['fixer' => 'array-parameter-type'],
         'match' => [
             ['type' => 'class_constant', 'classes' => ['Doctrine\DBAL\Connection'], 'constants' => ['PARAM_INT_ARRAY', 'PARAM_STR_ARRAY', 'PARAM_ASCII_STR_ARRAY']],
         ],
@@ -299,6 +301,7 @@ $rules = [
         'outcome' => 'blocked',
         'anchor' => 'symfony-54-aenderungen-fuer-plugins',
         'hint' => 'Die alten Namen sind seit Symfony 6.0 entfernt.',
+        'fix' => ['fixer' => 'main-request'],
         'match' => [
             ['type' => 'class_constant', 'classes' => ['Symfony\Component\HttpKernel\HttpKernelInterface'], 'constants' => ['MASTER_REQUEST']],
             ['type' => 'method_call', 'methods' => ['isMasterRequest', 'getMasterRequest'], 'unknownReceiver' => true],
@@ -371,6 +374,7 @@ $rules = [
         'outcome' => 'blocked',
         'anchor' => 'symfony-6474-aenderungen-fuer-plugins',
         'hint' => 'Symfony 7.0 hat `Request::getContentType()` entfernt; Ersatz `getContentTypeFormat()`.',
+        'fix' => ['fixer' => 'request-content-type'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['getContentType'], 'receiver' => ['Symfony\Component\HttpFoundation\Request'], 'unknownReceiver' => false],
         ],
@@ -482,6 +486,7 @@ $rules = [
         'outcome' => 'works',
         'anchor' => 'smarty-4-aenderungen-fuer-themes-und-plugins',
         'hint' => 'Die Konstante `DS` definiert nur noch nuevo5 (veraltet); Ersatz `DIRECTORY_SEPARATOR`.',
+        'fix' => ['fixer' => 'directory-separator'],
         'match' => [
             ['type' => 'constant', 'names' => ['DS']],
         ],
@@ -507,6 +512,7 @@ $rules = [
         'outcome' => 'works',
         'anchor' => 'zend-db-select-order-expression',
         'hint' => 'zf1-future nimmt Funktionsaufrufe als Zeichenkette nicht mehr als SQL-Ausdruck an. nuevo5 lässt sie über eine Brücke weiter zu und meldet eine Deprecation; Ersatz `new Zend_Db_Expr(\'…\')`. Sortier- oder Gruppierwerte aus der Anfrage nie ungeprüft übergeben.',
+        'fix' => ['fixer' => 'zend-db-expr'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['order', 'group'], 'unknownReceiver' => true, 'argString' => ['index' => 0, 'pattern' => '/^\s*[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)\s*(ASC|DESC)?\s*$/is']],
             ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchRow'], 'receiver' => ['Zend_Db_Table_Abstract'], 'unknownReceiver' => false, 'argString' => ['index' => 1, 'pattern' => '/^\s*[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)\s*(ASC|DESC)?\s*$/is']],
@@ -616,6 +622,7 @@ $rules = [
         'outcome' => 'blocked',
         'anchor' => 'flysystem-3-aenderungen-fuer-plugins',
         'hint' => '`League\Flysystem\AdapterInterface` gibt es nicht mehr; Ersatz `League\Flysystem\Visibility::PUBLIC`/`PRIVATE` (gleiche Werte).',
+        'fix' => ['fixer' => 'flysystem-visibility'],
         'match' => [
             ['type' => 'class_constant', 'classes' => ['League\Flysystem\AdapterInterface'], 'constants' => ['VISIBILITY_PUBLIC', 'VISIBILITY_PRIVATE']],
         ],
@@ -935,6 +942,7 @@ $rules = [
         'outcome' => 'works',
         'anchor' => 'plugin-migrationstool-regeln',
         'hint' => 'Seit PHP 8.4 meldet PHP beim Laden der Datei: „Implicitly marking parameter … as nullable is deprecated“. Den Typ ausdrücklich nullable machen, z. B. `?Foo $x = null`.',
+        'fix' => ['fixer' => 'implicit-nullable'],
         'match' => [
             ['type' => 'implicit_nullable'],
         ],
@@ -957,6 +965,7 @@ $rules = [
         'outcome' => 'works',
         'anchor' => 'plugin-migrationstool-regeln',
         'hint' => 'Seit PHP 8.3 veraltet; Ersatz `static::class` bzw. `self::class`.',
+        'fix' => ['fixer' => 'get-class'],
         'match' => [
             ['type' => 'function_call', 'functions' => ['get_class'], 'maxArgs' => 0],
         ],

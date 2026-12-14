@@ -133,7 +133,7 @@ final class PluginScanner
 
         usort($findings, static fn (Finding $a, Finding $b): int => [$a->file, $a->line, $a->rule->id, (string) $a->subject] <=> [$b->file, $b->line, $b->rule->id, (string) $b->subject]);
 
-        return new ScanReport($plugin, $findings, \count($files), $skipped, $complete);
+        return new ScanReport($plugin, $findings, \count($files), $skipped, $complete, array_map('strval', array_keys($php)));
     }
 
     /**

@@ -1,0 +1,79 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\PluginMigration\Fix;
+
+use InvalidArgumentException;
+use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
+use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ImplicitNullableFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ParameterColonFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\RenameFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ZendDbExprFixer;
+
+/**
+ * The fixers of nuevo5 by key; a rule names its fixer in "fix" => ["fixer" => key] (Resources/rules.php).
+ */
+final class FixerRegistry
+{
+    /**
+     * @param array<string, Fixer> $fixers
+     */
+    public function __construct(private readonly array $fixers)
+    {
+    }
+
+    public static function createDefault(): self
+    {
+        return new self([
+            'parameter-colon' => new ParameterColonFixer(),
+            'implicit-nullable' => new ImplicitNullableFixer(),
+            'zend-db-expr' => new ZendDbExprFixer(),
+            'get-class' => new GetClassFixer(),
+            'main-request' => new RenameFixer(
+                ['isMasterRequest' => 'isMainRequest', 'getMasterRequest' => 'getMainRequest'],
+                ['Symfony\Component\HttpKernel\HttpKernelInterface' => ['MASTER_REQUEST' => ['Symfony\Component\HttpKernel\HttpKernelInterface', 'MAIN_REQUEST']]]
+            ),
+            'request-content-type' => new RenameFixer(['getContentType' => 'getContentTypeFormat']),
+            'flysystem-visibility' => new RenameFixer([], ['League\Flysystem\AdapterInterface' => [
+                'VISIBILITY_PUBLIC' => ['League\Flysystem\Visibility', 'PUBLIC'],
+                'VISIBILITY_PRIVATE' => ['League\Flysystem\Visibility', 'PRIVATE'],
+            ]]),
+            'array-parameter-type' => new RenameFixer([], ['Doctrine\DBAL\Connection' => [
+                'PARAM_INT_ARRAY' => ['Doctrine\DBAL\ArrayParameterType', 'INTEGER'],
+                'PARAM_STR_ARRAY' => ['Doctrine\DBAL\ArrayParameterType', 'STRING'],
+                'PARAM_ASCII_STR_ARRAY' => ['Doctrine\DBAL\ArrayParameterType', 'ASCII'],
+            ]]),
+            'directory-separator' => new RenameFixer([], [], ['DS' => 'DIRECTORY_SEPARATOR']),
+        ]);
+    }
+
+    public function has(string $key): bool
+    {
+        return isset($this->fixers[$key]);
+    }
+
+    public function get(string $key): Fixer
+    {
+        if (!isset($this->fixers[$key])) {
+            throw new InvalidArgumentException(sprintf('Unknown fixer "%s".', $key));
+        }
+
+        return $this->fixers[$key];
+    }
+}

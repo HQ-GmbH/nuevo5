@@ -880,7 +880,7 @@
   - Entfernt: Flysystem-Plugins (`addPlugin()`, `League\Flysystem\Plugin\*`; Aufruf meldet `BadMethodCallException`), Handler (`get()`, `League\Flysystem\File`, `Directory`), `League\Flysystem\Util` (Ersatz für `Util::normalizePath()`: `(new League\Flysystem\WhitespacePathNormalizer())->normalizePath()`), `League\Flysystem\AdapterInterface::VISIBILITY_PUBLIC`/`VISIBILITY_PRIVATE` (Ersatz `League\Flysystem\Visibility::PUBLIC`/`PRIVATE`, gleiche Werte `'public'`/`'private'`), `League\Flysystem\Config` mit anderer Schnittstelle.
   - Unterklassen von `Shopware\Components\Filesystem\PrefixFilesystem` brauchen die Signaturen von `FilesystemOperator` (z. B. `write(string $location, string $contents, array $config = []): void`).
 - Regelkandidaten für das Plugin-Migrationstool: Methodennamen gemäß Tabelle oben (`->put(` → `->write(`, `->getSize(` → `->fileSize(`, `->getTimestamp(` → `->lastModified(`, `->getMimetype(` → `->mimeType(`, `->rename(` → `->move(`, `->createDir(` → `->createDirectory(`, `->deleteDir(` → `->deleteDirectory(`) an Werten vom Typ `FilesystemInterface`/`FilesystemOperator`; `['basename']`, `['timestamp']`, `['size']` an Einträgen von `listContents()` → `basename($e->path())`, `$e->lastModified()`, `$e->fileSize()`; `['type'] === 'file'`/`'dir'` → `->isFile()`/`->isDir()`; `League\Flysystem\FilesystemInterface` → `League\Flysystem\FilesystemOperator`; `FileNotFoundException`/`FileExistsException` in `catch` → `FilesystemException` (oder `UnableToReadFile`, `UnableToWriteFile` …); `AdapterInterface::VISIBILITY_*` → `Visibility::*`; `Util::normalizePath(` → `WhitespacePathNormalizer`; Klassen mit `extends AbstractAdapter`/`implements AdapterInterface` als Bruch melden (Handarbeit).
-  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): je Methode der Tabelle eine Regel mit der ID der Brücke (`flysystem-put` … `flysystem-readanddelete`), dazu `flysystem-legacy-class-aliases`, `flysystem-visibility-constants`, `flysystem-adapter-classes`. Noch nicht erkannt: Schlüssel an Einträgen von `listContents()` ([Plugin-Migrationstool](#plugin-migrationstool)).
+  - Umgesetzt in der Regel-Engine (14.12.2026): je Methode der Tabelle eine Regel mit der ID der Brücke (`flysystem-put` … `flysystem-readanddelete`), dazu `flysystem-legacy-class-aliases`, `flysystem-visibility-constants` (seit M1b mit Umbau), `flysystem-adapter-classes`. Noch nicht erkannt: Schlüssel an Einträgen von `listContents()` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json`, `engine/Nuevo5/Components/Filesystem/` (`CompatibleFilesystem`, `LegacyFilesystemMethods`, `LegacyDirectoryListing`, `LegacyFileAttributes`, `LegacyDirectoryAttributes`, `LegacyAttributeKeys`, `LegacyFlysystemClasses`), `engine/Shopware/Components/Filesystem/`, `engine/Shopware/Bundle/MediaBundle/` (`Adapters/`, `MediaService.php`, `MediaServiceFactory.php`), `engine/Shopware/Shopware.php`, `engine/Shopware/Components/DependencyInjection/services.xml`, `tests/Functional/Components/Filesystem/Flysystem3Test.php`, `tests/Unit/Components/Filesystem/`, `tests/Functional/Helper/CoreBridgeGuard.php`.
 
 <a id="monolog-3-aenderungen-fuer-plugins"></a>
@@ -965,7 +965,7 @@
   - Entfernt: Cache-Backends `Zend_Cache_Backend_Xcache` und `Zend_Cache_Backend_ZendPlatform` (für PHP 8 gibt es die Erweiterungen nicht mehr; `cache.backend` = `xcache` führt zu einer Ausnahme) und `Zend_Http_UserAgent_Features_Adapter_TeraWurfl`.
   - `Zend_Cache_Backend_File` legt Unterverzeichnisse nach einem Hash der Cache-ID an (Standard von ZF1); Shopware hatte dafür Teile der ID verwendet. Wer Cache-Dateien direkt über ihren Pfad anspricht, muss die Schnittstelle von `Zend_Cache` nutzen. Nach dem Update den Cache leeren (`bin/console sw:cache:clear`).
 - Regelkandidaten für die gemeinsame Regel-Engine (Umstiegs-Check, Plugin-Migrationstool): `->order('…(…)')`/`->group('…(…)')` und `fetchAll(…, '…(…)')`/`fetchRow(…, '…(…)')` mit Funktionsaufruf in einer Zeichenkette → `new Zend_Db_Expr(…)` (läuft über die Brücke noch, meldet aber eine Deprecation); Sortier- oder Gruppierwerte aus der Anfrage → Liste erlaubter Spalten; Unterklassen von `Zend_Db_Table_Rowset_Abstract`/`Zend_Db_Table_Row_Abstract` ohne native Rückgabetypen → Typen ergänzen; Verkettung `->rewind()->`/`->seek(…)->` → getrennte Aufrufe; Vergleich von Meldungen oder Codes einer `Zend_Db_*_Exception` → `getPrevious()->getCode()`; `new Zend_Mail($charset, $host)` → `Enlight_Components_Mail`; Cache-Backend `xcache`/`ZendPlatform` → `apcu`, `redis` oder `file`; mitgelieferte Kopien von `Zend_*`-Klassen im Plugin → entfernen.
-  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `zend-db-select-order-expression`, `zend-rowset-return-types`, `zend-rowset-chaining`, `zend-mail-hostname`, `zend-removed-classes`, `zend-bundled-copy`. Noch nicht erkannt: Sortier- oder Gruppierwerte aus der Anfrage, Vergleiche von Meldungen einer `Zend_Db_*_Exception` ([Plugin-Migrationstool](#plugin-migrationstool)).
+  - Umgesetzt in der Regel-Engine (14.12.2026): `zend-db-select-order-expression` (seit M1b mit Umbau zu `new Zend_Db_Expr(…)`), `zend-rowset-return-types`, `zend-rowset-chaining`, `zend-mail-hostname`, `zend-removed-classes`, `zend-bundled-copy`. Noch nicht erkannt: Sortier- oder Gruppierwerte aus der Anfrage, Vergleiche von Meldungen einer `Zend_Db_*_Exception` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json` (`shardj/zf1-future`, `include-path`, `exclude-from-classmap` für die überschriebenen Dateien des Pakets), `engine/Library/Zend/` (`Auth/Adapter/Http.php`, `Auth/Storage/Session.php`, `Db/Select.php`, `Locale/Data.php`, `Locale/Data/*.xml`, `Cache/Backend/Apcu.php`, `Cache/Backend/Redis.php`, `Mail/Protocol/ProtocolTrait.php`), `engine/Library/Enlight/Components/Mail.php`, `engine/Library/Enlight/Components/Table.php`, `tests/Unit/Library/Zf1FutureTest.php`, `tests/Functional/Library/ZendDBTest.php`, `tests/Functional/Helper/CoreBridgeGuard.php`. Nach einem Update von zf1-future meldet `Zf1FutureTest`, wenn sich eine überschriebene Datei des Pakets geändert hat; die Änderung ist dann in die Überschreibung zu übernehmen.
 
 <a id="doctrine-dbal-3-orm-2-20"></a>
@@ -1251,32 +1251,36 @@
 
 ### Plugin-Migrationstool
 
-- Was: Gemeinsame Regel-Engine für das Plugin-Migrationstool, den Plugin-Import, die Prüfung beim Store-Upload und später den Umstiegs-Check (`docs/ROADMAP.md`, Zeile „parallel“). Stand 14.12.2026 (M1a, in Arbeit): Engine und Regeln, nur Melden. Konsolenbefehle `nuevo5:plugin:migrate:check`/`…:apply`, Umbauen mit Rector und die Backend-Oberfläche im Plugin „Plugin-Migration“ folgen (M1b, M1c); bis dahin gibt es noch keinen Aufruf für Betreiber.
+- Was: Gemeinsame Regel-Engine für das Plugin-Migrationstool, den Plugin-Import, die Prüfung beim Store-Upload und später den Umstiegs-Check (`docs/ROADMAP.md`, Zeile „parallel“). Stand 14.12.2026 (in Arbeit): Engine und Regeln (M1a), Konsolenbefehle `nuevo5:plugin:migrate:check` und `nuevo5:plugin:migrate:apply` mit automatischem Umbau für neun Regeln (M1b). Die Backend-Oberfläche im Plugin „Plugin-Migration“ folgt (M1c).
 - Wie: Die Engine liest einen entpackten Plugin-Ordner. Plugin-Wurzel ist der Ordner mit `plugin.xml`, `plugin.json` oder `Bootstrap.php`, auch bis zu vier Ebenen tiefer (z. B. der oberste Ordner eines ZIP-Archivs). PHP-Dateien liest `nikic/php-parser` (Syntax von PHP 8.3); Plugin-Code wird nie ausgeführt oder eingebunden. Smarty-Vorlagen (`.tpl`) prüfen reguläre Ausdrücke, Smarty-Kommentare und `{literal}`-Blöcke ausgenommen. XML-Dateien lädt DOM ohne Netzwerkzugriff; Dateien mit DOCTYPE werden übersprungen. Dazu kommen die Shopware-Versionen in `plugin.xml`/`plugin.json` (Prüfung wie der Plugin-Manager in `RequirementValidator`) und die PHP-Bedingung in `composer.json`.
-- Ergebnis je Fund und je Plugin: „geht“ (läuft unverändert, ggf. mit Deprecation), „geht nach Anpassung“ (das Tool kann den Code umbauen; erst mit den Rector-Regeln aus M1b), „blockiert“ (Handarbeit oder neue Fassung vom Hersteller). Das Plugin bekommt das schlechteste Ergebnis seiner Funde. Jeder Fund nennt Regel-ID, Stufe (D1–D5, PHP, nuevo5), Schwere (Hinweis, Warnung, Fehler), Datei und Zeile, die Codezeile, einen Hinweis und den Anker in diesen Stichpunkten.
+- Ergebnis je Fund und je Plugin: „geht“ (läuft unverändert, ggf. mit Deprecation), „geht nach Anpassung“ (das Tool baut den Code mit `nuevo5:plugin:migrate:apply` um), „blockiert“ (Handarbeit oder neue Fassung vom Hersteller). Das Plugin bekommt das schlechteste Ergebnis seiner Funde. Jeder Fund nennt Regel-ID, Stufe (D1–D5, PHP, nuevo5), Schwere (Hinweis, Warnung, Fehler), Datei und Zeile, die Codezeile, einen Hinweis und den Anker in diesen Stichpunkten.
 - Typen: Ob ein Aufruf einer DBAL-Verbindung, einem Dateisystem oder einem Smarty-Objekt gilt, leitet die Engine statisch ab: Parameter- und Eigenschaftstypen, `@var`, Zuweisungen in derselben Funktion, Dienst-IDs (z. B. `Shopware()->Container()->get('dbal_connection')`, `<plugin>.filesystem.private`), bekannte Rückgabetypen des Kerns und die Vererbung der Klassen des Plugins selbst (zwei Durchläufe über alle Dateien). Ist der Typ unbekannt, meldet eine Regel nur, wenn der Methodenname eindeutig genug ist (je Regel in `rules.php` festgelegt). Fehlalarme und übersehene Stellen sind möglich; der Bericht ersetzt keinen Test des Plugins.
 - Verschlüsselte Dateien (ionCube, SourceGuardian, Zend Guard, phpBolt; Erkennung aus dem Umstiegs-Check) ergeben den Fund `encoded-file` („blockiert“), auch unter `vendor/`. Mitgelieferte Fremdbibliotheken unter `vendor/` und `node_modules/` prüft die Engine sonst nicht.
 - Grenzen: höchstens 20.000 Dateien (darüber bricht die Prüfung ab, Ergebnis „blockiert“), Dateien über 2 MB werden nicht gelesen, symbolische Verknüpfungen nicht verfolgt, versteckte Ordner (`.git` …) übersprungen; der Bericht nennt sie unter „Nicht geprüft“.
-- Lizenz: Lizenzangaben aus `plugin.xml` (`<license>`), `plugin.json`, `composer.json` und einer Lizenzdatei (`LICENSE`, `COPYING` …). Als offen gelten nur bekannte Open-Source-Lizenzen (Liste in `LicenseClassifier`); fehlt eine Angabe oder ist sie unbekannt, meldet der Bericht „Anpassen nur mit schriftlicher Zustimmung des Herstellers“ (Abfrage im Ablauf ab M1b, siehe `docs/handbuch/plugin-anpassen.md`). Keine Rechtsberatung.
+- Lizenz: Lizenzangaben aus `plugin.xml` (`<license>`), `plugin.json`, `composer.json` und einer Lizenzdatei (`LICENSE`, `COPYING` …). Als offen gelten nur bekannte Open-Source-Lizenzen (Liste in `LicenseClassifier`); fehlt eine Angabe oder ist sie unbekannt, meldet der Bericht „Anpassen nur mit schriftlicher Zustimmung des Herstellers“ (die Konsolenbefehle brechen dann ohne `--vendor-consent` ab und zeigen eine Vorlage für die Anfrage an den Hersteller zum Kopieren; sie versenden nichts; siehe `docs/handbuch/plugin-anpassen.md`). Keine Rechtsberatung.
+- Konsole: `bin/console nuevo5:plugin:migrate:check <pfad-oder-zip> [--json] [--vendor-consent]` gibt den Bericht aus. `bin/console nuevo5:plugin:migrate:apply <pfad-oder-zip> [--output=<neues-verzeichnis>] [--vendor-consent]` zeigt die Umbauten als Vergleich (unified diff); erst mit `--output` schreibt er eine angepasste Kopie des Plugins in ein neues Verzeichnis, prüft die Kopie erneut und listet, was nicht automatisch angepasst wurde. Das Original bleibt unverändert, ein vorhandenes Ausgabeverzeichnis wird nicht überschrieben. Rückgabewert 0: nichts blockiert, 1: mindestens ein Fund „blockiert“, 2: nicht geprüft (Zustimmung fehlt, Archiv unzulässig).
+- Voraussetzung (Stand M1b): Die Befehle brauchen `nikic/php-parser`, derzeit eine Entwicklungsabhängigkeit. In einer Installation mit `composer install --no-dev` (Release-Paket) melden sie das und enden mit Rückgabewert 2; wie das Paket in die Auslieferung kommt, klärt die Stufe mit der Backend-Oberfläche.
+- Umbau: Regeln mit Umbau nennen in `rules.php` einen Fixer (`'fix' => ['fixer' => …]`, Klassen unter `Fix/Fixer/`). Ein Fixer ändert nur Zeilen, für die die Regel einen Fund gemeldet hat; damit gelten die Typprüfungen der Regel auch für den Umbau. Die Fixer arbeiten auf dem Syntaxbaum von `nikic/php-parser` und drucken nur geänderte Knoten neu (Formatierung und Kommentare bleiben). Methoden werden nicht umbenannt, wenn das Plugin selbst eine Methode dieses Namens deklariert. Eine Regel mit Ergebnis „blockiert“ und Umbau zählt als „geht nach Anpassung“; bei „geht“ ist der Umbau eine Modernisierung, die die Deprecation vermeidet. Neuer Fixer: Klasse unter `Fix/Fixer/`, Eintrag in `FixerRegistry`, Testfall in `tests/Unit/PluginMigration/PluginFixerTest.php` (der Test bricht sonst ab).
+- ZIP-Dateien: Die Befehle entpacken nur in ein eigenes Arbeitsverzeichnis unter `var/plugin-migration/` (zufälliger Name, wird danach gelöscht; `.htaccess` sperrt den Webzugriff). Abgelehnt werden Pfade mit `..`, absolute Pfade, Laufwerksbuchstaben, Backslashes, Steuerzeichen, doppelte Einträge (auch nur in Groß-/Kleinschreibung verschieden), symbolische Verknüpfungen und verschlüsselte Einträge. Grenzen: 20.000 Einträge, 64 MB je Datei, 256 MB insgesamt; die Größen werden beim Entpacken gezählt, nicht aus dem Archiv übernommen. Dateien werden ohne Ausführungsrecht geschrieben.
 - Bericht: Text (Deutsch) und JSON (`formatVersion` 1; je Fund `rule`, `title`, `step`, `severity`, `outcome`, `file`, `line`, `subject`, `message`, `hint`, `documentation`, `fixable`, `code`).
-- Voraussetzung: `nikic/php-parser` 5 (BSD-3-Clause) steht seit M1a in `require-dev` von `composer.json`; wie es in die Auslieferung kommt (Plugin „Plugin-Migration“ mit Rector), klärt M1b.
+- Voraussetzung: `nikic/php-parser` 5 (BSD-3-Clause) steht seit M1a in `require-dev` von `composer.json`; wie es in die Auslieferung kommt (Plugin „Plugin-Migration“), klärt M1c. Der Umbau braucht kein weiteres Werkzeug.
 - Regel ergänzen: Eintrag in `engine/Nuevo5/PluginMigration/Resources/rules.php` (ID, Titel, Stufe, Schwere, Ergebnis, Anker, Hinweis, Matcher), ein Testfall mit der Markierung `// expect: <regel-id>` (in Vorlagen `{* expect: … *}`, in XML `<!-- expect: … -->`) in einem Fixture-Plugin unter `tests/Unit/PluginMigration/Fixtures/` und eine Zeile in der Tabelle unten; die Tests brechen sonst ab. Die Liste der entfernten und veralteten PHP-Funktionen erzeugt `build/plugin-migration/generate-php-functions.php` aus den PHP-Binärdateien 8.3 bis 8.5 (nur Funktionen der dort geladenen Erweiterungen).
 - Wiederverwendung im Umstiegs-Check: Die Engine nutzt Erkennungen des Umstiegs-Checks (verschlüsselte Dateien, `plugin.xml`/`plugin.json`, PHP-Bedingung) über `Support/UmstiegsCheckLibrary.php`, damit beide gleich urteilen. Umgekehrt kann der Umstiegs-Check (eine Datei, PHP 7.4, ohne Composer) die Regeln nicht direkt laden, weil die PHP-Regeln einen Parser brauchen.
-- Fundstellen: `engine/Nuevo5/PluginMigration/` (`Rule/`, `Scanner/`, `Plugin/`, `Report/`, `Resources/rules.php`, `Resources/types.php`, `Resources/php-functions.php`, `Support/UmstiegsCheckLibrary.php`), `build/plugin-migration/generate-php-functions.php`, `tests/Unit/PluginMigration/`.
+- Fundstellen: `engine/Nuevo5/PluginMigration/` (`Rule/`, `Scanner/`, `Plugin/`, `Report/`, `Fix/`, `Archive/`, `Migration/`, `Resources/rules.php`, `Resources/types.php`, `Resources/php-functions.php`, `Support/UmstiegsCheckLibrary.php`), `engine/Nuevo5/Commands/PluginMigrate*Command.php`, `build/plugin-migration/generate-php-functions.php`, `tests/Unit/PluginMigration/`, `tests/Functional/Commands/PluginMigrateCommandTest.php`.
 
 <a id="plugin-migrationstool-regeln"></a>
 
 #### Regeln des Plugin-Migrationstools
 
-- Stand 14.12.2026: alle Regeln nur melden; „Ergebnis“ ist das Ergebnis eines Fundes. Die Spalte „Was“ ist der Titel der Regel; Hinweis und Ersatz stehen im Bericht und im verlinkten Abschnitt.
+- Stand 14.12.2026: „Ergebnis“ ist das Ergebnis eines Fundes; „(Umbau)“ markiert die neun Regeln, die `nuevo5:plugin:migrate:apply` automatisch umbaut. Die Spalte „Was“ ist der Titel der Regel; Hinweis und Ersatz stehen im Bericht und im verlinkten Abschnitt.
 - Regeln ohne eigenen Abschnitt verweisen hierher: `plugin-max-version` (`compatibility` in `plugin.xml`/`plugin.json` schließt Shopware 5.7.20 aus; der Plugin-Manager installiert das Plugin dann nicht), `plugin-composer-php`, `encoded-file`, `php-parse-error`, `php-removed-functions`, `php-deprecated-functions`, `php84-implicit-nullable`, `php84-e-strict`, `php83-get-class-without-argument`.
 
 | Regel | Stufe | Ergebnis | Was |
 | --- | --- | --- | --- |
 | `dbal-fetch-methods` | D1 | blockiert | Entfernte Abrufmethoden der DBAL-Verbindung |
-| `dbal-parameter-colon` | D1 | geht | Parametername mit Doppelpunkt |
+| `dbal-parameter-colon` | D1 | geht (Umbau) | Parametername mit Doppelpunkt |
 | `dbal-type-constants` | D1 | blockiert | Typ-Konstanten an Doctrine\DBAL\Types\Type |
-| `dbal-array-parameter-constants` | D1 | blockiert | Konstanten Connection::PARAM_\*_ARRAY |
+| `dbal-array-parameter-constants` | D1 | geht nach Anpassung (Umbau) | Konstanten Connection::PARAM_\*_ARRAY |
 | `dbal-removed-classes` | D1 | blockiert | Entfernte Klassen von Doctrine DBAL |
 | `dbal-driver-connection-type` | D1 | blockiert | Typangabe Doctrine\DBAL\Driver\Connection |
 | `dbal-connection-legacy-methods` | D1 | geht | Veraltete Methoden der DBAL-Verbindung |
@@ -1290,12 +1294,12 @@
 | `orm-annotation-driver` | D1 | blockiert | Annotation-Treiber von Doctrine |
 | `symfony-container-get-value` | D2 | blockiert | Container::get() für Werte, die keine Objekte sind |
 | `symfony-removed-event-classes` | D2 | blockiert | Entfernte Ereignisklassen von Symfony |
-| `symfony-master-request` | D2 | blockiert | MASTER_REQUEST und isMasterRequest() |
+| `symfony-master-request` | D2 | geht nach Anpassung (Umbau) | MASTER_REQUEST und isMasterRequest() |
 | `symfony-removed-interfaces` | D2 | blockiert | In Symfony 7.0 entfernte Schnittstellen |
 | `symfony-command-execute-return-type` | D2 | blockiert | Konsolenbefehl ohne Rückgabetyp int an execute() |
 | `symfony-command-default-name` | D2 | blockiert | Statische Eigenschaft $defaultName im Konsolenbefehl |
 | `symfony-container-chaining` | D2 | blockiert | Verkettung nach Container::set()/reset() oder setMethod() |
-| `symfony-request-content-type` | D2 | blockiert | Request::getContentType() |
+| `symfony-request-content-type` | D2 | geht nach Anpassung (Umbau) | Request::getContentType() |
 | `symfony-process-string` | D2 | blockiert | new Process() mit Zeichenkette |
 | `symfony-form-extended-type` | D2 | blockiert | Form-Erweiterung mit getExtendedType() |
 | `symfony-validator-annotations` | D2 | blockiert | Validator-Constraints als Annotation |
@@ -1304,16 +1308,16 @@
 | `smarty-php-tag` | D3 | blockiert | {php} oder {include_php} in Vorlagen |
 | `smarty-class-access` | D3 | geht | Zugriff auf PHP-Klassen in Vorlagen |
 | `smarty-removed-api` | D3 | blockiert | Entfernte Schnittstellen von Smarty |
-| `smarty-ds-constant` | D3 | geht | Konstante DS |
+| `smarty-ds-constant` | D3 | geht (Umbau) | Konstante DS |
 | `smarty5-block-parent-child` | D3 | geht | {block_parent} oder {block_child} (entfällt mit Smarty 5) |
-| `zend-db-select-order-expression` | D4 | geht | Funktionsaufruf als Zeichenkette in order()/group() |
+| `zend-db-select-order-expression` | D4 | geht (Umbau) | Funktionsaufruf als Zeichenkette in order()/group() |
 | `zend-rowset-return-types` | D4 | blockiert | Rowset- oder Row-Unterklasse ohne native Rückgabetypen |
 | `zend-rowset-chaining` | D4 | blockiert | Verkettung nach rewind() oder seek() |
 | `zend-mail-hostname` | D4 | geht | new Zend_Mail() mit Hostname |
 | `zend-removed-classes` | D4 | blockiert | Entfernte Klassen von Zend Framework 1 |
 | `zend-bundled-copy` | D4 | blockiert | Mitgelieferte Kopie einer Zend-Klasse |
 | `flysystem-adapter-classes` | D5 | blockiert | Adapter, Plugins und Hilfsklassen von Flysystem 1 |
-| `flysystem-visibility-constants` | D5 | blockiert | AdapterInterface::VISIBILITY_\* |
+| `flysystem-visibility-constants` | D5 | geht nach Anpassung (Umbau) | AdapterInterface::VISIBILITY_\* |
 | `flysystem-legacy-class-aliases` | D5 | geht | Alte Klassennamen von Flysystem 1 |
 | `monolog-array-processor` | D5 | geht | Prozessor mit Array-Parameter |
 | `monolog-record-signatures` | D5 | blockiert | Handler, Formatter oder Prozessor mit array $record |
@@ -1338,9 +1342,9 @@
 | `php-parse-error` | PHP | blockiert | PHP-Datei lässt sich nicht lesen |
 | `php-removed-functions` | PHP | blockiert | PHP-Funktion gibt es nicht mehr |
 | `php-deprecated-functions` | PHP | geht | Veraltete PHP-Funktion |
-| `php84-implicit-nullable` | PHP | geht | Parameter implizit nullable (= null ohne ?) |
+| `php84-implicit-nullable` | PHP | geht (Umbau) | Parameter implizit nullable (= null ohne ?) |
 | `php84-e-strict` | PHP | geht | Konstante E_STRICT |
-| `php83-get-class-without-argument` | PHP | geht | get_class() ohne Argument |
+| `php83-get-class-without-argument` | PHP | geht (Umbau) | get_class() ohne Argument |
 | `flysystem-put` | D5 | geht | Flysystem-1-Methode put() |
 | `flysystem-putstream` | D5 | geht | Flysystem-1-Methode putStream() |
 | `flysystem-update` | D5 | geht | Flysystem-1-Methode update() |
