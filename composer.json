@@ -115,6 +115,7 @@
         "behat/mink": "1.10.0",
         "behat/mink-selenium2-driver": "1.6.0",
         "friends-of-behat/mink-extension": "2.8.0",
+        "nikic/php-parser": "^5.10",
         "php-parallel-lint/php-var-dump-check": "^0.5",
         "phpspec/prophecy-phpunit": "^2.3",
         "phpstan/extension-installer": "^1.4",

@@ -1,0 +1,13 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+declare(strict_types=1);
+
+namespace N5FixtureClean;
+
+use Shopware\Components\Plugin;
+
+class N5FixtureClean extends Plugin
+{
+}

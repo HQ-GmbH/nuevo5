@@ -1,0 +1,20 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+class SmartyUsage
+{
+    public function render(\Enlight_Template_Manager $template, $unknown): void
+    {
+        $value = $template->getVariable('sArticle'); // expect: smarty-removed-api
+        $value = $unknown->getVariable('sArticle');
+        $template->muteExpectedErrors(); // expect: smarty-removed-api
+        \Smarty::muteExpectedErrors(); // expect: smarty-removed-api
+        $template->registerResource('fixture', [$this, 'fetch']); // expect: smarty-removed-api
+        $template->registerResource('fixture', new FixtureResource());
+        $charset = SMARTY_RESOURCE_CHAR_SET; // expect: smarty-removed-api
+        $stack = $template->_tag_stack; // expect: smarty-removed-api
+    }
+}

@@ -1,0 +1,36 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+declare(strict_types=1);
+
+namespace N5FixtureClean\Subscriber;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Enlight\Event\SubscriberInterface;
+use League\Flysystem\FilesystemOperator;
+
+final class Frontend implements SubscriberInterface
+{
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly FilesystemOperator $filesystem,
+    ) {
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return ['Enlight_Controller_Action_PostDispatchSecure_Frontend' => 'onPostDispatch'];
+    }
+
+    public function onPostDispatch(\Enlight_Event_EventArgs $args): void
+    {
+        $ids = $this->connection->fetchFirstColumn(
+            'SELECT id FROM s_articles WHERE id IN (:ids)',
+            ['ids' => [1, 2]],
+            ['ids' => ArrayParameterType::INTEGER]
+        );
+        $this->filesystem->write('n5-fixture.json', json_encode($ids, \JSON_THROW_ON_ERROR));
+    }
+}

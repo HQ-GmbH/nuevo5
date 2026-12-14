@@ -1,0 +1,18 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// The receiver type comes from a class declared in another file of the plugin (two-pass analysis).
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+class UsesOwnConnection
+{
+    public function __construct(private readonly FixtureConnection $connection)
+    {
+    }
+
+    public function run(): void
+    {
+        $this->connection->fetchAll('SELECT 1'); // expect: dbal-fetch-methods
+    }
+}

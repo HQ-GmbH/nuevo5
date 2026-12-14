@@ -1,0 +1,91 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+use Doctrine\DBAL\Connection;
+use Shopware\Components\Model\ModelManager;
+
+class DoctrineUsage
+{
+    private Connection $connection;
+
+    /**
+     * @var ModelManager
+     */
+    private $models;
+
+    public function __construct(Connection $connection, ModelManager $models)
+    {
+        $this->connection = $connection;
+        $this->models = $models;
+    }
+
+    public function connection($statement, $unknown): void
+    {
+        $rows = $this->connection->fetchAll('SELECT 1'); // expect: dbal-fetch-methods
+        $row = $this->connection->fetchAssoc('SELECT 1 WHERE id = :id', [':id' => 1]); // expect: dbal-fetch-methods, dbal-parameter-colon
+        $statement->fetchArray(); // expect: dbal-fetch-methods
+        $statement->fetchAll();
+        $this->connection->fetchAllAssociative('SELECT 1 WHERE id = :id', ['id' => 1]);
+        $this->connection->executeUpdate('UPDATE s_fixture SET a = 1'); // expect: dbal-connection-legacy-methods
+        $this->connection->query('SELECT 1'); // expect: dbal-connection-legacy-methods
+        $unknown->query('SELECT 1');
+        $type = \Doctrine\DBAL\Types\Type::STRING; // expect: dbal-type-constants
+        $types = \Doctrine\DBAL\Types\Types::STRING;
+        $ids = Connection::PARAM_INT_ARRAY; // expect: dbal-array-parameter-constants
+        $other = Shopware()->Container()->get(Connection::class);
+        $other->fetchColumn('SELECT 1'); // expect: dbal-fetch-methods
+        $db = Shopware()->Container()->get('dbal_connection');
+        $db->fetchAssoc('SELECT 1'); // expect: dbal-fetch-methods
+    }
+
+    public function queryBuilder(): void
+    {
+        $qb = $this->connection->createQueryBuilder();
+        $qb->setParameter(':id', 1); // expect: dbal-parameter-colon
+        $qb->setParameter('id', 1);
+        $qb->setParameters([':a' => 1]); // expect: dbal-parameter-colon
+        $qb->execute(); // expect: dbal-querybuilder-execute
+        $qb->getType(); // expect: dbal-querybuilder-removed
+        $select = \Doctrine\DBAL\Query\QueryBuilder::SELECT; // expect: dbal-querybuilder-removed
+        $this->models->getDBALQueryBuilder()->execute(); // expect: dbal-querybuilder-execute
+    }
+
+    public function driver(\Doctrine\DBAL\Driver\Connection $driverConnection): void // expect: dbal-driver-connection-type
+    {
+        try {
+            $driverConnection->exec('SELECT 1');
+        } catch (\Doctrine\DBAL\DBALException $exception) { // expect: dbal-removed-classes
+        }
+    }
+
+    public function orm($entity, $unknown, $config): void
+    {
+        $this->models->merge($entity); // expect: orm-removed-methods
+        $unknown->merge($entity);
+        $unknown->getPartialReference('Fixture', 1); // expect: orm-removed-methods
+        $this->models->flush($entity); // expect: orm-flush-argument
+        $this->models->flush();
+        Shopware()->Models()->flush($entity); // expect: orm-flush-argument
+        $unknown->flush($entity);
+        $class = \Doctrine\Common\Util\ClassUtils::getClass($entity); // expect: orm-legacy-classes
+        $driver = new \Doctrine\ORM\Mapping\Driver\AnnotationDriver($config); // expect: orm-annotation-driver
+        \Doctrine\Common\Annotations\AnnotationRegistry::registerLoader('class_exists'); // expect: orm-annotation-driver
+        $config->newDefaultAnnotationDriver([]); // expect: orm-annotation-driver
+    }
+}
+
+class FixtureType extends \Doctrine\DBAL\Types\Type
+{
+    public function convertToPHPValue($value, $platform) // expect: dbal-type-signatures
+    {
+        return $value;
+    }
+
+    public function convertToDatabaseValue($value, $platform): mixed
+    {
+        return $value;
+    }
+}
