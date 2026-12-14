@@ -340,6 +340,14 @@
 - Was: `sAdmin::sNewsletterSubscription()` liefert die Meldungstexte beim Abmelden explizit als `string`, passend zum dokumentierten Rückgabetyp. Sichtbare Wirkung für Betreiber: zu verifizieren (vermutlich keine).
 - Fundstelle: `engine/Shopware/Core/sAdmin.php` (`sNewsletterSubscription`).
 
+### Öffnungszeiten und Schreibweise in der Fußzeile
+
+- Was: Die Service-Hotline in der Fußzeile zeigte seit Shopware 5 „Mo-Fr, 09:00 - 17:00 Uhr“. Richtig ist „Mo.–Fr. 09:00–17:00 Uhr“: Wochentage mit Abkürzungspunkt, Zeiträume mit Halbgeviertstrich (Bis-Strich) ohne Leerzeichen, kein Komma. Englisch entsprechend „Mon–Fri, 9 am–5 pm“. Außerdem Bindestriche in zusammengesetzten Wörtern: „Service-Hotline“, „Shop-Service“, „Ihre E-Mail-Adresse“ (Platzhalter im Newsletter-Feld).
+- Neue Shops: Werte aus `snippets/frontend/index/menu_footer.ini`.
+- Bestehende Shops: Migration 3016 ändert nur Textbausteine, die noch genau den ausgelieferten Text enthalten und nicht im Backend geändert wurden. Eigene Öffnungszeiten und Telefonnummern bleiben unverändert.
+- Hinweis für Betreiber: Telefonnummer und Öffnungszeiten sind Beispielwerte; unter Einstellungen → Textbausteine (Namespace `frontend/index/menu_footer`, Name `sFooterServiceHotline`) an den eigenen Shop anpassen.
+- Fundstellen: `snippets/frontend/index/menu_footer.ini`, `_sql/migrations/3016-footer-snippet-typography.php`, `tests/Functional/_sql/migrations/Migrations_Migration3016Test.php`.
+
 ### Filter- und Sortiernamen im Sprachshop
 
 - Was: Die ausgelieferten Filter (Kategorien, Sofort lieferbar, Hersteller, Preis, Versandkostenfrei, Bewertung, Gewicht, Breite, Höhe, Länge) und Sortierungen (Erscheinungsdatum, Beliebtheit, Niedrigster Preis, Höchster Preis, Artikelbezeichnung, Beste Ergebnisse) erscheinen in jedem Shop in dessen Sprache. In Shopware 5.7.20 standen sie nur auf Deutsch in der Datenbank; ein englischer Sprachshop zeigte „Sofort lieferbar“ usw., bis der Betreiber jeden Namen im Backend übersetzte.
@@ -740,8 +748,8 @@
 
 ### Eigene Migrationen ab 3000
 
-- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte), 3008 (Filter- und Sortiernamen), 3009 (Store abgeschaltet: Hinweis „nuevo5-Store folgt bald“, Menü, Lizenzformular, Update-Assistent), 3010 (Belegvorlage ohne externes Logo), 3011 (Links auf nuevo5.de), 3012 (Store-Texte), 3013 (sichtbare Texte ohne „Shopware“), 3014 (Google-Produktexporte), 3015 (Meldung bei Prämien).
-- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3015-premium-not-added-snippet.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3015Test.php`.
+- Was: Eigene Migrationen dieses Projekts beginnen bei Nummer 3000, getrennt von der Upstream-Nummerierung (Upstream zuletzt 1726). Vorhanden: 3000 (Menü), 3001 (Hilfe-Links), 3002 (Belegvorlagen-Logo), 3003 (nuevo5 News), 3004 (Mailvorschau), 3005 (Storefront-Texte), 3006 (Shopname), 3007 (Backend-Texte), 3008 (Filter- und Sortiernamen), 3009 (Store abgeschaltet: Hinweis „nuevo5-Store folgt bald“, Menü, Lizenzformular, Update-Assistent), 3010 (Belegvorlage ohne externes Logo), 3011 (Links auf nuevo5.de), 3012 (Store-Texte), 3013 (sichtbare Texte ohne „Shopware“), 3014 (Google-Produktexporte), 3015 (Meldung bei Prämien), 3016 (Schreibweise in der Fußzeile).
+- Fundstellen: `_sql/migrations/3000-project-menu-links.php`, `_sql/migrations/3001-project-help-links.php`, `_sql/migrations/3002-document-logo-without-external-url.php`, `_sql/migrations/3003-nuevo5-news-widget.php` bis `_sql/migrations/3016-footer-snippet-typography.php`, `tests/Functional/_sql/migrations/Migrations_Migration3000Test.php` bis `…3016Test.php`.
 
 <a id="smarty-4-aenderungen-fuer-themes-und-plugins"></a>
 
