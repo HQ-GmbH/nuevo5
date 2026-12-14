@@ -146,8 +146,11 @@ class RuleSetTest extends TestCase
             }
             static::assertTrue((new ReflectionFunction($function))->isDeprecated(), $function . ' is not deprecated');
         }
+        // Only extensions loaded when the data was generated are covered (other PHP builds may load more).
+        $extensions = array_map('strval', $data['extensions']);
         foreach (get_defined_functions()['internal'] as $function) {
-            if ((new ReflectionFunction($function))->isDeprecated()) {
+            $reflection = new ReflectionFunction($function);
+            if ($reflection->isDeprecated() && \in_array(strtolower((string) $reflection->getExtensionName()), $extensions, true)) {
                 static::assertArrayHasKey($function, $data['deprecatedSince'], $function . ' is missing; run build/plugin-migration/generate-php-functions.php');
             }
         }
