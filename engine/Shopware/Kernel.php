@@ -31,6 +31,7 @@ use Enlight_Controller_Front;
 use Enlight_Controller_Request_RequestHttp as EnlightRequest;
 use Exception;
 use LogicException;
+use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use PDO;
 use RuntimeException;
@@ -364,6 +365,9 @@ class Kernel extends SymfonyKernel
         $files = [
             '/config.php',
             '/config_dev.php',
+            // An update of the Composer packages rebuilds the container and with it the cache fingerprint
+            // (Symfony tracks files below vendor/ via vendor/composer/installed.json, written together with installed.php)
+            '/' . CacheFingerprint::INSTALLED_PACKAGES_FILE,
         ];
         foreach ($files as $file) {
             if (!is_file($filePath = $this->getRootDir() . $file)) {
@@ -749,6 +753,8 @@ class Kernel extends SymfonyKernel
             'shopware.release.version' => $this->release['version'],
             'shopware.release.version_text' => $this->release['version_text'],
             'shopware.release.revision' => $this->release['revision'],
+            // Namespace part of the shared caches (APCu, Redis), changes with the Composer packages and core models
+            'nuevo5.cache_fingerprint' => CacheFingerprint::create($this->getRootDir(), $this->release),
             'kernel.default_error_level' => $this->config['logger']['level'],
             'shopware.bundle.content_type.types' => $this->loadContentTypes(),
         ];
