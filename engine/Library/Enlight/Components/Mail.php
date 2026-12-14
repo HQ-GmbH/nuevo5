@@ -17,6 +17,11 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-14; see CHANGELOG.md and the Git history for details.
+
+use Shopware\Components\Random;
+
 /**
  * Basic Enlight mail component.
  *
@@ -73,6 +78,21 @@ class Enlight_Components_Mail extends Zend_Mail
      * @var array
      */
     protected $asscociations = [];
+
+    /**
+     * Host name for the Message-Id header (config option "mailer_hostname")
+     */
+    private ?string $messageIdHostName;
+
+    /**
+     * @param string|null $charset           Character set of the mail
+     * @param string|null $messageIdHostName Host name for the Message-Id header; empty: server name or host name of the machine
+     */
+    public function __construct($charset = null, ?string $messageIdHostName = null)
+    {
+        parent::__construct($charset);
+        $this->messageIdHostName = $messageIdHostName;
+    }
 
     /**
      * Magic setter method
@@ -138,6 +158,37 @@ class Enlight_Components_Mail extends Zend_Mail
         }
 
         throw new RuntimeException(sprintf('Could not read value for given name: "%s"', $name));
+    }
+
+    /**
+     * Creates the Message-Id with the configured host name.
+     *
+     * Shopware had patched this into Zend_Mail; since Zend Framework 1 comes from
+     * zf1-future, it lives here.
+     *
+     * @return string
+     */
+    public function createMessageId()
+    {
+        if ($this->_from !== null) {
+            $user = $this->_from;
+        } elseif (isset($_SERVER['REMOTE_ADDR'])) {
+            $user = $_SERVER['REMOTE_ADDR'];
+        } else {
+            $user = getmypid();
+        }
+
+        $recipient = $this->_recipients !== [] ? array_rand($this->_recipients) : 'unknown';
+
+        $hostName = (string) $this->messageIdHostName;
+        if ($hostName === '') {
+            $hostName = (string) ($_SERVER['SERVER_NAME'] ?? '');
+        }
+        if ($hostName === '') {
+            $hostName = php_uname('n');
+        }
+
+        return sha1(time() . $user . Random::getInteger(0, PHP_INT_MAX) . $recipient) . '@' . $hostName;
     }
 
     /**
