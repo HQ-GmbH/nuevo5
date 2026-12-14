@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); all statements are test data.
+     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
+<plugin xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="../../../../../engine/Shopware/Components/Plugin/schema/plugin.xsd">
+    <label lang="de">Testplugin Altbestand</label>
+    <label lang="en">Legacy test plugin</label>
+    <version>1.0.0</version>
+    <copyright>Test data</copyright>
+    <license>proprietary</license>
+    <author>Fixture Vendor</author>
+    <compatibility minVersion="5.2.0" maxVersion="5.6.9"/> <!-- expect: plugin-max-version -->
+</plugin>

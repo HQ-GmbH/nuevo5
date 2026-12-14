@@ -1,0 +1,11 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); bundled third-party code is
+// checked for encoded files only, so the calls below are no finding.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace Acme\Lib;
+
+function legacy(array $list)
+{
+    return each($list) ?: mysql_query('SELECT 1');
+}

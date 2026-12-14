@@ -54,6 +54,8 @@
 - Status: nur Entwicklungs- und Testversion, nicht für den Produktivbetrieb freigegeben (`README.md`, Abschnitt „Status“).
 - Fundstellen: `license.txt`, `LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`, `composer.json`, `tests/Unit/LegalNoticesTest.php` (sichert den Wortlaut von Lizenztext, Zusatzerlaubnis der shopware AG, Erläuterung und nuevo5-Plugin-Erlaubnis sowie die SPDX-Kennung der Projektköpfe ab).
 
+<a id="store-anbindung-abgeschaltet"></a>
+
 ### Store-Anbindung abgeschaltet
 
 - Was: Die Verbindung zur Store- und Account-API der shopware AG (`api.shopware.com`) ist standardmäßig aus. `StoreClient` sendet dann keine Anfrage; betroffen sind Plugin-Store, Login ins Shopware-Konto, Lizenz- und Subscription-Abgleich und die Konsolenbefehle `sw:store:*`. Der Plugin-Manager arbeitet offline mit lokalen Plugins.
@@ -531,6 +533,8 @@
 - Grenzen: Gilt nicht rückwirkend. Bestehende, ungekennzeichnete Beispiele bleiben unter der AGPL, bis sie auf Shopware-Codefragmente geprüft sind (`docs/ROADMAP.md`, C4). Keine Rechtsberatung.
 - Fundstellen: `CONTRIBUTING.md` Abschnitt 5.4a, `LICENSES/MIT-0.txt`, `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 1.
 
+<a id="plugin-bruch-mpdf"></a>
+
 ### Plugin-Bruch mPDF
 
 - Was: Plugins, die `Mpdf\Mpdf` direkt verwenden, finden die Klasse nicht mehr (mPDF ist nicht mehr Teil von nuevo5). Einstufung im Changelog: Bruch „gering“.
@@ -745,6 +749,8 @@
 - Rector (für das Plugin-Migrationstool, nicht im Projekt installiert): In `rectorphp/rector-symfony` (Stand `main` vom 10.12.2026) stecken die versionsabhängigen Regeln im Satz `config/sets/symfony/composer-based.php`, aktiviert über `RectorConfig::configure()->withComposerBased(symfony: true)`; die früheren Sätze `SymfonySetList::SYMFONY_50` … `SYMFONY_54` gibt es dort nicht mehr. Rector wählt die Regeln nach den installierten Paketversionen (`InstalledPackageResolver` in `rectorphp/rector`), muss also gegen eine nuevo5-Installation mit Symfony 5.4 laufen. Laut Quelltext abgedeckt: `PostResponseEvent` → `TerminateEvent` und die übrigen Ereignisklassen (Regel für `symfony/http-kernel` ab 4.3), `getExtendedType` → `static getExtendedTypes(): iterable` (Form ab 4.2), `MASTER_REQUEST` → `MAIN_REQUEST` und `isMasterRequest` → `isMainRequest` (HttpKernel ab 5.3), `getDeprecationMessage` → `getDeprecation` (DI und Config ab 5.1), Rückgabe `int` in `execute()` (`ConsoleExecuteReturnIntRector`, Konsole ab 4.4), Reihenfolge von `dispatch()` (`MakeDispatchFirstArgumentEventRector`), Cookie-Vorgaben (`CookieConstructorDefaultsRector`). Nicht abgedeckt (eigene nuevo5-Regeln nötig): Validator-Optionen `strict`, `DateTime` für Objekte und `message => null`, `getSession()` ohne `hasSession()`, `InputBag::get()` mit Arrays, `package`/`version` an XML-`<deprecated>`, `NamespacedAttributeBag`. Ob die Regeln auf echte Plugins fehlerfrei anwendbar sind, ist zu verifizieren.
 - Fundstellen: `composer.json`, `composer.lock`, `recovery/common/composer.json`, `engine/Shopware/Kernel.php`, `engine/Shopware/Components/DependencyInjection/Container.php`, `engine/Nuevo5/Components/DependencyInjection/Compiler/ControllerServiceArgumentsTagPass.php`, `engine/Shopware/Bundle/FormBundle/Extension/EventExtension.php`, `engine/Library/Enlight/Controller/Request/RequestHttp.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Session.php`, Liste aller Änderungen in `CHANGELOG.md`.
 
+<a id="plugin-bruch-storeclient"></a>
+
 ### Plugin-Bruch StoreClient
 
 - Was: Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen. Plugins, die `StoreClient` selbst konstruieren oder den Dienst überschreiben, müssen angepasst werden. Neu: Parameter `bool $enabled` (aus `store.enabled`).
@@ -799,7 +805,7 @@
   - Kompilierte Vorlagen liegen unter anderen Dateinamen; nach dem Update den Template-Cache leeren (`bin/console sw:cache:clear`).
   - `$SCRIPT_NAME` wird nicht als globale Template-Variable gesetzt (wie bisher bei Enlight).
 - Grenzen: Leerraum kann in seltenen Fällen anders ausfallen als mit Smarty 3.1 (z. B. ein `{block}` direkt vor `{/strip}`); Zeilenenden `\r\n` in Vorlagen gibt Smarty 4 als `\n` aus. Im Vergleich der Seiten des Demo-Shops, der Mails, Belege und Produktexporte vor und nach der Umstellung unterschied sich nur Leerraum; Mails und Exporte waren byteweise gleich.
-- Werkzeug: Das Paket nennt in `CHANGELOG.md` kein Umstellungswerkzeug für Vorlagen. Die Regeln für das Plugin-Migrationstool von nuevo5 (siehe `docs/ROADMAP.md`) sind diese Liste; ein Regelwerk dafür gibt es noch nicht.
+- Werkzeug: Das Paket nennt in `CHANGELOG.md` kein Umstellungswerkzeug für Vorlagen. Die Regeln für das Plugin-Migrationstool von nuevo5 (siehe `docs/ROADMAP.md`) sind diese Liste; seit 14.12.2026 meldet die Regel-Engine davon `smarty-php-tag`, `smarty-class-access`, `smarty-removed-api`, `smarty-ds-constant` und `smarty5-block-parent-child` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Ausblick (Roadmap, entschieden am 13.12.2026): Nach dem ersten Release folgt Smarty 5 (D6). Weitere Brüche dann: Namespaces `\Smarty\…`, in Vorlagen nur registrierte PHP-Funktionen, `{block_parent}`/`{block_child}` entfallen (Ersatz `{$smarty.block.parent}`/`{$smarty.block.child}`), ebenso `{insert}` und `{make_nocache}`, geänderte Plugin-Schnittstelle. Wer jetzt schon `{$smarty.block.parent}` nutzt und PHP-Funktionen registriert, hat später weniger anzupassen. Smarty 4 erhält weiterhin Sicherheitsupdates.
 - Fundstellen: `composer.json`, `engine/Library/Enlight/Template/Manager.php`, `engine/Library/Enlight/Template/Default.php`, `engine/Nuevo5/Components/Template/` (`Inheritance`, `CodeFrame`, `WriteFile`, `ExtendsChildResource`, `ExtendsBlockResource`), `engine/Library/Enlight/Template/Plugins/resource.parent.php`, `engine/Library/Enlight/Components/Snippet/Resource.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Template.php`.
 
@@ -820,6 +826,7 @@
   - XML-Konfiguration: Schema 12.5, `<coverage><include>` → `<source><include>`, `verbose` entfällt.
 - Werkzeug: Rector mit `withComposerBased(phpunit: true)` und `withAttributesSets(phpunit: true)` erledigt Annotationen und statische Provider weitgehend; Provider mit `$this` und abstrakte Mocks bleiben Handarbeit. Rector ist kein Teil des Projekts.
 - Regelkandidaten für das Plugin-Migrationstool: Annotationen `@dataProvider`, `@depends`, `@covers`, `@group` in Klassen unter `Tests/` melden und als Attribut vorschlagen; nicht statische Datenprovider, `getMockForAbstractClass`, `setMethods`, `withConsecutive`, `->at(` melden.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `phpunit-annotations` (Annotationen in Dateien unter `tests/`), `phpunit-removed-mock-api` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json` (`require-dev`), `tests/phpunit.xml.dist`, `tests/phpunit_unit.xml.dist`, `recovery/common/phpunit.xml.dist`, `tests/`, `recovery/tests/`.
 <a id="google-auth-php-jwt-7"></a>
 
@@ -832,6 +839,7 @@
   - `iat` und `nbf` müssen Zahlen sein, sonst `UnexpectedValueException` (beim Erzeugen und beim Prüfen eines Tokens).
   - `ExpiredException` enthält den Zeitpunkt (`getTimestamp()`).
 - Regelkandidaten für das Plugin-Migrationstool: Aufrufe von `JWT::encode(`/`new Key(` mit einem Zeichenkettenliteral als Schlüssel melden (Schlüssellänge prüfen); keine automatische Umschreibung.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `php-jwt-literal-key` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.lock`, `engine/Shopware/Bundle/MediaBundle/Adapters/GoogleStorageFactory.php`, `tests/Unit/Components/Filesystem/Adapter/GoogleAuthJwtTest.php`.
 
 <a id="flysystem-3-aenderungen-fuer-plugins"></a>
@@ -872,6 +880,7 @@
   - Entfernt: Flysystem-Plugins (`addPlugin()`, `League\Flysystem\Plugin\*`; Aufruf meldet `BadMethodCallException`), Handler (`get()`, `League\Flysystem\File`, `Directory`), `League\Flysystem\Util` (Ersatz für `Util::normalizePath()`: `(new League\Flysystem\WhitespacePathNormalizer())->normalizePath()`), `League\Flysystem\AdapterInterface::VISIBILITY_PUBLIC`/`VISIBILITY_PRIVATE` (Ersatz `League\Flysystem\Visibility::PUBLIC`/`PRIVATE`, gleiche Werte `'public'`/`'private'`), `League\Flysystem\Config` mit anderer Schnittstelle.
   - Unterklassen von `Shopware\Components\Filesystem\PrefixFilesystem` brauchen die Signaturen von `FilesystemOperator` (z. B. `write(string $location, string $contents, array $config = []): void`).
 - Regelkandidaten für das Plugin-Migrationstool: Methodennamen gemäß Tabelle oben (`->put(` → `->write(`, `->getSize(` → `->fileSize(`, `->getTimestamp(` → `->lastModified(`, `->getMimetype(` → `->mimeType(`, `->rename(` → `->move(`, `->createDir(` → `->createDirectory(`, `->deleteDir(` → `->deleteDirectory(`) an Werten vom Typ `FilesystemInterface`/`FilesystemOperator`; `['basename']`, `['timestamp']`, `['size']` an Einträgen von `listContents()` → `basename($e->path())`, `$e->lastModified()`, `$e->fileSize()`; `['type'] === 'file'`/`'dir'` → `->isFile()`/`->isDir()`; `League\Flysystem\FilesystemInterface` → `League\Flysystem\FilesystemOperator`; `FileNotFoundException`/`FileExistsException` in `catch` → `FilesystemException` (oder `UnableToReadFile`, `UnableToWriteFile` …); `AdapterInterface::VISIBILITY_*` → `Visibility::*`; `Util::normalizePath(` → `WhitespacePathNormalizer`; Klassen mit `extends AbstractAdapter`/`implements AdapterInterface` als Bruch melden (Handarbeit).
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): je Methode der Tabelle eine Regel mit der ID der Brücke (`flysystem-put` … `flysystem-readanddelete`), dazu `flysystem-legacy-class-aliases`, `flysystem-visibility-constants`, `flysystem-adapter-classes`. Noch nicht erkannt: Schlüssel an Einträgen von `listContents()` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json`, `engine/Nuevo5/Components/Filesystem/` (`CompatibleFilesystem`, `LegacyFilesystemMethods`, `LegacyDirectoryListing`, `LegacyFileAttributes`, `LegacyDirectoryAttributes`, `LegacyAttributeKeys`, `LegacyFlysystemClasses`), `engine/Shopware/Components/Filesystem/`, `engine/Shopware/Bundle/MediaBundle/` (`Adapters/`, `MediaService.php`, `MediaServiceFactory.php`), `engine/Shopware/Shopware.php`, `engine/Shopware/Components/DependencyInjection/services.xml`, `tests/Functional/Components/Filesystem/Flysystem3Test.php`, `tests/Unit/Components/Filesystem/`, `tests/Functional/Helper/CoreBridgeGuard.php`.
 
 <a id="monolog-3-aenderungen-fuer-plugins"></a>
@@ -896,6 +905,7 @@
   - Eigene Klassen, die `Psr\Log\LoggerInterface` mit Typen von `psr/log` 3 implementieren (`: void`), sind mit `psr/log` 2 verträglich.
   - Entfernt: `SwiftMailerHandler` (Ersatz `SymfonyMailerHandler`); im Kern nicht genutzt. `ResettableInterface::reset()` verlangt `: void`; Eigenschaften der Monolog-Klassen haben Typen, Unterklassen, die dieselbe Eigenschaft deklarieren, brauchen denselben Typ.
 - Regelkandidaten für das Plugin-Migrationstool: `function (array $record)` an `pushProcessor(` → `function (LogRecord $record): LogRecord` und `$record['extra'][…] =` → `$record->extra[…] =`; Unterklassen von `AbstractProcessingHandler`/`AbstractHandler`/`HandlerInterface` mit `array $record` → `LogRecord`; Formatter mit `format(array $record)` → `format(LogRecord $record)`; `ProcessorInterface::__invoke(array …)` → `LogRecord`; `Monolog\DateTimeImmutable` → `Monolog\JsonSerializableDateTimeImmutable`; Vergleiche mit dem Ergebnis von `toMonologLevel()` als Ganzzahl → `->value`; `getLevelName(` → `Level::…->getName()`.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `monolog-array-processor`, `monolog-record-signatures`, `monolog-datetime-class`, `monolog-level-api` (`getLevels()`), `monolog-level-return` (`toMonologLevel()`, `getLevelName()`). Noch nicht erkannt: Schreibzugriffe `$record['extra'][…]` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json`, `engine/Shopware/Components/Logger.php`, `engine/Nuevo5/Components/Log/LegacyArrayProcessor.php`, `engine/Shopware/Components/Log/`, `engine/Shopware/Components/DependencyInjection/logger.xml`, `engine/Shopware/Components/DependencyInjection/Compiler/PluginLoggerCompilerPass.php`, `engine/Shopware/Plugins/Default/Core/ErrorHandler/Bootstrap.php`, `tests/Unit/Components/Log/Monolog3Test.php`, `tests/Functional/Helper/CoreBridgeGuard.php`.
 <a id="react-promise-3"></a>
 
@@ -909,6 +919,7 @@
   - `FulfilledPromise` und `RejectedPromise` sind intern (`React\Promise\Internal\…`): vorher `new FulfilledPromise($wert)`, nachher `React\Promise\resolve($wert)`; `reject()` verlangt ein `Throwable`.
   - Nicht behandelte Ablehnungen werden beim Aufräumen als Fehler gemeldet (`set_rejection_handler()`).
 - Regelkandidaten für das Plugin-Migrationstool: `->done(` → `->then(`; `->otherwise(` → `->catch(`; `->always(` → `->finally(`; `new FulfilledPromise(`/`new RejectedPromise(` → `resolve(`/`reject(`; Verweise auf `ExtendedPromiseInterface`, `CancellablePromiseInterface`, `PromisorInterface`, `LazyPromise`, `->progress(`, `->notify(` melden.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `react-promise-removed` (Klassen). Noch nicht erkannt: `->done(`, `->otherwise(`, `->always(`, `->progress(`, `->notify(` (ohne Typangabe zu allgemein) ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Grenze: gegen einen echten Elasticsearch-Server nicht geprüft; geprüft mit einem Fake-Handler (`tests/Unit/Bundle/ESIndexingBundle/RingPhpPromiseTest.php`) und lokal mit einem Fake-Server und dem cURL-Handler von ringphp.
 - Fundstellen: `composer.lock`, `vendor/ezimuel/ringphp`, `engine/Shopware/Bundle/ESIndexingBundle/ClientFactory.php`, `tests/Unit/Bundle/ESIndexingBundle/RingPhpPromiseTest.php`.
 <a id="less-php-5-aenderungen-fuer-themes-und-plugins"></a>
@@ -926,6 +937,7 @@
   - `Less_Version::less_version` meldet `3.13.3`. Neu verfügbar: CSS-Grid-Syntax, `if()`/`boolean()`, Farben `#RRGGBBAA`, Eigenschaftszugriffe (`$prop`) und weitere Funktionen von Less.js 3.
   - `Less_Parser::SetCacheDir()` ist veraltet (Option `cache_dir`); der Kern nutzt den Cache von less.php nicht.
 - Regelkandidaten für das Plugin-Migrationstool: `SetImportDirs([...])` mit Liste → `Verzeichnis => ''`; Aufrufe von `AllParsedFiles()`, `SetInput()`, `CacheFile()`, `UnsetInput()`, `save()` und Option `import_callback` melden; Division außerhalb von Klammern in eigenen LESS-Dateien melden, falls ein Plugin `math` auf `parens-division` stellt.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `lessphp-removed-api` (`SetImportDirs()` mit Liste, `AllParsedFiles()`, `SetInput()`, `CacheFile()`, `UnsetInput()`). Noch nicht erkannt: `save()`, Option `import_callback`, Division in LESS-Dateien ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json`, `engine/Shopware/Components/Theme/Compiler.php` (`getCompilerConfiguration()`), `engine/Shopware/Components/Theme/LessCompiler/Oyejorge.php`, `tests/Functional/Components/Theme/LessPhpTest.php`.
 <a id="zend-framework-1-aus-zf1-future-aenderungen-fuer-plugins"></a>
 
@@ -952,7 +964,8 @@
   - `Zend_Locale_Format::getNumber()` akzeptiert jetzt Zahlen mit Leerzeichen als Tausendertrenner („1 234,56“). Zeitformate in `en`, `en_US`, `el`, `ar` und `zh` geben AM/PM aus (vorher fehlte es, die Uhrzeit endete mit einem Leerzeichen). Bei Währungen mit dem Symbol links (z. B. `fr`, `pl`) steht der Tausendertrenner jetzt auch dort richtig.
   - Entfernt: Cache-Backends `Zend_Cache_Backend_Xcache` und `Zend_Cache_Backend_ZendPlatform` (für PHP 8 gibt es die Erweiterungen nicht mehr; `cache.backend` = `xcache` führt zu einer Ausnahme) und `Zend_Http_UserAgent_Features_Adapter_TeraWurfl`.
   - `Zend_Cache_Backend_File` legt Unterverzeichnisse nach einem Hash der Cache-ID an (Standard von ZF1); Shopware hatte dafür Teile der ID verwendet. Wer Cache-Dateien direkt über ihren Pfad anspricht, muss die Schnittstelle von `Zend_Cache` nutzen. Nach dem Update den Cache leeren (`bin/console sw:cache:clear`).
-- Regelkandidaten für die gemeinsame Regel-Engine (Umstiegs-Check, Plugin-Migrationstool): `->order('…(…)')`/`->group('…(…)')` und `fetchAll(…, '…(…)')`/`fetchRow(…, '…(…)')` mit Funktionsaufruf in einer Zeichenkette → `new Zend_Db_Expr(…)` (läuft über die Brücke noch, meldet aber eine Deprecation); Sortier- oder Gruppierwerte aus der Anfrage → Liste erlaubter Spalten; Unterklassen von `Zend_Db_Table_Rowset_Abstract`/`Zend_Db_Table_Row_Abstract` ohne native Rückgabetypen → Typen ergänzen; Verkettung `->rewind()->`/`->seek(…)->` → getrennte Aufrufe; Vergleich von Meldungen oder Codes einer `Zend_Db_*_Exception` → `getPrevious()->getCode()`; `new Zend_Mail($charset, $host)` → `Enlight_Components_Mail`; Cache-Backend `xcache`/`ZendPlatform` → `apcu`, `redis` oder `file`; mitgelieferte Kopien von `Zend_*`-Klassen im Plugin → entfernen. Ein Regelwerk dafür gibt es noch nicht.
+- Regelkandidaten für die gemeinsame Regel-Engine (Umstiegs-Check, Plugin-Migrationstool): `->order('…(…)')`/`->group('…(…)')` und `fetchAll(…, '…(…)')`/`fetchRow(…, '…(…)')` mit Funktionsaufruf in einer Zeichenkette → `new Zend_Db_Expr(…)` (läuft über die Brücke noch, meldet aber eine Deprecation); Sortier- oder Gruppierwerte aus der Anfrage → Liste erlaubter Spalten; Unterklassen von `Zend_Db_Table_Rowset_Abstract`/`Zend_Db_Table_Row_Abstract` ohne native Rückgabetypen → Typen ergänzen; Verkettung `->rewind()->`/`->seek(…)->` → getrennte Aufrufe; Vergleich von Meldungen oder Codes einer `Zend_Db_*_Exception` → `getPrevious()->getCode()`; `new Zend_Mail($charset, $host)` → `Enlight_Components_Mail`; Cache-Backend `xcache`/`ZendPlatform` → `apcu`, `redis` oder `file`; mitgelieferte Kopien von `Zend_*`-Klassen im Plugin → entfernen.
+  - Umgesetzt in der Regel-Engine (nur melden, 14.12.2026): `zend-db-select-order-expression`, `zend-rowset-return-types`, `zend-rowset-chaining`, `zend-mail-hostname`, `zend-removed-classes`, `zend-bundled-copy`. Noch nicht erkannt: Sortier- oder Gruppierwerte aus der Anfrage, Vergleiche von Meldungen einer `Zend_Db_*_Exception` ([Plugin-Migrationstool](#plugin-migrationstool)).
 - Fundstellen: `composer.json` (`shardj/zf1-future`, `include-path`, `exclude-from-classmap` für die überschriebenen Dateien des Pakets), `engine/Library/Zend/` (`Auth/Adapter/Http.php`, `Auth/Storage/Session.php`, `Db/Select.php`, `Locale/Data.php`, `Locale/Data/*.xml`, `Cache/Backend/Apcu.php`, `Cache/Backend/Redis.php`, `Mail/Protocol/ProtocolTrait.php`), `engine/Library/Enlight/Components/Mail.php`, `engine/Library/Enlight/Components/Table.php`, `tests/Unit/Library/Zf1FutureTest.php`, `tests/Functional/Library/ZendDBTest.php`, `tests/Functional/Helper/CoreBridgeGuard.php`. Nach einem Update von zf1-future meldet `Zf1FutureTest`, wenn sich eine überschriebene Datei des Pakets geändert hat; die Änderung ist dann in die Überschreibung zu übernehmen.
 
 <a id="doctrine-dbal-3-orm-2-20"></a>
@@ -1048,6 +1061,8 @@
   - Derselbe Regelsatz wandelt ab ORM 2.9 `@ORM\…`-Annotationen in PHP-Attribute um (`AnnotationToAttributeRector`). Bis D1a las nuevo5 nur Annotationen; seit D1b liest es Attribute und Annotationen (Abschnitt „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“).
   - Im Regelsatz nicht gefunden: Parameternamen mit Doppelpunkt, `PDO::FETCH_GROUP`, `json_array`, Typangaben auf `Driver\Connection`, `getPartialReference()`. Rector erkennt Aufrufe nur, wenn der Typ bekannt ist; bei `$this->get(...)` oder `Shopware()->Container()->get(...)` ohne Typangabe greift er nicht.
 - Fundstellen: `composer.json`, `composer.lock`, `engine/Nuevo5/Components/Dbal/`, `engine/Shopware/Components/DependencyInjection/Bridge/Db.php`, `engine/Library/Enlight/Components/Db/Adapter/Pdo/Mysql.php`, `engine/Shopware/Components/Model/Configuration.php`, `engine/Shopware/Components/Model/DBAL/Result.php`, `engine/Library/Doctrine/ORM/Persisters/Entity/BasicEntityPersister.php` (auf ORM 2.20.14 nachgezogen, Shopware-Anpassung erhalten), `vendor/doctrine/dbal/UPGRADE.md`, `vendor/doctrine/orm/UPGRADE.md`.
+
+<a id="doctrine-orm-3-dbal-4-aenderungen-fuer-plugins"></a>
 
 ### Doctrine ORM 3 / DBAL 4: Änderungen für Plugins
 
@@ -1231,6 +1246,114 @@
   ```
 
 - Fundstellen DBAL 4: `engine/Nuevo5/Components/Dbal/` (`Connection`, `QueryBuilder`, `ExpressionBuilder`, `LegacyCompositeExpression`, `LegacyParameterTypes`, `Types/JsonArrayType.php`), `engine/Library/Doctrine/Nuevo5/Dbal/` (`Result`, `Statement`, `ObjectType`, `FetchMode`; Kopien aus `doctrine/dbal` 3.10.7, MIT), `engine/Shopware/Components/Model/Configuration.php` (Typen `array`, `object`, `json_array`), `engine/Shopware/Components/DependencyInjection/Bridge/Models.php` (Datumstypen), `tests/Functional/Components/Dbal/Dbal4BridgeTest.php`.
+
+<a id="plugin-migrationstool"></a>
+
+### Plugin-Migrationstool
+
+- Was: Gemeinsame Regel-Engine für das Plugin-Migrationstool, den Plugin-Import, die Prüfung beim Store-Upload und später den Umstiegs-Check (`docs/ROADMAP.md`, Zeile „parallel“). Stand 14.12.2026 (M1a, in Arbeit): Engine und Regeln, nur Melden. Konsolenbefehle `nuevo5:plugin:migrate:check`/`…:apply`, Umbauen mit Rector und die Backend-Oberfläche im Plugin „Plugin-Migration“ folgen (M1b, M1c); bis dahin gibt es noch keinen Aufruf für Betreiber.
+- Wie: Die Engine liest einen entpackten Plugin-Ordner. Plugin-Wurzel ist der Ordner mit `plugin.xml`, `plugin.json` oder `Bootstrap.php`, auch bis zu vier Ebenen tiefer (z. B. der oberste Ordner eines ZIP-Archivs). PHP-Dateien liest `nikic/php-parser` (Syntax von PHP 8.3); Plugin-Code wird nie ausgeführt oder eingebunden. Smarty-Vorlagen (`.tpl`) prüfen reguläre Ausdrücke, Smarty-Kommentare und `{literal}`-Blöcke ausgenommen. XML-Dateien lädt DOM ohne Netzwerkzugriff; Dateien mit DOCTYPE werden übersprungen. Dazu kommen die Shopware-Versionen in `plugin.xml`/`plugin.json` (Prüfung wie der Plugin-Manager in `RequirementValidator`) und die PHP-Bedingung in `composer.json`.
+- Ergebnis je Fund und je Plugin: „geht“ (läuft unverändert, ggf. mit Deprecation), „geht nach Anpassung“ (das Tool kann den Code umbauen; erst mit den Rector-Regeln aus M1b), „blockiert“ (Handarbeit oder neue Fassung vom Hersteller). Das Plugin bekommt das schlechteste Ergebnis seiner Funde. Jeder Fund nennt Regel-ID, Stufe (D1–D5, PHP, nuevo5), Schwere (Hinweis, Warnung, Fehler), Datei und Zeile, die Codezeile, einen Hinweis und den Anker in diesen Stichpunkten.
+- Typen: Ob ein Aufruf einer DBAL-Verbindung, einem Dateisystem oder einem Smarty-Objekt gilt, leitet die Engine statisch ab: Parameter- und Eigenschaftstypen, `@var`, Zuweisungen in derselben Funktion, Dienst-IDs (z. B. `Shopware()->Container()->get('dbal_connection')`, `<plugin>.filesystem.private`), bekannte Rückgabetypen des Kerns und die Vererbung der Klassen des Plugins selbst (zwei Durchläufe über alle Dateien). Ist der Typ unbekannt, meldet eine Regel nur, wenn der Methodenname eindeutig genug ist (je Regel in `rules.php` festgelegt). Fehlalarme und übersehene Stellen sind möglich; der Bericht ersetzt keinen Test des Plugins.
+- Verschlüsselte Dateien (ionCube, SourceGuardian, Zend Guard, phpBolt; Erkennung aus dem Umstiegs-Check) ergeben den Fund `encoded-file` („blockiert“), auch unter `vendor/`. Mitgelieferte Fremdbibliotheken unter `vendor/` und `node_modules/` prüft die Engine sonst nicht.
+- Grenzen: höchstens 20.000 Dateien (darüber bricht die Prüfung ab, Ergebnis „blockiert“), Dateien über 2 MB werden nicht gelesen, symbolische Verknüpfungen nicht verfolgt, versteckte Ordner (`.git` …) übersprungen; der Bericht nennt sie unter „Nicht geprüft“.
+- Lizenz: Lizenzangaben aus `plugin.xml` (`<license>`), `plugin.json`, `composer.json` und einer Lizenzdatei (`LICENSE`, `COPYING` …). Als offen gelten nur bekannte Open-Source-Lizenzen (Liste in `LicenseClassifier`); fehlt eine Angabe oder ist sie unbekannt, meldet der Bericht „Anpassen nur mit schriftlicher Zustimmung des Herstellers“ (Abfrage im Ablauf ab M1b, siehe `docs/handbuch/plugin-anpassen.md`). Keine Rechtsberatung.
+- Bericht: Text (Deutsch) und JSON (`formatVersion` 1; je Fund `rule`, `title`, `step`, `severity`, `outcome`, `file`, `line`, `subject`, `message`, `hint`, `documentation`, `fixable`, `code`).
+- Voraussetzung: `nikic/php-parser` 5 (BSD-3-Clause) steht seit M1a in `require-dev` von `composer.json`; wie es in die Auslieferung kommt (Plugin „Plugin-Migration“ mit Rector), klärt M1b.
+- Regel ergänzen: Eintrag in `engine/Nuevo5/PluginMigration/Resources/rules.php` (ID, Titel, Stufe, Schwere, Ergebnis, Anker, Hinweis, Matcher), ein Testfall mit der Markierung `// expect: <regel-id>` (in Vorlagen `{* expect: … *}`, in XML `<!-- expect: … -->`) in einem Fixture-Plugin unter `tests/Unit/PluginMigration/Fixtures/` und eine Zeile in der Tabelle unten; die Tests brechen sonst ab. Die Liste der entfernten und veralteten PHP-Funktionen erzeugt `build/plugin-migration/generate-php-functions.php` aus den PHP-Binärdateien 8.3 bis 8.5 (nur Funktionen der dort geladenen Erweiterungen).
+- Wiederverwendung im Umstiegs-Check: Die Engine nutzt Erkennungen des Umstiegs-Checks (verschlüsselte Dateien, `plugin.xml`/`plugin.json`, PHP-Bedingung) über `Support/UmstiegsCheckLibrary.php`, damit beide gleich urteilen. Umgekehrt kann der Umstiegs-Check (eine Datei, PHP 7.4, ohne Composer) die Regeln nicht direkt laden, weil die PHP-Regeln einen Parser brauchen.
+- Fundstellen: `engine/Nuevo5/PluginMigration/` (`Rule/`, `Scanner/`, `Plugin/`, `Report/`, `Resources/rules.php`, `Resources/types.php`, `Resources/php-functions.php`, `Support/UmstiegsCheckLibrary.php`), `build/plugin-migration/generate-php-functions.php`, `tests/Unit/PluginMigration/`.
+
+<a id="plugin-migrationstool-regeln"></a>
+
+#### Regeln des Plugin-Migrationstools
+
+- Stand 14.12.2026: alle Regeln nur melden; „Ergebnis“ ist das Ergebnis eines Fundes. Die Spalte „Was“ ist der Titel der Regel; Hinweis und Ersatz stehen im Bericht und im verlinkten Abschnitt.
+- Regeln ohne eigenen Abschnitt verweisen hierher: `plugin-max-version` (`compatibility` in `plugin.xml`/`plugin.json` schließt Shopware 5.7.20 aus; der Plugin-Manager installiert das Plugin dann nicht), `plugin-composer-php`, `encoded-file`, `php-parse-error`, `php-removed-functions`, `php-deprecated-functions`, `php84-implicit-nullable`, `php84-e-strict`, `php83-get-class-without-argument`.
+
+| Regel | Stufe | Ergebnis | Was |
+| --- | --- | --- | --- |
+| `dbal-fetch-methods` | D1 | blockiert | Entfernte Abrufmethoden der DBAL-Verbindung |
+| `dbal-parameter-colon` | D1 | geht | Parametername mit Doppelpunkt |
+| `dbal-type-constants` | D1 | blockiert | Typ-Konstanten an Doctrine\DBAL\Types\Type |
+| `dbal-array-parameter-constants` | D1 | blockiert | Konstanten Connection::PARAM_\*_ARRAY |
+| `dbal-removed-classes` | D1 | blockiert | Entfernte Klassen von Doctrine DBAL |
+| `dbal-driver-connection-type` | D1 | blockiert | Typangabe Doctrine\DBAL\Driver\Connection |
+| `dbal-connection-legacy-methods` | D1 | geht | Veraltete Methoden der DBAL-Verbindung |
+| `dbal-querybuilder-execute` | D1 | geht | QueryBuilder::execute() von DBAL |
+| `dbal-querybuilder-removed` | D1 | blockiert | Entfernte Konstanten des DBAL-QueryBuilders |
+| `dbal-type-signatures` | D1 | blockiert | Eigener Spaltentyp ohne die Rückgabetypen von DBAL 4 |
+| `orm-annotations` | D1 | geht | Doctrine-Annotationen an Modellen |
+| `orm-removed-methods` | D1 | blockiert | Entfernte Methoden des EntityManagers |
+| `orm-flush-argument` | D1 | geht | flush() mit Argument |
+| `orm-legacy-classes` | D1 | geht | Klassennamen, die ORM 3 nicht mehr liefert |
+| `orm-annotation-driver` | D1 | blockiert | Annotation-Treiber von Doctrine |
+| `symfony-container-get-value` | D2 | blockiert | Container::get() für Werte, die keine Objekte sind |
+| `symfony-removed-event-classes` | D2 | blockiert | Entfernte Ereignisklassen von Symfony |
+| `symfony-master-request` | D2 | blockiert | MASTER_REQUEST und isMasterRequest() |
+| `symfony-removed-interfaces` | D2 | blockiert | In Symfony 7.0 entfernte Schnittstellen |
+| `symfony-command-execute-return-type` | D2 | blockiert | Konsolenbefehl ohne Rückgabetyp int an execute() |
+| `symfony-command-default-name` | D2 | blockiert | Statische Eigenschaft $defaultName im Konsolenbefehl |
+| `symfony-container-chaining` | D2 | blockiert | Verkettung nach Container::set()/reset() oder setMethod() |
+| `symfony-request-content-type` | D2 | blockiert | Request::getContentType() |
+| `symfony-process-string` | D2 | blockiert | new Process() mit Zeichenkette |
+| `symfony-form-extended-type` | D2 | blockiert | Form-Erweiterung mit getExtendedType() |
+| `symfony-validator-annotations` | D2 | blockiert | Validator-Constraints als Annotation |
+| `symfony-xml-deprecated-without-package` | D2 | blockiert | <deprecated> ohne package und version in services.xml |
+| `symfony-xml-tagged` | D2 | geht | argument type="tagged" in services.xml |
+| `smarty-php-tag` | D3 | blockiert | {php} oder {include_php} in Vorlagen |
+| `smarty-class-access` | D3 | geht | Zugriff auf PHP-Klassen in Vorlagen |
+| `smarty-removed-api` | D3 | blockiert | Entfernte Schnittstellen von Smarty |
+| `smarty-ds-constant` | D3 | geht | Konstante DS |
+| `smarty5-block-parent-child` | D3 | geht | {block_parent} oder {block_child} (entfällt mit Smarty 5) |
+| `zend-db-select-order-expression` | D4 | geht | Funktionsaufruf als Zeichenkette in order()/group() |
+| `zend-rowset-return-types` | D4 | blockiert | Rowset- oder Row-Unterklasse ohne native Rückgabetypen |
+| `zend-rowset-chaining` | D4 | blockiert | Verkettung nach rewind() oder seek() |
+| `zend-mail-hostname` | D4 | geht | new Zend_Mail() mit Hostname |
+| `zend-removed-classes` | D4 | blockiert | Entfernte Klassen von Zend Framework 1 |
+| `zend-bundled-copy` | D4 | blockiert | Mitgelieferte Kopie einer Zend-Klasse |
+| `flysystem-adapter-classes` | D5 | blockiert | Adapter, Plugins und Hilfsklassen von Flysystem 1 |
+| `flysystem-visibility-constants` | D5 | blockiert | AdapterInterface::VISIBILITY_\* |
+| `flysystem-legacy-class-aliases` | D5 | geht | Alte Klassennamen von Flysystem 1 |
+| `monolog-array-processor` | D5 | geht | Prozessor mit Array-Parameter |
+| `monolog-record-signatures` | D5 | blockiert | Handler, Formatter oder Prozessor mit array $record |
+| `monolog-level-api` | D5 | blockiert | Logger::getLevels() (entfernt in Monolog 3) |
+| `monolog-level-return` | D5 | geht | Stufen-API von Monolog 3 (Level statt Zahl) |
+| `monolog-datetime-class` | D5 | geht | Monolog\DateTimeImmutable |
+| `react-promise-removed` | D5 | blockiert | Entfernte Klassen von react/promise 2 |
+| `lessphp-removed-api` | D5 | blockiert | Entfernte Methoden von Less_Parser |
+| `php-jwt-literal-key` | D5 | blockiert | JWT-Schlüssel als Zeichenkettenliteral |
+| `phpunit-annotations` | D5 | blockiert | PHPUnit-Annotationen in Plugin-Tests |
+| `phpunit-removed-mock-api` | D5 | blockiert | Entfernte Mock-Methoden von PHPUnit |
+| `nuevo5-store-client` | nuevo5 | geht | Zugriff auf die Store-Anbindung (StoreClient) |
+| `nuevo5-store-client-constructor` | nuevo5 | blockiert | new StoreClient() |
+| `nuevo5-store-commands` | nuevo5 | geht | Aufruf der Store-Konsolenbefehle |
+| `nuevo5-rounding` | nuevo5 | geht | round() oder number_format() (Rundung von Geldbeträgen) |
+| `nuevo5-mpdf` | nuevo5 | blockiert | Direkte Nutzung von mPDF |
+| `nuevo5-core-namespace` | nuevo5 | blockiert | Klasse im Namensraum des Kerns |
+| `nuevo5-core-service-override` | nuevo5 | blockiert | Dienst des Kerns ohne decorates ersetzt |
+| `plugin-max-version` | nuevo5 | blockiert | Plugin nur bis zu einer älteren Shopware-Version freigegeben |
+| `plugin-composer-php` | PHP | blockiert | composer.json schließt PHP 8.3 bis 8.5 aus |
+| `encoded-file` | nuevo5 | blockiert | Verschlüsselte Datei |
+| `php-parse-error` | PHP | blockiert | PHP-Datei lässt sich nicht lesen |
+| `php-removed-functions` | PHP | blockiert | PHP-Funktion gibt es nicht mehr |
+| `php-deprecated-functions` | PHP | geht | Veraltete PHP-Funktion |
+| `php84-implicit-nullable` | PHP | geht | Parameter implizit nullable (= null ohne ?) |
+| `php84-e-strict` | PHP | geht | Konstante E_STRICT |
+| `php83-get-class-without-argument` | PHP | geht | get_class() ohne Argument |
+| `flysystem-put` | D5 | geht | Flysystem-1-Methode put() |
+| `flysystem-putstream` | D5 | geht | Flysystem-1-Methode putStream() |
+| `flysystem-update` | D5 | geht | Flysystem-1-Methode update() |
+| `flysystem-updatestream` | D5 | geht | Flysystem-1-Methode updateStream() |
+| `flysystem-rename` | D5 | geht | Flysystem-1-Methode rename() |
+| `flysystem-getsize` | D5 | geht | Flysystem-1-Methode getSize() |
+| `flysystem-gettimestamp` | D5 | geht | Flysystem-1-Methode getTimestamp() |
+| `flysystem-getmimetype` | D5 | geht | Flysystem-1-Methode getMimetype() |
+| `flysystem-getvisibility` | D5 | geht | Flysystem-1-Methode getVisibility() |
+| `flysystem-getmetadata` | D5 | geht | Flysystem-1-Methode getMetadata() |
+| `flysystem-createdir` | D5 | geht | Flysystem-1-Methode createDir() |
+| `flysystem-deletedir` | D5 | geht | Flysystem-1-Methode deleteDir() |
+| `flysystem-readanddelete` | D5 | geht | Flysystem-1-Methode readAndDelete() |
 
 ---
 
