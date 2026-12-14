@@ -1317,10 +1317,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/react/promise@2.11.0",
+            "bom-ref": "pkg:composer/react/promise@3.3.0",
             "name": "react/promise",
-            "version": "2.11.0",
-            "purl": "pkg:composer/react/promise@2.11.0",
+            "version": "3.3.0",
+            "purl": "pkg:composer/react/promise@3.3.0",
             "licenses": [
                 {
                     "license": {
@@ -1332,7 +1332,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/reactphp/promise.git",
-                    "comment": "reference 1a8460931ea36dc5c76838fec5734d55c88c6831"
+                    "comment": "reference 23444f53a813a3296c1368bb104793ce8d88f04a"
                 }
             ]
         },
