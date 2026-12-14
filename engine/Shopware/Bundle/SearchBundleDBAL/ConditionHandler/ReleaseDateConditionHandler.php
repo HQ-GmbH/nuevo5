@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
@@ -61,16 +64,16 @@ class ReleaseDateConditionHandler implements ConditionHandlerInterface
 
         $dateNow = new DateTime();
 
-        $min = ':releaseDateFrom' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
-        $max = ':releaseDateTo' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
-        $now = ':dateNow' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $min = 'releaseDateFrom' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $max = 'releaseDateTo' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $now = 'dateNow' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
         switch ($condition->getDirection()) {
             case ReleaseDateCondition::DIRECTION_FUTURE:
                 $date->add($interval);
 
-                $query->andWhere('variant.releasedate <= ' . $min);
-                $query->andWhere('variant.releasedate > ' . $now);
+                $query->andWhere('variant.releasedate <= :' . $min);
+                $query->andWhere('variant.releasedate > :' . $now);
                 $query->setParameter($min, $date->format('Y-m-d'));
                 $query->setParameter($now, $dateNow->format('Y-m-d'));
                 break;
@@ -78,8 +81,8 @@ class ReleaseDateConditionHandler implements ConditionHandlerInterface
             case ReleaseDateCondition::DIRECTION_PAST:
                 $date->sub($interval);
 
-                $query->andWhere('variant.releasedate >= ' . $max);
-                $query->andWhere('variant.releasedate <= ' . $now);
+                $query->andWhere('variant.releasedate >= :' . $max);
+                $query->andWhere('variant.releasedate <= :' . $now);
                 $query->setParameter($max, $date->format('Y-m-d'));
                 $query->setParameter($now, $dateNow->format('Y-m-d'));
                 break;

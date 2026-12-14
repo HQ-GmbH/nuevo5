@@ -57,14 +57,14 @@ class ManufacturerConditionHandler implements ConditionHandlerInterface
 
     private function addCondition(ManufacturerCondition $condition, QueryBuilder $query): void
     {
-        $key = ':manufacturer' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $key = 'manufacturer' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
         $query->innerJoin(
             'product',
             's_articles_supplier',
             'manufacturer',
             'manufacturer.id = product.supplierID
-             AND product.supplierID IN (' . $key . ')'
+             AND product.supplierID IN (:' . $key . ')'
         );
 
         $query->setParameter(

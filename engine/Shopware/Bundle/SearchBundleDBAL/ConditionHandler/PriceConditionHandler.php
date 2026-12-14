@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
@@ -82,25 +85,25 @@ class PriceConditionHandler implements ConditionHandlerInterface, CriteriaAwareI
 
         $suffix = md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
-        $minKey = ':priceMin' . $suffix;
-        $maxKey = ':priceMax' . $suffix;
+        $minKey = 'priceMin' . $suffix;
+        $maxKey = 'priceMax' . $suffix;
 
         if ($condition->getMaxPrice() > 0 && $condition->getMinPrice() > 0) {
-            $query->andWhere('listing_price.cheapest_price BETWEEN ' . $minKey . ' AND ' . $maxKey);
+            $query->andWhere('listing_price.cheapest_price BETWEEN :' . $minKey . ' AND :' . $maxKey);
             $query->setParameter($minKey, $condition->getMinPrice());
             $query->setParameter($maxKey, $condition->getMaxPrice());
 
             return;
         }
         if ($condition->getMaxPrice() > 0) {
-            $query->andWhere('listing_price.cheapest_price <= ' . $maxKey);
+            $query->andWhere('listing_price.cheapest_price <= :' . $maxKey);
             $query->setParameter($maxKey, $condition->getMaxPrice());
 
             return;
         }
 
         if ($condition->getMinPrice() > 0) {
-            $query->andWhere('listing_price.cheapest_price >= ' . $minKey);
+            $query->andWhere('listing_price.cheapest_price >= :' . $minKey);
             $query->setParameter($minKey, $condition->getMinPrice());
         }
     }

@@ -785,6 +785,22 @@
   - Eine eigene PDO-Verbindung kann DBAL nicht mehr per Parameter `pdo` übernehmen. Der Kern löst das mit einem eigenen Treiber (`Nuevo5\Components\Dbal\SharedPdoMySqlDriver`). Wer die native Verbindung braucht: `$connection->getNativeConnection()` statt `getWrappedConnection()`.
   - Hilfsklasse `Doctrine\DBAL\Tools\Console\Helper\ConnectionHelper` entfernt (Konsole nutzt die Befehle der ORM-Konsole direkt).
 - Übergangslösung im Kern: DBAL 3 akzeptiert keine Parameternamen mit führendem Doppelpunkt mehr (`[':id' => 1]` → Fehler „Named parameter "id" does not have a bound value“). `Nuevo5\Components\Dbal\Connection` entfernt den Doppelpunkt bei `executeQuery()`, `executeCacheQuery()` und `executeStatement()` (damit auch bei allen `fetch*()`-Methoden und dem DBAL-QueryBuilder) und meldet das als Doctrine-Deprecation (`nuevo5/nuevo5`). Plugins sollten die Namen ohne Doppelpunkt schreiben (`['id' => 1]`, `->setParameter('id', 1)`); die Übergangslösung bleibt auch unter DBAL 4 (D1b). Nicht abgedeckt: `Statement::bindValue()` nach `prepare()`.
+  - Kern ohne Doppelpunkt (seit 14.12.2026, D1b-Rest): Der Kern selbst übergibt keine Parameternamen mit führendem Doppelpunkt mehr; die Übergangslösung bleibt nur für Plugins. Umgestellt sind die Such-Bedingungen in `engine/Shopware/Bundle/SearchBundleDBAL/ConditionHandler/` (u. a. Preis, Hersteller, Kundengruppe, Bestellnummer, Artikel-ID, Abmessungen, Erscheinungs- und Anlagedatum, Abverkauf, Eigenschaften, Kategorie und `DynamicConditionParserTrait` für Freitextfelder-Bedingungen der Artikel- und Kundensuche), `SearchBundleDBAL/VariantHelper.php`, `StoreFrontBundle/Gateway/DBAL/VariantCheapestPriceGateway.php`, die Kundensuche (`CustomerSearchBundleDBAL/ConditionHandler/IsInCustomerGroupConditionHandler.php`, `IsNotInCustomerGroupConditionHandler.php`) und `PluginInstallerBundle/Service/PluginLocalService.php`. Wirkung zeigten sie über die Abfragen der Artikel- und Kundensuche und der Filter (Facetten).
+  - Nicht betroffen (geprüft): Doctrine ORM (DQL, `Shopware\Components\Model\QueryBuilder`) entfernt den Doppelpunkt selbst (`Doctrine\ORM\Query\Parameter::normalizeName()`, ohne Deprecation) und übergibt der Verbindung nur Positionsparameter; `Shopware()->Db()` (Zend_Db) und direkte PDO-Aufrufe (`PDOStatement::execute()`/`bindValue()`, z. B. in Migrationen unter `_sql/migrations`, im Installer und Updater unter `recovery/`) akzeptieren beide Schreibweisen und laufen nicht über die Übergangslösung.
+  - Absicherung: In den Funktionstests (`tests/Functional/bootstrap.php`) meldet `Shopware\Tests\Functional\Helper\ColonParameterBridgeGuard` jede Nutzung der Übergangslösung als Fehler mit Datei und Zeile des aufrufenden Codes (`LogicException`, außerdem Exit-Code 1 am Ende des Laufs, falls ein Fehler abgefangen wurde). Ausgenommen sind nur die Tests der Übergangslösung selbst (`tests/Functional/Components/Dbal/Dbal4BridgeTest.php`, `ColonParameterBridgeGuard::allow()`).
+  - Plugins sollten ebenfalls umstellen; die Übergangslösung meldet jede Nutzung als Doctrine-Deprecation mit der Kennung `…/STICHPUNKTE.md#dbal-parameter-colon`. Typisches Muster in Bedingungen mit erzeugten Namen (MIT-0: frei kopierbarer eigener Beispielcode):
+
+    ```php
+    // vorher: Name mit Doppelpunkt, als Platzhalter und als Parametername verwendet
+    $key = ':minPrice' . $suffix;
+    $query->andWhere('price >= ' . $key);
+    $query->setParameter($key, $minPrice);
+
+    // nachher: Name ohne Doppelpunkt, der Doppelpunkt steht nur im SQL
+    $key = 'minPrice' . $suffix;
+    $query->andWhere('price >= :' . $key);
+    $query->setParameter($key, $minPrice);
+    ```
 - Veraltet in DBAL 3, entfernt in DBAL 4 (funktioniert noch, bitte umstellen):
   - `QueryBuilder::execute()` → `executeQuery()` (SELECT) bzw. `executeStatement()` (INSERT/UPDATE/DELETE, liefert die Anzahl Zeilen).
   - `Connection::executeUpdate()`, `exec()` → `executeStatement()`; `query()` → `executeQuery()`.
