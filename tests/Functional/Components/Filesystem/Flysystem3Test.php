@@ -94,6 +94,23 @@ class Flysystem3Test extends TestCase
         static::assertFalse($mediaService->has($newPath));
     }
 
+    /**
+     * Flysystem 1 reported an empty path as not existing; Flysystem 3 reports the root directory as existing.
+     * Api\Resource\Media::getUniqueFileName() relies on the old behaviour (paths outside media/ encode to '').
+     */
+    public function testEmptyPathDoesNotExistLikeFlysystem1(): void
+    {
+        $filesystem = $this->getContainer()->get('shopware.filesystem.public');
+        static::assertInstanceOf(CompatibleFilesystem::class, $filesystem);
+        static::assertFalse($filesystem->has(''));
+        static::assertFalse($filesystem->has('/'));
+        static::assertTrue($filesystem->directoryExists(''));
+
+        $mediaService = $this->getContainer()->get(MediaServiceInterface::class);
+        $tempPath = sys_get_temp_dir() . '/n5-flysystem3/' . bin2hex(random_bytes(4));
+        static::assertFalse($mediaService->has($tempPath));
+    }
+
     public function testFilesystemOfPluginsIsPrefixed(): void
     {
         $filesystem = new \Shopware\Components\Filesystem\PrefixFilesystem($this->getContainer()->get('shopware.filesystem.private'), 'plugins/n5_flysystem3_test');

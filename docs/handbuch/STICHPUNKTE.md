@@ -811,7 +811,7 @@
 - Bleibt gleich:
   - Dienste `shopware.filesystem.public`, `shopware.filesystem.private`, `<plugin>.filesystem.public`, `<plugin>.filesystem.private` und das Dateisystem des Medienspeichers (`MediaServiceInterface::getFilesystem()`). Die Dateisysteme sind `Nuevo5\Components\Filesystem\CompatibleFilesystem`, eine Unterklasse von `League\Flysystem\Filesystem`; Typangaben mit `League\Flysystem\Filesystem`, `League\Flysystem\FilesystemOperator` oder (Alias, siehe unten) `League\Flysystem\FilesystemInterface` passen.
   - `MediaServiceInterface` (Medienspeicher) mit denselben Methoden und Rückgabewerten.
-  - Methoden mit gleichem Namen in beiden Versionen: `has()`, `read()`, `readStream()`, `write()`, `writeStream()`, `delete()`, `copy()`, `setVisibility()`, `listContents()` (Rückgabe siehe unten).
+  - Methoden mit gleichem Namen in beiden Versionen: `has()`, `read()`, `readStream()`, `write()`, `writeStream()`, `delete()`, `copy()`, `setVisibility()`, `listContents()` (Rückgabe siehe unten). `has('')` (leerer Pfad, also die Wurzel) liefert an den Dateisystemen des Kerns wie in Flysystem 1 `false`; ein reines `League\Flysystem\Filesystem` meldet dort `true`.
 - Brücke: Methoden von Flysystem 1 an den Dateisystemen des Kerns und an `PrefixFilesystem` (je Methode eine Deprecation mit der Kennung `…/STICHPUNKTE.md#flysystem-<methode>`). Vorher (läuft weiter, veraltet) → Nachher:
 
   | Kennung | Vorher (Flysystem 1) | Nachher (Flysystem 3) |
