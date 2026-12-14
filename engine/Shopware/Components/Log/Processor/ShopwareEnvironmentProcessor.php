@@ -21,10 +21,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Log\Processor;
 
+use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
 class ShopwareEnvironmentProcessor implements ProcessorInterface
@@ -32,41 +36,41 @@ class ShopwareEnvironmentProcessor implements ProcessorInterface
     /**
      * Adds request, shop and session info
      */
-    public function __invoke(array $record)
+    public function __invoke(LogRecord $record): LogRecord
     {
         if ($request = Shopware()->Front()->Request()) {
-            $record['extra']['request'] = [
+            $record->extra['request'] = [
                 'uri' => $request->getRequestUri(),
                 'method' => $request->getMethod(),
                 'query' => $this->filterRequestUserData($request->getQuery()),
                 'post' => $this->filterRequestUserData($request->getPost()),
             ];
         } elseif (!empty($_SERVER['REQUEST_URI'])) {
-            $record['extra']['request'] = [
+            $record->extra['request'] = [
                 'uri' => $_SERVER['REQUEST_URI'],
                 'method' => $_SERVER['REQUEST_METHOD'],
                 'query' => $this->filterRequestUserData($_GET),
                 'post' => $this->filterRequestUserData($_POST),
             ];
         } else {
-            $record['extra']['request'] = 'Could not process request data';
+            $record->extra['request'] = 'Could not process request data';
         }
 
         if (Shopware()->Container()->initialized('shop')) {
-            $record['extra']['session'] = Shopware()->Session();
-            $record['extra']['shopId'] = Shopware()->Shop()->getId() ?: null;
-            $record['extra']['shopName'] = Shopware()->Shop()->getName() ?: null;
+            $record->extra['session'] = Shopware()->Session();
+            $record->extra['shopId'] = Shopware()->Shop()->getId() ?: null;
+            $record->extra['shopName'] = Shopware()->Shop()->getName() ?: null;
         } else {
-            $record['extra']['shop'] = 'No shop data available';
+            $record->extra['shop'] = 'No shop data available';
         }
 
         if (!empty($_SESSION) && \is_object($_SESSION['Shopware']['Auth'])) {
-            $record['extra']['session'] = [
+            $record->extra['session'] = [
                 'userId' => $_SESSION['Shopware']['Auth']->id,
                 'roleId' => $_SESSION['Shopware']['Auth']->roleID,
             ];
         } else {
-            $record['extra']['session'] = 'No session data available';
+            $record->extra['session'] = 'No session data available';
         }
 
         return $record;

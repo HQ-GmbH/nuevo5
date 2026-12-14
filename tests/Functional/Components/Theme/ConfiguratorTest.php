@@ -22,12 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Theme;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use Psr\Log\Test\TestLogger;
+use Psr\Log\NullLogger;
 use Shopware\Components\Form\Container\FieldSet;
 use Shopware\Components\Form\Container\Tab;
 use Shopware\Components\Form\Container\TabContainer;
@@ -120,7 +123,7 @@ class ConfiguratorTest extends Base
                 $this->getUtilClass(),
                 $this->getFormPersister(),
                 $eventManager,
-                new TestLogger(),
+                new NullLogger(),
             ])
             ->getMock();
 
@@ -190,7 +193,7 @@ class ConfiguratorTest extends Base
             ->method('flush');
 
         $configurator = $this->getMockBuilder(Configurator::class)
-            ->setConstructorArgs([$entityManager, $this->getUtilClass(), $this->getFormPersister(), $this->getEventManager(), new TestLogger()])
+            ->setConstructorArgs([$entityManager, $this->getUtilClass(), $this->getFormPersister(), $this->getEventManager(), new NullLogger()])
             ->getMock();
 
         $this->invokeMethod(
@@ -235,7 +238,7 @@ class ConfiguratorTest extends Base
             ->with(static::isInstanceOf(Set::class));
 
         $configurator = $this->getMockBuilder(Configurator::class)
-            ->setConstructorArgs([$entityManager, $this->getUtilClass(), $this->getFormPersister(), $this->getEventManager(), new TestLogger()])
+            ->setConstructorArgs([$entityManager, $this->getUtilClass(), $this->getFormPersister(), $this->getEventManager(), new NullLogger()])
             ->getMock();
 
         $theme = $this->getResponsiveTheme();

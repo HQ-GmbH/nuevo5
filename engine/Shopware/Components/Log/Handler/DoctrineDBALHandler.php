@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Log\Handler;
@@ -27,14 +30,13 @@ namespace Shopware\Components\Log\Handler;
 use DateTime;
 use Doctrine\DBAL\Connection;
 use Monolog\Handler\AbstractProcessingHandler;
+use Monolog\Level;
 use Monolog\Logger;
+use Monolog\LogRecord;
 use Psr\Log\LogLevel;
 
 /**
  * @deprecated in 5.6, will be removed in 5.8 without replacement
- *
- * @phpstan-import-type Level from \Monolog\Logger
- * @phpstan-import-type LevelName from \Monolog\Logger
  */
 class DoctrineDBALHandler extends AbstractProcessingHandler
 {
@@ -54,9 +56,11 @@ class DoctrineDBALHandler extends AbstractProcessingHandler
     protected $table;
 
     /**
-     * @param string                      $table
-     * @param Level|LevelName|LogLevel::* $level
-     * @param bool                        $bubble
+     * @param string                       $table
+     * @param int|string|Level|LogLevel::* $level
+     * @param bool                         $bubble
+     *
+     * @phpstan-param value-of<Level::VALUES>|value-of<Level::NAMES>|Level|LogLevel::* $level
      */
     public function __construct(Connection $conn, $table, array $columnMap, $level = Logger::DEBUG, $bubble = true)
     {
@@ -70,8 +74,9 @@ class DoctrineDBALHandler extends AbstractProcessingHandler
     /**
      * {@inheritdoc}
      */
-    protected function write(array $record): void
+    protected function write(LogRecord $record): void
     {
+        $record = $record->toArray();
         if ($this->columnMap === null) {
             $dataToInsert = $record;
         } else {
