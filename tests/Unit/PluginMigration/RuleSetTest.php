@@ -85,7 +85,7 @@ class RuleSetTest extends TestCase
                 'anchor' => 'fixture',
                 'hint' => 'Fixture',
                 'match' => [['type' => 'function_call', 'functions' => ['fixture']]],
-                'fix' => ['rector' => 'FixtureRector'],
+                'fix' => ['fixer' => 'fixture'],
             ],
         ]);
 
@@ -126,6 +126,7 @@ class RuleSetTest extends TestCase
         yield 'no matcher' => ['fixture-rule', ['match' => []] + $valid];
         yield 'unknown reference' => ['fixture-rule', ['match' => [['type' => 'function_call', 'functions' => '@php-functions:unknown']]] + $valid];
         yield 'unknown step' => ['fixture-rule', ['step' => 'D9'] + $valid];
+        yield 'fix without fixer' => ['fixture-rule', ['fix' => ['rector' => 'Fixture']] + $valid];
     }
 
     /**

@@ -1,0 +1,52 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\PluginMigration\Fix\Fixer;
+
+use PhpParser\Node;
+use PhpParser\NodeVisitorAbstract;
+
+/**
+ * Base visitor of the fixers: limits changes to the lines with findings and counts the changes.
+ */
+abstract class LineVisitor extends NodeVisitorAbstract
+{
+    public int $changes = 0;
+
+    /**
+     * @param array<int, true> $lines
+     */
+    public function __construct(private readonly array $lines)
+    {
+    }
+
+    protected function onFindingLine(Node $node): bool
+    {
+        return isset($this->lines[$node->getStartLine()]);
+    }
+
+    /**
+     * Fully qualified name of a class name node (name resolver with replaceNodes = false).
+     */
+    protected static function resolvedName(Node\Name $name): string
+    {
+        $resolved = $name->getAttribute('resolvedName');
+
+        return $resolved instanceof Node\Name ? $resolved->toString() : $name->toString();
+    }
+}
