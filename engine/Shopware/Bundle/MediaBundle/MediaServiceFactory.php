@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
@@ -28,8 +31,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Enlight_Event_Exception;
 use Exception;
 use IteratorAggregate;
-use League\Flysystem\AdapterInterface;
-use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\Visibility;
+use Nuevo5\Components\Filesystem\CompatibleFilesystem;
 use Shopware\Bundle\MediaBundle\Adapters\AdapterFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -75,7 +79,8 @@ class MediaServiceFactory
         // Filesystem
         $config = $this->cdnConfig['adapters'][$backendName];
         $adapter = $this->getAdapter($config);
-        $filesystem = new Filesystem($adapter, ['visibility' => AdapterInterface::VISIBILITY_PUBLIC]);
+        // nuevo5: Flysystem 3 with the methods of Flysystem 1 as bridge for plugins (CompatibleFilesystem)
+        $filesystem = new CompatibleFilesystem($adapter, ['visibility' => Visibility::PUBLIC, 'directory_visibility' => Visibility::PUBLIC]);
 
         // Strategy
         $strategyFactory = $this->container->get(\Shopware\Bundle\MediaBundle\Strategy\StrategyFactory::class);
@@ -93,7 +98,7 @@ class MediaServiceFactory
      * @throws Enlight_Event_Exception
      * @throws Exception
      *
-     * @return AdapterInterface
+     * @return FilesystemAdapter
      */
     private function getAdapterByCollectEvent($config)
     {
@@ -105,18 +110,26 @@ class MediaServiceFactory
         if (!$adapter) {
             throw new Exception(sprintf('CDN Adapter "%s" not found.', $config['type']));
         }
+        if (!$adapter instanceof FilesystemAdapter) {
+            throw new Exception(sprintf('CDN Adapter "%s" must be a League\Flysystem\FilesystemAdapter (Flysystem 3), %s given.', $config['type'], get_debug_type($adapter)));
+        }
 
         return $adapter;
     }
 
     /**
-     * @return AdapterInterface
+     * @return FilesystemAdapter
      */
     private function getAdapter(array $config)
     {
         foreach ($this->adapterFactories as $factory) {
             if ($factory->getType() === $config['type']) {
-                return $factory->create($config);
+                $adapter = $factory->create($config);
+                if (!$adapter instanceof FilesystemAdapter) {
+                    throw new Exception(sprintf('The adapter factory for "%s" must return a League\Flysystem\FilesystemAdapter (Flysystem 3), %s given.', $config['type'], get_debug_type($adapter)));
+                }
+
+                return $adapter;
             }
         }
 

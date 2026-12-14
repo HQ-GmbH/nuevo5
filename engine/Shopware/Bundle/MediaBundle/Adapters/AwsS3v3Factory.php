@@ -20,18 +20,21 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle\Adapters;
 
 use Aws\S3\S3Client;
-use League\Flysystem\AwsS3v3\AwsS3Adapter;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class AwsS3v3Factory implements AdapterFactoryInterface
 {
     /**
-     * @return AwsS3Adapter
+     * @return AwsS3V3Adapter
      */
     public function create(array $config)
     {
@@ -39,7 +42,8 @@ class AwsS3v3Factory implements AdapterFactoryInterface
 
         $client = new S3Client($options);
 
-        return new AwsS3Adapter($client, $options['bucket'], $options['root'], $options['metaOptions']);
+        // nuevo5: Flysystem 3; "metaOptions" (e.g. CacheControl, ACL) are passed as options of the adapter like before
+        return new AwsS3V3Adapter($client, $options['bucket'], $options['root'], null, null, $options['metaOptions']);
     }
 
     /**

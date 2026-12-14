@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle\Adapters;
 
-use League\Flysystem\AdapterInterface;
+use League\Flysystem\FilesystemAdapter;
 
 interface AdapterFactoryInterface
 {
@@ -34,7 +37,9 @@ interface AdapterFactoryInterface
     public function getType();
 
     /**
-     * @return AdapterInterface
+     * nuevo5: an adapter of Flysystem 3 (League\Flysystem\FilesystemAdapter); adapters of Flysystem 1 are not supported.
+     *
+     * @return FilesystemAdapter
      */
     public function create(array $config);
 }

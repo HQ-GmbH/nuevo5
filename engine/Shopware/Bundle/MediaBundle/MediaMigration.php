@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
@@ -143,23 +146,22 @@ class MediaMigration
      */
     private function migrateFilesIn($directory, MediaServiceInterface $fromFilesystem, MediaServiceInterface $toFilesystem, ProgressBar $progressBar)
     {
-        /** @var array $contents */
         $contents = $fromFilesystem->getFilesystem()->listContents($directory);
 
         foreach ($contents as $item) {
-            if ($item['type'] === 'dir') {
-                $this->migrateFilesIn($item['path'], $fromFilesystem, $toFilesystem, $progressBar);
+            if ($item->isDir()) {
+                $this->migrateFilesIn($item->path(), $fromFilesystem, $toFilesystem, $progressBar);
                 continue;
             }
 
-            if ($item['type'] === 'file') {
-                if (strpos($item['basename'], '.') === 0) {
+            if ($item->isFile()) {
+                if (strpos(basename($item->path()), '.') === 0) {
                     continue;
                 }
 
-                $progressBar->setMessage($item['path'], 'filename');
+                $progressBar->setMessage($item->path(), 'filename');
 
-                $this->migrateFile($item['path'], $fromFilesystem, $toFilesystem);
+                $this->migrateFile($item->path(), $fromFilesystem, $toFilesystem);
 
                 foreach ($this->counter as $key => $value) {
                     $progressBar->setMessage($value, $key);
@@ -177,17 +179,16 @@ class MediaMigration
      */
     private function countFilesToMigrate($directory, MediaServiceInterface $filesystem)
     {
-        /** @var array $contents */
         $contents = $filesystem->getFilesystem()->listContents($directory);
         $cnt = 0;
 
         foreach ($contents as $item) {
-            if ($item['type'] === 'dir') {
-                $cnt += $this->countFilesToMigrate($item['path'], $filesystem);
+            if ($item->isDir()) {
+                $cnt += $this->countFilesToMigrate($item->path(), $filesystem);
             }
 
-            if ($item['type'] === 'file') {
-                if (strpos($item['basename'], '.') === 0) {
+            if ($item->isFile()) {
+                if (strpos(basename($item->path()), '.') === 0) {
                     continue;
                 }
 

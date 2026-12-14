@@ -20,20 +20,30 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Filesystem;
 
 use InvalidArgumentException;
-use League\Flysystem\FilesystemInterface;
-use League\Flysystem\Handler;
-use League\Flysystem\PluginInterface;
+use League\Flysystem\DirectoryListing;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\StorageAttributes;
+use Nuevo5\Components\Filesystem\LegacyFilesystemMethods;
 use RuntimeException;
 
-class PrefixFilesystem implements FilesystemInterface
+/**
+ * Filesystem restricted to a directory of another filesystem (sitemaps, filesystems of plugins). nuevo5: Flysystem 3
+ * ({@see FilesystemOperator}); the methods of Flysystem 1 remain as bridge for plugins ({@see LegacyFilesystemMethods}).
+ */
+class PrefixFilesystem implements FilesystemOperator
 {
+    use LegacyFilesystemMethods;
+
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
@@ -45,7 +55,7 @@ class PrefixFilesystem implements FilesystemInterface
     /**
      * @param string $prefix
      */
-    public function __construct(FilesystemInterface $filesystem, $prefix)
+    public function __construct(FilesystemOperator $filesystem, $prefix)
     {
         if (empty($prefix)) {
             throw new InvalidArgumentException('The prefix must not be empty.');
@@ -55,256 +65,111 @@ class PrefixFilesystem implements FilesystemInterface
         $this->prefix = $this->normalizePrefix($prefix);
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function has($path)
+    public function fileExists(string $location): bool
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->has($this->prefix . $path);
+        return $this->filesystem->fileExists($this->prefixPath($location));
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function read($path)
+    public function directoryExists(string $location): bool
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->read($this->prefix . $path);
+        return $this->filesystem->directoryExists($this->prefixPath($location));
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function readStream($path)
+    public function has(string $location): bool
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->readStream($this->prefix . $path);
+        return $this->filesystem->has($this->prefixPath($location));
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function listContents($directory = '', $recursive = false)
+    public function read(string $location): string
     {
-        $this->checkPath($directory);
+        return $this->filesystem->read($this->prefixPath($location));
+    }
 
-        return array_map(
-            function ($info) {
-                $info['dirname'] = $this->stripPrefix($info['dirname']);
-                $info['path'] = $this->stripPrefix($info['path']);
+    public function readStream(string $location)
+    {
+        return $this->filesystem->readStream($this->prefixPath($location));
+    }
 
-                return $info;
-            },
-            $this->filesystem->listContents($this->prefix . $directory, $recursive)
+    public function listContents(string $location = '', bool $deep = self::LIST_SHALLOW): DirectoryListing
+    {
+        return $this->filesystem->listContents($this->prefixPath($location), $deep)->map(
+            fn (StorageAttributes $attributes): StorageAttributes => $attributes->withPath($this->stripPrefix($attributes->path()))
         );
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function getMetadata($path)
+    public function lastModified(string $path): int
     {
-        $this->checkPath($path);
+        return $this->filesystem->lastModified($this->prefixPath($path));
+    }
 
-        $meta = $this->filesystem->getMetadata($this->prefix . $path);
-        $meta['path'] = $this->stripPrefix($meta['path']);
-        $meta['dirname'] = $this->stripPrefix($meta['dirname']);
+    public function fileSize(string $path): int
+    {
+        return $this->filesystem->fileSize($this->prefixPath($path));
+    }
 
-        return $meta;
+    public function mimeType(string $path): string
+    {
+        return $this->filesystem->mimeType($this->prefixPath($path));
+    }
+
+    public function visibility(string $path): string
+    {
+        return $this->filesystem->visibility($this->prefixPath($path));
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<string, mixed> $config
      */
-    public function getSize($path)
+    public function write(string $location, string $contents, array $config = []): void
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->getSize($this->prefix . $path);
+        $this->filesystem->write($this->prefixPath($location), $contents, $config);
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<string, mixed> $config
      */
-    public function getMimetype($path)
+    public function writeStream(string $location, $contents, array $config = []): void
     {
-        $this->checkPath($path);
+        $this->filesystem->writeStream($this->prefixPath($location), $contents, $config);
+    }
 
-        return $this->filesystem->getMimetype($this->prefix . $path);
+    public function setVisibility(string $path, string $visibility): void
+    {
+        $this->filesystem->setVisibility($this->prefixPath($path), $visibility);
+    }
+
+    public function delete(string $location): void
+    {
+        $this->filesystem->delete($this->prefixPath($location));
+    }
+
+    public function deleteDirectory(string $location): void
+    {
+        $this->filesystem->deleteDirectory($this->prefixPath($location));
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<string, mixed> $config
      */
-    public function getTimestamp($path)
+    public function createDirectory(string $location, array $config = []): void
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->getTimestamp($this->prefix . $path);
+        $this->filesystem->createDirectory($this->prefixPath($location), $config);
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<string, mixed> $config
      */
-    public function getVisibility($path)
+    public function move(string $source, string $destination, array $config = []): void
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->getVisibility($this->prefix . $path);
+        $this->filesystem->move($this->prefixPath($source), $this->prefixPath($destination), $config);
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<string, mixed> $config
      */
-    public function write($path, $contents, array $config = [])
+    public function copy(string $source, string $destination, array $config = []): void
     {
-        $this->checkPath($path);
-
-        return $this->filesystem->write($this->prefix . $path, $contents, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function writeStream($path, $resource, array $config = [])
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->writeStream($this->prefix . $path, $resource, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function update($path, $contents, array $config = [])
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->update($this->prefix . $path, $contents, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function updateStream($path, $resource, array $config = [])
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->updateStream($this->prefix . $path, $resource, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function rename($path, $newpath)
-    {
-        $this->checkPath($path);
-        $this->checkPath($newpath);
-
-        return $this->filesystem->rename($this->prefix . $path, $this->prefix . $newpath);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function copy($path, $newpath)
-    {
-        $this->checkPath($path);
-        $this->checkPath($newpath);
-
-        return $this->filesystem->copy($this->prefix . $path, $this->prefix . $newpath);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function delete($path)
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->delete($this->prefix . $path);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function deleteDir($dirname)
-    {
-        $this->checkPath($dirname);
-
-        return $this->filesystem->deleteDir($this->prefix . $dirname);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function createDir($dirname, array $config = [])
-    {
-        $this->checkPath($dirname);
-
-        return $this->filesystem->createDir($this->prefix . $dirname, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function setVisibility($path, $visibility)
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->setVisibility($this->prefix . $path, $visibility);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function put($path, $contents, array $config = [])
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->put($this->prefix . $path, $contents, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function putStream($path, $resource, array $config = [])
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->putStream($this->prefix . $path, $resource, $config);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function readAndDelete($path)
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->readAndDelete($this->prefix . $path);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function get($path, ?Handler $handler = null)
-    {
-        $this->checkPath($path);
-
-        return $this->filesystem->get($this->prefix . $path, $handler);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function addPlugin(PluginInterface $plugin)
-    {
-        throw new RuntimeException('Filesystem plugins are not allowed in prefixed filesystems.');
+        $this->filesystem->copy($this->prefixPath($source), $this->prefixPath($destination), $config);
     }
 
     /**
@@ -315,9 +180,16 @@ class PrefixFilesystem implements FilesystemInterface
     public function stripPrefix($path)
     {
         $prefix = rtrim($this->prefix, '/');
-        $path = (string) preg_replace('#^' . $prefix . '#', '', $path);
+        $path = (string) preg_replace('#^' . preg_quote($prefix, '#') . '#', '', $path);
 
         return ltrim($path, '/');
+    }
+
+    private function prefixPath(string $path): string
+    {
+        $this->checkPath($path);
+
+        return $this->prefix . ltrim($path, '/');
     }
 
     private function normalizePrefix(string $prefix): string

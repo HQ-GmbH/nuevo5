@@ -1018,7 +1018,7 @@
             <argument type="tagged_iterator" tag="shopware_media.adapter"/>
         </service>
 
-        <service id="shopware.filesystem.public" class="League\Flysystem\FilesystemInterface">
+        <service id="shopware.filesystem.public" class="League\Flysystem\FilesystemOperator">
             <factory service="shopware.filesystem_factory" method="factory"/>
             <argument>%shopware.filesystem.public%</argument>
         </service>
@@ -1030,7 +1030,7 @@
             <argument>%shopware.filesystem.public.config.url%</argument>
         </service>
 
-        <service id="shopware.filesystem.private" class="League\Flysystem\FilesystemInterface">
+        <service id="shopware.filesystem.private" class="League\Flysystem\FilesystemOperator">
             <factory service="shopware.filesystem_factory" method="factory"/>
             <argument>%shopware.filesystem.private%</argument>
         </service>

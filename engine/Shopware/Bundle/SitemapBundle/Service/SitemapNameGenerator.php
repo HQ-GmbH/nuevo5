@@ -20,17 +20,20 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Service;
 
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 use Shopware\Bundle\SitemapBundle\SitemapNameGeneratorInterface;
 
 class SitemapNameGenerator implements SitemapNameGeneratorInterface
 {
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
@@ -42,7 +45,7 @@ class SitemapNameGenerator implements SitemapNameGeneratorInterface
     /**
      * @param string $pattern
      */
-    public function __construct(FilesystemInterface $filesystem, $pattern = 'sitemap-{number}.xml.gz')
+    public function __construct(FilesystemOperator $filesystem, $pattern = 'sitemap-{number}.xml.gz')
     {
         $this->pattern = $pattern;
         $this->filesystem = $filesystem;

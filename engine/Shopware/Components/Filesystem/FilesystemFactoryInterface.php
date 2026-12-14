@@ -20,16 +20,21 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Filesystem;
 
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 
 interface FilesystemFactoryInterface
 {
     /**
-     * @return FilesystemInterface
+     * nuevo5: Flysystem 3; the filesystems of the core are {@see \Nuevo5\Components\Filesystem\CompatibleFilesystem}.
+     *
+     * @return FilesystemOperator
      */
     public function factory(array $config);
 }

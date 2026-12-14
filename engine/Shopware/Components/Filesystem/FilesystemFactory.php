@@ -20,17 +20,22 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Filesystem;
 
 use IteratorAggregate;
-use League\Flysystem\AdapterInterface;
-use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\Visibility;
+use Nuevo5\Components\Filesystem\CompatibleFilesystem;
 use Shopware\Bundle\MediaBundle\Adapters\AdapterFactoryInterface;
 use Shopware\Components\Filesystem\Exception\AdapterFactoryNotFoundException;
 use Shopware\Components\Filesystem\Exception\DuplicateFilesystemFactoryException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use UnexpectedValueException;
 
 class FilesystemFactory implements FilesystemFactoryInterface
 {
@@ -53,10 +58,15 @@ class FilesystemFactory implements FilesystemFactoryInterface
     {
         $config = $this->resolveFilesystemConfig($config);
         $factory = $this->findAdapterFactory($config['type']);
+        $adapter = $factory->create($config['config']);
+        if (!$adapter instanceof FilesystemAdapter) {
+            throw new UnexpectedValueException(sprintf('The adapter factory for "%s" must return a League\Flysystem\FilesystemAdapter (Flysystem 3), %s given.', $config['type'], get_debug_type($adapter)));
+        }
 
-        return new Filesystem(
-            $factory->create($config['config']),
-            ['visibility' => $config['visibility']]
+        // nuevo5: Flysystem 3; directories are created public as with Flysystem 1 (permissions "dir" => "public")
+        return new CompatibleFilesystem(
+            $adapter,
+            ['visibility' => $config['visibility'], 'directory_visibility' => Visibility::PUBLIC]
         );
     }
 
@@ -107,14 +117,14 @@ class FilesystemFactory implements FilesystemFactoryInterface
         $options->setDefined(['config', 'visibility', 'disable_asserts']);
 
         $options->setDefault('config', []);
-        $options->setDefault('visibility', AdapterInterface::VISIBILITY_PUBLIC);
+        $options->setDefault('visibility', Visibility::PUBLIC);
         $options->setDefault('disable_asserts', false);
 
         $options->setAllowedTypes('type', 'string');
         $options->setAllowedTypes('config', 'array');
         $options->setAllowedTypes('disable_asserts', 'bool');
 
-        $options->setAllowedValues('visibility', [AdapterInterface::VISIBILITY_PUBLIC, AdapterInterface::VISIBILITY_PRIVATE]);
+        $options->setAllowedValues('visibility', [Visibility::PUBLIC, Visibility::PRIVATE]);
 
         return $options->resolve($config);
     }

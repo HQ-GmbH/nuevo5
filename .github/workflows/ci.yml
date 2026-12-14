@@ -206,7 +206,7 @@ jobs:
                     coverage: none
                     tools: composer:v2
                     # pdo_sqlite/sqlite3: required by tests/Unit/Components/Model/CategoryDenormalizationTest.php
-                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
                     ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=On, zend.assertions=0, short_open_tag=Off
 
             -   name: Environment
@@ -299,7 +299,7 @@ jobs:
                     coverage: none
                     tools: composer:v2
                     # pdo_sqlite/sqlite3: required by tests/Unit/Components/Model/CategoryDenormalizationTest.php
-                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
                     ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=On, zend.assertions=0, short_open_tag=Off
 
             -   name: Environment
@@ -377,7 +377,7 @@ jobs:
                     php-version: ${{ matrix.php }}
                     coverage: none
                     tools: composer:v2
-                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
                     # log_errors/error_log: runtime messages of all PHP processes end up in one file for the report.
                     # display_errors=Off (as in production): with On, every deprecation is printed before the HTTP
                     # headers and breaks the session start ("headers already sent"), which hides real breakage.
@@ -470,7 +470,7 @@ jobs:
                     php-version: ${{ matrix.php }}
                     coverage: none
                     tools: composer:v2
-                    extensions: ctype, curl, dom, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
                     ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off, log_errors=On, error_log=${{ runner.temp }}/php-errors.log
 
             -   name: Environment

@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `6929555fe090af9d1aa7acd87e85a95d`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `3742eb07b627412bc2652c19685ad1dc`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -41,8 +41,11 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `handcraftedinthealps/elasticsearch-dsl` | 7.5.0 | MIT |
 | `laminas/laminas-code` | 4.20.0 | BSD-3-Clause |
 | `laminas/laminas-escaper` | 2.19.0 | BSD-3-Clause |
-| `league/flysystem` | 1.1.10 | MIT |
-| `league/flysystem-aws-s3-v3` | 1.0.30 | MIT |
+| `league/flysystem` | 3.36.0 | MIT |
+| `league/flysystem-aws-s3-v3` | 3.35.3 | MIT |
+| `league/flysystem-ftp` | 3.36.0 | MIT |
+| `league/flysystem-google-cloud-storage` | 3.34.0 | MIT |
+| `league/flysystem-local` | 3.35.3 | MIT |
 | `league/mime-type-detection` | 1.17.0 | MIT |
 | `masterminds/html5` | 2.13.0 | MIT |
 | `matthiasmullie/minify` | 1.3.76 | MIT |
@@ -68,7 +71,6 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `shardj/zf1-future` | 1.28.0 | BSD-3-Clause |
 | `smarty/smarty` | 4.6.1 | LGPL-3.0 |
 | `stecman/symfony-console-completion` | 0.15.0 | MIT |
-| `superbalist/flysystem-google-storage` | 7.2.2 | MIT |
 | `symfony/cache` | 7.4.26 | MIT |
 | `symfony/cache-contracts` | 3.8.1 | MIT |
 | `symfony/config` | 7.4.26 | MIT |

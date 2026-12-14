@@ -1947,11 +1947,11 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
 
         $result = [];
         foreach ($contents as $file) {
-            if ($file['type'] !== 'file') {
+            if (!$file->isFile()) {
                 continue;
             }
 
-            $result[] = ['filename' => $file['basename']];
+            $result[] = ['filename' => basename($file->path())];
         }
 
         $this->View()->assign([
@@ -2058,8 +2058,12 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             return;
         }
 
-        $meta = $filesystem->getMetadata($path);
-        $mimeType = $filesystem->getMimetype($path) ?: 'application/octet-stream';
+        $size = $filesystem->fileSize($path);
+        try {
+            $mimeType = $filesystem->mimeType($path);
+        } catch (\League\Flysystem\FilesystemException $exception) {
+            $mimeType = 'application/octet-stream';
+        }
 
         @set_time_limit(0);
 
@@ -2068,7 +2072,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         $response = $this->Response();
         $response->headers->set('content-type', $mimeType);
         $response->headers->set('content-disposition', sprintf('attachment; filename="%s"', basename($path)));
-        $response->headers->set('content-length', $meta['size']);
+        $response->headers->set('content-length', (string) $size);
         $response->headers->set('content-transfer-encoding', 'binary');
         $response->sendHeaders();
         $response->sendResponse();
