@@ -33,7 +33,7 @@ Stand: 13.12.2026 · Diese Anleitung beschreibt, wie Du einen bestehenden Shop m
 - Ein Shop mit **Shopware 5.7**, am besten auf dem letzten Stand **5.7.20**. nuevo5 baut auf 5.7.20 auf. Ältere 5.7-Stände bringst Du zuerst mit dem Updater von Shopware auf 5.7.20; ob der Umstieg auch direkt von älteren 5.7-Ständen sauber läuft, ist zu verifizieren. Shopware 5.6 und älter muss zuerst auf 5.7 gebracht werden.
 - Zugang zur **Kommandozeile** (SSH) des Servers. Ohne SSH: beim Hoster nachfragen, ob sich PHP-Skripte auf der Kommandozeile ausführen lassen.
 - Zugang zur **Verwaltungsoberfläche des Hosters** oder zur Server-Konfiguration, um die PHP-Version umzustellen.
-- **Datenbank:** MySQL ab 5.7 oder MariaDB ab 10.1. Die automatischen Tests von nuevo5 laufen mit MySQL 8.0; andere Versionen sind nicht geprüft.
+- **Datenbank:** MySQL ab 5.7 oder MariaDB ab 10.4.3. Die automatischen Tests von nuevo5 laufen mit MySQL 8.0; andere Versionen sind nicht geprüft.
 - **Speicherplatz** für eine vollständige Sicherung (etwa so groß wie Shop-Dateien und Datenbank zusammen) und das neue Paket.
 - **Zeit:** ein Wartungsfenster, in dem der Shop für Kundinnen und Kunden gesperrt sein darf.
 - **Eine Testkopie** des Shops (gleiche Dateien, Kopie der Datenbank, eigene Adresse). Alle Schritte zuerst dort durchspielen.
