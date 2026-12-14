@@ -60,7 +60,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `ralouphie/getallheaders` | 3.0.3 | MIT |
 | `ramsey/collection` | 1.3.0 | MIT |
 | `ramsey/uuid` | 4.10.0 | MIT |
-| `react/promise` | 2.11.0 | MIT |
+| `react/promise` | 3.3.0 | MIT |
 | `rize/uri-template` | 0.3.8 | MIT |
 | `sabberworm/php-css-parser` | 9.5.0 | MIT |
 | `setasign/fpdf` | 1.9.0 | MIT |
