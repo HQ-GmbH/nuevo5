@@ -23,6 +23,8 @@ use Nuevo5\PluginMigration\Migration\ConsentRequest;
 use Nuevo5\PluginMigration\Migration\PluginSource;
 use Nuevo5\PluginMigration\Migration\Workspace;
 use Nuevo5\PluginMigration\Plugin\PluginInfo;
+use PhpParser\ParserFactory;
+use RuntimeException;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -52,6 +54,10 @@ abstract class AbstractPluginMigrationCommand extends ShopwareCommand
         $source = $input->getArgument('source');
         if (!\is_string($source) || $source === '') {
             throw new InvalidArgumentException('Missing source.');
+        }
+        if (!class_exists(ParserFactory::class)) {
+            // nikic/php-parser is a development dependency; release packages are built with "composer install --no-dev".
+            throw new RuntimeException('Das Plugin-Migrationstool braucht das Paket nikic/php-parser. Es ist in einer Entwicklungsinstallation (composer install ohne --no-dev) vorhanden, im Release-Paket noch nicht.');
         }
 
         return PluginSource::open($source, new Workspace($this->projectDirectory() . '/' . self::WORK_DIRECTORY));
