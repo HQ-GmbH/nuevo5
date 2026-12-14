@@ -46,6 +46,7 @@ use DoctrineExtensions\Query\Mysql\IfNull;
 use DoctrineExtensions\Query\Mysql\Regexp;
 use DoctrineExtensions\Query\Mysql\Replace;
 use Exception;
+use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\Dbal\Types\JsonArrayType;
 use Nuevo5\Doctrine\Dbal\ObjectType;
 use Redis;
@@ -77,6 +78,12 @@ class Configuration extends BaseConfiguration
     protected $release;
 
     /**
+     * Fingerprint of the code (kernel parameter "nuevo5.cache_fingerprint", see CacheFingerprint); part of the
+     * generated cache namespace.
+     */
+    protected string $cacheFingerprint = '';
+
+    /**
      * Directory of the generated Doctrine proxy classes (only used up to PHP 8.3, see constructor).
      *
      * @var string
@@ -96,7 +103,7 @@ class Configuration extends BaseConfiguration
      * @throws \Doctrine\ORM\Exception\ORMException
      * @throws \Doctrine\DBAL\Exception
      */
-    public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release)
+    public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release, string $cacheFingerprint = '')
     {
         // Doctrine DBAL 4 initializes the schema asset filter in the constructor
         parent::__construct();
@@ -135,6 +142,8 @@ class Configuration extends BaseConfiguration
         $this->addCustomStringFunction('GroupConcat', GroupConcat::class);
 
         $this->release = $release;
+        // Without the kernel parameter (e.g. own instances of plugins) at least the Doctrine versions count
+        $this->cacheFingerprint = $cacheFingerprint !== '' ? $cacheFingerprint : CacheFingerprint::forDoctrinePackages();
 
         // Load custom namespace for doctrine cache provider, if provided
         if (isset($options['cacheNamespace'])) {
@@ -155,11 +164,7 @@ class Configuration extends BaseConfiguration
      */
     public function setCache(CacheProvider $cache)
     {
-        // Set namespace for doctrine cache provider to avoid collisions
-        $namespace = $this->cacheNamespace !== null ? $this->cacheNamespace : md5(
-            $this->proxyDirectory . $this->release->getRevision()
-        );
-        $cache->setNamespace('dc2_' . $namespace . '_');
+        $cache->setNamespace('dc2_' . $this->getCacheNamespace() . '_');
 
         // Doctrine ORM 3 and DBAL 4 only accept PSR-6 caches; the adapter keeps the Doctrine cache providers usable.
         $this->doctrineCache = $cache;
@@ -169,6 +174,21 @@ class Configuration extends BaseConfiguration
         $this->setResultCache($pool);
 
         return $this;
+    }
+
+    /**
+     * Namespace of the Doctrine caches without the prefix "dc2_": the custom namespace of the configuration
+     * ("model" => ["cacheNamespace" => …]) if set, otherwise generated from proxy directory, revision and the
+     * fingerprint of the code. The fingerprint changes with every update of the Composer packages or the core models,
+     * so PHP-FPM does not read metadata of an older code state from APCu or Redis after an update.
+     */
+    public function getCacheNamespace(): string
+    {
+        if ($this->cacheNamespace !== null) {
+            return (string) $this->cacheNamespace;
+        }
+
+        return md5($this->proxyDirectory . $this->release->getRevision() . $this->cacheFingerprint);
     }
 
     /**
