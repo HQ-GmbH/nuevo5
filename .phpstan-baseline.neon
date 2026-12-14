@@ -20905,12 +20905,6 @@ parameters:
 			path: engine/Shopware/Components/ManualSorting/ProductLoader.php
 
 		-
-			rawMessage: 'Parameter #1 $firstResult of method Doctrine\DBAL\Query\QueryBuilder::setFirstResult() expects int, int|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Components/ManualSorting/ProductLoader.php
-
-		-
 			rawMessage: 'Parameter #1 $offset of method Shopware\Bundle\SearchBundle\Criteria::offset() expects int, int|null given.'
 			identifier: argument.type
 			count: 1

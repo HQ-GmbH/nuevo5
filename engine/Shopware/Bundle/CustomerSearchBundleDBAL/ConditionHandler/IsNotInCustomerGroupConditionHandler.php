@@ -49,7 +49,7 @@ class IsNotInCustomerGroupConditionHandler implements ConditionHandlerInterface
     {
         $query->andWhere('customer.customer_group_id NOT IN (:IsNotInCustomerGroupCondition)');
         $query->setParameter(
-            ':IsNotInCustomerGroupCondition',
+            'IsNotInCustomerGroupCondition',
             $condition->getCustomerGroupIds(),
             ArrayParameterType::INTEGER
         );

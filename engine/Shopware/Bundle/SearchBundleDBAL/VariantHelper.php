@@ -183,8 +183,8 @@ class VariantHelper implements VariantHelperInterface
         $where = [];
 
         foreach ($condition->getOptionIds() as $valueId) {
-            $valueKey = ':' . $tableKey . '_' . $valueId . '_' . $suffix;
-            $where[] = $tableKey . '.option_id = ' . $valueKey;
+            $valueKey = $tableKey . '_' . $valueId . '_' . $suffix;
+            $where[] = $tableKey . '.option_id = :' . $valueKey;
             $query->setParameter($valueKey, $valueId);
         }
 

@@ -67,7 +67,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
                 ->orderBy('categories.articleID');
 
             if ($limit !== null) {
-                $query->setMaxResults($limit);
+                $query->setMaxResults((int) $limit);
             }
         } else {
             $query = $this->createQuery($limit);
@@ -244,7 +244,7 @@ class ProductQueryFactory implements ProductQueryFactoryInterface
         }
 
         if ($limit !== null) {
-            $query->setMaxResults($limit);
+            $query->setMaxResults((int) $limit);
         }
 
         return $query;

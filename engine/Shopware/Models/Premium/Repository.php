@@ -28,6 +28,7 @@
 namespace Shopware\Models\Premium;
 
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 
@@ -77,8 +78,8 @@ class Repository extends ModelRepository
         if (!empty($order)) {
             $builder->addOrderBy($order);
         }
-        $builder->setFirstResult($start)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $start)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         return $builder->getQuery();
     }

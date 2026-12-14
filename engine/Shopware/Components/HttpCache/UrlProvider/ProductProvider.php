@@ -72,8 +72,8 @@ class ProductProvider implements UrlProviderInterface
             ->setParameter('shop', $context->getShopId());
 
         if ($limit !== null && $offset !== null) {
-            $qb->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $qb->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         $result = $qb->executeQuery()->fetchAllAssociative();

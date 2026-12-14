@@ -67,7 +67,7 @@ class PropertyQueryFactory
             ->setParameter('lastId', 0);
 
         if ($limit !== null) {
-            $query->setMaxResults($limit);
+            $query->setMaxResults((int) $limit);
         }
 
         return $query;

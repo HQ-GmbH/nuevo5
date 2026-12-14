@@ -34,6 +34,7 @@ use DateTimeInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\CustomerSearchBundle\Condition\AssignedToStreamCondition;
 use Shopware\Bundle\CustomerSearchBundle\CustomerNumberSearchInterface;
 use Shopware\Bundle\CustomerSearchBundle\CustomerNumberSearchResult;
@@ -143,8 +144,8 @@ class CustomerStream extends Resource
         $builder->from(CustomerStreamEntity::class, 'stream');
         $builder->leftJoin('stream.attribute', 'attribute');
         $builder->setAlias('stream');
-        $builder->setFirstResult($offset);
-        $builder->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset);
+        $builder->setMaxResults(ResultLimit::toNullableInt($limit));
 
         if (!empty($criteria)) {
             $builder->addFilter($criteria);

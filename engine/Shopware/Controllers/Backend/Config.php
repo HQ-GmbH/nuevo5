@@ -30,6 +30,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelRepository;
@@ -323,8 +324,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         $builder->addFilter((array) $this->Request()->getParam('filter', []))
             ->addOrderBy((array) $this->Request()->getParam('sort', []));
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
         $total = $this->get('models')->getQueryCount($query);

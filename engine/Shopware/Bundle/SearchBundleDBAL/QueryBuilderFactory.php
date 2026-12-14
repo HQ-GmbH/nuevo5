@@ -123,10 +123,10 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         $query->addGroupBy('product.id');
 
         if ($criteria->getOffset() !== null) {
-            $query->setFirstResult($criteria->getOffset());
+            $query->setFirstResult((int) $criteria->getOffset());
         }
         if ($criteria->getLimit() !== null) {
-            $query->setMaxResults($criteria->getLimit());
+            $query->setMaxResults((int) $criteria->getLimit());
         }
 
         return $query;

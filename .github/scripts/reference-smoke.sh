@@ -112,7 +112,30 @@ done
 section "3. Storefront und Bestellprozess über HTTP"
 php "${php_ini[@]}" -S "$SW_HOST" shopware.php > "$work/server.log" 2>&1 &
 server_pid=$!
-trap 'kill "$server_pid" 2> /dev/null || true; rm -rf "$work"' EXIT
+
+# On failure (also when "set -e" aborts, e.g. curl exit 52 "Empty reply from server"), show the logs of
+# the built-in web server and of PHP before the work directory is removed.
+on_exit() {
+    local status=$?
+    if [[ "$status" -ne 0 ]]; then
+        echo
+        echo "=== Abbruch mit Exit-Code $status: Diagnose"
+        if kill -0 "$server_pid" 2> /dev/null; then
+            echo "Eingebauter Webserver (PID $server_pid) läuft noch."
+        else
+            wait "$server_pid" 2> /dev/null && server_status=0 || server_status=$?
+            echo "Eingebauter Webserver (PID $server_pid) läuft nicht mehr, Exit-Code ${server_status} (ab 128: Signal = Exit-Code minus 128)."
+        fi
+        echo "--- letzte 100 Zeilen von server.log"
+        tail -n 100 "$work/server.log" 2> /dev/null || true
+        echo "--- letzte 100 Zeilen des PHP-Fehlerlogs"
+        tail -n 100 "$php_log" 2> /dev/null || true
+    fi
+    kill "$server_pid" 2> /dev/null || true
+    rm -rf "$work"
+    exit "$status"
+}
+trap on_exit EXIT
 
 for _ in $(seq 1 30); do
     curl -s -o /dev/null "$base/" && break

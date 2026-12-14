@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
@@ -55,18 +58,18 @@ class HeightConditionHandler implements ConditionHandlerInterface
 
     private function addCondition(HeightCondition $condition, QueryBuilder $query): void
     {
-        $min = ':minHeight' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
-        $max = ':maxHeight' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $min = 'minHeight' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $max = 'maxHeight' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
         $this->variantHelper->joinVariants($query);
 
         if ($condition->getMinHeight() > 0) {
-            $query->andWhere('allVariants.height >= ' . $min);
+            $query->andWhere('allVariants.height >= :' . $min);
             $query->setParameter($min, $condition->getMinHeight());
         }
 
         if ($condition->getMaxHeight() > 0) {
-            $query->andWhere('allVariants.height <= ' . $max);
+            $query->andWhere('allVariants.height <= :' . $max);
             $query->setParameter($max, $condition->getMaxHeight());
         }
     }

@@ -28,6 +28,7 @@
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\ResultLimit;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
@@ -248,8 +249,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->addOrderBy($request->getParam('sort', []));
 
         $builder
-            ->setFirstResult($request->getParam('start'))
-            ->setMaxResults($request->getParam('limit'));
+            ->setFirstResult((int) $request->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($request->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -370,8 +371,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         $builder->addOrderBy($this->Request()->getParam('sort', []));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -575,8 +576,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         $repository->addOrderBy($builder, $this->prepareParam($this->Request()->getParam('sort', []), $fields));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -659,8 +660,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             $builder->addOrderBy($property['property'], $property['direction']);
         }
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'))
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')))
             ->orderBy('details.id', 'ASC');
 
         $result = $builder->executeQuery()->fetchAllAssociative();
@@ -718,8 +719,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->addFilter($this->Request()->getParam('filter', []));
         $builder->addOrderBy($this->Request()->getParam('sort', []));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -842,8 +843,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->addFilter((array) $this->Request()->getParam('filter', []));
         $builder->addOrderBy((array) $this->Request()->getParam('sort', []));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -878,8 +879,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         }
         $builder->addOrderBy($sort);
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -904,8 +905,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->addFilter((array) $this->Request()->getParam('filter', []));
         $builder->addOrderBy((array) $this->Request()->getParam('sort', []));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -934,8 +935,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->addFilter((array) $this->Request()->getParam('filter', []));
         $builder->addOrderBy((array) $this->Request()->getParam('sort', []));
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'));
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
         $query = $builder->getQuery();
 
@@ -1120,8 +1121,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         $builder->select('d')
             ->addFilter((array) $this->Request()->getParam('filter', []))
             ->addOrderBy((array) $this->Request()->getParam('sort', []))
-            ->setFirstResult($this->Request()->getParam('start', 0))
-            ->setMaxResults($this->Request()->getParam('limit', 250));
+            ->setFirstResult((int) $this->Request()->getParam('start', 0))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit', 250)));
 
         $query = $builder->getQuery();
         $total = $modelManager->getQueryCount($query);

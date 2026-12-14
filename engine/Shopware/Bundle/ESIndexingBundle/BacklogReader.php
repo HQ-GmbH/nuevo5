@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\ESIndexingBundle;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
 
 class BacklogReader implements BacklogReaderInterface
@@ -78,7 +79,7 @@ class BacklogReader implements BacklogReaderInterface
             ->andWhere('backlog.id > :lastId')
             ->orderBy('backlog.id', 'ASC')
             ->setParameter('lastId', $lastId)
-            ->setMaxResults($limit);
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $data = $query->executeQuery()->fetchAllAssociative();
 
