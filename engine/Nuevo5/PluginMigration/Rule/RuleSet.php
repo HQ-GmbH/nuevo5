@@ -175,6 +175,9 @@ final class RuleSet
             throw new InvalidArgumentException(sprintf('Rule "%s": details must be a map.', $id));
         }
         $fix = $definition['fix'] ?? null;
+        if ($fix !== null && (!\is_array($fix) || !\is_string($fix['fixer'] ?? null) || $fix['fixer'] === '')) {
+            throw new InvalidArgumentException(sprintf('Rule "%s": fix must name a fixer ("fix" => ["fixer" => key]).', $id));
+        }
 
         return new Rule(
             $id,

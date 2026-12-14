@@ -256,5 +256,13 @@
         <service id="Nuevo5\Commands\DemoDataInstallCommand" class="Nuevo5\Commands\DemoDataInstallCommand" public="true">
             <tag name="console.command" command="nuevo5:demodata:install"/>
         </service>
+
+        <!-- nuevo5: plugin migration tool (reads plugins, never executes them) -->
+        <service id="Nuevo5\Commands\PluginMigrateCheckCommand" class="Nuevo5\Commands\PluginMigrateCheckCommand" public="true">
+            <tag name="console.command" command="nuevo5:plugin:migrate:check"/>
+        </service>
+        <service id="Nuevo5\Commands\PluginMigrateApplyCommand" class="Nuevo5\Commands\PluginMigrateApplyCommand" public="true">
+            <tag name="console.command" command="nuevo5:plugin:migrate:apply"/>
+        </service>
     </services>
 </container>

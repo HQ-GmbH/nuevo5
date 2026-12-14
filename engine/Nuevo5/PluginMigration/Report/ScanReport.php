@@ -32,6 +32,7 @@ final class ScanReport
      * @param list<Finding>         $findings sorted by file and line
      * @param array<string, string> $skipped  reason by relative path (symbolic link, too large, …)
      * @param bool                  $complete false if the scan stopped at the file limit
+     * @param list<string>          $phpFiles PHP files of the plugin that were analysed (without bundled libraries)
      */
     public function __construct(
         public readonly PluginInfo $plugin,
@@ -39,6 +40,7 @@ final class ScanReport
         public readonly int $filesScanned,
         public readonly array $skipped = [],
         public readonly bool $complete = true,
+        public readonly array $phpFiles = [],
     ) {
     }
 
