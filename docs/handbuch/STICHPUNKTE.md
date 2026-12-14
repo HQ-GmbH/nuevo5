@@ -801,6 +801,20 @@
 - Ausblick (Roadmap, entschieden am 13.12.2026): Nach dem ersten Release folgt Smarty 5 (D6). Weitere Brüche dann: Namespaces `\Smarty\…`, in Vorlagen nur registrierte PHP-Funktionen, `{block_parent}`/`{block_child}` entfallen (Ersatz `{$smarty.block.parent}`/`{$smarty.block.child}`), ebenso `{insert}` und `{make_nocache}`, geänderte Plugin-Schnittstelle. Wer jetzt schon `{$smarty.block.parent}` nutzt und PHP-Funktionen registriert, hat später weniger anzupassen. Smarty 4 erhält weiterhin Sicherheitsupdates.
 - Fundstellen: `composer.json`, `engine/Library/Enlight/Template/Manager.php`, `engine/Library/Enlight/Template/Default.php`, `engine/Nuevo5/Components/Template/` (`Inheritance`, `CodeFrame`, `WriteFile`, `ExtendsChildResource`, `ExtendsBlockResource`), `engine/Library/Enlight/Template/Plugins/resource.parent.php`, `engine/Library/Enlight/Components/Snippet/Resource.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Template.php`.
 
+<a id="react-promise-3"></a>
+
+### react/promise 3
+
+- Was: Seit Phase D, Schritt D5b (14.12.2026) liefert nuevo5 `react/promise` 3.3.0 statt 2.11.0 aus. Das Paket kommt nur über `ezimuel/ringphp`, den HTTP-Unterbau des Elasticsearch-Clients 7.17.3; der Kern nutzt es nicht direkt. Plugin-Bruch: gering (nur Plugins, die `react/promise` selbst verwenden, ohne es mitzubringen).
+- Bleibt gleich: Elasticsearch-Anbindung (`elasticsearch/elasticsearch` 7.17.3, Dienst `shopware_elastic_search.client`, `EsClientBuilder`, Futures mit `['client' => ['future' => 'lazy']]`), `handcraftedinthealps/elasticsearch-dsl` 7.5.0.
+- Ändert sich für Plugins, die `React\Promise` nutzen (Beleg: `vendor/react/promise/CHANGELOG.md`, Abschnitt 3.0.0):
+  - Entfallen: `ExtendedPromiseInterface`, `CancellablePromiseInterface`, `PromisorInterface`, `LazyPromise`, Fortschritt (`notify()`, `progress()`, drittes Argument von `then()`), `done()`. Vorher `$promise->done($ok, $fehler)`, nachher `$promise->then($ok, $fehler)`.
+  - `otherwise()` und `always()` sind veraltet: vorher `$promise->otherwise($f)->always($g)`, nachher `$promise->catch($f)->finally($g)`.
+  - `FulfilledPromise` und `RejectedPromise` sind intern (`React\Promise\Internal\…`): vorher `new FulfilledPromise($wert)`, nachher `React\Promise\resolve($wert)`; `reject()` verlangt ein `Throwable`.
+  - Nicht behandelte Ablehnungen werden beim Aufräumen als Fehler gemeldet (`set_rejection_handler()`).
+- Regelkandidaten für das Plugin-Migrationstool: `->done(` → `->then(`; `->otherwise(` → `->catch(`; `->always(` → `->finally(`; `new FulfilledPromise(`/`new RejectedPromise(` → `resolve(`/`reject(`; Verweise auf `ExtendedPromiseInterface`, `CancellablePromiseInterface`, `PromisorInterface`, `LazyPromise`, `->progress(`, `->notify(` melden.
+- Grenze: gegen einen echten Elasticsearch-Server nicht geprüft; geprüft mit einem Fake-Handler (`tests/Unit/Bundle/ESIndexingBundle/RingPhpPromiseTest.php`) und lokal mit einem Fake-Server und dem cURL-Handler von ringphp.
+- Fundstellen: `composer.lock`, `vendor/ezimuel/ringphp`, `engine/Shopware/Bundle/ESIndexingBundle/ClientFactory.php`, `tests/Unit/Bundle/ESIndexingBundle/RingPhpPromiseTest.php`.
 <a id="less-php-5-aenderungen-fuer-themes-und-plugins"></a>
 
 ### less.php 5: Änderungen für Themes und Plugins
