@@ -35,7 +35,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 | 6 | Smarty 4, Zend Framework 1 → zf1-future, Monolog, Flysystem und weitere Bibliotheken | D3, D4 (erste Stufe), D5 | ✓ erledigt am 14.12.2026 |
 | 7 | Barrierefreiheit der Storefront, nach dem Smarty-Update; interaktive Teile als Vue-Komponenten | R5, F | offen |
 | 8 | Neues Backend (Vue 3) mit Admin-API, alle Modulwellen und Plugin-SDK; Ext-JS-Plugins über den Kompatibilitätsmodus | C1–C4 | offen |
-| parallel | Plugin-Migrationstool: Grundgerüst früh, jeder Stack-Schritt liefert seine Regeln in die gemeinsame Regel-Engine (D1 Doctrine, D2 Symfony, D3 Smarty 4, F jQuery-Ersatz); fertig zum ersten Release | Grundsatz, D1–D3, F | offen |
+| parallel | Plugin-Migrationstool: Grundgerüst früh, jeder Stack-Schritt liefert seine Regeln in die gemeinsame Regel-Engine (D1 Doctrine, D2 Symfony, D3 Smarty 4, F jQuery-Ersatz); fertig zum ersten Release | Grundsatz, D1–D3, F | in Arbeit seit 14.12.2026 |
 | parallel | nuevo5-Store: Hersteller-Portal und -Konten, Plugin-Upload mit automatischer Prüfung, Katalog, Installation und Updates aus dem Plugin-Manager, neutrale Erweiterungspunkte im Kern, optionales Plugin „nuevo5-Store-Anbindung“ mit Lizenzprüfung (Kauf, Miete, Test), Verkauf kostenpflichtiger Plugins mit Bezahlung, Rechnungen und Auszahlung an die Hersteller; der Store-Server ist ein eigenes Projekt und muss zum ersten Release fertig sein | nuevo5-Store (E1–E4) | offen |
 | 9 | Abnahme und Release nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – | offen |
 

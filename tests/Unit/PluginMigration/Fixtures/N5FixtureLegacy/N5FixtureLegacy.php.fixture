@@ -1,0 +1,31 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy;
+
+use Shopware\Components\Plugin;
+
+class N5FixtureLegacy extends Plugin
+{
+    public function configure(Logger $logger = null) // expect: php84-implicit-nullable
+    {
+        error_reporting(E_ALL & ~E_STRICT); // expect: php84-e-strict
+        $name = get_class(); // expect: php83-get-class-without-argument
+        $other = get_class($this);
+        $path = __DIR__ . DS . 'Resources'; // expect: smarty-ds-constant
+    }
+
+    public function explicit(?Logger $logger = null, mixed $value = null, int|null $count = null, string $text = 'null'): void
+    {
+    }
+
+    public function legacyFunctions(array $list): void
+    {
+        $pair = each($list); // expect: php-removed-functions
+        $result = mysql_query('SELECT 1'); // expect: php-removed-functions
+        $text = utf8_encode('x'); // expect: php-deprecated-functions
+        $time = \strftime('%Y'); // expect: php-deprecated-functions
+        $own = \N5FixtureLegacy\each($list);
+    }
+}

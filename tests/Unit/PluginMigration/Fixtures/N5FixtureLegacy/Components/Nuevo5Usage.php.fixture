@@ -1,0 +1,27 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+class Nuevo5Usage
+{
+    public function store($httpClient): void
+    {
+        $client = Shopware()->Container()->get('shopware_plugininstaller.store_client'); // expect: nuevo5-store-client
+        $client = new \Shopware\Bundle\PluginInstallerBundle\StoreClient($httpClient); // expect: nuevo5-store-client, nuevo5-store-client-constructor
+    }
+
+    public function prices(float $price): string
+    {
+        $rounded = round($price * 1.19, 2); // expect: nuevo5-rounding
+        $exact = \Nuevo5\Math\Rounding::round($price, 2);
+
+        return number_format($rounded, 2, ',', '.'); // expect: nuevo5-rounding
+    }
+
+    public function pdf(): void
+    {
+        $pdf = new \Mpdf\Mpdf(); // expect: nuevo5-mpdf
+    }
+}

@@ -1,0 +1,88 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+use Monolog\Logger;
+
+class LibraryUsage
+{
+    public function filesystem(\League\Flysystem\FilesystemInterface $filesystem, $unknown): void // expect: flysystem-legacy-class-aliases
+    {
+        $filesystem->put('a.txt', 'a'); // expect: flysystem-put
+        $filesystem->update('a.txt', 'b'); // expect: flysystem-update
+        $filesystem->rename('a.txt', 'b.txt'); // expect: flysystem-rename
+        $filesystem->getSize('b.txt'); // expect: flysystem-getsize
+        $filesystem->getTimestamp('b.txt'); // expect: flysystem-gettimestamp
+        $filesystem->getVisibility('b.txt'); // expect: flysystem-getvisibility
+        $filesystem->getMetadata('b.txt'); // expect: flysystem-getmetadata
+        $unknown->put('a.txt', 'a');
+        $unknown->getSize('a.txt');
+        $unknown->putStream('a.txt', $unknown); // expect: flysystem-putstream
+        $unknown->updateStream('a.txt', $unknown); // expect: flysystem-updatestream
+        $unknown->getMimetype('a.txt'); // expect: flysystem-getmimetype
+        $unknown->createDir('dir'); // expect: flysystem-createdir
+        $unknown->deleteDir('dir'); // expect: flysystem-deletedir
+        $unknown->readAndDelete('a.txt'); // expect: flysystem-readanddelete
+        $public = Shopware()->Container()->get('shopware.filesystem.public');
+        $public->put('c.txt', 'c'); // expect: flysystem-put
+        $own = Shopware()->Container()->get('n5_fixture.filesystem.private');
+        $own->update('c.txt', 'd'); // expect: flysystem-update
+        $visibility = \League\Flysystem\AdapterInterface::VISIBILITY_PUBLIC; // expect: flysystem-adapter-classes, flysystem-visibility-constants
+        $adapter = new \League\Flysystem\Adapter\Local('/srv/fixture'); // expect: flysystem-adapter-classes
+        $modern = \League\Flysystem\Visibility::PUBLIC;
+    }
+
+    public function logging(Logger $logger): void
+    {
+        $logger->pushProcessor(static function (array $record): array { return $record; }); // expect: monolog-array-processor
+        $logger->pushProcessor(static fn (\Monolog\LogRecord $record) => $record);
+        $levels = Logger::getLevels(); // expect: monolog-level-api
+        $level = Logger::toMonologLevel('debug'); // expect: monolog-level-return
+        $time = new \Monolog\DateTimeImmutable(true); // expect: monolog-datetime-class
+    }
+
+    public function promises(): void
+    {
+        $promise = new \React\Promise\FulfilledPromise(1); // expect: react-promise-removed
+    }
+
+    public function less(): void
+    {
+        $parser = new \Less_Parser();
+        $parser->SetInput('a { color: red; }'); // expect: lessphp-removed-api
+        $parser->SetImportDirs(['/srv/fixture/less/']); // expect: lessphp-removed-api
+        $parser->SetImportDirs(['/srv/fixture/less/' => '']);
+        $files = \Less_Parser::AllParsedFiles(); // expect: lessphp-removed-api
+        $lexer = new \Doctrine\Common\Lexer\FixtureLexer();
+        $lexer->setInput('a');
+    }
+
+    public function jwt(array $payload, string $key): void
+    {
+        $token = \Firebase\JWT\JWT::encode($payload, 'fixture-key', 'HS256'); // expect: php-jwt-literal-key
+        $token = \Firebase\JWT\JWT::encode($payload, $key, 'HS256');
+        $verification = new \Firebase\JWT\Key('fixture-key', 'HS256'); // expect: php-jwt-literal-key
+    }
+
+    public function mockOutsideTests($test): void
+    {
+        $test->getMockForAbstractClass('Fixture');
+    }
+}
+
+class FixtureHandler extends \Monolog\Handler\AbstractProcessingHandler
+{
+    protected function write(array $record): void // expect: monolog-record-signatures
+    {
+    }
+}
+
+class FixtureProcessor implements \Monolog\Processor\ProcessorInterface
+{
+    public function __invoke(\Monolog\LogRecord $record): \Monolog\LogRecord
+    {
+        return $record;
+    }
+}

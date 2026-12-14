@@ -1,0 +1,42 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Subscriber;
+
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Process\Process;
+
+class SymfonyUsage implements \Symfony\Component\DependencyInjection\ContainerAwareInterface // expect: symfony-removed-interfaces
+{
+    public function __construct(private ContainerInterface $container)
+    {
+    }
+
+    public function onResponse(\Symfony\Component\HttpKernel\Event\FilterResponseEvent $event): void // expect: symfony-removed-event-classes
+    {
+        if (!$event->isMasterRequest()) { // expect: symfony-master-request
+            return;
+        }
+        $type = \Symfony\Component\HttpKernel\HttpKernelInterface::MASTER_REQUEST; // expect: symfony-master-request
+        $session = Shopware()->Container()->get('sessionid'); // expect: symfony-container-get-value
+        $handlers = $this->container->get('shopware_searchdbal.facet_handlers'); // expect: symfony-container-get-value
+        $this->container->set('fixture.service', $this)->get('fixture.other'); // expect: symfony-container-chaining
+        $this->container->set('fixture.service', $this);
+        $request = $this->Request();
+        $request->setMethod('POST')->setPost('a', 1); // expect: symfony-container-chaining
+        $format = $request->getContentType(); // expect: symfony-request-content-type
+        $process = new Process('ls -la'); // expect: symfony-process-string
+        $process = new Process(['ls', '-la']);
+        $select = $this->select();
+        $select->reset('limitcount')->reset('limitoffset');
+    }
+}
+
+class FixtureTypeExtension extends \Symfony\Component\Form\AbstractTypeExtension
+{
+    public function getExtendedType() // expect: symfony-form-extended-type
+    {
+        return 'form';
+    }
+}

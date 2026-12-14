@@ -1,0 +1,9 @@
+{
+    "name": "fixture/legacy-plugin",
+    "description": "nuevo5 test fixture (tests/Unit/PluginMigration); test data",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "require": {
+        "php": "^7.2"
+    }
+}

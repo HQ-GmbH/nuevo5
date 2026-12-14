@@ -101,6 +101,9 @@ Thumbs.db
 # nuevo5: generator for the images of the nuevo5 demo data (nuevo5:demodata:install)
 !/build/demodata/
 !/build/demodata/**
+# nuevo5: generator for the PHP function data of the plugin migration rules
+!/build/plugin-migration/
+!/build/plugin-migration/**
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules
