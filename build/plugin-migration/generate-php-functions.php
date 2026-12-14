@@ -25,7 +25,8 @@ declare(strict_types=1);
  *  - removed: the candidates below that none of the given PHP versions defines, while the extension that used to
  *    provide them is loaded (checked with a function of the same extension that still exists).
  *
- * Only functions of the extensions loaded in the given binaries are covered (php -m).
+ * Only functions of the extensions loaded in the given binaries are covered (php -m); the list of extensions loaded in
+ * all of them is written to the data file (key "extensions").
  *
  * Usage: php build/plugin-migration/generate-php-functions.php /path/to/php8.3 /path/to/php8.4 /path/to/php8.5
  */
@@ -93,7 +94,8 @@ if (($argv[1] ?? '') === '--dump') {
             $missing[] = $candidate;
         }
     }
-    echo json_encode(['version' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'deprecated' => $deprecated, 'missing' => $missing], JSON_THROW_ON_ERROR);
+    $extensions = array_map('strtolower', get_loaded_extensions());
+    echo json_encode(['version' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, 'deprecated' => $deprecated, 'missing' => $missing, 'extensions' => $extensions], JSON_THROW_ON_ERROR);
     exit(0);
 }
 
@@ -105,6 +107,7 @@ if ($binaries === []) {
 
 $deprecatedSince = [];
 $missingEverywhere = null;
+$extensionsEverywhere = null;
 $versions = [];
 foreach ($binaries as $binary) {
     $output = shell_exec(escapeshellarg($binary) . ' ' . escapeshellarg(__FILE__) . ' --dump');
@@ -114,11 +117,14 @@ foreach ($binaries as $binary) {
         $deprecatedSince[$function] ??= $data['version'];
     }
     $missingEverywhere = $missingEverywhere === null ? $data['missing'] : array_values(array_intersect($missingEverywhere, $data['missing']));
+    $extensionsEverywhere = $extensionsEverywhere === null ? $data['extensions'] : array_values(array_intersect($extensionsEverywhere, $data['extensions']));
 }
 ksort($deprecatedSince);
 $removed = array_values(array_filter($missingEverywhere ?? [], static fn (string $f): bool => !str_ends_with($f, '*')));
 $prefixes = array_values(array_map(static fn (string $f): string => substr($f, 0, -1), array_filter($missingEverywhere ?? [], static fn (string $f): bool => str_ends_with($f, '*'))));
 sort($removed);
+$extensions = $extensionsEverywhere ?? [];
+sort($extensions);
 
 $export = static function (array $value): string {
     $lines = [];
@@ -137,6 +143,8 @@ $content = $header . "declare(strict_types=1);\n\n"
     . "    'removed' => " . $export($removed) . ",\n"
     . "    'removedPrefixes' => " . $export($prefixes) . ",\n"
     . "    'deprecatedSince' => " . $export($deprecatedSince) . ",\n"
+    . "    // extensions loaded in all given binaries: the data is complete only for their functions\n"
+    . "    'extensions' => " . $export($extensions) . ",\n"
     . "];\n";
 
 $target = dirname(__DIR__, 2) . '/engine/Nuevo5/PluginMigration/Resources/php-functions.php';
