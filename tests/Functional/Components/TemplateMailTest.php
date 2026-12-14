@@ -33,6 +33,8 @@ use Doctrine\ORM\EntityRepository;
 use Enlight_Components_Mail;
 use Enlight_Components_Test_TestCase;
 use Enlight_Event_EventArgs;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Attachment;
 use Shopware\Models\Mail\Mail;
@@ -41,6 +43,7 @@ use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware_Components_StringCompiler;
 use Shopware_Components_TemplateMail;
 
+#[AllowMockObjectsWithoutExpectations]
 class TemplateMailTest extends Enlight_Components_Test_TestCase
 {
     use ContainerTrait;
@@ -57,10 +60,10 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
 
         $stringCompiler = new Shopware_Components_StringCompiler($this->getContainer()->get('template'));
 
-        $repository = $this->createMock(EntityRepository::class);
+        $repository = static::createStub(EntityRepository::class);
         $repository->method('findOneBy')->willReturn(null);
 
-        $manager = $this->createMock(ModelManager::class);
+        $manager = static::createStub(ModelManager::class);
         $manager->method('getRepository')->willReturn($repository);
 
         $this->mail = new Shopware_Components_TemplateMail();
@@ -94,9 +97,7 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         static::assertEquals($templateMock->getContentHtml(), $result->getBodyHtml(true));
     }
 
-    /**
-     * @depends testLoadTemplateLoadsValues
-     */
+    #[Depends('testLoadTemplateLoadsValues')]
     public function testLoadSmartyTemplateLoadsValues(): void
     {
         $mail = new Enlight_Components_Mail('UTF-8');

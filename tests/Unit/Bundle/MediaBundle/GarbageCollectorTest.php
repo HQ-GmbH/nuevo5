@@ -107,7 +107,7 @@ class GarbageCollectorTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects(static::once())->method('createQueryBuilder')->willReturn($queryBuilder);
 
-        $mediaService = $this->createMock(MediaServiceInterface::class);
+        $mediaService = static::createStub(MediaServiceInterface::class);
         $mediaService->method('normalize')->willReturnArgument(0);
 
         return new GarbageCollector(

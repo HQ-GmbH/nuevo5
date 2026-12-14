@@ -31,12 +31,11 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Components\Api\Resource\EmotionPreset as EmotionPresetResource;
 use Shopware\Models\Emotion\Preset;
 
-/**
- * @group EmotionPreset
- */
+#[Group('EmotionPreset')]
 class EmotionPresetTest extends Enlight_Components_Test_Controller_TestCase
 {
     private EmotionPresetResource $resource;

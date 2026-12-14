@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Commands;
 
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Commands\ConfigSetCommand;
 use Shopware\Models\Config\Element as ConfigElement;
@@ -41,10 +45,9 @@ class ConfigSetCommandTest extends TestCase
     use ContainerTrait;
 
     /**
-     * @dataProvider configValueProvider
-     *
      * @param bool|float|int|string|null $expectedValue
      */
+    #[DataProvider('configValueProvider')]
     public function testExecute(string $configName, string $value, $expectedValue, bool $decode): void
     {
         $command = $this->getContainer()->get(ConfigSetCommand::class);
@@ -73,7 +76,7 @@ class ConfigSetCommandTest extends TestCase
     /**
      * @return Generator<string, array>
      */
-    public function configValueProvider(): Generator
+    public static function configValueProvider(): Generator
     {
         yield 'Decode boolean false value' => ['show_cookie_note', 'false', false, true];
         yield 'Decode boolean true value' => ['show_cookie_note', 'true', true, true];

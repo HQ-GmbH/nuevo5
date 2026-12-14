@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -115,9 +116,8 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Verify that the previously created admin user can login with a correct password
-     *
-     * @depends testCreateAdminUser
      */
+    #[Depends('testCreateAdminUser')]
     public function testAdminLogin(): void
     {
         $this->enableAuth();
@@ -171,9 +171,8 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Test edit of users
-     *
-     * @depends testUserAdd
      */
+    #[Depends('testUserAdd')]
     public function testUserEdit(string $username): string
     {
         $this->resetRequest()
@@ -202,9 +201,8 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Test deleting of users
-     *
-     * @depends testUserEdit
      */
+    #[Depends('testUserEdit')]
     public function testUserDelete(string $username): void
     {
         $user = $this->getUserByUsername($username);
@@ -292,9 +290,8 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Test editing of roles
-     *
-     * @depends testCreateRole
      */
+    #[Depends('testCreateRole')]
     public function testEditRole(string $randomRoleName): int
     {
         $randomRole = Shopware()->Container()
@@ -321,9 +318,8 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Test deleting of roles
-     *
-     * @depends testEditRole
      */
+    #[Depends('testEditRole')]
     public function testDeleteRole(int $randomRoleId): void
     {
         $this->Request()->setParam('id', $randomRoleId);

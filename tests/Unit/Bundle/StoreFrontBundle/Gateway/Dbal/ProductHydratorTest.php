@@ -31,6 +31,7 @@ namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Gateway\Dbal;
 
 use DateTimeInterface;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -45,10 +46,9 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 class ProductHydratorTest extends TestCase
 {
     /**
-     * @dataProvider assignProductDataTestDataProvider
-     *
      * @param array<string,mixed> $data
      */
+    #[DataProvider('assignProductDataTestDataProvider')]
     public function testAssignProductData(array $data): void
     {
         $listProduct = new ListProduct(1, 1, '');
@@ -89,7 +89,7 @@ class ProductHydratorTest extends TestCase
     /**
      * @return Generator<string,array<int,mixed>>
      */
-    public function assignProductDataTestDataProvider(): Generator
+    public static function assignProductDataTestDataProvider(): Generator
     {
         $productData = require_once __DIR__ . '/_fixtures/ProductData.php';
 
@@ -121,7 +121,7 @@ class ProductHydratorTest extends TestCase
 
         return new ProductHydrator(
             $attributeHydrator,
-            new ManufacturerHydrator($attributeHydrator, $this->createMock(MediaServiceInterface::class)),
+            new ManufacturerHydrator($attributeHydrator, static::createStub(MediaServiceInterface::class)),
             new TaxHydrator(),
             new UnitHydrator(),
             new EsdHydrator($attributeHydrator)

@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class RiskManagementTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -108,9 +109,8 @@ class RiskManagementTest extends Enlight_Components_Test_Controller_TestCase
      * The testCreatePremiumArticle method is called before.
      *
      * @param string $lastId The id of the last created article
-     *
-     * @depends testCreateRule
      */
+    #[Depends('testCreateRule')]
     public function testEditRule($lastId)
     {
         $this->Request()->setMethod('POST');
@@ -136,10 +136,9 @@ class RiskManagementTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * This test-method tests the deleting of a premium-article.
      *
-     * @depends testCreateRule
-     *
      * @param string $lastId
      */
+    #[Depends('testCreateRule')]
     public function testDeleteRule($lastId)
     {
         $this->Request()->setMethod('POST');

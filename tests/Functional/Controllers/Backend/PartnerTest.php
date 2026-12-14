@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Partner\Partner;
 use Shopware\Models\Partner\Repository;
@@ -149,10 +153,9 @@ class PartnerTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * test getDetail controller action
      *
-     * @depends testSavePartner
-     *
      * @return int the id to for the testGetDetail Method
      */
+    #[Depends('testSavePartner')]
     public function testGetDetail(int $id): int
     {
         $filter = [['property' => 'id', 'value' => $id]];
@@ -187,10 +190,9 @@ class PartnerTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * test validateTrackingCode controller action
      *
-     * @depends testSavePartner
-     *
      * @return int dummy id
      */
+    #[Depends('testSavePartner')]
     public function testValidateTrackingCode(int $id): int
     {
         $params['value'] = '31337';
@@ -237,9 +239,8 @@ class PartnerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * test deletePartner controller action
-     *
-     * @depends testSavePartner
      */
+    #[Depends('testSavePartner')]
     public function testDeletePartner(int $id): void
     {
         $params['id'] = $id;

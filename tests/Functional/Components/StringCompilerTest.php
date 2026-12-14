@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Components;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware_Components_StringCompiler;
 
 class StringCompilerTest extends Enlight_Components_Test_TestCase
@@ -117,10 +118,8 @@ EOD;
         static::assertEquals($result, $expectedResult);
     }
 
-    /**
-     * @depends testShouldCompileSmarty
-     * @depends testShouldCompileCompatibilityMode
-     */
+    #[Depends('testShouldCompileSmarty')]
+    #[Depends('testShouldCompileCompatibilityMode')]
     public function testShouldCompileMixedString(): void
     {
         $template = <<<'EOD'

@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Controllers\Backend;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\PluginInstallerBundle\Service\AccountManagerService;
 use Shopware\Bundle\PluginInstallerBundle\Struct\LocaleStruct;
@@ -34,6 +38,7 @@ use Shopware\Tests\TestReflectionHelper;
 use Shopware_Components_Auth;
 use Shopware_Controllers_Backend_FirstRunWizardPluginManager;
 
+#[AllowMockObjectsWithoutExpectations]
 class FirstRunWizardPluginManagerTest extends TestCase
 {
     public function setUp(): void
@@ -94,10 +99,10 @@ class FirstRunWizardPluginManagerTest extends TestCase
 
     private function getMockContainer(LocaleStruct $localeStruct, string $testLocale): Container
     {
-        $accountManagerServiceMock = $this->getMockBuilder(AccountManagerService::class)->disableOriginalConstructor()->getMock();
+        $accountManagerServiceMock = static::createStub(AccountManagerService::class);
         $accountManagerServiceMock->method('getLocales')->willReturn([$localeStruct]);
 
-        $auth = $this->getMockBuilder(Shopware_Components_Auth::class)->disableOriginalConstructor()->getMock();
+        $auth = static::createStub(Shopware_Components_Auth::class);
         $auth->method('getIdentity')->willReturn(new class($testLocale) {
             /**
              * @var object
@@ -125,7 +130,7 @@ class FirstRunWizardPluginManagerTest extends TestCase
             }
         });
 
-        $mock = $this->getMockBuilder(Container::class)->getMock();
+        $mock = $this->createMock(Container::class);
         $mock->method('get')->willReturnOnConsecutiveCalls($accountManagerServiceMock, $auth);
 
         return $mock;

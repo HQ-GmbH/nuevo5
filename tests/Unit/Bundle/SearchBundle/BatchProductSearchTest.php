@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundle;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\SearchBundle\BatchProductNumberSearchResult;
@@ -37,6 +38,7 @@ use Shopware\Bundle\SearchBundle\BatchProductSearchResult;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 
+#[AllowMockObjectsWithoutExpectations]
 class BatchProductSearchTest extends TestCase
 {
     private BatchProductSearch $batchSearch;

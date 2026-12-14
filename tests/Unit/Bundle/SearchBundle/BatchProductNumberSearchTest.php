@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundle;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\SearchBundle\BatchProductNumberSearch;
@@ -41,6 +43,8 @@ use Shopware\Bundle\SearchBundle\Sorting\PriceSorting;
 use Shopware\Bundle\SearchBundle\Sorting\ReleaseDateSorting;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
 
+#[CoversMethod(\Shopware\Bundle\SearchBundle\BatchProductNumberSearch::class, 'getBaseProductsRange')]
+#[AllowMockObjectsWithoutExpectations]
 class BatchProductNumberSearchTest extends TestCase
 {
     /**
@@ -390,18 +394,12 @@ class BatchProductNumberSearchTest extends TestCase
         static::assertEquals($expectedOptimizedCriteriaList, $criteriaList);
     }
 
-    /**
-     * @covers \Shopware\Bundle\SearchBundle\BatchProductNumberSearch::getBaseProductsRange
-     */
     public function testGetBaseProductsRangeWithEmptyProducts(): void
     {
         $products = $this->invokeMethod($this->batchSearch, 'getBaseProductsRange', [0, [], 1]);
         static::assertSame([], $products);
     }
 
-    /**
-     * @covers \Shopware\Bundle\SearchBundle\BatchProductNumberSearch::getBaseProductsRange
-     */
     public function testGetBaseProductsRangeWithMoreProductsThanRequested(): void
     {
         $products = [
@@ -419,9 +417,6 @@ class BatchProductNumberSearchTest extends TestCase
         static::assertEquals($expectedProducts, $result);
     }
 
-    /**
-     * @covers \Shopware\Bundle\SearchBundle\BatchProductNumberSearch::getBaseProductsRange
-     */
     public function testMultipleCallGetBaseProductsRangeWithMoreProductsThanRequested(): void
     {
         $products = [
@@ -449,9 +444,6 @@ class BatchProductNumberSearchTest extends TestCase
         static::assertEquals($expectedProducts, $result);
     }
 
-    /**
-     * @covers \Shopware\Bundle\SearchBundle\BatchProductNumberSearch::getBaseProductsRange
-     */
     public function testGetBaseProductsRangeWithLessProductsThanRequested(): void
     {
         $products = [
@@ -474,9 +466,6 @@ class BatchProductNumberSearchTest extends TestCase
         static::assertEquals($expectedProducts, $result);
     }
 
-    /**
-     * @covers \Shopware\Bundle\SearchBundle\BatchProductNumberSearch::getBaseProductsRange
-     */
     public function testGetBaseProductsRangeWithLessProductsThanRequestedAndDifferentHashes(): void
     {
         $products = [

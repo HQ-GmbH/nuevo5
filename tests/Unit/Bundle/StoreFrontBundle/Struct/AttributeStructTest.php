@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Struct;
@@ -27,15 +30,14 @@ namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Struct;
 use ArrayIterator;
 use Exception;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Struct\Attribute;
 use TypeError;
 
 class AttributeStructTest extends TestCase
 {
-    /**
-     * @dataProvider getDataProvider
-     */
+    #[DataProvider('getDataProvider')]
     public function testWithValidValues($value)
     {
         $attr = new Attribute(['attr' => $value]);
@@ -51,9 +53,7 @@ class AttributeStructTest extends TestCase
         static::assertSame(json_encode($attr), $json);
     }
 
-    /**
-     * @dataProvider getInvalidDataProvider
-     */
+    #[DataProvider('getInvalidDataProvider')]
     public function testWithInvalidValues($value)
     {
         $this->expectException(InvalidArgumentException::class);
@@ -61,9 +61,7 @@ class AttributeStructTest extends TestCase
         new Attribute(['attr' => $value]);
     }
 
-    /**
-     * @dataProvider getInvalidDataProvider
-     */
+    #[DataProvider('getInvalidDataProvider')]
     public function testWithInvalidValuesSet($value)
     {
         $this->expectException(InvalidArgumentException::class);
@@ -84,7 +82,7 @@ class AttributeStructTest extends TestCase
         new Attribute([new ArrayIterator([])]);
     }
 
-    public function getDataProvider()
+    public static function getDataProvider()
     {
         return [
             [0],
@@ -100,7 +98,7 @@ class AttributeStructTest extends TestCase
         ];
     }
 
-    public function getInvalidDataProvider()
+    public static function getInvalidDataProvider()
     {
         return [
             [fopen('php://memory', 'rw')],

@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Routing\Matchers;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\Matchers\RewriteMatcher;
@@ -76,7 +80,7 @@ class RewriteMatcherTest extends TestCase
      *
      * @return array<array<int|string|array<string, mixed>>>
      */
-    public function provideSeoUrls(): array
+    public static function provideSeoUrls(): array
     {
         return [
             [
@@ -161,7 +165,7 @@ class RewriteMatcherTest extends TestCase
                 ],
             ],
             [
-                'shopId' => 2,
+                2,
                 'same-url-different-subshops-one-main',
                 [
                     'module' => 'frontend',
@@ -246,10 +250,9 @@ class RewriteMatcherTest extends TestCase
     }
 
     /**
-     * @dataProvider provideSeoUrls
-     *
      * @param array{0: int, 1: string, 2: string|array<string, mixed>}|string $expected
      */
+    #[DataProvider('provideSeoUrls')]
     public function testMatcherTest(int $shopId, string $path, $expected): void
     {
         $context = $this->createRoutingContext($shopId);

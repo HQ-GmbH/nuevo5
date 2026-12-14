@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Router;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\RouterInterface;
 use Shopware\Models\Shop\Shop;
@@ -99,9 +103,8 @@ class RouterTest extends Enlight_Components_Test_TestCase
 
     /**
      * tests for complex arrays.
-     *
-     * @dataProvider getTestParamsProvider
      */
+    #[DataProvider('getTestParamsProvider')]
     public function testArrayParams(array $params): void
     {
         $router = $this->getRouter();
@@ -113,7 +116,7 @@ class RouterTest extends Enlight_Components_Test_TestCase
         static::assertEquals(array_intersect($match, $params), $params);
     }
 
-    public function getTestParamsProvider(): array
+    public static function getTestParamsProvider(): array
     {
         return [
             [['foo' => 'bar']],

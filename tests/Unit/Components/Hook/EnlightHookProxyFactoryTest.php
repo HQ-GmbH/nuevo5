@@ -30,9 +30,11 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Hook;
 
 use Enlight_Hook_HookManager;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
+#[AllowMockObjectsWithoutExpectations]
 class EnlightHookProxyFactoryTest extends TestCase
 {
     private TestProxyFactory $proxyFactory;

@@ -52,9 +52,8 @@ class ContainerTest extends TestCase
     protected function setUp(): void
     {
         $this->container = new ProjectServiceContainer();
-        $service = $this->createMock(Enlight_Event_EventManager::class);
 
-        $this->container->set('events', $service);
+        $this->container->set('events', static::createStub(Enlight_Event_EventManager::class));
     }
 
     public function testSet(): void

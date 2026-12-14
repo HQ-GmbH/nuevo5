@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Exception;
+use PHPUnit\Framework\Attributes\Ticket;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Article\Article as Product;
 use Shopware\Models\Category\Category;
@@ -169,9 +170,8 @@ class ListingTest extends ControllerTestCase
     /**
      * Test the home redirect if the base category called directly
      * The request should return a 301 redirection to the base homepage.
-     *
-     * @ticket SW-11418
      */
+    #[Ticket('SW-11418')]
     public function testHomeRedirect(): void
     {
         $mainCategory = $this->getContainer()->get('shop')->getCategory();

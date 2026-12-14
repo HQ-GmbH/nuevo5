@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Bundle\AccountBundle\Service;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -161,9 +162,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         return $address->getId();
     }
 
-    /**
-     * @depends testCreateAddress
-     */
+    #[Depends('testCreateAddress')]
     public function testSetDefaultBilling(int $addressId): int
     {
         $address = self::$modelManager->find(Address::class, $addressId);
@@ -179,9 +178,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         return $addressId;
     }
 
-    /**
-     * @depends testSetDefaultBilling
-     */
+    #[Depends('testSetDefaultBilling')]
     public function testUpdateBilling(int $addressId): int
     {
         $address = self::$modelManager->find(Address::class, $addressId);
@@ -196,9 +193,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         return $addressId;
     }
 
-    /**
-     * @depends testCreateAddress
-     */
+    #[Depends('testCreateAddress')]
     public function testSetDefaultShipping(int $addressId): int
     {
         $address = self::$modelManager->find(Address::class, $addressId);
@@ -214,9 +209,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         return $addressId;
     }
 
-    /**
-     * @depends testSetDefaultBilling
-     */
+    #[Depends('testSetDefaultBilling')]
     public function testDeleteDefaultAddressShouldFail(int $addressId): void
     {
         $this->expectException('RuntimeException');
@@ -226,10 +219,8 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
         self::$addressService->delete($address);
     }
 
-    /**
-     * @depends testSetDefaultBilling
-     * @depends testDeleteDefaultAddressShouldFail
-     */
+    #[Depends('testSetDefaultBilling')]
+    #[Depends('testDeleteDefaultAddressShouldFail')]
     public function testDeleteNonDefaultAddress(int $addressId): void
     {
         $address = self::$modelManager->find(Address::class, $addressId);

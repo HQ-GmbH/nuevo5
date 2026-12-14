@@ -33,6 +33,7 @@ use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Controllers_Backend_Base;
@@ -64,10 +65,9 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @dataProvider provideSearchString
-     *
      * @param array<array{total: int, id: string, name: string, description: string, active: string, ordernumber: string, articleId: string, inStock: string, supplierName: string, supplierId: string, additionalText: string, price: float}> $expectedResults
      */
+    #[DataProvider('provideSearchString')]
     public function testGetVariantsActionConfirmReturnValues(string $searchTerm, bool $hasResults, array $expectedResults = []): void
     {
         $params = [
@@ -142,7 +142,7 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * @return array<array{0: string, 1: bool, 2?:array{total: int, id: string, name: string, description: string, active: string, ordernumber: string, articleId: string, inStock: string, supplierName: string, supplierId: string, additionalText: string, price: float}}>
      */
-    public function provideSearchString(): array
+    public static function provideSearchString(): array
     {
         return [
             'orderNumber explicit' => ['SW10178', true, [
@@ -219,9 +219,7 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
         ];
     }
 
-    /**
-     * @dataProvider provideEmails
-     */
+    #[DataProvider('provideEmails')]
     public function testValidateEmailAction(string $emails, bool $expectedIsValid): void
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
@@ -239,7 +237,7 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * @return Generator<string, array{emails: string, expectedIsValid: bool}>
      */
-    public function provideEmails(): Generator
+    public static function provideEmails(): Generator
     {
         yield '1 mail shall be valid' => [
             'emails' => 'email@shopware.com',

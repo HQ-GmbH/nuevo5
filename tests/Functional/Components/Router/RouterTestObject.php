@@ -22,12 +22,17 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Functional\Components\Router;
 
 use Enlight_Components_Test_TestCase;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\Before;
 use Shopware\Components\Routing\Context;
 use stdClass;
 
@@ -35,9 +40,7 @@ class RouterTestObject extends Enlight_Components_Test_TestCase
 {
     protected $errorHandler;
 
-    /**
-     * @before
-     */
+    #[Before]
     public function prepareUserAsException(): void
     {
         $this->errorHandler = set_error_handler(static function (int $errno, string $errstr) {
@@ -45,9 +48,7 @@ class RouterTestObject extends Enlight_Components_Test_TestCase
         }, E_USER_DEPRECATED);
     }
 
-    /**
-     * @after
-     */
+    #[After]
     public function restoreErrorHandler(): void
     {
         restore_error_handler();

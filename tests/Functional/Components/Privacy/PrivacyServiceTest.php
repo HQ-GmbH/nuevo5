@@ -31,13 +31,12 @@ namespace Shopware\Tests\Functional\Components\Privacy;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Privacy\PrivacyService;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-/**
- * @group EmotionPreset
- */
+#[Group('EmotionPreset')]
 class PrivacyServiceTest extends TestCase
 {
     use DatabaseTransactionBehaviour;

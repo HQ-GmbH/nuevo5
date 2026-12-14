@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Plugin\Backend\SwagUpdate\Components;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ShopwarePlugins\SwagUpdate\Components\UpdateCheck;
 use Zend_Http_Client;
@@ -36,7 +37,7 @@ class UpdateSourceTest extends TestCase
 
     public function testDisabledUpdateCheckSendsNoRequestAndOffersNoUpdate(): void
     {
-        $client = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $client = $this->createMock(Zend_Http_Client::class);
         $client->expects(static::never())->method('request');
 
         $updateCheck = new UpdateCheck($client, false, false, false);
@@ -51,9 +52,7 @@ class UpdateSourceTest extends TestCase
         static::assertMatchesRegularExpression("/'update' => \\[\\s*(\\/\\/[^\\n]*\\s*)*'enabled' => false,\\s*'url' => null,/", $config);
     }
 
-    /**
-     * @dataProvider coreFileProvider
-     */
+    #[DataProvider('coreFileProvider')]
     public function testCoreContainsNoUpstreamUpdateSource(string $file): void
     {
         $content = (string) file_get_contents(__DIR__ . '/../../../../../../' . $file);
@@ -66,7 +65,7 @@ class UpdateSourceTest extends TestCase
     /**
      * @return iterable<array{string}>
      */
-    public function coreFileProvider(): iterable
+    public static function coreFileProvider(): iterable
     {
         yield ['engine/Shopware/Configs/Default.php'];
         yield ['engine/Shopware/Components/DependencyInjection/services.xml'];

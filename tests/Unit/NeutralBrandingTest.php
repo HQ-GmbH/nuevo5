@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit;
 
 use FilesystemIterator;
 use Migrations_Migration3009;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -269,9 +270,7 @@ class NeutralBrandingTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider provideReplacedImages
-     */
+    #[DataProvider('provideReplacedImages')]
     public function testReplacedImageKeepsSizeAndIsGeneratedByProject(string $path, int $width, int $height): void
     {
         $size = getimagesize(self::ROOT . $path);

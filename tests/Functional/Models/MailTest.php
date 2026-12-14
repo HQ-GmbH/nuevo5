@@ -22,16 +22,22 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Mail\Mail;
 use Shopware\Models\Mail\Repository;
 use Shopware\Models\Order\Status;
 
+#[CoversMethod(\Shopware\Models\Mail\Mail::class, 'arrayGetPath')]
 class MailTest extends Enlight_Components_Test_TestCase
 {
     /**
@@ -140,9 +146,8 @@ class MailTest extends Enlight_Components_Test_TestCase
 
     /**
      * Testcase
-     *
-     * @depends testFromArrayWorks
      */
+    #[Depends('testFromArrayWorks')]
     public function testTranslationWorks(): void
     {
         $mail = new Mail();
@@ -223,7 +228,7 @@ class MailTest extends Enlight_Components_Test_TestCase
      */
     public function testSetStateShouldSetMailtypeToState(): void
     {
-        $statusMock = $this->createMock(Status::class);
+        $statusMock = static::createStub(Status::class);
 
         $statusMock
             ->method('getGroup')
@@ -268,7 +273,7 @@ class MailTest extends Enlight_Components_Test_TestCase
      */
     public function testShouldReturnCorrectMailTypeIfTypeIsOrderState(): void
     {
-        $statusMock = $this->createMock(Status::class);
+        $statusMock = static::createStub(Status::class);
 
         $statusMock->method('getGroup')
             ->willReturn(Status::GROUP_STATE);
@@ -288,7 +293,7 @@ class MailTest extends Enlight_Components_Test_TestCase
      */
     public function testShouldReturnCorrectMailTypeIfTypeIsPaymentState(): void
     {
-        $statusMock = $this->createMock(Status::class);
+        $statusMock = static::createStub(Status::class);
 
         $statusMock->method('getGroup')
             ->willReturn(Status::GROUP_PAYMENT);
@@ -303,9 +308,6 @@ class MailTest extends Enlight_Components_Test_TestCase
         static::assertTrue($mail->isPaymentStateMail());
     }
 
-    /**
-     * @covers \Shopware\Models\Mail\Mail::arrayGetPath
-     */
     public function testArrayGetPath(): void
     {
         $input = [

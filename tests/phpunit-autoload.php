@@ -20,7 +20,7 @@
  * not displayed. If PHP writes errors to a log file (log_errors=On, error_log set, as in the CI), they are
  * written there in PHP's own format, so the deprecation report of the CI still lists them.
  *
- * Why: tests with @runInSeparateProcess run in a child process that PHPUnit starts with display_errors=stderr,
+ * Why: tests with #[RunInSeparateProcess] run in a child process that PHPUnit starts with display_errors=stderr,
  * and PHPUnit counts any output on stderr as an error of the test. On newer PHP versions some third-party
  * packages raise compile-time deprecations when their files are loaded (for example Symfony 4.4 and
  * react/promise 2); they would fail such tests although the project code is not affected. The packages are

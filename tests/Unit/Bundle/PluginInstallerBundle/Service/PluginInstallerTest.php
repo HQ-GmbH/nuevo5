@@ -34,6 +34,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use PDO;
 use PDOStatement;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginInstaller;
@@ -43,6 +44,7 @@ use Shopware\Components\ShopwareReleaseStruct;
 use Shopware\Components\Snippet\DatabaseHandler;
 use Shopware\Kernel;
 
+#[AllowMockObjectsWithoutExpectations]
 class PluginInstallerTest extends TestCase
 {
     public function testRefreshPluginList(): void
@@ -77,8 +79,8 @@ class PluginInstallerTest extends TestCase
         $entityManager = $this->createMock(ModelManager::class);
         $entityManager->expects(static::any())->method('getConnection')->willReturn($connection);
 
-        $databaseHandler = $this->createMock(DatabaseHandler::class);
-        $requirementValidator = $this->createMock(RequirementValidator::class);
+        $databaseHandler = static::createStub(DatabaseHandler::class);
+        $requirementValidator = static::createStub(RequirementValidator::class);
 
         $statement = $this->createMock(PDOStatement::class);
         $statement->expects(static::once())->method('fetchAll')->willReturn([]);

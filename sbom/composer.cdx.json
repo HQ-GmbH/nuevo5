@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:811a9133-8b1c-5a1c-acf1-5310e8315477",
+    "serialNumber": "urn:uuid:3f235d64-588c-5a6b-b15b-ecfd652b4fad",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "3742eb07b627412bc2652c19685ad1dc"
+                "value": "544ee2819ea90993984988af39d5fe34"
             },
             {
                 "name": "scope",

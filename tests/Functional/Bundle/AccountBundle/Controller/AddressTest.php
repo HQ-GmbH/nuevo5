@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Controller;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Model\ModelManager;
@@ -167,9 +168,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         return (int) $crawler->filter('.address--item-content:contains("Fasanenstrasse 99")')->filter('input[name=addressId]')->attr('value');
     }
 
-    /**
-     * @depends testCreation
-     */
+    #[Depends('testCreation')]
     public function testEditPage(int $addressId): void
     {
         $this->ensureLogin();
@@ -179,9 +178,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals('Fasanenstrasse 99', $crawler->filter('input[name="address[street]"]')->attr('value'));
     }
 
-    /**
-     * @depends testCreation
-     */
+    #[Depends('testCreation')]
     public function testEdit(int $addressId): void
     {
         $this->ensureLogin();
@@ -209,9 +206,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals(4, $crawler->filter('.address--item-content')->count());
     }
 
-    /**
-     * @depends testCreation
-     */
+    #[Depends('testCreation')]
     public function testDeletion(int $addressId): void
     {
         $this->ensureLogin();
@@ -226,9 +221,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals(3, $crawler->filter('.address--item-content')->count());
     }
 
-    /**
-     * @depends testCreation
-     */
+    #[Depends('testCreation')]
     public function testDeletionOfDefaultAddressesShouldFail(): void
     {
         $this->expectException('RuntimeException');
@@ -239,9 +232,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         $this->doRequest('POST', '/address/delete/id/' . $addressId . '/', ['id' => $addressId]);
     }
 
-    /**
-     * @depends testDeletionOfDefaultAddressesShouldFail
-     */
+    #[Depends('testDeletionOfDefaultAddressesShouldFail')]
     public function testVerifyAddressDeletionOfDefaultAddressesShouldFail(): void
     {
         $this->ensureLogin();
@@ -251,9 +242,7 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals(3, $crawler->filter('.address--item-content')->count());
     }
 
-    /**
-     * @depends testCreation
-     */
+    #[Depends('testCreation')]
     public function testChangeOfBillingAddressReflectsInAccount(): void
     {
         $this->ensureLogin();

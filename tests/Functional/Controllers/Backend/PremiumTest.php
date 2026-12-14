@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class PremiumTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -112,9 +113,8 @@ class PremiumTest extends Enlight_Components_Test_Controller_TestCase
      * The testCreatePremiumArticle method is called before.
      *
      * @param string $lastId The id of the last created article
-     *
-     * @depends testCreatePremiumArticle
      */
+    #[Depends('testCreatePremiumArticle')]
     public function testEditPremiumArticle($lastId)
     {
         // Clear entitymanager to prevent weird 'model shop not persisted' errors.
@@ -139,10 +139,9 @@ class PremiumTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * This test-method tests the deleting of a premium-article.
      *
-     * @depends testCreatePremiumArticle
-     *
      * @param string $lastId
      */
+    #[Depends('testCreatePremiumArticle')]
     public function testDeletePremiumArticle($lastId)
     {
         $this->Request()->setMethod('POST');

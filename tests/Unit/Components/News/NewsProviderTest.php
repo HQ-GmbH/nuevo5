@@ -25,12 +25,14 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Nuevo5\Components\News\NewsProvider;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\HttpClient\GuzzleFactory;
 use Shopware_Components_Config;
 use Zend_Cache_Core;
 
+#[AllowMockObjectsWithoutExpectations]
 class NewsProviderTest extends TestCase
 {
     private const FEED_URL = 'https://nuevo5.de/news/de.xml';
@@ -188,7 +190,7 @@ class NewsProviderTest extends TestCase
         });
 
         /** @var GuzzleFactory&MockObject $factory */
-        $factory = $this->createMock(GuzzleFactory::class);
+        $factory = static::createStub(GuzzleFactory::class);
         $factory->method('createClient')->willReturnCallback(function (array $config) use ($handler): Client {
             $this->lastClientConfig = $config;
 
@@ -196,7 +198,7 @@ class NewsProviderTest extends TestCase
         });
 
         /** @var Zend_Cache_Core&MockObject $cache */
-        $cache = $this->createMock(Zend_Cache_Core::class);
+        $cache = static::createStub(Zend_Cache_Core::class);
         $cache->method('load')->willReturnCallback(function (string $id) {
             return $this->cacheStore[$id] ?? false;
         });

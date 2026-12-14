@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
 use DateTime;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Exception\ValidationException;
@@ -128,9 +132,7 @@ class UserTest extends TestCase
         return $user->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful(int $id): void
     {
         $this->resource->setRole('read');
@@ -140,9 +142,7 @@ class UserTest extends TestCase
         static::assertGreaterThan(0, $user['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeAbleToReturnObject(int $id): void
     {
         $this->resource->setRole('read');
@@ -154,9 +154,7 @@ class UserTest extends TestCase
         static::assertGreaterThan(0, $user->getId());
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $this->resource->setRole('read');
@@ -170,9 +168,7 @@ class UserTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeAbleToReturnObjects(): void
     {
         $this->resource->setRole('read');
@@ -204,9 +200,7 @@ class UserTest extends TestCase
         $this->resource->create($testData);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful(int $id): int
     {
         $this->resource->setRole('update');
@@ -227,9 +221,7 @@ class UserTest extends TestCase
         return $id;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateWithInvalidDataShouldThrowValidationException(int $id): void
     {
         $this->expectException(ValidationException::class);
@@ -258,9 +250,7 @@ class UserTest extends TestCase
         $this->resource->update(0, []);
     }
 
-    /**
-     * @depends testUpdateShouldBeSuccessful
-     */
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful(int $id): void
     {
         $this->resource->setRole('delete');

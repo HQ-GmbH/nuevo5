@@ -24,6 +24,7 @@ use Enlight_Components_Snippet_Resource;
 use Enlight_Template_Default;
 use Enlight_Template_Manager;
 use FilesystemIterator;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -35,6 +36,7 @@ use SmartyException;
  * Enlight_Template_Default, \Nuevo5\Components\Template\Inheritance, \Nuevo5\Components\Template\CodeFrame and
  * Enlight_Components_Snippet_Resource).
  */
+#[AllowMockObjectsWithoutExpectations]
 class Smarty4CompatibilityTest extends TestCase
 {
     private string $directory;
@@ -221,7 +223,7 @@ class Smarty4CompatibilityTest extends TestCase
         $manager->setCompileDir($this->directory . '/compile');
         $manager->setTemplateDir([$this->directory . '/a', $this->directory . '/b']);
 
-        $snippets = $this->createMock(Enlight_Components_Snippet_Manager::class);
+        $snippets = static::createStub(Enlight_Components_Snippet_Manager::class);
         $snippets->method('getNamespace')->willReturnCallback(function ($namespace) {
             $snippetNamespace = $this->createMock(Enlight_Components_Snippet_Namespace::class);
             $snippetNamespace->method('get')->willReturnCallback(static function ($name) use ($namespace) {

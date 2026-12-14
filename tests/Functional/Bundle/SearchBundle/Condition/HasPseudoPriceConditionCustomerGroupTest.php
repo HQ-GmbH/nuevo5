@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
@@ -29,6 +32,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 use Doctrine\Common\Collections\ArrayCollection;
 use Exception;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\SearchBundle\Condition\HasPseudoPriceCondition;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -64,10 +68,9 @@ class HasPseudoPriceConditionCustomerGroupTest extends TestCase
     }
 
     /**
-     * @dataProvider getCustomerGroupPseudoPrices
-     *
      * @param array<self::PRODUCT_NUMBER> $expectedNumber
      */
+    #[DataProvider('getCustomerGroupPseudoPrices')]
     public function testPseudoPriceOnlyAvailableForSpecificCustomerGroup(
         bool $hasCurrentCustomerGroupPseudoPrice,
         bool $hasFallbackCustomerGroupPseudoPrice,
@@ -89,7 +92,7 @@ class HasPseudoPriceConditionCustomerGroupTest extends TestCase
         );
     }
 
-    public function getCustomerGroupPseudoPrices(): Generator
+    public static function getCustomerGroupPseudoPrices(): Generator
     {
         yield 'No customer group has pseudo price' => [
             false,
@@ -114,11 +117,10 @@ class HasPseudoPriceConditionCustomerGroupTest extends TestCase
     }
 
     /**
-     * @dataProvider getCustomerGroupPseudoPricesWithVariants
-     *
      * @param array<self::PRODUCT_NUMBER> $expectedNumber
      * @param array<string>               $expectedNumber
      */
+    #[DataProvider('getCustomerGroupPseudoPricesWithVariants')]
     public function testPseudoPriceOnlyAvailableForSpecificCustomerGroupWithVariants(
         bool $hasCurrentCustomerGroupPseudoPrice,
         bool $hasFallbackCustomerGroupPseudoPrice,
@@ -163,7 +165,7 @@ class HasPseudoPriceConditionCustomerGroupTest extends TestCase
         );
     }
 
-    public function getCustomerGroupPseudoPricesWithVariants(): Generator
+    public static function getCustomerGroupPseudoPricesWithVariants(): Generator
     {
         yield 'No customer group has pseudo price' => [
             false,

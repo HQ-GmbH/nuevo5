@@ -31,6 +31,8 @@ namespace Shopware\Tests\Unit\Components\Cart;
 
 use Doctrine\DBAL\Connection;
 use Generator;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -39,6 +41,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Tax;
 use Shopware\Components\Cart\Struct\Price;
 use Shopware\Components\Cart\TaxAggregator;
 
+#[AllowMockObjectsWithoutExpectations]
 class TaxAggregatorTest extends TestCase
 {
     private const REGULAR_TAX_RATE = 19.0;
@@ -50,11 +53,10 @@ class TaxAggregatorTest extends TestCase
     private const SHIPPING_COSTS_WITH_TAX = self::SHIPPING_COSTS_NET * (self::SHIPPING_COSTS_TAX_RATE / 100);
 
     /**
-     * @dataProvider positionsTaxSumDataProvider
-     *
      * @param array<float>|null         $expected
      * @param array<string, mixed>|null $positions
      */
+    #[DataProvider('positionsTaxSumDataProvider')]
     public function testPositionsTaxSum(
         ?array $expected,
         float $maximumTaxRate,
@@ -89,7 +91,7 @@ class TaxAggregatorTest extends TestCase
     /**
      * @return Generator<array>
      */
-    public function positionsTaxSumDataProvider(): Generator
+    public static function positionsTaxSumDataProvider(): Generator
     {
         yield 'No positions' => [
             null,
@@ -187,11 +189,10 @@ class TaxAggregatorTest extends TestCase
     }
 
     /**
-     * @dataProvider shippingCostsTaxSumDataProvider
-     *
      * @param array<float>|null $expected
      * @param array<Price>|null $shippingCostsTaxProportional
      */
+    #[DataProvider('shippingCostsTaxSumDataProvider')]
     public function testShippingCostsTaxSum(
         ?array $expected = null,
         ?float $shippingCostsTax = null,
@@ -224,7 +225,7 @@ class TaxAggregatorTest extends TestCase
     /**
      * @return Generator<array>
      */
-    public function shippingCostsTaxSumDataProvider(): Generator
+    public static function shippingCostsTaxSumDataProvider(): Generator
     {
         yield 'No shipping costs tax rate' => [];
 
@@ -234,7 +235,7 @@ class TaxAggregatorTest extends TestCase
             ],
             self::SHIPPING_COSTS_TAX_RATE,
             [
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE,
@@ -259,35 +260,35 @@ class TaxAggregatorTest extends TestCase
             ],
             self::SHIPPING_COSTS_TAX_RATE,
             [
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE,
                         'getTax' => 1.1,
                     ]
                 ),
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE,
                         'getTax' => 1.1,
                     ]
                 ),
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE + 1,
                         'getTax' => 1.1,
                     ]
                 ),
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE + 1,
                         'getTax' => 1.1,
                     ]
                 ),
-                $this->createConfiguredMock(
+                static::createConfiguredStub(
                     Price::class,
                     [
                         'getTaxRate' => self::SHIPPING_COSTS_TAX_RATE - 1,
@@ -299,11 +300,10 @@ class TaxAggregatorTest extends TestCase
     }
 
     /**
-     * @dataProvider getVoucherTaxRateDataProvider
-     *
      * @param array<float>|null $expected
      * @param array<array>|null $positions
      */
+    #[DataProvider('getVoucherTaxRateDataProvider')]
     public function testGetVoucherTaxRate(
         ?array $expected = null,
         ?array $positions = null,
@@ -355,7 +355,7 @@ class TaxAggregatorTest extends TestCase
     /**
      * @return Generator<array>
      */
-    public function getVoucherTaxRateDataProvider(): Generator
+    public static function getVoucherTaxRateDataProvider(): Generator
     {
         // These datasets test, whether the config/fallback value is returned in case we provide the default or no tax mode
         foreach (['default', null, ''] as $voucherTaxMode) {
@@ -420,11 +420,10 @@ class TaxAggregatorTest extends TestCase
     }
 
     /**
-     * @dataProvider taxSumDataProvider
-     *
      * @param array<numeric-string, float>                                                                                                                                      $expected
      * @param array{content?: non-empty-array, sShippingcostsTax?: float, sShippingcostsTaxProportional?: array<Price>, sShippingcostsNet: float, sShippingcostsWithTax: float} $basket
      */
+    #[DataProvider('taxSumDataProvider')]
     public function testTaxSum(array $expected, array $basket): void
     {
         $subject = new TaxAggregator(
@@ -441,7 +440,7 @@ class TaxAggregatorTest extends TestCase
     /**
      * @return Generator<array>
      */
-    public function taxSumDataProvider(): Generator
+    public static function taxSumDataProvider(): Generator
     {
         yield 'Empty basket' => [
             [],

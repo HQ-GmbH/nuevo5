@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -46,6 +49,7 @@ function ini_set($varname, $value)
 
 namespace Shopware\Tests\Unit\Components;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\MemoryLimit;
 
@@ -69,7 +73,7 @@ class MemoryMock
 
 class MemoryLimitTest extends TestCase
 {
-    public function getBytesConversionTestData()
+    public static function getBytesConversionTestData()
     {
         return [
             ['2k', 2048],
@@ -90,11 +94,10 @@ class MemoryLimitTest extends TestCase
     }
 
     /**
-     * @dataProvider getBytesConversionTestData
-     *
      * @param string $limit
      * @param int    $bytes
      */
+    #[DataProvider('getBytesConversionTestData')]
     public function testBytesConversion($limit, $bytes)
     {
         static::assertEquals($bytes, MemoryLimit::convertToBytes($limit));

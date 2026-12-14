@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Models;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
+use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Random;
@@ -95,9 +96,7 @@ class LazyLoadingTest extends TestCase
         return $customer;
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testLoadExplicit(Customer $customer): void
     {
         $customerId = $customer->getId();
@@ -117,9 +116,7 @@ class LazyLoadingTest extends TestCase
         static::assertEquals($customer->getGroupKey(), $group->getKey());
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testDqlJoinQuery(Customer $customer): void
     {
         $customerId = $customer->getId();
@@ -139,9 +136,7 @@ class LazyLoadingTest extends TestCase
         static::assertEquals($customer->getGroupKey(), $group->getKey());
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testDqlFetchEagerQuery(Customer $customer): void
     {
         $customerId = $customer->getId();
@@ -162,9 +157,7 @@ class LazyLoadingTest extends TestCase
         static::assertEquals($customer->getGroupKey(), $group->getKey());
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testDqlLazyQuery(Customer $customer): void
     {
         $customerId = $customer->getId();
@@ -184,9 +177,7 @@ class LazyLoadingTest extends TestCase
         static::assertEquals($customer->getGroupKey(), $group->getKey());
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testLazyLoad(Customer $customer): void
     {
         $customerId = $customer->getId();
@@ -205,9 +196,7 @@ class LazyLoadingTest extends TestCase
         static::assertEquals($customer->getGroupKey(), $group->getKey());
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testCanCreateEntityWithReference(Customer $customer): Customer
     {
         static::assertNotNull($customer->getGroup());
@@ -247,9 +236,7 @@ class LazyLoadingTest extends TestCase
         return $customer;
     }
 
-    /**
-     * @depends testCanCreateEntity
-     */
+    #[Depends('testCanCreateEntity')]
     public function testCanUpdateEntityWithReference(Customer $customer): Customer
     {
         static::assertNotNull($customer->getGroup());

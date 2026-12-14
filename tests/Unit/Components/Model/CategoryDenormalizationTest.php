@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Model;
@@ -27,6 +30,8 @@ namespace Shopware\Tests\Unit\Components\Model;
 use Exception;
 use PDO;
 use PDOException;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Model\CategoryDenormalization;
 
@@ -34,6 +39,9 @@ class PDOMock extends PDO
 {
 }
 
+#[CoversMethod(\Shopware\Components\Model\CategoryDenormalization::class, 'setConnection')]
+#[CoversMethod(\Shopware\Components\Model\CategoryDenormalization::class, 'getConnection')]
+#[CoversMethod(\Shopware\Components\Model\CategoryDenormalization::class, 'getParentCategoryIds')]
 class CategoryDenormalizationTest extends TestCase
 {
     /**
@@ -76,22 +84,15 @@ class CategoryDenormalizationTest extends TestCase
         parent::setUp();
     }
 
-    /**
-     * @covers \Shopware\Components\Model\CategoryDenormalization::setConnection
-     * @covers \Shopware\Components\Model\CategoryDenormalization::getConnection
-     */
     public function testSetConnection(): void
     {
-        $pdo = $this->createMock(PDOMock::class);
+        $pdo = static::createStub(PDOMock::class);
 
         $this->component->setConnection($pdo);
 
         static::assertSame($pdo, $this->component->getConnection());
     }
 
-    /**
-     * @covers \Shopware\Components\Model\CategoryDenormalization::getParentCategoryIds
-     */
     public function testGetParentCategoryIdsReturnsArrayWithCategoryIds(): void
     {
         $expectedResult = [5, 4, 2];
@@ -179,9 +180,7 @@ class CategoryDenormalizationTest extends TestCase
         static::assertEquals($expectedResult, $result);
     }
 
-    /**
-     * @depends testAddAssignment
-     */
+    #[Depends('testAddAssignment')]
     public function testMoveCategory(): void
     {
         // Assign to Getränke
@@ -217,9 +216,7 @@ class CategoryDenormalizationTest extends TestCase
         static::assertEquals(7, $this->getRowCount('s_articles_categories_ro'));
     }
 
-    /**
-     * @depends testAddAssignment
-     */
+    #[Depends('testAddAssignment')]
     public function testMoveLeafCategory(): void
     {
         // Assign to Getränke

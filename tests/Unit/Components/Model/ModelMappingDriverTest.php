@@ -25,6 +25,7 @@ use Doctrine\Persistence\Proxy;
 use Nuevo5\Components\Model\ClassUtils;
 use Nuevo5\Components\Model\LegacyDoctrineClasses;
 use Nuevo5\Components\Model\ModelMappingDriver;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Tests\Unit\Components\Model\Fixtures\AnnotationBridge\AnnotatedCategory;
@@ -50,11 +51,10 @@ class ModelMappingDriverTest extends TestCase
     }
 
     /**
-     * @dataProvider modelProvider
-     *
      * @param class-string $annotated
      * @param class-string $attributed
      */
+    #[DataProvider('modelProvider')]
     public function testAnnotationBridgeMatchesAttributeMapping(string $annotated, string $attributed): void
     {
         $driver = new ModelMappingDriver();

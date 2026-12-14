@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Plugins\Core\PaymentMethods\Components;
 
 use Enlight_Components_Test_Plugin_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Models\Customer\PaymentData;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Payment\Payment;
@@ -191,9 +192,7 @@ class SepaPaymentMethodTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertFalse($lastPayment['sSepaUseBillingData']);
     }
 
-    /**
-     * @depends testSavePaymentDataInitialEmptyData
-     */
+    #[Depends('testSavePaymentDataInitialEmptyData')]
     public function testSavePaymentDataUpdatePrevious(): void
     {
         $this->Request()->setQuery([

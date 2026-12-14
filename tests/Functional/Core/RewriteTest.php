@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Core;
@@ -27,6 +30,7 @@ namespace Shopware\Tests\Functional\Core;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
@@ -98,9 +102,7 @@ class RewriteTest extends Enlight_Components_Test_TestCase
         $this->shop = $shop;
     }
 
-    /**
-     * * @dataProvider provider
-     */
+    #[DataProvider('provider')]
     public function testRewriteString(string $string, string $result): void
     {
         static::assertEquals($result, $this->rewriteTable->sCleanupPath($string));
@@ -109,7 +111,7 @@ class RewriteTest extends Enlight_Components_Test_TestCase
     /**
      * @return array<array{0: string, 1: string}>
      */
-    public function provider(): array
+    public static function provider(): array
     {
         return [
             [' a  b ', 'a-b'],

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Plugin;
@@ -37,8 +40,6 @@ use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
  *         'caching' => 0
  *     )
  * );
- *
- * @runInSeparateProcess
  */
 abstract class TestCase extends \PHPUnit\Framework\TestCase
 {

@@ -22,12 +22,16 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -207,9 +211,7 @@ class CustomerTest extends TestCase
         return $customer->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful(int $id): void
     {
         $customer = $this->resource->getOne($id);
@@ -217,9 +219,7 @@ class CustomerTest extends TestCase
         static::assertGreaterThan(0, $customer['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneByNumberShouldBeSuccessful(int $id): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -233,9 +233,7 @@ class CustomerTest extends TestCase
         static::assertEquals($id, $customer->getId());
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeAbleToReturnObject(int $id): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -245,9 +243,7 @@ class CustomerTest extends TestCase
         static::assertGreaterThan(0, $customer->getId());
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $result = $this->resource->getList();
@@ -259,9 +255,7 @@ class CustomerTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeAbleToReturnObjects(): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -312,9 +306,7 @@ class CustomerTest extends TestCase
         $this->resource->create($testData);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful(int $id): int
     {
         $testData = [
@@ -352,9 +344,7 @@ class CustomerTest extends TestCase
         return $id;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateByNumberShouldBeSuccessful(int $id): ?string
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -384,9 +374,7 @@ class CustomerTest extends TestCase
         return $number;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateWithInvalidDataShouldThrowValidationException(int $id): void
     {
         $this->expectException(ValidationException::class);
@@ -414,9 +402,7 @@ class CustomerTest extends TestCase
         $this->resource->update(0, []);
     }
 
-    /**
-     * @depends testUpdateShouldBeSuccessful
-     */
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful(int $id): void
     {
         $customer = $this->resource->delete($id);
@@ -642,9 +628,7 @@ class CustomerTest extends TestCase
         static::assertEquals($context->getShop()->getCustomerGroup()->getKey(), $customer->getGroup()->getKey());
     }
 
-    /**
-     * @group failing
-     */
+    #[\PHPUnit\Framework\Attributes\Group('failing')]
     public function testCreateCustomerCreatesCustomerAttribute(): void
     {
         $data = [

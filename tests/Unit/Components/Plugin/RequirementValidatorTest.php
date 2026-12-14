@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Plugin;
@@ -27,6 +30,7 @@ namespace Shopware\Tests\Unit\Components\Plugin;
 use Enlight_Components_Snippet_Manager;
 use Enlight_Components_Snippet_Namespace;
 use Exception;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
@@ -34,6 +38,7 @@ use Shopware\Components\Plugin\RequirementValidator;
 use Shopware\Components\Plugin\XmlReader\XmlPluginReader;
 use Shopware\Models\Plugin\Plugin;
 
+#[AllowMockObjectsWithoutExpectations]
 class RequirementValidatorTest extends TestCase
 {
     /**
@@ -205,7 +210,7 @@ class RequirementValidatorTest extends TestCase
 
     private function getValidator(array $plugins)
     {
-        $repo = $this->createMock(ModelRepository::class);
+        $repo = static::createStub(ModelRepository::class);
         $defaults = ['active' => false, 'installed' => null];
 
         foreach ($plugins as $pluginInfo) {

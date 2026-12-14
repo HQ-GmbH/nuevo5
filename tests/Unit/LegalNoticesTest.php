@@ -116,6 +116,7 @@ class LegalNoticesTest extends TestCase
         $license = $this->read('license.txt');
         $agpl = (string) strstr($license, '                    GNU AFFERO GENERAL PUBLIC LICENSE');
         static::assertStringContainsString('Version 3, 19 November 2007', $agpl);
+        static::assertNotSame('', $agpl);
         static::assertStringEndsWith($agpl, $file);
     }
 
