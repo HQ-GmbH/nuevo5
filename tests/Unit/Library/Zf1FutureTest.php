@@ -27,6 +27,7 @@ use Zend_Auth_Adapter_Http;
 use Zend_Auth_Storage_Session;
 use Zend_Currency;
 use Zend_Date;
+use Zend_Db_Select;
 use Zend_Locale;
 use Zend_Locale_Data;
 use Zend_Locale_Format;
@@ -44,6 +45,7 @@ class Zf1FutureTest extends TestCase
     private const OVERRIDES = [
         'Zend/Auth/Adapter/Http.php' => '942b97ca33dd834ce35d5f8e03c10f1c33f0a332999acf4174fc9ce5c3e8f0af',
         'Zend/Auth/Storage/Session.php' => '992edae34b934eac5bf955376163754a63927b6a47c15811e17eb3f46057bb3f',
+        'Zend/Db/Select.php' => 'eb91dc122b3320a48da60041035d79b0ea922b4e79c86b20874459a03580d2c1',
         'Zend/Locale/Data.php' => 'b95632377e5e4692b255bac32dbd373202494ac997d7b98e1efb15f958322d4d',
     ];
 
@@ -75,7 +77,7 @@ class Zf1FutureTest extends TestCase
 
     public function testOverridesAreLoadedFromTheCore(): void
     {
-        foreach ([Zend_Auth_Adapter_Http::class, Zend_Auth_Storage_Session::class, Zend_Locale_Data::class] as $class) {
+        foreach ([Zend_Auth_Adapter_Http::class, Zend_Auth_Storage_Session::class, Zend_Db_Select::class, Zend_Locale_Data::class] as $class) {
             static::assertStringContainsString('/engine/Library/Zend/', $this->fileOf($class), $class);
         }
     }
