@@ -627,10 +627,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/firebase/php-jwt@6.11.1",
+            "bom-ref": "pkg:composer/firebase/php-jwt@7.3.0",
             "name": "firebase/php-jwt",
-            "version": "6.11.1",
-            "purl": "pkg:composer/firebase/php-jwt@6.11.1",
+            "version": "7.3.0",
+            "purl": "pkg:composer/firebase/php-jwt@7.3.0",
             "licenses": [
                 {
                     "license": {
@@ -642,11 +642,11 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/php-jwt.git",
-                    "comment": "reference d1e91ecf8c598d073d0995afa8cd5c75c6e19e66"
+                    "comment": "reference 80013d089d8de1b69c8cf4b495d44c11738d8ef3"
                 },
                 {
                     "type": "website",
-                    "url": "https://github.com/firebase/php-jwt"
+                    "url": "https://github.com/googleapis/php-jwt"
                 }
             ]
         },
@@ -677,10 +677,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/auth@1.37.2",
+            "bom-ref": "pkg:composer/google/auth@1.56.0",
             "name": "google/auth",
-            "version": "1.37.2",
-            "purl": "pkg:composer/google/auth@1.37.2",
+            "version": "1.56.0",
+            "purl": "pkg:composer/google/auth@1.56.0",
             "licenses": [
                 {
                     "license": {
@@ -692,11 +692,11 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-auth-library-php.git",
-                    "comment": "reference 25eed0045d8cf107424a8b9010c9fdcc0734ceb0"
+                    "comment": "reference 750eedc8877d66d2bfb26897b93852a21b597d55"
                 },
                 {
                     "type": "website",
-                    "url": "http://github.com/google/google-auth-library-php"
+                    "url": "https://github.com/googleapis/google-auth-library-php"
                 }
             ]
         },

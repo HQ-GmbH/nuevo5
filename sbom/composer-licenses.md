@@ -30,9 +30,9 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `ezimuel/guzzlestreams` | 3.1.0 | MIT |
 | `ezimuel/ringphp` | 1.4.1 | MIT |
 | `fig/link-util` | 1.2.0 | MIT |
-| `firebase/php-jwt` | 6.11.1 | BSD-3-Clause |
+| `firebase/php-jwt` | 7.3.0 | BSD-3-Clause |
 | `friendsofphp/proxy-manager-lts` | 1.0.19 | MIT |
-| `google/auth` | 1.37.2 | Apache-2.0 |
+| `google/auth` | 1.56.0 | Apache-2.0 |
 | `google/cloud-core` | 1.53.1 | Apache-2.0 |
 | `google/cloud-storage` | 1.38.0 | Apache-2.0 |
 | `guzzlehttp/guzzle` | 7.18.0 | MIT |
