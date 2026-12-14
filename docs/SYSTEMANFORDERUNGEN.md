@@ -1,10 +1,10 @@
 # Systemanforderungen
 
-Stand: 14.12.2026. nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
+Stand: 14.12.2026 (Tests ergänzt). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
 
 Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Web-Installer, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
 
-*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 5.7.0 or later or MariaDB 10.4.3 or later, the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0 only. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
+*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 5.7.0 or later or MariaDB 10.4.3 or later, the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
 
 ## PHP
 
@@ -34,9 +34,12 @@ Apache mit `mod_rewrite` (Regeln in der mitgelieferten `.htaccess`). Andere Webs
 
 Der Kern nutzt den PHP-Client `elasticsearch/elasticsearch` in Version 7. Die Elasticsearch-Anbindung ist unter dem aktuellen Stand nicht in der CI geprüft.
 
-## Was die automatischen Tests abdecken
+## Was getestet wird
 
-Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**. Andere Datenbankversionen, MariaDB, andere Webserver und Elasticsearch sind nicht geprüft. Grenzen der Tests: siehe [`README.md`](../README.md).
+- **Automatisch:** Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**.
+- **Persönlich:** Code-Änderungen prüfen wir vor dem Merge zusätzlich von Hand in Testshops mit PHP 8.3, 8.4 und 8.5 auf **Apache 2.4** und **MariaDB 10.11**, jeweils mit Demodaten. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront und Backend.
+
+Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft. Grenzen der Tests: siehe [`README.md`](../README.md).
 
 ## Umstieg von Shopware 5
 

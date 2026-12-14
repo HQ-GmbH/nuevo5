@@ -30,6 +30,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
+| Testumfang dokumentiert: automatisch in der CI (PHP 8.3 bis 8.5, MySQL 8.0) und persönlich vor dem Merge in Testshops (PHP 8.3 bis 8.5, Apache 2.4, MariaDB 10.11, Update über den Updater, Storefront und Backend von Hand); Umstiegs-Check meldet MariaDB 10.11 als OK | umgesetzt | Betreiber | 2026-12-14 | [Systemanforderungen](docs/SYSTEMANFORDERUNGEN.md#was-getestet-wird) |
 | Systemprüfung verlangt MariaDB ab 10.4.3 statt 10.1.0 (Doctrine DBAL 4), MySQL weiter ab 5.7.0; gilt für Web-Installer, Systeminfo und Umstiegs-Check. Alle Anforderungen auf einer Seite: [`docs/SYSTEMANFORDERUNGEN.md`](docs/SYSTEMANFORDERUNGEN.md) | umgesetzt | Betreiber | 2026-12-14 | [Systemanforderungen](docs/SYSTEMANFORDERUNGEN.md) |
 | Schritt „Lizenz“ zeigt die lokale `license.txt`, keine Zustimmung nötig, Texte in acht Sprachen angepasst | umgesetzt | Betreiber | 2026-12-11 | [Installer-Lizenzschritt](docs/handbuch/STICHPUNKTE.md#installer-lizenzschritt) |
 | Installer und Updater in den Farben des Projekts (Petrol statt Blau); Pfeile, Häkchen und Hinweissymbol als Zeichen der Systemschriften statt der Icon-Schrift `scc.woff` | umgesetzt | Betreiber | 2026-12-12 | [Neutrale Grafiken](docs/handbuch/STICHPUNKTE.md#neutrale-grafiken) |
