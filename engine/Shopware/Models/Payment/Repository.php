@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Payment;
@@ -52,7 +55,7 @@ class Repository extends ModelRepository
     {
         $builder = $this->getActivePaymentsQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -105,7 +108,7 @@ class Repository extends ModelRepository
     {
         $builder = $this->getAllPaymentsQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -189,11 +192,11 @@ class Repository extends ModelRepository
         }
 
         if ($offset !== null) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
 
         if ($limit !== null) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder;

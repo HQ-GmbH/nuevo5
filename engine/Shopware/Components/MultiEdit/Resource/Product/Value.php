@@ -29,6 +29,7 @@ namespace Shopware\Components\MultiEdit\Resource\Product;
 
 use DateTime;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelEntity;
 
 /**
@@ -91,8 +92,8 @@ class Value
         }
         // Ignore empty results; add pagination
         $builder->andWhere("{$column} != ''")
-            ->setFirstResult($queryConfig['offset'])
-            ->setMaxResults($queryConfig['limit']);
+            ->setFirstResult((int) $queryConfig['offset'])
+            ->setMaxResults(ResultLimit::toNullableInt($queryConfig['limit']));
 
         /** @var Query<array<string, mixed>> $query */
         $query = $builder->getQuery();

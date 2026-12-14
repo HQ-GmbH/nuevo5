@@ -28,6 +28,7 @@
 namespace Shopware\Components\MultiEdit\Resource\Product;
 
 use DateTime;
+use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Models\Article\Detail;
 use Shopware\Models\MultiEdit\Queue as QueueModel;
@@ -100,7 +101,7 @@ class Queue
         // Read details
         $query = $entityManager->createQuery('SELECT q.detailId from \Shopware\Models\MultiEdit\QueueArticle q WHERE q.queueId = ?1 ORDER BY q.id ASC');
         $query->setParameter(1, $queueId);
-        $query->setMaxResults($number);
+        $query->setMaxResults(ResultLimit::toNullableInt($number));
         $result = $query->getResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
         // We only need the first column of the result
         $result = array_map(

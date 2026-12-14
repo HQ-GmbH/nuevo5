@@ -26,6 +26,7 @@ use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Types\Type;
 use LogicException;
 use Nuevo5\Components\BridgeDeprecation;
+use Nuevo5\Components\ResultLimit;
 
 /**
  * Query builder of the core connection ({@see Connection::createQueryBuilder()}).
@@ -37,6 +38,7 @@ use Nuevo5\Components\BridgeDeprecation;
  * - resetQueryPart() and resetQueryParts() for the parts "where", "groupBy", "having" and "orderBy"
  * - getQueryPart() and getQueryParts() for the part "select"
  * - parameter types as integers (\PDO::PARAM_* and the former ParameterType/Connection::PARAM_*_ARRAY values)
+ * - setFirstResult() and setMaxResults() with numeric strings, floats without fractional part and (setFirstResult()) null
  *
  * Addition of nuevo5 without deprecation: getSelectExpressions() returns the select expressions, which Doctrine DBAL 4
  * no longer exposes.
@@ -108,6 +110,28 @@ class QueryBuilder extends DbalQueryBuilder
         self::triggerDeprecation('dbal-querybuilder-getconnection', 'QueryBuilder::getConnection() was removed in Doctrine DBAL 4; nuevo5 keeps it. Use the connection that created the query builder instead.');
 
         return $this->bridgeConnection;
+    }
+
+    /**
+     * Doctrine DBAL 4 accepts only int; numeric strings (e.g. request parameters) are converted, null becomes 0
+     * (bridge, see {@see ResultLimit::normalize()}).
+     *
+     * @param int|string|float|null $firstResult
+     */
+    public function setFirstResult(mixed $firstResult): self
+    {
+        return parent::setFirstResult(ResultLimit::normalize($firstResult, 'dbal-querybuilder-result-limit', 'QueryBuilder::setFirstResult', false));
+    }
+
+    /**
+     * Doctrine DBAL 4 accepts only int|null; numeric strings (e.g. request parameters) are converted (bridge, see
+     * {@see ResultLimit::normalize()}).
+     *
+     * @param int|string|float|null $maxResults
+     */
+    public function setMaxResults(mixed $maxResults): self
+    {
+        return parent::setMaxResults(ResultLimit::normalize($maxResults, 'dbal-querybuilder-result-limit', 'QueryBuilder::setMaxResults', true));
     }
 
     public function setParameter(

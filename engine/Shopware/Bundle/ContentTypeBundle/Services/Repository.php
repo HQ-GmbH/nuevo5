@@ -141,11 +141,11 @@ class Repository implements RepositoryInterface
         $query = $this->getQuery();
 
         if ($limit) {
-            $query->setMaxResults($limit);
+            $query->setMaxResults((int) $limit);
         }
 
         if ($offset) {
-            $query->setFirstResult($offset);
+            $query->setFirstResult((int) $offset);
         }
 
         if (!empty($sort)) {

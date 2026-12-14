@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Service\CrudService;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
@@ -197,8 +198,8 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
             ->innerJoin('product', 's_articles_details', 'variant', 'variant.id = product.main_detail_id')
             ->where('streamProducts.stream_id = :streamId')
             ->setParameter('streamId', $streamId)
-            ->setFirstResult($this->Request()->getParam('start', 0))
-            ->setMaxResults($this->Request()->getParam('limit', 25))
+            ->setFirstResult((int) $this->Request()->getParam('start', 0))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit', 25)))
         ;
 
         $products = $query->executeQuery()->fetchAllAssociative();

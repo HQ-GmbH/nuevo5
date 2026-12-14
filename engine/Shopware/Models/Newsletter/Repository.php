@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Models\Newsletter;
@@ -51,8 +54,8 @@ class Repository extends ModelRepository
         // Get the query and prepare the limit statement
         $builder = $this->getListGroupsQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -101,8 +104,8 @@ class Repository extends ModelRepository
         // get the query and prepare the limit statement
         $builder = $this->getListAddressesQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -162,8 +165,8 @@ class Repository extends ModelRepository
         // Get the query and prepare the limit statement
         $builder = $this->getListSenderQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -215,8 +218,8 @@ class Repository extends ModelRepository
         // get the query and prepare the limit statement
         $builder = $this->getListNewslettersQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();

@@ -58,7 +58,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
             throw new Enlight_Controller_Exception('Product not found', 404);
         }
 
-        $this->Response()->setStatusCode($config->get('PageNotFoundCode', 404));
+        $this->Response()->setStatusCode((int) $config->get('PageNotFoundCode', 404));
         $this->View()->assign('sRelatedArticles', $this->container->get('modules')->Marketing()->sGetSimilarArticles(
             (int) $this->Request()->getParam('sArticle'),
             (int) $config->get('maxcrosssimilar', 4)

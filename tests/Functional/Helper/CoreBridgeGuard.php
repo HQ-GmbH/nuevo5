@@ -25,16 +25,31 @@ use Psr\Log\AbstractLogger;
 use Stringable;
 
 /**
- * Makes sure that the core no longer relies on the bridge for parameter names with a leading colon
- * (Nuevo5\Components\Dbal\Connection::normalizeNames(), see docs/handbuch/STICHPUNKTE.md).
+ * Makes sure that the core does not rely on bridges that are meant for plugins only (see docs/handbuch/STICHPUNKTE.md):
+ * - parameter names with a leading colon (Nuevo5\Components\Dbal\Connection::normalizeNames())
+ * - offset and limit as strings or floats at setFirstResult()/setMaxResults() of the ORM and DBAL query builders
+ *   (Nuevo5\Components\ResultLimit::normalize())
  *
- * Registered in tests/Functional/bootstrap.php: every use of the bridge during the functional tests throws
+ * Registered in tests/Functional/bootstrap.php: every use of these bridges during the functional tests throws
  * a LogicException with the calling code, unless the test runs it inside allow() on purpose. Uses that are
  * swallowed by a catch block are collected and reported when the test run ends; the run then exits with 1.
  */
-final class ColonParameterBridgeGuard extends AbstractLogger
+final class CoreBridgeGuard extends AbstractLogger
 {
-    public const LINK = BridgeDeprecation::DOCUMENTATION . '#dbal-parameter-colon';
+    public const LINK_PARAMETER_COLON = BridgeDeprecation::DOCUMENTATION . '#dbal-parameter-colon';
+
+    public const LINK_ORM_RESULT_LIMIT = BridgeDeprecation::DOCUMENTATION . '#orm-querybuilder-result-limit';
+
+    public const LINK_DBAL_RESULT_LIMIT = BridgeDeprecation::DOCUMENTATION . '#dbal-querybuilder-result-limit';
+
+    /**
+     * Guarded bridges: link of the deprecation => advice for the error message.
+     */
+    private const ADVICE = [
+        self::LINK_PARAMETER_COLON => 'Parameter name with a leading colon passed to the database connection by %s. Pass the name without the colon, e.g. "id" instead of ":id".',
+        self::LINK_ORM_RESULT_LIMIT => 'Offset or limit that is not an integer passed to setFirstResult()/setMaxResults() of the ORM query builder by %s. Cast the value, e.g. (int) $request->getParam(\'start\') or ResultLimit::toNullableInt() for an optional limit.',
+        self::LINK_DBAL_RESULT_LIMIT => 'Offset or limit that is not an integer passed to setFirstResult()/setMaxResults() of the DBAL query builder by %s. Cast the value, e.g. (int) $request->getParam(\'start\') or ResultLimit::toNullableInt() for an optional limit.',
+    ];
 
     private static bool $registered = false;
 
@@ -59,7 +74,7 @@ final class ColonParameterBridgeGuard extends AbstractLogger
     }
 
     /**
-     * Runs the callback with the bridge allowed; only for tests of the bridge itself.
+     * Runs the callback with the bridges allowed; only for tests of the bridges themselves.
      *
      * @template T
      *
@@ -83,14 +98,15 @@ final class ColonParameterBridgeGuard extends AbstractLogger
      */
     public function log($level, $message, array $context = []): void
     {
-        if (($context['link'] ?? null) !== self::LINK || self::$allowed > 0) {
+        $link = $context['link'] ?? null;
+        if (!\is_string($link) || !isset(self::ADVICE[$link]) || self::$allowed > 0) {
             return;
         }
 
         $caller = self::findCaller();
         self::$violations[$caller] = (self::$violations[$caller] ?? 0) + 1;
 
-        throw new LogicException(sprintf('Parameter name with a leading colon passed to the database connection by %s. Pass the name without the colon, e.g. "id" instead of ":id".', $caller));
+        throw new LogicException(sprintf(self::ADVICE[$link], $caller));
     }
 
     /**
@@ -120,7 +136,7 @@ final class ColonParameterBridgeGuard extends AbstractLogger
             return;
         }
 
-        fwrite(\STDERR, \PHP_EOL . 'Parameter names with a leading colon (bridge dbal-parameter-colon) used by:' . \PHP_EOL);
+        fwrite(\STDERR, \PHP_EOL . 'Bridges for plugins (see ' . BridgeDeprecation::DOCUMENTATION . ') used by the core:' . \PHP_EOL);
         foreach (self::$violations as $caller => $count) {
             fwrite(\STDERR, sprintf('  %s (%dx)', $caller, $count) . \PHP_EOL);
         }
@@ -128,7 +144,7 @@ final class ColonParameterBridgeGuard extends AbstractLogger
     }
 
     /**
-     * First frame outside the bridge, Doctrine and this guard, i.e. the code that executed the query.
+     * First frame outside the bridges, Doctrine and this guard, i.e. the code that executed the query.
      */
     private static function findCaller(): string
     {
@@ -139,6 +155,8 @@ final class ColonParameterBridgeGuard extends AbstractLogger
                 || str_contains($file, '/vendor/')
                 || str_contains($file, '/engine/Nuevo5/Components/Dbal/')
                 || str_contains($file, '/engine/Nuevo5/Components/BridgeDeprecation.php')
+                || str_contains($file, '/engine/Nuevo5/Components/ResultLimit.php')
+                || str_contains($file, '/engine/Shopware/Components/Model/QueryBuilder.php')
                 || str_contains($file, '/engine/Library/Doctrine/')
             ) {
                 continue;

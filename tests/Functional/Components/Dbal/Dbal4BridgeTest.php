@@ -31,7 +31,7 @@ use Nuevo5\Doctrine\Dbal\Result;
 use Nuevo5\Doctrine\Dbal\Statement;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use Shopware\Tests\Functional\Helper\ColonParameterBridgeGuard;
+use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use stdClass;
@@ -220,10 +220,10 @@ class Dbal4BridgeTest extends TestCase
     public function testParameterNamesWithLeadingColonAreAccepted(): void
     {
         Deprecation::enableTrackingDeprecations();
-        $before = Deprecation::getTriggeredDeprecations()[ColonParameterBridgeGuard::LINK] ?? 0;
+        $before = Deprecation::getTriggeredDeprecations()[CoreBridgeGuard::LINK_PARAMETER_COLON] ?? 0;
 
-        // The functional tests forbid the bridge for the core (ColonParameterBridgeGuard); here it is tested on purpose.
-        ColonParameterBridgeGuard::allow(function (): void {
+        // The functional tests forbid the bridge for the core (CoreBridgeGuard); here it is tested on purpose.
+        CoreBridgeGuard::allow(function (): void {
             static::assertSame(
                 ['b'],
                 $this->connection->fetchFirstColumn('SELECT name FROM nuevo5_dbal_bridge WHERE name IN (:names)', [':names' => ['b', 'x']], [':names' => 102])
@@ -246,7 +246,7 @@ class Dbal4BridgeTest extends TestCase
         });
 
         // At least once per call (parameters and types are normalized separately).
-        static::assertGreaterThanOrEqual($before + 4, Deprecation::getTriggeredDeprecations()[ColonParameterBridgeGuard::LINK] ?? 0);
+        static::assertGreaterThanOrEqual($before + 4, Deprecation::getTriggeredDeprecations()[CoreBridgeGuard::LINK_PARAMETER_COLON] ?? 0);
     }
 
     public function testCoreUseOfTheColonBridgeFailsTheFunctionalTests(): void
@@ -259,7 +259,7 @@ class Dbal4BridgeTest extends TestCase
             static::assertStringContainsString('passed to the database connection by ' . __FILE__ . ':' . $line, $e->getMessage());
         } finally {
             // Expected violation: do not let it fail the whole run.
-            $violations = ColonParameterBridgeGuard::takeViolations(__FILE__);
+            $violations = CoreBridgeGuard::takeViolations(__FILE__);
         }
         static::assertSame([__FILE__ . ':' . $line => 1], $violations);
     }

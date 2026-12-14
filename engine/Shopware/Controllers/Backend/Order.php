@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use setasign\Fpdi\Fpdi;
 use Shopware\Bundle\AttributeBundle\Repository\OrderRepository as AttributeOrderRepository;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
@@ -272,8 +273,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         }
 
         if ($offset !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
         }
 
         return $builder->getQuery();
@@ -1334,8 +1335,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->where('orders.partnerID IS NOT NULL')
             ->andWhere('orders.partnerID != ""')
             ->groupBy('orders.partnerID')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
+            ->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit))
             ->executeQuery()
             ->fetchAllAssociative();
 

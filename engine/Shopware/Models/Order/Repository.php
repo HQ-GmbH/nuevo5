@@ -71,8 +71,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getPaymentStatusQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -125,8 +125,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getOrderStatusQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -179,8 +179,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getOrdersQueryBuilder($filters, $orderBy);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -310,8 +310,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getOrderStatusHistoryListQueryBuilder($orderId, $orderBy);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -577,10 +577,10 @@ class Repository extends ModelRepository
         $builder = $this->sortListQuery($builder, $sortings);
 
         if ($offset !== null) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if ($limit !== null) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
         /** @var Query<array{id: int}> $query */
         $query = $builder->getQuery();

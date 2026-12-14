@@ -30,6 +30,7 @@ namespace Shopware\Models\Shop;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Enlight_Controller_Request_Request;
+use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
@@ -53,8 +54,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getLocalesListQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -102,8 +103,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getBaseListQueryBuilder($filter, $order, $orderByShopPositionAsDefault);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -136,8 +137,8 @@ class Repository extends ModelRepository
             $builder->addOrderBy($order);
         }
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -226,8 +227,8 @@ class Repository extends ModelRepository
             ->addOrderBy('default', 'DESC')
             ->addOrderBy('position');
 
-        $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         return $builder;
     }

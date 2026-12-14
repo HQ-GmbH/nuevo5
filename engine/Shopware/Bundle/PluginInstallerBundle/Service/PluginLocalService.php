@@ -36,6 +36,7 @@ use DOMXPath;
 use Enlight_Controller_Front;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\PluginInstallerBundle\Context\BaseRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\PluginsByTechnicalNameRequest;
@@ -82,8 +83,8 @@ class PluginLocalService
 
         $this->addSortings($context, $query);
 
-        $data = $query->setFirstResult($context->getOffset())
-            ->setMaxResults($context->getLimit())
+        $data = $query->setFirstResult((int) $context->getOffset())
+            ->setMaxResults(ResultLimit::toNullableInt($context->getLimit()))
             ->executeQuery()
             ->fetchAllAssociative();
 

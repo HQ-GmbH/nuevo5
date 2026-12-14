@@ -31,6 +31,7 @@ use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware\Models\Attribute\Emotion as EmotionAttribute;
@@ -209,8 +210,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getNameListQueryBuilder($filter, $orderBy);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -450,8 +451,8 @@ class Repository extends ModelRepository
             ->where('emotions.isLandingPage = 1')
             ->andWhere('emotions.active = 1');
 
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         return $builder;
     }

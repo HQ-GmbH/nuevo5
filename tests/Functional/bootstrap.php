@@ -28,10 +28,10 @@
 
 require __DIR__ . '/../../autoload.php';
 
-use Shopware\Tests\Functional\Helper\ColonParameterBridgeGuard;
+use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 use Shopware\Tests\Functional\KernelStorage;
 
-// The core must not use the bridge for parameter names with a leading colon (docs/handbuch/STICHPUNKTE.md).
-ColonParameterBridgeGuard::register();
+// The core must not use the bridges meant for plugins (colon parameter names, offset/limit as strings; docs/handbuch/STICHPUNKTE.md).
+CoreBridgeGuard::register();
 
 KernelStorage::receive();

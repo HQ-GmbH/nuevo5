@@ -61,10 +61,10 @@ class Repository extends ModelRepository
     {
         $builder = $this->getListQueryBuilder($blogCategoryIds, $filter, $shopId);
         if (!empty($offset)) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if (!empty($limit)) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -371,10 +371,10 @@ class Repository extends ModelRepository
     {
         $builder = $this->getBackendListQueryBuilder($blogCategoryIds, $filter, $order);
         if ($offset !== null) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if ($limit !== null) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -531,10 +531,10 @@ class Repository extends ModelRepository
     {
         $builder = $this->getBlogCommentsByIdBuilder($blogId, $filter, $order);
         if (!empty($offset)) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if (!empty($limit)) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
