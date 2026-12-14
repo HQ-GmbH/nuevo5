@@ -20,6 +20,7 @@ namespace Nuevo5\Components\Filesystem;
 use League\Flysystem\DirectoryListing;
 use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\WhitespacePathNormalizer;
 
 /**
  * Filesystem of the core services (shopware.filesystem.public, shopware.filesystem.private, media): a Flysystem 3
@@ -44,6 +45,20 @@ class CompatibleFilesystem extends Filesystem
     public function getAdapter(): FilesystemAdapter
     {
         return $this->filesystemAdapter;
+    }
+
+    /**
+     * Like Flysystem 1: an empty path (the root) does not count as existing. Flysystem 3 reports the root directory
+     * as existing; core code such as Api\Resource\Media::getUniqueFileName() relies on false here (otherwise it loops
+     * forever while looking for a free file name).
+     */
+    public function has(string $location): bool
+    {
+        if ((new WhitespacePathNormalizer())->normalizePath($location) === '') {
+            return false;
+        }
+
+        return parent::has($location);
     }
 
     /**
