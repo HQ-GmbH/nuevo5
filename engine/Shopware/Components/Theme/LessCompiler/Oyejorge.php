@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Theme\LessCompiler;
@@ -48,7 +51,7 @@ class Oyejorge implements LessCompiler
     {
         $this->compiler->SetOptions($configuration);
         $this->compiler->registerFunction('swhash', function (Less_Tree_Quoted $filename) {
-            $absPath = $filename->currentFileInfo['currentDirectory'] . $filename->value;
+            $absPath = ($filename->currentFileInfo['currentDirectory'] ?? '') . $filename->value;
             $shopwareRevision = $this->compiler->findValueOf('shopware-revision');
             $filename->value = md5($shopwareRevision . md5_file($absPath));
 
@@ -61,7 +64,7 @@ class Oyejorge implements LessCompiler
      */
     public function setImportDirectories(array $directories)
     {
-        $this->compiler->SetImportDirs($directories);
+        $this->compiler->SetImportDirs(self::normalizeImportDirectories($directories));
     }
 
     /**
@@ -98,5 +101,28 @@ class Oyejorge implements LessCompiler
     public function reset()
     {
         $this->compiler->Reset();
+    }
+
+    /**
+     * nuevo5: less.php expects directory => URL. Since less.php 5 (strict types) a list of directories, as passed
+     * by the theme compiler for less definitions, ends with a TypeError; less.php 4 silently ignored the list
+     * entries. Entries with a numeric key are now passed as import directory without URL.
+     *
+     * @param array<int|string, mixed> $directories
+     *
+     * @return array<int|string, mixed>
+     */
+    private static function normalizeImportDirectories(array $directories): array
+    {
+        $normalized = [];
+        foreach ($directories as $directory => $url) {
+            if (\is_int($directory) && \is_string($url)) {
+                $normalized[$url] = '';
+                continue;
+            }
+            $normalized[$directory] = $url;
+        }
+
+        return $normalized;
     }
 }

@@ -800,6 +800,23 @@
 - Werkzeug: Das Paket nennt in `CHANGELOG.md` kein Umstellungswerkzeug für Vorlagen. Die Regeln für das Plugin-Migrationstool von nuevo5 (siehe `docs/ROADMAP.md`) sind diese Liste; ein Regelwerk dafür gibt es noch nicht.
 - Ausblick (Roadmap, entschieden am 13.12.2026): Nach dem ersten Release folgt Smarty 5 (D6). Weitere Brüche dann: Namespaces `\Smarty\…`, in Vorlagen nur registrierte PHP-Funktionen, `{block_parent}`/`{block_child}` entfallen (Ersatz `{$smarty.block.parent}`/`{$smarty.block.child}`), ebenso `{insert}` und `{make_nocache}`, geänderte Plugin-Schnittstelle. Wer jetzt schon `{$smarty.block.parent}` nutzt und PHP-Funktionen registriert, hat später weniger anzupassen. Smarty 4 erhält weiterhin Sicherheitsupdates.
 - Fundstellen: `composer.json`, `engine/Library/Enlight/Template/Manager.php`, `engine/Library/Enlight/Template/Default.php`, `engine/Nuevo5/Components/Template/` (`Inheritance`, `CodeFrame`, `WriteFile`, `ExtendsChildResource`, `ExtendsBlockResource`), `engine/Library/Enlight/Template/Plugins/resource.parent.php`, `engine/Library/Enlight/Components/Snippet/Resource.php`, `engine/Shopware/Components/DependencyInjection/Bridge/Template.php`.
+
+<a id="less-php-5-aenderungen-fuer-themes-und-plugins"></a>
+
+### less.php 5: Änderungen für Themes und Plugins
+
+- Was: Seit Phase D, Schritt D5a (14.12.2026) kompiliert nuevo5 die LESS-Dateien der Themes mit `wikimedia/less.php` 5.5.2 statt 4.4.1 (Apache-2.0). less.php 5 folgt Less.js 3.13 statt 2.5.3. Plugin-Bruch: gering (nur Plugins, die `Less_Parser` direkt nutzen).
+- Bleibt gleich:
+  - Rechenregeln: Divisionen außerhalb von Klammern werden weiter ausgerechnet. less.php 5 hat dafür die Option `math` mit der Vorgabe `parens-division` (`@breite / 2` bliebe als Text stehen); der Theme-Compiler setzt `'math' => 'always'`. Ein Plugin kann den Wert über das Ereignis `Theme_Compiler_Configure` ändern, z. B. auf `parens-division` wie in Less.js 4.
+  - Theme-Variablen, `Theme_Compiler_Collect_Plugin_Less`, LESS-Definitionen mit Importverzeichnis, die Funktion `swhash()`, Source Maps und Komprimierung.
+  - CSS der Themes Bare und Responsive mit Vorgabewerten: gleich bis auf die Rundung einzelner Nachkommastellen (sechs Werte, z. B. `27.333333333333332px` → `27.33333333px`).
+- Ändert sich (Beleg: `vendor/wikimedia/less.php/CHANGES.md`, Abschnitte 5.0.0 bis 5.5.2):
+  - Wer `Less_Parser` direkt nutzt (Dienst `oyejorge_compiler_lib`, Alias `Less_Parser`): `SetImportDirs()` verlangt `Verzeichnis => URL`. Vorher (lief, wurde aber ignoriert) `$parser->SetImportDirs(['/pfad/zu/less/'])`, nachher `$parser->SetImportDirs(['/pfad/zu/less/' => ''])`; eine Liste endet mit einem `TypeError`. Über den Kerndienst `less_compiler` (`setImportDirectories()`) bleibt die Liste möglich.
+  - Entfernt: Option `import_callback` (Ersatz: eine Funktion als Wert in `SetImportDirs()`, die `[Pfad, URL]` zurückgibt), `Less_Parser::AllParsedFiles()`, öffentliche Methoden `SetInput()`, `CacheFile()`, `UnsetInput()`, `save()`; Backtick-Ausdrücke in Zeichenketten (JavaScript-Auswertung) werden nicht mehr ausgewertet.
+  - `Less_Version::less_version` meldet `3.13.3`. Neu verfügbar: CSS-Grid-Syntax, `if()`/`boolean()`, Farben `#RRGGBBAA`, Eigenschaftszugriffe (`$prop`) und weitere Funktionen von Less.js 3.
+  - `Less_Parser::SetCacheDir()` ist veraltet (Option `cache_dir`); der Kern nutzt den Cache von less.php nicht.
+- Regelkandidaten für das Plugin-Migrationstool: `SetImportDirs([...])` mit Liste → `Verzeichnis => ''`; Aufrufe von `AllParsedFiles()`, `SetInput()`, `CacheFile()`, `UnsetInput()`, `save()` und Option `import_callback` melden; Division außerhalb von Klammern in eigenen LESS-Dateien melden, falls ein Plugin `math` auf `parens-division` stellt.
+- Fundstellen: `composer.json`, `engine/Shopware/Components/Theme/Compiler.php` (`getCompilerConfiguration()`), `engine/Shopware/Components/Theme/LessCompiler/Oyejorge.php`, `tests/Functional/Components/Theme/LessPhpTest.php`.
 <a id="zend-framework-1-aus-zf1-future-aenderungen-fuer-plugins"></a>
 
 ### Zend Framework 1 aus zf1-future: Änderungen für Plugins

@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:61a93841-51ab-5dad-b4c4-0583f355f922",
+    "serialNumber": "urn:uuid:4d69ec4e-442c-53d5-ba12-6759cfc7587f",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "a2dc68f322b04c80dec4b6e3e1cd4dc5"
+                "value": "00a4cd10e94f6a3b5b41d4894b5ea0a5"
             },
             {
                 "name": "scope",
@@ -2474,10 +2474,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/wikimedia/less.php@4.4.1",
+            "bom-ref": "pkg:composer/wikimedia/less.php@5.5.2",
             "name": "wikimedia/less.php",
-            "version": "4.4.1",
-            "purl": "pkg:composer/wikimedia/less.php@4.4.1",
+            "version": "5.5.2",
+            "purl": "pkg:composer/wikimedia/less.php@5.5.2",
             "licenses": [
                 {
                     "license": {
@@ -2489,7 +2489,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/wikimedia/less.php.git",
-                    "comment": "reference 7d66ab6d38af72f80a0c0a3598d7feac04bbc7b7"
+                    "comment": "reference a95e2ff957f78f96ee5388c1b0db7203a485ea86"
                 },
                 {
                     "type": "website",
