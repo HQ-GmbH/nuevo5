@@ -72,7 +72,7 @@ class AccountTest extends ControllerTestCase
 
         $filePath = $config->offsetGet('esdKey') . '/shopware_packshot_community_edition_72dpi_rgb.png';
         $deleteFolderOnTearDown = !$filesystem->has($filePath) ? $filePath : false;
-        $filesystem->put($filePath, $loremIpsum);
+        $filesystem->write($filePath, $loremIpsum);
 
         $this->Request()->setMethod('POST');
         $this->Request()->setPost('email', 'test@example.com');

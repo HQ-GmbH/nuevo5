@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Filesystem;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\Adapters\AwsS3v3Factory;
 use Shopware\Bundle\MediaBundle\Adapters\GoogleStorageFactory;
@@ -63,7 +66,7 @@ class FilesystemFactoryTest extends TestCase
         $factory = $this->createCompleteFactory();
         $filesystem = $factory->factory($this->getValidFactoryConfig());
 
-        static::assertInstanceOf(FilesystemInterface::class, $filesystem);
+        static::assertInstanceOf(FilesystemOperator::class, $filesystem);
     }
 
     public function testFactoryWithEmptyConfig()

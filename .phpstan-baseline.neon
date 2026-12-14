@@ -8811,7 +8811,7 @@ parameters:
 		-
 			rawMessage: 'Parameter #1 $body of method Zend_Mail::createAttachment() expects string, string|false given.'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: engine/Shopware/Bundle/MailBundle/Service/LogEntryMailBuilder.php
 
 		-
@@ -8941,18 +8941,6 @@ parameters:
 			path: engine/Shopware/Bundle/MediaBundle/Adapters/LocalAdapterFactory.php
 
 		-
-			rawMessage: 'Parameter #2 $resource of method League\Flysystem\FilesystemInterface::updateStream() expects resource, resource|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/CdnOptimizerService.php
-
-		-
-			rawMessage: 'Parameter #2 $resource of method League\Flysystem\FilesystemInterface::writeStream() expects resource, resource|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/CdnOptimizerService.php
-
-		-
 			rawMessage: 'Method Shopware\Bundle\MediaBundle\Commands\ImageMigrateCommand::completeArgumentValues() return type has no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -8991,12 +8979,6 @@ parameters:
 		-
 			rawMessage: 'Method Shopware\Bundle\MediaBundle\Commands\MediaOptimizeCommand::optimizeFiles() has no return type specified.'
 			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/Commands/MediaOptimizeCommand.php
-
-		-
-			rawMessage: PHPDoc tag @var for variable $contents has no value type specified in iterable type array.
-			identifier: missingType.iterableValue
 			count: 1
 			path: engine/Shopware/Bundle/MediaBundle/Commands/MediaOptimizeCommand.php
 
@@ -9046,12 +9028,6 @@ parameters:
 			rawMessage: 'Method Shopware\Bundle\MediaBundle\MediaMigration::migrateFilesIn() has no return type specified.'
 			identifier: missingType.return
 			count: 1
-			path: engine/Shopware/Bundle/MediaBundle/MediaMigration.php
-
-		-
-			rawMessage: PHPDoc tag @var for variable $contents has no value type specified in iterable type array.
-			identifier: missingType.iterableValue
-			count: 2
 			path: engine/Shopware/Bundle/MediaBundle/MediaMigration.php
 
 		-
@@ -11545,12 +11521,6 @@ parameters:
 			path: engine/Shopware/Bundle/SitemapBundle/Service/SitemapWriter.php
 
 		-
-			rawMessage: 'Parameter #2 $contents of method League\Flysystem\FilesystemInterface::write() expects string, string|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Bundle/SitemapBundle/Service/SitemapWriter.php
-
-		-
 			rawMessage: Property Shopware\Bundle\SitemapBundle\Service\SitemapWriter::$files type has no value type specified in iterable type array.
 			identifier: missingType.iterableValue
 			count: 1
@@ -11663,12 +11633,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: engine/Shopware/Bundle/SitemapBundle/UrlFilter/FilterInterface.php
-
-		-
-			rawMessage: Cannot access offset 'size' on array|false.
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: engine/Shopware/Bundle/StaticContentBundle/Service/Core/DownloadService.php
 
 		-
 			rawMessage: 'Method Shopware\Bundle\StoreFrontBundle\Common\StructHelper::assignProductData() has no return type specified.'
@@ -19795,66 +19759,6 @@ parameters:
 			path: engine/Shopware/Components/Filesystem/FilesystemFactoryInterface.php
 
 		-
-			rawMessage: Cannot access offset 'path' on array|false.
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::createDir() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::getMetadata() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::listContents() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::put() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::putStream() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::update() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::updateStream() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::write() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Filesystem\PrefixFilesystem::writeStream() has parameter $config with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Filesystem/PrefixFilesystem.php
-
-		-
 			rawMessage: 'Method Shopware\Components\Form\Base::fromArray() has parameter $array with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -25486,12 +25390,6 @@ parameters:
 			rawMessage: Access to an undefined property Enlight_Controller_Request_RequestHttp::$value.
 			identifier: property.notFound
 			count: 2
-			path: engine/Shopware/Controllers/Backend/Article.php
-
-		-
-			rawMessage: Cannot access offset 'size' on array|false.
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
 			path: engine/Shopware/Controllers/Backend/Article.php
 
 		-
@@ -52187,210 +52085,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Unit/Components/Filesystem/FilesystemFactoryTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\DummyFilesystemPlugin::getMethod() should return string but return statement is missing.'
-			identifier: return.missing
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\DummyFilesystemPlugin::setFilesystem() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::invokeMethod() has parameter $parameters with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testAddPlugin() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testCopy() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testCreateDir() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testDelete() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testDeleteDir() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testEmptyPrefix() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGet() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGetMetadata() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGetMimetype() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGetSize() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGetTimestamp() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testGetVisibility() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testHasPrefixed() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testListContentsPrefixed() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testPathTraversal() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testPrefixNormalization() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testPut() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testPutStream() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testReadAndDelete() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testReadPrefixed() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testReadStreamPrefixed() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testRename() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testSetVisibility() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testStripPrefix() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testUpdate() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testUpdateStream() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testWrite() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Method Shopware\Tests\Unit\Components\Filesystem\PrefixFilesystemTest::testWriteStream() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Parameter #2 $resource of method Shopware\Components\Filesystem\PrefixFilesystem::putStream() expects resource, string given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Parameter #2 $resource of method Shopware\Components\Filesystem\PrefixFilesystem::updateStream() expects resource, string given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
-
-		-
-			rawMessage: 'Parameter #2 $resource of method Shopware\Components\Filesystem\PrefixFilesystem::writeStream() expects resource, string given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Filesystem/PrefixFilesystemTest.php
 
 		-
 			rawMessage: Access to an undefined property Enlight_Hook_HookArgs::$limit.

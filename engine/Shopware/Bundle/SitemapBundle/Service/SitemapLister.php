@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Service;
 
 use DateTime;
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 use Shopware\Bundle\SitemapBundle\SitemapListerInterface;
 use Shopware\Bundle\SitemapBundle\Struct\Sitemap;
 use Shopware\Components\Filesystem\PublicUrlGeneratorInterface;
@@ -36,7 +39,7 @@ use Shopware\Components\Filesystem\PublicUrlGeneratorInterface;
 class SitemapLister implements SitemapListerInterface
 {
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
@@ -45,7 +48,7 @@ class SitemapLister implements SitemapListerInterface
      */
     private $publicUrlGenerator;
 
-    public function __construct(FilesystemInterface $filesystem, PublicUrlGeneratorInterface $publicUrlGenerator)
+    public function __construct(FilesystemOperator $filesystem, PublicUrlGeneratorInterface $publicUrlGenerator)
     {
         $this->filesystem = $filesystem;
         $this->publicUrlGenerator = $publicUrlGenerator;
@@ -60,16 +63,17 @@ class SitemapLister implements SitemapListerInterface
         $sitemaps = [];
 
         foreach ($files as $file) {
-            if ($file['basename'][0] === '.') {
+            $basename = basename($file->path());
+            if (!$file->isFile() || $basename[0] === '.') {
                 continue;
             }
 
-            $path = $this->publicUrlGenerator->generateUrl('sitemap/shop-' . $shopId . '/' . $file['basename']);
+            $path = $this->publicUrlGenerator->generateUrl('sitemap/shop-' . $shopId . '/' . $basename);
 
             $sitemaps[] = new Sitemap(
                 $path,
                 0,
-                new DateTime('@' . $file['timestamp'])
+                new DateTime('@' . ($file->lastModified() ?? $this->filesystem->lastModified($file->path())))
             );
         }
 

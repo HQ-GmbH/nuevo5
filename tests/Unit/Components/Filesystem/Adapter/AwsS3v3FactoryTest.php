@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Filesystem\Adapter;
 
-use League\Flysystem\AwsS3v3\AwsS3Adapter;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\Adapters\AwsS3v3Factory;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
@@ -64,6 +67,6 @@ class AwsS3v3FactoryTest extends TestCase
             ],
         ]);
 
-        static::assertInstanceOf(AwsS3Adapter::class, $filesystem);
+        static::assertInstanceOf(AwsS3V3Adapter::class, $filesystem);
     }
 }

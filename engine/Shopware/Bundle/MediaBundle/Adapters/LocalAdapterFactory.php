@@ -20,17 +20,22 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle\Adapters;
 
-use League\Flysystem\Adapter\Local;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnixVisibility\PortableVisibilityConverter;
+use League\Flysystem\Visibility;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class LocalAdapterFactory implements AdapterFactoryInterface
 {
     /**
-     * @return Local
+     * @return LocalFilesystemAdapter
      */
     public function create(array $config)
     {
@@ -41,11 +46,12 @@ class LocalAdapterFactory implements AdapterFactoryInterface
 
         $options = $this->resolveOptions($config);
 
-        return new Local(
+        // nuevo5: Flysystem 3; same permissions ("file"/"dir" => "public"/"private"), directories public by default
+        return new LocalFilesystemAdapter(
             $options['root'],
+            PortableVisibilityConverter::fromArray(['file' => $options['file'], 'dir' => $options['dir']], Visibility::PUBLIC),
             LOCK_EX,
-            Local::DISALLOW_LINKS,
-            $options
+            LocalFilesystemAdapter::DISALLOW_LINKS
         );
     }
 

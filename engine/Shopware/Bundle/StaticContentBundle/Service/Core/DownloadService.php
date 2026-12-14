@@ -20,15 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StaticContentBundle\Service\Core;
 
 use Enlight_Controller_Front;
-use League\Flysystem\Adapter\Local;
-use League\Flysystem\FileNotFoundException;
-use League\Flysystem\Filesystem;
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use Nuevo5\Components\Filesystem\CompatibleFilesystem;
 use RuntimeException;
 use Shopware\Bundle\StaticContentBundle\Service\DownloadServiceInterface;
 use Shopware\Components\Filesystem\PublicUrlGeneratorInterface;
@@ -78,15 +81,19 @@ class DownloadService implements DownloadServiceInterface
     /**
      * {@inheritdoc}
      *
-     * @throws FileNotFoundException
+     * @throws FilesystemException
      */
-    public function send(string $location, FilesystemInterface $filesystem): void
+    public function send(string $location, FilesystemOperator $filesystem): void
     {
         $this->front->Plugins()->ViewRenderer()->setNoRender();
         $downloadStrategy = (int) $this->config->get('esdDownloadStrategy');
 
-        $meta = $filesystem->getMetadata($location);
-        $mimeType = $filesystem->getMimetype($location) ?: 'application/octet-stream';
+        $size = $filesystem->fileSize($location);
+        try {
+            $mimeType = $filesystem->mimeType($location);
+        } catch (FilesystemException $exception) {
+            $mimeType = 'application/octet-stream';
+        }
 
         $response = $this->front->Response();
 
@@ -117,7 +124,7 @@ class DownloadService implements DownloadServiceInterface
 
         $response->headers->set('content-type', $mimeType);
         $response->headers->set('content-disposition', sprintf('attachment; filename="%s"', basename($location)));
-        $response->headers->set('content-length', $meta['size']);
+        $response->headers->set('content-length', (string) $size);
         $response->headers->set('content-transfer-encoding', 'binary');
         $response->sendHeaders();
 
@@ -144,8 +151,8 @@ class DownloadService implements DownloadServiceInterface
         }
     }
 
-    private function canServedLocal(FilesystemInterface $filesystem, int $downloadStrategy): bool
+    private function canServedLocal(FilesystemOperator $filesystem, int $downloadStrategy): bool
     {
-        return $filesystem instanceof Filesystem && $filesystem->getAdapter() instanceof Local && \in_array($downloadStrategy, [0, 2, 3], true);
+        return $filesystem instanceof CompatibleFilesystem && $filesystem->getAdapter() instanceof LocalFilesystemAdapter && \in_array($downloadStrategy, [0, 2, 3], true);
     }
 }

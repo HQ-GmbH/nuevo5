@@ -29,8 +29,8 @@ namespace Shopware\Bundle\MediaBundle\Commands;
 
 use DateTime;
 use Exception;
-use League\Flysystem\FileExistsException;
-use League\Flysystem\FileNotFoundException;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\StorageAttributes;
 use Shopware\Bundle\MediaBundle\Exception\OptimizerNotFoundException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\MediaBundle\Optimizer\OptimizerInterface;
@@ -154,9 +154,9 @@ This can take a very long time, depending on the number of files that need to be
         $numberOfFiles = 0;
         if (!$input->getOption('skip-scan')) {
             // Do not count directories, the many sub-dirs would otherwise throw off the progressbar
-            $numberOfFiles = \count(array_filter($mediaService->getFilesystem()->listContents($path, true), function (array $element) {
-                return $element['type'] === 'file';
-            }));
+            $numberOfFiles = \count($mediaService->getFilesystem()->listContents($path, true)->filter(
+                static fn (StorageAttributes $element): bool => $element->isFile()
+            )->toArray());
         }
 
         $progress = new ProgressBar($output, $numberOfFiles);
@@ -179,43 +179,40 @@ This can take a very long time, depending on the number of files that need to be
         ProgressBar $progressBar,
         OutputInterface $output
     ) {
-        /** @var array $contents */
         $contents = $mediaService->getFilesystem()->listContents($directory);
         foreach ($contents as $item) {
-            if ($item['type'] === 'dir') {
-                $this->optimizeFiles($item['path'], $input, $mediaService, $optimizerService, $progressBar, $output);
+            if ($item->isDir()) {
+                $this->optimizeFiles($item->path(), $input, $mediaService, $optimizerService, $progressBar, $output);
                 continue;
             }
 
-            if ($item['type'] === 'file') {
+            if ($item->isFile()) {
                 if ($input->getOption('modified')) {
                     $modifiedDateTime = new DateTime($input->getOption('modified'));
 
-                    if ($modifiedDateTime->getTimestamp() > $item['timestamp']) {
+                    if ($modifiedDateTime->getTimestamp() > (int) $item->lastModified()) {
                         $progressBar->advance();
                         continue;
                     }
                 }
 
-                if (strpos($item['basename'], '.') === 0) {
+                if (strpos(basename($item->path()), '.') === 0) {
                     $progressBar->advance();
                     continue;
                 }
 
-                $progressBar->setMessage($item['path'], 'filename');
+                $progressBar->setMessage($item->path(), 'filename');
 
                 if ($output->getVerbosity() === OutputInterface::VERBOSITY_VERBOSE) {
-                    $output->writeln(' - ' . $item['path']);
+                    $output->writeln(' - ' . $item->path());
                 }
 
                 try {
-                    $optimizerService->optimize($item['path']);
-                } catch (FileNotFoundException $exception) {
+                    $optimizerService->optimize($item->path());
+                } catch (FilesystemException $exception) {
                     $output->writeln(' => ' . $exception->getMessage());
                 } catch (OptimizerNotFoundException $exception) {
                     // Empty catch intended since no optimizer is available
-                } catch (FileExistsException $exception) {
-                    $output->writeln(' => ' . $exception->getMessage());
                 }
 
                 $progressBar->advance();

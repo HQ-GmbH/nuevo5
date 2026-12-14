@@ -27,7 +27,7 @@
 
 namespace Shopware\Commands;
 
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
@@ -101,21 +101,21 @@ class ThumbnailCleanupCommand extends ShopwareCommand
         $io->success(sprintf('Removed %d/%d orphaned thumbnails.', $deletedThumbnails, \count($thumbnailFiles)));
     }
 
-    private function processFilesIn(string $directory, FilesystemInterface $filesystem, ProgressBar $progressBar): void
+    private function processFilesIn(string $directory, FilesystemOperator $filesystem, ProgressBar $progressBar): void
     {
         $contents = $filesystem->listContents($directory);
 
         foreach ($contents as $item) {
-            if ($item['type'] === 'dir') {
-                $this->processFilesIn($item['path'], $filesystem, $progressBar);
+            if ($item->isDir()) {
+                $this->processFilesIn($item->path(), $filesystem, $progressBar);
             }
 
-            if ($item['type'] === 'file') {
-                if (str_starts_with($item['basename'], '.')) {
+            if ($item->isFile()) {
+                if (str_starts_with(basename($item->path()), '.')) {
                     continue;
                 }
 
-                $this->indexFile($item['path']);
+                $this->indexFile($item->path());
                 $progressBar->advance();
             }
         }
@@ -150,7 +150,7 @@ class ThumbnailCleanupCommand extends ShopwareCommand
     /**
      * @return array<string>
      */
-    private function searchThumbnails(SymfonyStyle $io, FilesystemInterface $filesystem): array
+    private function searchThumbnails(SymfonyStyle $io, FilesystemOperator $filesystem): array
     {
         // reset internal index
         $this->baseFiles = [];
@@ -177,7 +177,7 @@ class ThumbnailCleanupCommand extends ShopwareCommand
     /**
      * @param array<string> $thumbnailFiles
      */
-    private function deleteThumbnails(SymfonyStyle $io, FilesystemInterface $filesystem, array $thumbnailFiles): int
+    private function deleteThumbnails(SymfonyStyle $io, FilesystemOperator $filesystem, array $thumbnailFiles): int
     {
         $deleted = 0;
         $progressBar = $io->createProgressBar(\count($thumbnailFiles));
