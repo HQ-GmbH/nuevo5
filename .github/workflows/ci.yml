@@ -104,9 +104,11 @@ jobs:
         name: Plugin-Schema (libxml2 aktuell)
         # Ubuntu runners and the PHP builds of setup-php link libxml2 2.9.x; the plugin.xsd problem fixed in B1
         # only shows with libxml2 2.15 or later. This job compiles all XML schemas of the core with the xmllint
-        # of a current libxml2 from Homebrew (bottle, preinstalled package manager of the macOS runner).
-        runs-on: macos-15
-        timeout-minutes: 15
+        # of a current libxml2 from Homebrew (bottle; Homebrew is preinstalled on the Ubuntu runner image under
+        # /home/linuxbrew). Ubuntu instead of macOS since 2026-12-14: macOS runners were often not assigned within
+        # the time limit and the job was cancelled without running a step.
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
         permissions:
             contents: read
         steps:
@@ -119,6 +121,7 @@ jobs:
                     HOMEBREW_NO_AUTO_UPDATE: '1'
                     HOMEBREW_NO_ANALYTICS: '1'
                 run: |
+                    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
                     brew install libxml2
                     echo "XMLLINT=$(brew --prefix libxml2)/bin/xmllint" >> "$GITHUB_ENV"
 
