@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\FrontendTypeTranslatorInterface;
@@ -641,7 +642,7 @@ class sRewriteTable implements Enlight_Hook
             ->andWhere('emotions.active = 1');
 
         if ($limit !== null && $offset !== null) {
-            $queryBuilder->setFirstResult($offset)->setMaxResults($limit);
+            $queryBuilder->setFirstResult((int) $offset)->setMaxResults((int) $limit);
         }
 
         $campaigns = $queryBuilder->getQuery()->getArrayResult();
@@ -998,8 +999,8 @@ class sRewriteTable implements Enlight_Hook
         $formListData = $this->modelManager->getRepository(Form::class)
             ->getListQueryBuilder([], [])
             ->andWhere('(form.shopIds LIKE :shopId OR form.shopIds IS NULL)')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit)
+            ->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit))
             ->setParameter('shopId', '%|' . $shopId . '|%')
             ->getQuery()->getArrayResult();
 

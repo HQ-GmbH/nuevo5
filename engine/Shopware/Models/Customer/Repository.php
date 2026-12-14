@@ -148,8 +148,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getOrdersQueryBuilder($customerId, $filter, $orderBy);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -302,8 +302,8 @@ class Repository extends ModelRepository
                 ->setParameter('usedIds', $usedIds, ArrayParameterType::INTEGER);
         }
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder;

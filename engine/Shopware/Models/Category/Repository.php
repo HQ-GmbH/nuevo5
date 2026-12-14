@@ -30,6 +30,7 @@ namespace Shopware\Models\Category;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware_Components_Translation;
@@ -140,8 +141,8 @@ class Repository extends ModelRepository
         }
 
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder;
@@ -214,8 +215,8 @@ class Repository extends ModelRepository
             $builder->addOrderBy($orderBy);
         }
 
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         return $builder;
     }
@@ -569,8 +570,8 @@ class Repository extends ModelRepository
                 ->setParameter('path', '%|' . $parentId . '|%');
         }
 
-        $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         return $builder;
     }

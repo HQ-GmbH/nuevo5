@@ -29,6 +29,7 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -102,8 +103,8 @@ class Shop extends Resource
 
         $builder->addFilter($criteria)
                 ->addOrderBy($orderBy)
-                ->setFirstResult($offset)
-                ->setMaxResults($limit);
+                ->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
         /** @var Query<ShopModel|array<string, mixed>> $query */
         $query = $builder->getQuery();
         $query->setHydrationMode($this->resultMode);

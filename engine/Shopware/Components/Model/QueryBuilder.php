@@ -34,6 +34,7 @@ use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Expr\OrderBy;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder as BaseQueryBuilder;
+use Nuevo5\Components\ResultLimit;
 
 /**
  * The Shopware QueryBuilder is an extension of the standard Doctrine QueryBuilder.
@@ -67,6 +68,32 @@ class QueryBuilder extends BaseQueryBuilder
         $this->alias = $alias;
 
         return $this;
+    }
+
+    /**
+     * Doctrine ORM 3 accepts only int|null; numeric strings (e.g. request parameters) are converted and reported as
+     * deprecation (bridge of nuevo5, see {@see ResultLimit::normalize()}).
+     *
+     * @param int|string|float|null $firstResult
+     *
+     * @return $this
+     */
+    public function setFirstResult(mixed $firstResult): static
+    {
+        return parent::setFirstResult(ResultLimit::normalize($firstResult, 'orm-querybuilder-result-limit', 'QueryBuilder::setFirstResult', true));
+    }
+
+    /**
+     * Doctrine ORM 3 accepts only int|null; numeric strings (e.g. request parameters) are converted and reported as
+     * deprecation (bridge of nuevo5, see {@see ResultLimit::normalize()}).
+     *
+     * @param int|string|float|null $maxResults
+     *
+     * @return $this
+     */
+    public function setMaxResults(mixed $maxResults): static
+    {
+        return parent::setMaxResults(ResultLimit::normalize($maxResults, 'orm-querybuilder-result-limit', 'QueryBuilder::setMaxResults', true));
     }
 
     /**

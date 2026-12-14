@@ -31,6 +31,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -109,8 +110,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         $query = $this->getRepository()->getListingQuery($filter, $filterBy, $categoryId);
 
-        $query->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $query->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $emotions = $query->executeQuery()->fetchAllAssociative();
 
@@ -997,8 +998,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         }
 
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder;

@@ -78,7 +78,7 @@ class CategoryConditionHandler implements ConditionHandlerInterface
         );
 
         $query->setParameter(
-            ':' . $joinName,
+            $joinName,
             $condition->getCategoryIds(),
             ArrayParameterType::INTEGER
         );

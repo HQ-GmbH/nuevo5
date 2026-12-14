@@ -58,10 +58,10 @@ class Repository extends ModelRepository
     {
         $builder = $this->getListQueryBuilder($order);
         if (!empty($offset)) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if (!empty($limit)) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -146,8 +146,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getStatisticListQueryBuilder($order, $partnerId, $summary, $fromDate, $toDate, $userCurrencyFactor);
         if (!$summary && !empty($limit)) {
-            $builder->setFirstResult($offset);
-            $builder->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();

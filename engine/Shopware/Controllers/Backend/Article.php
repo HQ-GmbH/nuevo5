@@ -4340,8 +4340,8 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             ->setParameter('articleId', $articleId);
 
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder;

@@ -29,6 +29,7 @@ namespace Shopware\Bundle\AttributeBundle\Repository\Searcher;
 
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelManager;
@@ -72,8 +73,8 @@ class GenericSearcher implements SearcherInterface
     {
         $builder = $this->createQuery($criteria);
 
-        $builder->setFirstResult($criteria->offset)
-            ->setMaxResults($criteria->limit);
+        $builder->setFirstResult((int) $criteria->offset)
+            ->setMaxResults(ResultLimit::toNullableInt($criteria->limit));
 
         if ($criteria->term) {
             $this->addSearchTermCondition($criteria, $builder);

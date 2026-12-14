@@ -32,6 +32,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\ResultLimit;
 use PDO;
 use Shopware\Components\Model\DBAL\Result;
 use Shopware\Models\Shop\Shop;
@@ -486,8 +487,8 @@ class Repository
             ->from('s_statistics_search', 'search')
             ->leftJoin('search', 's_core_shops', 'shops', 'search.shop_id = shops.id')
             ->groupBy('search.searchterm')
-            ->setFirstResult($offset)
-            ->setMaxResults($limit);
+            ->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         if (!empty($sort)) {
             foreach ($sort as $condition) {
