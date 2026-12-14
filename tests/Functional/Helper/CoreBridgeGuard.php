@@ -30,6 +30,7 @@ use Stringable;
  * - offset and limit as strings or floats at setFirstResult()/setMaxResults() of the ORM and DBAL query builders
  *   (Nuevo5\Components\ResultLimit::normalize())
  * - SQL function calls given as strings to Zend_Db_Select::order()/group() (engine/Library/Zend/Db/Select.php)
+ * - log processors that take the record as array (Monolog 1/2; Nuevo5\Components\Log\LegacyArrayProcessor)
  *
  * Registered in tests/Functional/bootstrap.php: every use of these bridges during the functional tests throws
  * a LogicException with the calling code, unless the test runs it inside allow() on purpose. Uses that are
@@ -45,6 +46,8 @@ final class CoreBridgeGuard extends AbstractLogger
 
     public const LINK_ZEND_SELECT_EXPRESSION = BridgeDeprecation::DOCUMENTATION . '#zend-db-select-order-expression';
 
+    public const LINK_MONOLOG_ARRAY_PROCESSOR = BridgeDeprecation::DOCUMENTATION . '#monolog-array-processor';
+
     /**
      * Guarded bridges: link of the deprecation => advice for the error message.
      */
@@ -53,6 +56,7 @@ final class CoreBridgeGuard extends AbstractLogger
         self::LINK_ORM_RESULT_LIMIT => 'Offset or limit that is not an integer passed to setFirstResult()/setMaxResults() of the ORM query builder by %s. Cast the value, e.g. (int) $request->getParam(\'start\') or ResultLimit::toNullableInt() for an optional limit.',
         self::LINK_DBAL_RESULT_LIMIT => 'Offset or limit that is not an integer passed to setFirstResult()/setMaxResults() of the DBAL query builder by %s. Cast the value, e.g. (int) $request->getParam(\'start\') or ResultLimit::toNullableInt() for an optional limit.',
         self::LINK_ZEND_SELECT_EXPRESSION => 'SQL function call given as a string to Zend_Db_Select::order()/group() (or as $order to Zend_Db_Table::fetchAll()/fetchRow()) by %s. Pass a Zend_Db_Expr object, e.g. new Zend_Db_Expr(\'RAND()\').',
+        self::LINK_MONOLOG_ARRAY_PROCESSOR => 'Log processor that takes the record as array (Monolog 1/2) used by %s. Declare the parameter as Monolog\LogRecord and change $record->extra.',
     ];
 
     private static bool $registered = false;
@@ -163,6 +167,8 @@ final class CoreBridgeGuard extends AbstractLogger
                 || str_contains($file, '/engine/Shopware/Components/Model/QueryBuilder.php')
                 || str_contains($file, '/engine/Library/Doctrine/')
                 || str_contains($file, '/engine/Library/Zend/Db/')
+                || str_contains($file, '/engine/Nuevo5/Components/Log/')
+                || str_contains($file, '/engine/Shopware/Components/Logger.php')
             ) {
                 continue;
             }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Log\Handler;
@@ -27,14 +30,11 @@ namespace Shopware\Components\Log\Handler;
 use Enlight_Components_Mail;
 use Exception;
 use Monolog\Handler\MailHandler;
+use Monolog\Level;
 use Monolog\Logger;
 use Psr\Log\LogLevel;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
 
-/**
- * @phpstan-import-type Level from \Monolog\Logger
- * @phpstan-import-type LevelName from \Monolog\Logger
- */
 class EnlightMailHandler extends MailHandler
 {
     /**
@@ -43,9 +43,11 @@ class EnlightMailHandler extends MailHandler
     protected $mailer;
 
     /**
-     * @param Enlight_Components_Mail     $mailer The mailer to use
-     * @param Level|LevelName|LogLevel::* $level  The minimum logging level at which this handler will be triggered
-     * @param bool                        $bubble Whether the messages that are handled can bubble up the stack or not
+     * @param Enlight_Components_Mail      $mailer The mailer to use
+     * @param int|string|Level|LogLevel::* $level  The minimum logging level at which this handler will be triggered
+     * @param bool                         $bubble Whether the messages that are handled can bubble up the stack or not
+     *
+     * @phpstan-param value-of<Level::VALUES>|value-of<Level::NAMES>|Level|LogLevel::* $level
      */
     public function __construct(Enlight_Components_Mail $mailer, $level = Logger::ERROR, $bubble = true)
     {

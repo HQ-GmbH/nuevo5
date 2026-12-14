@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:4d69ec4e-442c-53d5-ba12-6759cfc7587f",
+    "serialNumber": "urn:uuid:f37e3d25-dc4e-566b-8814-0d2d4b623088",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "00a4cd10e94f6a3b5b41d4894b5ea0a5"
+                "value": "6929555fe090af9d1aa7acd87e85a95d"
             },
             {
                 "name": "scope",
@@ -1020,10 +1020,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/monolog/monolog@2.11.1",
+            "bom-ref": "pkg:composer/monolog/monolog@3.13.0",
             "name": "monolog/monolog",
-            "version": "2.11.1",
-            "purl": "pkg:composer/monolog/monolog@2.11.1",
+            "version": "3.13.0",
+            "purl": "pkg:composer/monolog/monolog@3.13.0",
             "licenses": [
                 {
                     "license": {
@@ -1035,7 +1035,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/Seldaek/monolog.git",
-                    "comment": "reference bf2403f591c5a431b6e0e1170cbadd3d64499564"
+                    "comment": "reference 1f5f55bb4a9a230ff6d8a4ceccea31d10b0142ac"
                 },
                 {
                     "type": "website",
@@ -1229,10 +1229,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/psr/log@1.1.4",
+            "bom-ref": "pkg:composer/psr/log@2.0.0",
             "name": "psr/log",
-            "version": "1.1.4",
-            "purl": "pkg:composer/psr/log@1.1.4",
+            "version": "2.0.0",
+            "purl": "pkg:composer/psr/log@2.0.0",
             "licenses": [
                 {
                     "license": {
@@ -1244,7 +1244,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/php-fig/log.git",
-                    "comment": "reference d49695b909c3b7628b6289db5479a1c204601f11"
+                    "comment": "reference ef29f6d262798707a9edd554e2b82517ef3a9376"
                 },
                 {
                     "type": "website",
