@@ -38,11 +38,16 @@ Reihenfolge und weitere Vorhaben (u. a. neues Backend, Modernisierung von Symfon
 
 ### Grenzen der Tests / Limits of testing
 
-Getestet wird automatisch gegen eine **Standardinstallation** mit Demodaten. Ein echter Shop sieht fast immer anders aus: Plugins, Themes, Eigenentwicklungen und individuelle Einstellungen ergeben Kombinationen, die **nicht alle getestet werden können**. Änderungen am Kern wirken sich zudem stärker aus als ein Plugin, weil sie nicht einzeln abschaltbar sind.
+Getestet wird auf zwei Wegen, beide mit einer **Standardinstallation** mit Demodaten:
+
+* **Automatisch** in der CI: Testsuite und Referenz-Testset mit PHP 8.3, 8.4 und 8.5 gegen MySQL 8.0.
+* **Persönlich** vor dem Merge von Code-Änderungen: in Testshops mit PHP 8.3, 8.4 und 8.5 auf Apache 2.4 und MariaDB 10.11. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront (u. a. Startseite, Suche, Artikel, Warenkorb) und Backend (u. a. Anmeldung, Bestellungen, Einstellungen) von Hand.
+
+Ein echter Shop sieht fast immer anders aus: Plugins, Themes, Eigenentwicklungen und individuelle Einstellungen ergeben Kombinationen, die **nicht alle getestet werden können**. Änderungen am Kern wirken sich zudem stärker aus als ein Plugin, weil sie nicht einzeln abschaltbar sind.
 
 Deshalb gilt: **Vor jedem Einsatz in einer Testumgebung mit dem eigenen Plugin- und Theme-Stand prüfen** und vorher ein aktuelles Backup von Dateien und Datenbank anlegen.
 
-*Testing runs automatically against a **standard installation** with demo data. Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
+*Testing is done in two ways, both against a **standard installation** with demo data: **automatically** in the CI (test suite and reference test set on PHP 8.3, 8.4 and 8.5 with MySQL 8.0) and **by hand** before code changes are merged (test shops on PHP 8.3, 8.4 and 8.5 with Apache 2.4 and MariaDB 10.11; the update is applied with the updater, then storefront and backend are checked manually). Real shops almost always differ: plugins, themes, custom code and individual settings result in combinations that **cannot all be tested**, and core changes have a larger impact than a plugin because they cannot be switched off individually. Always test in a test environment with your own plugins and theme first and create a current backup of files and database beforehand.*
 
 ### Umstieg von Shopware 5 / Migrating from Shopware 5
 
