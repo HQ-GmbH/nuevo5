@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\DependencyInjection\Bridge;
@@ -44,14 +47,16 @@ class Cache
      * @param string $backend
      * @param array  $frontendOptions
      * @param array  $backendOptions
+     * @param string $cacheFingerprint fingerprint of the code (kernel parameter "nuevo5.cache_fingerprint")
      *
      * @throws Zend_Cache_Exception
      *
      * @return Zend_Cache_Core
      */
-    public function factory($backend, $frontendOptions, $backendOptions, ShopwareReleaseStruct $release)
+    public function factory($backend, $frontendOptions, $backendOptions, ShopwareReleaseStruct $release, string $cacheFingerprint = '')
     {
         $backendOptions['release'] = $release;
+        $frontendOptions = self::applyCacheFingerprint($frontendOptions, $cacheFingerprint);
 
         $backend = $this->createBackend($backend, $backendOptions);
         $cacheCore = $this->createCacheCore($frontendOptions);
@@ -62,6 +67,27 @@ class Cache
         Zend_Db_Table_Abstract::setDefaultMetadataCache($cacheCore);
 
         return $cacheCore;
+    }
+
+    /**
+     * Includes the fingerprint of the code in the prefix of the cache ids. APCu of PHP-FPM and Redis outlive an
+     * update; with an unchanged prefix PHP-FPM would keep reading data of the previous code state (the default
+     * prefix only depends on the cache directory, i.e. the revision of the kernel).
+     *
+     * @param array<string, mixed> $frontendOptions
+     *
+     * @return array<string, mixed>
+     */
+    public static function applyCacheFingerprint(array $frontendOptions, string $cacheFingerprint): array
+    {
+        if ($cacheFingerprint === '') {
+            return $frontendOptions;
+        }
+
+        // Zend_Cache_Core only accepts [a-zA-Z0-9_] in ids; md5() keeps the format of the default prefix
+        $frontendOptions['cache_id_prefix'] = md5((string) ($frontendOptions['cache_id_prefix'] ?? '') . $cacheFingerprint);
+
+        return $frontendOptions;
     }
 
     /**
