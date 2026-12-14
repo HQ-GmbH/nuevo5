@@ -13,7 +13,7 @@
         <name>database</name>
         <group>core</group>
         <mysql>5.7.0</mysql>
-        <mariadb>10.1.0</mariadb>
+        <mariadb>10.4.3</mariadb>
         <database>1</database>
     </requirement>
     <requirement>
