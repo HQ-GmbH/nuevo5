@@ -57,14 +57,14 @@ class CustomerGroupConditionHandler implements ConditionHandlerInterface
 
     private function addCondition(CustomerGroupCondition $condition, QueryBuilder $query): void
     {
-        $key = ':customerGroupIds' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $key = 'customerGroupIds' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
         $query->leftJoin(
             'product',
             's_articles_avoid_customergroups',
             'avoidCustomerGroup',
             'avoidCustomerGroup.articleID = product.id
-             AND avoidCustomerGroup.customerGroupId IN (' . $key . ')'
+             AND avoidCustomerGroup.customerGroupId IN (:' . $key . ')'
         );
 
         $query->setParameter(

@@ -165,8 +165,8 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
         $tableKeys = [];
         $joinCondition = '';
         foreach ($condition->getOptionIds() as $valueId) {
-            $valueKey = ':' . $tableKey . '_' . $valueId . '_' . $suffix;
-            $where[] = $tableKey . '.option_id = ' . $valueKey;
+            $valueKey = $tableKey . '_' . $valueId . '_' . $suffix;
+            $where[] = $tableKey . '.option_id = :' . $valueKey;
 
             /*
              * Set the parameter of the options to the main query

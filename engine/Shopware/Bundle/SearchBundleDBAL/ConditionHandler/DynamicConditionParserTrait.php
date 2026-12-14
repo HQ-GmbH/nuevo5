@@ -110,7 +110,7 @@ trait DynamicConditionParserTrait
         }
 
         // Identify each field placeholder value with table alias and a hash of condition properties
-        $boundParamName = sprintf(':%s_%s', $tableAlias, md5($field . $operator . json_encode($value)));
+        $boundParamName = sprintf('%s_%s', $tableAlias, md5($field . $operator . json_encode($value)));
         $field = sprintf('%s.%s', $tableAlias, $field);
 
         switch (true) {
@@ -119,7 +119,7 @@ trait DynamicConditionParserTrait
                     $query->andWhere($query->expr()->isNull($field));
                     break;
                 }
-                $query->andWhere($query->expr()->eq($field, $boundParamName));
+                $query->andWhere($query->expr()->eq($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
@@ -128,32 +128,32 @@ trait DynamicConditionParserTrait
                     $query->andWhere($query->expr()->isNotNull($field));
                     break;
                 }
-                $query->andWhere($query->expr()->neq($field, $boundParamName));
+                $query->andWhere($query->expr()->neq($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
             case $operator === Condition::OPERATOR_LT:
-                $query->andWhere($query->expr()->lt($field, $boundParamName));
+                $query->andWhere($query->expr()->lt($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
             case $operator === Condition::OPERATOR_LTE:
-                $query->andWhere($query->expr()->lte($field, $boundParamName));
+                $query->andWhere($query->expr()->lte($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
             case $operator === Condition::OPERATOR_GT:
-                $query->andWhere($query->expr()->gt($field, $boundParamName));
+                $query->andWhere($query->expr()->gt($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
             case $operator === Condition::OPERATOR_GTE:
-                $query->andWhere($query->expr()->gte($field, $boundParamName));
+                $query->andWhere($query->expr()->gte($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value);
                 break;
 
             case $operator === Condition::OPERATOR_NOT_IN:
-                $query->andWhere($query->expr()->notIn($field, $boundParamName));
+                $query->andWhere($query->expr()->notIn($field, ':' . $boundParamName));
                 $query->setParameter(
                     $boundParamName,
                     !\is_array($value) ? [(string) $value] : $value,
@@ -162,7 +162,7 @@ trait DynamicConditionParserTrait
                 break;
 
             case $operator === Condition::OPERATOR_IN:
-                $query->andWhere($query->expr()->in($field, $boundParamName));
+                $query->andWhere($query->expr()->in($field, ':' . $boundParamName));
                 $query->setParameter(
                     $boundParamName,
                     !\is_array($value) ? [(string) $value] : $value,
@@ -180,28 +180,28 @@ trait DynamicConditionParserTrait
                 }
 
                 if (isset($value['min'])) {
-                    $query->andWhere($query->expr()->gte($field, $boundParamName . 'Min'))
+                    $query->andWhere($query->expr()->gte($field, ':' . $boundParamName . 'Min'))
                         ->setParameter($boundParamName . 'Min', $value['min']);
                 }
 
                 if (isset($value['max'])) {
-                    $query->andWhere($query->expr()->lte($field, $boundParamName . 'Max'))
+                    $query->andWhere($query->expr()->lte($field, ':' . $boundParamName . 'Max'))
                         ->setParameter($boundParamName . 'Max', $value['max']);
                 }
                 break;
 
             case $operator === Condition::OPERATOR_STARTS_WITH && \is_scalar($value):
-                $query->andWhere($query->expr()->like($field, $boundParamName));
+                $query->andWhere($query->expr()->like($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, $value . '%');
                 break;
 
             case $operator === Condition::OPERATOR_ENDS_WITH && \is_scalar($value):
-                $query->andWhere($query->expr()->like($field, $boundParamName));
+                $query->andWhere($query->expr()->like($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, '%' . $value);
                 break;
 
             case $operator === Condition::OPERATOR_CONTAINS && \is_scalar($value):
-                $query->andWhere($query->expr()->like($field, $boundParamName));
+                $query->andWhere($query->expr()->like($field, ':' . $boundParamName));
                 $query->setParameter($boundParamName, '%' . $value . '%');
                 break;
 

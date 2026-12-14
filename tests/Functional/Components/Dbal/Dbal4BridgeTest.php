@@ -31,6 +31,7 @@ use Nuevo5\Doctrine\Dbal\Result;
 use Nuevo5\Doctrine\Dbal\Statement;
 use PDO;
 use PHPUnit\Framework\TestCase;
+use Shopware\Tests\Functional\Helper\ColonParameterBridgeGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use stdClass;
@@ -194,7 +195,7 @@ class Dbal4BridgeTest extends TestCase
         );
         static::assertSame(
             ['b'],
-            $this->connection->fetchFirstColumn('SELECT name FROM nuevo5_dbal_bridge WHERE name IN (:names)', [':names' => ['b', 'x']], [':names' => 102])
+            $this->connection->fetchFirstColumn('SELECT name FROM nuevo5_dbal_bridge WHERE name IN (:names)', ['names' => ['b', 'x']], ['names' => 102])
         );
         static::assertSame('a', $this->connection->fetchOne('SELECT name FROM nuevo5_dbal_bridge WHERE id = ?', [1], [PDO::PARAM_INT]));
         static::assertSame(1, $this->connection->update('nuevo5_dbal_bridge', ['name' => 'q'], ['id' => 1], [PDO::PARAM_STR, PDO::PARAM_INT]));
@@ -214,6 +215,53 @@ class Dbal4BridgeTest extends TestCase
         $triggered = Deprecation::getTriggeredDeprecations();
         static::assertGreaterThan(0, $triggered[BridgeDeprecation::DOCUMENTATION . '#dbal-connection-executeupdate'] ?? 0);
         static::assertGreaterThan(0, $triggered[BridgeDeprecation::DOCUMENTATION . '#dbal-connection-exec'] ?? 0);
+    }
+
+    public function testParameterNamesWithLeadingColonAreAccepted(): void
+    {
+        Deprecation::enableTrackingDeprecations();
+        $before = Deprecation::getTriggeredDeprecations()[ColonParameterBridgeGuard::LINK] ?? 0;
+
+        // The functional tests forbid the bridge for the core (ColonParameterBridgeGuard); here it is tested on purpose.
+        ColonParameterBridgeGuard::allow(function (): void {
+            static::assertSame(
+                ['b'],
+                $this->connection->fetchFirstColumn('SELECT name FROM nuevo5_dbal_bridge WHERE name IN (:names)', [':names' => ['b', 'x']], [':names' => 102])
+            );
+            static::assertSame('a', $this->connection->fetchOne('SELECT name FROM nuevo5_dbal_bridge WHERE id = :id', [':id' => 1]));
+            static::assertSame(
+                1,
+                (int) $this->connection->executeStatement('UPDATE nuevo5_dbal_bridge SET name = :name WHERE id = :id', [':name' => 'k', ':id' => 1])
+            );
+            static::assertSame(
+                'k',
+                $this->connection->createQueryBuilder()
+                    ->select('name')
+                    ->from('nuevo5_dbal_bridge')
+                    ->where('id = :id')
+                    ->setParameter(':id', 1)
+                    ->executeQuery()
+                    ->fetchOne()
+            );
+        });
+
+        // At least once per call (parameters and types are normalized separately).
+        static::assertGreaterThanOrEqual($before + 4, Deprecation::getTriggeredDeprecations()[ColonParameterBridgeGuard::LINK] ?? 0);
+    }
+
+    public function testCoreUseOfTheColonBridgeFailsTheFunctionalTests(): void
+    {
+        $line = __LINE__ + 2;
+        try {
+            $this->connection->fetchOne('SELECT name FROM nuevo5_dbal_bridge WHERE id = :id', [':id' => 1]);
+            static::fail('The guard did not reject the parameter name with a leading colon.');
+        } catch (LogicException $e) {
+            static::assertStringContainsString('passed to the database connection by ' . __FILE__ . ':' . $line, $e->getMessage());
+        } finally {
+            // Expected violation: do not let it fail the whole run.
+            $violations = ColonParameterBridgeGuard::takeViolations(__FILE__);
+        }
+        static::assertSame([__FILE__ . ':' . $line => 1], $violations);
     }
 
     public function testSerializedColumnTypesKeepTheFormatOfDbal3(): void

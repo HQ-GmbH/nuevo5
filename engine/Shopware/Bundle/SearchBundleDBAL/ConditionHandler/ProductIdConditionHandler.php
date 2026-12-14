@@ -57,9 +57,9 @@ class ProductIdConditionHandler implements ConditionHandlerInterface
 
     private function addCondition(ProductIdCondition $condition, QueryBuilder $query): void
     {
-        $key = ':productIds' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $key = 'productIds' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
-        $query->andWhere('variant.articleId IN (' . $key . ')');
+        $query->andWhere('variant.articleId IN (:' . $key . ')');
 
         $query->setParameter(
             $key,

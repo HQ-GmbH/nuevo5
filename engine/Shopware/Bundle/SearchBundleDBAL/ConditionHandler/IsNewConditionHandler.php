@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\ConditionHandler;
@@ -57,7 +60,7 @@ class IsNewConditionHandler implements ConditionHandlerInterface
         QueryBuilder $query,
         ShopContextInterface $context
     ) {
-        $key = ':isNewDate' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
+        $key = 'isNewDate' . md5(json_encode($condition, JSON_THROW_ON_ERROR));
 
         $dayLimit = (int) $this->config->get('markAsNew');
         $timestamp = strtotime('-' . $dayLimit . ' days');
@@ -65,7 +68,7 @@ class IsNewConditionHandler implements ConditionHandlerInterface
             throw new RuntimeException(sprintf('Could not convert "-%s days" into a timestamp', $dayLimit));
         }
 
-        $query->andWhere('product.datum >= ' . $key)
+        $query->andWhere('product.datum >= :' . $key)
             ->setParameter($key, date('Y-m-d', $timestamp));
     }
 }

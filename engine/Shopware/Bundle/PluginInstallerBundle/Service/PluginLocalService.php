@@ -112,7 +112,7 @@ class PluginLocalService
         $query = $this->getQuery();
         $query->andWhere('plugin.name IN (:names)')
             ->setParameter(
-                ':names',
+                'names',
                 $context->getTechnicalNames(),
                 ArrayParameterType::STRING
             );
