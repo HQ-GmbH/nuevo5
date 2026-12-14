@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `00a4cd10e94f6a3b5b41d4894b5ea0a5`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `6929555fe090af9d1aa7acd87e85a95d`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -47,7 +47,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `masterminds/html5` | 2.13.0 | MIT |
 | `matthiasmullie/minify` | 1.3.76 | MIT |
 | `matthiasmullie/path-converter` | 1.1.3 | MIT |
-| `monolog/monolog` | 2.11.1 | MIT |
+| `monolog/monolog` | 3.13.0 | MIT |
 | `mtdowling/jmespath.php` | 2.11.0 | MIT |
 | `psr/cache` | 3.0.0 | MIT |
 | `psr/container` | 2.0.2 | MIT |
@@ -56,7 +56,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `psr/http-factory` | 1.1.0 | MIT |
 | `psr/http-message` | 1.1 | MIT |
 | `psr/link` | 1.1.1 | MIT |
-| `psr/log` | 1.1.4 | MIT |
+| `psr/log` | 2.0.0 | MIT |
 | `ralouphie/getallheaders` | 3.0.3 | MIT |
 | `ramsey/collection` | 1.3.0 | MIT |
 | `ramsey/uuid` | 4.10.0 | MIT |

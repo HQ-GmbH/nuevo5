@@ -20,12 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
 
-use Monolog\DateTimeImmutable;
+use Monolog\JsonSerializableDateTimeImmutable;
+use Monolog\Level;
 use Monolog\Logger as BaseLogger;
+use Monolog\Processor\ProcessorInterface;
+use Nuevo5\Components\Log\LegacyArrayProcessor;
 
 class Logger extends BaseLogger
 {
@@ -39,7 +45,7 @@ class Logger extends BaseLogger
             list($label, $data) = $label;
         }
 
-        $this->log(BaseLogger::DEBUG, $label, ['table' => $data]);
+        $this->log(Level::Debug, $label, ['table' => $data]);
     }
 
     /**
@@ -47,13 +53,25 @@ class Logger extends BaseLogger
      */
     public function trace($label)
     {
-        $this->log(BaseLogger::DEBUG, $label, ['trace' => true]);
+        $this->log(Level::Debug, $label, ['trace' => true]);
     }
 
-    public function addRecord(int $level, string $message, array $context = [], ?DateTimeImmutable $datetime = null): bool
+    public function addRecord(int|Level $level, string $message, array $context = [], ?JsonSerializableDateTimeImmutable $datetime = null): bool
     {
         $message = str_replace(['[', ']'], ['(', ')'], $message);
 
         return parent::addRecord($level, $message, $context, $datetime);
+    }
+
+    /**
+     * nuevo5: bridge for plugins (Monolog 3, Roadmap D5c). A processor whose first parameter is declared as array (a
+     * record of Monolog 1/2) is wrapped by {@see LegacyArrayProcessor}, which passes the record as array and reports
+     * a deprecation. Processors for Monolog 3 receive a {@see \Monolog\LogRecord} unchanged.
+     *
+     * @param ProcessorInterface|(callable(\Monolog\LogRecord): \Monolog\LogRecord)|(callable(array<string, mixed>): array<string, mixed>) $callback
+     */
+    public function pushProcessor(ProcessorInterface|callable $callback): self
+    {
+        return parent::pushProcessor(LegacyArrayProcessor::wrapIfNeeded($callback));
     }
 }

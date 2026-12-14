@@ -29,6 +29,7 @@ namespace Shopware\Components\Log\Formatter;
 
 use Monolog\Formatter\WildfireFormatter as BaseWildfireFormatter;
 use Monolog\Logger;
+use Monolog\LogRecord;
 use ReflectionClass;
 use UnexpectedValueException;
 
@@ -80,20 +81,22 @@ class WildfireFormatter extends BaseWildfireFormatter
     /**
      * {@inheritdoc}
      */
-    public function format(array $record): string
+    public function format(LogRecord $record): string
     {
         // Retrieve the line and file if set and remove them from the formatted extra
         $file = $line = '';
-        if (isset($record['extra']['file'])) {
-            $file = $record['extra']['file'];
-            unset($record['extra']['file']);
+        $extra = $record->extra;
+        if (isset($extra['file'])) {
+            $file = $extra['file'];
+            unset($extra['file']);
         }
-        if (isset($record['extra']['line'])) {
-            $line = $record['extra']['line'];
-            unset($record['extra']['line']);
+        if (isset($extra['line'])) {
+            $line = $extra['line'];
+            unset($extra['line']);
         }
 
-        $record = $this->normalize($record);
+        // nuevo5: Monolog 3 passes a LogRecord; normalised as array of the record like with Monolog 2
+        $record = $this->normalize($record->with(extra: $extra)->toArray());
         if (!\is_array($record)) {
             throw new UnexpectedValueException('Variable $record must be an array');
         }

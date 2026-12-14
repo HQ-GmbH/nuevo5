@@ -20743,18 +20743,6 @@ parameters:
 			path: engine/Shopware/Components/Log/Formatter/HtmlFormatter.php
 
 		-
-			rawMessage: 'Method Shopware\Components\Log\Formatter\HtmlFormatter::format() has parameter $record with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Log/Formatter/HtmlFormatter.php
-
-		-
-			rawMessage: 'Method Shopware\Components\Log\Formatter\HtmlFormatter::formatBatch() has parameter $records with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Log/Formatter/HtmlFormatter.php
-
-		-
 			rawMessage: Property Shopware\Components\Log\Formatter\HtmlFormatter::$logLevels has no type specified.
 			identifier: missingType.property
 			count: 1
@@ -20891,6 +20879,12 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: engine/Shopware/Components/LogawareReflectionHelper.php
+
+		-
+			rawMessage: 'Class Shopware\Components\Logger extends @final class Monolog\Logger.'
+			identifier: class.extendsFinalByPhpDoc
+			count: 1
+			path: engine/Shopware/Components/Logger.php
 
 		-
 			rawMessage: 'Method Shopware\Components\Logger::table() has no return type specified.'
