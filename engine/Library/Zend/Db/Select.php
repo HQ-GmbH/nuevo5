@@ -1,88 +1,118 @@
 <?php
 /**
- * Shopware 5
- * Copyright (c) shopware AG
+ * Zend Framework
  *
- * According to our dual licensing model, this program can be used either
- * under the terms of the GNU Affero General Public License, version 3,
- * or under a proprietary license.
+ * LICENSE
  *
- * The texts of the GNU Affero General Public License with an additional
- * permission and of our proprietary license can be found at and
- * in the LICENSE file you have received along with this program.
+ * This source file is subject to the new BSD license that is bundled
+ * with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * http://framework.zend.com/license/new-bsd
+ * If you did not receive a copy of the license and are unable to
+ * obtain it through the world-wide-web, please send an email
+ * to license@zend.com so we can send you a copy immediately.
  *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
+ * @category   Zend
+ * @package    Zend_Db
+ * @subpackage Select
+ * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
+ * @license    http://framework.zend.com/license/new-bsd     New BSD License
+ * @version    $Id$
  *
- * "Shopware" is a registered trademark of shopware AG.
- * The licensing of the program under the AGPLv3 does not imply a
- * trademark license. Therefore any rights, title and interest in
- * our trademarks remain entirely with us.
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
+ * Bridge for plugins: order() and group() accept simple SQL function calls
+ * given as strings again, as in Zend Framework 1.12 and Shopware 5.7.20,
+ * report a deprecation and reject dangerous patterns (_isLegacyStringExpression()).
  */
+
 
 /**
  * @see Zend_Db_Adapter_Abstract
  */
+require_once 'Zend/Db/Adapter/Abstract.php';
 
 /**
  * @see Zend_Db_Expr
  */
+require_once 'Zend/Db/Expr.php';
+
 
 /**
  * Class for SQL SELECT generation and results.
  *
  * @category   Zend
- *
- * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
+ * @package    Zend_Db
+ * @subpackage Select
+ * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
  */
 class Zend_Db_Select
 {
-    const DISTINCT = 'distinct';
-    const COLUMNS = 'columns';
-    const FROM = 'from';
-    const UNION = 'union';
-    const WHERE = 'where';
-    const GROUP = 'group';
-    const HAVING = 'having';
-    const ORDER = 'order';
-    const LIMIT_COUNT = 'limitcount';
-    const LIMIT_OFFSET = 'limitoffset';
-    const FOR_UPDATE = 'forupdate';
 
-    const INNER_JOIN = 'inner join';
-    const LEFT_JOIN = 'left join';
-    const RIGHT_JOIN = 'right join';
-    const FULL_JOIN = 'full join';
-    const CROSS_JOIN = 'cross join';
-    const NATURAL_JOIN = 'natural join';
+    public const DISTINCT       = 'distinct';
+    public const COLUMNS        = 'columns';
+    public const FROM           = 'from';
+    public const UNION          = 'union';
+    public const WHERE          = 'where';
+    public const GROUP          = 'group';
+    public const HAVING         = 'having';
+    public const ORDER          = 'order';
+    public const LIMIT_COUNT    = 'limitcount';
+    public const LIMIT_OFFSET   = 'limitoffset';
+    public const FOR_UPDATE     = 'forupdate';
+    public const FOR_UPDATE_MODE = 'forupdatemode';
 
-    const SQL_WILDCARD = '*';
-    const SQL_SELECT = 'SELECT';
-    const SQL_UNION = 'UNION';
-    const SQL_UNION_ALL = 'UNION ALL';
-    const SQL_FROM = 'FROM';
-    const SQL_WHERE = 'WHERE';
-    const SQL_DISTINCT = 'DISTINCT';
-    const SQL_GROUP_BY = 'GROUP BY';
-    const SQL_ORDER_BY = 'ORDER BY';
-    const SQL_HAVING = 'HAVING';
-    const SQL_FOR_UPDATE = 'FOR UPDATE';
-    const SQL_AND = 'AND';
-    const SQL_AS = 'AS';
-    const SQL_OR = 'OR';
-    const SQL_ON = 'ON';
-    const SQL_ASC = 'ASC';
-    const SQL_DESC = 'DESC';
+    // FOR_UPDATE MODES
+    public CONST FU_MODE_NOWAIT = 'nowait';
+    public CONST FU_MODE_SKIP   = 'skiplocked';
 
-    const REGEX_COLUMN_EXPR = '/^([\w]*\s*\(([^\(\)]|(?1))*\))$/';
-    const REGEX_COLUMN_EXPR_ORDER = '/^([\w]+\s*\(([^\(\)]|(?1))*\))$/';
-    const REGEX_COLUMN_EXPR_GROUP = '/^([\w]+\s*\(([^\(\)]|(?1))*\))$/';
+    public const INNER_JOIN     = 'inner join';
+    public const LEFT_JOIN      = 'left join';
+    public const RIGHT_JOIN     = 'right join';
+    public const FULL_JOIN      = 'full join';
+    public const CROSS_JOIN     = 'cross join';
+    public const NATURAL_JOIN   = 'natural join';
+    public const STRAIGHT_JOIN  = 'straight_join';
+
+    public const SQL_WILDCARD   = '*';
+    public const SQL_SELECT     = 'SELECT';
+    public const SQL_UNION      = 'UNION';
+    public const SQL_UNION_ALL  = 'UNION ALL';
+    public const SQL_FROM       = 'FROM';
+    public const SQL_WHERE      = 'WHERE';
+    public const SQL_DISTINCT   = 'DISTINCT';
+    public const SQL_GROUP_BY   = 'GROUP BY';
+    public const SQL_ORDER_BY   = 'ORDER BY';
+    public const SQL_HAVING     = 'HAVING';
+    public const SQL_FOR_UPDATE = 'FOR UPDATE';
+    public const SQL_FU_NOWAIT  = 'NOWAIT';
+    public const SQL_FU_SKIP    = 'SKIP LOCKED';
+    public const SQL_AND        = 'AND';
+    public const SQL_AS         = 'AS';
+    public const SQL_OR         = 'OR';
+    public const SQL_ON         = 'ON';
+    public const SQL_ASC        = 'ASC';
+    public const SQL_DESC       = 'DESC';
+
+    public const REGEX_COLUMN_EXPR       = '/^([\w]*\s*\(([^\(\)]|(?1))*\))$/';
+    public const REGEX_COLUMN_EXPR_ORDER = '/^([\w]+\s*\(([^\(\)]|(?1))*\))$/';
+    public const REGEX_COLUMN_EXPR_GROUP = '/^([\w]+\s*\(([^\(\)]|(?1))*\))$/';
 
     // @see http://stackoverflow.com/a/13823184/2028814
-    const REGEX_SQL_COMMENTS = '@
+    /**
+     * nuevo5: identifier of the bridge for SQL function calls given as strings
+     * to order() and group() (see Nuevo5\Components\BridgeDeprecation).
+     */
+    public const BRIDGE_STRING_EXPRESSION = 'zend-db-select-order-expression';
+
+    /**
+     * nuevo5: key words and functions the bridge for SQL function calls given as
+     * strings never accepts (subqueries, UNION, delays, file access).
+     */
+    public const REGEX_BRIDGE_FORBIDDEN = '/\b(SELECT|UNION|SLEEP|BENCHMARK|LOAD_FILE|INTO|OUTFILE|DUMPFILE|GET_LOCK)\b/i';
+
+    public const REGEX_SQL_COMMENTS      = '@
     (([\'"]).*?[^\\\]\2) # $1 : Skip single & double quoted expressions
     |(                   # $3 : Match comments
         (?:\#|--).*?$    # - Single line comments
@@ -120,17 +150,18 @@ class Zend_Db_Select
      * @var array
      */
     protected static $_partsInit = [
-        self::DISTINCT => false,
-        self::COLUMNS => [],
-        self::UNION => [],
-        self::FROM => [],
-        self::WHERE => [],
-        self::GROUP => [],
-        self::HAVING => [],
-        self::ORDER => [],
-        self::LIMIT_COUNT => null,
+        self::DISTINCT     => false,
+        self::COLUMNS      => [],
+        self::UNION        => [],
+        self::FROM         => [],
+        self::WHERE        => [],
+        self::GROUP        => [],
+        self::HAVING       => [],
+        self::ORDER        => [],
+        self::LIMIT_COUNT  => null,
         self::LIMIT_OFFSET => null,
-        self::FOR_UPDATE => false,
+        self::FOR_UPDATE   => false,
+        self::FOR_UPDATE_MODE   => null,
     ];
 
     /**
@@ -145,6 +176,7 @@ class Zend_Db_Select
         self::FULL_JOIN,
         self::CROSS_JOIN,
         self::NATURAL_JOIN,
+        self::STRAIGHT_JOIN,
     ];
 
     /**
@@ -154,7 +186,7 @@ class Zend_Db_Select
      */
     protected static $_unionTypes = [
         self::SQL_UNION,
-        self::SQL_UNION_ALL,
+        self::SQL_UNION_ALL
     ];
 
     /**
@@ -173,6 +205,40 @@ class Zend_Db_Select
     protected $_tableCols = [];
 
     /**
+     * A regular expression used to match column expressions.
+     * Initialized with the constant REGEX_COLUMN_EXPR.
+     *
+     * @var string
+     */
+    protected $_regexColumnExpr = self::REGEX_COLUMN_EXPR;
+
+    /**
+     * A regular expression that detects strings that look like SQL function
+     * calls in order(), see setStringExpressionsAllowed().
+     * Initialized with the constant REGEX_COLUMN_EXPR_ORDER.
+     *
+     * @var string
+     */
+    protected $_regexColumnExprOrder = self::REGEX_COLUMN_EXPR_ORDER;
+
+    /**
+     * A regular expression that detects strings that look like SQL function
+     * calls in group(), see setStringExpressionsAllowed().
+     * Initialized with the constant REGEX_COLUMN_EXPR_GROUP.
+     *
+     * @var string
+     */
+    protected $_regexColumnExprGroup = self::REGEX_COLUMN_EXPR_GROUP;
+
+    /**
+     * Whether order() and group() convert strings that look like SQL function
+     * calls into SQL expressions, see setStringExpressionsAllowed().
+     *
+     * @var bool
+     */
+    protected static $_stringExpressionsAllowed = false;
+
+    /**
      * Class constructor
      *
      * @param Zend_Db_Adapter_Abstract $adapter
@@ -181,65 +247,6 @@ class Zend_Db_Select
     {
         $this->_adapter = $adapter;
         $this->_parts = self::$_partsInit;
-    }
-
-    /**
-     * Turn magic function calls into non-magic function calls
-     * for joinUsing syntax
-     *
-     * @param string $method
-     * @param array  $args   OPTIONAL Zend_Db_Table_Select query modifier
-     *
-     * @throws Zend_Db_Select_Exception if an invalid method is called
-     *
-     * @return Zend_Db_Select
-     */
-    public function __call($method, array $args)
-    {
-        $matches = [];
-
-        /*
-         * Recognize methods for Has-Many cases:
-         * findParent<Class>()
-         * findParent<Class>By<Rule>()
-         * Use the non-greedy pattern repeat modifier e.g. \w+?
-         */
-        if (preg_match('/^join([a-zA-Z]*?)Using$/', $method, $matches)) {
-            $type = strtolower($matches[1]);
-            if ($type) {
-                $type .= ' join';
-                if (!in_array($type, self::$_joinTypes)) {
-                    throw new Zend_Db_Select_Exception("Unrecognized method '$method()'");
-                }
-                if (in_array($type, [self::CROSS_JOIN, self::NATURAL_JOIN])) {
-                    throw new Zend_Db_Select_Exception("Cannot perform a joinUsing with method '$method()'");
-                }
-            } else {
-                $type = self::INNER_JOIN;
-            }
-            array_unshift($args, $type);
-
-            return call_user_func_array([$this, '_joinUsing'], $args);
-        }
-
-        throw new Zend_Db_Select_Exception("Unrecognized method '$method()'");
-    }
-
-    /**
-     * Implements magic method.
-     *
-     * @return string this object as a SELECT string
-     */
-    public function __toString()
-    {
-        try {
-            $sql = $this->assemble();
-        } catch (Exception $e) {
-            trigger_error($e->getMessage(), E_USER_WARNING);
-            $sql = '';
-        }
-
-        return (string) $sql;
     }
 
     /**
@@ -256,8 +263,7 @@ class Zend_Db_Select
      * Set bind variables
      *
      * @param mixed $bind
-     *
-     * @return Zend_Db_Select
+     * @return $this
      */
     public function bind($bind)
     {
@@ -267,16 +273,44 @@ class Zend_Db_Select
     }
 
     /**
+     * Set the $regexColumnExpr variable
+     *
+     * @param string $regexColumnExpr
+     * @return void
+     */
+    public function setRegexColumnExpr($regexColumnExpr): void {
+        $this->_regexColumnExpr = $regexColumnExpr;
+    }
+
+    /**
+     * Set the $regexColumnExprOrder variable
+     *
+     * @param string $regexColumnExprOrder
+     * @return void
+     */
+    public function setRegexColumnExprOrder($regexColumnExprOrder): void {
+        $this->_regexColumnExprOrder = $regexColumnExprOrder;
+    }
+
+    /**
+     * Set the $regexColumnExprOrder variable
+     *
+     * @param string $regexColumnExprGroup
+     * @return void
+     */
+    public function setRegexColumnExprGroup($regexColumnExprGroup): void {
+        $this->_regexColumnExprGroup = $regexColumnExprGroup;
+    }
+
+    /**
      * Makes the query SELECT DISTINCT.
      *
-     * @param bool $flag whether or not the SELECT is DISTINCT (default true)
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param bool $flag Whether or not the SELECT is DISTINCT (default true).
+     * @return $this This Zend_Db_Select object.
      */
     public function distinct($flag = true)
     {
         $this->_parts[self::DISTINCT] = (bool) $flag;
-
         return $this;
     }
 
@@ -298,12 +332,11 @@ class Zend_Db_Select
      * no correlation name is generated or prepended to the columns named
      * in the second parameter.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name or an associative array
-     *                                          relating correlation name to table name
-     * @param array|string|Zend_Db_Expr $cols   the columns to select from this table
-     * @param string                    $schema the schema name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name or an associative array
+     *                                         relating correlation name to table name.
+     * @param  array|string|Zend_Db_Expr $cols The columns to select from this table.
+     * @param  string $schema The schema name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function from($name, $cols = '*', $schema = null)
     {
@@ -316,10 +349,9 @@ class Zend_Db_Select
      * The parameter can be a single string or Zend_Db_Expr object,
      * or else an array of strings or Zend_Db_Expr objects.
      *
-     * @param array|string|Zend_Db_Expr $cols            the columns to select from this table
-     * @param string                    $correlationName Correlation name of target table. OPTIONAL
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $cols The columns to select from this table.
+     * @param  string $correlationName Correlation name of target table. OPTIONAL
+     * @return $this This Zend_Db_Select object.
      */
     public function columns($cols = '*', $correlationName = null)
     {
@@ -328,11 +360,12 @@ class Zend_Db_Select
             $correlationName = current($correlationNameKeys);
         }
 
-        if (!array_key_exists($correlationName, $this->_parts[self::FROM])) {
-            /*
+        if (!array_key_exists($correlationName ?? '', $this->_parts[self::FROM])) {
+            /**
              * @see Zend_Db_Select_Exception
              */
-            throw new Zend_Db_Select_Exception('No table has been specified for the FROM clause');
+            require_once 'Zend/Db/Select/Exception.php';
+            throw new Zend_Db_Select_Exception("No table has been specified for the FROM clause");
         }
 
         $this->_tableCols($correlationName, $cols);
@@ -354,19 +387,20 @@ class Zend_Db_Select
      *      ->order("id");
      * </code>
      *
-     * @param array $select array of select clauses for the union
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array $select Array of select clauses for the union.
+     * @return $this This Zend_Db_Select object.
      */
     public function union($select = [], $type = self::SQL_UNION)
     {
         if (!is_array($select)) {
+            require_once 'Zend/Db/Select/Exception.php';
             throw new Zend_Db_Select_Exception(
-                'union() only accepts an array of Zend_Db_Select instances of sql query strings.'
+                "union() only accepts an array of Zend_Db_Select instances of sql query strings."
             );
         }
 
         if (!in_array($type, self::$_unionTypes)) {
+            require_once 'Zend/Db/Select/Exception.php';
             throw new Zend_Db_Select_Exception("Invalid union type '{$type}'");
         }
 
@@ -383,12 +417,11 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param string                    $cond   join on this condition
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function join($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -405,12 +438,11 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param string                    $cond   join on this condition
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string|null $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinInner($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -427,12 +459,11 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param string                    $cond   join on this condition
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinLeft($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -450,12 +481,11 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param string                    $cond   join on this condition
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinRight($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -473,12 +503,11 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param string                    $cond   join on this condition
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinFull($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -492,11 +521,10 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinCross($name, $cols = self::SQL_WILDCARD, $schema = null)
     {
@@ -513,15 +541,38 @@ class Zend_Db_Select
      * The $name and $cols parameters follow the same logic
      * as described in the from() method.
      *
-     * @param array|string|Zend_Db_Expr $name   the table name
-     * @param array|string              $cols   the columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
      */
     public function joinNatural($name, $cols = self::SQL_WILDCARD, $schema = null)
     {
         return $this->_join(self::NATURAL_JOIN, $name, null, $cols, $schema);
+    }
+
+    /**
+     * Add a STRAIGHT_JOIN table and columns to the query
+     * In MySQL an STRAIGHT_JOIN scans and combines matching rows
+     * (if specified any condition) which are stored in associated tables
+     * otherwise it behaves like an INNER JOIN or JOIN of without any condition.
+     * STRAIGHT_JOIN is similar to JOIN,
+     * except that the left table is always read before the right table.
+     * This can be used for those (few) cases for which the join optimizer
+     * puts the tables in the wrong order.
+     *
+     * The $name and $cols parameters follow the same logic
+     * as described in the from() method.
+     *
+     * @param  array|string|Zend_Db_Expr $name The table name.
+     * @param  string $cond Join on this condition.
+     * @param  array|string $cols The columns to select from the joined table.
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object.
+     */
+    public function joinStraight($name, $cond, $cols = self::SQL_WILDCARD, $schema = null)
+    {
+        return $this->_join(self::STRAIGHT_JOIN, $name, $cond, $cols, $schema);
     }
 
     /**
@@ -551,11 +602,10 @@ class Zend_Db_Select
      * $db->fetchAll($select, array('id' => 5));
      * </code>
      *
-     * @param string $cond  the WHERE condition
-     * @param mixed  $value OPTIONAL The value to quote into the condition
-     * @param int    $type  OPTIONAL The type of the given value
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param string   $cond  The WHERE condition.
+     * @param mixed    $value OPTIONAL The value to quote into the condition.
+     * @param int      $type  OPTIONAL The type of the given value
+     * @return $this This Zend_Db_Select object.
      */
     public function where($cond, $value = null, $type = null)
     {
@@ -569,11 +619,10 @@ class Zend_Db_Select
      *
      * Otherwise identical to where().
      *
-     * @param string $cond  the WHERE condition
-     * @param mixed  $value OPTIONAL The value to quote into the condition
-     * @param int    $type  OPTIONAL The type of the given value
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param string   $cond  The WHERE condition.
+     * @param mixed    $value OPTIONAL The value to quote into the condition.
+     * @param int      $type  OPTIONAL The type of the given value
+     * @return $this This Zend_Db_Select object.
      *
      * @see where()
      */
@@ -587,9 +636,14 @@ class Zend_Db_Select
     /**
      * Adds grouping to the query.
      *
-     * @param array|string $spec the column(s) to group by
+     * Strings are treated as column identifiers and quoted. To group by
+     * an SQL expression, pass a Zend_Db_Expr object. A string that looks like a
+     * function call, e.g. 'ABS(col)', is rejected with an exception, unless
+     * setStringExpressionsAllowed() is on.
      *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param  array|string|Zend_Db_Expr $spec The column(s) to group by.
+     * @return $this This Zend_Db_Select object.
+     * @throws Zend_Db_Select_Exception If a string looks like an SQL function call.
      */
     public function group($spec)
     {
@@ -598,10 +652,8 @@ class Zend_Db_Select
         }
 
         foreach ($spec as $val) {
-            // Remove comments from SQL statement
-            $noComments = preg_replace(self::REGEX_SQL_COMMENTS, '$1', (string) $val);
-            if (preg_match(self::REGEX_COLUMN_EXPR_GROUP, $noComments)) {
-                $val = new Zend_Db_Expr($val);
+            if (!$val instanceof Zend_Db_Expr) {
+                $val = $this->_stringExpression($val, $this->_regexColumnExprGroup, 'group');
             }
             $this->_parts[self::GROUP][] = $val;
         }
@@ -616,11 +668,10 @@ class Zend_Db_Select
      * and replaced into the condition wherever a question-mark
      * appears. See {@link where()} for an example
      *
-     * @param string $cond  the HAVING condition
-     * @param mixed  $value OPTIONAL The value to quote into the condition
-     * @param int    $type  OPTIONAL The type of the given value
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param string $cond The HAVING condition.
+     * @param mixed    $value OPTIONAL The value to quote into the condition.
+     * @param int      $type  OPTIONAL The type of the given value
+     * @return $this This Zend_Db_Select object.
      */
     public function having($cond, $value = null, $type = null)
     {
@@ -642,11 +693,10 @@ class Zend_Db_Select
      *
      * Otherwise identical to orHaving().
      *
-     * @param string $cond  the HAVING condition
-     * @param mixed  $value OPTIONAL The value to quote into the condition
-     * @param int    $type  OPTIONAL The type of the given value
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param string $cond The HAVING condition.
+     * @param mixed    $value OPTIONAL The value to quote into the condition.
+     * @param int      $type  OPTIONAL The type of the given value
+     * @return $this This Zend_Db_Select object.
      *
      * @see having()
      */
@@ -668,9 +718,15 @@ class Zend_Db_Select
     /**
      * Adds a row order to the query.
      *
-     * @param mixed $spec the column(s) and direction to order by
+     * Strings are treated as column identifiers (with an optional
+     * ASC/DESC suffix) and quoted. To order by an SQL expression, pass a
+     * Zend_Db_Expr object. A string that looks like a function call, e.g.
+     * 'RAND()', is rejected with an exception, unless
+     * setStringExpressionsAllowed() is on.
      *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param mixed $spec The column(s) and direction to order by.
+     * @return $this This Zend_Db_Select object.
+     * @throws Zend_Db_Select_Exception If a string looks like an SQL function call.
      */
     public function order($spec)
     {
@@ -695,11 +751,7 @@ class Zend_Db_Select
                     $val = trim($matches[1]);
                     $direction = $matches[2];
                 }
-                // Remove comments from SQL statement
-                $noComments = preg_replace(self::REGEX_SQL_COMMENTS, '$1', (string) $val);
-                if (preg_match(self::REGEX_COLUMN_EXPR_ORDER, $noComments)) {
-                    $val = new Zend_Db_Expr($val);
-                }
+                $val = $this->_stringExpression($val, $this->_regexColumnExprOrder, 'order');
                 $this->_parts[self::ORDER][] = [$val, $direction];
             }
         }
@@ -708,79 +760,176 @@ class Zend_Db_Select
     }
 
     /**
+     * Switches the conversion of strings that look like SQL function calls
+     * into SQL expressions in order() and group() on or off.
+     *
+     * It is off by default: order() and group() often receive request data
+     * (a sort column), and a converted string is embedded in the query as it
+     * is, which allows SQL injection. Switch it on only for an application
+     * that passes no user input to these methods, until its calls use
+     * Zend_Db_Expr.
+     *
+     * @param  bool $allowed
+     * @return void
+     */
+    public static function setStringExpressionsAllowed($allowed = true)
+    {
+        self::$_stringExpressionsAllowed = (bool) $allowed;
+    }
+
+    /**
+     * Whether order() and group() convert strings that look like SQL function
+     * calls into SQL expressions.
+     *
+     * @return bool
+     */
+    public static function getStringExpressionsAllowed()
+    {
+        return self::$_stringExpressionsAllowed;
+    }
+
+    /**
+     * Handles a string passed to order() or group() that looks like an SQL
+     * function call.
+     *
+     * Any other string is returned unchanged and gets quoted as an identifier.
+     * A function call would be quoted as the name of a column that does not
+     * exist, so it throws instead; with setStringExpressionsAllowed() on, it
+     * is returned as a Zend_Db_Expr.
+     *
+     * @param  mixed  $spec   The value passed to order() or group().
+     * @param  string $regex  The function-call detection pattern.
+     * @param  string $method The calling method name, for the message.
+     * @return mixed
+     * @throws Zend_Db_Select_Exception
+     */
+    protected function _stringExpression($spec, $regex, $method)
+    {
+        $noComments = (string) preg_replace(self::REGEX_SQL_COMMENTS, '$1', (string) $spec);
+        if (!preg_match($regex, $noComments)) {
+            return $spec;
+        }
+
+        if (self::$_stringExpressionsAllowed) {
+            return new Zend_Db_Expr($spec);
+        }
+
+        // nuevo5 bridge for plugins: Zend Framework 1.12 and Shopware 5.7.20 turned such strings into
+        // expressions without any check. They still work, without the patterns that only serve an attack.
+        if (self::_isLegacyStringExpression((string) $spec)) {
+            \Nuevo5\Components\BridgeDeprecation::trigger(
+                self::BRIDGE_STRING_EXPRESSION,
+                'Zend_Db_Select::%s() received the SQL function call "%s" as a string. Pass a Zend_Db_Expr object instead, e.g. new Zend_Db_Expr(\'RAND()\').',
+                $method,
+                (string) $spec
+            );
+
+            return new Zend_Db_Expr($spec);
+        }
+
+        require_once 'Zend/Db/Select/Exception.php';
+        throw new Zend_Db_Select_Exception(
+            "Zend_Db_Select::$method() does not convert strings that look like SQL function calls"
+            . ' into expressions; pass a Zend_Db_Expr object to use an SQL expression'
+            . ' (see Zend_Db_Select::setStringExpressionsAllowed())'
+        );
+    }
+
+    /**
+     * nuevo5: whether a string that looks like an SQL function call may still be
+     * turned into an expression by the bridge for plugins.
+     *
+     * Zend Framework 1.12 accepted any such string. The bridge accepts no more
+     * than that and additionally rejects what only serves an injection: several
+     * statements, comments, subqueries and UNION, server variables, and the
+     * functions that delay the query or read and write files.
+     *
+     * @param  string $spec The string passed to order() or group(), without direction.
+     * @return bool
+     */
+    protected static function _isLegacyStringExpression($spec)
+    {
+        if (strpbrk($spec, ";#@\\\0") !== false
+            || strpos($spec, '--') !== false
+            || strpos($spec, '/*') !== false
+            || strpos($spec, '*/') !== false
+        ) {
+            return false;
+        }
+
+        return !preg_match(self::REGEX_BRIDGE_FORBIDDEN, $spec);
+    }
+
+    /**
      * Sets a limit count and offset to the query.
      *
-     * @param int $count  OPTIONAL The number of rows to return
-     * @param int $offset OPTIONAL Start returning after this many rows
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param int $count OPTIONAL The number of rows to return.
+     * @param int $offset OPTIONAL Start returning after this many rows.
+     * @return $this This Zend_Db_Select object.
      */
     public function limit($count = null, $offset = null)
     {
-        $this->_parts[self::LIMIT_COUNT] = (int) $count;
+        $this->_parts[self::LIMIT_COUNT]  = (int) $count;
         $this->_parts[self::LIMIT_OFFSET] = (int) $offset;
-
         return $this;
     }
 
     /**
      * Sets the limit and count by page number.
      *
-     * @param int $page     limit results to this page number
-     * @param int $rowCount use this many rows per page
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param int $page Limit results to this page number.
+     * @param int $rowCount Use this many rows per page.
+     * @return $this This Zend_Db_Select object.
      */
     public function limitPage($page, $rowCount)
     {
-        $page = ($page > 0) ? $page : 1;
+        $page     = ($page > 0)     ? $page     : 1;
         $rowCount = ($rowCount > 0) ? $rowCount : 1;
-        $this->_parts[self::LIMIT_COUNT] = (int) $rowCount;
+        $this->_parts[self::LIMIT_COUNT]  = (int) $rowCount;
         $this->_parts[self::LIMIT_OFFSET] = (int) $rowCount * ($page - 1);
-
         return $this;
     }
 
     /**
-     * Makes the query SELECT FOR UPDATE.
+     * Makes the query SELECT FOR UPDATE, optionally with NOWAIT or SKIP LOCKED options
      *
-     * @param bool $flag whether or not the SELECT is FOR UPDATE (default true)
-     *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @param mixed $flag Whether or not the SELECT is FOR UPDATE (default true), 
+                          pass the flag FU_MODE_NOWAIT or FU_MODE_SKIP to make 
+                          the FOR UPDATE either NOWAIT or SKIP LOCKED
+     * @return $this This Zend_Db_Select object.
      */
     public function forUpdate($flag = true)
     {
-        $this->_parts[self::FOR_UPDATE] = (bool) $flag;
-
+        $this->_parts[self::FOR_UPDATE] = (bool) $flag; //still use bool here for backwards compatibility
+        if ($flag === self::FU_MODE_NOWAIT || $flag === self::FU_MODE_SKIP) {
+            $this->_parts[self::FOR_UPDATE_MODE] = $flag;
+        }
         return $this;
     }
 
     /**
-     * Get part of the structured information for the currect query.
+     * Get part of the structured information for the current query.
      *
      * @param string $part
-     *
-     * @throws Zend_Db_Select_Exception
-     *
      * @return mixed
+     * @throws Zend_Db_Select_Exception
      */
     public function getPart($part)
     {
         $part = strtolower($part);
         if (!array_key_exists($part, $this->_parts)) {
+            require_once 'Zend/Db/Select/Exception.php';
             throw new Zend_Db_Select_Exception("Invalid Select part '$part'");
         }
-
         return $this->_parts[$part];
     }
 
     /**
      * Executes the current select object and returns the result
      *
-     * @param int   $fetchMode OPTIONAL
-     * @param mixed $bind      an array of data to bind to the placeholders
-     *
-     * @return PDO_Statement|Zend_Db_Statement
+     * @param integer $fetchMode OPTIONAL
+     * @param  mixed  $bind An array of data to bind to the placeholders.
+     * @return Zend_Db_Statement_Interface
      */
     public function query($fetchMode = null, $bind = [])
     {
@@ -793,7 +942,6 @@ class Zend_Db_Select
             $fetchMode = $this->_adapter->getFetchMode();
         }
         $stmt->setFetchMode($fetchMode);
-
         return $stmt;
     }
 
@@ -811,7 +959,6 @@ class Zend_Db_Select
                 $sql = $this->$method($sql);
             }
         }
-
         return $sql;
     }
 
@@ -819,8 +966,7 @@ class Zend_Db_Select
      * Clear parts of the Select object, or an individual part.
      *
      * @param string $part OPTIONAL
-     *
-     * @return Zend_Db_Select
+     * @return $this
      */
     public function reset($part = null)
     {
@@ -829,7 +975,6 @@ class Zend_Db_Select
         } elseif (array_key_exists($part, self::$_partsInit)) {
             $this->_parts[$part] = self::$_partsInit[$part];
         }
-
         return $this;
     }
 
@@ -842,6 +987,116 @@ class Zend_Db_Select
     public function getAdapter()
     {
         return $this->_adapter;
+    }
+
+    /**
+     * Populate the {@link $_parts} 'join' key
+     *
+     * Does the dirty work of populating the join key.
+     *
+     * The $name and $cols parameters follow the same logic
+     * as described in the from() method.
+     *
+     * @param  null|string $type Type of join; inner, left, and null are currently supported
+     * @param  array|string|Zend_Db_Expr $name Table name
+     * @param  string|null $cond Join on this condition
+     * @param  array|string $cols The columns to select from the joined table
+     * @param  string $schema The database name to specify, if any.
+     * @return $this This Zend_Db_Select object
+     * @throws Zend_Db_Select_Exception
+     */
+    protected function _join($type, $name, $cond, $cols, $schema = null)
+    {
+        if (!in_array($type, self::$_joinTypes) && $type != self::FROM) {
+            /**
+             * @see Zend_Db_Select_Exception
+             */
+            require_once 'Zend/Db/Select/Exception.php';
+            throw new Zend_Db_Select_Exception("Invalid join type '$type'");
+        }
+
+        if (count($this->_parts[self::UNION])) {
+            require_once 'Zend/Db/Select/Exception.php';
+            throw new Zend_Db_Select_Exception("Invalid use of table with " . self::SQL_UNION);
+        }
+
+        if (empty($name)) {
+            $correlationName = $tableName = '';
+        } elseif (is_array($name)) {
+            // Must be array($correlationName => $tableName) or array($ident, ...)
+            foreach ($name as $_correlationName => $_tableName) {
+                if (is_string($_correlationName)) {
+                    // We assume the key is the correlation name and value is the table name
+                    $tableName = $_tableName;
+                    $correlationName = $_correlationName;
+                } else {
+                    // We assume just an array of identifiers, with no correlation name
+                    $tableName = $_tableName;
+                    $correlationName = $this->_uniqueCorrelation($tableName);
+                }
+                break;
+            }
+        } elseif ($name instanceof Zend_Db_Expr|| $name instanceof Zend_Db_Select) {
+            $tableName = $name;
+            $correlationName = $this->_uniqueCorrelation('t');
+        } elseif (preg_match('/^(.+)\s+AS\s+(.+)$/i', $name, $m)) {
+            $tableName = $m[1];
+            $correlationName = $m[2];
+        } else {
+            $tableName = $name;
+            $correlationName = $this->_uniqueCorrelation($tableName);
+        }
+
+        // Schema from table name overrides schema argument
+        if (!is_object($tableName) && false !== strpos($tableName, '.')) {
+            list($schema, $tableName) = explode('.', $tableName);
+        }
+
+        $lastFromCorrelationName = null;
+        if (!empty($correlationName)) {
+            if (array_key_exists($correlationName, $this->_parts[self::FROM])) {
+                /**
+                 * @see Zend_Db_Select_Exception
+                 */
+                require_once 'Zend/Db/Select/Exception.php';
+                throw new Zend_Db_Select_Exception("You cannot define a correlation name '$correlationName' more than once");
+            }
+
+            if ($type == self::FROM) {
+                // append this from after the last from joinType
+                $tmpFromParts = $this->_parts[self::FROM];
+                $this->_parts[self::FROM] = [];
+                // move all the froms onto the stack
+                while ($tmpFromParts) {
+                    $currentCorrelationName = key($tmpFromParts);
+                    if ($tmpFromParts[$currentCorrelationName]['joinType'] != self::FROM) {
+                        break;
+                    }
+                    $lastFromCorrelationName = $currentCorrelationName;
+                    $this->_parts[self::FROM][$currentCorrelationName] = array_shift($tmpFromParts);
+                }
+            } else {
+                $tmpFromParts = [];
+            }
+            $this->_parts[self::FROM][$correlationName] = [
+                'joinType'      => $type,
+                'schema'        => $schema,
+                'tableName'     => $tableName,
+                'joinCondition' => $cond
+                ];
+            while ($tmpFromParts) {
+                $currentCorrelationName = key($tmpFromParts);
+                $this->_parts[self::FROM][$currentCorrelationName] = array_shift($tmpFromParts);
+            }
+        }
+
+        // add to the columns from this joined table
+        if ($type == self::FROM && $lastFromCorrelationName == null) {
+            $lastFromCorrelationName = true;
+        }
+        $this->_tableCols($correlationName, $cols, $lastFromCorrelationName);
+
+        return $this;
     }
 
     /**
@@ -867,144 +1122,59 @@ class Zend_Db_Select
      * * joinRightUsing
      * * joinLeftUsing
      *
-     * @return Zend_Db_Select this Zend_Db_Select object
+     * @return $this This Zend_Db_Select object.
      */
     public function _joinUsing($type, $name, $cond, $cols = '*', $schema = null)
     {
         if (empty($this->_parts[self::FROM])) {
-            throw new Zend_Db_Select_Exception('You can only perform a joinUsing after specifying a FROM table');
+            require_once 'Zend/Db/Select/Exception.php';
+            throw new Zend_Db_Select_Exception("You can only perform a joinUsing after specifying a FROM table");
         }
 
-        $join = $this->_adapter->quoteIdentifier(key($this->_parts[self::FROM]), true);
-        $from = $this->_adapter->quoteIdentifier($this->_uniqueCorrelation($name), true);
+        $join  = $this->_adapter->quoteIdentifier(key($this->_parts[self::FROM]), true);
+        $from  = $this->_adapter->quoteIdentifier($this->_uniqueCorrelation($name), true);
 
         $joinCond = [];
-        foreach ((array) $cond as $fieldName) {
+        foreach ((array)$cond as $fieldName) {
             $cond1 = $from . '.' . $fieldName;
             $cond2 = $join . '.' . $fieldName;
-            $joinCond[] = $cond1 . ' = ' . $cond2;
+            $joinCond[]  = $cond1 . ' = ' . $cond2;
         }
-        $cond = implode(' ' . self::SQL_AND . ' ', $joinCond);
+        $cond = implode(' '.self::SQL_AND.' ', $joinCond);
 
         return $this->_join($type, $name, $cond, $cols, $schema);
     }
 
     /**
-     * Populate the {@link $_parts} 'join' key
+     * Generate a unique correlation name
      *
-     * Does the dirty work of populating the join key.
-     *
-     * The $name and $cols parameters follow the same logic
-     * as described in the from() method.
-     *
-     * @param null|string               $type   Type of join; inner, left, and null are currently supported
-     * @param array|string|Zend_Db_Expr $name   Table name
-     * @param string                    $cond   Join on this condition
-     * @param array|string              $cols   The columns to select from the joined table
-     * @param string                    $schema the database name to specify, if any
-     *
-     * @throws Zend_Db_Select_Exception
-     *
-     * @return Zend_Db_Select This Zend_Db_Select object
+     * @param string|array $name A qualified identifier.
+     * @return string A unique correlation name.
      */
-    protected function _join($type, $name, $cond, $cols, $schema = null)
+    private function _uniqueCorrelation($name)
     {
-        if (!in_array($type, self::$_joinTypes) && $type != self::FROM) {
-            /*
-             * @see Zend_Db_Select_Exception
-             */
-            throw new Zend_Db_Select_Exception("Invalid join type '$type'");
-        }
-
-        if (count($this->_parts[self::UNION])) {
-            throw new Zend_Db_Select_Exception('Invalid use of table with ' . self::SQL_UNION);
-        }
-
-        if (empty($name)) {
-            $correlationName = $tableName = '';
-        } elseif (is_array($name)) {
-            // Must be array($correlationName => $tableName) or array($ident, ...)
-            foreach ($name as $_correlationName => $_tableName) {
-                if (is_string($_correlationName)) {
-                    // We assume the key is the correlation name and value is the table name
-                    $tableName = $_tableName;
-                    $correlationName = $_correlationName;
-                } else {
-                    // We assume just an array of identifiers, with no correlation name
-                    $tableName = $_tableName;
-                    $correlationName = $this->_uniqueCorrelation($tableName);
-                }
-                break;
-            }
-        } elseif ($name instanceof Zend_Db_Expr || $name instanceof self) {
-            $tableName = $name;
-            $correlationName = $this->_uniqueCorrelation('t');
-        } elseif (preg_match('/^(.+)\s+AS\s+(.+)$/i', $name, $m)) {
-            $tableName = $m[1];
-            $correlationName = $m[2];
+        if (is_array($name)) {
+            $k = key($name);
+            $c = is_string($k) ? $k : end($name);
         } else {
-            $tableName = $name;
-            $correlationName = $this->_uniqueCorrelation($tableName);
+            // Extract just the last name of a qualified table name
+            $dot = strrpos($name,'.');
+            $c = ($dot === false) ? $name : substr($name, $dot+1);
         }
-
-        // Schema from table name overrides schema argument
-        if (!is_object($tableName) && false !== strpos($tableName, '.')) {
-            list($schema, $tableName) = explode('.', $tableName);
+        for ($i = 2; array_key_exists($c, $this->_parts[self::FROM]); ++$i) {
+            $c = $name . '_' . (string) $i;
         }
-
-        $lastFromCorrelationName = null;
-        if (!empty($correlationName)) {
-            if (array_key_exists($correlationName, $this->_parts[self::FROM])) {
-                /*
-                 * @see Zend_Db_Select_Exception
-                 */
-                throw new Zend_Db_Select_Exception("You cannot define a correlation name '$correlationName' more than once");
-            }
-
-            if ($type == self::FROM) {
-                // append this from after the last from joinType
-                $tmpFromParts = $this->_parts[self::FROM];
-                $this->_parts[self::FROM] = [];
-                // move all the froms onto the stack
-                while ($tmpFromParts) {
-                    $currentCorrelationName = key($tmpFromParts);
-                    if ($tmpFromParts[$currentCorrelationName]['joinType'] != self::FROM) {
-                        break;
-                    }
-                    $lastFromCorrelationName = $currentCorrelationName;
-                    $this->_parts[self::FROM][$currentCorrelationName] = array_shift($tmpFromParts);
-                }
-            } else {
-                $tmpFromParts = [];
-            }
-            $this->_parts[self::FROM][$correlationName] = [
-                'joinType' => $type,
-                'schema' => $schema,
-                'tableName' => $tableName,
-                'joinCondition' => $cond,
-                ];
-            while ($tmpFromParts) {
-                $currentCorrelationName = key($tmpFromParts);
-                $this->_parts[self::FROM][$currentCorrelationName] = array_shift($tmpFromParts);
-            }
-        }
-
-        // add to the columns from this joined table
-        if ($type == self::FROM && $lastFromCorrelationName == null) {
-            $lastFromCorrelationName = true;
-        }
-        $this->_tableCols($correlationName, $cols, $lastFromCorrelationName);
-
-        return $this;
+        return $c;
     }
 
     /**
      * Adds to the internal table-to-column mapping array.
      *
-     * @param string       $tbl  the table/join the columns come from
-     * @param array|string $cols the list of columns; preferably as
-     *                           an array, but possibly as a string containing one column
-     * @param  bool|string True if it should be prepended, a correlation name if it should be inserted
+     * @param  string $correlationName The table/join the columns come from.
+     * @param  array|string $cols The list of columns; preferably as
+     * an array, but possibly as a string containing one column.
+     * @param  bool|string $afterCorrelationName True if it should be prepended, a correlation name if it should be inserted
+     * @return void
      */
     protected function _tableCols($correlationName, $cols, $afterCorrelationName = null)
     {
@@ -1022,12 +1192,14 @@ class Zend_Db_Select
             $currentCorrelationName = $correlationName;
             if (is_string($col)) {
                 // Check for a column matching "<column> AS <alias>" and extract the alias name
+                $col = trim(str_replace("\n", ' ', $col));
                 if (preg_match('/^(.+)\s+' . self::SQL_AS . '\s+(.+)$/i', $col, $m)) {
-                    $col = $m[1];
+                    // whitespace before AS would keep an expression from being recognized as one
+                    $col = rtrim($m[1]);
                     $alias = $m[2];
                 }
                 // Check for columns that look like functions and convert to Zend_Db_Expr
-                if (preg_match(self::REGEX_COLUMN_EXPR, (string) $col)) {
+                if (preg_match($this->_regexColumnExpr, (string) $col)) {
                     $col = new Zend_Db_Expr($col);
                 } elseif (preg_match('/(.+)\.(.+)/', $col, $m)) {
                     $currentCorrelationName = $m[1];
@@ -1038,6 +1210,7 @@ class Zend_Db_Select
         }
 
         if ($columnValues) {
+
             // should we attempt to prepend or insert these values?
             if ($afterCorrelationName === true || is_string($afterCorrelationName)) {
                 $tmpColumns = $this->_parts[self::COLUMNS];
@@ -1071,24 +1244,24 @@ class Zend_Db_Select
     /**
      * Internal function for creating the where clause
      *
-     * @param string $condition
-     * @param mixed  $value     optional
-     * @param string $type      optional
-     * @param bool   $bool      true = AND, false = OR
-     *
-     * @return string clause
+     * @param string   $condition
+     * @param mixed    $value  optional
+     * @param string|int|null   $type   optional
+     * @param boolean  $bool  true = AND, false = OR
+     * @return string  clause
      */
     protected function _where($condition, $value = null, $type = null, $bool = true)
     {
         if (count($this->_parts[self::UNION])) {
-            throw new Zend_Db_Select_Exception('Invalid use of where clause with ' . self::SQL_UNION);
+            require_once 'Zend/Db/Select/Exception.php';
+            throw new Zend_Db_Select_Exception("Invalid use of where clause with " . self::SQL_UNION);
         }
 
         if ($value !== null) {
             $condition = $this->_adapter->quoteInto($condition, $value, $type);
         }
 
-        $cond = '';
+        $cond = "";
         if ($this->_parts[self::WHERE]) {
             if ($bool === true) {
                 $cond = self::SQL_AND . ' ';
@@ -1111,8 +1284,7 @@ class Zend_Db_Select
     /**
      * Return a quoted schema name
      *
-     * @param string $schema The schema name OPTIONAL
-     *
+     * @param string   $schema  The schema name OPTIONAL
      * @return string|null
      */
     protected function _getQuotedSchema($schema = null)
@@ -1120,16 +1292,14 @@ class Zend_Db_Select
         if ($schema === null) {
             return null;
         }
-
         return $this->_adapter->quoteIdentifier($schema, true) . '.';
     }
 
     /**
      * Return a quoted table name
      *
-     * @param string $tableName       The table name
-     * @param string $correlationName The correlation name OPTIONAL
-     *
+     * @param string   $tableName        The table name
+     * @param string   $correlationName  The correlation name OPTIONAL
      * @return string
      */
     protected function _getQuotedTable($tableName, $correlationName = null)
@@ -1140,8 +1310,7 @@ class Zend_Db_Select
     /**
      * Render DISTINCT clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderDistinct($sql)
@@ -1156,8 +1325,7 @@ class Zend_Db_Select
     /**
      * Render DISTINCT clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string|null
      */
     protected function _renderColumns($sql)
@@ -1184,14 +1352,13 @@ class Zend_Db_Select
             }
         }
 
-        return $sql .= ' ' . implode(', ', $columns);
+        return $sql . ' ' . implode(', ', $columns);
     }
 
     /**
      * Render FROM clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderFrom($sql)
@@ -1212,7 +1379,7 @@ class Zend_Db_Select
             $joinType = ($table['joinType'] == self::FROM) ? self::INNER_JOIN : $table['joinType'];
 
             // Add join clause (if applicable)
-            if (!empty($from)) {
+            if (! empty($from)) {
                 $tmp .= ' ' . strtoupper($joinType) . ' ';
             }
 
@@ -1220,7 +1387,7 @@ class Zend_Db_Select
             $tmp .= $this->_getQuotedTable($table['tableName'], $correlationName);
 
             // Add join conditions (if applicable)
-            if (!empty($from) && !empty($table['joinCondition'])) {
+            if (!empty($from) && ! empty($table['joinCondition'])) {
                 $tmp .= ' ' . self::SQL_ON . ' ' . $table['joinCondition'];
             }
 
@@ -1239,8 +1406,7 @@ class Zend_Db_Select
     /**
      * Render UNION query
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderUnion($sql)
@@ -1249,8 +1415,15 @@ class Zend_Db_Select
             $parts = count($this->_parts[self::UNION]);
             foreach ($this->_parts[self::UNION] as $cnt => $union) {
                 list($target, $type) = $union;
-                if ($target instanceof self) {
+                if ($target instanceof Zend_Db_Select) {
+                    $wrap = $target->getPart(self::ORDER)
+                        || $target->getPart(self::LIMIT_COUNT) !== null
+                        || $target->getPart(self::LIMIT_OFFSET) !== null;
                     $target = $target->assemble();
+                    if ($wrap) {
+                        // ORDER BY and LIMIT of a part apply to the whole union unless the part is parenthesized
+                        $target = '(' . $target . ')';
+                    }
                 }
                 $sql .= $target;
                 if ($cnt < $parts - 1) {
@@ -1265,14 +1438,13 @@ class Zend_Db_Select
     /**
      * Render WHERE clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderWhere($sql)
     {
         if ($this->_parts[self::FROM] && $this->_parts[self::WHERE]) {
-            $sql .= ' ' . self::SQL_WHERE . ' ' . implode(' ', $this->_parts[self::WHERE]);
+            $sql .= ' ' . self::SQL_WHERE . ' ' .  implode(' ', $this->_parts[self::WHERE]);
         }
 
         return $sql;
@@ -1281,8 +1453,7 @@ class Zend_Db_Select
     /**
      * Render GROUP clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderGroup($sql)
@@ -1301,8 +1472,7 @@ class Zend_Db_Select
     /**
      * Render HAVING clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderHaving($sql)
@@ -1317,8 +1487,7 @@ class Zend_Db_Select
     /**
      * Render ORDER clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderOrder($sql)
@@ -1327,13 +1496,13 @@ class Zend_Db_Select
             $order = [];
             foreach ($this->_parts[self::ORDER] as $term) {
                 if (is_array($term)) {
-                    if (is_numeric($term[0]) && strval(intval($term[0])) == $term[0]) {
-                        $order[] = (int) trim($term[0]) . ' ' . $term[1];
+                    if(is_numeric($term[0]) && (string) ((int) ($term[0])) == $term[0]) {
+                        $order[] = (int)trim($term[0]) . ' ' . $term[1];
                     } else {
                         $order[] = $this->_adapter->quoteIdentifier($term[0], true) . ' ' . $term[1];
                     }
-                } elseif (is_numeric($term) && strval(intval($term)) == $term) {
-                    $order[] = (int) trim($term);
+                } elseif (is_numeric($term) && (string) ((int) $term) == $term) {
+                    $order[] = (int)trim($term);
                 } else {
                     $order[] = $this->_adapter->quoteIdentifier($term, true);
                 }
@@ -1347,8 +1516,7 @@ class Zend_Db_Select
     /**
      * Render LIMIT OFFSET clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderLimitoffset($sql)
@@ -1378,8 +1546,7 @@ class Zend_Db_Select
     /**
      * Render FOR UPDATE clause
      *
-     * @param string $sql SQL query
-     *
+     * @param string   $sql SQL query
      * @return string
      */
     protected function _renderForupdate($sql)
@@ -1388,30 +1555,71 @@ class Zend_Db_Select
             $sql .= ' ' . self::SQL_FOR_UPDATE;
         }
 
+        if ($this->_parts[self::FOR_UPDATE_MODE] === self::FU_MODE_NOWAIT) {
+            $sql .= ' ' . self::SQL_FU_NOWAIT;
+        } elseif ($this->_parts[self::FOR_UPDATE_MODE] === self::FU_MODE_SKIP) {
+            $sql .= ' ' . self::SQL_FU_SKIP;
+        }
+
         return $sql;
     }
 
     /**
-     * Generate a unique correlation name
+     * Turn magic function calls into non-magic function calls
+     * for joinUsing syntax
      *
-     * @param string|array $name a qualified identifier
-     *
-     * @return string a unique correlation name
+     * @param string $method
+     * @param array $args OPTIONAL Zend_Db_Table_Select query modifier
+     * @return $this
+     * @throws Zend_Db_Select_Exception If an invalid method is called.
      */
-    private function _uniqueCorrelation($name)
+    public function __call($method, array $args)
     {
-        if (is_array($name)) {
-            $k = key($name);
-            $c = is_string($k) ? $k : end($name);
-        } else {
-            // Extract just the last name of a qualified table name
-            $dot = strrpos($name, '.');
-            $c = ($dot === false) ? $name : substr($name, $dot + 1);
-        }
-        for ($i = 2; array_key_exists($c, $this->_parts[self::FROM]); ++$i) {
-            $c = $name . '_' . (string) $i;
+        $matches = [];
+
+        /**
+         * Recognize methods for Has-Many cases:
+         * findParent<Class>()
+         * findParent<Class>By<Rule>()
+         * Use the non-greedy pattern repeat modifier e.g. \w+?
+         */
+        if (preg_match('/^join([a-zA-Z]*?)Using$/', $method, $matches)) {
+            $type = strtolower($matches[1]);
+            if ($type) {
+                $type .= ' join';
+                if (!in_array($type, self::$_joinTypes)) {
+                    require_once 'Zend/Db/Select/Exception.php';
+                    throw new Zend_Db_Select_Exception("Unrecognized method '$method()'");
+                }
+                if (in_array($type, [self::CROSS_JOIN, self::NATURAL_JOIN])) {
+                    require_once 'Zend/Db/Select/Exception.php';
+                    throw new Zend_Db_Select_Exception("Cannot perform a joinUsing with method '$method()'");
+                }
+            } else {
+                $type = self::INNER_JOIN;
+            }
+            array_unshift($args, $type);
+            return call_user_func_array([$this, '_joinUsing'], $args);
         }
 
-        return $c;
+        require_once 'Zend/Db/Select/Exception.php';
+        throw new Zend_Db_Select_Exception("Unrecognized method '$method()'");
     }
+
+    /**
+     * Implements magic method.
+     *
+     * @return string This object as a SELECT string.
+     */
+    public function __toString()
+    {
+        try {
+            $sql = $this->assemble();
+        } catch (Exception $e) {
+            trigger_error($e->getMessage(), E_USER_WARNING);
+            $sql = '';
+        }
+        return (string)$sql;
+    }
+
 }

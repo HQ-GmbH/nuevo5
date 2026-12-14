@@ -64,6 +64,7 @@
         "ramsey/uuid": "4.10.0",
         "setasign/fpdf": "1.9.0",
         "setasign/fpdi": "^2.6.11",
+        "shardj/zf1-future": "1.28.0",
         "smarty/smarty": "^4.6.1",
         "stecman/symfony-console-completion": "0.15.0",
         "superbalist/flysystem-google-storage": "7.2.2",
@@ -148,7 +149,11 @@
         "exclude-from-classmap": [
             "engine/Shopware/Plugins/Community/",
             "engine/Shopware/Plugins/Local/",
-            "custom/plugins/"
+            "custom/plugins/",
+            "vendor/shardj/zf1-future/library/Zend/Auth/Adapter/Http.php",
+            "vendor/shardj/zf1-future/library/Zend/Auth/Storage/Session.php",
+            "vendor/shardj/zf1-future/library/Zend/Db/Select.php",
+            "vendor/shardj/zf1-future/library/Zend/Locale/Data.php"
         ]
     },
     "autoload-dev": {

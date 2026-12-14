@@ -15,27 +15,28 @@
  * @category   Zend
  * @package    Zend_Auth
  * @subpackage Storage
- * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
+ * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
  * @version    $Id$
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
+ * Shopware patch kept: stores the identity in the Enlight session namespace
+ * passed to the constructor instead of a Zend_Session_Namespace.
  */
 
 
 /**
  * @see Zend_Auth_Storage_Interface
  */
-
-
-/**
- * @see Zend_Session
- */
+require_once 'Zend/Auth/Storage/Interface.php';
 
 
 /**
  * @category   Zend
  * @package    Zend_Auth
  * @subpackage Storage
- * @copyright  Copyright (c) 2005-2012 Zend Technologies USA Inc. (http://www.zend.com)
+ * @copyright  Copyright (c) 2005-2015 Zend Technologies USA Inc. (http://www.zend.com)
  * @license    http://framework.zend.com/license/new-bsd     New BSD License
  */
 class Zend_Auth_Storage_Session implements Zend_Auth_Storage_Interface
@@ -43,12 +44,12 @@ class Zend_Auth_Storage_Session implements Zend_Auth_Storage_Interface
     /**
      * Default session namespace
      */
-    const NAMESPACE_DEFAULT = 'Zend_Auth';
+    public const NAMESPACE_DEFAULT = 'Zend_Auth';
 
     /**
      * Default session object member name
      */
-    const MEMBER_DEFAULT = 'storage';
+    public const MEMBER_DEFAULT = 'storage';
 
     /**
      * Object to proxy $_SESSION storage
@@ -74,9 +75,7 @@ class Zend_Auth_Storage_Session implements Zend_Auth_Storage_Interface
     /**
      * Sets session storage options and initializes session namespace object
      *
-     * @param  mixed $namespace
-     * @param  mixed $member
-     * @return void
+     * @param Enlight_Components_Session_Namespace $session
      */
     public function __construct(Enlight_Components_Session_Namespace $session)
     {
