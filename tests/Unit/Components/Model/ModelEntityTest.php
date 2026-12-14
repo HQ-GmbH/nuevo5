@@ -29,6 +29,8 @@ namespace Shopware\Tests\Unit\Components\Model;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Models\Article\Article;
@@ -40,15 +42,12 @@ use Shopware\Models\Document\Document;
 use Shopware\Models\Tax\Tax;
 use Shopware\Models\Voucher\Voucher;
 
-/**
- * @covers \Shopware\Components\Model\ModelEntity
- *
- * @uses \Shopware\Models\Article\Article
- * @uses \Shopware\Models\Article\Link
- * @uses \Shopware\Models\Article\Supplier
- * @uses \Shopware\Models\Article\Configurator\Template\Template
- * @uses \Shopware\Models\Tax\Tax
- */
+#[CoversClass(\Shopware\Components\Model\ModelEntity::class)]
+#[UsesClass('\Shopware\Models\Article\Article')]
+#[UsesClass('\Shopware\Models\Article\Link')]
+#[UsesClass('\Shopware\Models\Article\Supplier')]
+#[UsesClass('\Shopware\Models\Article\Configurator\Template\Template')]
+#[UsesClass('\Shopware\Models\Tax\Tax')]
 class ModelEntityTest extends TestCase
 {
     public function testCanAssignProperties()

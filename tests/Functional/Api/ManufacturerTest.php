@@ -22,13 +22,18 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Api;
 
-/**
- * @covers \Shopware_Controllers_Api_Manufacturers
- */
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Depends;
+use Shopware_Controllers_Api_Manufacturers;
+
+#[CoversClass(Shopware_Controllers_Api_Manufacturers::class)]
 class ManufacturerTest extends AbstractApiTestCase
 {
     public function testGetManufacturersShouldBeSuccessful(): void
@@ -119,9 +124,7 @@ class ManufacturerTest extends AbstractApiTestCase
         return $identifier;
     }
 
-    /**
-     * @depends testPostManufacturersShouldBeSuccessful
-     */
+    #[Depends('testPostManufacturersShouldBeSuccessful')]
     public function testPutManufacturersWithInvalidDataShouldReturnError(int $id): void
     {
         $requestData = [
@@ -145,9 +148,7 @@ class ManufacturerTest extends AbstractApiTestCase
         static::assertArrayHasKey('message', $result);
     }
 
-    /**
-     * @depends testPostManufacturersShouldBeSuccessful
-     */
+    #[Depends('testPostManufacturersShouldBeSuccessful')]
     public function testPutManufacturersShouldBeSuccessful(int $id): int
     {
         $requestData = [
@@ -181,9 +182,7 @@ class ManufacturerTest extends AbstractApiTestCase
         return $id;
     }
 
-    /**
-     * @depends testPutManufacturersShouldBeSuccessful
-     */
+    #[Depends('testPutManufacturersShouldBeSuccessful')]
     public function testPutManufacturersImageShouldBeSuccessful(int $id): int
     {
         $requestData = [

@@ -22,17 +22,20 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Cart;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Components\Cart\ProportionalTaxCalculatorInterface;
 use Shopware\Components\Cart\Struct\Price;
 
-/**
- * @group Basket
- */
+#[Group('Basket')]
 class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
 {
     /**
@@ -172,9 +175,7 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
         }
     }
 
-    /**
-     * @dataProvider calculate_thereIsNoPriceWith_NAN_test_dataProvider
-     */
+    #[DataProvider('calculate_thereIsNoPriceWith_NAN_test_dataProvider')]
     public function testCalculateThereIsNoPriceWithNAN(Price $price): void
     {
         $messageTemplate = 'The %s with value: %s is NAN';
@@ -202,7 +203,7 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
     /**
      * @return array<array<Price>>
      */
-    public function calculate_thereIsNoPriceWith_NAN_test_dataProvider(): array
+    public static function calculate_thereIsNoPriceWith_NAN_test_dataProvider(): array
     {
         return [
             [new Price(0, 0, 6, 0)],

@@ -32,6 +32,8 @@ namespace Shopware\Tests\Functional\Models\Shop;
 use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Request_RequestTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Ticket;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Shop\Repository;
 use Shopware\Models\Shop\Shop;
@@ -97,10 +99,9 @@ class ShopRepositoryTest extends ControllerTestCase
 
     /**
      * Ensures that getActiveByRequest() returns the correct shop
-     *
-     * @ticket SW-7774
-     * @ticket SW-6768
      */
+    #[Ticket('SW-7774')]
+    #[Ticket('SW-6768')]
     public function testGetActiveByRequest(): void
     {
         // Tests copied for SW-6768
@@ -177,7 +178,7 @@ class ShopRepositoryTest extends ControllerTestCase
     /**
      * @return array<string[]>
      */
-    public function getMultiShopLocationTestData(): array
+    public static function getMultiShopLocationTestData(): array
     {
         return [
             ['test.in', 'fr.test.in'],
@@ -187,11 +188,8 @@ class ShopRepositoryTest extends ControllerTestCase
         ];
     }
 
-    /**
-     * @dataProvider getMultiShopLocationTestData
-     *
-     * @ticket SW-4858
-     */
+    #[Ticket('SW-4858')]
+    #[DataProvider('getMultiShopLocationTestData')]
     public function testMultiShopLocation(string $host, string $alias): void
     {
         Shopware()->Container()->reset('template');

@@ -29,6 +29,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use DateTime;
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class LogTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -96,10 +97,9 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * This test-method tests the deleting of a log.
      *
-     * @depends testCreateLog
-     *
      * @param string $lastId
      */
+    #[Depends('testCreateLog')]
     public function testDeleteLogs($lastId)
     {
         $this->Request()->setMethod('POST');

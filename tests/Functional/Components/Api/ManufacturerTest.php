@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
 use DateTime;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Resource\Manufacturer;
@@ -80,9 +84,7 @@ class ManufacturerTest extends TestCase
         return $manufacturer->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful(int $id): void
     {
         $manufacturer = $this->resource->getOne($id);
@@ -90,9 +92,7 @@ class ManufacturerTest extends TestCase
         static::assertGreaterThan(0, $manufacturer['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $result = $this->resource->getList();
@@ -104,9 +104,7 @@ class ManufacturerTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful(int $id): int
     {
         $testData = [
@@ -135,9 +133,7 @@ class ManufacturerTest extends TestCase
         $this->resource->update(0, []);
     }
 
-    /**
-     * @depends testUpdateShouldBeSuccessful
-     */
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful(int $id): void
     {
         $manufacturer = $this->resource->delete($id);

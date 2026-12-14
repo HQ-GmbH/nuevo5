@@ -22,10 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Core;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use sArticles;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
@@ -36,6 +41,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Tests\TestReflectionHelper;
 use Shopware_Components_Config;
 
+#[AllowMockObjectsWithoutExpectations]
 class sArticlesTest extends TestCase
 {
     private const RANDOM_CATEGORY_ID = 100;
@@ -45,7 +51,7 @@ class sArticlesTest extends TestCase
     private const RANDOM_ORDER_NUMBER_2 = 'notExistingOrderNumber';
     private const RANDOM_PRODUCT_NAME = 'foobar';
 
-    public function provideData()
+    public static function provideData()
     {
         return [
             ['foo', 'foo'],
@@ -73,11 +79,10 @@ class sArticlesTest extends TestCase
     /**
      * Test case method
      *
-     * @dataProvider provideData
-     *
      * @param string $input
      * @param string $expectedResult
      */
+    #[DataProvider('provideData')]
     public function testStrings($input, $expectedResult)
     {
         $sArticles = $this->createPartialMock(sArticles::class, []);
@@ -104,9 +109,9 @@ class sArticlesTest extends TestCase
             []
         );
 
-        $listProductService = $this->getMockBuilder(ListProductService::class)->disableOriginalConstructor()->getMock();
+        $listProductService = $this->createMock(ListProductService::class);
         $listProductService->expects(static::once())->method('get')->willReturn(null);
-        $shopContext = $this->getMockBuilder(ShopContext::class)->disableOriginalConstructor()->getMock();
+        $shopContext = static::createStub(ShopContext::class);
 
         $sArticles = $this->createPartialMock(sArticles::class, []);
         $property = TestReflectionHelper::getProperty(sArticles::class, 'listProductService');
@@ -126,7 +131,7 @@ class sArticlesTest extends TestCase
 
     public function testItBuildsTheNavigationProperlyWithPreviousResults(): void
     {
-        $config = $this->getMockBuilder(Shopware_Components_Config::class)->disableOriginalConstructor()->getMock();
+        $config = $this->createMock(Shopware_Components_Config::class);
         $config->expects(static::once())->method('get')->with('sBASEFILE')->willReturn('foo');
 
         $productNumberSearchResult = new ProductNumberSearchResult(
@@ -153,9 +158,9 @@ class sArticlesTest extends TestCase
         );
         $listProduct->setName(self::RANDOM_PRODUCT_NAME);
 
-        $listProductService = $this->getMockBuilder(ListProductService::class)->disableOriginalConstructor()->getMock();
+        $listProductService = $this->createMock(ListProductService::class);
         $listProductService->expects(static::once())->method('get')->willReturn($listProduct);
-        $shopContext = $this->getMockBuilder(ShopContext::class)->disableOriginalConstructor()->getMock();
+        $shopContext = static::createStub(ShopContext::class);
 
         $sArticles = $this->createPartialMock(sArticles::class, []);
         $property = TestReflectionHelper::getProperty(sArticles::class, 'listProductService');

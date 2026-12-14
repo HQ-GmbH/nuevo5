@@ -22,13 +22,19 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Migrations;
 
 use Doctrine\DBAL\Connection;
 use Generator;
+use Migrations_Migration1607;
 use PDO;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Migrations\AbstractMigration;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -36,6 +42,7 @@ use Shopware\Tests\Functional\Traits\FixtureBehaviour;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
 use Throwable;
 
+#[CoversMethod(Migrations_Migration1607::class, 'up')]
 class Migrations_Migration1607Test extends TestCase
 {
     use DatabaseTransactionBehaviour;
@@ -59,11 +66,7 @@ class Migrations_Migration1607Test extends TestCase
         $this->numberOfSubshops = (int) $this->connection->fetchOne('SELECT COUNT(`id`) FROM `s_core_shops` WHERE `main_id` IS NOT NULL;');
     }
 
-    /**
-     * @dataProvider commentArticleConfigProvider
-     *
-     * @covers \Migrations_Migration1607::up
-     */
+    #[DataProvider('commentArticleConfigProvider')]
     public function testDefaultValueConditionOnUpdate(string $commentArticleSql, bool $commentArticleActive): void
     {
         static::assertEmpty($this->migration->getSql());
@@ -95,7 +98,7 @@ class Migrations_Migration1607Test extends TestCase
     /**
      * @return Generator<string, array>
      */
-    public function commentArticleConfigProvider(): Generator
+    public static function commentArticleConfigProvider(): Generator
     {
         $sql = <<<'SQL'
 INSERT INTO `s_core_config_values` (`element_id`, `shop_id`, `value`)

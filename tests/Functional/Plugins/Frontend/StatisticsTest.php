@@ -33,6 +33,7 @@ namespace Shopware\Tests\Functional\Plugins\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use Enlight_Controller_Response_Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\TestReflectionHelper;
 use Shopware_Plugins_Frontend_Statistics_Bootstrap;
 
@@ -102,7 +103,7 @@ class StatisticsTest extends Enlight_Components_Test_Plugin_TestCase
      *
      * @return array<array<mixed>>
      */
-    public function providerReferer(): array
+    public static function providerReferer(): array
     {
         return [
             ['http://google.de/', '123', 'http://google.de/$123', true],
@@ -114,9 +115,8 @@ class StatisticsTest extends Enlight_Components_Test_Plugin_TestCase
 
     /**
      * Test case method
-     *
-     * @dataProvider providerReferer
      */
+    #[DataProvider('providerReferer')]
     public function testRefreshReferer(string $referer, ?string $partner, string $result, bool $assert): void
     {
         $request = $this->Request()->setQuery(['sPartner' => $partner, 'referer' => $referer]);

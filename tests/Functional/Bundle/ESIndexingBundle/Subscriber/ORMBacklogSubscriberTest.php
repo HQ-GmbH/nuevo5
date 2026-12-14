@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\ESIndexingBundle\Subscriber;
 
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\ESIndexingBundle\BacklogReader;
 use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
@@ -32,9 +36,7 @@ use Shopware\Models\Article\Article;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class ORMBacklogSubscriberTest extends TestCase
 {
     use DatabaseTransactionBehaviour;

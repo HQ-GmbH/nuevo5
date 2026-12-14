@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\MediaBundle\Strategy;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\Strategy\PlainStrategy;
 
@@ -42,7 +46,7 @@ class PlainStrategyTest extends TestCase
     /**
      * @return array
      */
-    public function getNormalizedData()
+    public static function getNormalizedData()
     {
         return [
             ['/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
@@ -56,7 +60,7 @@ class PlainStrategyTest extends TestCase
     /**
      * @return array
      */
-    public function getInvalidPathsToEncode()
+    public static function getInvalidPathsToEncode()
     {
         return [
             ['media/image/53/'],
@@ -72,7 +76,7 @@ class PlainStrategyTest extends TestCase
     /**
      * @return array
      */
-    public function getThumbnailEncodingPaths()
+    public static function getThumbnailEncodingPaths()
     {
         return [
             ['media/image/foo.jpg', 'media/image/foo.jpg'],
@@ -85,11 +89,10 @@ class PlainStrategyTest extends TestCase
     }
 
     /**
-     * @dataProvider getNormalizedData
-     *
      * @param string $path
      * @param string $expected
      */
+    #[DataProvider('getNormalizedData')]
     public function testNormalizer($path, $expected)
     {
         static::assertEquals(
@@ -114,21 +117,19 @@ class PlainStrategyTest extends TestCase
     }
 
     /**
-     * @dataProvider getInvalidPathsToEncode
-     *
      * @param string $path
      */
+    #[DataProvider('getInvalidPathsToEncode')]
     public function testEncodingWithInvalidPaths($path)
     {
         static::assertEquals('', $this->strategy->encode($path));
     }
 
     /**
-     * @dataProvider getThumbnailEncodingPaths
-     *
      * @param string $expectedPath
      * @param string $path
      */
+    #[DataProvider('getThumbnailEncodingPaths')]
     public function testEncodeForThumbnails($path, $expectedPath)
     {
         static::assertEquals($expectedPath, $this->strategy->encode($path));

@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Resource\Address as AddressResource;
@@ -72,18 +76,14 @@ class AddressTest extends TestCase
         return $address->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful($id): void
     {
         $address = $this->resource->getOne($id);
         static::assertGreaterThan(0, $address['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $result = $this->resource->getList();
@@ -95,9 +95,7 @@ class AddressTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful($id): int
     {
         $testData = [
@@ -116,9 +114,7 @@ class AddressTest extends TestCase
         return $id;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testNewAddressShouldNotBeDefault(): int
     {
         $newAddressId = $this->testCreateShouldBeSuccessful();
@@ -130,9 +126,7 @@ class AddressTest extends TestCase
         return $newAddressId;
     }
 
-    /**
-     * @depends testNewAddressShouldNotBeDefault
-     */
+    #[Depends('testNewAddressShouldNotBeDefault')]
     public function testMakeNewAddressTheDefault($id): int
     {
         $testData = [
@@ -160,9 +154,7 @@ class AddressTest extends TestCase
         $this->resource->update('', []);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessfulAfterOtherDefaultAddress($id): void
     {
         $address = $this->resource->delete($id);

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\ESIndexingBundle\Product;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\AttributeBundle\Service\CrudService;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -35,16 +39,17 @@ use Shopware\Bundle\SearchBundle\Facet\VariantFacet;
 use Shopware\Bundle\SearchBundleDBAL\VariantHelper;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 
+#[AllowMockObjectsWithoutExpectations]
 class ProductMappingTest extends TestCase
 {
     public function testDynamicIsTrueInDefault(): void
     {
         $identifierSelector = $this->getIdentifierSelector();
 
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
         $textMapping = new TextMappingES6();
         $crudService = $this->getCrudService();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $shop = static::createStub(Shop::class);
 
         $productMapping = new ProductMapping($identifierSelector, $fieldMapping, $textMapping, $crudService, $this->getVariantHelper());
 
@@ -57,10 +62,10 @@ class ProductMappingTest extends TestCase
     {
         $identifierSelector = $this->getIdentifierSelector();
 
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
         $textMapping = new TextMappingES6();
         $crudService = $this->getCrudService();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $shop = static::createStub(Shop::class);
 
         $productMapping = new ProductMapping(
             $identifierSelector,
@@ -80,10 +85,10 @@ class ProductMappingTest extends TestCase
     {
         $identifierSelector = $this->getIdentifierSelector();
 
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
         $textMapping = new TextMappingES6();
         $crudService = $this->getCrudService();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $shop = static::createStub(Shop::class);
 
         $productMapping = new ProductMapping(
             $identifierSelector,

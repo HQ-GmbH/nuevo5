@@ -39,6 +39,8 @@ use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Ticket;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Order\Detail;
@@ -97,9 +99,8 @@ class OrderTest extends ControllerTestCase
 
     /**
      * Test to delete the position
-     *
-     * @ticket SW-6513
      */
+    #[Ticket('SW-6513')]
     public function testDeletePosition(): void
     {
         // Insert test data
@@ -129,9 +130,8 @@ class OrderTest extends ControllerTestCase
 
     /**
      * Batch create documents for an order. Checks that the number of shops is not changed
-     *
-     * @ticket SW-7670
      */
+    #[Ticket('SW-7670')]
     public function testBatchProcessOrderDocument(): void
     {
         // Insert test data
@@ -244,13 +244,12 @@ class OrderTest extends ControllerTestCase
     }
 
     /**
-     * @dataProvider provideProductParamsForSavePositionActionTestingGraduatedPrices
-     *
      * @param array<string, mixed>     $params
      * @param array<string, int|float> $expectedValues
      *
      * @throws Exception
      */
+    #[DataProvider('provideProductParamsForSavePositionActionTestingGraduatedPrices')]
     public function testSavePositionActionReturnValuesForGraduatedPricesByAddingNewPositions(array $params, array $expectedValues): void
     {
         $productPricesSql = file_get_contents(__DIR__ . '/_fixtures/article/graduatedPrices.sql');
@@ -285,7 +284,7 @@ class OrderTest extends ControllerTestCase
     /**
      * @return Generator<array{params: array{orderId: int, articleNumber: string, articleName: string, articleId: int, articleDetailId: int, quantity: int}, expectedValues: array{price: float, total: int|float}}>
      */
-    public function provideProductParamsForSavePositionActionTestingGraduatedPrices(): Generator
+    public static function provideProductParamsForSavePositionActionTestingGraduatedPrices(): Generator
     {
         yield 'customer-group H with netto-shop-price-config has to return fallback prices for EK' => [
             'params' => [
@@ -374,11 +373,10 @@ class OrderTest extends ControllerTestCase
     }
 
     /**
-     * @dataProvider provideProductParamsForSavePositionActionOnExistingPosition
-     *
      * @param array{quantity?: int, price?: float, total?: float} $params
      * @param array{price: float, total: float}                   $expectedValues
      */
+    #[DataProvider('provideProductParamsForSavePositionActionOnExistingPosition')]
     public function testSavePositionActionReturnValuesForGraduatedPricesOnExistingPosition(array $params, array $expectedValues): void
     {
         $order = $this->modelManager->getRepository(Order::class)->findOneBy([]);
@@ -437,7 +435,7 @@ class OrderTest extends ControllerTestCase
     /**
      * @return Generator<array{params: array{quantity?: int, price?: float, total?: float}, expectedValues: array{price: float, total: float}}>
      */
-    public function provideProductParamsForSavePositionActionOnExistingPosition(): Generator
+    public static function provideProductParamsForSavePositionActionOnExistingPosition(): Generator
     {
         yield 'Only change quantity, graduated price should be considered' => [
             'params' => [
@@ -471,9 +469,7 @@ class OrderTest extends ControllerTestCase
         ];
     }
 
-    /**
-     * @dataProvider provideTaxRuleParams
-     */
+    #[DataProvider('provideTaxRuleParams')]
     public function testSavePositionActionWithTaxRule(int $customerGroupId, string $customerGroupKey): void
     {
         $this->prepareTestSavePositionActionWithTaxRule($customerGroupId, $customerGroupKey);
@@ -515,7 +511,7 @@ class OrderTest extends ControllerTestCase
     /**
      * @return Generator<array{customerGroupId: int, customerGroupKey: string}>
      */
-    public function provideTaxRuleParams(): Generator
+    public static function provideTaxRuleParams(): Generator
     {
         yield 'EK' => [
             'customerGroupId' => self::CUSTOMER_GROUP_ID_DEFAULT,

@@ -32,9 +32,11 @@ namespace Shopware\Tests\Unit\Components\Emotion;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Result;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Emotion\DeviceConfiguration;
 
+#[AllowMockObjectsWithoutExpectations]
 class DeviceConfigurationTest extends TestCase
 {
     public function testNoneExistingEmotion(): void
@@ -108,11 +110,11 @@ class DeviceConfigurationTest extends TestCase
      */
     private function createQueryMock(array $expectedResult): Connection
     {
-        $result = $this->createMock(Result::class);
+        $result = static::createStub(Result::class);
         $result->method('fetchAllAssociative')
             ->willReturn($expectedResult);
 
-        $query = $this->createMock(QueryBuilder::class);
+        $query = static::createStub(QueryBuilder::class);
         $query->method('executeQuery')
             ->willReturn($result);
 

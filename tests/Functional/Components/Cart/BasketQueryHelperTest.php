@@ -91,9 +91,7 @@ class BasketQueryHelperTest extends TestCase
 
     public function testGetLastInsertId()
     {
-        $connectionMock = $this->getMockBuilder(Connection::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $connectionMock = static::createStub(Connection::class);
         $connectionMock->method('lastInsertId')->willReturn(111);
 
         $reflectionBasketQueryHelper = new ReflectionClass(BasketQueryHelper::class);

@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\Math;
 
 use Generator;
 use Nuevo5\Math\Rounding;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,9 +29,7 @@ use PHPUnit\Framework\TestCase;
  */
 class RoundingTest extends TestCase
 {
-    /**
-     * @dataProvider amountProvider
-     */
+    #[DataProvider('amountProvider')]
     public function testRoundGivesTheResultsOfPhp83(float $value, int $precision, float $expected): void
     {
         static::assertSame($expected, Rounding::round($value, $precision));
@@ -41,7 +40,7 @@ class RoundingTest extends TestCase
      *
      * @return Generator<string, array{float, int, float}>
      */
-    public function amountProvider(): Generator
+    public static function amountProvider(): Generator
     {
         // Net price of 19.95 gross with 20 % tax (tests/Functional/Models/Document/OrderTest::testCreateInvoice)
         yield '19.95 / 120 * 100' => [19.95 / 120 * 100, 2, 16.63];

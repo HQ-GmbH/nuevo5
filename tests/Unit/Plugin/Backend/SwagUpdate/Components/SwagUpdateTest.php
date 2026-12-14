@@ -41,7 +41,7 @@ class SwagUpdateTest extends TestCase
     public function testCheckUpdateReturnsNullIfShopwareVersionIsDevelopment(): void
     {
         $updateChecker = new UpdateCheck(
-            $this->createMock(Zend_Http_Client::class),
+            static::createStub(Zend_Http_Client::class),
             false,
             false
         );
@@ -53,7 +53,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(403, []);
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -70,7 +70,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(404, [], 'foo');
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -86,7 +86,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], '');
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -102,7 +102,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getSingleVersionJson('v5.7.12'));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -118,7 +118,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getSingleVersionWithoutAssets('v5.8.12'));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -134,7 +134,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getSingleVersionJson('v5.8.12'));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -152,7 +152,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getSingleVersionJson('v5.8.12', true));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -170,7 +170,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getMultiVersionJson('v5.8.13', true, 'v5.8.12', false));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(
@@ -188,7 +188,7 @@ class SwagUpdateTest extends TestCase
     {
         $response = new Zend_Http_Response(200, [], $this->getMultiVersionJson('v5.8.13', true, 'v5.8.12', false));
 
-        $clientMock = $this->getMockBuilder(Zend_Http_Client::class)->disableOriginalConstructor()->getMock();
+        $clientMock = static::createStub(Zend_Http_Client::class);
         $clientMock->method('request')->willReturn($response);
 
         $updateChecker = new UpdateCheck(

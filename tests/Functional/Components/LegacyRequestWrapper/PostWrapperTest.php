@@ -22,12 +22,16 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\LegacyRequestWrapper;
 
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Request_Request;
+use PHPUnit\Framework\Attributes\Depends;
 
 class PostWrapperTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -77,9 +81,8 @@ class PostWrapperTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Tests that resetting POST data inside any core class is equivalent to resetting it in the
      * global $_POST
-     *
-     * @depends testSetPost
      */
+    #[Depends('testSetPost')]
     public function testOverwriteAndClearPost(array $getData): void
     {
         static::assertInstanceOf(Enlight_Controller_Request_Request::class, Shopware()->Front()->Request());
@@ -98,9 +101,8 @@ class PostWrapperTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Tests that getting POST data inside any core class is equivalent to getting it from the
      * global $_POST
-     *
-     * @depends testSetPost
      */
+    #[Depends('testSetPost')]
     public function testGetPost(): void
     {
         static::assertInstanceOf(Enlight_Controller_Request_Request::class, Shopware()->Front()->Request());

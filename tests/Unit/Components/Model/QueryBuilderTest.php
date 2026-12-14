@@ -33,6 +33,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Parameter;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\QueryBuilder;
@@ -44,10 +45,7 @@ class QueryBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        // Create a stub for the SomeClass class.
-        $emMock = $this->createMock(ModelManager::class);
-
-        $queryBuilder = new QueryBuilder($emMock, new QueryOperatorValidator(['foo', 'bar']));
+        $queryBuilder = new QueryBuilder(static::createStub(ModelManager::class), new QueryOperatorValidator(['foo', 'bar']));
 
         $this->querybuilder = $queryBuilder;
     }
@@ -340,10 +338,9 @@ class QueryBuilderTest extends TestCase
     }
 
     /**
-     * @dataProvider getInvalidFilterDataProvider
-     *
      * @param array{property: string, value: int, expression: string} $filter
      */
+    #[DataProvider('getInvalidFilterDataProvider')]
     public function testInvalidOperatorsThrowException(array $filter): void
     {
         $this->querybuilder->resetDQLParts();
@@ -355,7 +352,7 @@ class QueryBuilderTest extends TestCase
     /**
      * @return array<array<array{property: string, value: int, expression: string}>>
      */
-    public function getInvalidFilterDataProvider(): array
+    public static function getInvalidFilterDataProvider(): array
     {
         return [
             [[

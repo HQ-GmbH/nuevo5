@@ -34,6 +34,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace;
 use Enlight_Controller_Request_Request;
 use Enlight_Controller_Request_RequestHttp;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use sBasket;
@@ -1396,9 +1397,7 @@ class BasketTest extends TestCase
         $this->deleteDummyCustomer($customer);
     }
 
-    /**
-     * @dataProvider provideVoucherDates
-     */
+    #[DataProvider('provideVoucherDates')]
     public function testsAddVoucherDateCheck(?string $from, ?string $to, bool $hasValidDate): void
     {
         $voucherData = [
@@ -1439,7 +1438,7 @@ class BasketTest extends TestCase
     /**
      * @return array<array{0: string|null, 1: string|null, 2: bool}>
      */
-    public function provideVoucherDates(): array
+    public static function provideVoucherDates(): array
     {
         $datePast = '2020-04-01';
         $dateFuture = '2099-04-01';

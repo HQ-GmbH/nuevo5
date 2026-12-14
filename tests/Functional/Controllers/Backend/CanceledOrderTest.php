@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -28,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -50,9 +54,8 @@ class CanceledOrderTest extends TestCase
 
     /**
      * Test if the canceled order statistic returns the right values
-     *
-     * @ticket SW-6624
      */
+    #[Ticket('SW-6624')]
     public function testCanceledOrderSummary(): void
     {
         $this->insertTestOrder();

@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Resource\Country as CountryResource;
 use Shopware\Models\Country\Area;
 use Shopware\Models\Country\Country;
@@ -163,9 +164,7 @@ class CountryTest extends TestCase
         return $country;
     }
 
-    /**
-     * @depends testCreateWithState
-     */
+    #[Depends('testCreateWithState')]
     public function testGetOne(Country $country): Country
     {
         $countryData = $this->resource->getOne($country->getId());
@@ -190,9 +189,7 @@ class CountryTest extends TestCase
         return $country;
     }
 
-    /**
-     * @depends testGetOne
-     */
+    #[Depends('testGetOne')]
     public function testUpdate(Country $country): Country
     {
         $oldState = $country->getStates()->first();
@@ -246,9 +243,7 @@ class CountryTest extends TestCase
         return $country;
     }
 
-    /**
-     * @depends testUpdate
-     */
+    #[Depends('testUpdate')]
     public function testGetList(Country $country): Country
     {
         $countryData = $this->resource->getList(0, 1000);
@@ -261,9 +256,7 @@ class CountryTest extends TestCase
         return $country;
     }
 
-    /**
-     * @depends testGetList
-     */
+    #[Depends('testGetList')]
     public function testDelete(Country $country): void
     {
         $deletedCountry = $this->resource->delete($country->getId());

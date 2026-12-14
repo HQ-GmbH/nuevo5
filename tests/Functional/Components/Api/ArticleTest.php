@@ -31,6 +31,9 @@ namespace Shopware\Tests\Functional\Components\Api;
 
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -2914,13 +2917,9 @@ class ArticleTest extends TestCase
         );
     }
 
-    /**
-     * @group pcovAdapterBrokenTest
-     *
-     * @runInSeparateProcess
-     *
-     * @preserveGlobalState disabled
-     */
+    #[PreserveGlobalState(false)]
+    #[Group('pcovAdapterBrokenTest')]
+    #[RunInSeparateProcess]
     public function testInvalidProductInBatch(): void
     {
         $minimalTestProduct = [

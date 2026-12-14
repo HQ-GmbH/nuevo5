@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\ContentTypeBundle\Services;
@@ -40,9 +43,7 @@ class FrontendTypeTranslatorTest extends TestCase
 
     public function setUp(): void
     {
-        $namespace = $this->getMockBuilder(Enlight_Components_Snippet_Namespace::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $namespace = static::createStub(Enlight_Components_Snippet_Namespace::class);
 
         $namespace->method('get')
             ->willReturnMap([
@@ -50,9 +51,7 @@ class FrontendTypeTranslatorTest extends TestCase
                 ['field_label', 'field', false, 'Fancy Translation'],
             ]);
 
-        $manager = $this->getMockBuilder(Shopware_Components_Snippet_Manager::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $manager = static::createStub(Shopware_Components_Snippet_Manager::class);
 
         $manager->method('getNamespace')->willReturn($namespace);
 

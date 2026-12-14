@@ -29,6 +29,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
 use Exception;
+use PHPUnit\Framework\Attributes\Depends;
 
 class SupplierTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -98,12 +99,11 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @depends testAddSupplier
-     *
      * @param array $lastSupplier
      *
      * @return array
      */
+    #[Depends('testAddSupplier')]
     public function testUpdateSupplier($lastSupplier)
     {
         foreach ($lastSupplier as $key => $value) {
@@ -130,9 +130,8 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Tests if the supplier can be removed from the database
      * The lastId is the id from the last add test
-     *
-     * @depends testUpdateSupplier
      */
+    #[Depends('testUpdateSupplier')]
     public function testDeleteSupplier(array $lastSupplier)
     {
         $this->Request()->setMethod('POST');

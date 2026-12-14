@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\PluginInstallerBundle\Service;
@@ -43,15 +46,15 @@ class PluginInstallerTest extends TestCase
     {
         $connection = Shopware()->Container()->get('dbal_connection');
 
-        $entityManager = $this->createMock(ModelManager::class);
+        $entityManager = static::createStub(ModelManager::class);
         $entityManager->method('getConnection')->willReturn($connection);
 
-        $databaseHandler = $this->createMock(DatabaseHandler::class);
-        $requirementValidator = $this->createMock(RequirementValidator::class);
+        $databaseHandler = static::createStub(DatabaseHandler::class);
+        $requirementValidator = static::createStub(RequirementValidator::class);
 
-        $pdo = $this->createMock(PDO::class);
+        $pdo = static::createStub(PDO::class);
 
-        $kernel = $this->createMock(Kernel::class);
+        $kernel = static::createStub(Kernel::class);
         $kernel->method('getPlugins')->willReturn([
             'TestPlugin' => new MyPlugin(true, 'noop'),
         ]);

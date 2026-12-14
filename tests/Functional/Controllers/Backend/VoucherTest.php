@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Voucher\Repository;
 use Shopware\Models\Voucher\Voucher;
@@ -132,12 +133,11 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * the the getVoucherDetail Method
      *
-     * @depends testAddVoucher
-     *
      * @param string $id
      *
      * @return string the id to for the testUpdateVoucher Method
      */
+    #[Depends('testAddVoucher')]
     public function testGetVoucherDetail($id)
     {
         $params['voucherID'] = $id;
@@ -158,9 +158,8 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * test the voucherCode validation methods with the created voucher
-     *
-     * @depends testAddVoucher
      */
+    #[Depends('testAddVoucher')]
     public function testValidateVoucherCode()
     {
         $params = [];
@@ -191,10 +190,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test the orderCode validation methods with the created voucher
      *
-     * @depends testAddVoucher
-     *
      * @param string $id
      */
+    #[Depends('testAddVoucher')]
     public function testValidateOrderCode($id)
     {
         $params = [];
@@ -222,10 +220,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test updating a voucher
      *
-     * @depends testGetVoucherDetail
-     *
      * @param string $id
      */
+    #[Depends('testGetVoucherDetail')]
     public function testUpdateVoucher($id)
     {
         $params = $this->voucherData;
@@ -243,10 +240,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test generating voucher codes
      *
-     * @depends testUpdateVoucher
-     *
      * @param string $id
      */
+    #[Depends('testUpdateVoucher')]
     public function testGenerateVoucherCodes($id)
     {
         $voucherData = $this->voucherData;
@@ -263,10 +259,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test the listing of the voucher codes
      *
-     * @depends testGenerateVoucherCodes
-     *
      * @param string $id
      */
+    #[Depends('testGenerateVoucherCodes')]
     public function testGetVoucherCodes($id)
     {
         $this->dispatch('backend/voucher/getVoucherCodes?voucherID=' . $id);
@@ -279,10 +274,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test the exportVoucherCode Method
      *
-     * @depends testGetVoucherCodes
-     *
      * @param string $id
      */
+    #[Depends('testGetVoucherCodes')]
     public function testExportVoucherCode($id)
     {
         $params = [];
@@ -304,10 +298,9 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test the delete the voucher method
      *
-     * @depends testExportVoucherCode
-     *
      * @param string $id
      */
+    #[Depends('testExportVoucherCode')]
     public function testDeleteVoucher($id)
     {
         $params = [];

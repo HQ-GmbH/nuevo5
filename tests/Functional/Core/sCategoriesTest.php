@@ -20,8 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
-
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetCategories')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetCategoryIdByArticleId')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetCategoriesByParent')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetWholeCategoryTree')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetCategoryContent')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCategories::class, 'sGetCategoryPath')]
 class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
 {
     /**
@@ -35,9 +43,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         parent::setUp();
     }
 
-    /**
-     * @covers \sCategories::sGetCategories
-     */
     public function testGetCategoriesWithShopCategory()
     {
         $categoryTree = $this->module->sGetCategories(Shopware()->Shop()->get('parentID'));
@@ -55,9 +60,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
-    /**
-     * @covers \sCategories::sGetCategories
-     */
     public function testGetCategoriesWithSubcategory()
     {
         $categoryTree = $this->module->sGetCategories(13);
@@ -69,9 +71,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
-    /**
-     * @covers \sCategories::sGetCategoryIdByArticleId
-     */
     public function testsGetCategoryIdByArticleId()
     {
         // first category which assigned to the product 2
@@ -99,9 +98,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals(0, $this->module->sGetCategoryIdByArticleId(75, 39));
     }
 
-    /**
-     * @covers \sCategories::sGetCategoriesByParent
-     */
     public function testsGetCategoriesByParent()
     {
         // Calling on subcategory return path
@@ -130,9 +126,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
-    /**
-     * @covers \sCategories::sGetWholeCategoryTree
-     */
     public function testsGetWholeCategoryTree()
     {
         // Calling on leaf node should return empty array
@@ -178,9 +171,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         }
     }
 
-    /**
-     * @covers \sCategories::sGetCategoryContent
-     */
     public function testsGetCategoryContent()
     {
         // Call dispatch as we need the Router to be available inside sCore
@@ -205,9 +195,6 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('atomFeed', $categoryArray);
     }
 
-    /**
-     * @covers \sCategories::sGetCategoryPath
-     */
     public function testsGetCategoryPath()
     {
         // Default arguments should work
@@ -226,9 +213,8 @@ class sCategoriesTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test the sGetWholeCategoryTree method.
      * This should now only return children when all parents are active
-     *
-     * @ticket SW-5098
      */
+    #[\PHPUnit\Framework\Attributes\Ticket('SW-5098')]
     public function testGetWholeCategoryTree()
     {
         // set Category "Tees und Zubehör" to inactive so the childs should not be displayed

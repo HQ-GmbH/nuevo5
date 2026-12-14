@@ -81,7 +81,7 @@ class EmotionTest extends TestCase
     {
         $processDataFieldValueMethod = TestReflectionHelper::getMethod(Shopware_Controllers_Backend_Emotion::class, 'processDataFieldValue');
 
-        $mediaServiceMock = $this->createMock(MediaServiceInterface::class);
+        $mediaServiceMock = static::createStub(MediaServiceInterface::class);
         $eventManagerMock = $this->createMock(ContainerAwareEventManager::class);
         $eventManagerMock->expects(static::once())->method('collect')->willReturn(new ArrayCollection());
         $controller = new Shopware_Controllers_Backend_Emotion($mediaServiceMock, $eventManagerMock);

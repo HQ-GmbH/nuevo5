@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Resource\PropertyGroup;
@@ -78,18 +82,14 @@ class PropertyGroupTest extends TestCase
         return $group->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful($id)
     {
         $group = $this->resource->getOne($id);
         static::assertGreaterThan(0, $group['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeAbleToReturnObject($id)
     {
         $this->resource->setResultMode(1);
@@ -99,9 +99,7 @@ class PropertyGroupTest extends TestCase
         static::assertGreaterThan(0, $group->getId());
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful()
     {
         $result = $this->resource->getList();
@@ -113,9 +111,7 @@ class PropertyGroupTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeAbleToReturnObjects()
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -130,9 +126,7 @@ class PropertyGroupTest extends TestCase
         static::assertInstanceOf('\Shopware\Models\Property\Group', $result['data'][0]);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful($id)
     {
         $testData = [
@@ -163,9 +157,7 @@ class PropertyGroupTest extends TestCase
         $this->resource->update('', []);
     }
 
-    /**
-     * @depends testUpdateShouldBeSuccessful
-     */
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful($id): void
     {
         $group = $this->resource->delete($id);

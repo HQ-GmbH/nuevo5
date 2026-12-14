@@ -61,9 +61,7 @@ class LicenseCheckStoreDisabledTest extends TestCase
         $connection = $this->createMock(Connection::class);
         $connection->expects(static::never())->method('createQueryBuilder');
 
-        $namespace = $this->getMockBuilder(Enlight_Components_Snippet_Namespace::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $namespace = static::createStub(Enlight_Components_Snippet_Namespace::class);
         $namespace->method('get')->willReturnCallback(static function (string $name): string {
             return $name === 'controller/check_license_skipped' ? 'skipped' : 'unexpected snippet ' . $name;
         });

@@ -18,12 +18,14 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Theme;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Theme\Compiler;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 
+#[AllowMockObjectsWithoutExpectations]
 class CompilerTest extends TestCase
 {
     /**
@@ -74,7 +76,7 @@ class CompilerTest extends TestCase
     {
         $shop = $this->createMock(Shop::class);
         $shop->method('getMain')->willReturn(null);
-        $shop->method('getTemplate')->willReturn($this->createMock(Template::class));
+        $shop->method('getTemplate')->willReturn(static::createStub(Template::class));
 
         return $shop;
     }

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Validator\EmailValidator;
 
@@ -39,7 +43,7 @@ class EmailValidatorTest extends TestCase
     /**
      * @return array<string, array<int, string>>
      */
-    public function getValidEmails(): array
+    public static function getValidEmails(): array
     {
         return [
             // old domains
@@ -66,9 +70,7 @@ class EmailValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getValidEmails
-     */
+    #[DataProvider('getValidEmails')]
     public function testValidEmails(string $email): void
     {
         static::assertTrue($this->SUT->isValid($email));
@@ -77,7 +79,7 @@ class EmailValidatorTest extends TestCase
     /**
      * @return array<string, array<int, string>>
      */
-    public function getInvalidEmails(): array
+    public static function getInvalidEmails(): array
     {
         return [
             'test' => ['test'],
@@ -99,9 +101,7 @@ class EmailValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getInvalidEmails
-     */
+    #[DataProvider('getInvalidEmails')]
     public function testInvalidEmails(string $email): void
     {
         static::assertFalse($this->SUT->isValid($email));

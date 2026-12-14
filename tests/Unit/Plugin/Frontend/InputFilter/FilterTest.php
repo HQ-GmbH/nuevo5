@@ -20,26 +20,33 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Plugin\Frontend\InputFilter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware_Plugins_Frontend_InputFilter_Bootstrap;
 
 class FilterTest extends TestCase
 {
-    private Shopware_Plugins_Frontend_InputFilter_Bootstrap $inputFilter;
+    /**
+     * @var \PHPUnit\Framework\MockObject\Stub&Shopware_Plugins_Frontend_InputFilter_Bootstrap
+     */
+    private \PHPUnit\Framework\MockObject\Stub $inputFilter;
 
     /**
      * {@inheritdoc}
      */
     public function setUp(): void
     {
-        $this->inputFilter = $this->createMock(Shopware_Plugins_Frontend_InputFilter_Bootstrap::class);
+        $this->inputFilter = static::createStub(Shopware_Plugins_Frontend_InputFilter_Bootstrap::class);
     }
 
-    public function sqlProvider(): array
+    public static function sqlProvider(): array
     {
         return [
             ['SELECT * FROM s_core_auth'],
@@ -67,7 +74,7 @@ class FilterTest extends TestCase
         ];
     }
 
-    public function striptagsDataProvider(): array
+    public static function striptagsDataProvider(): array
     {
         return [
             [
@@ -101,9 +108,7 @@ class FilterTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider sqlProvider
-     */
+    #[DataProvider('sqlProvider')]
     public function testSql(string $statement): void
     {
         $regex = '#' . $this->inputFilter->sqlRegex . '#msi';
@@ -112,9 +117,7 @@ class FilterTest extends TestCase
         static::assertNull($statement);
     }
 
-    /**
-     * @dataProvider striptagsDataProvider
-     */
+    #[DataProvider('striptagsDataProvider')]
     public function testStripTagsEnabled(string $input, array $expected): void
     {
         static::assertEquals(
@@ -123,9 +126,7 @@ class FilterTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider striptagsDataProvider
-     */
+    #[DataProvider('striptagsDataProvider')]
     public function testStripTagsDisabled(string $input, array $expected): void
     {
         static::assertEquals(
@@ -134,9 +135,7 @@ class FilterTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider stripxssDataProvider
-     */
+    #[DataProvider('stripxssDataProvider')]
     public function testXssFilter(string $input, ?string $expected): void
     {
         $result = Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($input, '#' . $this->inputFilter->xssRegex . '#msi');
@@ -148,10 +147,9 @@ class FilterTest extends TestCase
     }
 
     /**
-     * @dataProvider stripAntiXssDataProvider
-     *
      * @param array<mixed> $additions
      */
+    #[DataProvider('stripAntiXssDataProvider')]
     public function testAntiXssFilter(string $input, ?string $expected, array $additions = []): void
     {
         $result = Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($input, '/(?!x)x/', ...$additions);
@@ -163,11 +161,10 @@ class FilterTest extends TestCase
     }
 
     /**
-     * @dataProvider stripxssArrayDataProvider
-     *
      * @param array<mixed, mixed>  $input
      * @param ?array<mixed, mixed> $expected
      */
+    #[DataProvider('stripxssArrayDataProvider')]
     public function testXssFilterOnArray(array $input, ?array $expected, bool $stripTag): void
     {
         $result = Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterArrayValue($input, '#' . $this->inputFilter->xssRegex . '#msi', $stripTag);
@@ -181,7 +178,7 @@ class FilterTest extends TestCase
     /**
      * @return array<array<string, mixed>>
      */
-    public function stripxssDataProvider(): array
+    public static function stripxssDataProvider(): array
     {
         return [
             [
@@ -258,7 +255,7 @@ class FilterTest extends TestCase
     /**
      * @return array<array<string, mixed>>
      */
-    public function stripAntiXssDataProvider(): array
+    public static function stripAntiXssDataProvider(): array
     {
         return [
             [
@@ -285,7 +282,7 @@ class FilterTest extends TestCase
     /**
      * @return array<array<string, mixed>>
      */
-    public function stripxssArrayDataProvider(): array
+    public static function stripxssArrayDataProvider(): array
     {
         return [
             [

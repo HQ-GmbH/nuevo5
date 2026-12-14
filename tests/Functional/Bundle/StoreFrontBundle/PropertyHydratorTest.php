@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PropertyHydrator;
 
 class PropertyHydratorTest extends \PHPUnit\Framework\TestCase
@@ -44,9 +48,8 @@ class PropertyHydratorTest extends \PHPUnit\Framework\TestCase
     /**
      * @param array<string, string> $input
      * @param array<string, string> $group
-     *
-     * @dataProvider hydrateDataProvider
      */
+    #[DataProvider('hydrateDataProvider')]
     public function testHydrate(array $input, array $group): void
     {
         $set = json_decode(json_encode($this->hydrator->hydrateValues([$input])[1], JSON_THROW_ON_ERROR), true);
@@ -57,7 +60,7 @@ class PropertyHydratorTest extends \PHPUnit\Framework\TestCase
     /**
      * @return array<int, array>
      */
-    public function hydrateDataProvider(): iterable
+    public static function hydrateDataProvider(): iterable
     {
         // With English Translation
         yield [

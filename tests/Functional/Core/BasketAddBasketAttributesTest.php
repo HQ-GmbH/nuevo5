@@ -33,6 +33,8 @@ use Enlight_Components_Session_Namespace;
 use Enlight_Components_Snippet_Namespace;
 use Enlight_Controller_Front;
 use Enlight_Event_EventManager;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\TestCase;
 use sBasket;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
@@ -44,6 +46,7 @@ use Shopware_Components_Modules;
 use Shopware_Components_Snippet_Manager;
 use sSystem;
 
+#[AllowMockObjectsWithoutExpectations]
 class BasketAddBasketAttributesTest extends TestCase
 {
     use ContainerTrait;
@@ -51,9 +54,7 @@ class BasketAddBasketAttributesTest extends TestCase
 
     private const TEST_SESSION_ID = 'BasketAddBasketAttributesTestSessionId';
 
-    /**
-     * @before
-     */
+    #[Before]
     public function prepareDatabase(): void
     {
         $sql = file_get_contents(__DIR__ . '/fixtures/basket_add_basket_attribute_test.sql');
@@ -191,7 +192,7 @@ class BasketAddBasketAttributesTest extends TestCase
 
     private function createSnippetManagerMock(): Shopware_Components_Snippet_Manager
     {
-        $snippetNameSpaceMock = $this->createMock(Enlight_Components_Snippet_Namespace::class);
+        $snippetNameSpaceMock = static::createStub(Enlight_Components_Snippet_Namespace::class);
         $snippetNameSpaceMock->method('get')->willReturn('AnyDiscountName');
 
         $snippetManagerMock = $this->createMock(Shopware_Components_Snippet_Manager::class);

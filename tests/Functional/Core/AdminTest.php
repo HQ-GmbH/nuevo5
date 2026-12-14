@@ -39,6 +39,9 @@ use Enlight_Controller_Request_RequestHttp;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use sAdmin;
 use sBasket;
@@ -1067,12 +1070,10 @@ class AdminTest extends TestCase
     }
 
     /**
-     * @depends testsGetDownloads
-     *
-     * @ticket SW-5653
-     *
      * @param array<string, mixed> $demoData
      */
+    #[Depends('testsGetDownloads')]
+    #[Ticket('SW-5653')]
     public function testsGetOpenOrderData(array $demoData): void
     {
         $this->session->clear();
@@ -2441,15 +2442,14 @@ class AdminTest extends TestCase
 
     /**
      * @param array<string, array<string, mixed>> $userData
-     *
-     * @dataProvider dataProviderDataCustomerAttributeIsNot
      */
+    #[DataProvider('dataProviderDataCustomerAttributeIsNot')]
     public function testCustomerAttributeIsNot(array $userData, string $attribute, bool $expectation): void
     {
         static::assertSame($expectation, $this->module->sRiskCUSTOMERATTRISNOT($userData, [], $attribute));
     }
 
-    public function dataProviderDataCustomerAttributeIsNot(): Generator
+    public static function dataProviderDataCustomerAttributeIsNot(): Generator
     {
         // Not logged in
         yield [

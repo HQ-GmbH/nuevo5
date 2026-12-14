@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components;
@@ -32,14 +35,16 @@ use Enlight_Controller_Request_Request;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Controller_Response_ResponseHttp;
 use Enlight_Event_EventArgs;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ContextService;
+use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Components\CustomerStream\CookieSubscriber;
-use Shopware\Models\Shop\Shop;
 use Shopware_Components_Config;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+#[AllowMockObjectsWithoutExpectations]
 class CookieSubscriberTest extends TestCase
 {
     /**
@@ -94,7 +99,6 @@ class CookieSubscriberTest extends TestCase
     {
         $mock = static::getMockBuilder(ContainerInterface::class)
             ->disableOriginalConstructor()
-            ->setMethods(['get', 'set', 'has', 'initialized', 'hasParameter', 'getParameter', 'setParameter'])
             ->getMock();
 
         $mock->method('get')
@@ -136,7 +140,6 @@ class CookieSubscriberTest extends TestCase
     {
         $mock = static::getMockBuilder(Enlight_Controller_Front::class)
             ->disableOriginalConstructor()
-            ->setMethods(['Response', 'Request'])
             ->getMock();
 
         $mock->method('Response')
@@ -152,7 +155,6 @@ class CookieSubscriberTest extends TestCase
     {
         $mock = static::getMockBuilder(ContextService::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getShopContext'])
             ->getMock();
 
         $mock->method('getShopContext')
@@ -165,7 +167,6 @@ class CookieSubscriberTest extends TestCase
     {
         $mock = static::getMockBuilder(ShopContext::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getShop'])
             ->getMock();
 
         $mock->method('getShop')
@@ -178,7 +179,6 @@ class CookieSubscriberTest extends TestCase
     {
         return static::getMockBuilder(Shop::class)
             ->disableOriginalConstructor()
-            ->setMethods(['getParentId'])
             ->getMock();
     }
 
@@ -186,7 +186,6 @@ class CookieSubscriberTest extends TestCase
     {
         $mock = static::getMockBuilder(Enlight_Event_EventArgs::class)
             ->disableOriginalConstructor()
-            ->setMethods(['get'])
             ->getMock();
 
         $mock->method('get')

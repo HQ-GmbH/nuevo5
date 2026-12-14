@@ -75,7 +75,7 @@ class DownloadServiceChecksumTest extends TestCase
      */
     private function createService(string $content, string $sha1, PluginExtractor $extractor): DownloadService
     {
-        $storeClient = $this->createMock(StoreClient::class);
+        $storeClient = static::createStub(StoreClient::class);
         $storeClient->method('doGetRequestRaw')->willReturn((string) json_encode([
             'location' => 'https://download.example.invalid/TestPlugin.zip',
             'size' => \strlen($content),
@@ -92,7 +92,7 @@ class DownloadServiceChecksumTest extends TestCase
         return new DownloadService(
             ['Community' => sys_get_temp_dir()],
             $storeClient,
-            $this->createMock(Connection::class),
+            static::createStub(Connection::class),
             $extractor,
             $httpClient
         );

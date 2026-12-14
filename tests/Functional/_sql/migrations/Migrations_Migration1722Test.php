@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
@@ -41,9 +42,7 @@ class Migrations_Migration1722Test extends TestCase
 
     private const MIGRATION_NUMBER = 1722;
 
-    /**
-     * @dataProvider upTestDataProvider
-     */
+    #[DataProvider('upTestDataProvider')]
     public function testUp(string $currentStateValue, string $expectedResult): void
     {
         $defaultData = $this->getDatabaseResult();
@@ -66,7 +65,7 @@ class Migrations_Migration1722Test extends TestCase
     /**
      * @return Generator<array<int,string>>
      */
-    public function upTestDataProvider(): Generator
+    public static function upTestDataProvider(): Generator
     {
         yield 'Should remove motor from start' => [
             serialize('motor;foo;bar;foo_bar;foo-bar;foo bar;'),

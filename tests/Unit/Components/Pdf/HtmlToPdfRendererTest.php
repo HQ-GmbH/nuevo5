@@ -105,7 +105,7 @@ class HtmlToPdfRendererTest extends TestCase
                 'allowedRemoteHosts' => [],
             ],
             \dirname(__DIR__, 4),
-            $this->createMock(Connection::class)
+            static::createStub(Connection::class)
         );
     }
 

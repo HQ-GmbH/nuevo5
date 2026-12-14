@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Components\Api;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -39,9 +40,7 @@ use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\EmotionPreset;
 use Shopware\Models\Emotion\Preset;
 
-/**
- * @group EmotionPreset
- */
+#[Group('EmotionPreset')]
 class EmotionPresetTest extends TestCase
 {
     private Connection $connection;

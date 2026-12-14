@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Components\Theme;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Psr\Log\NullLogger;
 use Shopware\Components\Form\Container\FieldSet;
 use Shopware\Components\Form\Container\Tab;
@@ -43,6 +44,7 @@ use Shopware\Models\Shop\TemplateConfig\Element;
 use Shopware\Models\Shop\TemplateConfig\Layout;
 use Shopware\Models\Shop\TemplateConfig\Set;
 
+#[AllowMockObjectsWithoutExpectations]
 class ConfiguratorTest extends Base
 {
     public function testContainerNames(): void
@@ -224,7 +226,7 @@ class ConfiguratorTest extends Base
             $existing->add($set);
         }
 
-        $template = $this->createMock(Template::class);
+        $template = static::createStub(Template::class);
 
         $template->method('getConfigSets')
             ->willReturn($existing);

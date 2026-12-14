@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\Components;
 use Doctrine\Deprecations\Deprecation;
 use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Components\ResultLimit;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use TypeError;
@@ -43,9 +44,7 @@ class ResultLimitTest extends TestCase
         yield 'integral float' => [30.0, 30];
     }
 
-    /**
-     * @dataProvider convertibleProvider
-     */
+    #[DataProvider('convertibleProvider')]
     public function testNumericValuesAreConvertedAndReported(mixed $value, ?int $expected): void
     {
         Deprecation::enableTrackingDeprecations();
@@ -89,9 +88,7 @@ class ResultLimitTest extends TestCase
         yield 'object' => [new stdClass()];
     }
 
-    /**
-     * @dataProvider invalidProvider
-     */
+    #[DataProvider('invalidProvider')]
     public function testOtherValuesFailLikeDoctrine(mixed $value): void
     {
         $this->expectException(TypeError::class);

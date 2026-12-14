@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Models\Order;
 use Enlight_Components_Test_TestCase;
 use Exception;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Attribute\Document as DocumentAttribute;
@@ -186,9 +187,7 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
         $this->modelManager->flush();
     }
 
-    /**
-     * @dataProvider orderIdProvider
-     */
+    #[DataProvider('orderIdProvider')]
     public function testOrderWithoutBillingAddress(int $orderId, bool $expectException): void
     {
         if ($expectException) {
@@ -208,7 +207,7 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
     /**
      * @return Generator<string, array<int|bool>>
      */
-    public function orderIdProvider(): Generator
+    public static function orderIdProvider(): Generator
     {
         yield 'Invalid order from the demo data without billing and shipping address' => [52, true];
         yield 'Valid order' => [15, false];

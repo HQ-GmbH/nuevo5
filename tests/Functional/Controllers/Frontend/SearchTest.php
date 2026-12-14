@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 class SearchTest extends Enlight_Components_Test_Controller_TestCase
@@ -97,9 +98,7 @@ class SearchTest extends Enlight_Components_Test_Controller_TestCase
         static::assertStringNotContainsStringIgnoringCase('ein fehler ist aufgetreten', $body);
     }
 
-    /**
-     * @dataProvider searchTermProvider
-     */
+    #[DataProvider('searchTermProvider')]
     public function testSearchEscapes(string $term, string $filtered)
     {
         $this->dispatch(sprintf('search?sSearch=%s', $term));
@@ -111,7 +110,7 @@ class SearchTest extends Enlight_Components_Test_Controller_TestCase
         static::assertStringNotContainsString($term, $body, sprintf('Malicious term "%s" found on search page', $term));
     }
 
-    public function searchTermProvider()
+    public static function searchTermProvider()
     {
         return [
             ['"Apostrophes"', htmlentities(strip_tags('"Apostrophes"'))],

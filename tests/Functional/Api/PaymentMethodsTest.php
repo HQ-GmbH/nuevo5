@@ -22,15 +22,19 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Api;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Models\Payment\Payment;
+use Shopware_Controllers_Api_PaymentMethods;
 
-/**
- * @covers \Shopware_Controllers_Api_PaymentMethods
- */
+#[CoversClass(Shopware_Controllers_Api_PaymentMethods::class)]
 class PaymentMethodsTest extends AbstractApiTestCase
 {
     public function testRequestWithoutAuthenticationShouldReturnError(): void
@@ -135,9 +139,7 @@ class PaymentMethodsTest extends AbstractApiTestCase
         return $identifier;
     }
 
-    /**
-     * @depends testPostPaymentShouldBeSuccessful
-     */
+    #[Depends('testPostPaymentShouldBeSuccessful')]
     public function testGetPaymentWithIdShouldBeSuccessful(int $identifier): void
     {
         $this->authenticatedApiRequest('GET', '/api/paymentmethods/' . $identifier);
@@ -159,9 +161,7 @@ class PaymentMethodsTest extends AbstractApiTestCase
         static::assertIsArray($data);
     }
 
-    /**
-     * @depends testPostPaymentShouldBeSuccessful
-     */
+    #[Depends('testPostPaymentShouldBeSuccessful')]
     public function testDeletePaymentWithIdShouldBeSuccessful(int $id): void
     {
         $this->authenticatedApiRequest('DELETE', '/api/paymentmethods/' . $id);

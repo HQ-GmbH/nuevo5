@@ -22,13 +22,18 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Api;
 
-/**
- * @covers \Shopware_Controllers_Api_Categories
- */
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Depends;
+use Shopware_Controllers_Api_Categories;
+
+#[CoversClass(Shopware_Controllers_Api_Categories::class)]
 class CategoryTest extends AbstractApiTestCase
 {
     public function testRequestWithoutAuthenticationShouldReturnError(): void
@@ -128,9 +133,7 @@ class CategoryTest extends AbstractApiTestCase
         static::assertArrayHasKey('message', $result);
     }
 
-    /**
-     * @depends testPostCategoriesShouldBeSuccessful
-     */
+    #[Depends('testPostCategoriesShouldBeSuccessful')]
     public function testGetCategoriesWithIdShouldBeSuccessful(int $id): void
     {
         $this->authenticatedApiRequest('GET', '/api/categories/' . $id, []);
@@ -154,9 +157,7 @@ class CategoryTest extends AbstractApiTestCase
         static::assertArrayHasKey('parentId', $data);
     }
 
-    /**
-     * @depends testPostCategoriesShouldBeSuccessful
-     */
+    #[Depends('testPostCategoriesShouldBeSuccessful')]
     public function testPutCategoriesWithInvalidDataShouldReturnError(int $id): void
     {
         $requestData = [
@@ -180,9 +181,7 @@ class CategoryTest extends AbstractApiTestCase
         static::assertArrayHasKey('message', $result);
     }
 
-    /**
-     * @depends testPostCategoriesShouldBeSuccessful
-     */
+    #[Depends('testPostCategoriesShouldBeSuccessful')]
     public function testPutCategoriesShouldBeSuccessful(int $id): int
     {
         $requestData = [
@@ -234,9 +233,7 @@ class CategoryTest extends AbstractApiTestCase
         return $id;
     }
 
-    /**
-     * @depends testPostCategoriesShouldBeSuccessful
-     */
+    #[Depends('testPostCategoriesShouldBeSuccessful')]
     public function testDeleteCategoriesShouldBeSuccessful(int $id): int
     {
         $this->authenticatedApiRequest('DELETE', '/api/categories/' . $id, []);
@@ -365,9 +362,7 @@ class CategoryTest extends AbstractApiTestCase
         static::assertSame(3, $result['data']['id']);
     }
 
-    /**
-     * @depends testUpdateCategoriesWithSortingWithValidArray
-     */
+    #[Depends('testUpdateCategoriesWithSortingWithValidArray')]
     public function testUpdateCategoriesWithSortingRead(): void
     {
         $this->authenticatedApiRequest('GET', '/api/categories/3', []);

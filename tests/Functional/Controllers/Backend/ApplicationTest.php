@@ -31,6 +31,7 @@ use Closure;
 use Doctrine\ORM\Query\QueryException;
 use Doctrine\ORM\QueryBuilder;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Tests\Functional\Controllers\Backend\Mock\ApplicationControllerMock;
@@ -41,10 +42,9 @@ class ApplicationTest extends TestCase
     use ContainerTrait;
 
     /**
-     * @dataProvider formatSearchValueTestDataProvider
-     *
      * @param array{0: string, 1: array{type: string}} $parameter
      */
+    #[DataProvider('formatSearchValueTestDataProvider')]
     public function testFormatSearchValue(array $parameter, string $expectedResult): void
     {
         $controller = new ApplicationControllerMock();
@@ -59,7 +59,7 @@ class ApplicationTest extends TestCase
     /**
      * @return array<array{0: array{0: string, 1: array{type: string}}, 1: string}>
      */
-    public function formatSearchValueTestDataProvider(): array
+    public static function formatSearchValueTestDataProvider(): array
     {
         return [
             [['', ['type' => '']], '%%'],
@@ -81,9 +81,7 @@ class ApplicationTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider searchProvider
-     */
+    #[DataProvider('searchProvider')]
     public function testGetSearchAssociationQueryDoesNotContainUnnecessaryParameters(?string $search, ?int $id): void
     {
         $controller = new ApplicationControllerMock();
@@ -132,7 +130,7 @@ class ApplicationTest extends TestCase
     /**
      * @return Generator<string, list<mixed>>
      */
-    public function searchProvider(): Generator
+    public static function searchProvider(): Generator
     {
         yield 'search parameter null' => [null, null];
         yield 'search parameter empty' => ['', null];

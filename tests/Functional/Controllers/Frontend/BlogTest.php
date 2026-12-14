@@ -29,6 +29,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Enlight_Components_Test_Plugin_TestCase;
 use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class BlogTest extends Enlight_Components_Test_Plugin_TestCase
@@ -102,10 +103,9 @@ class BlogTest extends Enlight_Components_Test_Plugin_TestCase
     /**
      * Test redirect when the blog category does not exist
      *
-     * @dataProvider invalidCategoryUrlDataProvider
-     *
      * @param string $url
      */
+    #[DataProvider('invalidCategoryUrlDataProvider')]
     public function testDispatchNotExistingBlogCategory($url)
     {
         $this->expectException('Enlight_Exception');
@@ -113,7 +113,7 @@ class BlogTest extends Enlight_Components_Test_Plugin_TestCase
         $this->dispatch($url);
     }
 
-    public function invalidCategoryUrlDataProvider()
+    public static function invalidCategoryUrlDataProvider()
     {
         return [
             ['/blog/?sCategory=14'], // Not a blog category

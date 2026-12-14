@@ -22,20 +22,22 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\DependencyInjection\Compiler;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\Api\Resource\Resource;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Tests\TestReflectionHelper;
 
 class ConfigureApiResourcesPassTest extends Enlight_Components_Test_Controller_TestCase
 {
-    /**
-     * @dataProvider provideApiResourceIds
-     */
+    #[DataProvider('provideApiResourceIds')]
     public function testApiResourcesAreSetUpCorrect(string $serviceId): void
     {
         $resource = Shopware()->Container()->get($serviceId);
@@ -64,7 +66,7 @@ class ConfigureApiResourcesPassTest extends Enlight_Components_Test_Controller_T
     /**
      * @return array<array<string>>
      */
-    public function provideApiResourceIds(): array
+    public static function provideApiResourceIds(): array
     {
         return array_map(
             function ($id) {

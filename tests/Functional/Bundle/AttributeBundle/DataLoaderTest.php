@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\AttributeBundle;
 
 use Doctrine\DBAL\Connection;
 use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface;
 
@@ -81,10 +85,9 @@ class DataLoaderTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @dataProvider getForeignKeyData
-     *
      * @param string $input
      */
+    #[DataProvider('getForeignKeyData')]
     public function testLoadForeignKeyValidation($input)
     {
         $this->expectException(Exception::class);
@@ -93,7 +96,7 @@ class DataLoaderTest extends \PHPUnit\Framework\TestCase
         $this->attributeLoader->load('s_user_addresses_attributes', $input);
     }
 
-    public function getForeignKeyData()
+    public static function getForeignKeyData()
     {
         return [
             [false],
@@ -126,9 +129,7 @@ class DataLoaderTest extends \PHPUnit\Framework\TestCase
         static::assertIsArray($result);
     }
 
-    /**
-     * @dataProvider getForeignKeyData
-     */
+    #[DataProvider('getForeignKeyData')]
     public function testLoadTranslationsForeignKeyValidation($input): void
     {
         $this->expectException(Exception::class);
