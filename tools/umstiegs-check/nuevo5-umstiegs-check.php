@@ -63,6 +63,8 @@ const TARGET_PHP_VERSIONS = ['8.3', '8.4', '8.5'];
 const MIN_MYSQL = '5.7.0';
 const MIN_MARIADB = '10.4.3';
 const CI_MYSQL = '8.0';
+/** MariaDB version of the project's test shops, in which changes are additionally tested by hand before merging. */
+const MANUAL_MARIADB = '10.11';
 
 const STATUS_OK = 'OK';
 const STATUS_WARNING = 'WARNUNG';
@@ -1043,8 +1045,10 @@ final class Checker
             $this->report->add('Datenbank', STATUS_ERROR, 'Datenbank-Server', sprintf('%s ist zu alt. nuevo5 braucht mindestens MySQL %s oder MariaDB %s.', $server, MIN_MYSQL, MIN_MARIADB), 'Den Datenbank-Server vor dem Umstieg aktualisieren (beim Hoster nachfragen).');
         } elseif (!$isMaria && Util::startsWith($version, CI_MYSQL . '.')) {
             $this->report->add('Datenbank', STATUS_OK, 'Datenbank-Server', sprintf('%s erfüllt die Anforderungen (mindestens MySQL %s oder MariaDB %s). Mit MySQL %s testet auch das Projekt.', $server, MIN_MYSQL, MIN_MARIADB, CI_MYSQL));
+        } elseif ($isMaria && Util::startsWith($version, MANUAL_MARIADB . '.')) {
+            $this->report->add('Datenbank', STATUS_OK, 'Datenbank-Server', sprintf('%s erfüllt die Anforderungen (mindestens MySQL %s oder MariaDB %s). Mit MariaDB %s prüft das Projekt Änderungen persönlich in seinen Testshops; die automatischen Tests laufen mit MySQL %s.', $server, MIN_MYSQL, MIN_MARIADB, MANUAL_MARIADB, CI_MYSQL));
         } else {
-            $this->report->add('Datenbank', STATUS_WARNING, 'Datenbank-Server', sprintf('%s erfüllt die Mindestanforderung (MySQL %s oder MariaDB %s). Die automatischen Tests von nuevo5 laufen aber nur mit MySQL %s; diese Kombination ist nicht geprüft.', $server, MIN_MYSQL, MIN_MARIADB, CI_MYSQL), 'Den Umstieg unbedingt zuerst in einer Testkopie des Shops ausprobieren.');
+            $this->report->add('Datenbank', STATUS_WARNING, 'Datenbank-Server', sprintf('%s erfüllt die Mindestanforderung (MySQL %s oder MariaDB %s). Das Projekt testet automatisch mit MySQL %s und persönlich mit MariaDB %s; diese Kombination ist nicht geprüft.', $server, MIN_MYSQL, MIN_MARIADB, CI_MYSQL, MANUAL_MARIADB), 'Den Umstieg unbedingt zuerst in einer Testkopie des Shops ausprobieren.');
         }
 
         $grants = [];
