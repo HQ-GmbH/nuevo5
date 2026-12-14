@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Plugins\Core\RestApi\Components;
@@ -29,9 +32,12 @@ namespace Shopware\Tests\Functional\Plugins\Core\RestApi\Components;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Loader;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ShopwarePlugins\RestApi\Components\Router;
 
+#[CoversMethod(\ShopwarePlugins\RestApi\Components\Router::class, 'assembleRoute')]
 class RouterTest extends TestCase
 {
     private Router $router;
@@ -51,7 +57,7 @@ class RouterTest extends TestCase
     /**
      * @return array<array<string|int|bool>>
      */
-    public function routeGetProvider(): array
+    public static function routeGetProvider(): array
     {
         return [
             ['/api/articles/', 1, 'articles', 'index', false],
@@ -65,12 +71,9 @@ class RouterTest extends TestCase
     }
 
     /**
-     * @covers \ShopwarePlugins\RestApi\Components\Router::assembleRoute
-     *
-     * @dataProvider routeGetProvider
-     *
      * @param string|false $expectedId
      */
+    #[DataProvider('routeGetProvider')]
     public function testGetRoutes(string $uri, int $expectedVersion, string $expectedController, string $expectedAction, $expectedId): void
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
@@ -91,7 +94,7 @@ class RouterTest extends TestCase
     /**
      * @return array<array<string|int|bool>>
      */
-    public function routePostProvider(): array
+    public static function routePostProvider(): array
     {
         return [
             ['/api/articles/', 1, 'articles', 'post', false],
@@ -104,12 +107,9 @@ class RouterTest extends TestCase
     }
 
     /**
-     * @covers \ShopwarePlugins\RestApi\Components\Router::assembleRoute
-     *
-     * @dataProvider routePostProvider
-     *
      * @param string|false $expectedId
      */
+    #[DataProvider('routePostProvider')]
     public function testPostRoutes(string $uri, int $expectedVersion, string $expectedController, string $expectedAction, $expectedId): void
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
@@ -129,7 +129,7 @@ class RouterTest extends TestCase
     /**
      * @return array<array<string|int|bool>>
      */
-    public function routePutProvider(): array
+    public static function routePutProvider(): array
     {
         return [
             ['/api/articles/', 1, 'articles', 'batch', false, 200],
@@ -142,12 +142,9 @@ class RouterTest extends TestCase
     }
 
     /**
-     * @covers \ShopwarePlugins\RestApi\Components\Router::assembleRoute
-     *
-     * @dataProvider routePutProvider
-     *
      * @param string|false $expectedId
      */
+    #[DataProvider('routePutProvider')]
     public function testPutRoutes(string $uri, int $expectedVersion, string $expectedController, string $expectedAction, $expectedId, int $expectedCode): void
     {
         $request = new Enlight_Controller_Request_RequestTestCase();
@@ -168,7 +165,7 @@ class RouterTest extends TestCase
     /**
      * @return array<array<string|int|bool>>
      */
-    public function routeDeleteProvider(): array
+    public static function routeDeleteProvider(): array
     {
         return [
             ['/api/articles/', 1, 'articles', 'batchDelete', false, 200],
@@ -182,12 +179,9 @@ class RouterTest extends TestCase
     }
 
     /**
-     * @covers \ShopwarePlugins\RestApi\Components\Router::assembleRoute
-     *
-     * @dataProvider routeDeleteProvider
-     *
      * @param string|false $expectedId
      */
+    #[DataProvider('routeDeleteProvider')]
     public function testDeleteRoutes(string $uri, int $expectedVersion, string $expectedController, string $expectedAction, $expectedId, int $expectedCode): void
     {
         $request = new Enlight_Controller_Request_RequestTestCase();

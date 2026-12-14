@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
-
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCore::class, 'sBuildLink')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\sCore::class, 'sRewriteLink')]
 class sCoreTest extends Enlight_Components_Test_Controller_TestCase
 {
     /**
@@ -34,9 +38,6 @@ class sCoreTest extends Enlight_Components_Test_Controller_TestCase
         $this->module = Shopware()->Modules()->Core();
     }
 
-    /**
-     * @covers \sCore::sBuildLink
-     */
     public function testsBuildLink()
     {
         // Empty data will return empty string
@@ -159,9 +160,6 @@ class sCoreTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals('values', $resultArray['variables']);
     }
 
-    /**
-     * @covers \sCore::sRewriteLink
-     */
     public function testsRewriteLink()
     {
         // Call dispatch as we need the Router to be available inside sCore

@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
@@ -140,9 +141,7 @@ class DetailTest extends ControllerTestCase
         static::assertSame(447, $product['articleDetailsID']);
     }
 
-    /**
-     * @dataProvider gtinDataProvider
-     */
+    #[DataProvider('gtinDataProvider')]
     public function testGtins(?string $gtin, string $value): void
     {
         $this->connection->executeStatement("UPDATE `s_articles_details` SET `ean`=? WHERE `ordernumber`='SW10006'", [$value]);
@@ -161,7 +160,7 @@ class DetailTest extends ControllerTestCase
     /**
      * @return list<array{gtin: string|null, value: string}>
      */
-    public function gtinDataProvider(): array
+    public static function gtinDataProvider(): array
     {
         return [
             ['gtin' => 'gtin8', 'value' => '12345678'],

@@ -37,7 +37,7 @@ use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Plugin_Namespace;
 use Enlight_View;
 use Generator;
-use PHPUnit\Framework\Constraint\Constraint;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Controllers_Backend_Widgets;
@@ -285,11 +285,10 @@ class WidgetsTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals($addressData['firstname'] . ' ' . $addressData['lastname'], $response['data']['customers'][0]['customer']);
     }
 
-    /**
-     * @dataProvider backendAuthProvider
-     */
-    public function testGetNoticeChecksBackendAuth(object $auth, Enlight_View $view): void
+    #[DataProvider('backendAuthProvider')]
+    public function testGetNoticeChecksBackendAuth(object $auth, bool $expectSuccess): void
     {
+        $view = $this->getViewMockCheckingForAssign($expectSuccess);
         $controller = $this->createController($view);
 
         $_SESSION['ShopwareBackend']['Auth'] = $auth;
@@ -299,11 +298,10 @@ class WidgetsTest extends Enlight_Components_Test_Controller_TestCase
         unset($_SESSION);
     }
 
-    /**
-     * @dataProvider backendAuthProvider
-     */
-    public function testSaveNoticeChecksBackendAuth(object $auth, Enlight_View $view): void
+    #[DataProvider('backendAuthProvider')]
+    public function testSaveNoticeChecksBackendAuth(object $auth, bool $expectSuccess): void
     {
+        $view = $this->getViewMockCheckingForAssign($expectSuccess);
         $this->Request()->setParam('notice', 'bf0b9d61-8f55-4f2c-818b-9d0891178df8');
 
         $controller = $this->createController($view);
@@ -317,40 +315,26 @@ class WidgetsTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @return Generator<string, array>
+     * @return Generator<string, array{object, bool}>
      */
-    public function backendAuthProvider(): Generator
+    public static function backendAuthProvider(): Generator
     {
-        yield 'invalid auth' => [
-            (object) [],
-            $this->getViewMockCheckingForAssign([
-                static::callback($this->getResponseSuccessValidator(false)),
-                static::anything(),
-                static::anything(),
-                static::anything(),
-            ]),
-        ];
+        yield 'invalid auth' => [(object) [], false];
 
-        yield 'valid auth' => [
-            (object) ['id' => 1],
-            $this->getViewMockCheckingForAssign([
-                static::callback($this->getResponseSuccessValidator(true)),
-                static::anything(),
-                static::anything(),
-                static::anything(),
-            ]),
-        ];
+        yield 'valid auth' => [(object) ['id' => 1], true];
     }
 
-    /**
-     * @param array<Constraint> $arguments
-     */
-    private function getViewMockCheckingForAssign(array $arguments): Enlight_View
+    private function getViewMockCheckingForAssign(bool $expectSuccess): Enlight_View
     {
         $view = $this->createMock(Enlight_View::class);
         $view->expects(static::once())
             ->method('assign')
-            ->with(...$arguments);
+            ->with(
+                static::callback($this->getResponseSuccessValidator($expectSuccess)),
+                static::anything(),
+                static::anything(),
+                static::anything()
+            );
 
         return $view;
     }

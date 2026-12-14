@@ -122,7 +122,7 @@
         "phpstan/phpstan-doctrine": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
-        "phpunit/phpunit": "^9.6.39",
+        "phpunit/phpunit": "12.5.48",
         "sensiolabs/behat-page-object-extension": "2.3.7",
         "staabm/phpstan-dba": "^0.5.4",
         "symfony/browser-kit": "^7.4",

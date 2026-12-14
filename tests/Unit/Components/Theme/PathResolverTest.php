@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Test\Theme;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopwareReleaseStruct;
 use Shopware\Components\Theme\PathResolver;
@@ -31,6 +35,7 @@ use Shopware\Kernel;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 
+#[AllowMockObjectsWithoutExpectations]
 class PathResolverTest extends TestCase
 {
     /**

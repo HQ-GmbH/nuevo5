@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\ProductFeed\ProductFeed;
 use Shopware\Models\ProductFeed\Repository;
@@ -141,10 +145,9 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * test the getDetailFeed Method
      *
-     * @depends testAddFeed
-     *
      * @return int The id to for the testUpdateFeed Method
      */
+    #[Depends('testAddFeed')]
     public function testGetDetailFeed(int $id): int
     {
         $params['feedId'] = $id;
@@ -170,9 +173,8 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * test updating a feed
-     *
-     * @depends testGetDetailFeed
      */
+    #[Depends('testGetDetailFeed')]
     public function testUpdateFeed(int $id): int
     {
         $params = $this->feedData;
@@ -191,9 +193,8 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * test delete the feed method
-     *
-     * @depends testUpdateFeed
      */
+    #[Depends('testUpdateFeed')]
     public function testDeleteFeed(int $id): void
     {
         $params = [];

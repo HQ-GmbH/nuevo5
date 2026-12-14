@@ -38,6 +38,7 @@ use Enlight_Template_Manager;
 use Enlight_View_Default;
 use Exception;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Controllers\Backend\OrderProductSearch;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -88,14 +89,13 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @dataProvider provideSearchDataAndReturnValues
-     *
      * @param array<string, mixed> $searchParams
      *
      * @phpstan-param GetProductVariantsExpectedResults $expectedResults
      *
      * @throws Exception
      */
+    #[DataProvider('provideSearchDataAndReturnValues')]
     public function testGetProductVariantsActionConfirmReturnValues(array $searchParams, bool $hasResults, array $expectedResults = []): void
     {
         $params = $this->getSearchParams($searchParams);
@@ -145,9 +145,9 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @return Generator<array{searchParams: array{searchString: string, orderId: int}, hasResults: bool, 3?:GetProductVariantsExpectedResults}>
+     * @return Generator<array{searchParams: array{searchString: string, orderId: int}, hasResults: bool, expectedResults?: GetProductVariantsExpectedResults}>
      */
-    public function provideSearchDataAndReturnValues(): Generator
+    public static function provideSearchDataAndReturnValues(): Generator
     {
         yield 'searchTerm: orderNumber explicit - customer group: "H" (config: netto-prices-in-shop)' => [
             'searchParams' => [
@@ -156,7 +156,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 1,
                 'id' => '407',
                 'name' => 'Strandtuch "Ibiza"',
@@ -179,7 +179,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 1,
                 'id' => '747',
                 'name' => 'Staffelpreise',
@@ -202,7 +202,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 1,
                 'id' => '747',
                 'name' => 'Staffelpreise',
@@ -225,7 +225,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 1,
                 'id' => '46',
                 'name' => 'Schokoleim',
@@ -248,7 +248,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 10,
                 'id' => '804',
                 'name' => 'Käuferschutz',
@@ -271,7 +271,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => self::SEARCH_PARAMS_FILTER_PROPERTY,
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 10,
                 'id' => '322',
                 'name' => 'Flip Flops, in mehreren Farben verfügbar blau / 39/40',
@@ -294,7 +294,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
                 'filterProperty' => '',
             ],
             'hasResults' => true,
-            [
+            'expectedResults' => [
                 'total' => 10,
                 'id' => '3',
                 'name' => 'Münsterländer Aperitif 16%',
@@ -321,8 +321,6 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @dataProvider provideDataForDifferentProductPricesForCustomerGroups
-     *
      * @param array<string, mixed>        $searchParams
      * @param array<string, float>        $expectedValues
      * @param array<array<string, mixed>> $sqlParamsTaxRule
@@ -333,6 +331,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
      * @throws Exception
      * @throws \Doctrine\DBAL\Driver\Exception
      */
+    #[DataProvider('provideDataForDifferentProductPricesForCustomerGroups')]
     public function testCustomerGroupPricesAndTaxRules(
         array $searchParams,
         array $expectedValues,
@@ -377,7 +376,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * @return Generator<array{searchParams: array<string, mixed>, expectedValues: array<string, float>, sqlParamsTaxRule: array<array<string, mixed>>, sqlParamsProduct: array<string, mixed>, sqlParamsShippingAddress: array<string, mixed>, sqlParamsPriceConfig: array<string, int>}>
      */
-    public function provideDataForDifferentProductPricesForCustomerGroups(): Generator
+    public static function provideDataForDifferentProductPricesForCustomerGroups(): Generator
     {
         yield 'customer group: "H" with a specific product-price - net-prices in frontend' => [
             'searchParams' => [
@@ -471,13 +470,12 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * @dataProvider provideSearchParamsThatThrowsExceptions
-     *
      * @param array<string, mixed> $searchParams
      * @param array<string, mixed> $exception
      *
      * @throws Exception
      */
+    #[DataProvider('provideSearchParamsThatThrowsExceptions')]
     public function testGetProductVariantsActionThrowsExceptions(array $searchParams, array $exception): void
     {
         $params = $this->getSearchParams($searchParams);
@@ -495,7 +493,7 @@ class OrderProductSearchTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * @return Generator<array{searchParams: array<string, mixed>, exception: array<string, mixed>}>
      */
-    public function provideSearchParamsThatThrowsExceptions(): Generator
+    public static function provideSearchParamsThatThrowsExceptions(): Generator
     {
         yield 'missing orderId' => [
             'searchParams' => [

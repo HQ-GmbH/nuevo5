@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -85,18 +89,14 @@ class CustomerGroupTest extends TestCase
         return $customerGroup->getId();
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful($id): void
     {
         $CustomerGroup = $this->resource->getOne($id);
         static::assertGreaterThan(0, $CustomerGroup['id']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $result = $this->resource->getList();
@@ -108,9 +108,7 @@ class CustomerGroupTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testUpdateShouldBeSuccessful($id)
     {
         $testData = [
@@ -147,9 +145,7 @@ class CustomerGroupTest extends TestCase
         $this->resource->update('', []);
     }
 
-    /**
-     * @depends testUpdateShouldBeSuccessful
-     */
+    #[Depends('testUpdateShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful($id): void
     {
         $customerGroup = $this->resource->delete($id);
@@ -170,9 +166,7 @@ class CustomerGroupTest extends TestCase
         $this->resource->delete('');
     }
 
-    /**
-     * @depends testDeleteShouldBeSuccessful
-     */
+    #[Depends('testDeleteShouldBeSuccessful')]
     public function testCreateShouldShouldPopulateDefaultValues(): void
     {
         $defaults = [

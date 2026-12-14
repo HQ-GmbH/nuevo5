@@ -39,12 +39,12 @@ class ModelRepositoryTest extends \PHPUnit\Framework\TestCase
 {
     public function testPassingIndexByParameter()
     {
-        $em = $this->getMockBuilder(EntityManagerInterface::class)->disableOriginalConstructor()->getMock();
+        $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(static::once())
             ->method('createQueryBuilder')
             ->willReturn(new QueryBuilder($em, new QueryOperatorValidator()));
 
-        $class = $this->getMockBuilder(ClassMetadata::class)->disableOriginalConstructor()->getMock();
+        $class = static::createStub(ClassMetadata::class);
         $class->name = stdClass::class;
 
         $modelRepository = new ModelRepository($em, $class);

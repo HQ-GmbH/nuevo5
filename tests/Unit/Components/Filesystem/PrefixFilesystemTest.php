@@ -35,6 +35,7 @@ use League\Flysystem\StorageAttributes;
 use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Components\Filesystem\CompatibleFilesystem;
 use Nuevo5\Components\Filesystem\LegacyDirectoryListing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use RuntimeException;
@@ -88,7 +89,7 @@ class PrefixFilesystemTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The prefix must not be empty.');
 
-        new PrefixFilesystem($this->createMock(FilesystemOperator::class), '');
+        new PrefixFilesystem(static::createStub(FilesystemOperator::class), '');
     }
 
     /**
@@ -122,22 +123,18 @@ class PrefixFilesystemTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getPrefixNormalizationData
-     */
+    #[DataProvider('getPrefixNormalizationData')]
     public function testPrefixNormalization(string $prefix, string $expectedPrefix): void
     {
-        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), $prefix);
+        $prefixFilesystem = new PrefixFilesystem(static::createStub(FilesystemOperator::class), $prefix);
 
         static::assertSame($expectedPrefix, $this->invokeMethod($prefixFilesystem, 'normalizePrefix', [$prefix]));
     }
 
-    /**
-     * @dataProvider getStripPrefixData
-     */
+    #[DataProvider('getStripPrefixData')]
     public function testStripPrefix(string $prefix, string $path, string $expectedPath): void
     {
-        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), $prefix);
+        $prefixFilesystem = new PrefixFilesystem(static::createStub(FilesystemOperator::class), $prefix);
 
         static::assertSame($expectedPath, $prefixFilesystem->stripPrefix($path));
     }
@@ -264,7 +261,7 @@ class PrefixFilesystemTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Path traversal is not allowed.');
 
-        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), self::PREFIX);
+        $prefixFilesystem = new PrefixFilesystem(static::createStub(FilesystemOperator::class), self::PREFIX);
         $prefixFilesystem->has('../../../foo.bar');
     }
 
@@ -273,7 +270,7 @@ class PrefixFilesystemTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Path traversal is not allowed.');
 
-        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), self::PREFIX);
+        $prefixFilesystem = new PrefixFilesystem(static::createStub(FilesystemOperator::class), self::PREFIX);
         $prefixFilesystem->move('file.txt', '../../foo.bar');
     }
 }

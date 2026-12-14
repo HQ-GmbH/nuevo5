@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class PaymentTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -119,9 +120,8 @@ class PaymentTest extends Enlight_Components_Test_Controller_TestCase
      * Function to test updating a payment
      *
      * @param array $data Contains the data of the created payment
-     *
-     * @depends testCreatePayments
      */
+    #[Depends('testCreatePayments')]
     public function testUpdatePayments($data)
     {
         $this->Request()->setMethod('POST');
@@ -141,9 +141,8 @@ class PaymentTest extends Enlight_Components_Test_Controller_TestCase
      * Function to test deleting a payment
      *
      * @param array $data Contains the data of the created payment
-     *
-     * @depends testCreatePayments
      */
+    #[Depends('testCreatePayments')]
     public function testDeletePayment($data)
     {
         $this->Request()->setMethod('POST');

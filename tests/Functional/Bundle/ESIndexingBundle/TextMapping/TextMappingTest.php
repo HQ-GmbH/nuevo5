@@ -31,15 +31,14 @@ namespace Shopware\Tests\Functional\Bundle\ESIndexingBundle\TextMapping;
 
 use Doctrine\DBAL\Connection;
 use Elasticsearch\Client;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Bundle\ESIndexingBundle\IndexFactory;
 use Shopware\Bundle\ESIndexingBundle\Product\ProductMapping;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class TextMappingTest extends TestCase
 {
     private Connection $connection;

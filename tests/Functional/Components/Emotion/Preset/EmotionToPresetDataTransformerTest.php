@@ -31,14 +31,13 @@ namespace Shopware\Tests\Functional\Components\Emotion\Preset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\NoResultException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Shopware\Components\Emotion\Preset\EmotionToPresetDataTransformer;
 use Shopware\Components\Emotion\Preset\EmotionToPresetDataTransformerInterface;
 
-/**
- * @group EmotionPreset
- */
+#[Group('EmotionPreset')]
 class EmotionToPresetDataTransformerTest extends TestCase
 {
     /**

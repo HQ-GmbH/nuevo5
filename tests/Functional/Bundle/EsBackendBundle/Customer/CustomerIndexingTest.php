@@ -30,13 +30,12 @@ namespace Shopware\Tests\Functional\Bundle\EsBackendBundle\Customer;
 use Doctrine\DBAL\Connection;
 use Elasticsearch\Client;
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\Helper\ProgressHelper;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class CustomerIndexingTest extends Enlight_Components_Test_TestCase
 {
     use ContainerTrait;

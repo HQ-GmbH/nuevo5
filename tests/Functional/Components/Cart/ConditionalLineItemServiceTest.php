@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Components\Cart;
 
 use Enlight_Components_Session_Namespace;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Cart\ConditionalLineItemService;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -37,6 +38,7 @@ use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Config;
 use sSystem;
 
+#[AllowMockObjectsWithoutExpectations]
 class ConditionalLineItemServiceTest extends TestCase
 {
     use ContainerTrait;

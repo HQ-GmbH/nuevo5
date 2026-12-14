@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Plugin;
@@ -34,7 +37,7 @@ class PluginResourceCompilerPassTest extends TestCase
 {
     public function testOnEmptyPlugin(): void
     {
-        $stub = $this->createMock(Plugin::class);
+        $stub = static::createStub(Plugin::class);
         $stub->method('getPath')
             ->willReturn(__DIR__ . '/examples/EmptyPlugin');
 
@@ -52,7 +55,7 @@ class PluginResourceCompilerPassTest extends TestCase
 
     public function testWithDisabledAutoload(): void
     {
-        $stub = $this->createMock(Plugin::class);
+        $stub = static::createStub(Plugin::class);
         $stub->method('getPath')
             ->willReturn(__DIR__ . '/examples/TestPlugin');
 
@@ -79,7 +82,7 @@ class PluginResourceCompilerPassTest extends TestCase
 
     public function testWithEnabledAutoload(): void
     {
-        $stub = $this->createMock(Plugin::class);
+        $stub = static::createStub(Plugin::class);
         $stub->method('getPath')
             ->willReturn(__DIR__ . '/examples/TestPlugin');
 
@@ -111,7 +114,7 @@ class PluginResourceCompilerPassTest extends TestCase
 
     public function testTwoPlugins(): void
     {
-        $emptyPlugin = $this->createMock(Plugin::class);
+        $emptyPlugin = static::createStub(Plugin::class);
         $emptyPlugin->method('getPath')
             ->willReturn(__DIR__ . '/examples/EmptyPlugin');
 
@@ -123,7 +126,7 @@ class PluginResourceCompilerPassTest extends TestCase
             ->method('getContainerPrefix')
             ->willReturn('empty_plugin');
 
-        $filledPlugin = $this->createMock(Plugin::class);
+        $filledPlugin = static::createStub(Plugin::class);
         $filledPlugin->method('getPath')
             ->willReturn(__DIR__ . '/examples/TestPlugin');
 

@@ -1,27 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
          bootstrap="./Functional/bootstrap.php"
+         defaultTestSuite="all"
          colors="true"
          backupGlobals="true"
-         beStrictAboutOutputDuringTests="true"
-         beStrictAboutResourceUsageDuringSmallTests="true"
-         beStrictAboutTodoAnnotatedTests="true"
-         verbose="true">
-    <coverage includeUncoveredFiles="false">
-        <include>
-            <directory suffix=".php">../engine/Shopware/</directory>
-            <directory suffix=".php">../engine/Library/Enlight/</directory>
-        </include>
-        <exclude>
-            <directory>../engine/Shopware/Plugins/Community</directory>
-            <directory>../engine/Shopware/Plugins/Local</directory>
-        </exclude>
-    </coverage>
+         beStrictAboutOutputDuringTests="true">
     <testsuites>
         <testsuite name="all">
             <directory>./Unit</directory>
             <directory>./Functional</directory>
+            <exclude>./Functional/Bundle/ControllerBundle/TestController/Test.php</exclude>
+            <exclude>./Functional/Components/CheckoutTest.php</exclude>
+            <exclude>./Functional/Components/Plugin/fixtures/SwagTest/SwagTest.php</exclude>
         </testsuite>
         <testsuite name="unit">
             <directory>./Unit</directory>
@@ -49,18 +40,24 @@
         </testsuite>
         <testsuite name="functional">
             <directory>./Functional</directory>
+            <exclude>./Functional/Bundle/ControllerBundle/TestController/Test.php</exclude>
+            <exclude>./Functional/Components/CheckoutTest.php</exclude>
+            <exclude>./Functional/Components/Plugin/fixtures/SwagTest/SwagTest.php</exclude>
         </testsuite>
         <testsuite name="functional_api">
             <directory>./Functional/Api</directory>
         </testsuite>
         <testsuite name="functional_bundle">
             <directory>./Functional/Bundle</directory>
+            <exclude>./Functional/Bundle/ControllerBundle/TestController/Test.php</exclude>
         </testsuite>
         <testsuite name="functional_commands">
             <directory>./Functional/Commands</directory>
         </testsuite>
         <testsuite name="functional_components">
             <directory>./Functional/Components</directory>
+            <exclude>./Functional/Components/CheckoutTest.php</exclude>
+            <exclude>./Functional/Components/Plugin/fixtures/SwagTest/SwagTest.php</exclude>
         </testsuite>
         <testsuite name="functional_controllers">
             <directory>./Functional/Controllers</directory>
@@ -89,4 +86,14 @@
             <group>disable</group>
         </exclude>
     </groups>
+    <source>
+        <include>
+            <directory suffix=".php">../engine/Shopware/</directory>
+            <directory suffix=".php">../engine/Library/Enlight/</directory>
+        </include>
+        <exclude>
+            <directory>../engine/Shopware/Plugins/Community</directory>
+            <directory>../engine/Shopware/Plugins/Local</directory>
+        </exclude>
+    </source>
 </phpunit>

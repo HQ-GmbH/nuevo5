@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components;
@@ -30,6 +33,8 @@ use Enlight_Controller_Action;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Event_EventArgs;
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFGetProtectionAware;
@@ -49,17 +54,13 @@ class CSRFTokenValidatorTest extends TestCase
 
     private const CSRF_TOKEN_FOR_SHOP_ONE = '__csrf_token-1';
 
-    /**
-     * @before
-     */
+    #[Before]
     public function enableCsrfInFrontend(): void
     {
         Utils::hijackProperty($this->getContainer()->get(CSRFTokenValidator::class), 'isEnabledFrontend', true);
     }
 
-    /**
-     * @after
-     */
+    #[After]
     public function disableCsrfInFrontend(): void
     {
         Utils::hijackProperty($this->getContainer()->get(CSRFTokenValidator::class), 'isEnabledFrontend', false);

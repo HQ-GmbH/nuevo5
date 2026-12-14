@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Model;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface;
 
 class ModelManagerTest extends \PHPUnit\Framework\TestCase
@@ -32,7 +36,7 @@ class ModelManagerTest extends \PHPUnit\Framework\TestCase
     /**
      * @return array
      */
-    public function getSqlTypes()
+    public static function getSqlTypes()
     {
         return [
             // integer
@@ -82,11 +86,10 @@ class ModelManagerTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @dataProvider getSqlTypes
-     *
      * @param string $sqlType
      * @param string $expectedAttributeType
      */
+    #[DataProvider('getSqlTypes')]
     public function testConvertSqlTypeToAttributeType($sqlType, $expectedAttributeType): void
     {
         static::assertEquals($expectedAttributeType, $this->convertColumnType($sqlType));

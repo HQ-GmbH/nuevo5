@@ -28,13 +28,12 @@
 namespace Shopware\Tests\Functional\Bundle\EsBackendBundle;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Components\Random;
 use Shopware\Models\Customer\Customer;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\Helper\ProgressHelper;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class BacklogTest extends Enlight_Components_Test_TestCase
 {
     public function setUp(): void

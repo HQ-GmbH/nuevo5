@@ -24,6 +24,7 @@ use Generator;
 use InvalidArgumentException;
 use LibXMLError;
 use Nuevo5\Components\Plugin\PluginXmlSchemaValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\XmlPluginInfoReader;
 
@@ -54,9 +55,8 @@ class PluginXmlSchemaValidatorTest extends TestCase
     /**
      * Validating a document without a matching root declaration must only report exactly that. Any other
      * error (e.g. "The content model is not determinist.") means the schema itself does not load.
-     *
-     * @dataProvider schemaFileProvider
      */
+    #[DataProvider('schemaFileProvider')]
     public function testSchemaLoadsWithoutErrors(string $schemaFile): void
     {
         $schemaSource = file_get_contents($schemaFile);
@@ -71,7 +71,7 @@ class PluginXmlSchemaValidatorTest extends TestCase
         static::assertStringContainsString('No matching global declaration available for the validation root', $messages[0]);
     }
 
-    public function schemaFileProvider(): Generator
+    public static function schemaFileProvider(): Generator
     {
         foreach (['plugin.xsd', 'config.xsd', 'cronjob.xsd', 'menu.xsd'] as $file) {
             yield $file => [self::SCHEMA_DIR . '/' . $file];
@@ -91,9 +91,7 @@ class PluginXmlSchemaValidatorTest extends TestCase
         static::assertTrue(@$document->schemaValidateSource($schemaSource), implode("\n", $this->collectErrors()));
     }
 
-    /**
-     * @dataProvider validFileProvider
-     */
+    #[DataProvider('validFileProvider')]
     public function testValidFiles(string $file): void
     {
         $document = $this->load($file);
@@ -101,7 +99,7 @@ class PluginXmlSchemaValidatorTest extends TestCase
         static::assertTrue((new PluginXmlSchemaValidator())->validate($document), implode("\n", $this->collectErrors()));
     }
 
-    public function validFileProvider(): Generator
+    public static function validFileProvider(): Generator
     {
         yield 'existing example with unknown elements at the end' => ['plugin.xml'];
         yield 'existing minimal example' => ['plugin_minimal.xml'];
@@ -110,9 +108,7 @@ class PluginXmlSchemaValidatorTest extends TestCase
         yield 'duplicate version' => ['plugin_version_twice.xml'];
     }
 
-    /**
-     * @dataProvider invalidFileProvider
-     */
+    #[DataProvider('invalidFileProvider')]
     public function testInvalidFiles(string $file, string $expectedMessagePattern): void
     {
         $document = $this->load($file);
@@ -121,15 +117,13 @@ class PluginXmlSchemaValidatorTest extends TestCase
         static::assertMatchesRegularExpression($expectedMessagePattern, implode("\n", $this->collectErrors()));
     }
 
-    public function invalidFileProvider(): Generator
+    public static function invalidFileProvider(): Generator
     {
         yield 'missing version' => ['plugin_without_version.xml', "/Element 'plugin': Missing child element\\(s\\)/"];
         yield 'invalid known element after an unknown one' => ['plugin_invalid_known_element.xml', "/Element 'unexpected': This element is not expected/"];
     }
 
-    /**
-     * @dataProvider inlineProvider
-     */
+    #[DataProvider('inlineProvider')]
     public function testInlineDocuments(string $children, bool $expectedValid): void
     {
         $document = new DOMDocument();
@@ -138,7 +132,7 @@ class PluginXmlSchemaValidatorTest extends TestCase
         static::assertSame($expectedValid, (new PluginXmlSchemaValidator())->validate($document), implode("\n", $this->collectErrors()));
     }
 
-    public function inlineProvider(): Generator
+    public static function inlineProvider(): Generator
     {
         yield 'only version' => ['<version>1</version>', true];
         yield 'unknown element at the end' => ['<version>1</version><foo/>', true];

@@ -58,8 +58,8 @@ class StoreClientDisabledTest extends TestCase
         $client = new StoreClient(
             $httpClient,
             'https://store.example.invalid',
-            $this->createMock(StructHydrator::class),
-            $this->createMock(OpenSSLVerifier::class),
+            static::createStub(StructHydrator::class),
+            static::createStub(OpenSSLVerifier::class),
             true
         );
 
@@ -85,8 +85,8 @@ class StoreClientDisabledTest extends TestCase
         return new StoreClient(
             $httpClient,
             '',
-            $this->createMock(StructHydrator::class),
-            $this->createMock(OpenSSLVerifier::class),
+            static::createStub(StructHydrator::class),
+            static::createStub(OpenSSLVerifier::class),
             false
         );
     }

@@ -104,9 +104,6 @@ class DetailTest extends Enlight_Components_Test_TestCase
         static::assertEquals('This value should not be blank.', $violations->get(0)->getMessage());
     }
 
-    /**
-     * @runTestsInSeparateProcesses
-     */
     public function testChangingOrderNumberRegexIsWorking(): void
     {
         $tests = [

@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\ContentTypeBundle\Field\Shopware;
 
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
 use Shopware\Bundle\ContentTypeBundle\Field\Shopware\AbstractGridField;
@@ -39,9 +43,7 @@ use Shopware\Models\Shop\Shop;
 
 class AbstractGridFieldTest extends TestCase
 {
-    /**
-     * @dataProvider fieldProvider
-     */
+    #[DataProvider('fieldProvider')]
     public function testItEscapesExtJsOptions(AbstractGridField $field, string $expected): void
     {
         static::assertEquals(
@@ -53,7 +55,7 @@ class AbstractGridFieldTest extends TestCase
     /**
      * @return Generator<string, array>
      */
-    public function fieldProvider(): Generator
+    public static function fieldProvider(): Generator
     {
         yield 'MediaGrid' => [
             new MediaGrid(),

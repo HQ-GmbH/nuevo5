@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit;
 
 use Enlight_Loader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class EnlightLoaderTest extends TestCase
@@ -82,9 +86,8 @@ class EnlightLoaderTest extends TestCase
 
     /**
      * Test realpath abstraction
-     *
-     * @dataProvider dataProviderRealpath
      */
+    #[DataProvider('dataProviderRealpath')]
     public function testRealpath($path, $expected)
     {
         $oldCWD = getcwd();
@@ -101,7 +104,7 @@ class EnlightLoaderTest extends TestCase
      *
      * @return array
      */
-    public function dataProviderRealpath()
+    public static function dataProviderRealpath()
     {
         return [
             // Nonexisting paths

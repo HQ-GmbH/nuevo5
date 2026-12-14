@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class VoteTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -83,10 +84,9 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test method to test the answerVoteAction-method, which sets an answer to a vote
      *
-     * @depends testGetVotes
-     *
      * @param array<string, mixed> $data Contains the product, which is created in testGetVotes
      */
+    #[Depends('testGetVotes')]
     public function testAnswerVote(array $data): void
     {
         $data['answer'] = 'Test';
@@ -104,10 +104,9 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
      * Test method to test the acceptVoteAction-method, which sets the active-property to 1, so the vote is enabled
      * in the frontend
      *
-     * @depends testGetVotes
-     *
      * @param array<string, mixed> $data Contains the product, which is created in testGetVotes
      */
+    #[Depends('testGetVotes')]
     public function testAcceptVote(array $data): void
     {
         $sql = 'UPDATE s_articles_vote SET active=0 WHERE id=?';
@@ -128,10 +127,9 @@ class VoteTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * Test method to test the deleteVoteAction-method, which deletes the product created in the testGetVotes-method
      *
-     * @depends testGetVotes
-     *
      * @param array<string, mixed> $data Contains the product, which is created in testGetVotes
      */
+    #[Depends('testGetVotes')]
     public function testDeleteVote(array $data): void
     {
         $this->Request()->setMethod('POST');

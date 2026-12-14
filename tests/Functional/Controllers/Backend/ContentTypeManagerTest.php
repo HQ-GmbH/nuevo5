@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -30,6 +33,7 @@ use Enlight_Controller_Request_RequestHttp;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ContentTypeBundle\Controller\Backend\ContentTypeManager;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -40,9 +44,7 @@ class ContentTypeManagerTest extends TestCase
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
 
-    /**
-     * @dataProvider searchQueries
-     */
+    #[DataProvider('searchQueries')]
     public function testFieldsAction(string $searchQuery, int $expectedCount): void
     {
         $controller = $this->getController();
@@ -56,7 +58,7 @@ class ContentTypeManagerTest extends TestCase
         static::assertCount($expectedCount, $fields);
     }
 
-    public function searchQueries(): Generator
+    public static function searchQueries(): Generator
     {
         yield 'No search query' => [
             '',

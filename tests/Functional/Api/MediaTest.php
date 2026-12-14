@@ -22,17 +22,21 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Api;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Resource\Media as MediaResource;
 use Shopware\Models\Media\Media;
+use Shopware_Controllers_Api_Media;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-/**
- * @covers \Shopware_Controllers_Api_Media
- */
+#[CoversClass(Shopware_Controllers_Api_Media::class)]
 class MediaTest extends AbstractApiTestCase
 {
     private const UPLOAD_FILE_NAME = 'test-bild';
@@ -163,9 +167,7 @@ class MediaTest extends AbstractApiTestCase
         return $identifier;
     }
 
-    /**
-     * @depends testPostMediaShouldBeSuccessful
-     */
+    #[Depends('testPostMediaShouldBeSuccessful')]
     public function testGetMediaWithIdShouldBeSuccessful(int $id): void
     {
         $this->authenticatedApiRequest('GET', '/api/media/' . $id);
@@ -188,9 +190,7 @@ class MediaTest extends AbstractApiTestCase
         static::assertArrayHasKey('attribute', $data);
     }
 
-    /**
-     * @depends testPostMediaShouldBeSuccessful
-     */
+    #[Depends('testPostMediaShouldBeSuccessful')]
     public function testDeleteMediaWithIdShouldBeSuccessful(int $id): void
     {
         $this->authenticatedApiRequest('DELETE', '/api/media/' . $id);
@@ -247,9 +247,7 @@ class MediaTest extends AbstractApiTestCase
         return $identifier;
     }
 
-    /**
-     * @depends testPostMediaWithFileUploadShouldBeSuccessful
-     */
+    #[Depends('testPostMediaWithFileUploadShouldBeSuccessful')]
     public function testGetMediaWithUploadedFileByIdShouldBeSuccessful(int $id): void
     {
         $this->authenticatedApiRequest('GET', '/api/media/' . $id);
@@ -314,9 +312,7 @@ class MediaTest extends AbstractApiTestCase
         return $identifier;
     }
 
-    /**
-     * @depends testPostMediaWithFileUploadAndOverwrittenNameShouldBeSuccessful
-     */
+    #[Depends('testPostMediaWithFileUploadAndOverwrittenNameShouldBeSuccessful')]
     public function testGetMediaWithUploadedFileAndOverwrittenNameByIdShouldBeSuccessful(int $identifier): void
     {
         $this->authenticatedApiRequest('GET', '/api/media/' . $identifier);

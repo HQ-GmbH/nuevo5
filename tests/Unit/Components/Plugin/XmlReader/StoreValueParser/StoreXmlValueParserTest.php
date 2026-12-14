@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Plugin\XmlReader\StoreValueParser;
@@ -50,23 +53,13 @@ class StoreXmlValueParserTest extends TestCase
      */
     private $xpath;
 
-    /**
-     * {@inheritdoc}
-     */
-    public function __construct($name = null, array $data = [], $dataName = '')
+    protected function setUp(): void
     {
-        parent::__construct($name, $data, $dataName);
-
         $this->xmlFile = XmlUtils::loadFile(
             __DIR__ . '/../examples/config/config_store_xml.xml',
             __DIR__ . '/../../../../../../engine/Shopware/Components/Plugin/schema/config.xsd'
         );
-
         $this->xpath = new DOMXPath($this->xmlFile);
-    }
-
-    protected function setUp(): void
-    {
         $this->parser = StoreValueParserFactory::create('xml');
     }
 

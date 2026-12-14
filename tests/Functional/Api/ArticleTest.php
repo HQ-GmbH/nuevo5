@@ -30,15 +30,15 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Api;
 
 use Enlight_Controller_Response_ResponseTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Property\Option;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Controllers_Api_Articles;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * @covers \Shopware_Controllers_Api_Articles
- */
+#[CoversClass(Shopware_Controllers_Api_Articles::class)]
 class ArticleTest extends AbstractApiTestCase
 {
     use DatabaseTransactionBehaviour;

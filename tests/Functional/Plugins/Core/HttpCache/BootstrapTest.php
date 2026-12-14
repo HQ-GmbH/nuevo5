@@ -224,7 +224,7 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
 
     private function resetHttpCache($overrideConfig): void
     {
-        $configReader = $this->createMock(CachedConfigReader::class);
+        $configReader = static::createStub(CachedConfigReader::class);
         $configReader->method('getByPluginName')->willReturn($overrideConfig);
 
         $cacheRouteGeneration = Shopware()->Container()->get(\Shopware\Components\HttpCache\CacheRouteGenerationService::class);

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Template;
@@ -29,15 +32,15 @@ namespace Shopware\Tests\Unit\Components\Template;
 require __DIR__ . '/../../../../engine/Library/Enlight/Template/Plugins/modifier.tax.php';
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class SmartyTaxModifierTest extends TestCase
 {
     /**
      * @param string|int|float $tax
-     *
-     * @dataProvider taxProvider
      */
+    #[DataProvider('taxProvider')]
     public function testTaxModifierWithValid($tax, string $expected, string $locale): void
     {
         static::assertSame(
@@ -48,16 +51,15 @@ class SmartyTaxModifierTest extends TestCase
 
     /**
      * @param string|bool|null $tax
-     *
-     * @dataProvider taxProviderInvalid
      */
+    #[DataProvider('taxProviderInvalid')]
     public function testTaxModifierWithInvalid($tax, string $locale): void
     {
         $this->expectException(InvalidArgumentException::class);
         smarty_modifier_tax($tax, $locale);
     }
 
-    public function taxProvider(): array
+    public static function taxProvider(): array
     {
         return [
             ['19.5', '19,50', 'de'],
@@ -76,7 +78,7 @@ class SmartyTaxModifierTest extends TestCase
         ];
     }
 
-    public function taxProviderInvalid(): array
+    public static function taxProviderInvalid(): array
     {
         return [
             ['true', 'en'],

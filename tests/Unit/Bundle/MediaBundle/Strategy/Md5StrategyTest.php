@@ -27,6 +27,7 @@
 
 namespace Shopware\Tests\Unit\Bundle\MediaBundle\Strategy;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\MediaBundle\Strategy\Md5Strategy;
@@ -63,7 +64,7 @@ class Md5StrategyTest extends TestCase
     /**
      * @return array
      */
-    public function getNormalizedData()
+    public static function getNormalizedData()
     {
         return [
             ['/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
@@ -77,7 +78,7 @@ class Md5StrategyTest extends TestCase
     /**
      * @return array
      */
-    public function getInvalidPathsToEncode()
+    public static function getInvalidPathsToEncode()
     {
         return [
             ['media/image/53/'],
@@ -90,7 +91,7 @@ class Md5StrategyTest extends TestCase
         ];
     }
 
-    public function getSubstringPathDataSet()
+    public static function getSubstringPathDataSet()
     {
         return [
             ['media/image/f3/a2/ee/image.jpg', 'media/image/f3/a2/ee/image.jpg'],
@@ -99,7 +100,7 @@ class Md5StrategyTest extends TestCase
         ];
     }
 
-    public function getEncodeDataSet()
+    public static function getEncodeDataSet()
     {
         return [
             ['media/image/f3/aa/32/image.jpg', 'media/image/f3/aa/32/image.jpg'],
@@ -114,11 +115,10 @@ class Md5StrategyTest extends TestCase
     }
 
     /**
-     * @dataProvider getNormalizedData
-     *
      * @param string $path
      * @param string $expected
      */
+    #[DataProvider('getNormalizedData')]
     public function testNormalizer($path, $expected)
     {
         static::assertEquals(
@@ -144,10 +144,9 @@ class Md5StrategyTest extends TestCase
     }
 
     /**
-     * @dataProvider getInvalidPathsToEncode
-     *
      * @param string $path
      */
+    #[DataProvider('getInvalidPathsToEncode')]
     public function testEncodingWithInvalidPaths($path)
     {
         static::assertEquals('', $this->strategy->encode($path));
@@ -159,22 +158,20 @@ class Md5StrategyTest extends TestCase
     }
 
     /**
-     * @dataProvider getSubstringPathDataSet
-     *
      * @param string $path
      * @param string $expectedPath
      */
+    #[DataProvider('getSubstringPathDataSet')]
     public function testSubstringPath($path, $expectedPath)
     {
         static::assertEquals($expectedPath, $this->invokeMethod($this->strategy, 'substringPath', [$path]));
     }
 
     /**
-     * @dataProvider getEncodeDataSet
-     *
      * @param string $path
      * @param string $expectedPath
      */
+    #[DataProvider('getEncodeDataSet')]
     public function testEncode($path, $expectedPath)
     {
         static::assertEquals($expectedPath, $this->strategy->encode($path));

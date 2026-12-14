@@ -29,10 +29,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\BasketSignature;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Components\BasketSignature\BasketSignatureGenerator;
 
+#[AllowMockObjectsWithoutExpectations]
 class BasketSignatureCreatorTest extends TestCase
 {
     public function testSignatureCanBeCreatedForEmptyBasket(): void

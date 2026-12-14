@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\SitemapBundle;
@@ -51,10 +54,7 @@ class SitemapLockTest extends TestCase
 
         $data = sprintf('Locked: %s', (new DateTime('NOW', new DateTimeZone('UTC')))->format(DateTime::ATOM));
 
-        $this->cacheMock = $this->getMockBuilder(\Shopware\Bundle\StoreFrontBundle\Service\Core\CoreCache::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['save', 'fetch'])
-            ->getMock();
+        $this->cacheMock = $this->createMock(\Shopware\Bundle\StoreFrontBundle\Service\Core\CoreCache::class);
 
         $this->cacheMock->method('fetch')
             ->with('sitemap-exporter-running-1')

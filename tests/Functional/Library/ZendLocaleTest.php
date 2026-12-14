@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Library;
 
 use Doctrine\DBAL\ArrayParameterType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ZendLocaleTest extends TestCase
@@ -68,9 +69,8 @@ class ZendLocaleTest extends TestCase
 
     /**
      * @param string $localName
-     *
-     * @dataProvider getLocales
      */
+    #[DataProvider('getLocales')]
     public function testLocalCreation($localName)
     {
         static::assertFileExists(sprintf('%s/engine/Library/Zend/Locale/Data/%s.xml', Shopware()->DocPath(), $localName));
@@ -79,10 +79,10 @@ class ZendLocaleTest extends TestCase
     /**
      * @return array
      */
-    public function getLocales()
+    public static function getLocales()
     {
         $con = Shopware()->Container()->get(\Doctrine\DBAL\Connection::class);
 
-        return $con->fetchAllAssociative('SELECT locale FROM s_core_locales WHERE locale NOT IN(?)', [self::KNOWN_FAILURE], [ArrayParameterType::STRING]);
+        return $con->fetchAllNumeric('SELECT locale FROM s_core_locales WHERE locale NOT IN(?)', [self::KNOWN_FAILURE], [ArrayParameterType::STRING]);
     }
 }

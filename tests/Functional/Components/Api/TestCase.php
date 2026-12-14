@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
@@ -41,6 +44,12 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
      */
     protected $resource;
 
+    /**
+     * Role of the (shared) resource service before the test; tests such as
+     * testGetOneWithMissingPrivilegeShouldThrowPrivilegeException() change it.
+     */
+    private mixed $originalRole = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -49,10 +58,12 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
 
         $this->resource = $this->createResource();
         $this->resource->setManager(Shopware()->Models());
+        $this->originalRole = $this->resource->getRole();
     }
 
     protected function tearDown(): void
     {
+        $this->resource->setRole($this->originalRole);
         Shopware()->Models()->clear();
         parent::tearDown();
     }
@@ -88,7 +99,7 @@ abstract class TestCase extends Enlight_Components_Test_TestCase
 
     protected function getAclMock(): Shopware_Components_Acl
     {
-        $aclMock = $this->createMock(Shopware_Components_Acl::class);
+        $aclMock = static::createStub(Shopware_Components_Acl::class);
 
         $aclMock->method('has')
                 ->willReturn(true);

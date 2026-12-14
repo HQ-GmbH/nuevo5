@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\HttpCache;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Components\HttpCache\Store;
@@ -53,139 +54,138 @@ class StoreTest extends TestCase
     }
 
     /**
-     * @return array<array{original: string, compare: string}>
+     * @return array<array{originalURL: string, expectedURL: string}>
      */
-    public function provideUrls(): array
+    public static function provideUrls(): array
     {
         return [
             [
-                'original' => 'http://example.com',
-                'compare' => 'http://example.com/',
+                'originalURL' => 'http://example.com',
+                'expectedURL' => 'http://example.com/',
             ],
             [
-                'original' => 'http://example.com/',
-                'compare' => 'http://example.com/',
+                'originalURL' => 'http://example.com/',
+                'expectedURL' => 'http://example.com/',
             ],
             [
-                'original' => 'http://example.com/category',
-                'compare' => 'http://example.com/category',
+                'originalURL' => 'http://example.com/category',
+                'expectedURL' => 'http://example.com/category',
             ],
             [
-                'original' => 'http://example.com/category/',
-                'compare' => 'http://example.com/category/',
+                'originalURL' => 'http://example.com/category/',
+                'expectedURL' => 'http://example.com/category/',
             ],
             [
-                'original' => 'http://example.com/?a=a&a=1',
-                'compare' => 'http://example.com/?a=1',
+                'originalURL' => 'http://example.com/?a=a&a=1',
+                'expectedURL' => 'http://example.com/?a=1',
             ],
             [
-                'original' => 'http://example.com/category/?a=a&a=1',
-                'compare' => 'http://example.com/category/?a=1',
+                'originalURL' => 'http://example.com/category/?a=a&a=1',
+                'expectedURL' => 'http://example.com/category/?a=1',
             ],
             [
-                'original' => 'http://example.com?z=a&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com?z=a&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/category?z=a&a=a',
-                'compare' => 'http://example.com/category?a=a&z=a',
+                'originalURL' => 'http://example.com/category?z=a&a=a',
+                'expectedURL' => 'http://example.com/category?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com?Z=a&z=a',
-                'compare' => 'http://example.com/?Z=a&z=a',
+                'originalURL' => 'http://example.com?Z=a&z=a',
+                'expectedURL' => 'http://example.com/?Z=a&z=a',
             ],
             [
-                'original' => 'http://example.com/category/?Z=a&z=a',
-                'compare' => 'http://example.com/category/?Z=a&z=a',
+                'originalURL' => 'http://example.com/category/?Z=a&z=a',
+                'expectedURL' => 'http://example.com/category/?Z=a&z=a',
             ],
             [
-                'original' => 'http://example.com/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue&foo=1',
-                'compare' => 'http://example.com/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue',
+                'originalURL' => 'http://example.com/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue&foo=1',
+                'expectedURL' => 'http://example.com/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue',
             ],
             [
-                'original' => 'http://example.com/category/sub/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue&foo=1',
-                'compare' => 'http://example.com/category/sub/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue',
+                'originalURL' => 'http://example.com/category/sub/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue&foo=1',
+                'expectedURL' => 'http://example.com/category/sub/?cars[0]=Saab&cars[1]=Audi&colors[0]=red&colors[1]=red&colors[2]=blue',
             ],
             [
-                'original' => 'http://example.com/foo?foo',
-                'compare' => 'http://example.com/foo',
+                'originalURL' => 'http://example.com/foo?foo',
+                'expectedURL' => 'http://example.com/foo',
             ],
             [
-                'original' => 'http://example.com/foo/?foo',
-                'compare' => 'http://example.com/foo/',
+                'originalURL' => 'http://example.com/foo/?foo',
+                'expectedURL' => 'http://example.com/foo/',
             ],
             [
-                'original' => 'http://example.com?foo=bar',
-                'compare' => 'http://example.com/',
+                'originalURL' => 'http://example.com?foo=bar',
+                'expectedURL' => 'http://example.com/',
             ],
             [
-                'original' => 'http://example.com/category?foo=bar',
-                'compare' => 'http://example.com/category',
+                'originalURL' => 'http://example.com/category?foo=bar',
+                'expectedURL' => 'http://example.com/category',
             ],
             [
-                'original' => 'http://example.com?_foo=bar',
-                'compare' => 'http://example.com/',
+                'originalURL' => 'http://example.com?_foo=bar',
+                'expectedURL' => 'http://example.com/',
             ],
             [
-                'original' => 'http://example.com?__foo=bar',
-                'compare' => 'http://example.com/',
+                'originalURL' => 'http://example.com?__foo=bar',
+                'expectedURL' => 'http://example.com/',
             ],
             [
-                'original' => 'http://example.com/?foo&z=a&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com/?foo&z=a&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/category.html?foo&z=a&a=a',
-                'compare' => 'http://example.com/category.html?a=a&z=a',
+                'originalURL' => 'http://example.com/category.html?foo&z=a&a=a',
+                'expectedURL' => 'http://example.com/category.html?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/?foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com/?foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/category/sub?foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/category/sub?a=a&z=a',
+                'originalURL' => 'http://example.com/category/sub?foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/category/sub?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/?_foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com/?_foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/category?_foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/category?a=a&z=a',
+                'originalURL' => 'http://example.com/category?_foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/category?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com?__foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com?__foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/somecategory?__foo=bar&z=a&a=a',
-                'compare' => 'http://example.com/somecategory?a=a&z=a',
+                'originalURL' => 'http://example.com/somecategory?__foo=bar&z=a&a=a',
+                'expectedURL' => 'http://example.com/somecategory?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com?z=a&foo=bar&a=a',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com?z=a&foo=bar&a=a',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/somecategory?z=a&foo=bar&a=a',
-                'compare' => 'http://example.com/somecategory?a=a&z=a',
+                'originalURL' => 'http://example.com/somecategory?z=a&foo=bar&a=a',
+                'expectedURL' => 'http://example.com/somecategory?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/?z=a&a=a&foo=bar',
-                'compare' => 'http://example.com/?a=a&z=a',
+                'originalURL' => 'http://example.com/?z=a&a=a&foo=bar',
+                'expectedURL' => 'http://example.com/?a=a&z=a',
             ],
             [
-                'original' => 'http://example.com/somecategory/?z=a&a=a&foo=bar',
-                'compare' => 'http://example.com/somecategory/?a=a&z=a',
+                'originalURL' => 'http://example.com/somecategory/?z=a&a=a&foo=bar',
+                'expectedURL' => 'http://example.com/somecategory/?a=a&z=a',
             ],
         ];
     }
 
     /**
-     * @dataProvider provideUrls
-     *
      * @see Store::generateCacheKey
      */
+    #[DataProvider('provideUrls')]
     public function testGenerateCacheKey(string $originalURL, string $expectedURL): void
     {
         $originalRequest = Request::create($originalURL);
@@ -198,10 +198,9 @@ class StoreTest extends TestCase
     }
 
     /**
-     * @dataProvider provideUrls
-     *
      * @see Store::verifyIgnoredParameters
      */
+    #[DataProvider('provideUrls')]
     public function testVerifyIgnoredParameters(string $originalURL, string $expectedURL): void
     {
         $originalRequest = Request::create($originalURL);

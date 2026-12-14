@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
@@ -53,10 +56,10 @@ class ErrorTest extends TestCase
         $jsonRender = $this->createMock(Enlight_Controller_Plugins_Json_Bootstrap::class);
         $jsonRender->expects(static::once())->method('setRenderer')->willReturn(true);
 
-        $pluginLoader = $this->createMock(Enlight_Plugin_Namespace_Loader::class);
+        $pluginLoader = static::createStub(Enlight_Plugin_Namespace_Loader::class);
         $pluginLoader->method('Json')->willReturn($jsonRender);
 
-        $front = $this->createMock(Enlight_Controller_Front::class);
+        $front = static::createStub(Enlight_Controller_Front::class);
         $front->method('Plugins')->willReturn($pluginLoader);
 
         $controller->setView(new Enlight_View_Default(new Enlight_Template_Manager()));

@@ -29,11 +29,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Controllers\Backend;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use Shopware_Controllers_Backend_Order;
 
+#[AllowMockObjectsWithoutExpectations]
 class OrderTest extends TestCase
 {
     private Shopware_Controllers_Backend_Order $controller;

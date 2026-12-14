@@ -22,25 +22,27 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\DependencyInjection\Compiler;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Commands\ShopwareCommand;
 use Shopware\Tests\Functional\KernelStorage;
 
 class ConfigureContainerAwareCommandsTest extends TestCase
 {
-    /**
-     * @dataProvider getShopwareCommands
-     */
+    #[DataProvider('getShopwareCommands')]
     public function testCompilerAwareIsInitialized(ShopwareCommand $containerAwareCommand): void
     {
         static::assertNotNull($containerAwareCommand->getContainer());
     }
 
-    public function getShopwareCommands(): array
+    public static function getShopwareCommands(): array
     {
         $application = new \Shopware\Components\Console\Application(KernelStorage::receive());
         $application->setCommandLoader(Shopware()->Container()->get('console.command_loader'));

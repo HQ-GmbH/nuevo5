@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Service\Core;
@@ -45,28 +48,28 @@ class ShopContextFactoryTest extends TestCase
 {
     public function testShouldCreateShopContextWithFallbackCountryAndArea(): void
     {
-        $customerGroupGatewayMock = $this->getMockBuilder(CustomerGroupGateway::class)->disableOriginalConstructor()->getMock();
+        $customerGroupGatewayMock = static::createStub(CustomerGroupGateway::class);
         $customerGroupGatewayMock->method('getList')->willReturn(['EK' => new Group()]);
 
-        $taxGatewayMock = $this->getMockBuilder(TaxGateway::class)->disableOriginalConstructor()->getMock();
+        $taxGatewayMock = $this->createMock(TaxGateway::class);
         $taxGatewayMock->expects(static::once())->method('getRules')->willReturn([]);
 
-        $countryGatewayMock = $this->getMockBuilder(CountryGateway::class)->disableOriginalConstructor()->setMethods(['getFallbackCountry', 'getArea'])->getMock();
+        $countryGatewayMock = $this->createMock(CountryGateway::class);
         $country = new Country();
         $country->setAreaId(1);
 
         $countryGatewayMock->expects(static::once())->method('getFallbackCountry')->willReturn($country);
         $countryGatewayMock->expects(static::once())->method('getArea')->willReturn(new Area());
 
-        $priceGroupDiscountGatewayMock = $this->getMockBuilder(PriceGroupDiscountGateway::class)->disableOriginalConstructor()->getMock();
+        $priceGroupDiscountGatewayMock = $this->createMock(PriceGroupDiscountGateway::class);
         $priceGroupDiscountGatewayMock->expects(static::once())->method('getPriceGroups')->willReturn([]);
 
         $shop = new Shop();
         $shop->setCurrency(new Currency());
 
-        $shopGatewayMock = $this->getMockBuilder(ShopGateway::class)->disableOriginalConstructor()->getMock();
+        $shopGatewayMock = static::createStub(ShopGateway::class);
         $shopGatewayMock->method('get')->willReturn($shop);
-        $currencyGateway = $this->getMockBuilder(CurrencyGateway::class)->disableOriginalConstructor()->getMock();
+        $currencyGateway = static::createStub(CurrencyGateway::class);
 
         $shopContextFactory = new ShopContextFactory(
             $customerGroupGatewayMock,

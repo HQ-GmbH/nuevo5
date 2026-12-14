@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Service;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ConfiguratorGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ProductConfigurationGatewayInterface;
@@ -39,14 +40,15 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Configurator\Option;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Models\Article\Configurator\Set;
 
+#[AllowMockObjectsWithoutExpectations]
 class ConfiguratorServiceTest extends TestCase
 {
     public function testNonActiveVariantsAreProperlySet(): void
     {
         $setMock = $this->createMocks();
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([
             11 => [[
@@ -66,7 +68,7 @@ class ConfiguratorServiceTest extends TestCase
             ]],
         ]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -101,8 +103,8 @@ class ConfiguratorServiceTest extends TestCase
     {
         $setMock = $this->createMocks();
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([
             11 => [[
@@ -122,7 +124,7 @@ class ConfiguratorServiceTest extends TestCase
             ]],
         ]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -158,8 +160,8 @@ class ConfiguratorServiceTest extends TestCase
     {
         $setMock = $this->createMocks();
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([
             11 => [[
@@ -179,7 +181,7 @@ class ConfiguratorServiceTest extends TestCase
             ]],
         ]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -215,8 +217,8 @@ class ConfiguratorServiceTest extends TestCase
     {
         $setMock = $this->createMocks();
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([
             11 => [[
@@ -233,7 +235,7 @@ class ConfiguratorServiceTest extends TestCase
             ]],
         ]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -272,7 +274,7 @@ class ConfiguratorServiceTest extends TestCase
         $optionTwo = new Option();
         $optionTwo->setId(222);
 
-        $groupOne = $this->getMockBuilder(Group::class)->disableOriginalConstructor()->getMock();
+        $groupOne = static::createStub(Group::class);
         $groupOne->method('getId')->willReturn(111);
         $groupOne->method('setSelected')->willReturn(null);
         $groupOne->method('getOptions')->willReturn([
@@ -280,18 +282,18 @@ class ConfiguratorServiceTest extends TestCase
             $optionTwo,
         ]);
 
-        $setMock = $this->getMockBuilder(Set::class)->disableOriginalConstructor()->getMock();
+        $setMock = static::createStub(Set::class);
         $setMock->method('getGroups')->willReturn([
             $groupOne,
         ]);
         $setMock->method('getType')->willReturn(ConfiguratorService::CONFIGURATOR_TYPE_STANDARD);
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([111 => [[111]]]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -309,12 +311,12 @@ class ConfiguratorServiceTest extends TestCase
     {
         $setMock = $this->createMocks();
 
-        $productConfigurationGateway = $this->getMockForAbstractClass(ProductConfigurationGatewayInterface::class);
-        $configurationGateway = $this->getMockForAbstractClass(ConfiguratorGatewayInterface::class);
+        $productConfigurationGateway = static::createStub(ProductConfigurationGatewayInterface::class);
+        $configurationGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configurationGateway->method('get')->willReturn($setMock);
         $configurationGateway->method('getAvailableConfigurations')->willReturn([]);
 
-        $shopContext = $this->getMockForAbstractClass(ShopContextInterface::class);
+        $shopContext = static::createStub(ShopContextInterface::class);
         $configuratorService = new ConfiguratorService($productConfigurationGateway, $configurationGateway);
 
         $baseProduct = new BaseProduct(1, 1, 'sw100');
@@ -384,7 +386,7 @@ class ConfiguratorServiceTest extends TestCase
     {
         [$optionOne, $optionOneTwo, $optionOneThree, $optionTwo, $optionTwoThree, $optionTwoFour, $optionThree, $optionThreeFour, $optionThreeFive] = $this->createOptions();
 
-        $groupOne = $this->getMockBuilder(Group::class)->disableOriginalConstructor()->getMock();
+        $groupOne = static::createStub(Group::class);
         $groupOne->method('getId')->willReturn(1);
         $groupOne->method('setSelected')->willReturn(null);
         $groupOne->method('getOptions')->willReturn([
@@ -393,7 +395,7 @@ class ConfiguratorServiceTest extends TestCase
             $optionOneThree,
         ]);
 
-        $groupTwo = $this->getMockBuilder(Group::class)->disableOriginalConstructor()->getMock();
+        $groupTwo = static::createStub(Group::class);
         $groupTwo->method('getId')->willReturn(2);
         $groupTwo->method('setSelected')->willReturn(null);
         $groupTwo->method('getOptions')->willReturn([
@@ -402,7 +404,7 @@ class ConfiguratorServiceTest extends TestCase
             $optionTwoFour,
         ]);
 
-        $groupThree = $this->getMockBuilder(Group::class)->disableOriginalConstructor()->getMock();
+        $groupThree = static::createStub(Group::class);
         $groupThree->method('getId')->willReturn(3);
 
         $groupThree->method('setSelected')->willReturn(null);
@@ -412,7 +414,7 @@ class ConfiguratorServiceTest extends TestCase
             $optionThreeFive,
         ]);
 
-        $setMock = $this->getMockBuilder(Set::class)->disableOriginalConstructor()->getMock();
+        $setMock = $this->createMock(Set::class);
         $setMock->method('getGroups')->willReturn([
             $groupOne,
             $groupTwo,

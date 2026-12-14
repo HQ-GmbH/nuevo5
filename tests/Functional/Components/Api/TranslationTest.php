@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -849,9 +853,8 @@ class TranslationTest extends TestCase
 
     /**
      * Override test method of parent class because the translation resource has no "getOne" method
-     *
-     * @group disable
      */
+    #[Group('disable')]
     public function testGetOneWithMissingPrivilegeShouldThrowPrivilegeException(): void
     {
         $this->expectNotToPerformAssertions();
@@ -859,9 +862,8 @@ class TranslationTest extends TestCase
 
     /**
      * Override test method of parent class because the translation resource has no "getOne" method
-     *
-     * @group disable
      */
+    #[Group('disable')]
     public function testGetOneWithInvalidIdShouldThrowNotFoundException(): void
     {
         $this->expectNotToPerformAssertions();
@@ -869,9 +871,8 @@ class TranslationTest extends TestCase
 
     /**
      * Override test method of parent class because the translation resource has no "getOne" method
-     *
-     * @group disable
      */
+    #[Group('disable')]
     public function testGetOneWithMissingIdShouldThrowParameterMissingException(): void
     {
         $this->expectNotToPerformAssertions();

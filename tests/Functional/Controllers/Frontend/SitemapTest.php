@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -28,6 +31,7 @@ use Enlight_Class;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware_Controllers_Frontend_Sitemap;
@@ -41,9 +45,8 @@ class SitemapTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * @param int $shopId
-     *
-     * @dataProvider sitemapDataprovider
      */
+    #[DataProvider('sitemapDataprovider')]
     public function testIndex($shopId, array $sitemapData)
     {
         Shopware()->Container()->get(ShopRegistrationServiceInterface::class)->registerShop(Shopware()->Models()->getRepository(Shop::class)->find($shopId));
@@ -72,7 +75,7 @@ class SitemapTest extends Enlight_Components_Test_Controller_TestCase
     /**
      * @return array
      */
-    public function sitemapDataprovider()
+    public static function sitemapDataprovider()
     {
         return [
             [

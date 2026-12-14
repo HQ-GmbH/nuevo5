@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Plugin;
@@ -109,14 +112,14 @@ class MenuSynchronizerTest extends TestCase
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('createQueryBuilder')
-            ->willReturn($this->createMock(QueryBuilder::class));
+            ->willReturn(static::createStub(QueryBuilder::class));
         $connection->expects(static::once())
             ->method('insert')
             ->with('s_core_snippets', static::callback(function ($value) use ($expectedQueryParameters) {
                 return !array_diff($expectedQueryParameters, $value);
             }));
 
-        $modelManagerMock = $this->createMock(ModelManager::class);
+        $modelManagerMock = static::createStub(ModelManager::class);
         $modelManagerMock->method('getConnection')
             ->willReturn($connection);
 

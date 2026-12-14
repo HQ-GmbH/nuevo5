@@ -23,11 +23,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundleEs\ConditionHandler;
 
 use ONGR\ElasticsearchDSL\Search;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\AttributeBundle\Service\CrudService;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -39,9 +43,7 @@ use Shopware\Bundle\SearchBundleES\ConditionHandler\ProductAttributeConditionHan
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\ShopContextTrait;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class ProductAttributeConditionHandlerTest extends TestCase
 {
     use ContainerTrait;

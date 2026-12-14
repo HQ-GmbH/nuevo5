@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use PHPUnit\Framework\Attributes\Ticket;
 use Shopware\Tests\Functional\Helper\Utils;
 
 class sArticlesTest extends Enlight_Components_Test_Controller_TestCase
@@ -52,9 +56,8 @@ class sArticlesTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Checks if price group is taken into account correctly
-     *
-     * @ticket SW-4887
      */
+    #[Ticket('SW-4887')]
     public function testPriceGroupForMainVariant()
     {
         // Add price group
@@ -83,9 +86,7 @@ class sArticlesTest extends Enlight_Components_Test_Controller_TestCase
         Shopware()->Db()->query($sql);
     }
 
-    /**
-     * @ticket SW-5391
-     */
+    #[Ticket('SW-5391')]
     public function testsGetPromotionByIdWithNonExistingArticle()
     {
         $result = Shopware()->Modules()->Articles()->sGetPromotionById('fix', 0, 9999999);
