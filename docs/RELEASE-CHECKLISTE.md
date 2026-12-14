@@ -11,6 +11,7 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] `bash .github/scripts/check-third-party-notices.sh` ist grün: Jede eingebettete Bibliothek steht in `THIRD-PARTY-NOTICES.md`.
 - [ ] `composer.json`: `"license": "AGPL-3.0-only"`, kein `repositories`-Eintrag auf private Server, Shopware-Store oder lokale Archive, keine kommerziellen Pakete der shopware AG.
 - [ ] `CHANGELOG.md` ist vollständig (Änderungsvermerk nach AGPLv3 § 5 a).
+- [ ] Systemanforderungen aktuell: [`SYSTEMANFORDERUNGEN.md`](./SYSTEMANFORDERUNGEN.md) stimmt mit `engine/Shopware/Components/Check/Data/System.xml`, den Plattform-Angaben in `composer.json` und der CI-Matrix überein; dieselben Angaben stehen auf der Projekt-Website.
 - [ ] Ab dem ersten Release mit Vue-Komponenten (Backend, Storefront): `npm audit` ohne offene Befunde der Schwere hoch/kritisch; Lizenzen der npm-Laufzeitpakete laut Lizenz-Richtlinie geprüft und in SBOM und `THIRD-PARTY-LICENSES.txt` enthalten (Werkzeug dafür wird mit Phase C ergänzt).
 
 - [ ] Umstieg von Shopware 5 geprüft (Grundsatz in [`ROADMAP.md`](./ROADMAP.md)): Ein Shopware-5.7.20-Shop mit Testdaten lässt sich mit Assistent und Konsole auf dieses Release umstellen; Prüfbericht vorher und nachher ohne Fehler; Bestellung im Shop möglich; Anleitung im Handbuch passt zu diesem Release. Gilt ab dem ersten Release, sobald der Umstieg umgesetzt ist.
