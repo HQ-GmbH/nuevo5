@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\CategoryHandling\CategoryDuplicator;
 use Shopware\Components\Model\CategoryDenormalization;
 use Shopware\Components\Model\ModelManager;
@@ -365,8 +366,8 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
             $params['search'] = '%' . $search . '%';
         }
 
-        $builder->setFirstResult($offset);
-        $builder->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset);
+        $builder->setMaxResults(ResultLimit::toNullableInt($limit));
         $builder->setParameters($params);
         $result = $builder->executeQuery()->fetchAllAssociative();
 
@@ -409,8 +410,8 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
             $builder->setParameter('search', '%' . $search . '%');
         }
 
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $query = $builder->getQuery();
 

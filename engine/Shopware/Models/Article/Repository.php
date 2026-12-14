@@ -1306,8 +1306,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getConfiguratorListIdsQueryBuilder($articleId, $filter, $sort);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -1795,8 +1795,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getArticlesWithExcludedIdsQueryBuilder($ids, $filter);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -1914,8 +1914,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getSuppliersWithExcludedIdsQueryBuilder($ids, $filter);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -1966,8 +1966,8 @@ class Repository extends ModelRepository
         $builder = $this->getSupplierListQueryBuilder($filter, $orderBy);
 
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2026,8 +2026,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getVoteListQueryBuilder($filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2091,8 +2091,8 @@ class Repository extends ModelRepository
     ) {
         $builder = $this->getArticlesWithRegisteredNotificationsBuilder($filter, $order, $summarize);
         if (empty($summarize) && !empty($limit) && !empty($offset)) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2161,8 +2161,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getNotificationCustomerByArticleBuilder($articleOrderNumber, $filter, $order);
         if (!empty($limit) && !empty($offset)) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2238,8 +2238,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getEsdByArticleQueryBuilder($articleId, $filter, $order);
         if (!empty($limit) && !empty($offset)) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2316,8 +2316,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getSerialsByEsdQueryBuilder($esdId, $filter, $order);
         if (!empty($limit)) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -2534,8 +2534,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getVariantImagesByArticleNumberQueryBuilder($number);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();

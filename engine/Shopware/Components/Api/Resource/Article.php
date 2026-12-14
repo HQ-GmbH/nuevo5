@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -279,8 +280,8 @@ class Article extends Resource implements BatchInterface
             ->leftJoin('mainDetail.attribute', 'attribute')
             ->addFilter($criteria)
             ->addOrderBy($orderBy)
-            ->setFirstResult($offset)
-            ->setMaxResults($limit);
+            ->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         /** @var Query<ProductModel|array<string, mixed>> $query */
         $query = $builder->getQuery();

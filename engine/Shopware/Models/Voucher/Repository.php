@@ -59,8 +59,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getVoucherCodeListQueryBuilder($voucherId, $filter, $order);
         if ($limit !== null) {
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();

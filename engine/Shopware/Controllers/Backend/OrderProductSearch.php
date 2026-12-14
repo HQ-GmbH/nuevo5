@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\ResultLimit;
 use Nuevo5\Math\Rounding;
 use RuntimeException;
 use Shopware\Bundle\StoreFrontBundle\Struct\Tax as TaxStruct;
@@ -142,8 +143,8 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
             }
         }
 
-        $builder->setFirstResult($this->Request()->getParam('start'))
-            ->setMaxResults($this->Request()->getParam('limit'))
+        $builder->setFirstResult((int) $this->Request()->getParam('start'))
+            ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')))
             ->orderBy('details.id', 'ASC');
 
         $result = $builder->executeQuery()->fetchAllAssociative();

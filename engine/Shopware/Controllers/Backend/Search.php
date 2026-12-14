@@ -31,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Backend\GlobalSearch;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Article\Article as Product;
@@ -71,8 +72,8 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
                 $this->addSearchTermCondition($entity, $builder, $term);
             }
 
-            $builder->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
         }
 
         $pagination = $this->getPaginator($builder);

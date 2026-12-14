@@ -119,10 +119,10 @@ class CustomerNumberSearch implements CustomerNumberSearchInterface
     private function fetchCustomers(Criteria $criteria, QueryBuilder $query)
     {
         if ($criteria->getOffset() !== null) {
-            $query->setFirstResult($criteria->getOffset());
+            $query->setFirstResult((int) $criteria->getOffset());
         }
         if ($criteria->getLimit() !== null) {
-            $query->setMaxResults($criteria->getLimit());
+            $query->setMaxResults((int) $criteria->getLimit());
         }
 
         foreach ($criteria->getSortings() as $sorting) {

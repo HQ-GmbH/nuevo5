@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -135,8 +136,8 @@ class Variant extends Resource implements BatchInterface
                 ->innerJoin('detail.article', 'article')
                 ->addFilter($criteria)
                 ->addOrderBy($orderBy)
-                ->setFirstResult($offset)
-                ->setMaxResults($limit);
+                ->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         /** @var Query<Detail|array<string, mixed>> $query */
         $query = $builder->getQuery();

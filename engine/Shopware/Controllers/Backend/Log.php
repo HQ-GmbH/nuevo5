@@ -22,8 +22,12 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Log\Parser\LogfileParser;
 use Shopware\Models\Log\Log;
@@ -107,7 +111,7 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
         }
         $builder->addOrderBy($order);
 
-        $builder->setFirstResult($start)->setMaxResults($limit);
+        $builder->setFirstResult((int) $start)->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $result = $builder->getQuery()->getArrayResult();
         $total = $this->get('models')->getQueryCount($builder->getQuery());

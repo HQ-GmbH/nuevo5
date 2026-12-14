@@ -83,7 +83,7 @@ class ProductLoader implements ProductLoaderInterface
             ->addSelect('CONCAT("media/image/thumbnail/", img.img, "_140x140.", img.extension) as thumbnail')
             ->setParameter('categoryId', $categoryId)
             ->setMaxResults($limit)
-            ->setFirstResult($start)
+            ->setFirstResult((int) $start)
             ->addGroupBy('product.id');
 
         $data['data'] = $query->executeQuery()->fetchAllAssociative();

@@ -59,8 +59,8 @@ class VariantSwitchProvider extends ProductProvider
             ->setParameter('shop', $context->getShopId());
 
         if ($limit !== null && $offset !== null) {
-            $qb->setFirstResult($offset)
-                ->setMaxResults($limit);
+            $qb->setFirstResult((int) $offset)
+                ->setMaxResults((int) $limit);
         }
 
         $resultArray = $qb->executeQuery()->fetchAllAssociative();

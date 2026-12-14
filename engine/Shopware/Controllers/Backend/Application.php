@@ -30,6 +30,7 @@ use Doctrine\ORM\Mapping\ManyToOneAssociationMapping;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
@@ -545,8 +546,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
         );
         $builder->setParameter('id', $id);
 
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $paginator = $this->getQueryPaginator($builder);
 
@@ -609,8 +610,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
             $builder->addOrderBy($sort);
         }
 
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         if ($id !== null) {
             $this->addIdentifierCondition((string) $association, (int) $id, $builder);
@@ -660,8 +661,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     protected function getList($offset, $limit, $sort = [], $filter = [], array $wholeParams = [])
     {
         $builder = $this->getListQuery();
-        $builder->setFirstResult($offset)
-            ->setMaxResults($limit);
+        $builder->setFirstResult((int) $offset)
+            ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         $filter = $this->getFilterConditions(
             $filter,

@@ -57,8 +57,8 @@ class Repository extends ModelRepository
     {
         $builder = $this->getDispatchesQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -108,10 +108,10 @@ class Repository extends ModelRepository
         /** @var QueryBuilder $builder */
         $builder = $this->getShippingCostsQueryBuilder($dispatchId, $filter, $order);
         if (!empty($offset)) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if (!empty($limit)) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -132,10 +132,10 @@ class Repository extends ModelRepository
         /** @var QueryBuilder $builder */
         $builder = $this->getListQueryBuilder($filter, $order);
         if (!empty($offset)) {
-            $builder->setFirstResult($offset);
+            $builder->setFirstResult((int) $offset);
         }
         if (!empty($limit)) {
-            $builder->setMaxResults($limit);
+            $builder->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -280,8 +280,8 @@ class Repository extends ModelRepository
         $builder = $this->getPaymentQueryBuilder($filter, $order);
 
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                  ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                  ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -337,8 +337,8 @@ class Repository extends ModelRepository
         $builder = $this->getCountryQueryBuilder($filter, $order);
 
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                    ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                    ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();
@@ -399,8 +399,8 @@ class Repository extends ModelRepository
         /** @var QueryBuilder $builder */
         $builder = $this->getHolidayQueryBuilder($filter, $order);
         if ($offset !== null && $limit !== null) {
-            $builder->setFirstResult($offset)
-                   ->setMaxResults($limit);
+            $builder->setFirstResult((int) $offset)
+                   ->setMaxResults((int) $limit);
         }
 
         return $builder->getQuery();

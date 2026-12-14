@@ -28,6 +28,7 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -102,8 +103,8 @@ class Country extends Resource
         $builder = $this->getRepository()->getCountriesWithStatesQueryBuilder();
         $builder->addFilter($criteria)
                 ->addOrderBy($orderBy)
-                ->setFirstResult($offset)
-                ->setMaxResults($limit);
+                ->setFirstResult((int) $offset)
+                ->setMaxResults(ResultLimit::toNullableInt($limit));
 
         // Set hydration mode
         /** @var Query<CountryModel|array<string, mixed>> $query */
