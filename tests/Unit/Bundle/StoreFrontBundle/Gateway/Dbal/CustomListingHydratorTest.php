@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Gateway\Dbal;
 
 use Enlight_Components_Snippet_Namespace;
 use Migrations_Migration3008;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\CustomListingHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\Search\CustomFacet;
@@ -30,6 +31,7 @@ use Shopware_Components_Snippet_Manager;
  * nuevo5: delivered default labels of filters and sortings appear in the shop language;
  * changed or translated labels stay as they are.
  */
+#[AllowMockObjectsWithoutExpectations]
 class CustomListingHydratorTest extends TestCase
 {
     private const ENGLISH = [
@@ -123,13 +125,13 @@ class CustomListingHydratorTest extends TestCase
 
     private function createHydrator(): CustomListingHydrator
     {
-        $namespace = $this->createMock(Enlight_Components_Snippet_Namespace::class);
+        $namespace = static::createStub(Enlight_Components_Snippet_Namespace::class);
         $namespace->method('get')->willReturnCallback(
             static function (string $name, ?string $default = null): ?string {
                 return self::ENGLISH[$name] ?? $default;
             }
         );
-        $snippets = $this->createMock(Shopware_Components_Snippet_Manager::class);
+        $snippets = static::createStub(Shopware_Components_Snippet_Manager::class);
         $snippets->method('getNamespace')->willReturn($namespace);
 
         return new CustomListingHydrator($this->createReflector(), $snippets);

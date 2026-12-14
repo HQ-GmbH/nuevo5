@@ -33,6 +33,7 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Category\Repository;
@@ -149,10 +150,9 @@ class CategoryTest extends ControllerTestCase
     }
 
     /**
-     * @depends testSaveDetail
-     *
      * @return int the id to for the testGetDetail Method
      */
+    #[Depends('testSaveDetail')]
     public function testGetDetail(int $id): int
     {
         $params['node'] = $id;
@@ -172,9 +172,8 @@ class CategoryTest extends ControllerTestCase
 
     /**
      * Test getIdPath controller method f.e. used by product feed module
-     *
-     * @depends testGetDetail
      */
+    #[Depends('testGetDetail')]
     public function testGetIdPath(int $id): void
     {
         $params['categoryIds'] = $id;
@@ -188,9 +187,8 @@ class CategoryTest extends ControllerTestCase
 
     /**
      * Test moveTreeItem controller method
-     *
-     * @depends testGetDetail
      */
+    #[Depends('testGetDetail')]
     public function testMoveTreeItem(int $id): void
     {
         // Test move to another position
@@ -216,9 +214,7 @@ class CategoryTest extends ControllerTestCase
         static::assertEquals(3, $parentModel->getId());
     }
 
-    /**
-     * @depends testGetDetail
-     */
+    #[Depends('testGetDetail')]
     public function testDelete(int $id): void
     {
         $params['id'] = $id;

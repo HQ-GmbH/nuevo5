@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\Depends;
 
 class MailTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -84,9 +85,7 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
         return $result['id'];
     }
 
-    /**
-     * @depends testCreateMail
-     */
+    #[Depends('testCreateMail')]
     public function testGetSingleMail($id)
     {
         $this->Request()->setMethod('GET');
@@ -112,9 +111,7 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
         return $result['id'];
     }
 
-    /**
-     * @depends testGetSingleMail
-     */
+    #[Depends('testGetSingleMail')]
     public function testUpdateMail($id)
     {
         $updateTestData = [
@@ -140,9 +137,7 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
         return $result['id'];
     }
 
-    /**
-     * @depends testUpdateMail
-     */
+    #[Depends('testUpdateMail')]
     public function testRemoveMail($id)
     {
         $response = $this->dispatch('/backend/mail/removeMail?id=' . $id);

@@ -36,6 +36,7 @@ use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
 use LogicException;
+use PHPUnit\Framework\Attributes\Ticket;
 use sAdmin;
 use sBasket;
 use Shopware\Bundle\CartBundle\CheckoutKey;
@@ -81,9 +82,8 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
 
     /**
      * Reads the user agent black list and test if the bot can add a product
-     *
-     * @ticket SW-6411
      */
+    #[Ticket('SW-6411')]
     public function testBotAddBasketProduct(): void
     {
         $botBlackList = ['digout4u', 'fast-webcrawler', 'googlebot', 'ia_archiver', 'w3m2', 'frooglebot'];
@@ -102,9 +102,8 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
 
     /**
      * Test if a normal user can add a product
-     *
-     * @ticket SW-6411
      */
+    #[Ticket('SW-6411')]
     public function testAddBasketProduct(): void
     {
         $sessionId = $this->addBasketProduct(self::USER_AGENT);

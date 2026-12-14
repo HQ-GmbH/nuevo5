@@ -22,10 +22,14 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -248,9 +252,7 @@ class VariantTest extends TestCase
         return $product;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testCreateWithExistingOrderNumberShouldThrowCustomValidationException(ProductModel $product): void
     {
         $this->expectException(CustomValidationException::class);
@@ -269,9 +271,7 @@ class VariantTest extends TestCase
         $this->resource->create($testData);
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetOneShouldBeSuccessful(ProductModel $product): ProductModel
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -289,9 +289,7 @@ class VariantTest extends TestCase
         return $product;
     }
 
-    /**
-     * @depends testCreateShouldBeSuccessful
-     */
+    #[Depends('testCreateShouldBeSuccessful')]
     public function testGetListShouldBeSuccessful(): void
     {
         $result = $this->resource->getList();
@@ -303,9 +301,7 @@ class VariantTest extends TestCase
         static::assertGreaterThanOrEqual(1, $result['data']);
     }
 
-    /**
-     * @depends testGetOneShouldBeSuccessful
-     */
+    #[Depends('testGetOneShouldBeSuccessful')]
     public function testDeleteShouldBeSuccessful(ProductModel $product): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -372,9 +368,7 @@ class VariantTest extends TestCase
         return $id;
     }
 
-    /**
-     * @depends testVariantCreate
-     */
+    #[Depends('testVariantCreate')]
     public function testVariantUpdate(int $productId): void
     {
         $this->productResource->setResultMode(Resource::HYDRATE_ARRAY);
@@ -427,9 +421,7 @@ class VariantTest extends TestCase
         return $variant->getId();
     }
 
-    /**
-     * @depends testVariantImageAssignByMediaId
-     */
+    #[Depends('testVariantImageAssignByMediaId')]
     public function testVariantImageReset(int $variantId): int
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -453,9 +445,7 @@ class VariantTest extends TestCase
         return $variant->getId();
     }
 
-    /**
-     * @depends testVariantImageReset
-     */
+    #[Depends('testVariantImageReset')]
     public function testVariantAddImage(int $variantId): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_OBJECT);
@@ -863,9 +853,7 @@ class VariantTest extends TestCase
         static::assertEquals('shopware_logo.png', $mainVariant->getEsd()->getFile());
     }
 
-    /**
-     * @depends testCreateEsdVariant
-     */
+    #[Depends('testCreateEsdVariant')]
     public function testCreateEsdReuseVariant(): void
     {
         $params = [

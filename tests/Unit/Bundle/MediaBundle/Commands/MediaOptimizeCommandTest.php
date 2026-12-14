@@ -32,6 +32,8 @@ use DateTime;
 use Generator;
 use League\Flysystem\DirectoryListing;
 use League\Flysystem\FileAttributes;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\MediaBundle\Commands\MediaOptimizeCommand;
@@ -43,13 +45,13 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
+#[AllowMockObjectsWithoutExpectations]
 class MediaOptimizeCommandTest extends TestCase
 {
     /**
-     * @dataProvider getFiles
-     *
      * @param array<string, mixed> $optimizerParameter
      */
+    #[DataProvider('getFiles')]
     public function testOptimizeFilesWithSetModifiedDate(FileAttributes $file, int $expectedCount, array $optimizerParameter): void
     {
         // required as ProgressBar is a final class https://github.com/symfony/symfony/issues/24098
@@ -58,12 +60,12 @@ class MediaOptimizeCommandTest extends TestCase
         $datetime = new DateTime();
         $datetime = $datetime->format('d-m-Y h:i:s');
 
-        $input = $this->getMockBuilder(InputInterface::class)->disableOriginalConstructor()->getMock();
-        $media = $this->getMockBuilder(MediaServiceInterface::class)->disableOriginalConstructor()->getMock();
-        $optimizer = $this->getMockBuilder(OptimizerServiceInterface::class)->disableOriginalConstructor()->getMock();
-        $output = $this->getMockBuilder(OutputInterface::class)->disableOriginalConstructor()->getMock();
+        $input = static::createStub(InputInterface::class);
+        $media = static::createStub(MediaServiceInterface::class);
+        $optimizer = $this->createMock(OptimizerServiceInterface::class);
+        $output = static::createStub(OutputInterface::class);
 
-        $prefixSystem = $this->getMockBuilder(PrefixFilesystem::class)->disableOriginalConstructor()->getMock();
+        $prefixSystem = static::createStub(PrefixFilesystem::class);
 
         $media->method('getFilesystem')->willReturn($prefixSystem);
 
@@ -83,7 +85,7 @@ class MediaOptimizeCommandTest extends TestCase
         $mediaCommandMethod->invokeArgs($moc_instance, ['mock_dir', $input, $media, $optimizer, $progressBarMock, $output]);
     }
 
-    public function getFiles(): Generator
+    public static function getFiles(): Generator
     {
         yield 'Future date' => [
             new FileAttributes(

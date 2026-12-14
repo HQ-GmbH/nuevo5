@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Library;
 
 use Enlight_Controller_Request_RequestHttp;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Helper\Utils;
 
@@ -37,9 +41,7 @@ class RequestHttpTest extends TestCase
         $this->request = new Enlight_Controller_Request_RequestHttp();
     }
 
-    /**
-     * @dataProvider getDataParamHandling
-     */
+    #[DataProvider('getDataParamHandling')]
     public function testGetParamHandling($filled, $default, $expect): void
     {
         Utils::hijackProperty($this->request, '_params', ['foo' => $filled]);
@@ -53,7 +55,7 @@ class RequestHttpTest extends TestCase
         static::assertEquals($expect, $this->request->getParam('foo', $default));
     }
 
-    public function getDataParamHandling(): array
+    public static function getDataParamHandling(): array
     {
         return [
             [

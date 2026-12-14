@@ -33,6 +33,7 @@ use Doctrine\Deprecations\Deprecation;
 use Enlight_Components_Table;
 use LogicException;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -97,9 +98,7 @@ class ZendDBTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider legacyExpressionProvider
-     */
+    #[DataProvider('legacyExpressionProvider')]
     public function testSelectOrderBridgeAcceptsLegacyFunctionCalls(string $spec, string $expected): void
     {
         $db = $this->getContainer()->get('db');
@@ -164,9 +163,7 @@ class ZendDBTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider dangerousExpressionProvider
-     */
+    #[DataProvider('dangerousExpressionProvider')]
     public function testSelectOrderBridgeRejectsDangerousPatterns(string $spec): void
     {
         $db = $this->getContainer()->get('db');

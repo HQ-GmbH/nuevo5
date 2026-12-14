@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
@@ -57,7 +60,7 @@ class ConfiguratorServiceTest extends TestCase
         $configuratorService = $this->createConfiguratorService($configuratorSet, $combinations);
 
         $product = new BaseProduct(171, 396, 'SW10171.1');
-        $context = $this->createMock(ShopContextInterface::class);
+        $context = static::createStub(ShopContextInterface::class);
         $set = $configuratorService->getProductConfigurator($product, $context, [self::GROUP_ID => self::OPTION_ID_1]);
 
         foreach ($set->getGroups() as $group) {
@@ -76,13 +79,12 @@ class ConfiguratorServiceTest extends TestCase
      */
     private function createConfiguratorService(Set $configuratorSet, array $combinations): ConfiguratorService
     {
-        $productConfigurationGateway = $this->createMock(ProductConfigurationGatewayInterface::class);
-        $configuratorGateway = $this->createMock(ConfiguratorGatewayInterface::class);
+        $configuratorGateway = static::createStub(ConfiguratorGatewayInterface::class);
         $configuratorGateway->method('get')->willReturn($configuratorSet);
         $configuratorGateway->method('getAvailableConfigurations')->willReturn($combinations);
 
         return new ConfiguratorService(
-            $productConfigurationGateway,
+            static::createStub(ProductConfigurationGatewayInterface::class),
             $configuratorGateway
         );
     }

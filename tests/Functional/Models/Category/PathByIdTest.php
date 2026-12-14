@@ -22,11 +22,15 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models\Category;
 
 use Enlight_Components_Test_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Category\Repository;
 
@@ -37,7 +41,7 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     /**
      * @return array<array<int|array<int, string>>>
      */
-    public function simpleNameArrayProvider(): array
+    public static function simpleNameArrayProvider(): array
     {
         return [
             [1, [1 => 'Root']],
@@ -52,7 +56,7 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     /**
      * @return array<array<int|array<int, int>>>
      */
-    public function simpleIdArrayProvider(): array
+    public static function simpleIdArrayProvider(): array
     {
         return [
             [1, [1 => 1]],
@@ -67,7 +71,7 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     /**
      * @return array[]
      */
-    public function multiArrayProvider(): array
+    public static function multiArrayProvider(): array
     {
         return [
             [1, [
@@ -95,7 +99,7 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     /**
      * @return array<array<string|int>>
      */
-    public function stringPathProvider(): array
+    public static function stringPathProvider(): array
     {
         return [
             [1, 'Root'],
@@ -108,10 +112,9 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     }
 
     /**
-     * @dataProvider simpleNameArrayProvider
-     *
      * @param array<int, string> $expectedResult
      */
+    #[DataProvider('simpleNameArrayProvider')]
     public function testGetPathByIdWithDefaultParameters(int $categoryId, array $expectedResult): void
     {
         $result = $this->getRepo()->getPathById($categoryId);
@@ -119,10 +122,9 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     }
 
     /**
-     * @dataProvider simpleNameArrayProvider
-     *
      * @param array<int, string> $expectedResult
      */
+    #[DataProvider('simpleNameArrayProvider')]
     public function testGetPathByIdWithDefaultNameParameter(int $categoryId, array $expectedResult): void
     {
         $result = $this->getRepo()->getPathById($categoryId, 'name');
@@ -130,10 +132,9 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     }
 
     /**
-     * @dataProvider simpleIdArrayProvider
-     *
      * @param array<int, int> $expectedResult
      */
+    #[DataProvider('simpleIdArrayProvider')]
     public function testGetPathByIdWithIdParameter(int $categoryId, array $expectedResult): void
     {
         $result = $this->getRepo()->getPathById($categoryId, 'id');
@@ -141,28 +142,23 @@ class PathByIdTest extends Enlight_Components_Test_TestCase
     }
 
     /**
-     * @dataProvider multiArrayProvider
-     *
      * @param array<int, array> $expectedResult
      */
+    #[DataProvider('multiArrayProvider')]
     public function testGetPathByIdShouldReturnArray(int $categoryId, array $expectedResult): void
     {
         $result = $this->getRepo()->getPathById($categoryId, ['id', 'name', 'blog']);
         static::assertEquals($expectedResult, $result);
     }
 
-    /**
-     * @dataProvider stringPathProvider
-     */
+    #[DataProvider('stringPathProvider')]
     public function testGetPathByIdShouldReturnPathAsString(int $categoryId, string $expectedResult): void
     {
         $result = $this->getRepo()->getPathById($categoryId, 'name', ' > ');
         static::assertEquals($expectedResult, $result);
     }
 
-    /**
-     * @dataProvider stringPathProvider
-     */
+    #[DataProvider('stringPathProvider')]
     public function testGetPathByIdShouldReturnPathAsStringWithCustomSeparator(int $categoryId, string $expectedResult): void
     {
         $expectedResult = str_replace(' > ', '|', $expectedResult);

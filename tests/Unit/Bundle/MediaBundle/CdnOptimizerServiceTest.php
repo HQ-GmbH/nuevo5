@@ -67,15 +67,9 @@ class CdnOptimizerServiceTest extends TestCase
             ->method('readStream')
             ->withAnyParameters();
 
-        $optimizerServiceMock = $this->getMockBuilder(OptimizerService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['optimize'])
-            ->getMock();
+        $optimizerServiceMock = static::createStub(OptimizerService::class);
 
-        $mediaServiceMock = $this->getMockBuilder(MediaService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['getAdapterType', 'getFilesystem'])
-            ->getMock();
+        $mediaServiceMock = $this->createMock(MediaService::class);
 
         $mediaServiceMock
             ->expects(static::once())
@@ -127,15 +121,9 @@ class CdnOptimizerServiceTest extends TestCase
             ->method('readStream')
             ->withAnyParameters();
 
-        $optimizerServiceMock = $this->getMockBuilder(OptimizerService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['optimize'])
-            ->getMock();
+        $optimizerServiceMock = static::createStub(OptimizerService::class);
 
-        $mediaServiceMock = $this->getMockBuilder(MediaService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['getAdapterType', 'getFilesystem'])
-            ->getMock();
+        $mediaServiceMock = $this->createMock(MediaService::class);
 
         $mediaServiceMock
             ->expects(static::once())
@@ -158,15 +146,9 @@ class CdnOptimizerServiceTest extends TestCase
 
     public function testLocalOptimize()
     {
-        $optimizerServiceMock = $this->getMockBuilder(OptimizerService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['optimize'])
-            ->getMock();
+        $optimizerServiceMock = static::createStub(OptimizerService::class);
 
-        $mediaServiceMock = $this->getMockBuilder(MediaService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['getAdapterType'])
-            ->getMock();
+        $mediaServiceMock = $this->createMock(MediaService::class);
 
         $mediaServiceMock
             ->expects(static::once())
@@ -185,10 +167,7 @@ class CdnOptimizerServiceTest extends TestCase
     {
         $optimizer = new JpegtranOptimizer();
 
-        $optimizerServiceMock = $this->getMockBuilder(OptimizerService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['getOptimizerByMimeType'])
-            ->getMock();
+        $optimizerServiceMock = $this->createMock(OptimizerService::class);
 
         $optimizerServiceMock
             ->expects(static::once())
@@ -196,9 +175,7 @@ class CdnOptimizerServiceTest extends TestCase
             ->with('jpeg')
             ->willReturn($optimizer);
 
-        $mediaServiceMock = $this->getMockBuilder(MediaService::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $mediaServiceMock = static::createStub(MediaService::class);
 
         $cdnOptimizerService = new CdnOptimizerService(
             $optimizerServiceMock,
@@ -210,19 +187,14 @@ class CdnOptimizerServiceTest extends TestCase
 
     public function testGetOptimizers()
     {
-        $optimizerServiceMock = $this->getMockBuilder(OptimizerService::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['getOptimizers'])
-            ->getMock();
+        $optimizerServiceMock = $this->createMock(OptimizerService::class);
 
         $optimizerServiceMock
             ->expects(static::once())
             ->method('getOptimizers')
             ->willReturn(['foo', 'bar']);
 
-        $mediaServiceMock = $this->getMockBuilder(MediaService::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $mediaServiceMock = static::createStub(MediaService::class);
 
         $cdnOptimizerService = new CdnOptimizerService(
             $optimizerServiceMock,

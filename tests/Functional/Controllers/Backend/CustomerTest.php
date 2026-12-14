@@ -30,6 +30,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Response_Response;
 use Enlight_Controller_Response_ResponseTestCase;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Country\Country;
 use Shopware\Models\Customer\Address;
@@ -256,9 +257,8 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
 
     /**
      * Test saveAction controller action - Update an existing customer
-     *
-     * @depends testAddCustomerPaymentDataWithDebit
      */
+    #[Depends('testAddCustomerPaymentDataWithDebit')]
     public function testUpdateCustomerPaymentDataWithSepa($dummyDataId): void
     {
         /** @var Customer $dummyData */

@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Shopware\Bundle\AccountBundle\Service\Validator;
 
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\AccountBundle\Service\Validator\CustomerValidator;
@@ -41,6 +42,7 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ContextualValidatorInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
+#[AllowMockObjectsWithoutExpectations]
 class CustomerValidatorTest extends TestCase
 {
     private const CUSTOMER_FIRSTNAME = 'Foo';
@@ -129,7 +131,7 @@ class CustomerValidatorTest extends TestCase
      */
     private function createContextMock(): MockObject
     {
-        $shopContextMock = $this->createMock(ShopContextInterface::class);
+        $shopContextMock = static::createStub(ShopContextInterface::class);
         $shopContextMock->method('getShop')->willReturn(new Shop());
 
         $contextMock = $this->createMock(ContextServiceInterface::class);

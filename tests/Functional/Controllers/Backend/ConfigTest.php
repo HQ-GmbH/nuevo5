@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Models\Shop\Locale;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -216,9 +217,8 @@ class ConfigTest extends ControllerTestCase
 
     /**
      * @param array<string, mixed> $elementData
-     *
-     * @dataProvider getSaveElementData
      */
+    #[DataProvider('getSaveElementData')]
     public function testSaveElement(array $elementData): void
     {
         $saveElementMethod = TestReflectionHelper::getMethod(Shopware_Controllers_Backend_Config::class, 'saveElement');
@@ -232,16 +232,16 @@ class ConfigTest extends ControllerTestCase
                 $eventCalled = true;
             }
         );
-        $shop = $this->createMock(Shop::class);
+        $shop = static::createStub(Shop::class);
         $saveElementMethod->invokeArgs($configController, [$elementData, $shop]);
 
         static::assertTrue($eventCalled);
     }
 
-    public function getSaveElementData(): Generator
+    public static function getSaveElementData(): Generator
     {
         $sql = 'SELECT id FROM s_core_config_elements';
-        $elementId = (int) $this->getContainer()->get(Connection::class)->fetchOne($sql);
+        $elementId = (int) Shopware()->Container()->get(Connection::class)->fetchOne($sql);
 
         yield 'Save button' => [
             [

@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundleDBAL\SearchTerm;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\TermHelper;
 use Shopware_Components_Config;
@@ -41,19 +45,16 @@ class TermHelperTest extends TestCase
      */
     protected function setUp(): void
     {
-        $configStub = $this->createMock(Shopware_Components_Config::class);
-
-        $this->termHelper = new TermHelper($configStub);
+        $this->termHelper = new TermHelper(static::createStub(Shopware_Components_Config::class));
     }
 
     /**
      * tests if the provided string gets divided by words and if all these words are lower case
      *
-     * @dataProvider splitTermProvider
-     *
      * @param string $testString
      * @param string $expectedResult
      */
+    #[DataProvider('splitTermProvider')]
     public function testSplitTerm($testString, $expectedResult)
     {
         static::assertEquals(
@@ -67,7 +68,7 @@ class TermHelperTest extends TestCase
      *
      * @return array
      */
-    public function splitTermProvider()
+    public static function splitTermProvider()
     {
         return [
             ['ABC DEF 123', ['abc', 'def', 123]],

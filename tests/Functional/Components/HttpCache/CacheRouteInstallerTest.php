@@ -22,11 +22,16 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\HttpCache;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ConfigWriter;
 use Shopware\Components\HttpCache\CacheRouteInstaller;
@@ -39,9 +44,7 @@ class CacheRouteInstallerTest extends TestCase
 
     private ConfigWriter $configWriter;
 
-    /**
-     * @before
-     */
+    #[Before]
     public function startTransaction(): void
     {
         $this->connection = Shopware()->Container()->get(Connection::class);
@@ -51,9 +54,7 @@ class CacheRouteInstallerTest extends TestCase
         $this->connection->beginTransaction();
     }
 
-    /**
-     * @after
-     */
+    #[After]
     public function rollBackTransaction(): void
     {
         $this->connection->rollBack();

@@ -27,6 +27,7 @@ use Nuevo5\UmstiegsCheck\PluginMetaParser;
 use Nuevo5\UmstiegsCheck\Redactor;
 use Nuevo5\UmstiegsCheck\Report;
 use Nuevo5\UmstiegsCheck\Util;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use function Nuevo5\UmstiegsCheck\parseArguments;
@@ -54,10 +55,9 @@ class UmstiegsCheckTest extends TestCase
     private const SCRIPT = __DIR__ . '/../../../tools/umstiegs-check/nuevo5-umstiegs-check.php';
 
     /**
-     * @dataProvider constraintProvider
-     *
      * @param list<string>|null $expected
      */
+    #[DataProvider('constraintProvider')]
     public function testAllowedTargetVersions(string $constraint, ?array $expected): void
     {
         static::assertSame($expected, Constraint::allowedTargetVersions($constraint));
@@ -66,7 +66,7 @@ class UmstiegsCheckTest extends TestCase
     /**
      * @return Generator<string, array{string, list<string>|null}>
      */
-    public function constraintProvider(): Generator
+    public static function constraintProvider(): Generator
     {
         yield 'caret 7.4' => ['^7.4', []];
         yield 'caret 7.4 or 8.0' => ['^7.4 || ^8.0', ['8.3', '8.4', '8.5']];
@@ -86,9 +86,7 @@ class UmstiegsCheckTest extends TestCase
         yield 'empty' => ['', null];
     }
 
-    /**
-     * @dataProvider maxVersionProvider
-     */
+    #[DataProvider('maxVersionProvider')]
     public function testMaxVersionExcludesBase(string $maxVersion, bool $expected): void
     {
         static::assertSame($expected, PluginMetaParser::maxVersionExcludesBase($maxVersion));
@@ -97,7 +95,7 @@ class UmstiegsCheckTest extends TestCase
     /**
      * @return Generator<string, array{string, bool}>
      */
-    public function maxVersionProvider(): Generator
+    public static function maxVersionProvider(): Generator
     {
         yield '5.7.99 allows 5.7.20' => ['5.7.99', false];
         yield '5.7.20 allows 5.7.20' => ['5.7.20', false];
@@ -110,9 +108,7 @@ class UmstiegsCheckTest extends TestCase
         yield 'empty' => ['', false];
     }
 
-    /**
-     * @dataProvider encoderProvider
-     */
+    #[DataProvider('encoderProvider')]
     public function testEncoderDetection(string $head, ?string $expected): void
     {
         static::assertSame($expected, EncoderDetector::detect($head));
@@ -121,7 +117,7 @@ class UmstiegsCheckTest extends TestCase
     /**
      * @return Generator<string, array{string, string|null}>
      */
-    public function encoderProvider(): Generator
+    public static function encoderProvider(): Generator
     {
         yield 'ionCube loader check' => ["<?php //0046a\nif(!extension_loaded('ionCube Loader')){\$__oc=strtolower(substr(php_uname(),0,3));", 'ionCube'];
         yield 'ionCube header only' => ["<?php //004fb\n// binary data", 'ionCube'];
@@ -193,11 +189,10 @@ XML;
     }
 
     /**
-     * @dataProvider grantProvider
-     *
      * @param list<string> $grants
      * @param list<string> $expected
      */
+    #[DataProvider('grantProvider')]
     public function testMissingPrivileges(array $grants, array $expected): void
     {
         static::assertSame($expected, GrantParser::missingPrivileges($grants, 'shop_db'));
@@ -206,7 +201,7 @@ XML;
     /**
      * @return Generator<string, array{list<string>, list<string>}>
      */
-    public function grantProvider(): Generator
+    public static function grantProvider(): Generator
     {
         yield 'all privileges on database' => [['GRANT USAGE ON *.* TO `shop`@`localhost`', 'GRANT ALL PRIVILEGES ON `shop_db`.* TO `shop`@`localhost`'], []];
         yield 'all on everything' => [["GRANT ALL PRIVILEGES ON *.* TO 'root'@'localhost' WITH GRANT OPTION"], []];

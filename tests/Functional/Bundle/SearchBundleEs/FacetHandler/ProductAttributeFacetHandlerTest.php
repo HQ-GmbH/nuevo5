@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundleEs\FacetHandler;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -42,9 +43,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Tests\Functional\Bundle\SearchBundleEs\FacetHandler\_fixtures\ElasticResult;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 
-/**
- * @group elasticSearch
- */
+#[Group('elasticSearch')]
 class ProductAttributeFacetHandlerTest extends TestCase
 {
     use ContainerTrait;

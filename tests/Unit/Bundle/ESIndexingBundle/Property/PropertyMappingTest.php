@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\ESIndexingBundle\Property;
@@ -33,8 +36,8 @@ class PropertyMappingTest extends TestCase
 {
     public function testDynamicIsTrueInDefault()
     {
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
+        $shop = static::createStub(Shop::class);
 
         $propertyMapping = new PropertyMapping($fieldMapping);
 
@@ -45,8 +48,8 @@ class PropertyMappingTest extends TestCase
 
     public function testDynamicIsFalseWhenFalseIsPassed()
     {
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
+        $shop = static::createStub(Shop::class);
 
         $propertyMapping = new PropertyMapping($fieldMapping, false);
 
@@ -57,8 +60,8 @@ class PropertyMappingTest extends TestCase
 
     public function testDynamicIsTrueWhenTrueIsPassed()
     {
-        $fieldMapping = $this->getMockBuilder(FieldMapping::class)->disableOriginalConstructor()->getMock();
-        $shop = $this->getMockBuilder(Shop::class)->disableOriginalConstructor()->getMock();
+        $fieldMapping = static::createStub(FieldMapping::class);
+        $shop = static::createStub(Shop::class);
 
         $propertyMapping = new PropertyMapping($fieldMapping, true);
 

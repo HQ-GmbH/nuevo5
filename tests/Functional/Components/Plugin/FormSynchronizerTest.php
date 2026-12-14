@@ -30,11 +30,14 @@ namespace Shopware\Tests\Functional\Components\Plugin;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\EntityRepository;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Plugin\FormSynchronizer;
 use Shopware\Models\Config\Form;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Tests\Functional\Components\Theme\Base;
 
+#[AllowMockObjectsWithoutExpectations]
 class FormSynchronizerTest extends Base
 {
     public const CONFIG_1 = [
@@ -97,9 +100,7 @@ class FormSynchronizerTest extends Base
         static::assertEquals(1, $this->form->getElements()->count());
     }
 
-    /**
-     * @depends testAddFormItems
-     */
+    #[Depends('testAddFormItems')]
     public function testNewFormFieldSorted()
     {
         $this->synchronizer->synchronize(new Plugin(), self::CONFIG_2);
@@ -119,11 +120,11 @@ class FormSynchronizerTest extends Base
             ->method('findOneBy')
             ->willReturn($this->form);
 
-        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder = static::createStub(QueryBuilder::class);
         $queryBuilder->method('executeStatement')
             ->willReturn(0);
 
-        $connection = $this->createMock(Connection::class);
+        $connection = static::createStub(Connection::class);
         $connection->method('createQueryBuilder')
             ->willReturn($queryBuilder);
 

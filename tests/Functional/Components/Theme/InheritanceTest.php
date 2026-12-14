@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Components\Theme;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Theme\Inheritance;
@@ -36,6 +37,7 @@ use Shopware\Components\Theme\PathResolver;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 
+#[AllowMockObjectsWithoutExpectations]
 class InheritanceTest extends Base
 {
     protected function setUp(): void

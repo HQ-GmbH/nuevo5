@@ -28,6 +28,7 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Plugin_TestCase;
+use PHPUnit\Framework\Attributes\Ticket;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
@@ -46,9 +47,7 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
         Shopware()->Models()->getConnection()->executeStatement($sql);
     }
 
-    /**
-     * @ticket SW-23211
-     */
+    #[Ticket('SW-23211')]
     public function testNewsletterGroup(): void
     {
         $this->dispatch('/backend/NewsletterManager/getGroups');

@@ -22,21 +22,24 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\EsBackendBundle;
 
 use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\EsBackendBundle\SearchQueryBuilder;
 
 class SearchQueryBuilderTest extends TestCase
 {
     /**
-     * @dataProvider buildQueryDataProvider
-     *
      * @param array{bool: array{should: array<array<string, array<string, array<string, string|int>>>>}} $expectedArray
      */
+    #[DataProvider('buildQueryDataProvider')]
     public function testBuildQuery(string $term, array $expectedArray): void
     {
         $query = (new SearchQueryBuilder())->buildQuery(['swag_all' => 1], $term);
@@ -44,7 +47,7 @@ class SearchQueryBuilderTest extends TestCase
         static::assertSame($expectedArray, $query->toArray());
     }
 
-    public function buildQueryDataProvider(): Generator
+    public static function buildQueryDataProvider(): Generator
     {
         yield [
             'foo bar',

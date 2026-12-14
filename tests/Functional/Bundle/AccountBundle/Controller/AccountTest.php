@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Bundle\AccountBundle\Controller;
 use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use Enlight_Components_Session_Namespace;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use PHPUnit\Framework\Attributes\Ticket;
 use Shopware_Components_Config;
 use Shopware_Components_Modules;
 use Symfony\Component\DependencyInjection\Container;
@@ -52,9 +53,8 @@ class AccountTest extends ControllerTestCase
 
     /**
      * Test if the download goes through php
-     *
-     * @ticket SW-5226
      */
+    #[Ticket('SW-5226')]
     public function testDownloadESDViaPhp(): void
     {
         $loremIpsum = 'Lorem ipsum dolor sit amet, consetetur sadipscing elitr,
@@ -100,9 +100,8 @@ class AccountTest extends ControllerTestCase
     /**
      * Checks that the login don't work with the MD5 encrypted password.
      * This is only valid if the parameter $ignoreAccountMode is set with the MD5 encrypted password.
-     *
-     * @ticket SW-5409
      */
+    #[Ticket('SW-5409')]
     public function testNormalLogin(): void
     {
         static::assertEmpty($this->session->offsetGet('sUserId'));
@@ -123,9 +122,8 @@ class AccountTest extends ControllerTestCase
     /**
      * Checks that the login don't work with the MD5 encrypted password.
      * This is only valid if the parameter $ignoreAccountMode is set with the MD5 encrypted password.
-     *
-     * @ticket SW-5409
      */
+    #[Ticket('SW-5409')]
     public function testHashPostLogin(): void
     {
         // test with md5 password and without the ignoreAccountMode parameter
@@ -142,9 +140,8 @@ class AccountTest extends ControllerTestCase
     /**
      * Checks that the login don't work with the MD5 encrypted password.
      * This is only valid if the parameter $ignoreAccountMode is set with the MD5 encrypted password.
-     *
-     * @ticket SW-5409
      */
+    #[Ticket('SW-5409')]
     public function testWithoutIgnoreLogin(): void
     {
         // test the internal call of the method with the $ignoreAccountMode parameter
@@ -181,9 +178,8 @@ class AccountTest extends ControllerTestCase
     /**
      * Checks that the login don't work with the MD5 encrypted password.
      * This is only valid if the parameter $ignoreAccountMode is set with the MD5 encrypted password.
-     *
-     * @ticket SW-5409
      */
+    #[Ticket('SW-5409')]
     public function testWithIgnoreLogin(): void
     {
         // test the internal call of the method without the $ignoreAccountMode parameter

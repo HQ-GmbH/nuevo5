@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Throwable;
 
@@ -127,10 +128,9 @@ class ListActionsWithStringPagingTest extends Enlight_Components_Test_Controller
     }
 
     /**
-     * @dataProvider listActionProvider
-     *
      * @param array<string, string> $params
      */
+    #[DataProvider('listActionProvider')]
     public function testListActionAcceptsStringOffsetAndLimit(string $uri, array $params = []): void
     {
         $this->Request()->setMethod('GET');

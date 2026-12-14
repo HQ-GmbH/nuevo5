@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\ContentTypeBundle\Services;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\ContentTypeBundle\Field\IntegerField;
 use Shopware\Bundle\ContentTypeBundle\Field\TextField;
@@ -45,31 +49,25 @@ class ExtjsBuilderTest extends TestCase
         $this->service = Shopware()->Container()->get(ExtjsBuilderInterface::class);
     }
 
-    /**
-     * @dataProvider dataProviderModelFields
-     */
+    #[DataProvider('dataProviderModelFields')]
     public function testModelFields(Type $type, array $expectedResult): void
     {
         static::assertSame($expectedResult, $this->service->buildModelFields($type));
     }
 
-    /**
-     * @dataProvider dataProviderColumnFields
-     */
+    #[DataProvider('dataProviderColumnFields')]
     public function testColumns(Type $type, array $expectedResult): void
     {
         static::assertSame($expectedResult, $this->service->buildColumns($type));
     }
 
-    /**
-     * @dataProvider dataProviderFieldSets
-     */
+    #[DataProvider('dataProviderFieldSets')]
     public function testFieldSets(Type $type, array $expectedResult): void
     {
         static::assertSame($expectedResult, $this->service->buildFieldSets($type));
     }
 
-    public function dataProviderModelFields(): array
+    public static function dataProviderModelFields(): array
     {
         return [
             [
@@ -134,7 +132,7 @@ class ExtjsBuilderTest extends TestCase
         ];
     }
 
-    public function dataProviderColumnFields(): array
+    public static function dataProviderColumnFields(): array
     {
         return [
             [
@@ -167,7 +165,7 @@ class ExtjsBuilderTest extends TestCase
         ];
     }
 
-    public function dataProviderFieldSets(): array
+    public static function dataProviderFieldSets(): array
     {
         return [
             [

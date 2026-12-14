@@ -56,7 +56,7 @@ class AccountManagerServiceStoreAvailabilityTest extends TestCase
 
     public function testFailingPingIsNotAvailableAndThrowsNothing(): void
     {
-        $httpClient = $this->createMock(HttpClientInterface::class);
+        $httpClient = static::createStub(HttpClientInterface::class);
         $httpClient->method('get')->willThrowException(new RequestException('Connection refused'));
 
         static::assertFalse($this->createService($httpClient, true)->isStoreAvailable());
@@ -75,23 +75,23 @@ class AccountManagerServiceStoreAvailabilityTest extends TestCase
 
     private function createService(HttpClientInterface $httpClient, bool $enabled): AccountManagerService
     {
-        $verifier = $this->createMock(OpenSSLVerifier::class);
+        $verifier = static::createStub(OpenSSLVerifier::class);
         $verifier->method('isSystemSupported')->willReturn(true);
         $verifier->method('isValid')->willReturn(true);
 
         $storeClient = new StoreClient(
             $httpClient,
             $enabled ? 'https://store.example.invalid' : '',
-            $this->createMock(StructHydrator::class),
+            static::createStub(StructHydrator::class),
             $verifier,
             $enabled
         );
 
         return new AccountManagerService(
             $storeClient,
-            $this->createMock(StructHydrator::class),
-            $this->createMock(Shopware_Components_Snippet_Manager::class),
-            $this->createMock(ModelManager::class)
+            static::createStub(StructHydrator::class),
+            static::createStub(Shopware_Components_Snippet_Manager::class),
+            static::createStub(ModelManager::class)
         );
     }
 }

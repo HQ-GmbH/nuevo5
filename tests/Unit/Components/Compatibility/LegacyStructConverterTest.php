@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Compatibility;
@@ -98,26 +101,26 @@ class LegacyStructConverterTest extends TestCase
 
     private function createConverter(): LegacyStructConverter
     {
-        $config = $this->createMock(Shopware_Components_Config::class);
+        $config = static::createStub(Shopware_Components_Config::class);
         $config->method('get')->willReturnMap([
             ['useShortDescriptionInListing', null, true],
         ]);
 
-        $contextService = $this->createMock(ContextServiceInterface::class);
+        $contextService = static::createStub(ContextServiceInterface::class);
         $contextService->method('getShopContext')->willReturn($this->createShopContext());
 
-        $eventManager = $this->createMock(ContainerAwareEventManager::class);
+        $eventManager = static::createStub(ContainerAwareEventManager::class);
         $eventManager->method('filter')->willReturnArgument(1);
 
         return new LegacyStructConverter(
             $config,
             $contextService,
             $eventManager,
-            $this->createMock(MediaServiceInterface::class),
-            $this->createMock(Connection::class),
-            $this->createMock(ModelManager::class),
-            $this->createMock(CategoryServiceInterface::class),
-            $this->createMock(Container::class)
+            static::createStub(MediaServiceInterface::class),
+            static::createStub(Connection::class),
+            static::createStub(ModelManager::class),
+            static::createStub(CategoryServiceInterface::class),
+            static::createStub(Container::class)
         );
     }
 }

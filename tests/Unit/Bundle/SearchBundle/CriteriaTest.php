@@ -22,21 +22,24 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\SearchBundle;
 
 use DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SearchBundle\Criteria;
 
 class CriteriaTest extends TestCase
 {
     /**
-     * @dataProvider invalidCriteriaLimit
-     *
      * @param int $limit
      */
+    #[DataProvider('invalidCriteriaLimit')]
     public function testInvalidCriteriaLimit($limit): void
     {
         $this->expectException('InvalidArgumentException');
@@ -45,10 +48,9 @@ class CriteriaTest extends TestCase
     }
 
     /**
-     * @dataProvider validCriteriaLimit
-     *
      * @param int $limit
      */
+    #[DataProvider('validCriteriaLimit')]
     public function testValidCriteriaLimit($limit): void
     {
         $criteria = new Criteria();
@@ -57,10 +59,9 @@ class CriteriaTest extends TestCase
     }
 
     /**
-     * @dataProvider invalidCriteriaOffset
-     *
      * @param int $offset
      */
+    #[DataProvider('invalidCriteriaOffset')]
     public function testInvalidCriteriaOffset($offset): void
     {
         $this->expectException('InvalidArgumentException');
@@ -69,10 +70,9 @@ class CriteriaTest extends TestCase
     }
 
     /**
-     * @dataProvider validCriteriaOffset
-     *
      * @param int $offset
      */
+    #[DataProvider('validCriteriaOffset')]
     public function testValidCriteriaOffset($offset): void
     {
         $criteria = new Criteria();
@@ -80,7 +80,7 @@ class CriteriaTest extends TestCase
         static::assertEquals($offset, $criteria->getOffset());
     }
 
-    public function validCriteriaLimit(): array
+    public static function validCriteriaLimit(): array
     {
         return [
             [1],
@@ -89,7 +89,7 @@ class CriteriaTest extends TestCase
         ];
     }
 
-    public function validCriteriaOffset(): array
+    public static function validCriteriaOffset(): array
     {
         return [
             [0],
@@ -98,7 +98,7 @@ class CriteriaTest extends TestCase
         ];
     }
 
-    public function invalidCriteriaOffset(): array
+    public static function invalidCriteriaOffset(): array
     {
         return [
             [-1],
@@ -109,7 +109,7 @@ class CriteriaTest extends TestCase
         ];
     }
 
-    public function invalidCriteriaLimit(): array
+    public static function invalidCriteriaLimit(): array
     {
         return [
             [0],

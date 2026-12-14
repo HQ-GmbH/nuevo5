@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Commands;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Commands\StoreCommand;
 use Shopware\Commands\StoreDownloadCommand;
@@ -47,9 +48,7 @@ class StoreCommandDisabledTest extends TestCase
         yield 'sw:store:list:updates' => [new StoreListUpdatesCommand()];
     }
 
-    /**
-     * @dataProvider provideStoreCommands
-     */
+    #[DataProvider('provideStoreCommands')]
     public function testCommandRefusesToRunWhileStoreIsDisabled(StoreCommand $command): void
     {
         $container = $this->createMock(Container::class);
@@ -66,9 +65,7 @@ class StoreCommandDisabledTest extends TestCase
         static::assertStringContainsString('deprecated', $text);
     }
 
-    /**
-     * @dataProvider provideStoreCommands
-     */
+    #[DataProvider('provideStoreCommands')]
     public function testCommandIsMarkedAsDeprecated(StoreCommand $command): void
     {
         static::assertStringStartsWith(StoreCommand::DEPRECATION_NOTE, $command->getDescription());

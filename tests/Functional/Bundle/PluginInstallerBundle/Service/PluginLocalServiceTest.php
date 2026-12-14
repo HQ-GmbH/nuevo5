@@ -46,7 +46,7 @@ class PluginLocalServiceTest extends TestCase
 
     public function testGetPlugins(): void
     {
-        $installerService = $this->createMock(InstallerService::class);
+        $installerService = static::createStub(InstallerService::class);
         $installerService->method('getPluginPath')->willReturn('plugin/path');
         $pluginLocalService = new PluginLocalService(
             $this->getContainer()->get(Connection::class),

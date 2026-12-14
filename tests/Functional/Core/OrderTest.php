@@ -33,6 +33,9 @@ use Doctrine\ORM\AbstractQuery;
 use Enlight_Components_Mail;
 use Enlight_Controller_Request_RequestHttp as ShopwareRequest;
 use Enlight_Event_EventArgs;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Models\Article\Detail as ProductVariant;
@@ -45,6 +48,7 @@ use sOrder;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Zend_Db_Expr;
 
+#[CoversMethod(sOrder::class, 'sendMail')]
 class OrderTest extends TestCase
 {
     public static string $sessionId;
@@ -71,11 +75,7 @@ class OrderTest extends TestCase
         static::assertSame($next, $current + 1);
     }
 
-    /**
-     * @covers \sOrder::sendMail
-     *
-     * @ticket SW-8261
-     */
+    #[Ticket('SW-8261')]
     public function testSendMailPaymentData(): void
     {
         // First, block email sending, so we don't get an exception or spam someone.
@@ -432,9 +432,7 @@ class OrderTest extends TestCase
         }
     }
 
-    /**
-     * @depends testSCreateTemporaryOrder
-     */
+    #[Depends('testSCreateTemporaryOrder')]
     public function testSDeleteTemporaryOrder(): void
     {
         $order = Shopware()->Models()->createQueryBuilder()

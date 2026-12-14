@@ -23,6 +23,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\StoreFrontBundle\Service;
@@ -48,13 +51,13 @@ class BlogServiceTest extends TestCase
             $blogs[$id] = $blog;
         }
 
-        $gatewayMock = $this->getMockBuilder(BlogGatewayInterface::class)->disableOriginalConstructor()->getMock();
+        $gatewayMock = $this->createMock(BlogGatewayInterface::class);
         $gatewayMock->expects(static::once())
             ->method('getList')
             ->willReturn($blogs);
 
-        $mediaMock = $this->getMockBuilder(MediaService::class)->disableOriginalConstructor()->getMock();
-        $contextMock = $this->getMockBuilder(ShopContextInterface::class)->getMock();
+        $mediaMock = static::createStub(MediaService::class);
+        $contextMock = static::createStub(ShopContextInterface::class);
 
         $data = (new BlogService($gatewayMock, $mediaMock))->getList([1, 2, 3, 4], $contextMock);
 
