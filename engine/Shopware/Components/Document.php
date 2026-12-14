@@ -325,7 +325,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             $path = sprintf('documents/%s.pdf', $this->_documentHash);
 
             $filesystem = Shopware()->Container()->get('shopware.filesystem.private');
-            $filesystem->put($path, $pdf);
+            $filesystem->write($path, $pdf);
         }
     }
 

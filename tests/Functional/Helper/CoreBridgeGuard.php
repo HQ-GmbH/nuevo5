@@ -31,6 +31,7 @@ use Stringable;
  *   (Nuevo5\Components\ResultLimit::normalize())
  * - SQL function calls given as strings to Zend_Db_Select::order()/group() (engine/Library/Zend/Db/Select.php)
  * - log processors that take the record as array (Monolog 1/2; Nuevo5\Components\Log\LegacyArrayProcessor)
+ * - methods of Flysystem 1 on the filesystems of the core (Nuevo5\Components\Filesystem\LegacyFilesystemMethods)
  *
  * Registered in tests/Functional/bootstrap.php: every use of these bridges during the functional tests throws
  * a LogicException with the calling code, unless the test runs it inside allow() on purpose. Uses that are
@@ -47,6 +48,13 @@ final class CoreBridgeGuard extends AbstractLogger
     public const LINK_ZEND_SELECT_EXPRESSION = BridgeDeprecation::DOCUMENTATION . '#zend-db-select-order-expression';
 
     public const LINK_MONOLOG_ARRAY_PROCESSOR = BridgeDeprecation::DOCUMENTATION . '#monolog-array-processor';
+
+    /**
+     * Prefix of the links of the Flysystem 1 methods (one identifier per method, e.g. "flysystem-put").
+     */
+    public const LINK_PREFIX_FLYSYSTEM = BridgeDeprecation::DOCUMENTATION . '#flysystem-';
+
+    private const ADVICE_FLYSYSTEM = 'Method of Flysystem 1 called on a filesystem by %s. Use the method of League\Flysystem\FilesystemOperator (Flysystem 3), e.g. write() instead of put(), fileSize() instead of getSize().';
 
     /**
      * Guarded bridges: link of the deprecation => advice for the error message.
@@ -107,14 +115,18 @@ final class CoreBridgeGuard extends AbstractLogger
     public function log($level, $message, array $context = []): void
     {
         $link = $context['link'] ?? null;
-        if (!\is_string($link) || !isset(self::ADVICE[$link]) || self::$allowed > 0) {
+        if (!\is_string($link) || self::$allowed > 0) {
+            return;
+        }
+        $advice = self::ADVICE[$link] ?? (str_starts_with($link, self::LINK_PREFIX_FLYSYSTEM) ? self::ADVICE_FLYSYSTEM : null);
+        if ($advice === null) {
             return;
         }
 
         $caller = self::findCaller();
         self::$violations[$caller] = (self::$violations[$caller] ?? 0) + 1;
 
-        throw new LogicException(sprintf(self::ADVICE[$link], $caller));
+        throw new LogicException(sprintf($advice, $caller));
     }
 
     /**
@@ -169,6 +181,8 @@ final class CoreBridgeGuard extends AbstractLogger
                 || str_contains($file, '/engine/Library/Zend/Db/')
                 || str_contains($file, '/engine/Nuevo5/Components/Log/')
                 || str_contains($file, '/engine/Shopware/Components/Logger.php')
+                || str_contains($file, '/engine/Nuevo5/Components/Filesystem/')
+                || str_contains($file, '/engine/Shopware/Components/Filesystem/PrefixFilesystem.php')
             ) {
                 continue;
             }

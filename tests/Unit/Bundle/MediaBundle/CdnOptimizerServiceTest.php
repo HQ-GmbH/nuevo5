@@ -20,12 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Bundle\MediaBundle;
 
-use League\Flysystem\FileNotFoundException;
-use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\UnableToWriteFile;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\CdnOptimizerService;
 use Shopware\Bundle\MediaBundle\MediaService;
@@ -36,10 +39,7 @@ class CdnOptimizerServiceTest extends TestCase
 {
     public function testDeleteOfTempFileOnException()
     {
-        $filesystemMock = $this->getMockBuilder(Filesystem::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['writeStream', 'readStream', 'delete'])
-            ->getMock();
+        $filesystemMock = $this->createMock(FilesystemOperator::class);
 
         $filesystemMock
             ->expects(static::once())
@@ -55,15 +55,12 @@ class CdnOptimizerServiceTest extends TestCase
             ->expects(static::once())
             ->method('delete');
 
-        $mediaServiceAdapterMock = $this->getMockBuilder(Filesystem::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['updateStream', 'readStream'])
-            ->getMock();
+        $mediaServiceAdapterMock = $this->createMock(FilesystemOperator::class);
 
         $mediaServiceAdapterMock
             ->expects(static::once())
-            ->method('updateStream')
-            ->willThrowException(new FileNotFoundException('test.file'));
+            ->method('writeStream')
+            ->willThrowException(UnableToWriteFile::atLocation('test.file'));
 
         $mediaServiceAdapterMock
             ->expects(static::once())
@@ -96,16 +93,13 @@ class CdnOptimizerServiceTest extends TestCase
             $filesystemMock
         );
 
-        $this->expectException(FileNotFoundException::class);
+        $this->expectException(UnableToWriteFile::class);
         $cdnOptimizerService->optimize('hello.world');
     }
 
     public function testHappyCase()
     {
-        $filesystemMock = $this->getMockBuilder(Filesystem::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['writeStream', 'readStream', 'delete'])
-            ->getMock();
+        $filesystemMock = $this->createMock(FilesystemOperator::class);
 
         $filesystemMock
             ->expects(static::once())
@@ -121,14 +115,11 @@ class CdnOptimizerServiceTest extends TestCase
             ->expects(static::once())
             ->method('delete');
 
-        $mediaServiceAdapterMock = $this->getMockBuilder(Filesystem::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['updateStream', 'readStream'])
-            ->getMock();
+        $mediaServiceAdapterMock = $this->createMock(FilesystemOperator::class);
 
         $mediaServiceAdapterMock
             ->expects(static::once())
-            ->method('updateStream')
+            ->method('writeStream')
             ->withAnyParameters();
 
         $mediaServiceAdapterMock

@@ -27,23 +27,51 @@
 
 namespace Shopware\Tests\Unit\Components\Filesystem;
 
+use Doctrine\Deprecations\Deprecation;
 use InvalidArgumentException;
-use League\Flysystem\AdapterInterface;
-use League\Flysystem\FilesystemInterface;
-use League\Flysystem\PluginInterface;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\StorageAttributes;
+use Nuevo5\Components\BridgeDeprecation;
+use Nuevo5\Components\Filesystem\CompatibleFilesystem;
+use Nuevo5\Components\Filesystem\LegacyDirectoryListing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use RuntimeException;
 use Shopware\Components\Filesystem\PrefixFilesystem;
+use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 
+/**
+ * nuevo5: Flysystem 3; tested against a local filesystem in a temporary directory instead of mocks of Flysystem 1.
+ */
 class PrefixFilesystemTest extends TestCase
 {
+    private const PREFIX = 'plugins/swag_simple_test/';
+
+    private string $root;
+
+    private CompatibleFilesystem $inner;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/n5prefix' . bin2hex(random_bytes(4));
+        $this->inner = new CompatibleFilesystem(new LocalFilesystemAdapter($this->root));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->inner->deleteDirectory('');
+        if (is_dir($this->root)) {
+            rmdir($this->root);
+        }
+    }
+
     /**
      * Call protected/private method of a class.
      *
-     * @param object $object     instantiated object that we will run method on
-     * @param string $methodName Method name to call
-     * @param array  $parameters array of parameters to pass into method
+     * @param object       $object     instantiated object that we will run method on
+     * @param string       $methodName Method name to call
+     * @param array<mixed> $parameters array of parameters to pass into method
      *
      * @return mixed method return
      */
@@ -55,21 +83,18 @@ class PrefixFilesystemTest extends TestCase
         return $method->invokeArgs($object, $parameters);
     }
 
-    public function testEmptyPrefix()
+    public function testEmptyPrefix(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The prefix must not be empty.');
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $prefix = '';
-
-        new PrefixFilesystem($filesystem, $prefix);
+        new PrefixFilesystem($this->createMock(FilesystemOperator::class), '');
     }
 
     /**
-     * @return array
+     * @return list<array{string, string}>
      */
-    public function getPrefixNormalizationData()
+    public static function getPrefixNormalizationData(): array
     {
         return [
             ['simplePrefix', 'simplePrefix/'],
@@ -85,9 +110,9 @@ class PrefixFilesystemTest extends TestCase
     }
 
     /**
-     * @return array
+     * @return list<array{string, string, string}>
      */
-    public function getStripPrefixData()
+    public static function getStripPrefixData(): array
     {
         return [
             ['simplePrefix', 'simplePrefix/swag/file.txt', 'swag/file.txt'],
@@ -99,412 +124,156 @@ class PrefixFilesystemTest extends TestCase
 
     /**
      * @dataProvider getPrefixNormalizationData
-     *
-     * @param string $prefix
-     * @param string $expectedPrefix
      */
-    public function testPrefixNormalization($prefix, $expectedPrefix)
+    public function testPrefixNormalization(string $prefix, string $expectedPrefix): void
     {
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
+        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), $prefix);
 
-        static::assertSame(
-            $expectedPrefix,
-            $this->invokeMethod($prefixFilesystem, 'normalizePrefix', [$prefix])
-        );
+        static::assertSame($expectedPrefix, $this->invokeMethod($prefixFilesystem, 'normalizePrefix', [$prefix]));
     }
 
     /**
      * @dataProvider getStripPrefixData
-     *
-     * @param string $prefix
-     * @param string $path
-     * @param string $expectedPath
      */
-    public function testStripPrefix($prefix, $path, $expectedPath)
+    public function testStripPrefix(string $prefix, string $path, string $expectedPath): void
     {
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
+        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), $prefix);
 
-        static::assertSame(
-            $expectedPath,
-            $this->invokeMethod($prefixFilesystem, 'stripPrefix', [$path])
-        );
+        static::assertSame($expectedPath, $prefixFilesystem->stripPrefix($path));
     }
 
-    public function testHasPrefixed()
+    public function testReadAndWriteArePrefixed(): void
     {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
+        $prefixFilesystem = new PrefixFilesystem($this->inner, self::PREFIX);
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('has');
+        $prefixFilesystem->write('test/file.txt', 'Inhalt');
 
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->has($path);
+        static::assertTrue($this->inner->fileExists(self::PREFIX . 'test/file.txt'));
+        static::assertTrue($prefixFilesystem->has('test/file.txt'));
+        static::assertTrue($prefixFilesystem->fileExists('test/file.txt'));
+        static::assertTrue($prefixFilesystem->directoryExists('test'));
+        static::assertSame('Inhalt', $prefixFilesystem->read('test/file.txt'));
+        $stream = $prefixFilesystem->readStream('test/file.txt');
+        static::assertSame('Inhalt', stream_get_contents($stream));
+        fclose($stream);
+        static::assertSame(6, $prefixFilesystem->fileSize('test/file.txt'));
+        static::assertSame('text/plain', $prefixFilesystem->mimeType('test/file.txt'));
+        static::assertGreaterThan(0, $prefixFilesystem->lastModified('test/file.txt'));
+        static::assertSame('public', $prefixFilesystem->visibility('test/file.txt'));
+
+        $prefixFilesystem->copy('test/file.txt', 'test/copy.txt');
+        $prefixFilesystem->move('test/copy.txt', 'other/moved.txt');
+        static::assertTrue($this->inner->fileExists(self::PREFIX . 'other/moved.txt'));
+        static::assertFalse($prefixFilesystem->fileExists('test/copy.txt'));
+
+        $prefixFilesystem->delete('other/moved.txt');
+        $prefixFilesystem->deleteDirectory('other');
+        static::assertFalse($this->inner->directoryExists(self::PREFIX . 'other'));
+        $prefixFilesystem->createDirectory('created');
+        static::assertTrue($this->inner->directoryExists(self::PREFIX . 'created'));
     }
 
-    public function testReadPrefixed()
+    public function testListContentsStripsThePrefix(): void
     {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
+        $this->inner->write(self::PREFIX . 'my/file.txt', 'Inhalt');
+        $this->inner->createDirectory(self::PREFIX . 'testDir');
+        $this->inner->write('outside.txt', 'x');
+        $prefixFilesystem = new PrefixFilesystem($this->inner, self::PREFIX);
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('read');
+        $paths = [];
+        foreach ($prefixFilesystem->listContents('', true) as $item) {
+            $paths[$item->path()] = $item->type();
+        }
+        ksort($paths);
 
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->read($path);
+        static::assertSame(['my' => StorageAttributes::TYPE_DIRECTORY, 'my/file.txt' => StorageAttributes::TYPE_FILE, 'testDir' => StorageAttributes::TYPE_DIRECTORY], $paths);
     }
 
-    public function testReadStreamPrefixed()
+    public function testLegacyMethodsOfFlysystem1ReportDeprecations(): void
     {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
+        Deprecation::enableTrackingDeprecations();
+        $link = BridgeDeprecation::DOCUMENTATION . '#flysystem-put';
+        $before = Deprecation::getTriggeredDeprecations()[$link] ?? 0;
+        $prefixFilesystem = new PrefixFilesystem($this->inner, self::PREFIX);
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('readStream');
+        // the bridges are meant for plugins; the guard of the functional tests allows them here on purpose
+        CoreBridgeGuard::allow(function () use ($prefixFilesystem): void {
+            static::assertTrue($prefixFilesystem->put('legacy.txt', 'alt'));
+            static::assertTrue($prefixFilesystem->update('legacy.txt', 'neu'));
+            static::assertSame(3, $prefixFilesystem->getSize('legacy.txt'));
+            static::assertGreaterThan(0, $prefixFilesystem->getTimestamp('legacy.txt'));
+            static::assertSame('text/plain', $prefixFilesystem->getMimetype('legacy.txt'));
+            static::assertSame('public', $prefixFilesystem->getVisibility('legacy.txt'));
+            $metadata = $prefixFilesystem->getMetadata('legacy.txt');
+            static::assertSame(['file', 'legacy.txt', 3], [$metadata['type'], $metadata['path'], $metadata['size'] ?? null]);
+            static::assertTrue($prefixFilesystem->rename('legacy.txt', 'renamed.txt'));
+            static::assertTrue($prefixFilesystem->createDir('dir'));
+            static::assertTrue($prefixFilesystem->deleteDir('dir'));
+            static::assertSame('neu', $prefixFilesystem->readAndDelete('renamed.txt'));
+            static::assertFalse($this->inner->fileExists(self::PREFIX . 'renamed.txt'));
+        });
 
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->readStream($path);
+        static::assertSame($before + 1, Deprecation::getTriggeredDeprecations()[$link] ?? 0);
     }
 
-    public function testListContentsPrefixed()
+    public function testListContentsKeepsArrayKeysOfFlysystem1ForPlugins(): void
     {
-        $prefix = 'plugins/swag_simple_test/';
+        Deprecation::enableTrackingDeprecations();
+        $keys = BridgeDeprecation::DOCUMENTATION . '#flysystem-listcontents-keys';
+        $count = BridgeDeprecation::DOCUMENTATION . '#flysystem-listcontents-count';
+        $beforeKeys = Deprecation::getTriggeredDeprecations()[$keys] ?? 0;
+        $beforeCount = Deprecation::getTriggeredDeprecations()[$count] ?? 0;
+        $this->inner->write(self::PREFIX . 'export/liste.csv', 'a;b');
+        $prefixFilesystem = new PrefixFilesystem($this->inner, self::PREFIX);
 
-        $returnListContent = [
-            [
-                'dirname' => '',
-                'basename' => 'testDir',
-                'filename' => 'testDir',
-                'path' => 'plugins/swag_simple_test/testDir',
-                'type' => 'dir',
-            ],
-            [
-                'path' => 'plugins/swag_simple_test/my/file.txt',
-                'timestamp' => 1488375339,
-                'dirname' => 'plugins/swag_simple_test/my',
-                'mimetype' => 'application/octet-stream',
-                'size' => 14,
-                'type' => 'file',
-                'basename' => 'file.txt',
-                'extension' => 'txt',
-                'filename' => 'file',
-            ],
-        ];
+        CoreBridgeGuard::allow(static function () use ($prefixFilesystem): void {
+            $listing = $prefixFilesystem->listContents('export');
+            static::assertCount(1, $listing);
+            $entries = $listing->toArray();
+            static::assertSame('export/liste.csv', $entries[0]['path']);
+            static::assertSame('file', $entries[0]['type']);
+            static::assertSame('liste.csv', $entries[0]['basename']);
+            static::assertSame('export', $entries[0]['dirname']);
+            static::assertSame('liste', $entries[0]['filename']);
+            static::assertSame('csv', $entries[0]['extension']);
+            static::assertSame(3, $entries[0]['size']);
+            static::assertGreaterThan(0, $entries[0]['timestamp']);
+            static::assertTrue(isset($entries[0]['basename']));
+        });
 
-        $expectedListContent = [
-            [
-                'dirname' => '',
-                'basename' => 'testDir',
-                'filename' => 'testDir',
-                'path' => 'testDir',
-                'type' => 'dir',
-            ],
-            [
-                'path' => 'my/file.txt',
-                'timestamp' => 1488375339,
-                'dirname' => 'my',
-                'mimetype' => 'application/octet-stream',
-                'size' => 14,
-                'type' => 'file',
-                'basename' => 'file.txt',
-                'extension' => 'txt',
-                'filename' => 'file',
-            ],
-        ];
+        static::assertSame($beforeKeys + 6, Deprecation::getTriggeredDeprecations()[$keys] ?? 0);
+        static::assertSame($beforeCount + 1, Deprecation::getTriggeredDeprecations()[$count] ?? 0);
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('listContents')->willReturn($returnListContent);
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $content = $prefixFilesystem->listContents('');
-
-        static::assertSame($expectedListContent, $content);
+        // filter(), sortByPath() and iterating again after count() keep working
+        static::assertSame(['export/liste.csv'], array_map(
+            static fn (StorageAttributes $item): string => $item->path(),
+            $this->inner->listContents(self::PREFIX . 'export')->filter(static fn (StorageAttributes $item): bool => $item->isFile())->sortByPath()->map(
+                static fn (StorageAttributes $item): StorageAttributes => $item->withPath('export/' . basename($item->path()))
+            )->toArray()
+        ));
+        CoreBridgeGuard::allow(function (): void {
+            $listing = $this->inner->listContents(self::PREFIX . 'export');
+            static::assertInstanceOf(LegacyDirectoryListing::class, $listing);
+            static::assertCount(1, $listing);
+            static::assertSame(1, iterator_count($listing->getIterator()));
+        });
     }
 
-    public function testGetMetadata()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'myDir/file.txt';
-
-        $returnMetadata = [
-            'path' => 'plugins/swag_simple_test/myDir/file.txt',
-            'timestamp' => 1488375339,
-            'dirname' => 'plugins/swag_simple_test/myDir',
-            'mimetype' => 'application/octet-stream',
-            'size' => 14,
-            'type' => 'file',
-        ];
-
-        $expectedMetadata = [
-            'path' => 'myDir/file.txt',
-            'timestamp' => 1488375339,
-            'dirname' => 'myDir',
-            'mimetype' => 'application/octet-stream',
-            'size' => 14,
-            'type' => 'file',
-        ];
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('getMetadata')->willReturn($returnMetadata);
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $metadata = $prefixFilesystem->getMetadata($path);
-
-        static::assertSame($expectedMetadata, $metadata);
-    }
-
-    public function testGetSize()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('getSize');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->getSize($path);
-    }
-
-    public function testGetMimetype()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('getMimetype');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->getMimetype($path);
-    }
-
-    public function testGetTimestamp()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('getTimestamp');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->getTimestamp($path);
-    }
-
-    public function testGetVisibility()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('getVisibility');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->getVisibility($path);
-    }
-
-    public function testWrite()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('write');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->write($path, 'foobar');
-    }
-
-    public function testWriteStream()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('writeStream');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->writeStream($path, 'foobar');
-    }
-
-    public function testUpdate()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('update');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->update($path, 'foobar');
-    }
-
-    public function testUpdateStream()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('updateStream');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->updateStream($path, 'foobar');
-    }
-
-    public function testRename()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-        $newpath = 'test/renamed_file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('rename');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->rename($path, $newpath);
-    }
-
-    public function testCopy()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-        $newpath = 'test/renamed_file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('copy');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->copy($path, $newpath);
-    }
-
-    public function testDelete()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('delete');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->delete($path);
-    }
-
-    public function testDeleteDir()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('deleteDir');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->deleteDir($path);
-    }
-
-    public function testCreateDir()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('createDir');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->createDir($path);
-    }
-
-    public function testSetVisibility()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('setVisibility');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->setVisibility($path, AdapterInterface::VISIBILITY_PUBLIC);
-    }
-
-    public function testPut()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('put');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->put($path, 'content');
-    }
-
-    public function testPutStream()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('putStream');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->putStream($path, 'content');
-    }
-
-    public function testReadAndDelete()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('readAndDelete');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->readAndDelete($path);
-    }
-
-    public function testGet()
-    {
-        $prefix = 'plugins/swag_simple_test/';
-        $path = 'test/file.txt';
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $filesystem->expects(static::once())->method('get');
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->get($path);
-    }
-
-    public function testAddPlugin()
-    {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Filesystem plugins are not allowed in prefixed filesystems.');
-
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $prefix = 'plugins/swag_simple_test/';
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
-        $prefixFilesystem->addPlugin(new DummyFilesystemPlugin());
-    }
-
-    public function testPathTraversal()
+    public function testPathTraversalIsNotAllowed(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Path traversal is not allowed.');
 
-        $filesystem = $this->createMock(FilesystemInterface::class);
-        $prefix = 'plugins/swag_simple_test/';
-
-        $prefixFilesystem = new PrefixFilesystem($filesystem, $prefix);
+        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), self::PREFIX);
         $prefixFilesystem->has('../../../foo.bar');
     }
-}
 
-class DummyFilesystemPlugin implements PluginInterface
-{
-    public function getMethod()
+    public function testPathTraversalInTargetIsNotAllowed(): void
     {
-    }
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Path traversal is not allowed.');
 
-    public function setFilesystem(FilesystemInterface $filesystem)
-    {
+        $prefixFilesystem = new PrefixFilesystem($this->createMock(FilesystemOperator::class), self::PREFIX);
+        $prefixFilesystem->move('file.txt', '../../foo.bar');
     }
 }

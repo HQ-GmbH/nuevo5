@@ -20,14 +20,18 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
 
 use Exception;
-use League\Flysystem\Adapter\Local;
 use League\Flysystem\Filesystem;
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 
 /**
  * This decorator of the OptimizerService allows to optimize remote files on CDNs like Amazon S3, Microsoft Azure and others.
@@ -45,18 +49,18 @@ class CdnOptimizerService implements OptimizerServiceInterface
     private $mediaService;
 
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
     public function __construct(
         OptimizerServiceInterface $optimizerService,
         MediaServiceInterface $mediaService,
-        ?FilesystemInterface $filesystem = null
+        ?FilesystemOperator $filesystem = null
     ) {
         $this->optimizerService = $optimizerService;
         $this->mediaService = $mediaService;
-        $this->filesystem = $filesystem ? $filesystem : new Filesystem(new Local(sys_get_temp_dir()));
+        $this->filesystem = $filesystem ? $filesystem : new Filesystem(new LocalFilesystemAdapter(sys_get_temp_dir()));
     }
 
     /**
@@ -82,8 +86,8 @@ class CdnOptimizerService implements OptimizerServiceInterface
 
             $this->optimizerService->optimize(sys_get_temp_dir() . '/' . $tempFileName);
 
-            $mediaServiceAdapter->updateStream($filepath, $this->filesystem->readStream($tempFileName));
-        } catch (\League\Flysystem\Exception $exception) {
+            $mediaServiceAdapter->writeStream($filepath, $this->filesystem->readStream($tempFileName));
+        } catch (FilesystemException $exception) {
             throw $exception;
         } finally {
             try {

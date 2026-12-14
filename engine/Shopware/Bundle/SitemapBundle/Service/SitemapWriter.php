@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Service;
 
-use League\Flysystem\FilesystemInterface;
+use League\Flysystem\FilesystemOperator;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Shopware\Bundle\SitemapBundle\Exception\UnknownFileException;
@@ -36,7 +39,7 @@ use Shopware\Models\Shop\Shop;
 class SitemapWriter implements SitemapWriterInterface
 {
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
@@ -62,7 +65,7 @@ class SitemapWriter implements SitemapWriterInterface
 
     public function __construct(
         SitemapNameGenerator $sitemapNameGenerator,
-        FilesystemInterface $filesystem,
+        FilesystemOperator $filesystem,
         ?LoggerInterface $logger = null
     ) {
         $this->sitemapNameGenerator = $sitemapNameGenerator;
@@ -201,15 +204,21 @@ class SitemapWriter implements SitemapWriterInterface
         foreach ($this->sitemaps as $shopId => $sitemaps) {
             // Delete old sitemaps for this siteId
             foreach ($this->filesystem->listContents(sprintf('shop-%d', $shopId)) as $file) {
-                $this->filesystem->delete($file['path']);
+                if ($file->isFile()) {
+                    $this->filesystem->delete($file->path());
+                }
             }
 
             // Move new sitemaps into place
             foreach ($sitemaps as $sitemap) {
                 $sitemapFileName = $this->sitemapNameGenerator->getSitemapFilename($shopId);
                 try {
-                    $this->filesystem->write($sitemapFileName, file_get_contents($sitemap->getFilename()));
-                } catch (\League\Flysystem\Exception $exception) {
+                    $contents = file_get_contents($sitemap->getFilename());
+                    if (!\is_string($contents)) {
+                        throw \League\Flysystem\UnableToReadFile::fromLocation($sitemap->getFilename());
+                    }
+                    $this->filesystem->write($sitemapFileName, $contents);
+                } catch (\League\Flysystem\FilesystemException $exception) {
                     $this->logger->error(sprintf('Could not move sitemap to "%s" in the location for sitemaps', $sitemapFileName));
                 } finally {
                     // If we could not move the file to it's target, we remove it here to not clutter tmp dir

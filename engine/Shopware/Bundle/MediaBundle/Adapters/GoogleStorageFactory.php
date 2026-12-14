@@ -20,18 +20,22 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle\Adapters;
 
 use Google\Cloud\Storage\StorageClient;
-use Superbalist\Flysystem\GoogleStorage\GoogleStorageAdapter;
+use League\Flysystem\GoogleCloudStorage\GoogleCloudStorageAdapter;
+use League\Flysystem\Visibility;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class GoogleStorageFactory implements AdapterFactoryInterface
 {
     /**
-     * @return GoogleStorageAdapter
+     * @return GoogleCloudStorageAdapter
      */
     public function create(array $config)
     {
@@ -44,7 +48,9 @@ class GoogleStorageFactory implements AdapterFactoryInterface
 
         $bucket = $storageClient->bucket($options['bucket']);
 
-        return new GoogleStorageAdapter($storageClient, $bucket, $options['root']);
+        // nuevo5: league/flysystem-google-cloud-storage (Flysystem 3) instead of superbalist/flysystem-google-storage;
+        // objects are public unless the filesystem is configured otherwise, as before
+        return new GoogleCloudStorageAdapter($bucket, $options['root'], null, Visibility::PUBLIC);
     }
 
     /**

@@ -30,7 +30,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
-use League\Flysystem\FileNotFoundException;
+use League\Flysystem\FilesystemException;
 use Shopware\Bundle\AccountBundle\Form\Account\EmailUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PasswordUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\ProfileUpdateFormType;
@@ -456,7 +456,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
 
         try {
             $downloadService->send($filePath, $filesystem);
-        } catch (FileNotFoundException $exception) {
+        } catch (FilesystemException $exception) {
             $this->forwardDownloadError(2);
         }
     }
