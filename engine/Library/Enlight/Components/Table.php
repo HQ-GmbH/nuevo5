@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-14; see CHANGELOG.md and the Git history for details.
+
 /**
  * Table component, which performs all actions for the specified table.
  *
@@ -30,6 +33,33 @@
  */
 class Enlight_Components_Table extends Zend_Db_Table implements Enlight_Hook
 {
+    /**
+     * Uses the column "id" as primary key if the table (e.g. a view) has none.
+     *
+     * Shopware patched Zend_Db_Table_Abstract::_setupPrimaryKey() for this; since
+     * Zend Framework 1 comes from zf1-future, the fallback lives here.
+     *
+     * @return void
+     */
+    protected function _setupPrimaryKey()
+    {
+        if (!$this->_primary) {
+            $this->_setupMetadata();
+            $primary = [];
+            foreach ($this->_metadata as $col) {
+                if ($col['PRIMARY']) {
+                    $primary[$col['PRIMARY_POSITION']] = $col['COLUMN_NAME'];
+                }
+            }
+            if ($primary === []) {
+                $this->_primary = [1 => 'id'];
+                $this->_identity = 1;
+            }
+        }
+
+        parent::_setupPrimaryKey();
+    }
+
     /**
      * Returns a normalized version of the reference map
      *

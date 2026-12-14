@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:c529e1a1-7997-5ee1-9c65-d2eb3b8b64e3",
+    "serialNumber": "urn:uuid:61a93841-51ab-5dad-b4c4-0583f355f922",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "f130c5204430daa03102545ec1269b6f"
+                "value": "a2dc68f322b04c80dec4b6e3e1cd4dc5"
             },
             {
                 "name": "scope",
@@ -1429,6 +1429,31 @@
                 {
                     "type": "website",
                     "url": "https://www.setasign.com/fpdi"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/shardj/zf1-future@1.28.0",
+            "name": "shardj/zf1-future",
+            "version": "1.28.0",
+            "purl": "pkg:composer/shardj/zf1-future@1.28.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/Shardj/zf1-future.git",
+                    "comment": "reference 1303c1ac2c354050a71e57367c82a908cc4e92d0"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/Shardj/zf1-future/"
                 }
             ]
         },
