@@ -20,11 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Filesystem\Adapter;
 
-use League\Flysystem\Adapter\Local;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\Adapters\LocalAdapterFactory;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
@@ -59,13 +62,13 @@ class LocalFactoryTest extends TestCase
             'root' => 'web',
         ]);
 
-        static::assertInstanceOf(Local::class, $filesystem);
+        static::assertInstanceOf(LocalFilesystemAdapter::class, $filesystem);
 
         // Old path usage
         $filesystem = $this->factory->create([
             'path' => 'web',
         ]);
 
-        static::assertInstanceOf(Local::class, $filesystem);
+        static::assertInstanceOf(LocalFilesystemAdapter::class, $filesystem);
     }
 }

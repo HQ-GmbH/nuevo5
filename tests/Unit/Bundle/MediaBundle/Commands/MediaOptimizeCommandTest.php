@@ -30,6 +30,8 @@ namespace Shopware\Tests\Unit\Bundle\MediaBundle\Commands;
 use DateInterval;
 use DateTime;
 use Generator;
+use League\Flysystem\DirectoryListing;
+use League\Flysystem\FileAttributes;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\MediaBundle\Commands\MediaOptimizeCommand;
@@ -46,10 +48,9 @@ class MediaOptimizeCommandTest extends TestCase
     /**
      * @dataProvider getFiles
      *
-     * @param array<string, mixed> $file
      * @param array<string, mixed> $optimizerParameter
      */
-    public function testOptimizeFilesWithSetModifiedDate(array $file, int $expectedCount, array $optimizerParameter): void
+    public function testOptimizeFilesWithSetModifiedDate(FileAttributes $file, int $expectedCount, array $optimizerParameter): void
     {
         // required as ProgressBar is a final class https://github.com/symfony/symfony/issues/24098
         $progressBarMock = new ProgressBar(new NullOutput());
@@ -66,7 +67,7 @@ class MediaOptimizeCommandTest extends TestCase
 
         $media->method('getFilesystem')->willReturn($prefixSystem);
 
-        $prefixSystem->method('listContents')->willReturn([$file]);
+        $prefixSystem->method('listContents')->willReturn(new DirectoryListing([$file]));
 
         $input->method('getOption')->willReturn($datetime);
 
@@ -85,32 +86,24 @@ class MediaOptimizeCommandTest extends TestCase
     public function getFiles(): Generator
     {
         yield 'Future date' => [
-            [
-                'type' => 'file',
-                'path' => 'media/image/39/c9/ee/grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
-                'timestamp' => (new DateTime())->add(DateInterval::createFromDateString('2 day'))->getTimestamp(),
-                'size' => 75541,
-                'dirname' => 'media/image/39/c9/ee',
-                'basename' => 'grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
-                'extension' => 'png',
-                'filename' => 'grafik-20220712-084133RI1xVeZ6gUpof_1280x1280',
-            ],
+            new FileAttributes(
+                'media/image/39/c9/ee/grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
+                75541,
+                null,
+                (new DateTime())->add(DateInterval::createFromDateString('2 day'))->getTimestamp()
+            ),
             1,
             ['media/image/39/c9/ee/grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png'],
         ]
         ;
 
         yield 'Past date' => [
-            [
-                'type' => 'file',
-                'path' => 'media/image/39/c9/ee/grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
-                'timestamp' => (new DateTime())->sub(DateInterval::createFromDateString('2 day'))->getTimestamp(),
-                'size' => 75541,
-                'dirname' => 'media/image/39/c9/ee',
-                'basename' => 'grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
-                'extension' => 'png',
-                'filename' => 'grafik-20220712-084133RI1xVeZ6gUpof_1280x1280',
-            ],
+            new FileAttributes(
+                'media/image/39/c9/ee/grafik-20220712-084133RI1xVeZ6gUpof_1280x1280.png',
+                75541,
+                null,
+                (new DateTime())->sub(DateInterval::createFromDateString('2 day'))->getTimestamp()
+            ),
             0,
             [],
         ];

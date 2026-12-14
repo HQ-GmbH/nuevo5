@@ -392,3 +392,6 @@ function Shopware($newInstance = null)
 
 // nuevo5: old class names of Doctrine ORM 2 and doctrine/common for plugins (bridge, see LegacyDoctrineClasses)
 Nuevo5\Components\Model\LegacyDoctrineClasses::register();
+
+// nuevo5: old class names of Flysystem 1 for plugins (bridge, see LegacyFlysystemClasses)
+Nuevo5\Components\Filesystem\LegacyFlysystemClasses::register();

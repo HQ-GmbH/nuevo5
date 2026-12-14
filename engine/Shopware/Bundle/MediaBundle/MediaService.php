@@ -20,13 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MediaBundle;
 
 use Exception;
-use League\Flysystem\FilesystemInterface;
-use League\Flysystem\Util;
+use League\Flysystem\FilesystemOperator;
+use League\Flysystem\WhitespacePathNormalizer;
 use Shopware\Bundle\MediaBundle\Strategy\StrategyInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Shop\Shop;
@@ -35,7 +38,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class MediaService implements MediaServiceInterface
 {
     /**
-     * @var FilesystemInterface
+     * @var FilesystemOperator
      */
     private $filesystem;
 
@@ -62,7 +65,7 @@ class MediaService implements MediaServiceInterface
     /**
      * @throws Exception
      */
-    public function __construct(FilesystemInterface $filesystem, StrategyInterface $strategy, ContainerInterface $container, array $config)
+    public function __construct(FilesystemOperator $filesystem, StrategyInterface $strategy, ContainerInterface $container, array $config)
     {
         $this->filesystem = $filesystem;
         $this->container = $container;
@@ -129,7 +132,7 @@ class MediaService implements MediaServiceInterface
             $this->filesystem->delete($path);
         }
 
-        $this->filesystem->put($path, $contents);
+        $this->filesystem->write($path, $contents);
 
         return true;
     }
@@ -145,7 +148,7 @@ class MediaService implements MediaServiceInterface
             $this->filesystem->delete($path);
         }
 
-        $this->filesystem->putStream($path, $resource);
+        $this->filesystem->writeStream($path, $resource);
 
         return true;
     }
@@ -168,7 +171,9 @@ class MediaService implements MediaServiceInterface
     {
         $path = $this->strategy->encode($path);
 
-        return $this->filesystem->delete($path);
+        $this->filesystem->delete($path);
+
+        return true;
     }
 
     /**
@@ -179,7 +184,7 @@ class MediaService implements MediaServiceInterface
         $this->migrateFileLive($path);
         $path = $this->strategy->encode($path);
 
-        return $this->filesystem->getSize($path);
+        return $this->filesystem->fileSize($path);
     }
 
     /**
@@ -191,7 +196,9 @@ class MediaService implements MediaServiceInterface
         $path = $this->strategy->encode($path);
         $newPath = $this->strategy->encode($newPath);
 
-        return $this->filesystem->rename($path, $newPath);
+        $this->filesystem->move($path, $newPath);
+
+        return true;
     }
 
     /**
@@ -217,11 +224,11 @@ class MediaService implements MediaServiceInterface
     {
         $files = [];
         foreach ($this->filesystem->listContents($directory, true) as $file) {
-            if ($file['type'] === 'dir' || strstr($file['path'], '/.') !== false) {
+            if ($file->isDir() || strstr($file->path(), '/.') !== false) {
                 continue;
             }
 
-            $files[] = $file['path'];
+            $files[] = $file->path();
         }
 
         return $files;
@@ -232,7 +239,9 @@ class MediaService implements MediaServiceInterface
      */
     public function createDir($dirname)
     {
-        return $this->filesystem->createDir($dirname);
+        $this->filesystem->createDirectory($dirname);
+
+        return true;
     }
 
     /**
@@ -248,7 +257,7 @@ class MediaService implements MediaServiceInterface
             return;
         }
 
-        $normalizedPath = Util::normalizePath($path);
+        $normalizedPath = (new WhitespacePathNormalizer())->normalizePath($path);
 
         if (strpos($normalizedPath, 'media/') !== 0) {
             return;
@@ -257,7 +266,7 @@ class MediaService implements MediaServiceInterface
         $encodedPath = $this->strategy->encode($path);
 
         if ($this->filesystem->has($path) && !$this->filesystem->has($encodedPath)) {
-            $this->filesystem->rename($path, $encodedPath);
+            $this->filesystem->move($path, $encodedPath);
         }
     }
 

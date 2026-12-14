@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:f37e3d25-dc4e-566b-8814-0d2d4b623088",
+    "serialNumber": "urn:uuid:811a9133-8b1c-5a1c-acf1-5310e8315477",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "6929555fe090af9d1aa7acd87e85a95d"
+                "value": "3742eb07b627412bc2652c19685ad1dc"
             },
             {
                 "name": "scope",
@@ -882,10 +882,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/league/flysystem@1.1.10",
+            "bom-ref": "pkg:composer/league/flysystem@3.36.0",
             "name": "league/flysystem",
-            "version": "1.1.10",
-            "purl": "pkg:composer/league/flysystem@1.1.10",
+            "version": "3.36.0",
+            "purl": "pkg:composer/league/flysystem@3.36.0",
             "licenses": [
                 {
                     "license": {
@@ -897,16 +897,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/thephpleague/flysystem.git",
-                    "comment": "reference 3239285c825c152bcc315fe0e87d6b55f5972ed1"
+                    "comment": "reference f7fb152932f30072d573510cbd4dd657d6475b25"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/league/flysystem-aws-s3-v3@1.0.30",
+            "bom-ref": "pkg:composer/league/flysystem-aws-s3-v3@3.35.3",
             "name": "league/flysystem-aws-s3-v3",
-            "version": "1.0.30",
-            "purl": "pkg:composer/league/flysystem-aws-s3-v3@1.0.30",
+            "version": "3.35.3",
+            "purl": "pkg:composer/league/flysystem-aws-s3-v3@3.35.3",
             "licenses": [
                 {
                     "license": {
@@ -918,7 +918,70 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/thephpleague/flysystem-aws-s3-v3.git",
-                    "comment": "reference af286f291ebab6877bac0c359c6c2cb017eb061d"
+                    "comment": "reference b03780cb97585ee7e48977f40ed599b33b751634"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/flysystem-ftp@3.36.0",
+            "name": "league/flysystem-ftp",
+            "version": "3.36.0",
+            "purl": "pkg:composer/league/flysystem-ftp@3.36.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/flysystem-ftp.git",
+                    "comment": "reference 878dde9b0e5baf5076855adb0e7737d8553876da"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/flysystem-google-cloud-storage@3.34.0",
+            "name": "league/flysystem-google-cloud-storage",
+            "version": "3.34.0",
+            "purl": "pkg:composer/league/flysystem-google-cloud-storage@3.34.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/flysystem-google-cloud-storage.git",
+                    "comment": "reference 7ae8cd9ec58dd4b387ee1f7349e728ed8c455b09"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/league/flysystem-local@3.35.3",
+            "name": "league/flysystem-local",
+            "version": "3.35.3",
+            "purl": "pkg:composer/league/flysystem-local@3.35.3",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/thephpleague/flysystem-local.git",
+                    "comment": "reference a099b24dce160f3b2239043d13d47c4a1a214ea4"
                 }
             ]
         },
@@ -1500,27 +1563,6 @@
                     "type": "vcs",
                     "url": "https://github.com/stecman/symfony-console-completion.git",
                     "comment": "reference f66c1a90f802ebe779e9f1255e938b44074a40d5"
-                }
-            ]
-        },
-        {
-            "type": "library",
-            "bom-ref": "pkg:composer/superbalist/flysystem-google-storage@7.2.2",
-            "name": "superbalist/flysystem-google-storage",
-            "version": "7.2.2",
-            "purl": "pkg:composer/superbalist/flysystem-google-storage@7.2.2",
-            "licenses": [
-                {
-                    "license": {
-                        "id": "MIT"
-                    }
-                }
-            ],
-            "externalReferences": [
-                {
-                    "type": "vcs",
-                    "url": "https://github.com/Superbalist/flysystem-google-cloud-storage.git",
-                    "comment": "reference 87e2f450c0e4b5200fef9ffe6863068cc873d734"
                 }
             ]
         },
