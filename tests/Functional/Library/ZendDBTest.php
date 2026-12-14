@@ -29,9 +29,12 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Library;
 
+use Doctrine\Deprecations\Deprecation;
 use Enlight_Components_Table;
+use LogicException;
 use PDOException;
 use PHPUnit\Framework\TestCase;
+use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Zend_Db_Adapter_Exception;
 use Zend_Db_Expr;
@@ -59,24 +62,144 @@ class ZendDBTest extends TestCase
     }
 
     /**
-     * zf1-future 1.27.2: strings that look like SQL function calls are no longer turned
-     * into expressions by order() and group() (SQL injection through sort parameters).
+     * zf1-future 1.27.2 no longer turns strings that look like SQL function calls into expressions in order()
+     * and group(). The nuevo5 bridge for plugins accepts the simple calls that Zend Framework 1.12 accepted,
+     * with a deprecation; Zend_Db_Expr needs no bridge.
      */
-    public function testSelectOrderWithFunctionCallNeedsAnExpression(): void
+    public function testSelectOrderWithExpressionNeedsNoBridge(): void
     {
         $db = $this->getContainer()->get('db');
+        $before = $this->bridgeUses();
 
         static::assertFalse(Zend_Db_Select::getStringExpressionsAllowed());
 
-        $select = $db->select()->from('s_core_shops', ['id'])->order(new Zend_Db_Expr('RAND()'));
+        $select = $db->select()->from('s_core_shops', ['id'])->order(new Zend_Db_Expr('RAND()'))->group(new Zend_Db_Expr('COALESCE(id, 0)'));
         static::assertStringContainsString('ORDER BY RAND()', (string) $select);
+        static::assertStringContainsString('GROUP BY COALESCE(id, 0)', (string) $select);
 
         $select = $db->select()->from('s_core_shops', ['id'])->order('id DESC');
         static::assertStringContainsString('ORDER BY `id` DESC', (string) $select);
         static::assertNotEmpty($db->fetchCol($select));
 
-        $this->expectException(Zend_Db_Select_Exception::class);
-        $db->select()->from('s_core_shops', ['id'])->order('RAND()');
+        static::assertSame($before, $this->bridgeUses());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function legacyExpressionProvider(): array
+    {
+        return [
+            'RAND()' => ['RAND()', 'ORDER BY RAND() ASC'],
+            'FIELD() with direction' => ['FIELD(id, 2, 1) DESC', 'ORDER BY FIELD(id, 2, 1) DESC'],
+            'COALESCE() with two columns' => ['COALESCE(main_id, id) DESC', 'ORDER BY COALESCE(main_id, id) DESC'],
+            'nested calls' => ['IF(ISNULL(main_id), 0, 1)', 'ORDER BY IF(ISNULL(main_id), 0, 1) ASC'],
+        ];
+    }
+
+    /**
+     * @dataProvider legacyExpressionProvider
+     */
+    public function testSelectOrderBridgeAcceptsLegacyFunctionCalls(string $spec, string $expected): void
+    {
+        $db = $this->getContainer()->get('db');
+        $before = $this->bridgeUses();
+
+        // The functional tests forbid the bridge for the core (CoreBridgeGuard); here it is tested on purpose.
+        $select = CoreBridgeGuard::allow(static fn () => $db->select()->from('s_core_shops', ['id'])->order($spec));
+
+        static::assertStringContainsString($expected, (string) $select);
+        static::assertNotEmpty($db->fetchCol($select));
+        static::assertSame($before + 1, $this->bridgeUses());
+    }
+
+    public function testSelectGroupAndTableFetchUseTheBridge(): void
+    {
+        $db = $this->getContainer()->get('db');
+        $before = $this->bridgeUses();
+
+        $select = CoreBridgeGuard::allow(static fn () => $db->select()->from('s_core_shops', ['COUNT(*)'])->group('COALESCE(main_id, 0)'));
+        static::assertStringContainsString('GROUP BY COALESCE(main_id, 0)', (string) $select);
+        static::assertNotEmpty($db->fetchCol($select));
+
+        $table = new Enlight_Components_Table(['name' => 's_core_shops', 'db' => $db]);
+        $rows = CoreBridgeGuard::allow(static fn () => $table->fetchAll(null, 'RAND()'));
+        static::assertGreaterThan(0, \count($rows));
+
+        static::assertSame($before + 2, $this->bridgeUses());
+    }
+
+    public function testSelectOrderBridgeIsForbiddenForTheCore(): void
+    {
+        $db = $this->getContainer()->get('db');
+
+        $line = __LINE__ + 2;
+        try {
+            $db->select()->from('s_core_shops', ['id'])->order('RAND()');
+            static::fail('CoreBridgeGuard should reject the bridge outside allow()');
+        } catch (LogicException $e) {
+            static::assertStringContainsString('Zend_Db_Expr', $e->getMessage());
+        }
+        static::assertSame([__FILE__ . ':' . $line => 1], CoreBridgeGuard::takeViolations(__FILE__));
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function dangerousExpressionProvider(): array
+    {
+        return [
+            'two statements' => ['IF(1, id, 2; DROP TABLE s_core_shops)'],
+            'semicolon inside the call' => ['IF(1, id, ";")'],
+            'line comment' => ["IF(1, id -- comment\n, 2)"],
+            'hash comment' => ["IF(1, id # comment\n, 2)"],
+            'block comment' => ['IF(1, /* x */ id, 2)'],
+            'subquery' => ['IF(EXISTS(SELECT 1 FROM s_core_auth), id, 2)'],
+            'union' => ['IF(1, id, 2 UNION ALL)'],
+            'delay' => ['IF(id = 1, SLEEP(5), 0)'],
+            'benchmark' => ['IF(id = 1, BENCHMARK(100000, MD5(1)), 0)'],
+            'file access' => ["IF(LOAD_FILE('/etc/hosts') IS NULL, 0, 1)"],
+            'server variable' => ['IF(@@version LIKE 8, id, 0)'],
+            'backslash' => ["FIELD(id, '\\\\')"],
+        ];
+    }
+
+    /**
+     * @dataProvider dangerousExpressionProvider
+     */
+    public function testSelectOrderBridgeRejectsDangerousPatterns(string $spec): void
+    {
+        $db = $this->getContainer()->get('db');
+        $before = $this->bridgeUses();
+
+        try {
+            CoreBridgeGuard::allow(static fn () => $db->select()->from('s_core_shops', ['id'])->order($spec));
+            static::fail('Zend_Db_Select_Exception expected');
+        } catch (Zend_Db_Select_Exception $e) {
+            static::assertStringContainsString('Zend_Db_Expr', $e->getMessage());
+        }
+
+        try {
+            CoreBridgeGuard::allow(static fn () => $db->select()->from('s_core_shops', ['id'])->group($spec));
+            static::fail('Zend_Db_Select_Exception expected');
+        } catch (Zend_Db_Select_Exception $e) {
+            static::assertStringContainsString('Zend_Db_Expr', $e->getMessage());
+        }
+        static::assertSame($before, $this->bridgeUses());
+    }
+
+    /**
+     * Strings that are not a single function call (e.g. with text after the call) were never expressions,
+     * neither in Zend Framework 1.12 nor in zf1-future: they are quoted as one column name.
+     */
+    public function testSelectOrderQuotesStringsThatAreNoFunctionCall(): void
+    {
+        $db = $this->getContainer()->get('db');
+        $before = $this->bridgeUses();
+
+        $select = $db->select()->from('s_core_shops', ['id'])->order('IF(1, id, 2); DROP TABLE s_core_shops');
+        static::assertStringContainsString('ORDER BY `IF(1, id, 2); DROP TABLE s_core_shops` ASC', (string) $select);
+        static::assertSame($before, $this->bridgeUses());
     }
 
     /**
@@ -99,5 +222,10 @@ class ZendDBTest extends TestCase
         } finally {
             $db->exec('DROP VIEW IF EXISTS `nuevo5_test_zend_table_view`');
         }
+    }
+
+    private function bridgeUses(): int
+    {
+        return Deprecation::getTriggeredDeprecations()[CoreBridgeGuard::LINK_ZEND_SELECT_EXPRESSION] ?? 0;
     }
 }

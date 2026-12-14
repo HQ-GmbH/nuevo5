@@ -152,6 +152,7 @@
             "custom/plugins/",
             "vendor/shardj/zf1-future/library/Zend/Auth/Adapter/Http.php",
             "vendor/shardj/zf1-future/library/Zend/Auth/Storage/Session.php",
+            "vendor/shardj/zf1-future/library/Zend/Db/Select.php",
             "vendor/shardj/zf1-future/library/Zend/Locale/Data.php"
         ]
     },
