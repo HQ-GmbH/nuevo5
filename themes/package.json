@@ -34,6 +34,9 @@
         "lodash": "^4.18.1",
         "load-grunt-config": {
             "js-yaml@4": "^4.3.2"
+        },
+        "gruntify-eslint": {
+            "eslint": "$eslint"
         }
     }
 }
