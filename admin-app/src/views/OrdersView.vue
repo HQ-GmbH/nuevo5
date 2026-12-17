@@ -242,8 +242,10 @@ function formatNumber(value: number): string {
             <template v-else>{{ customerName(current.customer) }} ({{ t('orderList.customerDeleted') }})</template>
             <template v-if="current.customer.number"> · {{ current.customer.number }}</template>
           </dd>
-          <dt>{{ t('orderList.email') }}</dt>
-          <dd><a :href="`mailto:${current.customer.email}`">{{ current.customer.email }}</a></dd>
+          <template v-if="current.customer.email">
+            <dt>{{ t('orderList.email') }}</dt>
+            <dd><a :href="`mailto:${current.customer.email}`">{{ current.customer.email }}</a></dd>
+          </template>
           <template v-if="current.transactionId">
             <dt>{{ t('orderList.transactionId') }}</dt>
             <dd>{{ current.transactionId }}</dd>

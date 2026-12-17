@@ -98,8 +98,9 @@ export function positionMode(mode: number): string {
 }
 
 /** Name of the customer of an order: company, then "Lastname, Firstname"; "–" if there is none. */
-export function customerName(customer: { company: string; firstname: string; lastname: string }): string {
+export function customerName(customer: { company: string | null; firstname: string; lastname: string }): string {
   const name = [customer.lastname, customer.firstname].filter((part) => part.trim() !== '').join(', ');
+  const company = customer.company?.trim() ?? '';
 
-  return name !== '' ? name : customer.company !== '' ? customer.company : '–';
+  return name !== '' ? name : company !== '' ? company : '–';
 }

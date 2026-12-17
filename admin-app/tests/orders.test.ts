@@ -46,5 +46,7 @@ describe('orders', () => {
     expect(customerName({ company: 'ACME', firstname: 'Max', lastname: 'Muster' })).toBe('Muster, Max');
     expect(customerName({ company: 'ACME', firstname: '', lastname: '' })).toBe('ACME');
     expect(customerName({ company: '', firstname: '', lastname: '' })).toBe('–');
+    // the API sends empty texts as null
+    expect(customerName({ company: null, firstname: '', lastname: '' })).toBe('–');
   });
 });

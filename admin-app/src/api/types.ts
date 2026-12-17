@@ -434,16 +434,17 @@ export interface OrderListItem {
   orderTime: string | null;
   invoiceAmount: number;
   currency: string;
-  transactionId: string;
+  transactionId: string | null;
   payment: { id: number; name: string } | null;
   dispatch: { id: number; name: string } | null;
   shop: { id: number; name: string } | null;
-  customer: { id: number; deleted: boolean; number: string; email: string; company: string; firstname: string; lastname: string };
+  /** Empty texts are null; name and company from the billing address of the order. */
+  customer: { id: number; deleted: boolean; number: string | null; email: string | null; company: string | null; firstname: string; lastname: string };
   orderStatus: { id: number; name: string };
   paymentStatus: { id: number; name: string };
-  comment: string;
-  customerComment: string;
-  internalComment: string;
+  comment: string | null;
+  customerComment: string | null;
+  internalComment: string | null;
 }
 
 /** Choices of the filter panel (GET /v1/orders/filter-options). */
