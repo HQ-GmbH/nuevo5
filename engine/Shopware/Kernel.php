@@ -28,11 +28,11 @@
 namespace Shopware;
 
 use Enlight_Controller_Front;
-use Nuevo5\AdminApi\Http\AdminApiHandler;
-use Nuevo5\AdminApi\Routing\AdminPaths;
 use Enlight_Controller_Request_RequestHttp as EnlightRequest;
 use Exception;
 use LogicException;
+use Nuevo5\AdminApi\Http\AdminApiHandler;
+use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use PDO;
