@@ -23,7 +23,7 @@ namespace Nuevo5\AdminApi\Listing;
 final class ListQuery
 {
     /**
-     * @param list<array{column: ListColumn, descending: bool}>                                      $sort
+     * @param list<array{column: ListColumn, descending: bool}>                                          $sort
      * @param list<array{column: ListColumn, operator: string, value: string|int|bool|list<string|int>}> $filters
      */
     public function __construct(
