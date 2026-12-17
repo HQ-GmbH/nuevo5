@@ -126,9 +126,23 @@ Stand: entschieden am 17.12.2026.
 
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
-| C3a | Kunden: Funktionsliste aus dem Ext-JS-Modul, Admin-API, Vue-Modul | Funktionstests je Funktion der Liste; Durchlauf auf den Dev-Shops im Vergleich mit dem klassischen Modul |
+| C3a | Kunden: Funktionsliste aus dem Ext-JS-Modul, Admin-API, Vue-Modul; Teilschritte siehe unten | Funktionstests je Funktion der Liste; Durchlauf auf den Dev-Shops im Vergleich mit dem klassischen Modul |
 | C3b | Bestellungen, mit Statusmail-Dialog | wie C3a |
 | C3c | Artikel, mit Varianten | wie C3a |
+
+Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste des Ext-JS-Moduls (`themes/Backend/ExtJs/backend/customer/`, Controller `Customer`, `CustomerQuickView`, `CustomerStream`, `Address`):
+
+| Schritt | Inhalt |
+|---|---|
+| C3a1 | Kundenliste: Spalten, Filter, Suche und Sortierung wie im Ext-JS-Modul, Seitengröße, Löschen auch mehrerer Kunden (mit Stream-Zuordnungen und Suchindex wie bisher) |
+| C3a2 | Detail: Stammdaten mit Prüfung auf dem Server (auch E-Mail-Adresse), Kundennummer, Passwort, Freitextfelder, Kennzahlen (Bestellungen, Umsatz), Schutz gegen gleichzeitiges Bearbeiten |
+| C3a3 | Adressen: Liste, anlegen, bearbeiten, löschen, Standard-Rechnungs- und Lieferadresse, Freitextfelder |
+| C3a4 | Bestellungen des Kunden mit Umsatzdiagramm |
+| C3a5 | Aktionen: entsperren, „Als Kunde einloggen“, Gast in Kundenkonto umwandeln |
+| C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
+| C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
+
+Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 
 ## Sicherheit
 
