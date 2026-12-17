@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:8b384cbf-0b15-551e-94aa-e2880c054d44",
+    "serialNumber": "urn:uuid:a322918d-5a56-5261-826b-ac47ec221751",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "88ae8a463ac5887fccdb9dac03ae984c"
+                "value": "75f9110f6be4ce415a6f0f3a01360de5"
             },
             {
                 "name": "scope",
@@ -2209,6 +2209,31 @@
                     "type": "vcs",
                     "url": "https://github.com/symfony/property-info.git",
                     "comment": "reference 000615cef2e84f78e59865010f58c2bb66424356"
+                },
+                {
+                    "type": "website",
+                    "url": "https://symfony.com"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/symfony/routing@7.4.27",
+            "name": "symfony/routing",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/routing@7.4.27",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/symfony/routing.git",
+                    "comment": "reference 5ee3c5828c1ed99e1b2e44b8baff96072d7ac1d1"
                 },
                 {
                     "type": "website",

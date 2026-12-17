@@ -16,6 +16,7 @@
         <import resource="Controllers/backend.xml"/>
         <import resource="cart.xml"/>
         <import resource="api.xml"/>
+        <import resource="admin-api.xml"/>
         <import resource="service-aliases.xml"/>
         <import resource="models.xml"/>
     </imports>

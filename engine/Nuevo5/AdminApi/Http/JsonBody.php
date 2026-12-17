@@ -1,0 +1,67 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\Http;
+
+use JsonException;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Reads the JSON body of a request. Other content types are rejected (415).
+ */
+final class JsonBody
+{
+    private const MAX_BYTES = 1048576;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function decode(Request $request): array
+    {
+        if ($request->getContentTypeFormat() !== 'json') {
+            throw new ProblemException(415, 'Unsupported Media Type', 'Send the request body as application/json.');
+        }
+        $content = $request->getContent();
+        if (\strlen($content) > self::MAX_BYTES) {
+            throw new ProblemException(413, 'Content Too Large');
+        }
+        try {
+            $data = json_decode($content, true, 64, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw ProblemException::badRequest('The request body is not valid JSON.');
+        }
+        if (!\is_array($data) || array_is_list($data) && $data !== []) {
+            throw ProblemException::badRequest('The request body must be a JSON object.');
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public static function string(array $data, string $key, int $maxLength = 255): string
+    {
+        $value = $data[$key] ?? null;
+        if (!\is_string($value) || $value === '' || mb_strlen($value) > $maxLength) {
+            throw ProblemException::badRequest(sprintf('"%s" is required and must be a string of at most %d characters.', $key, $maxLength));
+        }
+
+        return $value;
+    }
+}

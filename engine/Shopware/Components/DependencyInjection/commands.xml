@@ -264,5 +264,10 @@
         <service id="Nuevo5\Commands\PluginMigrateApplyCommand" class="Nuevo5\Commands\PluginMigrateApplyCommand" public="true">
             <tag name="console.command" command="nuevo5:plugin:migrate:apply"/>
         </service>
+
+        <!-- nuevo5: Admin API (docs/admin-api/README.md) -->
+        <service id="Nuevo5\Commands\AdminApiRoutesCommand" class="Nuevo5\Commands\AdminApiRoutesCommand" public="true">
+            <tag name="console.command" command="nuevo5:admin-api:routes"/>
+        </service>
     </services>
 </container>
