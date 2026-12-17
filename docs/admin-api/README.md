@@ -267,6 +267,57 @@ Angemeldet, ohne besonderes Recht: Wie im Ext-JS-Backend darf jeder Backend-Benu
 
 Die Werte der Freitextfelder lesen und schreiben die Endpunkte der Module mit ihren Datensätzen (C3).
 
+### Plugin-Migration
+
+Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:
+
+- Aus, bis es in `config.php` eingeschaltet wird: `'plugin_migration' => ['enabled' => true]`. Sonst antworten alle Endpunkte mit `404`. Nur in einer Testumgebung einschalten.
+- Nur für Administratoren (Rolle mit „Administrator“), angemeldet mit Sitzung; mit Zugangsschlüssel `403`. Die Rechte der Benutzerverwaltung reichen nicht.
+- Fehlt das Paket `nikic/php-parser` (Installation mit `composer install --no-dev`), antworten die Endpunkte mit `503`.
+- Jeder Upload gehört dem Benutzer, der ihn hochgeladen hat; andere sehen ihn nicht (`404`). Uploads werden nach 24 Stunden gelöscht, höchstens 10 je Benutzer (`409`).
+- Der hochgeladene Code wird nur gelesen, nie ausgeführt oder eingebunden. Abgelegt wird er unter `var/plugin-migration/jobs/` (einstellbar mit `'plugin_migration' => ['directory' => …]`). Dieses Verzeichnis darf nicht über das Web erreichbar sein: Unter Apache sperrt es die mitgelieferte `.htaccess`; bei nginx muss die Server-Konfiguration `var/` sperren, oder das Verzeichnis liegt außerhalb des Web-Verzeichnisses.
+- Plugins ohne erkannte Open-Source-Lizenz: Bericht und Änderungen erst nach Bestätigung der schriftlichen Zustimmung des Herstellers (`409` mit `code` `consent_missing`). Bis dahin enthält der Upload eine Vorlage für die Anfrage an den Hersteller zum Kopieren; versendet wird nichts.
+- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied` (`409`), `invalid_archive` (`422`, z. B. Pfade außerhalb des Archivs, Verknüpfungen, zu groß, keine Plugin-Wurzel).
+
+### `GET /v1/plugin-migration/jobs` – Uploads auflisten
+
+Eigene Uploads, neueste zuerst, mit `id`, `createdAt`, `expiresAt`, `plugin` (`name`, `label`, `version`), `consentRequired`, `consentGiven`, `outcome` (`works`, `adaptable`, `blocked`; `null` ohne Zustimmung) und `applied`.
+
+### `POST /v1/plugin-migration/jobs` – Plugin hochladen und prüfen
+
+Mit `X-CSRF-Token`. Die ZIP-Datei als `multipart/form-data` im Feld `plugin`. Grenzen wie bei den Befehlen (20.000 Einträge, 64 MB je Datei, 256 MB insgesamt) und das Upload-Limit von PHP (`upload_max_filesize`, `post_max_size`, sonst `413`). Antwort `201` mit dem Upload wie bei `GET …/{id}`.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" -H "Origin: https://shop.example" \
+  -F "plugin=@MeinPlugin.zip" https://shop.example/admin-api/v1/plugin-migration/jobs
+```
+
+### `GET /v1/plugin-migration/jobs/{id}` – Upload mit Bericht
+
+`plugin` (Name, Format, Version, Bezeichnung, Hersteller, Lizenzen, `openSource`), `consentRequired`, `consentGivenAt`, `consentRequest` (Vorlage, nur solange die Zustimmung fehlt), `report` (Bericht wie `nuevo5:plugin:migrate:check --json`; `null` ohne Zustimmung) und `applied` (`at`, `changedFiles`, `report` der angepassten Kopie) oder `null`.
+
+### `DELETE /v1/plugin-migration/jobs/{id}` – Upload löschen
+
+Mit `X-CSRF-Token`. Löscht den Upload mit allen Dateien. Antwort `204`.
+
+### `POST /v1/plugin-migration/jobs/{id}/consent` – Zustimmung des Herstellers bestätigen
+
+Mit `X-CSRF-Token`, Inhalt `{"confirmed": true}`. Die Bestätigung wird mit Zeitpunkt beim Upload vermerkt. Antwort wie bei `GET …/{id}`.
+
+### `GET /v1/plugin-migration/jobs/{id}/changes` – Änderungen ansehen
+
+Die automatischen Umbauten als Vergleich, ohne etwas zu schreiben: `files` mit `file` (Pfad im Plugin), `rules` (Regel-IDs) und `diff` (unified diff).
+
+### `POST /v1/plugin-migration/jobs/{id}/apply` – angepasste Kopie erstellen
+
+Mit `X-CSRF-Token`. Schreibt eine angepasste Kopie im Arbeitsverzeichnis des Uploads, prüft sie erneut und packt sie als ZIP-Datei. Der hochgeladene Stand bleibt unverändert; eine frühere Kopie wird ersetzt. Antwort wie bei `GET …/{id}` mit `applied`.
+
+### `GET /v1/plugin-migration/jobs/{id}/download` – angepasstes Plugin herunterladen
+
+Die angepasste Kopie als ZIP-Datei für den Plugin-Manager (`<Plugin>-nuevo5.zip`). Ordner von Plugins im alten Format (`Frontend/`, `Backend/`, `Core/`) bleiben erhalten. Vorher `apply`, sonst `409` mit `code` `not_applied`.
+
 ## Für Plugin-Hersteller
 
 Eigene Endpunkte: [`plugins.md`](./plugins.md).

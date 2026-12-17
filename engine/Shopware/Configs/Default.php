@@ -375,6 +375,12 @@ return array_replace_recursive([
         'path' => 'admin',
         'api_path' => 'admin-api',
     ],
+    // nuevo5: plugin migration in the backend (docs/handbuch/plugin-anpassen.md); off by default, only in test environments.
+    // Uploaded plugins are extracted below "directory"; it must not be reachable over HTTP.
+    'plugin_migration' => [
+        'enabled' => false,
+        'directory' => $this->DocPath() . 'var/plugin-migration/jobs',
+    ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,
