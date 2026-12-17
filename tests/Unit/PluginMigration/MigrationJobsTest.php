@@ -174,7 +174,8 @@ class MigrationJobsTest extends TestCase
         } catch (MigrationJobException $exception) {
             static::assertSame(MigrationJobException::TOO_MANY_JOBS, $exception->reason);
         }
-        static::assertNotNull($this->jobs->create($zip, 8));
+        $this->jobs->create($zip, 8);
+        static::assertCount(1, $this->jobs->list(8), 'the limit counts per user');
     }
 
     private function zipFixture(string $name, string $prefix = ''): string
