@@ -9,6 +9,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Architektur der generischen Bausteine (C2), Vorschlag** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`): Feldbeschreibung für alle Formulare, Prüfung auf dem Server, Passwortfelder ohne Rückgabe gespeicherter Werte, Listen-Schema der Admin-API, Teilschritte C2a bis C2c. Nur Dokumentation, noch nicht entschieden. *Proposal for generic lists, forms, plugin configuration and free text fields.*
 - **Admin-API, Schritt C1d: Zugangsschlüssel für Anbindungen** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). *Admin API: access tokens for integrations.*
   - Anbindungen (Warenwirtschaft, Skripte, Assistenten) melden sich mit `Authorization: Bearer nv5at_…` an, ohne Sitzung und CSRF-Token, mit den Rechten einer Rolle des Backends. Gespeichert wird nur der SHA-256-Hash; Ablaufdatum (optional, höchstens 731 Tage) und Widerruf. Neue Tabelle `s_nuevo5_admin_api_token` (Migration 3018).
   - Neue Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}` (Rechte der Benutzerverwaltung, nur mit Sitzung) und `GET /v1/roles`; `GET /v1/me` beschreibt bei einem Schlüssel den Schlüssel, `csrfToken` ist dann `null`. Dokumentation in `docs/admin-api/README.md` und `openapi.yaml`.
