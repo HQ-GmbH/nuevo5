@@ -346,7 +346,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [customerGroups, shops, countries, salutations, settings, attributes]
+                required: [customerGroups, shops, countries, salutations, payments, paymentSettings, settings, attributes]
                 properties:
                   customerGroups:
                     type: array
@@ -370,6 +370,22 @@ paths:
                   salutations:
                     type: array
                     items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  payments:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, kind]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        kind: {type: [string, 'null'], enum: [sepa, debit, null], description: 'kind of bank data the payment method takes'}
+                  paymentSettings:
+                    type: object
+                    required: [showBic, bicRequired]
+                    properties:
+                      showBic: {type: boolean}
+                      bicRequired: {type: boolean}
                   settings:
                     type: object
                     properties:
@@ -1218,7 +1234,7 @@ components:
               code: {type: string}
     Customer:
       type: object
-      required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, stats, streams, attributes]
+      required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, paymentId, paymentData, stats, streams, attributes]
       properties:
         id: {type: integer}
         number: {type: string}
@@ -1242,6 +1258,11 @@ components:
         firstLogin: {type: [string, 'null'], format: date-time}
         lastLogin: {type: [string, 'null'], format: date-time}
         changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, send it back with PUT'}
+        paymentId: {type: integer}
+        paymentData:
+          type: array
+          description: Stored bank data, one entry per payment method with bank data (SEPA, direct debit).
+          items: {$ref: '#/components/schemas/CustomerPaymentData'}
         stats:
           type: object
           required: [orderCount, amount, paymentFailureAmount]
@@ -1291,6 +1312,33 @@ components:
         internalComment: {type: [string, 'null']}
         newPassword: {type: [string, 'null'], description: 'at least as long as the setting minpassword; empty keeps the password'}
         attributes: {type: object, additionalProperties: true}
+        paymentId: {type: integer, description: 'payment method; a change is also set as payment preset'}
+        paymentData:
+          type: object
+          description: >-
+            Bank data for the payment method sent, else the current one; only SEPA (iban, bic, bankName, useBillingData)
+            and direct debit (accountNumber, bankCode, bankName, accountHolder). Fields of the other kind are emptied.
+          properties:
+            iban: {type: string, maxLength: 50}
+            bic: {type: string, maxLength: 50}
+            bankName: {type: string, maxLength: 255}
+            useBillingData: {type: boolean}
+            accountNumber: {type: string, maxLength: 50}
+            bankCode: {type: string, maxLength: 50}
+            accountHolder: {type: string, maxLength: 50}
+    CustomerPaymentData:
+      type: object
+      required: [paymentId, kind, iban, bic, bankName, useBillingData, accountNumber, bankCode, accountHolder]
+      properties:
+        paymentId: {type: integer}
+        kind: {type: string, enum: [sepa, debit]}
+        iban: {type: string}
+        bic: {type: string}
+        bankName: {type: string}
+        useBillingData: {type: boolean}
+        accountNumber: {type: string}
+        bankCode: {type: string}
+        accountHolder: {type: string}
     CustomerAddressInput:
       type: object
       required: [firstname, lastname, street, zipcode, city, countryId]

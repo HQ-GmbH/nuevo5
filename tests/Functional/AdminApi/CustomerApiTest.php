@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3), orders (step C3a4),
- * unlocking and turning guests into accounts (step C3a5)
+ * unlocking and turning guests into accounts (step C3a5), payment method and bank data (step C3a7)
  * through the Admin API (docs/admin-api/README.md).
  */
 class CustomerApiTest extends TestCase
@@ -445,6 +445,71 @@ class CustomerApiTest extends TestCase
         static::assertSame('email_taken', $this->decode($taken)['code']);
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT accountmode FROM s_user WHERE id = ?', [$twin]));
         static::assertSame(404, $this->request('POST', '/v1/customers/999999999/convert-guest', $cookies, $writing)->getStatusCode());
+    }
+
+    public function testPaymentMethodAndBankData(): void
+    {
+        $id = $this->insertCustomer('Zahlung', 'Gotha', false, null);
+        $prepayment = (int) $this->connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'prepayment'");
+        $sepa = (int) $this->connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'sepa'");
+        $debit = (int) $this->connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'debit'");
+        static::assertGreaterThan(0, $prepayment * $sepa * $debit);
+        $this->connection->executeStatement('UPDATE s_user SET paymentID = ?, paymentpreset = 0 WHERE id = ?', [$prepayment, $id]);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/customers/' . $id;
+        $put = function (array $body) use ($path, $cookies, $writing): Response {
+            $changed = $this->decode($this->request('GET', $path, $cookies))['changed'];
+
+            return $this->request('PUT', $path, $cookies, $writing, $body + ['changed' => $changed]);
+        };
+        $errorsOf = fn (Response $response): array => $this->decode($response)['errors'];
+
+        $options = $this->decode($this->request('GET', '/v1/customers/form-options', $cookies));
+        $kinds = array_column($options['payments'], 'kind', 'id');
+        static::assertSame('sepa', $kinds[$sepa]);
+        static::assertSame('debit', $kinds[$debit]);
+        static::assertNull($kinds[$prepayment]);
+        static::assertIsBool($options['paymentSettings']['bicRequired']);
+
+        // Bank data only for SEPA and direct debit
+        $response = $put(['paymentData' => ['iban' => 'DE89370400440532013000']]);
+        static::assertSame(422, $response->getStatusCode());
+        static::assertContains(['field' => 'paymentData', 'code' => 'unknown'], $errorsOf($response));
+        static::assertContains(['field' => 'paymentId', 'code' => 'option'], $errorsOf($put(['paymentId' => 999999])));
+
+        $invalid = $errorsOf($put(['paymentId' => $sepa, 'paymentData' => ['iban' => 'DE89 3704 0044 0532 0130 01', 'bic' => 'XX', 'fax' => '1']]));
+        static::assertContains(['field' => 'paymentData.iban', 'code' => 'iban'], $invalid);
+        static::assertContains(['field' => 'paymentData.bic', 'code' => 'bic'], $invalid);
+        static::assertContains(['field' => 'paymentData.fax', 'code' => 'unknown'], $invalid);
+
+        $response = $put(['paymentId' => $sepa, 'paymentData' => ['iban' => 'de89 3704 0044 0532 0130 00', 'bic' => 'COBADEFFXXX', 'bankName' => 'Testbank', 'useBillingData' => true]]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $customer = $this->decode($response);
+        static::assertSame($sepa, $customer['paymentId']);
+        static::assertSame($sepa, (int) $this->connection->fetchOne('SELECT paymentpreset FROM s_user WHERE id = ?', [$id]));
+        static::assertCount(1, $customer['paymentData']);
+        static::assertSame(['paymentId' => $sepa, 'kind' => 'sepa', 'iban' => 'DE89370400440532013000', 'bic' => 'COBADEFFXXX', 'bankName' => 'Testbank', 'useBillingData' => true, 'accountNumber' => '', 'bankCode' => '', 'accountHolder' => ''], $customer['paymentData'][0]);
+
+        // Direct debit: all four fields are required; the SEPA data of the customer stay
+        $required = $errorsOf($put(['paymentId' => $debit, 'paymentData' => ['bankName' => 'Testbank']]));
+        foreach (['accountNumber', 'bankCode', 'accountHolder'] as $field) {
+            static::assertContains(['field' => 'paymentData.' . $field, 'code' => 'required'], $required);
+        }
+        $response = $put(['paymentId' => $debit, 'paymentData' => ['accountNumber' => '123456', 'bankCode' => '37040044', 'bankName' => 'Testbank', 'accountHolder' => 'Test Zahlung']]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $customer = $this->decode($response);
+        static::assertSame($debit, $customer['paymentId']);
+        $methods = array_column($customer['paymentData'], 'kind', 'paymentId');
+        static::assertSame([$debit => 'debit', $sepa => 'sepa'], array_intersect_key($methods, [$debit => 1, $sepa => 1]));
+        static::assertCount(2, $methods);
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_payment_data WHERE user_id = ?', [$id]));
+
+        // Changing the data of the current method without sending paymentId
+        $response = $put(['paymentData' => ['accountNumber' => '654321', 'bankCode' => '37040044', 'bankName' => 'Testbank', 'accountHolder' => 'Test Zahlung']]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame('654321', $this->connection->fetchOne('SELECT account_number FROM s_core_payment_data WHERE user_id = ? AND payment_mean_id = ?', [$id, $debit]));
     }
 
     /**

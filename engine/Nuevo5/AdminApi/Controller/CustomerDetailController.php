@@ -24,6 +24,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\CustomerAddressInput;
+use Nuevo5\AdminApi\Form\CustomerPaymentInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -61,6 +62,8 @@ use Throwable;
  * Actions of the side panel (step C3a5): unlocking an account locked after failed logins and turning a guest into a
  * customer account, as the buttons of the Ext JS backend.
  *
+ * Payment method and bank data (step C3a7) are checked by {@see CustomerPaymentInput} and saved with the customer.
+ *
  * Privileges of the resource "customer": "detail" to read, "update" to change and for the actions, "create" to create.
  */
 final class CustomerDetailController
@@ -82,6 +85,7 @@ final class CustomerDetailController
         private readonly EmailValidatorInterface $emailValidator,
         private readonly NumberRangeIncrementerInterface $numberIncrementer,
         private readonly CustomerUnlockServiceInterface $unlockService,
+        private readonly CustomerPaymentInput $paymentInput,
     ) {
     }
 
@@ -129,6 +133,8 @@ final class CustomerDetailController
                 $this->connection->fetchAllAssociative('SELECT id, countryname AS name, active, force_state_in_registration FROM s_core_countries ORDER BY active DESC, position, countryname, id')
             ),
             'salutations' => $salutations,
+            'payments' => $this->paymentInput->options($locale instanceof Locale ? $locale->getId() : null),
+            'paymentSettings' => $this->paymentInput->settings(),
             'settings' => [
                 'salutationRequired' => (bool) $this->config->get('shopsalutationrequired'),
                 'managedNumbers' => (bool) $this->config->get('shopwareManagedCustomerNumbers'),
@@ -186,8 +192,7 @@ final class CustomerDetailController
         $managedNumbers = (bool) $this->config->get('shopwareManagedCustomerNumbers');
         $checked = $this->check($body, $id, false, $managedNumbers ? (string) $current['customernumber'] : null);
 
-        $params = $checked['customer'];
-        $params['paymentId'] = (int) $current['paymentID'];
+        $params = $checked['customer'] + $this->paymentParameters($checked['payment'], (int) $current['paymentID']);
         $activates = ($params['active'] ?? (bool) $current['active']) === true;
         if ($activates && self::dateTime($current['firstlogin']) === null) {
             // Completes a double opt-in registration, as in the Ext JS backend
@@ -296,6 +301,11 @@ final class CustomerDetailController
             if (!$active) {
                 $this->connection->executeStatement('UPDATE s_user SET active = 0 WHERE id = ?', [$id]);
             }
+            if ($checked['payment']['paymentId'] !== null) {
+                // The registration service sets the default payment method; the chosen one and its bank data follow
+                $payment = $this->paymentParameters($checked['payment'], (int) $this->connection->fetchOne('SELECT paymentID FROM s_user WHERE id = ?', [$id]));
+                $this->save(static fn (CustomerResource $resource) => $resource->update($id, $payment), 'billingAddress.');
+            }
             $this->afterSave($id, $checked['attributes'], $managedNumbers);
             $this->connection->commit();
         } catch (Throwable $exception) {
@@ -307,6 +317,28 @@ final class CustomerDetailController
     }
 
     /**
+     * Parameters of the customer resource for the payment method and bank data. Like the Ext JS backend, a changed
+     * payment method is also set as "paymentPreset", so that the risk management does not reset it.
+     *
+     * @param array{paymentId: int|null, paymentData: array<string, mixed>|null} $payment
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentParameters(array $payment, int $currentPaymentId): array
+    {
+        $paymentId = $payment['paymentId'] ?? $currentPaymentId;
+        $params = ['paymentId' => $paymentId];
+        if ($paymentId !== $currentPaymentId) {
+            $params['paymentPreset'] = $paymentId;
+        }
+        if ($payment['paymentData'] !== null) {
+            $params['paymentData'] = [['paymentMeanId' => $paymentId] + $payment['paymentData']];
+        }
+
+        return $params;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function load(int $id, AdminApiContext $context): array
@@ -315,7 +347,7 @@ final class CustomerDetailController
             'SELECT u.id, u.customernumber, u.email, u.active, u.accountmode, u.customergroup, u.language, u.subshopID,
                     u.salutation, u.title, u.firstname, u.lastname, u.birthday, u.internalcomment, u.newsletter,
                     u.lockeduntil, u.firstlogin, u.lastlogin, u.changed, u.default_billing_address_id,
-                    u.default_shipping_address_id, ls.name AS language_shop, s.name AS shop, l.language AS language,
+                    u.default_shipping_address_id, u.paymentID, ls.name AS language_shop, s.name AS shop, l.language AS language,
                     NOW() AS now
              FROM s_user u
              LEFT JOIN s_core_shops ls ON ls.id = u.language
@@ -366,6 +398,8 @@ final class CustomerDetailController
             'firstLogin' => self::iso(self::dateTime($row['firstlogin'])),
             'lastLogin' => self::iso(self::dateTime($row['lastlogin'])),
             'changed' => self::dateTime($row['changed']),
+            'paymentId' => (int) $row['paymentID'],
+            'paymentData' => $this->paymentInput->load($id),
             'stats' => [
                 'orderCount' => (int) $orders['count'],
                 'amount' => round((float) $orders['amount'], 2),
@@ -434,7 +468,7 @@ final class CustomerDetailController
      * @param array<string, mixed> $body
      * @param string|null          $lockedNumber the stored number if the shop manages customer numbers ("" when creating)
      *
-     * @return array{customer: array<string, mixed>, attributes: array<string, mixed>, address: array<string, mixed>}
+     * @return array{customer: array<string, mixed>, attributes: array<string, mixed>, address: array<string, mixed>, payment: array{paymentId: int|null, paymentData: array<string, mixed>|null}}
      */
     private function check(array $body, ?int $id, bool $creating, ?string $lockedNumber): array
     {
@@ -450,7 +484,7 @@ final class CustomerDetailController
             }
         }
 
-        $known = ['email', 'active', 'customerGroupKey', 'languageShopId', 'number', 'salutation', 'title', 'firstname', 'lastname', 'birthday', 'internalComment', 'newPassword', 'attributes'];
+        $known = ['email', 'active', 'customerGroupKey', 'languageShopId', 'number', 'salutation', 'title', 'firstname', 'lastname', 'birthday', 'internalComment', 'newPassword', 'attributes', 'paymentId', 'paymentData'];
         if ($creating) {
             $known[] = 'billingAddress';
         }
@@ -585,11 +619,20 @@ final class CustomerDetailController
             $errors[] = ['field' => 'email', 'code' => 'taken'];
         }
 
+        $currentPayment = $id !== null ? $this->connection->fetchOne('SELECT paymentID FROM s_user WHERE id = ?', [$id]) : false;
+        $payment = $this->paymentInput->check($body, $currentPayment !== false ? (int) $currentPayment : null);
+        array_push($errors, ...$payment['errors']);
+
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
 
-        return ['customer' => $customer, 'attributes' => $attributes, 'address' => $address];
+        return [
+            'customer' => $customer,
+            'attributes' => $attributes,
+            'address' => $address,
+            'payment' => ['paymentId' => $payment['paymentId'], 'paymentData' => $payment['paymentData']],
+        ];
     }
 
     /**
