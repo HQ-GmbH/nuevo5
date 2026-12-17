@@ -96,6 +96,7 @@ class OrderApiTest extends TestCase
         static::assertSame(12, $order['paymentStatus']['id']);
         static::assertSame($customerId, $order['customer']['id']);
         static::assertFalse($order['customer']['deleted']);
+        static::assertArrayHasKey('changed', $order);
 
         $sorted = $this->decode($this->request('GET', '/v1/orders?sort=invoiceAmount' . $mine, $cookies));
         static::assertSame([20.0, 100.5], array_column($sorted['data'], 'invoiceAmount'));

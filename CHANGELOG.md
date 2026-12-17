@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Bestellstatus und Statusmail (Vorschau)** (2026-12-17, Roadmap C3b3, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Bestell- und Zahlungsstatus auf der Bestellseite und in der Bestellliste ändern; danach Entwurf der Statusmail mit Vorlagenwahl, Betreff, Text, HTML-Quelltext mit Vorschau und Dokumenten als Anhang; senden oder nicht senden. Mails ohne Statuswechsel über „E-Mail senden“.
+  - Admin-API: `PUT /v1/orders/{id}/status`, `GET /v1/orders/mail-templates`, `GET` und `POST /v1/orders/{id}/mail`; `GET /v1/orders` liefert zusätzlich `changed`. Rechte `order` / `read` und `update`. Statusmail und Versand über die Dienste des Kerns mit den bisherigen Ereignissen für Plugins.
+  *New backend: change order and payment status with status mail (preview).*
 - **Neues Backend: Bestellseite (Vorschau)** (2026-12-17, Roadmap C3b2, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Seite „Bestellung“: Angaben zur Bestellung, Kunde, Rechnungs- und Lieferadresse, Positionen und Dokumente, Statusverlauf; „bezahlt am“, Tracking-Code, Versandkosten, Kommentare und Freitextfelder bearbeiten, mit Rückfrage, wenn jemand anderes die Bestellung inzwischen gespeichert hat.
   - Admin-API: `GET` und `PUT /v1/orders/{id}`, `GET /v1/orders/{id}/history`. Rechte `order` / `read` und `update`. Nur die genannten Felder werden angenommen und auf dem Server geprüft; die IP-Adresse wird nur gekürzt gesendet.

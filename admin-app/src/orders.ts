@@ -186,3 +186,30 @@ export function addressLines(address: OrderAddress): string[] {
 export function decimalSeparator(locale: string): ',' | '.' {
   return new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value === ',' ? ',' : '.';
 }
+
+/** Body of PUT /orders/{id}/status: only the statuses that differ from the current ones (C3b3). */
+export function statusChanges(
+  current: { orderStatus: { id: number }; paymentStatus: { id: number } },
+  orderStatusId: number,
+  paymentStatusId: number,
+): { orderStatusId?: number; paymentStatusId?: number } {
+  const changes: { orderStatusId?: number; paymentStatusId?: number } = {};
+  if (orderStatusId !== current.orderStatus.id) {
+    changes.orderStatusId = orderStatusId;
+  }
+  if (paymentStatusId !== current.paymentStatus.id) {
+    changes.paymentStatusId = paymentStatusId;
+  }
+
+  return changes;
+}
+
+/** Body of POST /orders/{id}/mail: only the body of the chosen format is required, the other is sent if filled. */
+export function mailBody(draft: { template: string; subject: string; isHtml: boolean; bodyText: string; bodyHtml: string }, attachments: number[]): Record<string, unknown> {
+  const body: Record<string, unknown> = { template: draft.template, subject: draft.subject, isHtml: draft.isHtml, bodyText: draft.bodyText, attachments };
+  if (draft.isHtml) {
+    body.bodyHtml = draft.bodyHtml;
+  }
+
+  return body;
+}

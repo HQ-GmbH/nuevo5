@@ -414,7 +414,7 @@ Schritt C3b (Bestellungen im neuen Backend). Rechte der Ressource `order` wie im
 
 ### `GET /v1/orders` – Bestellungen
 
-Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment`. Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
+Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment` und `changed` (für `PUT /v1/orders/{id}/status`). Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
 
 ### `GET /v1/orders/schema` – Spalten der Bestellliste
 
@@ -450,7 +450,7 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `o
 
 ### `GET /v1/orders/mail-templates` – Mail-Vorlagen für Bestellungen
 
-Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann die Vorlagen der Bestell- und Zahlungsstatus (`sORDERSTATEMAIL<id>`) und der Dokumentarten (`document_<key>`), die es im Shop gibt. Andere Mail-Vorlagen des Shops (etwa Registrierung) bietet das Bestellmodul nicht an.
+Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann die Vorlagen der Bestell- und Zahlungsstatus (`sORDERSTATEMAIL<id>`) und der Dokumentarten (`document_<key>`), die es im Shop gibt. Das Ext-JS-Modul bot alle Mail-Vorlagen des Shops an; die Admin-API beschränkt die Auswahl auf diese Vorlagen für Bestellungen.
 
 ### `GET /v1/orders/{id}/mail` – Mail-Entwurf
 

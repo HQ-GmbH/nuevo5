@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressLines, customerName, decimalSeparator, emptyOrderFilters, nextDay, orderChanges, orderEditState, orderOperatorFilters, parseAmount, positionMode } from '../src/orders';
+import { activeFilterCount, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderEditState, orderOperatorFilters, parseAmount, positionMode, statusChanges } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -75,5 +75,30 @@ describe('orders', () => {
   it('formats addresses without empty lines', () => {
     expect(addressLines({ company: null, department: '', salutation: 'mr', title: null, firstname: 'Max', lastname: 'Probe', street: 'Weg 1', additionalAddressLine1: null, additionalAddressLine2: null, zipcode: '04109', city: 'Leipzig', state: null, country: 'Deutschland', phone: null, vatId: null }))
       .toEqual(['Max Probe', 'Weg 1', '04109 Leipzig', 'Deutschland']);
+  });
+});
+
+describe('statusChanges', () => {
+  const current = { orderStatus: { id: 0 }, paymentStatus: { id: 17 } };
+
+  it('sends only the statuses that differ', () => {
+    expect(statusChanges(current, 0, 17)).toEqual({});
+    expect(statusChanges(current, 5, 17)).toEqual({ orderStatusId: 5 });
+    expect(statusChanges(current, 0, 12)).toEqual({ paymentStatusId: 12 });
+    expect(statusChanges(current, 7, 12)).toEqual({ orderStatusId: 7, paymentStatusId: 12 });
+  });
+});
+
+describe('mailBody', () => {
+  const draft = { template: 'sORDERSTATEMAIL5', subject: 'Status', isHtml: false, bodyText: 'Text', bodyHtml: '<p>HTML</p>' };
+
+  it('leaves out the HTML of a text mail', () => {
+    expect(mailBody(draft, [])).toEqual({ template: 'sORDERSTATEMAIL5', subject: 'Status', isHtml: false, bodyText: 'Text', attachments: [] });
+  });
+
+  it('sends HTML and text version of an HTML mail', () => {
+    expect(mailBody({ ...draft, isHtml: true }, [3, 4])).toEqual({
+      template: 'sORDERSTATEMAIL5', subject: 'Status', isHtml: true, bodyText: 'Text', bodyHtml: '<p>HTML</p>', attachments: [3, 4],
+    });
   });
 });

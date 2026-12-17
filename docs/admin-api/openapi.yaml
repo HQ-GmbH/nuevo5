@@ -2314,7 +2314,7 @@ components:
         birthday: {type: [string, 'null'], format: date}
     OrderListItem:
       type: object
-      required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment]
+      required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]
       properties:
         id: {type: integer}
         number: {type: string}
@@ -2341,6 +2341,7 @@ components:
         comment: {type: [string, 'null']}
         customerComment: {type: [string, 'null']}
         internalComment: {type: [string, 'null']}
+        changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, for PUT /v1/orders/{id}/status'}
     OrderPosition:
       type: object
       required: [id, articleId, number, name, quantity, price, total, taxRate, mode, status, inStock]

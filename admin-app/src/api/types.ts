@@ -445,6 +445,8 @@ export interface OrderListItem {
   comment: string | null;
   customerComment: string | null;
   internalComment: string | null;
+  /** For PUT /v1/orders/{id}/status (C3b3). */
+  changed: string | null;
 }
 
 /** Choices of the filter panel (GET /v1/orders/filter-options). */
@@ -551,6 +553,26 @@ export interface OrderHistoryEntry {
   previousPaymentStatus: { id: number; name: string } | null;
   paymentStatus: { id: number; name: string } | null;
   comment: string | null;
+}
+
+/** Draft of a mail for an order (GET /v1/orders/{id}/mail, C3b3). */
+export interface OrderMailDraft {
+  template: string;
+  to: string;
+  from: string;
+  subject: string;
+  bodyText: string;
+  bodyHtml: string;
+  isHtml: boolean;
+}
+
+/** Answer of PUT /v1/orders/{id}/status (C3b3). */
+export interface OrderStatusResult {
+  changed: string | null;
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  mail: OrderMailDraft | null;
+  mailError: boolean;
 }
 
 // Customer streams (C3a6)

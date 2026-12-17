@@ -5,14 +5,17 @@
 <script setup lang="ts">
 // Order page (C3b2, preview): the tab "Overview" of the order window of the Ext JS backend with details, addresses,
 // paid on, tracking code, shipping costs, comments and free text fields; positions, documents and status history.
-// Status, addresses, payment, positions and documents are changed in the classic module until C3b3 to C3b6.
-import { mdiOpenInApp } from '@mdi/js';
+// Status with status mail and other mails since C3b3; addresses, payment, positions and documents are changed in the
+// classic module until C3b4 to C3b6.
+import { mdiEmailOutline, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { AttributeFields, FieldValue, OrderDetail, OrderHistoryEntry } from '../api/types';
+import type { AttributeFields, FieldValue, OrderDetail, OrderFilterOptions, OrderHistoryEntry, OrderStatusResult } from '../api/types';
 import ConfigForm from '../components/ConfigForm.vue';
 import OrderItems from '../components/OrderItems.vue';
+import OrderMailDialog from '../components/OrderMailDialog.vue';
+import OrderStatusDialog from '../components/OrderStatusDialog.vue';
 import { attributeFormFields, formatMoney } from '../customers';
 import { changedValues, errorsByField, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -35,6 +38,9 @@ const loading = ref(false);
 const saving = ref(false);
 const conflict = ref(false);
 const message = ref<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
+const states = ref<Pick<OrderFilterOptions, 'orderStates' | 'paymentStates'>>({ orderStates: [], paymentStates: [] });
+const statusOpen = ref(false);
+const mailOpen = ref(false);
 
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Order'));
 const attributeFields = computed(() => attributeFormFields(attributeDescription.value?.fields ?? [], order.value?.attributes ?? {}));
@@ -83,6 +89,9 @@ async function load(): Promise<void> {
   message.value = null;
   try {
     attributeDescription.value ??= await session.api().get<AttributeFields>('/attributes/s_order_attributes').catch(() => null);
+    if (states.value.orderStates.length === 0) {
+      states.value = await session.api().get<OrderFilterOptions>('/orders/filter-options').catch(() => states.value);
+    }
     apply(await session.api().get<OrderDetail>(`/orders/${props.id}`));
     void loadHistory();
   } catch (error) {
@@ -124,6 +133,19 @@ async function save(force = false): Promise<void> {
   }
 }
 
+/** A status change keeps the unsaved edits of the page; only status and the "changed" mark are taken over. */
+function statusUpdated(result: OrderStatusResult): void {
+  if (order.value) {
+    order.value = { ...order.value, changed: result.changed, orderStatus: result.orderStatus, paymentStatus: result.paymentStatus };
+  }
+  message.value = { type: 'success', text: t('orderStatus.saved') };
+  void loadHistory();
+}
+
+function mailSent(): void {
+  message.value = { type: 'success', text: t('orderMail.sent') };
+}
+
 watch(() => props.id, () => void load());
 onMounted(() => void load());
 
@@ -154,6 +176,10 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
       </template>
       <v-spacer />
       <v-btn variant="text" :to="{ name: 'orders' }">{{ t('order.back') }}</v-btn>
+      <template v-if="order">
+        <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="states.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
+        <v-btn :prepend-icon="mdiEmailOutline" variant="tonal" @click="mailOpen = true">{{ t('orderMail.open') }}</v-btn>
+      </template>
       <v-btn
         v-if="classicModule && order"
         :prepend-icon="mdiOpenInApp"
@@ -325,6 +351,17 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
         </v-card>
       </v-col>
     </v-row>
+    <template v-if="order">
+      <OrderStatusDialog
+        v-model="statusOpen"
+        :order="order"
+        :order-states="states.orderStates"
+        :payment-states="states.paymentStates"
+        @updated="statusUpdated"
+        @mail-sent="mailSent"
+      />
+      <OrderMailDialog v-model="mailOpen" :order-id="order.id" @sent="mailSent" />
+    </template>
   </ShellLayout>
 </template>
 

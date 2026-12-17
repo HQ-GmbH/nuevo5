@@ -139,7 +139,8 @@ final class OrderController
                 'o.cleared',
                 'o.comment',
                 'o.customercomment',
-                'o.internalcomment'
+                'o.internalcomment',
+                'o.changed'
             )
             ->from('s_order', 'o')
             ->leftJoin('o', 's_user', 'u', 'u.id = o.userID')
@@ -183,6 +184,8 @@ final class OrderController
                 'comment' => self::text($row['comment']),
                 'customerComment' => self::text($row['customercomment']),
                 'internalComment' => self::text($row['internalcomment']),
+                // for changing the status from the list (PUT /orders/{id}/status)
+                'changed' => $row['changed'] !== null && !str_starts_with((string) $row['changed'], '0000-00-00') ? substr((string) $row['changed'], 0, 19) : null,
             ];
         }
 
