@@ -220,3 +220,48 @@ export function addressBody(address: AddressEdit, person: Partial<Pick<AddressEd
 
   return body;
 }
+
+// Orders (C3a4)
+
+/** Amount with currency code; without a valid code only the number. */
+export function formatMoney(value: number, currency: string, locale: string): string {
+  if (/^[A-Z]{3}$/.test(currency)) {
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
+    } catch {
+      // unknown code: plain number below
+    }
+  }
+  return formatAmount(value, locale);
+}
+
+/** "2026-03" as short month and year in the language of the user, e.g. "März 26". */
+export function formatMonth(month: string, locale: string, style: 'short' | 'long' = 'short'): string {
+  const [year, monthNumber] = month.split('-').map((part) => Number.parseInt(part, 10));
+  if (!year || !monthNumber) {
+    return month;
+  }
+  return new Intl.DateTimeFormat(locale, { month: style, year: style === 'short' ? '2-digit' : 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, monthNumber - 1, 1)),
+  );
+}
+
+/** Ticks of the value axis from 0: a clean step (1, 2 or 5 times a power of ten), at most five steps up to max. */
+export function axisTicks(max: number): number[] {
+  if (!(max > 0)) {
+    return [0];
+  }
+  const rough = max / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= rough) ?? 10 * power;
+  const ticks: number[] = [];
+  for (let value = 0; value < max + step; value += step) {
+    ticks.push(value);
+  }
+  return ticks;
+}
+
+/** Tick label: in full under 10,000, compact above. */
+export function formatTick(value: number, max: number, locale: string): string {
+  return new Intl.NumberFormat(locale, max >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
+}

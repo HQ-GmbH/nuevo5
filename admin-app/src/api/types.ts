@@ -375,3 +375,30 @@ export interface MigrationChange {
   rules: string[];
   diff: string;
 }
+
+/** Order of a customer (GET /v1/customers/{id}/orders, C3a4). */
+export interface CustomerOrder {
+  id: number;
+  number: string;
+  orderTime: string | null;
+  invoiceAmount: number;
+  currency: string;
+  payment: { id: number; name: string } | null;
+  dispatch: { id: number; name: string } | null;
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+}
+
+export interface CustomerOrderList {
+  items: CustomerOrder[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+/** Sales per month (GET /v1/customers/{id}/orders/chart). */
+export interface CustomerSalesChart {
+  from: string;
+  to: string;
+  months: { month: string; amount: number; count: number }[];
+}

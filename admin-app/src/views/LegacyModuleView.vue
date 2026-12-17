@@ -8,8 +8,9 @@
 import { mdiOpenInNew } from '@mdi/js';
 import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { type AdminConfig } from '../config';
-import { embeddedModuleUrl, findMenuItem } from '../legacy';
+import { embeddedModuleUrl, findMenuItem, recordFromQuery } from '../legacy';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
 
@@ -22,7 +23,9 @@ const session = useSessionStore();
 const menuId = computed(() => Number.parseInt(props.id, 10));
 const entry = computed(() => findMenuItem(session.menu, menuId.value));
 const title = computed(() => entry.value?.label ?? t('legacy.module'));
-const src = computed(() => embeddedModuleUrl(config, menuId.value));
+const route = useRoute();
+// "?record=<id>": opens one record of the module, e.g. an order from the customer page
+const src = computed(() => embeddedModuleUrl(config, menuId.value, recordFromQuery(route.query.record)));
 </script>
 
 <template>

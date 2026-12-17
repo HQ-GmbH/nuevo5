@@ -13,6 +13,7 @@ import type { CustomerAddress, CustomerDetail, CustomerFormOptions, FieldValue }
 import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
 import CustomerAddresses from '../components/CustomerAddresses.vue';
+import CustomerOrders from '../components/CustomerOrders.vue';
 import { addressBody, addressState, attributeFormFields, changedFields, editState, formatAmount, formatDate, generatePassword, splitErrors, type AddressEdit, type CustomerEdit } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -287,6 +288,7 @@ onMounted(load);
         </v-card>
 
         <CustomerAddresses v-if="customer" :customer-id="customer.id" :options="options" class="mb-4" @changed="reloadAddresses" />
+        <CustomerOrders v-if="customer" :customer-id="customer.id" class="mb-4" />
 
         <v-card :title="t('customer.comment')" class="mb-4">
           <v-card-text>

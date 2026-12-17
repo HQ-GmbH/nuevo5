@@ -1,7 +1,22 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { addressBody, addressState, attributeFormFields, changedFields, editState, emptyFilters, formatDate, generatePassword, operatorFilters, splitErrors } from '../src/customers';
+import {
+  addressBody,
+  addressState,
+  attributeFormFields,
+  changedFields,
+  editState,
+  emptyFilters,
+  formatDate,
+  generatePassword,
+  operatorFilters,
+  splitErrors,
+  axisTicks,
+  formatMoney,
+  formatMonth,
+  formatTick,
+} from '../src/customers';
 
 describe('formatDate', () => {
   it('shows the date of the value, not of UTC', () => {
@@ -84,5 +99,28 @@ describe('addresses (C3a3)', () => {
       salutation: 'mr', firstname: 'Max', lastname: 'Probe', street: 'Weg 1', zipcode: '04109', city: 'Leipzig', countryId: 2,
     });
     expect(addressBody({ ...state, firstname: 'Lea' }, { firstname: 'Max' }).firstname).toBe('Lea');
+  });
+});
+
+describe('orders (C3a4)', () => {
+  it('divides the value axis into clean steps', () => {
+    expect(axisTicks(0)).toEqual([0]);
+    expect(axisTicks(100.5)).toEqual([0, 50, 100, 150]);
+    expect(axisTicks(20)).toEqual([0, 5, 10, 15, 20]);
+    expect(axisTicks(1234)).toEqual([0, 500, 1000, 1500]);
+    for (const max of [1, 7, 99, 12345, 987654]) {
+      const ticks = axisTicks(max);
+      expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(max);
+      expect(ticks.length).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('formats money, months and ticks', () => {
+    expect(formatMoney(1234.5, 'EUR', 'de-DE').replace(/\s/g, ' ')).toBe('1.234,50 €');
+    expect(formatMoney(1234.5, 'xx', 'de-DE')).toBe('1.234,50');
+    expect(formatMonth('2026-03', 'de-DE', 'long')).toBe('März 2026');
+    expect(formatMonth('kaputt', 'de-DE')).toBe('kaputt');
+    expect(formatTick(2000, 4000, 'de-DE')).toBe('2.000');
+    expect(formatTick(20000, 40000, 'en-GB')).toMatch(/^20k$/i);
   });
 });
