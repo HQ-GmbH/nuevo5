@@ -1408,6 +1408,18 @@
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/README.md`.
 
+<a id="kunden-vorschau"></a>
+### Kunden im neuen Backend (Vorschau)
+
+- Was: Kundenliste im neuen Backend unter „Kunden (Vorschau)“ (Stand 17.12.2026, Schritt C3a1). Detailansicht, Adressen, Bestellungen, Aktionen und Customer Streams folgen (C3a2 bis C3a7); bis dahin über den Link auf der Seite im Kundenmodul des klassischen Backends.
+- Standard bleibt vorerst das klassische Kundenmodul, bis die neue Seite in den Dev-Shops geprüft ist.
+- Suche: Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+- Filter: dieselben Textfelder einzeln, Kundengruppe, Shop, Land, erstes und letztes Login ab, gesperrt bis spätestens, Geburtstag von/bis, aktiv, Gast, Newsletter.
+- Löschen: einzelne oder markierte Kunden (bis 100 auf einmal) nach Bestätigung. Adressen, Zuordnungen zu Customer Streams und der Suchindex des Kunden werden mit gelöscht, wie im klassischen Backend. Nicht rückgängig zu machen.
+- Abweichungen: Plugins, die über das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` weitere Suchfelder ergänzen, wirken in der neuen Liste nicht. Eine Elasticsearch-Suche nutzt die neue Liste nicht.
+- Rechte: wie im klassischen Backend „customer“ lesen bzw. löschen.
+- Über die Admin-API: `GET /admin-api/v1/customers` usw. Einzelheiten: `docs/admin-api/README.md`.
+
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend
 

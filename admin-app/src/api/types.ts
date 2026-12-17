@@ -164,6 +164,40 @@ export interface PluginListItem {
   hasConfig: boolean;
 }
 
+/** Row of GET /v1/customers (C3a1). */
+export interface CustomerListItem {
+  id: number;
+  active: boolean;
+  number: string | null;
+  email: string;
+  salutation: string | null;
+  title: string | null;
+  company: string | null;
+  firstname: string;
+  lastname: string;
+  zipcode: string | null;
+  city: string | null;
+  countryId: number | null;
+  country: string | null;
+  customerGroupId: number | null;
+  customerGroup: string | null;
+  shopId: number;
+  shop: string | null;
+  firstLogin: string | null;
+  lastLogin: string | null;
+  guest: boolean;
+  newsletter: boolean;
+  lockedUntil: string | null;
+  birthday: string | null;
+}
+
+/** GET /v1/customers/filter-options */
+export interface CustomerFilterOptions {
+  customerGroups: Array<{ id: number; name: string }>;
+  shops: Array<{ id: number; name: string }>;
+  countries: Array<{ id: number; name: string; active: boolean }>;
+}
+
 /** Finding of the plugin migration (report formatVersion 1, as nuevo5:plugin:migrate:check --json). */
 export interface MigrationFinding {
   rule: string;

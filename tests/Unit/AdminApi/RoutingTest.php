@@ -53,8 +53,13 @@ class RoutingTest extends TestCase
         static::assertSame('authenticated', $byName['plugin_migration.activate'], 'administrators only, checked in the controller');
         static::assertSame('pluginmanager:read', $byName['plugins.list']);
         static::assertSame('pluginmanager:read', $byName['plugins.schema']);
+        static::assertSame('customer:read', $byName['customers.list']);
+        static::assertSame('customer:read', $byName['customers.schema']);
+        static::assertSame('customer:read', $byName['customers.filter_options']);
+        static::assertSame('customer:delete', $byName['customers.delete']);
+        static::assertSame('customer:delete', $byName['customers.delete_many']);
         static::assertSame(
-            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
+            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
             array_column($routes, 'path')
         );
     }

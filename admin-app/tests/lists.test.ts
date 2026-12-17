@@ -33,4 +33,18 @@ describe('list query', () => {
     expect(query.has('q')).toBe(false);
     expect(new URLSearchParams(listQuery({ page: 1, itemsPerPage: 1000, sortBy: [] }, 200)).get('limit')).toBe('200');
   });
+
+  it('adds filters with operators and skips empty ones', () => {
+    const query = new URLSearchParams(listQuery({
+      page: 1,
+      itemsPerPage: 25,
+      sortBy: [],
+      operatorFilters: { city: { contains: ' ham ' }, firstLogin: { gte: '2026-01-01', lte: '' }, countryId: { eq: 2 }, zipcode: { contains: null } },
+    }));
+    expect(query.get('filter[city][contains]')).toBe('ham');
+    expect(query.get('filter[firstLogin][gte]')).toBe('2026-01-01');
+    expect(query.has('filter[firstLogin][lte]')).toBe(false);
+    expect(query.get('filter[countryId][eq]')).toBe('2');
+    expect(query.has('filter[zipcode][contains]')).toBe(false);
+  });
 });
