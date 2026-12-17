@@ -1,0 +1,139 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\AdminApi;
+
+use InvalidArgumentException;
+use LogicException;
+use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Routing\RouteLoader;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Route attributes, route loading and the configurable paths of the Admin API.
+ */
+class RoutingTest extends TestCase
+{
+    public function testCoreRoutesHaveAnAclDecision(): void
+    {
+        $routes = RouteLoader::describe(RouteLoader::load(OpenApiDocumentationTest::coreControllers()));
+        $byName = array_column($routes, 'acl', 'name');
+
+        static::assertSame('public', $byName['auth.login']);
+        static::assertSame('authenticated', $byName['auth.logout']);
+        static::assertSame('authenticated', $byName['me']);
+        static::assertSame('authenticated', $byName['menu']);
+        static::assertSame(['/v1/auth/login', '/v1/auth/logout', '/v1/me', '/v1/menu'], array_column($routes, 'path'));
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>}>
+     */
+    public static function invalidRoutes(): iterable
+    {
+        yield 'path without slash' => [['path' => 'me', 'methods' => ['GET'], 'name' => 'x', 'acl' => 'public']];
+        yield 'no method' => [['path' => '/x', 'methods' => [], 'name' => 'x', 'acl' => 'public']];
+        yield 'bad name' => [['path' => '/x', 'methods' => ['GET'], 'name' => 'X-Y', 'acl' => 'public']];
+        yield 'empty acl' => [['path' => '/x', 'methods' => ['GET'], 'name' => 'x', 'acl' => '']];
+        yield 'acl without privilege' => [['path' => '/x', 'methods' => ['GET'], 'name' => 'x', 'acl' => 'order']];
+        yield 'version 0' => [['path' => '/x', 'methods' => ['GET'], 'name' => 'x', 'acl' => 'public', 'version' => 0]];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     */
+    #[DataProvider('invalidRoutes')]
+    public function testInvalidRouteAttributeIsRejected(array $arguments): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new AdminRoute(...$arguments);
+    }
+
+    public function testDuplicateRouteIsRejected(): void
+    {
+        $this->expectException(LogicException::class);
+        RouteLoader::load([new DuplicateRouteFixture()]);
+    }
+
+    public function testDefaultPaths(): void
+    {
+        $paths = new AdminPaths([]);
+
+        static::assertSame('admin', $paths->getAdminPath());
+        static::assertSame('admin-api', $paths->getApiPath());
+        static::assertTrue($paths->isApiRequest('/admin-api/v1/me'));
+        static::assertTrue($paths->isApiRequest('/admin-api'));
+        static::assertFalse($paths->isApiRequest('/admin-apix/v1/me'));
+        static::assertFalse($paths->isApiRequest('/admin/'));
+        static::assertSame('/v1/me', $paths->stripApiPrefix('/admin-api/v1/me'));
+        static::assertSame('/', $paths->stripApiPrefix('/admin-api'));
+        static::assertSame('/shop/admin-api/', $paths->getApiCookiePath('/shop'));
+        static::assertSame('/admin-api/', $paths->getApiCookiePath(''));
+        static::assertSame('/shop/backend/', AdminPaths::getLegacyBackendCookiePath('/shop/'));
+    }
+
+    public function testConfiguredPaths(): void
+    {
+        $paths = new AdminPaths(['path' => 'verwaltung', 'api_path' => 'verwaltung-api']);
+
+        static::assertTrue($paths->isApiRequest('/verwaltung-api/v1/me'));
+        static::assertFalse($paths->isApiRequest('/admin-api/v1/me'));
+    }
+
+    /**
+     * @return iterable<string, array{0: array{path?: string, api_path?: string}}>
+     */
+    public static function invalidPaths(): iterable
+    {
+        yield 'reserved backend' => [['api_path' => 'backend']];
+        yield 'reserved api' => [['path' => 'api']];
+        yield 'slash' => [['path' => 'a/b']];
+        yield 'upper case' => [['path' => 'Admin']];
+        yield 'dot' => [['api_path' => '..']];
+        yield 'empty' => [['path' => '']];
+        yield 'same paths' => [['path' => 'x1', 'api_path' => 'x1']];
+    }
+
+    /**
+     * @param array{path?: string, api_path?: string} $config
+     */
+    #[DataProvider('invalidPaths')]
+    public function testInvalidPathIsRejected(array $config): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new AdminPaths($config);
+    }
+}
+
+/**
+ * @internal
+ */
+final class DuplicateRouteFixture
+{
+    #[AdminRoute(path: '/same', methods: ['GET'], name: 'one', acl: 'public')]
+    public function one(): void
+    {
+    }
+
+    #[AdminRoute(path: '/same', methods: ['GET'], name: 'two', acl: 'public')]
+    public function two(): void
+    {
+    }
+}
