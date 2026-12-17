@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Form;
 
 use DateTimeImmutable;
+use ReflectionClass;
 use Shopware\Bundle\CustomerSearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\Condition\SearchTermCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
@@ -203,7 +204,10 @@ final class CustomerStreamConditions
             $class = self::TYPES[(string) $condition['type']][0];
             $parameters = $condition;
             unset($parameters['type']);
-            $objects[] = new $class(...$parameters);
+            // named arguments; conditions without parameters have no constructor at all
+            $object = (new ReflectionClass($class))->newInstanceArgs($parameters);
+            \assert($object instanceof ConditionInterface);
+            $objects[] = $object;
         }
 
         return $objects;

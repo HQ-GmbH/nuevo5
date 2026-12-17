@@ -123,7 +123,7 @@ class CustomerStreamApiTest extends TestCase
 
         // Conditions of plugins stay as they are
         $plugin = ['Acme\Condition\VipCondition' => ['level' => 3]];
-        $this->connection->update('s_customer_streams', ['conditions' => json_encode($plugin + $stored), 'static' => 0, 'freeze_up' => null], ['id' => $stream['id']]);
+        $this->connection->update('s_customer_streams', ['conditions' => (string) json_encode($plugin + $stored), 'static' => 0, 'freeze_up' => null], ['id' => (int) $stream['id']]);
         $detail = $this->decode($this->request('GET', $path, $cookies));
         static::assertSame(['Acme\Condition\VipCondition'], $detail['unsupportedConditions']);
         static::assertCount(2, $detail['conditions']);

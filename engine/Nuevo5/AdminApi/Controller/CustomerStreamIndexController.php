@@ -196,7 +196,7 @@ final class CustomerStreamIndexController
      * Sales per month for each stream and for customers in no stream, as the chart "Umsatz pro Stream" of the Ext JS
      * backend. A customer in several streams counts for each of them.
      *
-     * @return array{from: string, to: string, streams: list<array{id: int, name: string}>, months: list<array{month: string, unassigned: float, streams: array<string, float>}>}
+     * @return array{from: string, to: string, streams: list<array{id: int, name: string}>, months: list<array{month: string, unassigned: float, streams: object}>}
      */
     #[AdminRoute(path: '/customer-streams/chart/amount-per-stream', methods: ['GET'], name: 'customer_streams.chart_per_stream', acl: 'customerstream:charts')]
     public function amountPerStream(Request $request, AdminApiContext $context): array
@@ -229,7 +229,7 @@ final class CustomerStreamIndexController
             foreach ($streams as $stream) {
                 $amounts[(string) $stream['id']] = $byMonth[$month][(string) $stream['id']] ?? 0.0;
             }
-            $result[] = ['month' => $month, 'unassigned' => round((float) ($unassigned[$month] ?? 0), 2), 'streams' => $amounts];
+            $result[] = ['month' => $month, 'unassigned' => round((float) ($unassigned[$month] ?? 0), 2), 'streams' => (object) $amounts];
         }
 
         return ['from' => $from->format('Y-m-d'), 'to' => date('Y-m-d'), 'streams' => $streams, 'months' => $result];

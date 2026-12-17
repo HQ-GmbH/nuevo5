@@ -246,7 +246,7 @@ final class CustomerStreamController
         $criteria->offset(($page - 1) * $limit);
         $criteria->limit($limit);
         $result = $this->search->search($criteria);
-        $ids = array_map('intval', $result->getIds());
+        $ids = array_values(array_map('intval', $result->getIds()));
 
         return ['items' => $this->indexRows($ids), 'total' => (int) $result->getTotal(), 'page' => $page, 'limit' => $limit];
     }
@@ -330,8 +330,11 @@ final class CustomerStreamController
     private function attributeFields(): array
     {
         $fields = [];
-        foreach ($this->connection->createSchemaManager()->listTableColumns('s_user_attributes') as $column) {
-            $name = strtolower($column->getName());
+        $columns = $this->connection->fetchFirstColumn(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_user_attributes'"
+        );
+        foreach ($columns as $column) {
+            $name = strtolower((string) $column);
             if ($name !== 'id' && $name !== 'userid') {
                 $fields[] = $name;
             }
