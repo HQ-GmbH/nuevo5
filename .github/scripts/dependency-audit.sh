@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Checks all lock files of the repository for known vulnerabilities: composer.lock, recovery/common,
-# vendor-bin/cs-fixer (composer audit) and the theme build tools (npm audit). Installs nothing.
+# vendor-bin/cs-fixer (composer audit), the theme build tools and the new backend in admin-app/ (npm audit). Installs nothing.
 # The report lists every finding. Exit code 1 if composer audit reports an advisory or npm audit reports one of
-# severity high or critical; lower npm findings are report only, since these tools are not part of a shop
-# (see SECURITY.md, section 7.1).
+# severity high or critical; lower npm findings are report only (see SECURITY.md, section 7.1). Unlike the theme
+# tools, the runtime packages of admin-app/ end up in the built backend; their findings are reviewed with each report.
 # Usage: dependency-audit.sh   (needs composer, npm and network access to the advisory databases)
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
@@ -29,7 +29,7 @@ for directory in . recovery/common vendor-bin/cs-fixer; do
         composer audit --locked --abandoned=report --format=plain --no-interaction -d "$directory" || failed=1
 done
 
-for directory in themes themes/Frontend/Responsive; do
+for directory in themes themes/Frontend/Responsive admin-app; do
     report "npm audit: $directory" \
         npm audit --package-lock-only --audit-level=high --prefix "$directory" || failed=1
 done

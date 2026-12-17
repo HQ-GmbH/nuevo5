@@ -1,0 +1,34 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { createRouter, createWebHistory, type Router } from 'vue-router';
+import type { AdminConfig } from './config';
+import { useSessionStore } from './stores/session';
+import HomeView from './views/HomeView.vue';
+import LoginView from './views/LoginView.vue';
+
+export function createAdminRouter(config: AdminConfig): Router {
+  const router = createRouter({
+    history: createWebHistory(`${config.baseUrl}/${config.adminPath}/`),
+    routes: [
+      { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+      { path: '/', name: 'home', component: HomeView },
+      { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
+    ],
+  });
+
+  router.beforeEach(async (to) => {
+    const session = useSessionStore();
+    if (!session.checked) {
+      await session.restore();
+    }
+    if (!to.meta.public && !session.isAuthenticated) {
+      return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+    }
+    if (to.name === 'login' && session.isAuthenticated) {
+      return { name: 'home' };
+    }
+    return true;
+  });
+
+  return router;
+}

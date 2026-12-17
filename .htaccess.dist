@@ -1,5 +1,6 @@
 # BEGIN Shopware
 # The directives (lines) between "# BEGIN Shopware" and "# END Shopware" are dynamically generated. Any changes to the directives between these markers will be overwritten.
+# Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-17; see CHANGELOG.md.
 
 <IfModule mod_rewrite.c>
 RewriteEngine on
@@ -40,6 +41,8 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
 
     # Restrict access to theme configurations
     RedirectMatch 404 /themes/(.*)(.(lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|node_modules\/.*)$
+    # nuevo5: sources of the new backend; the built files are below web/admin/
+    RedirectMatch 404 ^(.*)/admin-app(/|$)
 </IfModule>
 
 # Staging environment

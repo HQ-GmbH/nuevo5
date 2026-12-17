@@ -1,0 +1,56 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { describe, expect, it, vi } from 'vitest';
+import { AdminApiClient, ApiError, type Fetch } from '../src/api/client';
+import { parseConfig } from '../src/config';
+
+function json(status: number, body: unknown, type = 'application/json'): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
+}
+
+describe('AdminApiClient', () => {
+  const config = parseConfig('{"baseUrl":"/shop"}');
+
+  it('sends JSON and the CSRF token only on writing requests', async () => {
+    const calls: Array<[string, RequestInit | undefined]> = [];
+    const fetchImpl: Fetch = async (input, init) => {
+      calls.push([input, init]);
+      return json(200, { ok: true });
+    };
+    const client = new AdminApiClient(config, fetchImpl);
+    client.setCsrfToken('token-1');
+
+    await client.get('/me');
+    await client.post('/auth/logout');
+    await client.post('/auth/login', { username: 'a', password: 'b' });
+
+    expect(calls[0]?.[0]).toBe('/shop/admin-api/v1/me');
+    expect((calls[0]?.[1]?.headers as Record<string, string>)['X-CSRF-Token']).toBeUndefined();
+    expect((calls[1]?.[1]?.headers as Record<string, string>)['X-CSRF-Token']).toBe('token-1');
+    expect(calls[2]?.[1]?.body).toBe('{"username":"a","password":"b"}');
+    expect(calls[2]?.[1]?.credentials).toBe('same-origin');
+  });
+
+  it('turns problem answers into ApiError and reports expired sessions', async () => {
+    const onUnauthorized = vi.fn();
+    const client = new AdminApiClient(config, async () => json(401, { type: 'about:blank', title: 'Unauthorized', status: 401 }, 'application/problem+json'), onUnauthorized);
+
+    await expect(client.get('/me')).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    await expect(client.post('/auth/login', {})).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports network errors with status 0', async () => {
+    const client = new AdminApiClient(config, async () => {
+      throw new TypeError('offline');
+    });
+    await expect(client.get('/me')).rejects.toMatchObject({ status: 0 });
+  });
+
+  it('accepts 204 without body', async () => {
+    const client = new AdminApiClient(config, async () => new Response(null, { status: 204 }));
+    await expect(client.post('/auth/logout')).resolves.toBeUndefined();
+  });
+});

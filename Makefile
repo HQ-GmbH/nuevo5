@@ -14,7 +14,7 @@ endif
 
 -include $(ENV_FILE)
 
-.PHONY: init demo-nuevo5 clear-cache check-code test-mink elasticsearch-populate test-phpunit test-phpunit-coverage-cobertura test-phpunit-coverage-statistic test-phpunit-elasticsearch debug-config clean-make-config clean check-config-variables
+.PHONY: init demo-nuevo5 clear-cache check-code test-mink elasticsearch-populate test-phpunit test-phpunit-coverage-cobertura test-phpunit-coverage-statistic test-phpunit-elasticsearch debug-config clean-make-config clean check-config-variables admin-build admin-test
 
 init: .make.init
 
@@ -94,6 +94,15 @@ test-phpunit-coverage-statistic: init tests/phpunit-full-coverage.xml
 
 test-phpunit-elasticsearch: elasticsearch-populate
 	php tests/phpunit.php --config tests/phpunit.xml.dist --log-junit build/artifacts/test-log.xml --exclude-group=skipElasticSearch --group=elasticSearch
+
+# nuevo5: new backend (admin-app/, Node.js 24); the built files go to web/admin/ (docs/BACKEND-ARCHITEKTUR.md)
+admin-build:
+	npm ci --prefix ./admin-app
+	npm run build --prefix ./admin-app
+
+admin-test:
+	npm ci --prefix ./admin-app
+	npm test --prefix ./admin-app
 
 test-jest: .make.install.npm-dependencies
 	npm run test --prefix ./themes/Frontend/Responsive

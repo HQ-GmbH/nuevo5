@@ -1,0 +1,94 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { apiUrl, type AdminConfig } from '../config';
+
+/** Error answer of the Admin API (RFC 9457). */
+export interface Problem {
+  type: string;
+  title: string;
+  status: number;
+  detail?: string;
+}
+
+export class ApiError extends Error {
+  constructor(public readonly problem: Problem) {
+    super(problem.detail ?? problem.title);
+    this.name = 'ApiError';
+  }
+
+  get status(): number {
+    return this.problem.status;
+  }
+}
+
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * Small client for the Admin API: same-origin cookies, JSON, CSRF token on writing requests,
+ * errors as ApiError. Calls onUnauthorized when the session has ended.
+ */
+export class AdminApiClient {
+  private csrfToken: string | null = null;
+
+  constructor(
+    private readonly config: AdminConfig,
+    private readonly fetchImpl: Fetch = (input, init) => fetch(input, init),
+    private readonly onUnauthorized: () => void = () => {},
+  ) {}
+
+  setCsrfToken(token: string | null): void {
+    this.csrfToken = token;
+  }
+
+  get<T>(path: string): Promise<T> {
+    return this.request<T>('GET', path);
+  }
+
+  post<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('POST', path, body);
+  }
+
+  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (UNSAFE.has(method) && this.csrfToken !== null) {
+      headers['X-CSRF-Token'] = this.csrfToken;
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(apiUrl(this.config, path), {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+    } catch {
+      throw new ApiError({ type: 'about:blank', title: 'Network Error', status: 0 });
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    const data: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const problem = isProblem(data) ? data : { type: 'about:blank', title: response.statusText || 'Error', status: response.status };
+      if (response.status === 401 && path !== '/auth/login') {
+        this.onUnauthorized();
+      }
+      throw new ApiError(problem);
+    }
+
+    return data as T;
+  }
+}
+
+function isProblem(value: unknown): value is Problem {
+  return typeof value === 'object' && value !== null
+    && typeof (value as Problem).title === 'string' && typeof (value as Problem).status === 'number';
+}

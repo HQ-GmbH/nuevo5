@@ -78,6 +78,35 @@ jobs:
             -   name: Licence check and SBOM
                 run: php .github/scripts/sbom.php check
 
+    # New backend (admin-app/, docs/BACKEND-ARCHITEKTUR.md C1b): type check, unit tests and build. The build
+    # fails if a bundled npm package has a licence outside .github/license-policy.json.
+    admin-app:
+        name: Neues Backend (Vue)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+                with:
+                    node-version-file: admin-app/.nvmrc
+                    cache: npm
+                    cache-dependency-path: admin-app/package-lock.json
+
+            -   name: npm ci
+                run: npm ci --prefix ./admin-app
+
+            -   name: Unit tests
+                run: npm test --prefix ./admin-app
+
+            -   name: Type check and build
+                run: npm run build --prefix ./admin-app
+
+            -   name: Bundled third-party licences
+                run: |
+                    test -s web/admin/index.html
+                    grep -E '^[@a-z].* \([A-Za-z0-9.()+ -]+\)$' web/admin/THIRD-PARTY-LICENSES.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
     # Developer Certificate of Origin: every commit of a pull request is signed off by its author
     # (git commit -s, CONTRIBUTING.md section 8). Merge commits are excluded.
     dco:
@@ -509,7 +538,7 @@ jobs:
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, tests, reference, tests-newer, reference-newer ]
+        needs: [ lint, headers, dco, admin-app, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:

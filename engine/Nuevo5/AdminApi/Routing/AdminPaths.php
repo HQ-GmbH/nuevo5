@@ -30,7 +30,8 @@ final class AdminPaths
      * Path segments the Admin API and the new backend must not use, because the shop already uses them.
      */
     private const RESERVED = ['api', 'backend', 'frontend', 'widgets', 'recovery', 'web', 'media', 'files',
-        'themes', 'engine', 'custom', 'var', 'vendor', 'bin', 'sitemap', 'robots'];
+        'themes', 'engine', 'custom', 'var', 'vendor', 'bin', 'sitemap', 'robots', 'admin-app', 'build', 'docs',
+        'tests', 'snippets', 'tools', 'sbom', 'licenses', 'shopware'];
 
     private readonly string $adminPath;
 
@@ -64,6 +65,16 @@ final class AdminPaths
     public function isApiRequest(string $pathInfo): bool
     {
         $prefix = '/' . $this->apiPath;
+
+        return $pathInfo === $prefix || str_starts_with($pathInfo, $prefix . '/');
+    }
+
+    /**
+     * True for "/<path>" and everything below it (page of the new backend); $pathInfo is relative to the base path.
+     */
+    public function isAdminRequest(string $pathInfo): bool
+    {
+        $prefix = '/' . $this->adminPath;
 
         return $pathInfo === $prefix || str_starts_with($pathInfo, $prefix . '/');
     }
