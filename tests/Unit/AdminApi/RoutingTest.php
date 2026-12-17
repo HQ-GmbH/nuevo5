@@ -80,8 +80,19 @@ class RoutingTest extends TestCase
         static::assertSame('customer:detail', $byName['customers.orders.chart']);
         static::assertSame('customer:update', $byName['customers.unlock']);
         static::assertSame('customer:update', $byName['customers.convert_guest']);
+        static::assertSame('customerstream:read', $byName['customer_streams.list']);
+        static::assertSame('customerstream:read', $byName['customer_streams.schema']);
+        static::assertSame('customerstream:read', $byName['customer_streams.form_options']);
+        static::assertSame('customerstream:read', $byName['customer_streams.detail']);
+        static::assertSame('customerstream:read', $byName['customer_streams.preview']);
+        static::assertSame('customerstream:read', $byName['customer_streams.customers']);
+        static::assertSame('customerstream:save', $byName['customer_streams.create']);
+        static::assertSame('customerstream:save', $byName['customer_streams.update']);
+        static::assertSame('customerstream:save', $byName['customer_streams.customers.add']);
+        static::assertSame('customerstream:save', $byName['customer_streams.customers.remove']);
+        static::assertSame('customerstream:delete', $byName['customer_streams.delete']);
         static::assertSame(
-            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/customers', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/form-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/convert-guest', '/v1/customers/{id}/orders', '/v1/customers/{id}/orders/chart', '/v1/customers/{id}/unlock', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
+            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/customer-streams', '/v1/customer-streams', '/v1/customer-streams/form-options', '/v1/customer-streams/preview', '/v1/customer-streams/schema', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}/customers', '/v1/customer-streams/{id}/customers', '/v1/customer-streams/{id}/customers/{customerId}', '/v1/customers', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/form-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/convert-guest', '/v1/customers/{id}/orders', '/v1/customers/{id}/orders/chart', '/v1/customers/{id}/unlock', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
             array_column($routes, 'path')
         );
     }

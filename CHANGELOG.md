@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Admin-API: Customer Streams** (2026-12-17, Roadmap C3a6, erster Teil; `docs/admin-api/README.md`, Abschnitt „Customer Streams“).
+  - Liste, Detail, Anlegen, Ändern, Löschen, Vorschau der passenden Kunden, zugeordnete Kunden, Kunden statischen Streams zuordnen und entfernen.
+  - Bedingungen als geprüfte Liste (`type` und Parameter) statt Klassennamen; gespeichert im bisherigen Format, Bedingungen von Plugins bleiben erhalten.
+  - Rechte der Ressource `customerstream` wie im Ext-JS-Backend.
+  *Admin API: customer streams (list, detail, create, change, delete, preview, assigned customers).*
 - **Neues Backend: Zahlungsart und Bankdaten eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a7, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Auf der Detailseite und beim Anlegen: Zahlungsart wählen, Bankdaten für SEPA und Lastschrift bearbeiten. IBAN mit Prüfziffer und BIC werden auf dem Server geprüft.
   - Admin-API: `paymentId` und `paymentData` bei `GET`, `PUT` und `POST /v1/customers`; Zahlungsarten und BIC-Einstellungen in `GET /v1/customers/form-options`.
