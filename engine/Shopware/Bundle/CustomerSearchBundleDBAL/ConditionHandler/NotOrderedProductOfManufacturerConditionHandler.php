@@ -51,7 +51,7 @@ class NotOrderedProductOfManufacturerConditionHandler implements ConditionHandle
             $likes[] = 'ordered_products_of_manufacturer LIKE :manufacturer' . $i;
         }
 
-        $query->where('customernumber NOT IN
+        $query->andWhere('customernumber NOT IN
                 (
                     SELECT customernumber
                     FROM s_customer_search_index

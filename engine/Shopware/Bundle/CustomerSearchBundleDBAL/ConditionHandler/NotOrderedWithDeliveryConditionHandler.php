@@ -51,7 +51,7 @@ class NotOrderedWithDeliveryConditionHandler implements ConditionHandlerInterfac
             $likes[] = 'ordered_with_deliveries LIKE :delivery' . $i;
         }
 
-        $query->where('customernumber NOT IN
+        $query->andWhere('customernumber NOT IN
                 (
                     SELECT customernumber
                     FROM s_customer_search_index
