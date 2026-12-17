@@ -49,7 +49,7 @@ class EmbeddedModuleResolverTest extends TestCase
 
     public function testModuleEntryIsResolvedForAdministrators(): void
     {
-        $id = $this->insertMenu(['name' => 'nuevo5 test order', 'controller' => 'Order', 'action' => 'Index']);
+        $id = $this->insertMenu('nuevo5 test order', 'Order', 'Index');
 
         static::assertSame(
             ['id' => $id, 'name' => 'nuevo5 test order', 'controller' => 'Order', 'action' => 'Index', 'onclick' => null],
@@ -59,7 +59,7 @@ class EmbeddedModuleResolverTest extends TestCase
 
     public function testHandlerEntryIsResolved(): void
     {
-        $id = $this->insertMenu(['name' => 'nuevo5 test handler', 'onclick' => 'createTestWindow();']);
+        $id = $this->insertMenu('nuevo5 test handler', null, null, 1, 'createTestWindow();');
 
         $entry = $this->resolver->resolve($id, $this->adminContext());
         static::assertNotNull($entry);
@@ -70,9 +70,9 @@ class EmbeddedModuleResolverTest extends TestCase
     public function testUnusableEntriesAreNotResolved(): void
     {
         $context = $this->adminContext();
-        $inactive = $this->insertMenu(['name' => 'nuevo5 test inactive', 'controller' => 'Order', 'action' => 'Index', 'active' => 0]);
-        $category = $this->insertMenu(['name' => 'nuevo5 test category', 'controller' => 'Order']);
-        $badName = $this->insertMenu(['name' => 'nuevo5 test bad name', 'controller' => "Order'];alert(1);//", 'action' => 'Index']);
+        $inactive = $this->insertMenu('nuevo5 test inactive', 'Order', 'Index', 0);
+        $category = $this->insertMenu('nuevo5 test category', 'Order');
+        $badName = $this->insertMenu('nuevo5 test bad name', "Order'];alert(1);//", 'Index');
 
         static::assertNull($this->resolver->resolve($inactive, $context));
         static::assertNull($this->resolver->resolve($category, $context));
@@ -83,7 +83,7 @@ class EmbeddedModuleResolverTest extends TestCase
 
     public function testRoleWithoutAclEntryGetsNothing(): void
     {
-        $id = $this->insertMenu(['name' => 'nuevo5 test order 2', 'controller' => 'Order', 'action' => 'Index']);
+        $id = $this->insertMenu('nuevo5 test order 2', 'Order', 'Index');
         $role = new Role();
         $role->setName('nuevo5_role_unknown_to_the_acl');
         $identity = new stdClass();
@@ -103,12 +103,17 @@ class EmbeddedModuleResolverTest extends TestCase
         return new AdminApiContext($identity, null, $this->getContainer()->get('acl'));
     }
 
-    /**
-     * @param array<string, mixed> $values
-     */
-    private function insertMenu(array $values): int
+    private function insertMenu(string $name, ?string $controller = null, ?string $action = null, int $active = 1, ?string $onclick = null): int
     {
-        $this->connection->insert('s_core_menu', array_merge(['parent' => null, 'position' => 0, 'active' => 1], $values));
+        $this->connection->insert('s_core_menu', [
+            'parent' => null,
+            'name' => $name,
+            'onclick' => $onclick,
+            'position' => 0,
+            'active' => $active,
+            'controller' => $controller,
+            'action' => $action,
+        ]);
 
         return (int) $this->connection->lastInsertId();
     }
