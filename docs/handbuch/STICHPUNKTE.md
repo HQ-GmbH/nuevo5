@@ -1361,6 +1361,18 @@
 
 ---
 
+<a id="admin-api"></a>
+### Admin-API
+
+- Was: Schnittstelle des neuen Backends unter `https://<shop>/admin-api/v1/` (Stand 17.12.2026, Schritt C1a): Anmeldung, Abmeldung, angemeldeter Benutzer, Menü. Weitere Bereiche folgen mit den Modulwellen. Die bisherige REST-API unter `/api/` bleibt unverändert.
+- Anmeldung: mit Benutzer und Passwort des Backends. Wer sich über die Admin-API anmeldet, ist auch im bisherigen Backend angemeldet, und umgekehrt; Abmelden beendet beides.
+- Rechte: die Rollen der Benutzerverwaltung gelten unverändert.
+- Pfad ändern: in `config.php` unter `'admin' => ['path' => …, 'api_path' => …]`. Ein eigener Pfad verringert automatisierte Anmeldeversuche, ersetzt aber kein sicheres Passwort.
+- Für Plugin-Hersteller: eigene Endpunkte mit dem DI-Tag `nuevo5.admin_api.controller`; alle Routen zeigt `bin/console nuevo5:admin-api:routes`.
+- Einzelheiten: `docs/admin-api/README.md`, `docs/admin-api/plugins.md`, `docs/admin-api/openapi.yaml`.
+
+---
+
 ## 3. Entwicklung und Betrieb
 
 <a id="sbom-und-lizenzpruefung"></a>
