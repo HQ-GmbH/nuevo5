@@ -142,7 +142,7 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 bis C3a4 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 bis C3a4 und ein Teil von C3a5 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen, Entsperren, Gast umwandeln und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 
 C3a2 im Vergleich mit dem Ext-JS-Modul:
 - Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
@@ -164,6 +164,11 @@ C3a4 im Vergleich mit dem Ext-JS-Modul:
 - „Bestellung öffnen“ öffnet das Bestellmodul des klassischen Backends eingebettet mit der Bestellung (Kompatibilitätsmodus mit `nuevo5Record`).
 - Namen der Bestell- und Zahlungsstatus aus denselben Textbausteinen wie das Ext-JS-Modul; fehlende Textbausteine werden beim Lesen nicht angelegt.
 - Rechte: `customer` / `detail` und `order` / `read`. Ohne Recht für Bestellungen zeigt die Detailseite einen Hinweis statt der Karte.
+
+C3a5 im Vergleich mit dem Ext-JS-Modul:
+- Entsperren über den Entsperrdienst des Shops wie dort; Recht `customer` / `update`.
+- „Kundenkonto erstellen“ für Gäste: wie dort über das Speichern des Kunden (Kundennummer, wenn der Shop sie vergibt). Zusätzlich lehnt die Admin-API ab, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt (409), statt die Prüfung allein dem Speichern zu überlassen. Nur ohne ungespeicherte Änderungen, weil das Formular danach neu geladen wird. Recht `customer` / `update`.
+- „Als Kunde einloggen“ ist noch nicht umgesetzt und bleibt im Ext-JS-Modul.
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 
