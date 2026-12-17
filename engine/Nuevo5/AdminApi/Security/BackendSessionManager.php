@@ -64,6 +64,15 @@ final class BackendSessionManager
         $options = $this->getOptions($request);
 
         if (!empty($options['unitTestEnabled'])) {
+            // Tests: keep the session of the test run, as the mock storage has no cookie to find it again.
+            $existing = $this->container->initialized('backendsession') ? $this->container->get('backendsession') : null;
+            if ($existing instanceof Enlight_Components_Session_Namespace) {
+                if (!$existing->isStarted()) {
+                    $existing->start();
+                }
+
+                return $existing;
+            }
             $storage = new MockArraySessionStorage();
         } else {
             $handler = $this->createSaveHandler();
