@@ -26,7 +26,6 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use RuntimeException;
 use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\Address as AddressResource;
 use Shopware\Models\Customer\Address;
@@ -181,13 +180,8 @@ final class CustomerAddressController
             throw new ProblemException(409, 'Conflict', 'A default billing or shipping address cannot be deleted.', 'about:blank', [], null, ['code' => 'default_address']);
         }
 
-        $resource = ($this->addresses)();
-        try {
-            $resource->delete($addressId);
-        } catch (RuntimeException $exception) {
-            $resource->getManager()->clear();
-            throw new ProblemException(409, 'Conflict', 'A default billing or shipping address cannot be deleted.', 'about:blank', [], $exception, ['code' => 'default_address']);
-        }
+        // Default addresses are refused above; the AddressService refuses them as well
+        ($this->addresses)()->delete($addressId);
 
         return ResponseFactory::noContent();
     }
