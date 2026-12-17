@@ -150,7 +150,7 @@ class PluginConfigApiTest extends TestCase
             'timeout' => 500,
             'mode' => 'c',
             'debug' => 'yes',
-            'startDate' => '2026-01-01',
+            'banner' => 'media/image/a.png',
             'nope' => 1,
         ]]);
         static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
@@ -158,7 +158,7 @@ class PluginConfigApiTest extends TestCase
             ['field' => 'timeout', 'code' => 'max'],
             ['field' => 'mode', 'code' => 'option'],
             ['field' => 'debug', 'code' => 'type'],
-            ['field' => 'startDate', 'code' => 'unsupported'],
+            ['field' => 'banner', 'code' => 'unsupported'],
             ['field' => 'nope', 'code' => 'unknown'],
         ], $this->decode($response)['errors']);
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE p.name = ?', [self::PLUGIN]));
