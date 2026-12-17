@@ -362,7 +362,7 @@ Angemeldet, Recht `customerstream` / `read`. Felder wie in der Liste, dazu `cond
 
 ### `POST /v1/customer-streams` – Customer Stream anlegen
 
-Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder: `name` (Pflicht, bis 255 Zeichen), `description` (bis 5000 Zeichen), `static`, `freezeUp` (ISO-8601 mit Zeitzone, nur bei statischen Streams, `static`, und nur in der Zukunft, `past`), `conditions` (bei dynamischen Streams mindestens eine, `required`), `attributes`. HTML-Tags in Name und Beschreibung werden entfernt, wie in den Formularen des Ext-JS-Backends. Gespeichert wird über die Ressource der REST-API. Die Kunden eines dynamischen Streams ordnet die Indexierung zu (Cronjob „Customer Stream refresh“ oder „Stream indizieren“ im Ext-JS-Backend), nicht das Speichern. Antwort `201` wie `GET`, `422` mit `errors`.
+Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder: `name` (Pflicht, bis 255 Zeichen), `description` (bis 5000 Zeichen), `static`, `freezeUp` (ISO-8601 mit Zeitzone, nur bei statischen Streams, `static`, und nur in der Zukunft, `past`), `conditions` (bei dynamischen Streams mindestens eine, `required`), `attributes`. HTML-Tags in Name und Beschreibung werden entfernt, wie in den Formularen des Ext-JS-Backends. Gespeichert wird über die Ressource der REST-API. Die Kunden eines dynamischen Streams ordnet die Indexierung zu (`POST /v1/customer-streams/{id}/index`, Cronjob „Customer Stream refresh“ oder „Stream indizieren“ im Ext-JS-Backend), nicht das Speichern. Antwort `201` wie `GET`, `422` mit `errors`.
 
 ### `PUT /v1/customer-streams/{id}` – Customer Stream ändern
 
@@ -387,6 +387,26 @@ Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Tok
 ### `DELETE /v1/customer-streams/{id}/customers/{customerId}` – Zuordnung entfernen
 
 Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur bei statischen Streams (`409`, `not_static`). `204`, `404` wenn der Kunde nicht zugeordnet ist.
+
+### `GET /v1/customer-streams/index-state` – Stand der Kundenanalyse
+
+Angemeldet, Recht `customerstream` / `read`. `customerCount` (alle Kunden), `notIndexedCount` (heute noch nicht analysiert) und `lastIndexTime` (älteste Analyse im Suchindex, die „Letzte Analyse“ des Ext-JS-Backends; `null` bei leerem Index).
+
+### `POST /v1/customer-streams/search-index` – Kunden analysieren (ein Schritt)
+
+Angemeldet, Recht `customerstream` / `search_index`; mit Sitzung zusätzlich `X-CSRF-Token`. Baut den Suchindex der Kunden für die nächsten 250 Kunden nach `lastId` neu auf (Standard 0), mit `"full": true` alle Kunden, sonst nur die heute noch nicht analysierten. Antwort: `processed`, `lastId` (für den nächsten Schritt), `finished`. Der letzte Schritt entfernt Einträge gelöschter Kunden. Die Kunden werden nach ID sortiert abgearbeitet.
+
+### `POST /v1/customer-streams/{id}/index` – Stream indizieren (ein Schritt)
+
+Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Ordnet einem dynamischen Stream die Kunden zu, auf die seine gespeicherten Bedingungen zutreffen, 250 ab `offset` (Standard 0); der erste Schritt entfernt die alten Zuordnungen. Grundlage ist der Suchindex, deshalb vorher die Kunden analysieren. Antwort: `indexed` (`false` bei statischen und eingefrorenen Streams, die nicht indiziert werden; ein abgelaufener Einfrierzeitpunkt wird vorher zurückgesetzt, wie im Ext-JS-Backend), `total`, `offset` (für den nächsten Schritt), `finished`. `404` bei unbekannter ID.
+
+### `GET /v1/customer-streams/chart` – Bestellungen je Monat
+
+Angemeldet, Recht `customerstream` / `charts`. Parameter `months` (1 bis 120, Standard 12, bis einschließlich des laufenden Monats) und `streamId` (nur die Kunden des Streams, sonst alle). Je Monat `month` (`YYYY-MM`), `orderCount`, `minAmount` und `maxAmount` (kleinster und größter Rechnungsbetrag), `averageProductAmount` (Durchschnittspreis eines Artikels); Beträge in der Standardwährung, ohne stornierte Bestellungen, wie im Ext-JS-Backend.
+
+### `GET /v1/customer-streams/chart/amount-per-stream` – Umsatz je Stream
+
+Angemeldet, Recht `customerstream` / `charts`. Parameter `months` wie oben. Antwort: `streams` (`id`, `name`) und je Monat `unassigned` (Umsatz der Kunden ohne Stream) und `streams` (Umsatz je Stream-ID). Ein Kunde in mehreren Streams zählt für jeden. Beträge wie oben.
 
 ### Plugin-Migration
 

@@ -170,13 +170,15 @@ C3a5 im Vergleich mit dem Ext-JS-Modul:
 - „Kundenkonto erstellen“ für Gäste: wie dort über das Speichern des Kunden (Kundennummer, wenn der Shop sie vergibt). Zusätzlich lehnt die Admin-API ab, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt (409), statt die Prüfung allein dem Speichern zu überlassen. Nur ohne ungespeicherte Änderungen, weil das Formular danach neu geladen wird. Recht `customer` / `update`.
 - „Als Kunde einloggen“ ist noch nicht umgesetzt und bleibt im Ext-JS-Modul.
 
-C3a6 (Customer Streams), erster Teil: Admin-API für Liste, Detail, Anlegen, Ändern, Löschen, Vorschau und Zuordnung von Kunden zu statischen Streams. Indexierung (Suchindex der Kunden und Zuordnung dynamischer Streams in Schritten), Diagramme und die Seite im neuen Backend folgen in C3a6b und C3a6c. Im Vergleich mit dem Ext-JS-Modul:
+C3a6 (Customer Streams), erster Teil: Admin-API für Liste, Detail, Anlegen, Ändern, Löschen, Vorschau und Zuordnung von Kunden zu statischen Streams. C3a6b ergänzt die Indexierung (Kunden analysieren und dynamische Streams indizieren, jeweils in Schritten zu 250) und die beiden Diagramme; die Seite im neuen Backend folgt in C3a6c. Im Vergleich mit dem Ext-JS-Modul:
 - Bedingungen: Das Ext-JS-Backend schickt Klassennamen mit Konstruktor-Argumenten. Die Admin-API nimmt nur die 35 Bedingungen des Kerns als Liste `{type, …}` an, prüft jeden Parameter (Operatoren, Wertebereiche, Datum, Auswahlwerte, Felder von `s_user_attributes`) und erzeugt die Objekte selbst (`Nuevo5\AdminApi\Form\CustomerStreamConditions`). Gespeichert wird im bisherigen Format; Bedingungen von Plugins bleiben beim Speichern unverändert und werden als `unsupportedConditions` gemeldet.
 - Lesen schreibt nicht: Die Liste des Ext-JS-Backends setzt beim Laden abgelaufene Einfrierzeitpunkte zurück. Die Admin-API meldet nur `frozen`; das Zurücksetzen bleibt bei Cronjob und Indexierung.
 - Name und Beschreibung ohne HTML-Tags auch auf dem Server (das Ext-JS-Formular entfernte sie nur im Browser).
 - Einfrierzeitpunkt nur bei statischen Streams und nur in der Zukunft, auch auf dem Server geprüft.
 - Kunden zuordnen und entfernen nur bei statischen Streams, wie in der Oberfläche des Ext-JS-Backends (dort prüfte der Server es nicht).
-- Rechte wie dort: `customerstream` `read`, `save`, `delete`.
+- Kunden analysieren: Die Kunden werden ausdrücklich nach ID sortiert abgearbeitet (die Abfrage des Ext-JS-Backends nennt keine Reihenfolge); jeder Schritt gibt die ID für den nächsten zurück.
+- Diagramme: Zeitraum wählbar (1 bis 120 Monate, Standard 12 bis einschließlich des laufenden Monats). Werte wie dort: Rechnungsbeträge in der Standardwährung, ohne stornierte Bestellungen.
+- Rechte wie dort: `customerstream` `read`, `save`, `delete`, `search_index`, `charts`.
 
 C3a7 im Vergleich mit dem Ext-JS-Modul (Zahlungsdaten aus dem Kern-Plugin PaymentMethods):
 - Zahlungsart und Bankdaten werden mit dem Kunden gespeichert (`paymentId`, `paymentData` bei `PUT`/`POST /v1/customers`), über die Kunden-Ressource der REST-API. Eine geänderte Zahlungsart wird wie dort auch als Voreinstellung (`paymentPreset`) gespeichert; die Risikoverwaltung prüft sie nicht, darauf weist die Seite hin.

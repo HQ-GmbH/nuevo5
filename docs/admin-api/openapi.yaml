@@ -734,7 +734,7 @@ paths:
       description: >-
         Needs the privilege customerstream/save. Required: name; for a dynamic stream at least one condition. HTML tags
         are removed from name and description. The customers of a dynamic stream are assigned by the indexing
-        (cron job or the Ext JS backend), not by saving.
+        (POST /v1/customer-streams/{id}/index or the cron job), not by saving.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -964,6 +964,159 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/index-state:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.index_state
+      summary: State of the customer search index
+      description: Needs the privilege customerstream/read. lastIndexTime is the oldest analysis in the index.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customerCount, notIndexedCount, lastIndexTime]
+                properties:
+                  customerCount: {type: integer}
+                  notIndexedCount: {type: integer, description: 'customers not analysed today'}
+                  lastIndexTime: {type: [string, 'null'], format: date-time}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/search-index:
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.search_index
+      summary: Analyse customers (one step of 250)
+      description: >-
+        Needs the privilege customerstream/search_index. Rebuilds the search index entries of the next customers after
+        lastId, ordered by id; with full all customers, else those not analysed today. The last step removes entries
+        of deleted customers.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lastId: {type: integer, minimum: 0, default: 0}
+                full: {type: boolean, default: false}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [processed, lastId, finished]
+                properties:
+                  processed: {type: integer}
+                  lastId: {type: integer}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/{id}/index:
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.index
+      summary: Index a dynamic stream (one step of 250)
+      description: >-
+        Needs the privilege customerstream/save. Assigns the customers matching the stored conditions from offset on;
+        offset 0 removes the old assignments first. Static and frozen streams are not indexed (indexed false).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {offset: {type: integer, minimum: 0, default: 0}}}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indexed, total, offset, finished]
+                properties:
+                  indexed: {type: boolean}
+                  total: {type: integer}
+                  offset: {type: integer, description: 'offset of the next step'}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/chart:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.chart
+      summary: Orders per month of all customers or of a stream
+      description: >-
+        Needs the privilege customerstream/charts. Amounts in the default currency, without cancelled orders.
+      parameters:
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 120, default: 12}}
+        - {name: streamId, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Months
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, months]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, orderCount, minAmount, maxAmount, averageProductAmount]
+                      properties:
+                        month: {type: string}
+                        orderCount: {type: integer}
+                        minAmount: {type: number}
+                        maxAmount: {type: number}
+                        averageProductAmount: {type: number}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/chart/amount-per-stream:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.chart_per_stream
+      summary: Sales per month for each stream and for customers in no stream
+      description: Needs the privilege customerstream/charts. A customer in several streams counts for each.
+      parameters:
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 120, default: 12}}
+      responses:
+        '200':
+          description: Months
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, streams, months]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  streams: {$ref: '#/components/schemas/IdNameList'}
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, unassigned, streams]
+                      properties:
+                        month: {type: string}
+                        unassigned: {type: number}
+                        streams: {type: object, additionalProperties: {type: number}, description: 'sales by stream id'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/customers/delete:
     post:
       tags: [customers]

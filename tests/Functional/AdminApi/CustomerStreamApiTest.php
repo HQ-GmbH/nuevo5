@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer streams through the Admin API (step C3a6, docs/admin-api/README.md).
+ * Customer streams through the Admin API (steps C3a6a and C3a6b, docs/admin-api/README.md).
  */
 class CustomerStreamApiTest extends TestCase
 {
@@ -179,6 +179,56 @@ class CustomerStreamApiTest extends TestCase
         static::assertSame(204, $this->request('DELETE', $path . '/' . $first, $cookies, $writing)->getStatusCode());
         static::assertSame(404, $this->request('DELETE', $path . '/' . $first, $cookies, $writing)->getStatusCode());
         static::assertSame(0, $this->decode($this->request('GET', $path, $cookies))['total']);
+    }
+
+    public function testIndexingAndCharts(): void
+    {
+        $first = $this->insertCustomer('Gamma');
+        $second = $this->insertCustomer('Delta');
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $state = $this->decode($this->request('GET', '/v1/customer-streams/index-state', $cookies));
+        static::assertGreaterThanOrEqual(2, $state['notIndexedCount']);
+        static::assertGreaterThanOrEqual($state['notIndexedCount'], $state['customerCount']);
+
+        $lastId = 0;
+        for ($step = 0; $step < 1000; ++$step) {
+            $batch = $this->request('POST', '/v1/customer-streams/search-index', $cookies, $writing, ['lastId' => $lastId, 'full' => false]);
+            static::assertSame(200, $batch->getStatusCode(), (string) $batch->getContent());
+            $batch = $this->decode($batch);
+            if ($batch['finished']) {
+                break;
+            }
+            static::assertGreaterThan($lastId, $batch['lastId']);
+            $lastId = $batch['lastId'];
+        }
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_customer_search_index WHERE id IN (?, ?)', [$first, $second]));
+        static::assertNotNull($this->decode($this->request('GET', '/v1/customer-streams/index-state', $cookies))['lastIndexTime']);
+        static::assertSame(400, $this->request('POST', '/v1/customer-streams/search-index', $cookies, $writing, ['lastId' => -1])->getStatusCode());
+
+        $dynamic = $this->decode($this->request('POST', '/v1/customer-streams', $cookies, $writing, ['name' => $this->marker, 'conditions' => [['type' => 'searchTerm', 'term' => $this->marker]]]));
+        $index = $this->request('POST', '/v1/customer-streams/' . $dynamic['id'] . '/index', $cookies, $writing, ['offset' => 0]);
+        static::assertSame(200, $index->getStatusCode(), (string) $index->getContent());
+        static::assertSame(['indexed' => true, 'total' => 2, 'offset' => 250, 'finished' => true], $this->decode($index));
+        $members = $this->decode($this->request('GET', '/v1/customer-streams/' . $dynamic['id'] . '/customers', $cookies));
+        static::assertEqualsCanonicalizing([$first, $second], array_column($members['items'], 'id'));
+
+        $static = $this->decode($this->request('POST', '/v1/customer-streams', $cookies, $writing, ['name' => $this->marker . ' fest', 'static' => true]));
+        static::assertFalse($this->decode($this->request('POST', '/v1/customer-streams/' . $static['id'] . '/index', $cookies, $writing, []))['indexed']);
+        static::assertSame(404, $this->request('POST', '/v1/customer-streams/999999999/index', $cookies, $writing, [])->getStatusCode());
+
+        $chart = $this->decode($this->request('GET', '/v1/customer-streams/chart?months=3&streamId=' . $dynamic['id'], $cookies));
+        static::assertCount(3, $chart['months']);
+        static::assertSame(date('Y-m'), $chart['months'][2]['month']);
+        static::assertSame(['month', 'orderCount', 'minAmount', 'maxAmount', 'averageProductAmount'], array_keys($chart['months'][0]));
+        static::assertCount(12, $this->decode($this->request('GET', '/v1/customer-streams/chart', $cookies))['months']);
+        static::assertSame(400, $this->request('GET', '/v1/customer-streams/chart?months=0', $cookies)->getStatusCode());
+        $perStream = $this->decode($this->request('GET', '/v1/customer-streams/chart/amount-per-stream?months=2', $cookies));
+        static::assertContains(['id' => $dynamic['id'], 'name' => $this->marker], $perStream['streams']);
+        static::assertCount(2, $perStream['months']);
+        static::assertArrayHasKey((string) $dynamic['id'], $perStream['months'][1]['streams']);
     }
 
     private function insertCustomer(string $lastname): int
