@@ -568,6 +568,82 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/orders:
+    get:
+      tags: [customers]
+      operationId: customers.orders.list
+      summary: Orders of a customer
+      description: >-
+        Needs the privileges customer/detail and order/read. Cancelled orders (status -1) and orders whose payment
+        was not completed (status 4) are left out.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - name: sort
+          in: query
+          description: Sort key, prefix "-" for descending.
+          schema:
+            type: string
+            default: '-orderTime'
+            enum: [orderTime, '-orderTime', number, '-number', invoiceAmount, '-invoiceAmount', orderStatus, '-orderStatus', paymentStatus, '-paymentStatus']
+        - {name: search, in: query, schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CustomerOrder'}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/orders/chart:
+    get:
+      tags: [customers]
+      operationId: customers.orders.chart
+      summary: Sales of a customer per month
+      description: >-
+        Needs the privileges customer/detail and order/read. Every month of the range, also months without orders.
+        Amounts are the invoice amounts without currency conversion.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: from, in: query, description: 'First day, default: first day of the month eleven months ago.', schema: {type: string, format: date}}
+        - {name: to, in: query, description: 'Last day (included), default today.', schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Sales per month
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, months]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  months:
+                    type: array
+                    maxItems: 120
+                    items:
+                      type: object
+                      required: [month, amount, count]
+                      properties:
+                        month: {type: string, pattern: '^[0-9]{4}-[0-9]{2}$'}
+                        amount: {type: number}
+                        count: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/customers/delete:
     post:
       tags: [customers]
@@ -1199,6 +1275,25 @@ components:
         countryId: {type: integer}
         stateId: {type: [integer, 'null']}
         phone: {type: string, maxLength: 40}
+    CustomerOrder:
+      type: object
+      required: [id, number, orderTime, invoiceAmount, currency, payment, dispatch, orderStatus, paymentStatus]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        orderTime: {type: [string, 'null'], description: 'Y-m-d H:i:s'}
+        invoiceAmount: {type: number}
+        currency: {type: string}
+        payment:
+          oneOf:
+            - {type: 'null'}
+            - {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        dispatch:
+          oneOf:
+            - {type: 'null'}
+            - {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        orderStatus: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        paymentStatus: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
     CustomerAddressItem:
       type: object
       required: [id, defaultBilling, defaultShipping, firstname, lastname, attributes]

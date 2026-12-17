@@ -146,6 +146,13 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\CustomerOrderController" class="Nuevo5\AdminApi\Controller\CustomerOrderController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>

@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3)
+ * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3), orders (step C3a4)
  * through the Admin API (docs/admin-api/README.md).
  */
 class CustomerApiTest extends TestCase
@@ -336,6 +336,91 @@ class CustomerApiTest extends TestCase
         static::assertSame(409, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame(204, $this->request('DELETE', '/v1/customers/' . $id . '/addresses/' . $default, $cookies, $writing)->getStatusCode());
         static::assertFalse($this->connection->fetchOne('SELECT id FROM s_user_addresses WHERE id = ?', [$default]));
+    }
+
+    public function testOrdersAndChart(): void
+    {
+        $id = $this->insertCustomer('Bestellung', 'Halle', false, null);
+        $this->insertOrder($id, 'A', '2025-03-10 09:00:00', 100.5, 0, 17);
+        $this->insertOrder($id, 'B', '2025-05-20 18:30:00', 20.0, 2, 12);
+        $this->insertOrder($id, 'C', '2025-05-21 10:00:00', 999.0, -1, 17);
+        $this->insertOrder($id, 'D', '2025-05-22 10:00:00', 999.0, 4, 17);
+        $this->login();
+        $cookies = $this->sessionCookie();
+        $base = '/v1/customers/' . $id . '/orders';
+
+        // Cancelled (-1) and not completed (4) orders are left out, newest first
+        $response = $this->request('GET', $base, $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $list = $this->decode($response);
+        static::assertSame(2, $list['total']);
+        static::assertSame([$this->marker . 'B', $this->marker . 'A'], array_column($list['items'], 'number'));
+        $order = $list['items'][0];
+        static::assertSame('2025-05-20 18:30:00', $order['orderTime']);
+        static::assertSame(20.0, $order['invoiceAmount']);
+        static::assertSame(2, $order['orderStatus']['id']);
+        static::assertNotSame('', $order['orderStatus']['name']);
+        static::assertSame(12, $order['paymentStatus']['id']);
+        static::assertIsArray($order['payment']);
+
+        $sorted = $this->decode($this->request('GET', $base . '?sort=invoiceAmount', $cookies));
+        static::assertSame([20.0, 100.5], array_column($sorted['items'], 'invoiceAmount'));
+        $paged = $this->decode($this->request('GET', $base . '?limit=1&page=2', $cookies));
+        static::assertSame(2, $paged['total']);
+        static::assertSame([$this->marker . 'A'], array_column($paged['items'], 'number'));
+        $found = $this->decode($this->request('GET', $base . '?search=' . $this->marker . 'A', $cookies));
+        static::assertSame([$this->marker . 'A'], array_column($found['items'], 'number'));
+        $byAmount = $this->decode($this->request('GET', $base . '?search=100,5', $cookies));
+        static::assertContains($this->marker . 'A', array_column($byAmount['items'], 'number'));
+
+        foreach (['?sort=customer', '?limit=101', '?page=0', '?limit=abc'] as $invalid) {
+            static::assertSame(400, $this->request('GET', $base . $invalid, $cookies)->getStatusCode(), $invalid);
+        }
+        static::assertSame(404, $this->request('GET', '/v1/customers/999999999/orders', $cookies)->getStatusCode());
+
+        // Every month of the range, also those without orders
+        $response = $this->request('GET', $base . '/chart?from=2025-03-01&to=2025-06-30', $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([
+            'from' => '2025-03-01',
+            'to' => '2025-06-30',
+            'months' => [
+                ['month' => '2025-03', 'amount' => 100.5, 'count' => 1],
+                ['month' => '2025-04', 'amount' => 0.0, 'count' => 0],
+                ['month' => '2025-05', 'amount' => 20.0, 'count' => 1],
+                ['month' => '2025-06', 'amount' => 0.0, 'count' => 0],
+            ],
+        ], $this->decode($response));
+        // The day "to" is included completely
+        $lastDay = $this->decode($this->request('GET', $base . '/chart?from=2025-05-01&to=2025-05-20', $cookies));
+        static::assertSame(20.0, $lastDay['months'][0]['amount']);
+
+        $default = $this->decode($this->request('GET', $base . '/chart', $cookies));
+        static::assertCount(12, $default['months']);
+        static::assertSame(date('Y-m'), $default['months'][11]['month']);
+        static::assertSame(date('Y-m-d'), $default['to']);
+
+        foreach (['?from=2025-07-01&to=2025-06-30', '?from=2015-01-01&to=2025-06-30', '?from=2025-02-30', '?to=gestern'] as $invalid) {
+            static::assertSame(400, $this->request('GET', $base . '/chart' . $invalid, $cookies)->getStatusCode(), $invalid);
+        }
+    }
+
+    /**
+     * A copy of the first order of the test shop for the customer, marked with the number.
+     */
+    private function insertOrder(int $customerId, string $suffix, string $time, float $amount, int $status, int $cleared): void
+    {
+        $order = $this->connection->fetchAssociative('SELECT * FROM s_order ORDER BY id LIMIT 1');
+        static::assertIsArray($order);
+        unset($order['id']);
+        $this->insertRow('s_order', array_merge($order, [
+            'ordernumber' => $this->marker . $suffix,
+            'userID' => $customerId,
+            'ordertime' => $time,
+            'invoice_amount' => $amount,
+            'status' => $status,
+            'cleared' => $cleared,
+        ]));
     }
 
     /**

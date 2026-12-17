@@ -33,6 +33,12 @@ final class EmbeddedModuleResolver
 {
     private const NAME = '/^[A-Za-z][A-Za-z0-9_]{0,99}$/';
 
+    /**
+     * Modules that open one record directly ("?nuevo5Embed=<menu entry id>&nuevo5Record=<id>"), with the name of
+     * the parameter their Ext JS application reads, e.g. the order module opens the detail window of "orderId".
+     */
+    private const RECORD_PARAMETERS = ['Order/Index' => 'orderId'];
+
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -50,6 +56,18 @@ final class EmbeddedModuleResolver
         }
 
         return strtolower((string) ($row['action'] ?? '')) !== 'detail' || $context->isVisible($resource, 'create');
+    }
+
+    /**
+     * Name of the parameter with which the module of a resolved entry opens one record, or null if it cannot.
+     */
+    public static function recordParameter(?string $controller, ?string $action): ?string
+    {
+        if ($controller === null || $action === null) {
+            return null;
+        }
+
+        return self::RECORD_PARAMETERS[$controller . '/' . $action] ?? null;
     }
 
     /**

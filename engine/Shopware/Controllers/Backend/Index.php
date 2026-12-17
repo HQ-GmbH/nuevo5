@@ -140,6 +140,13 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
             if ($embed !== null && $embed['controller'] !== null) {
                 $snippetName = $embed['action'] !== 'Index' ? $embed['controller'] . '/' . $embed['action'] : $embed['controller'];
                 $embed['label'] = (string) $this->get('snippets')->getNamespace('backend/index/view/main')->get($snippetName, $embed['name']);
+                // One record of the module, e.g. an order ("&nuevo5Record=<id>"); only an integer reaches the template
+                $recordId = (int) $this->Request()->getParam('nuevo5Record', 0);
+                $recordParameter = EmbeddedModuleResolver::recordParameter($embed['controller'], $embed['action']);
+                if ($recordId > 0 && $recordParameter !== null && $embed['onclick'] === null) {
+                    $embed['recordParameter'] = $recordParameter;
+                    $embed['recordId'] = $recordId;
+                }
             }
         }
         $this->View()->assign('nuevo5Embedded', $embedId > 0, true);

@@ -83,7 +83,8 @@ iframe { border: 0 none !important; width: 100%; height: 100%; }
                         Shopware.app.Application.addSubApplication({
                             name: 'Shopware.apps.{$nuevo5Embed.controller}',
                             localizedName: "{$nuevo5Embed.label|escape:'javascript'}"{if $nuevo5Embed.action != 'Index'},
-                            action: '{$nuevo5Embed.action}'{/if}
+                            action: '{$nuevo5Embed.action}'{/if}{if $nuevo5Embed.recordParameter},
+                            params: { {$nuevo5Embed.recordParameter}: {$nuevo5Embed.recordId|intval} }{/if}
                         });
                     }{/if}{/if}
                 }{else}null{/if}
