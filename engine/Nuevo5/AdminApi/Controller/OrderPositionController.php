@@ -502,7 +502,6 @@ final class OrderPositionController
      */
     private function save(Order $order, callable $positionId, array $attributes): int
     {
-        $id = 0;
         $this->connection->beginTransaction();
         try {
             $this->models->flush();
