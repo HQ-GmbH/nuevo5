@@ -33,6 +33,8 @@ tags:
     description: Customers (new backend, wave 1, step C3a)
   - name: customer-streams
     description: Customer streams (new backend, wave 1, step C3a6)
+  - name: orders
+    description: Orders (new backend, wave 1, step C3b)
   - name: plugin-migration
     description: >-
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
@@ -1148,6 +1150,153 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders:
+    get:
+      tags: [orders]
+      operationId: orders.list
+      summary: Orders as a list (list schema, see /v1/orders/schema)
+      description: >-
+        Needs the privilege order/read. Columns, filters and search of the order list of the Ext JS backend. Orders
+        without number and orders with status -1 (cancelled) are not listed. Search (q) in order number, transaction
+        id, the three comments, customer number, e-mail, name, company, street, zip code and city of the billing and
+        shipping address, and document numbers. Filters on the positions: articleNumber (contains), supplierId (eq,
+        in). Name and company of the customer come from the billing address of the order.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/schema:
+    get:
+      tags: [orders]
+      operationId: orders.schema
+      summary: Columns of the order list for sorting, filtering and search
+      description: Needs the privilege order/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/filter-options:
+    get:
+      tags: [orders]
+      operationId: orders.filter_options
+      summary: Choices for the filters of the order list
+      description: >-
+        Needs the privilege order/read. Names in the language of the user. Order states without -1; partners are those
+        that occur in orders.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orderStates, paymentStates, payments, dispatches, shops, countries, customerGroups, suppliers, partners]
+                properties:
+                  orderStates: {$ref: '#/components/schemas/IdNameList'}
+                  paymentStates: {$ref: '#/components/schemas/IdNameList'}
+                  payments:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  dispatches:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  shops: {$ref: '#/components/schemas/IdNameList'}
+                  countries: {$ref: '#/components/schemas/IdNameList'}
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}
+                  suppliers: {$ref: '#/components/schemas/IdNameList'}
+                  partners:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}:
+    delete:
+      tags: [orders]
+      operationId: orders.delete
+      summary: Delete an order
+      description: >-
+        Needs the privilege order/delete. Deletes through Doctrine like the Ext JS backend: positions, addresses,
+        documents and history go with the order, the stock of the positions is booked back. Unlike there, the PDF
+        files of the documents are deleted too. Only orders of the list (404 for orders with status -1).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions:
+    get:
+      tags: [orders]
+      operationId: orders.positions
+      summary: Positions of an order
+      description: Needs the privilege order/read. In the order they were added.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Positions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderPosition'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents:
+    get:
+      tags: [orders]
+      operationId: orders.documents
+      summary: Documents of an order
+      description: Needs the privilege order/read. Newest first; type names in the language of the user.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderDocument'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs:
     get:
       tags: [plugin-migration]
@@ -1938,6 +2087,65 @@ components:
         newsletter: {type: boolean}
         lockedUntil: {type: [string, 'null'], format: date-time}
         birthday: {type: [string, 'null'], format: date}
+    OrderListItem:
+      type: object
+      required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        orderTime: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the shop'}
+        invoiceAmount: {type: number}
+        currency: {type: string, example: EUR}
+        transactionId: {type: [string, 'null']}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        dispatch: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        customer:
+          type: object
+          required: [id, deleted, number, email, company, firstname, lastname]
+          properties:
+            id: {type: integer}
+            deleted: {type: boolean, description: 'the customer account no longer exists'}
+            number: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            company: {type: [string, 'null']}
+            firstname: {type: string}
+            lastname: {type: string}
+        orderStatus: {$ref: '#/components/schemas/IdName'}
+        paymentStatus: {$ref: '#/components/schemas/IdName'}
+        comment: {type: [string, 'null']}
+        customerComment: {type: [string, 'null']}
+        internalComment: {type: [string, 'null']}
+    OrderPosition:
+      type: object
+      required: [id, articleId, number, name, quantity, price, total, taxRate, mode, status, inStock]
+      properties:
+        id: {type: integer}
+        articleId: {type: [integer, 'null']}
+        number: {type: string}
+        name: {type: string}
+        quantity: {type: integer}
+        price: {type: number}
+        total: {type: number, description: 'price times quantity'}
+        taxRate: {type: number}
+        mode: {type: integer, description: '0 product, 1 premium, 2 voucher, 3 discount, 4 payment surcharge or discount'}
+        status: {$ref: '#/components/schemas/IdName'}
+        inStock: {type: [integer, 'null'], description: 'current stock of the variant, null if it no longer exists'}
+    OrderDocument:
+      type: object
+      required: [id, date, type, number, amount]
+      properties:
+        id: {type: integer}
+        date: {type: string, format: date}
+        type: {$ref: '#/components/schemas/IdName'}
+        number: {type: string}
+        amount: {type: number}
+    IdName:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
     ListMeta:
       type: object
       required: [total, page, limit]

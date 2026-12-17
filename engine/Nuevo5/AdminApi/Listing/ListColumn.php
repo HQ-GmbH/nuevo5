@@ -22,6 +22,9 @@ use InvalidArgumentException;
 /**
  * Column of a list of the Admin API: what clients may sort and filter by (docs/BACKEND-ARCHITEKTUR.md, C2).
  * The SQL expression comes from the code, never from the request.
+ *
+ * A column with $exists belongs to rows of another table (e.g. the positions of an order): filter and search
+ * become "EXISTS (SELECT 1 <exists> AND <expression> ...)", and the column cannot be sorted.
  */
 final class ListColumn
 {
@@ -38,8 +41,11 @@ final class ListColumn
     ];
 
     /**
-     * @param string $name       name in the API, e.g. "installedAt"
-     * @param string $expression SQL expression, e.g. "p.installation_date"
+     * @param string            $name       name in the API, e.g. "installedAt"
+     * @param string            $expression SQL expression, e.g. "p.installation_date"
+     * @param string|null       $exists     "FROM … WHERE …" of a sub-select linked to the row, e.g.
+     *                                      "FROM s_order_details d WHERE d.orderID = o.id"
+     * @param list<string>|null $operators  subset of the operators of the type, null for all
      */
     public function __construct(
         public readonly string $name,
@@ -48,9 +54,17 @@ final class ListColumn
         public readonly bool $sortable = true,
         public readonly bool $filterable = true,
         public readonly bool $searchable = false,
+        public readonly ?string $exists = null,
+        private readonly ?array $operators = null,
     ) {
         if (!isset(self::OPERATORS[$type])) {
             throw new InvalidArgumentException(sprintf('Unknown column type "%s".', $type));
+        }
+        if ($operators !== null && array_diff($operators, self::OPERATORS[$type]) !== []) {
+            throw new InvalidArgumentException(sprintf('Column "%s" names operators its type does not have.', $name));
+        }
+        if ($exists !== null && $sortable) {
+            throw new InvalidArgumentException(sprintf('Column "%s" belongs to other rows and cannot be sortable.', $name));
         }
         if (preg_match('/^[a-z][A-Za-z0-9]*$/', $name) !== 1) {
             throw new InvalidArgumentException(sprintf('Column name "%s" must be camelCase letters and digits.', $name));
@@ -62,7 +76,11 @@ final class ListColumn
      */
     public function operators(): array
     {
-        return $this->filterable ? self::OPERATORS[$this->type] : [];
+        if (!$this->filterable) {
+            return [];
+        }
+
+        return $this->operators ?? self::OPERATORS[$this->type];
     }
 
     /**

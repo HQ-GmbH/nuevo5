@@ -408,6 +408,34 @@ Angemeldet, Recht `customerstream` / `charts`. Parameter `months` (1 bis 120, St
 
 Angemeldet, Recht `customerstream` / `charts`. Parameter `months` wie oben. Antwort: `streams` (`id`, `name`) und je Monat `unassigned` (Umsatz der Kunden ohne Stream) und `streams` (Umsatz je Stream-ID). Ein Kunde in mehreren Streams zählt für jeden. Beträge wie oben.
 
+### Bestellungen
+
+Schritt C3b (Bestellungen im neuen Backend). Rechte der Ressource `order` wie im Ext-JS-Bestellmodul. Bestellungen ohne Bestellnummer und mit Status `-1` („Abgebrochen“, Modul „Abbruch-Analyse“) gehören wie dort nicht zur Liste und sind über diese Endpunkte nicht erreichbar.
+
+### `GET /v1/orders` – Bestellungen
+
+Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment`. Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
+
+### `GET /v1/orders/schema` – Spalten der Bestellliste
+
+Angemeldet, Recht `order` / `read`. Spalten mit Sortierung, Filtern und Suche (siehe „Listen“).
+
+### `GET /v1/orders/filter-options` – Auswahl für die Filter der Bestellliste
+
+Angemeldet, Recht `order` / `read`. `orderStates` (ohne `-1`) und `paymentStates`, `payments` und `dispatches` (mit `active`), `shops`, `countries`, `customerGroups` (`key`, `name`), `suppliers` und `partners` (Partner, die in Bestellungen vorkommen; `id` ist der Partnercode). Namen in der Sprache des Benutzers.
+
+### `GET /v1/orders/{id}/positions` – Positionen einer Bestellung
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`) und `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt). `404` bei unbekannter Bestellung.
+
+### `GET /v1/orders/{id}/documents` – Dokumente einer Bestellung
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `name` in der Sprache des Benutzers), `number` und `amount`, neueste zuerst. Öffnen und Erzeugen folgen in Schritt C3b6. `404` bei unbekannter Bestellung.
+
+### `DELETE /v1/orders/{id}` – Bestellung löschen
+
+Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Dokumente und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Dokumente gelöscht. Antwort `204`, `404` bei unbekannter Bestellung.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:
