@@ -27,7 +27,8 @@ export const vuetify = createVuetify({
     themes: {
       nuevo5: {
         dark: false,
-        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020' },
+        // warning and success darker than Vuetify's defaults: text in tonal chips and alerts keeps a contrast of at least 4.5:1
+        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020', warning: '#9A5B00', success: '#2E7D32' },
       },
     },
   },
