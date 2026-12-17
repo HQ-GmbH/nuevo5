@@ -233,8 +233,8 @@ class AdminApiTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $cookies
-     * @param array<string, string> $server
+     * @param array<string, string>     $cookies
+     * @param array<string, string>     $server
      * @param array<string, mixed>|null $json
      */
     private function request(string $method, string $path, array $cookies = [], array $server = [], ?array $json = null, ?string $raw = null): Response
@@ -243,8 +243,8 @@ class AdminApiTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $cookies
-     * @param array<string, string> $server
+     * @param array<string, string>     $cookies
+     * @param array<string, string>     $server
      * @param array<string, mixed>|null $json
      */
     private function createRequest(string $method, string $path, array $cookies = [], array $server = [], ?array $json = null, ?string $raw = null): Request
