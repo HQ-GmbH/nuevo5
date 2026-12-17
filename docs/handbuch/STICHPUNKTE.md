@@ -40,7 +40,7 @@
   - Themes: Theme je Hauptshop, eigene Themes mit Vererbung, Templates aus Shopware 4 (WARNUNG).
   - Shop-Pfade: Dateien oder Verzeichnisse im Shop-Wurzelverzeichnis und Haupt-SEO-URLs (`s_core_rewrite_urls`, höchstens 500 Treffer) auf den Pfaden des neuen Backends (`admin`, `admin-api`, `admin-app` bzw. abweichende Werte aus `config.php`), jeweils WARNUNG mit Hinweis auf den eigenen Pfad in `config.php`.
   - Speicherplatz (frei gegen Shop-Dateien + Datenbank + 1 GB; Messung höchstens 30 Sekunden) und Schreibrechte der Programmverzeichnisse, Hinweis bei anderem Dateieigentümer.
-  - Änderungen in nuevo5 für Betreiber (Store, Update-Assistent, Tracking, News-Widget, Dompdf, neutrale Texte, Grundeinstellung „Shopware-Lizenz“); aktive Lizenzen in `s_core_licenses` (WARNUNG).
+  - Änderungen in nuevo5 für Betreiber (Store, Update-Assistent, Tracking, News-Widget, Dompdf, neutrale Texte, Grundeinstellung „Shopware-Lizenz“); alle Einträge in `s_core_licenses` als Hinweis (OK): Lizenzen bleiben erhalten, der lokale Lizenzmechanismus von Shopware 5 läuft weiter.
   - Nicht geprüft: eigene Änderungen an Kerndateien (Abgleich mit Prüfsummen als späterer Ausbau).
 - Hinweise: Datei nach dem Prüflauf löschen. Ergebnis gilt für die PHP-Version der Kommandozeile; für den Shop zählt die neue PHP-Version im Webserver.
 - Fundstellen: `tools/umstiegs-check/nuevo5-umstiegs-check.php`, Test `tests/Unit/Tools/UmstiegsCheckTest.php` (Versionsbedingungen, Erkennung verschlüsselter Dateien, `plugin.xml`/`plugin.json`/`composer.json`, `SHOW GRANTS`, Bereinigung von Fehlermeldungen, Abgleich mit `composer.json`, `System.xml` und `_sql/migrations`, keine Syntax neuer als PHP 7.4, nur lesende Abfragen).

@@ -1653,13 +1653,13 @@ final class Checker
         if ($this->pdo === null) {
             return;
         }
-        $licenses = $this->rows('SELECT module, label FROM s_core_licenses WHERE active = 1');
+        $licenses = $this->rows('SELECT module, label, active FROM s_core_licenses ORDER BY module');
         if ($licenses !== []) {
             $list = [];
             foreach ($licenses as $license) {
-                $list[] = $license['module'] . ($license['label'] !== '' ? ' (' . $license['label'] . ')' : '');
+                $list[] = $license['module'] . ($license['label'] !== '' ? ' (' . $license['label'] . ')' : '') . ((int) $license['active'] === 1 ? '' : ' – inaktiv');
             }
-            $this->report->add('Änderungen in nuevo5', STATUS_WARNING, 'Lizenzen der shopware AG', 'Im Shop sind Lizenzen der shopware AG hinterlegt (kommerzielle Edition oder Plugin-Lizenzen). nuevo5 prüft keine Lizenzen der shopware AG und unterstützt keine kommerziellen Editionen; Funktionen, die davon abhängen, können nach dem Umstieg fehlen (zu verifizieren je Lizenz).', 'Klären, welche Funktionen an diesen Lizenzen hängen, und ob es Ersatz gibt.', $list);
+            $this->report->add('Änderungen in nuevo5', STATUS_OK, 'Lizenzen in s_core_licenses', 'Im Shop sind Lizenzeinträge hinterlegt. Sie bleiben beim Umstieg unverändert erhalten, und der lokale Lizenzmechanismus von Shopware 5 (Auswertung dieser Einträge im Shop) läuft in nuevo5 unverändert weiter. Der Abgleich mit dem Store der shopware AG ist in nuevo5 standardmäßig abgeschaltet (config.php: store.enabled); kommerzielle Editionen der shopware AG werden nicht unterstützt.', 'Nach dem Umstieg prüfen, ob lizenzierte Plugins wie gewohnt laufen.', $list);
         }
     }
 
