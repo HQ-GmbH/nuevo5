@@ -70,6 +70,7 @@ async function logout(): Promise<void> {
       <v-list density="compact">
         <v-list-item :title="t('customers.nav')" :to="{ name: 'customers' }" />
         <v-list-item :title="t('streams.nav')" :to="{ name: 'customer-streams' }" />
+        <v-list-item :title="t('orderList.nav')" :to="{ name: 'orders' }" />
         <v-list-item :title="t('plugins.nav')" :to="{ name: 'plugins' }" />
         <v-list-item :title="t('pluginConfig.nav')" :to="{ name: 'plugin-config' }" />
         <v-list-item v-if="session.session?.user.role?.admin" :title="t('migration.nav')" :to="{ name: 'plugin-migration' }" />

@@ -208,6 +208,16 @@ Grundsätze für C3b:
 - Statusmail, Dokumente und Neuberechnung nutzen die vorhandenen Dienste des Kerns, damit die Ereignisse für Plugins wie bisher ausgelöst werden (`Shopware_Controllers_Backend_OrderState_*`, `Shopware_Controllers_Order_SendMail_Prepare`, `Shopware_Components_Document_*`, Doctrine-Ereignisse der Positionen).
 - Ext-JS-Erweiterungen von Plugins (z. B. eigene Reiter) bleiben im klassischen Modul nutzbar.
 
+C3b1 (Bestellliste) im Vergleich mit dem Ext-JS-Modul:
+- Liste ohne Bestellungen ohne Bestellnummer und ohne Status −1 („Abgebrochen“) wie dort; solche Bestellungen sind auch über Positionen, Dokumente und Löschen nicht erreichbar (404).
+- Filter wie dort, zusätzlich mit Operatoren nach dem Listen-Schema; Filter über Positionen (Artikelnummer, Hersteller) und die Suche in Dokumentnummern prüfen verknüpfte Zeilen mit `EXISTS`, damit eine Bestellung mit mehreren passenden Positionen nur einmal erscheint. Dafür kann eine Listenspalte jetzt verknüpfte Zeilen angeben und ihre Operatoren einschränken (`ListColumn`, Parameter `exists` und `operators`).
+- Suche in denselben Feldern wie dort (Bestellnummer, Transaktions-ID, Kommentare, Kunde, Rechnungs- und Lieferadresse, Dokumentnummern).
+- Namen von Zahlungsarten, Versandarten, Dokumentarten sowie Bestell- und Zahlungsstatus in der Sprache des Benutzers aus denselben Übersetzungen und Textbausteinen; fehlende Textbausteine werden beim Lesen nicht angelegt.
+- Positionen zeigen den aktuellen Lagerbestand der Variante.
+- Löschen über Doctrine wie dort (Lagerbestand wird über die Ereignisse der Positionen zurückgebucht). Anders als dort werden auch die PDF-Dateien der Dokumente gelöscht, damit keine Dokumente ohne Bestellung zurückbleiben.
+- Oberfläche: Liste mit Filterbereich; ein Klick auf eine Bestellung zeigt Kunde, Kommentare, Positionen und Dokumente darunter. Bearbeiten, Status ändern und Dokumente öffnen bleiben bis C3b2 bis C3b7 im klassischen Modul, das die Seite mit der Bestellung öffnet.
+- Rechte wie dort: `order` `read` für Liste, Filter, Positionen und Dokumente, `order` `delete` für Löschen.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.
