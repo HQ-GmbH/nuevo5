@@ -66,5 +66,5 @@ export const useSessionStore = defineStore('session', () => {
     apply(null);
   }
 
-  return { session, menu, checked, isAuthenticated, use, restore, login, logout, loadMenu, expired };
+  return { session, menu, checked, isAuthenticated, use, api, restore, login, logout, loadMenu, expired };
 });

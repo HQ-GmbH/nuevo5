@@ -21,6 +21,8 @@ tags:
     description: The signed-in user
   - name: navigation
     description: Menu of the backend
+  - name: integrations
+    description: Access tokens of integrations (ERP, scripts, assistants)
 paths:
   /v1/auth/login:
     post:
@@ -96,8 +98,113 @@ paths:
                     type: array
                     items: {$ref: '#/components/schemas/MenuItem'}
         '401': {$ref: '#/components/responses/Problem'}
+  /v1/integration-tokens:
+    get:
+      tags: [integrations]
+      operationId: integration_tokens.list
+      summary: All access tokens of integrations, without the tokens themselves
+      description: Needs the privilege usermanager/read and a session; not available with an access token.
+      security:
+        - backendSession: []
+      responses:
+        '200':
+          description: Access tokens, active first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/IntegrationToken'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [integrations]
+      operationId: integration_tokens.create
+      summary: Create an access token; the answer contains the token once
+      description: >-
+        Needs the privilege usermanager/create and a session; not available with an access token. The token
+        acts with the privileges of the given role. Only its SHA-256 hash is stored: it cannot be shown again.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, roleId]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                roleId: {type: integer, description: 'ID of an active backend role (s_core_auth_roles)'}
+                expiresAt: {type: [string, 'null'], format: date, description: 'Last day of validity (inclusive); after today, at most 731 days ahead; null for no expiry'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, token, expiresAt]
+                properties:
+                  id: {type: integer}
+                  token: {type: string, example: nv5at_3q2-7wAAbbCCddEEffGGhhIIjjKKllMMnnOOppQ, description: 'Send as "Authorization: Bearer <token>"; shown only once'}
+                  expiresAt: {type: [string, 'null'], format: date-time}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/integration-tokens/{id}:
+    delete:
+      tags: [integrations]
+      operationId: integration_tokens.revoke
+      summary: Revoke an access token
+      description: Needs the privilege usermanager/delete and a session; not available with an access token. Takes effect with the next request of the integration.
+      security:
+        - backendSession: []
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Revoked}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/roles:
+    get:
+      tags: [user]
+      operationId: roles.list
+      summary: Roles of the backend
+      description: Needs the privilege usermanager/read. Used to choose the role of an access token.
+      responses:
+        '200':
+          description: Roles, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, description, enabled, admin]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        description: {type: string}
+                        enabled: {type: boolean}
+                        admin: {type: boolean, description: 'all privileges'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
+  - integrationToken: []
 components:
   securitySchemes:
     backendSession:
@@ -105,6 +212,10 @@ components:
       in: cookie
       name: SHOPWAREBACKEND
       description: Session of the backend, shared with the Ext JS backend. Writing requests also need the header X-CSRF-Token.
+    integrationToken:
+      type: http
+      scheme: bearer
+      description: 'Access token of an integration ("Authorization: Bearer nv5at_…"), acts with the privileges of its role. No session and no CSRF token.'
   parameters:
     CsrfToken:
       name: X-CSRF-Token
@@ -145,7 +256,7 @@ components:
               properties:
                 id: {type: integer}
                 name: {type: string}
-        csrfToken: {type: string, description: 'Send as header X-CSRF-Token with every writing request'}
+        csrfToken: {type: [string, 'null'], description: 'Send as header X-CSRF-Token with every writing request; null with an access token'}
         paths:
           type: object
           required: [admin, adminApi, legacyBackend]
@@ -153,6 +264,23 @@ components:
             admin: {type: string, example: admin}
             adminApi: {type: string, example: admin-api}
             legacyBackend: {type: string, example: backend}
+    IntegrationToken:
+      type: object
+      required: [id, name, prefix, role, createdBy, createdAt, expiresAt, revokedAt, lastUsedAt]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        prefix: {type: string, example: nv5at_3q2-7wAA, description: 'first characters of the token, to recognise it'}
+        role:
+          type: object
+          properties:
+            id: {type: integer}
+            name: {type: [string, 'null']}
+        createdBy: {type: [integer, 'null'], description: ID of the backend user who created it}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+        revokedAt: {type: [string, 'null'], format: date-time}
+        lastUsedAt: {type: [string, 'null'], format: date-time, description: 'updated at most once a minute'}
     MenuItem:
       type: object
       required: [id, label, icon, controller, action, shortcut, target, hasLegacyHandler, children]

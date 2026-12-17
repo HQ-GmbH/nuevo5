@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Admin-API, Schritt C1d: Zugangsschlüssel für Anbindungen** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). *Admin API: access tokens for integrations.*
+  - Anbindungen (Warenwirtschaft, Skripte, Assistenten) melden sich mit `Authorization: Bearer nv5at_…` an, ohne Sitzung und CSRF-Token, mit den Rechten einer Rolle des Backends. Gespeichert wird nur der SHA-256-Hash; Ablaufdatum (optional, höchstens 731 Tage) und Widerruf. Neue Tabelle `s_nuevo5_admin_api_token` (Migration 3018).
+  - Neue Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}` (Rechte der Benutzerverwaltung, nur mit Sitzung) und `GET /v1/roles`; `GET /v1/me` beschreibt bei einem Schlüssel den Schlüssel, `csrfToken` ist dann `null`. Dokumentation in `docs/admin-api/README.md` und `openapi.yaml`.
+  - Neues Backend: Seite „Zugangsschlüssel“ zum Anlegen (Schlüssel wird einmal angezeigt), Auflisten und Widerrufen.
 - **Neues Backend, Schritt C1c: Kompatibilitätsmodus** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). *New backend: compatibility mode for Ext JS modules.*
   - Menüeinträge des neuen Backends öffnen Ext-JS-Module von Kern und Plugins eingebettet unter `/admin/legacy/<id>`; das klassische Backend läuft im Frame mit `?nuevo5Embed=<id>`, ohne eigenes Hauptmenü, Widgets und Assistenten.
   - `Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver` prüft den Menüeintrag serverseitig mit denselben Regeln wie `GET /v1/menu` (auch dort jetzt genutzt). Geändert: `Shopware_Controllers_Backend_Index`, `backend/index/header.tpl`, `backend/index/controller/main.js`, `backend/index/controller/widgets.js`, Textbausteine `backend/index/controller/main`, für bestehende Shops per Migration 3017 eingetragen.

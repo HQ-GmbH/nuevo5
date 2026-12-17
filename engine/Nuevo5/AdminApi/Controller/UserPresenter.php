@@ -25,7 +25,8 @@ use Shopware\Models\Shop\Locale;
 use stdClass;
 
 /**
- * Data of the signed-in user, shared by the sign-in answer and GET /me.
+ * Data of the signed-in user, shared by the sign-in answer and GET /me. With an access token of an
+ * integration (C1d), "user" describes the token: id 0, user name "integration:<name>", role of the token.
  */
 final class UserPresenter
 {
@@ -40,7 +41,7 @@ final class UserPresenter
     {
         $identity = $context->getIdentity();
         $session = $context->getSession();
-        \assert($identity instanceof stdClass && $session !== null);
+        \assert($identity instanceof stdClass);
 
         $role = $context->getRole();
         $locale = $identity->locale ?? null;
@@ -57,7 +58,8 @@ final class UserPresenter
                     'name' => $role->getName(),
                 ],
             ],
-            'csrfToken' => CsrfToken::get($session),
+            // No session with an access token of an integration (C1d), so no CSRF token
+            'csrfToken' => $session !== null ? CsrfToken::get($session) : null,
             'paths' => [
                 'admin' => $this->paths->getAdminPath(),
                 'adminApi' => $this->paths->getApiPath(),

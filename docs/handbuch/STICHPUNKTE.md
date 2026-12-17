@@ -1373,6 +1373,17 @@
 - Webserver: Die mitgelieferte `.htaccess` sperrt den Quelltext unter `/admin-app/`. Bei nginx diesen Pfad ebenso sperren (Antwort 404).
 - Pfad ändern: wie bei der Admin-API in `config.php` unter `'admin' => ['path' => …]`.
 
+<a id="zugangsschluessel"></a>
+### Zugangsschlüssel
+
+- Was: Zugang zur Admin-API für Anbindungen wie Warenwirtschaft, Skripte oder Assistenten, ohne Benutzername und Passwort (Stand 17.12.2026, Schritt C1d).
+- Anlegen: im neuen Backend unter „Zugangsschlüssel“ mit Name, Rolle und Ablaufdatum (Vorschlag: ein Jahr, höchstens zwei Jahre, auch unbegrenzt möglich). Der Schlüssel erscheint nur einmal; danach ist nur noch sein Anfang zu sehen.
+- Rechte: die der gewählten Rolle. Für jede Anbindung eine eigene Rolle mit genau den nötigen Rechten anlegen, nicht die Administrator-Rolle.
+- Widerrufen: in derselben Liste; wirkt ab der nächsten Anfrage. Wird die Rolle deaktiviert, gelten auch ihre Schlüssel nicht mehr.
+- Wer darf: Benutzer mit den Rechten der Benutzerverwaltung, nur nach Anmeldung im Backend. Ein Schlüssel kann keine Schlüssel verwalten.
+- Sicherheit: Schlüssel nicht per E-Mail, Ticket oder Chat weitergeben und nicht in Repositories ablegen. Gespeichert wird nur ein Hash.
+- Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Anbindungen mit Zugangsschlüssel“.
+
 <a id="admin-api"></a>
 ### Admin-API
 

@@ -24,8 +24,8 @@ use Shopware_Components_Acl;
 use stdClass;
 
 /**
- * Who calls the Admin API: the signed-in backend user, with role, session and CSRF token.
- * For public routes without a session, getIdentity() is null.
+ * Who calls the Admin API: the signed-in backend user, with role, session and CSRF token, or an integration
+ * with an access token (role of the token, no session). For public routes without a session, getIdentity() is null.
  */
 final class AdminApiContext
 {
@@ -33,7 +33,16 @@ final class AdminApiContext
         private readonly ?stdClass $identity,
         private readonly ?Enlight_Components_Session_Namespace $session,
         private readonly Shopware_Components_Acl $acl,
+        private readonly ?int $integrationTokenId = null,
     ) {
+    }
+
+    /**
+     * Id of the access token of an integration (C1d), null for a signed-in backend user with session.
+     */
+    public function getIntegrationTokenId(): ?int
+    {
+        return $this->integrationTokenId;
     }
 
     public function isAuthenticated(): bool

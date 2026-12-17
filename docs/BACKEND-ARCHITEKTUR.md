@@ -34,7 +34,7 @@ Stand: 17.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKE
 | C1a | Stand: umgesetzt am 17.12.2026 (PR #84), Prüfung auf den Testshops offen. Admin-API-Kern: Routing, Anmeldung mit Backend-Sitzung, CSRF, Rechteprüfung, Fehlerformat, Endpunkte `auth/login`, `auth/logout`, `me` (Benutzer, Rolle, Rechte, Sprache), `menu`; OpenAPI-Datei und lesbare API-Doku in `docs/admin-api/` mit Abgleich in der CI; Plugin-Routen per DI-Tag mit Anleitung für Plugin-Hersteller | API-Doku vollständig (CI-Abgleich); Funktionstests: Anmeldung, Sperre nach Fehlversuchen, abgelehnte Anfragen ohne Sitzung, ohne CSRF-Token und ohne Recht; Ext-JS-Backend nach Anmeldung über die API ohne zweite Anmeldung nutzbar |
 | C1b | Stand: in Arbeit seit 17.12.2026. Vue-Grundgerüst unter `/admin/`: Seite vom Server mit eingesetzten Pfaden und CSP-Nonce (`Nuevo5\AdminApi\Http\AdminPageHandler`), Anmeldung, Hülle mit Menü und Suche-Platzhalter, Sprache, Abmelden, Build in der CI, Einbindung ins Release-Paket (folgt mit dem Release-Ablauf, den es noch nicht gibt) | Build in der CI grün; Anmeldung und Menü auf dev, dev84, dev85 von Hand geprüft |
 | C1c | Stand: in Arbeit seit 17.12.2026. Kompatibilitätsmodus: Ext-JS-Module im neuen Backend eingebettet, wenn kein Vue-Modul vorhanden ist (Kern-Module und Plugin-Module). Umsetzung siehe Abschnitt „Kompatibilitätsmodus“ | Plugin-Modul und Kern-Modul im eingebetteten Bereich nutzbar, von Hand auf den Testshops |
-| C1d | Zugangsschlüssel für Anbindungen (Bearer), Verwaltung im neuen Backend und über die API | Funktionstests: Ablauf, Widerruf, Rechte der Rolle |
+| C1d | Stand: in Arbeit seit 17.12.2026, Umsetzung siehe Abschnitt „Zugangsschlüssel“. Zugangsschlüssel für Anbindungen (Bearer), Verwaltung im neuen Backend und über die API | Funktionstests: Ablauf, Widerruf, Rechte der Rolle |
 
 Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder) und die Modulwellen C3. Das Plugin-Migrationstool bekommt seine Oberfläche (M1c) als erstes Vue-Modul, sobald C2 steht.
 
@@ -45,6 +45,14 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder) u
 - Eingebettet blendet das Ext-JS-Backend sein Hauptmenü und die Widgets aus und startet keine Assistenten; die Taskleiste bleibt für die Fenster des Moduls. Unbekannte oder nicht erlaubte Einträge zeigen einen Hinweis.
 - Jeder Menüeintrag lädt das klassische Backend im Frame neu. Schneller wird es erst, wenn Module in Vue vorliegen (C3).
 - Das Ext-JS-Backend darf nur noch vom eigenen Ursprung eingebettet werden (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); vorher setzte es keinen solchen Kopf.
+
+## Zugangsschlüssel (C1d)
+
+- Tabelle `s_nuevo5_admin_api_token` (Migration 3018): Name, Anfang des Schlüssels zur Wiedererkennung, SHA-256-Hash, Rolle, angelegt von und am, Ablauf, Widerruf, letzte Nutzung. Der Schlüssel selbst (`nv5at_` + 32 Zufallsbytes, base64url) wird nur einmal angezeigt und nirgends gespeichert oder geloggt. SHA-256 ohne Salt reicht, weil der Schlüssel zufällig und lang ist; ein Passwort-Hash würde jede Anfrage bremsen.
+- Anmeldung mit `Authorization: Bearer …` (`Nuevo5\AdminApi\Http\AdminApiHandler`): ohne Sitzung, Cookie und CSRF-Token; die Rechte kommen aus der Rolle des Schlüssels. Abgelaufen, widerrufen, unbekannt oder Rolle deaktiviert: `401` mit `WWW-Authenticate: Bearer error="invalid_token"`.
+- Verwaltung mit den Rechten der Benutzerverwaltung (`usermanager` read/create/delete), nur mit Sitzung: Ein Schlüssel kann keine Schlüssel anlegen oder widerrufen und sich so nicht selbst verlängern. Ablaufdatum optional, höchstens 731 Tage; das neue Backend schlägt ein Jahr vor und warnt bei Rollen mit allen Rechten.
+- Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}`, dazu `GET /v1/roles` für die Auswahl der Rolle; Seite „Zugangsschlüssel“ im neuen Backend.
+- Offen: Begrenzung fehlgeschlagener Anmeldeversuche mit Schlüsseln (Rate Limiting) folgt mit den Begrenzungen für öffentliche Endpunkte; erraten lässt sich ein Schlüssel mit 256 Bit Zufall nicht.
 
 ## Sicherheit
 
