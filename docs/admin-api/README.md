@@ -426,7 +426,27 @@ Angemeldet, Recht `order` / `read`. `orderStates` (ohne `-1`) und `paymentStates
 
 ### `GET /v1/orders/{id}/positions` – Positionen einer Bestellung
 
-Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`) und `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt). `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `variantId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxId`, `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`), `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt) und `attributes` (Freitextfelder von `s_order_details_attributes`). `404` bei unbekannter Bestellung.
+
+### `GET /v1/orders/position-options` – Auswahl für das Positionsformular
+
+Angemeldet, Recht `order` / `read`. `statuses` (Positionsstatus, `id` und `name`), `taxes` (`id`, `name`, `rate`) und `attributes` (Freitextfelder der Positionen mit Beschriftungen in der Sprache des Benutzers, `fields` und `unsupported` wie bei `GET /v1/attributes/{table}`).
+
+### `GET /v1/orders/{id}/product-search` – Artikel für eine neue Position suchen
+
+Angemeldet, Recht `order` / `update`. Parameter `search` (2 bis 100 Zeichen), `quantity` (Standard 1) und `limit` (1 bis 50, Standard 20). Sucht Varianten, deren Nummer, Artikelname oder Hersteller den Suchbegriff enthält; eine genau passende Nummer steht vorn. `items` mit `variantId`, `articleId`, `number`, `name` (mit Zusatztext oder den Konfigurator-Optionen), `supplier`, `active`, `inStock`, `taxId`, `taxRate` (nach der Steuerregel des Shops für die Lieferadresse) und `price`: Preis der Kundengruppe des Kunden (sonst `EK`) für die Menge, brutto, wenn die Kundengruppe Bruttopreise zeigt; `null` ohne Preis.
+
+### `POST /v1/orders/{id}/positions` – Position hinzufügen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `changed` (wie bei `PUT /v1/orders/{id}`, mit `force`), `articleNumber`, `articleName` (je höchstens 255 Zeichen), `quantity` (0 bis 1.000.000), `price` (−1.000.000 bis 1.000.000) und `taxId`; dazu `statusId` (Standard 0) und `attributes`. Gespeichert wird wie im Ext-JS-Modul über das Modell der Position: Der Lagerbestand des Artikels sinkt, die Beträge der Bestellung werden neu berechnet. Der Steuersatz kommt aus der Steuerregel des Shops für die Lieferadresse; EAN, Einheit und Verpackungseinheit kommen aus dem Artikel mit dieser Nummer, übersetzt in die Sprache der Bestellung. Eine Nummer ohne Artikel ergibt eine freie Position. Der Preis wird gespeichert wie gesendet; den Preis für die Menge (auch Staffelpreise) liefert die Artikelsuche. Antwort: `items` wie bei `GET`, `order` mit `changed`, `invoiceAmount`, `invoiceAmountNet`, `invoiceShipping` und `invoiceShippingNet` sowie `id` der neuen Position.
+
+### `PUT /v1/orders/{id}/positions/{positionId}` – Position ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Hinzufügen, nur `changed` ist Pflicht; geändert werden nur die gesendeten Felder. `404`, wenn die Position nicht zu dieser Bestellung gehört. Lagerbestand und Beträge wie beim Hinzufügen; Antwort ohne `id`.
+
+### `POST /v1/orders/{id}/positions/delete` – Positionen löschen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `{"changed": …, "ids": [1, 2]}` mit höchstens 100 Positionen dieser Bestellung (sonst `422`, Feld `ids`, `code: option`; dann wird nichts gelöscht). Der Lagerbestand wird zurückgebucht, die Beträge werden neu berechnet. Antwort wie beim Ändern.
 
 ### `GET /v1/orders/{id}/documents` – Dokumente einer Bestellung
 

@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Orders (step C3b1, docs/BACKEND-ARCHITEKTUR.md): list with the columns, filters and search of the order list of the
- * Ext JS backend (Shopware_Controllers_Backend_Order::getListAction), positions and documents of an order, deleting.
+ * Ext JS backend (Shopware_Controllers_Backend_Order::getListAction), documents of an order, deleting (positions: OrderPositionController).
  *
  * As there, orders without number and cancelled orders (status -1, shown in the module "Abbruch-Analyse") are not
  * part of the list. Privileges of the resource "order": "read" for reading, "delete" for deleting. Deleting goes
@@ -235,48 +235,6 @@ final class OrderController
                 )
             ),
         ];
-    }
-
-    /**
-     * Positions of an order, as the lower grid of the Ext JS order list shows them.
-     *
-     * @return array{items: list<array<string, mixed>>}
-     */
-    #[AdminRoute(path: '/orders/{id}/positions', methods: ['GET'], name: 'orders.positions', acl: 'order:read', requirements: self::ID)]
-    public function positions(Request $request, AdminApiContext $context): array
-    {
-        $id = $this->order($request);
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT od.id, od.articleID, od.articleordernumber, od.name, od.quantity, od.price, od.tax_rate, od.modus,
-                    od.status, st.description AS status_name, ad.instock
-             FROM s_order_details od
-             LEFT JOIN s_core_detail_states st ON st.id = od.status
-             LEFT JOIN s_articles_details ad ON ad.id = od.articleDetailID
-             WHERE od.orderID = ?
-             ORDER BY od.id',
-            [$id]
-        );
-        $items = [];
-        foreach ($rows as $row) {
-            $price = round((float) $row['price'], 2);
-            $quantity = (int) $row['quantity'];
-            $items[] = [
-                'id' => (int) $row['id'],
-                'articleId' => (int) $row['articleID'] > 0 ? (int) $row['articleID'] : null,
-                'number' => (string) $row['articleordernumber'],
-                'name' => (string) $row['name'],
-                'quantity' => $quantity,
-                'price' => $price,
-                'total' => round($price * $quantity, 2),
-                'taxRate' => (float) $row['tax_rate'],
-                // 0 product, 1 premium, 2 voucher, 3 customer group discount, 4 payment surcharge or discount, …
-                'mode' => (int) $row['modus'],
-                'status' => ['id' => (int) $row['status'], 'name' => (string) ($row['status_name'] ?? $row['status'])],
-                'inStock' => $row['instock'] !== null ? (int) $row['instock'] : null,
-            ];
-        }
-
-        return ['items' => $items];
     }
 
     /**

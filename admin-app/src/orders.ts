@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
-import type { FieldValue, OrderAddress, OrderDetail } from './api/types';
+import type { FieldValue, OrderAddress, OrderDetail, OrderPosition } from './api/types';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from './customers';
 
 export interface OrderFilterState {
@@ -262,4 +262,56 @@ export function orderAddressBody(address: AddressEdit, attributes: Record<string
 /** Whether two address states differ. */
 export function addressChanged(a: AddressEdit, b: AddressEdit): boolean {
   return JSON.stringify(a) !== JSON.stringify(b);
+}
+
+/** Form state of a position (C3b5); quantity and price as typed. */
+export interface PositionEdit {
+  articleNumber: string;
+  articleName: string;
+  quantity: string;
+  price: string;
+  taxId: number | null;
+  statusId: number | null;
+}
+
+export function positionEditState(position: OrderPosition | null, decimal: ',' | '.' = '.'): PositionEdit {
+  if (!position) {
+    return { articleNumber: '', articleName: '', quantity: '1', price: '', taxId: null, statusId: 0 };
+  }
+
+  return {
+    articleNumber: position.number,
+    articleName: position.name,
+    quantity: String(position.quantity),
+    price: String(position.price).replace('.', decimal),
+    taxId: position.taxId,
+    statusId: position.status.id,
+  };
+}
+
+/**
+ * Body of POST /orders/{id}/positions (original null: all fields) or PUT /orders/{id}/positions/{positionId} (only
+ * changed fields). Values that cannot be read are sent as typed, so the server names the field.
+ */
+export function positionBody(original: PositionEdit | null, edited: PositionEdit, attributes: Record<string, FieldValue>): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const name of Object.keys(edited) as Array<keyof PositionEdit>) {
+    if (original && original[name] === edited[name]) {
+      continue;
+    }
+    const value = edited[name];
+    if (name === 'quantity') {
+      const text = edited.quantity.trim();
+      body[name] = /^\d+$/.test(text) ? Number(text) : text;
+    } else if (name === 'price') {
+      body[name] = parseAmount(edited.price) ?? edited.price;
+    } else if (value !== null) {
+      body[name] = typeof value === 'string' ? value.trim() : value;
+    }
+  }
+  if (Object.keys(attributes).length > 0) {
+    body.attributes = attributes;
+  }
+
+  return body;
 }

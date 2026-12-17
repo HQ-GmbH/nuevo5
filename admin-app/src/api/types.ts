@@ -484,15 +484,46 @@ export interface OrderFilterOptions {
 export interface OrderPosition {
   id: number;
   articleId: number | null;
+  variantId: number | null;
   number: string;
   name: string;
   quantity: number;
   price: number;
   total: number;
+  taxId: number | null;
   taxRate: number;
   mode: number;
   status: { id: number; name: string };
   inStock: number | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** Answer of GET /v1/orders/position-options (C3b5). */
+export interface OrderPositionOptions {
+  statuses: Array<{ id: number; name: string }>;
+  taxes: Array<{ id: number; name: string; rate: number }>;
+  attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+}
+
+/** Variant of GET /v1/orders/{id}/product-search (C3b5). */
+export interface OrderProduct {
+  variantId: number;
+  articleId: number;
+  number: string;
+  name: string;
+  supplier: string | null;
+  active: boolean;
+  inStock: number;
+  taxId: number;
+  taxRate: number;
+  price: number | null;
+}
+
+/** Answer of adding, changing and deleting positions (C3b5). */
+export interface OrderPositionsResult {
+  items: OrderPosition[];
+  order: { changed: string | null; invoiceAmount: number; invoiceAmountNet: number; invoiceShipping: number; invoiceShippingNet: number };
+  id?: number;
 }
 
 /** Document of an order (GET /v1/orders/{id}/documents). */

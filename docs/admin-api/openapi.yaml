@@ -1233,6 +1233,38 @@ paths:
                     items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/position-options:
+    get:
+      tags: [orders]
+      operationId: orders.position_options
+      summary: Choices for the position form of an order
+      description: >-
+        Needs the privilege order/read. Position states (s_core_detail_states), tax rates (s_core_tax) and the free
+        text fields of the positions (s_order_details_attributes) with labels in the language of the user.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statuses, taxes, attributes]
+                properties:
+                  statuses:
+                    type: array
+                    items: {$ref: '#/components/schemas/IdName'}
+                  taxes:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, rate]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        rate: {type: number}
+                  attributes: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/form-options:
     get:
       tags: [orders]
@@ -1496,7 +1528,7 @@ paths:
       tags: [orders]
       operationId: orders.positions
       summary: Positions of an order
-      description: Needs the privilege order/read. In the order they were added.
+      description: Needs the privilege order/read. In the order they were added, with the values of their free text fields.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
@@ -1511,6 +1543,155 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/OrderPosition'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.positions.create
+      summary: Add a position
+      description: >-
+        Needs the privilege order/update. Saved through the model of the position like the Ext JS backend: the stock
+        of the product is reduced, the totals of the order are recalculated. Tax rate from the tax rule of the shop
+        for the shipping address; EAN, unit and pack unit from the product with this number, in the language of the
+        order. The price is saved as sent (the product search gives the price for the quantity). 409 with code
+        "changed" if the order was changed since "changed" was read, unless "force" is true.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/OrderPositionInput'}
+                - {type: object, required: [changed, articleNumber, articleName, quantity, price, taxId]}
+      responses:
+        '200':
+          description: New state with the id of the new position
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/OrderPositionsResult'}
+                  - {type: object, required: [id], properties: {id: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions/{positionId}:
+    put:
+      tags: [orders]
+      operationId: orders.positions.update
+      summary: Change a position
+      description: >-
+        Needs the privilege order/update. Only the fields sent; 404 if the position does not belong to the order.
+        Stock and totals as when adding.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: positionId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/OrderPositionInput'}
+                - {type: object, required: [changed]}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPositionsResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions/delete:
+    post:
+      tags: [orders]
+      operationId: orders.positions.delete
+      summary: Delete positions
+      description: >-
+        Needs the privilege order/update. At most 100 positions, all of this order (else 422, field "ids", code
+        "option"). The stock of the products is booked back, the totals are recalculated.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, ids]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPositionsResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/product-search:
+    get:
+      tags: [orders]
+      operationId: orders.product_search
+      summary: Search products for a new position
+      description: >-
+        Needs the privilege order/update. Variants whose number, product name or manufacturer contains the search
+        term; an exact number first. Price for the customer group of the customer (else EK) and the quantity, gross
+        if the customer group shows gross prices; tax rate from the tax rule of the shop for the shipping address.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: search, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 100}}
+        - {name: quantity, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Variants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [variantId, articleId, number, name, supplier, active, inStock, taxId, taxRate, price]
+                      properties:
+                        variantId: {type: integer}
+                        articleId: {type: integer}
+                        number: {type: string}
+                        name: {type: string, description: 'with additional text or configurator options'}
+                        supplier: {type: [string, 'null']}
+                        active: {type: boolean}
+                        inStock: {type: integer}
+                        taxId: {type: integer}
+                        taxRate: {type: number}
+                        price: {type: [number, 'null'], description: 'null without a price for the group and EK'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2407,19 +2588,50 @@ components:
         changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, for PUT /v1/orders/{id}/status'}
     OrderPosition:
       type: object
-      required: [id, articleId, number, name, quantity, price, total, taxRate, mode, status, inStock]
+      required: [id, articleId, variantId, number, name, quantity, price, total, taxId, taxRate, mode, status, inStock, attributes]
       properties:
         id: {type: integer}
         articleId: {type: [integer, 'null']}
+        variantId: {type: [integer, 'null']}
         number: {type: string}
         name: {type: string}
         quantity: {type: integer}
         price: {type: number}
         total: {type: number, description: 'price times quantity'}
+        taxId: {type: [integer, 'null']}
         taxRate: {type: number}
         mode: {type: integer, description: '0 product, 1 premium, 2 voucher, 3 discount, 4 payment surcharge or discount'}
         status: {$ref: '#/components/schemas/IdName'}
         inStock: {type: [integer, 'null'], description: 'current stock of the variant, null if it no longer exists'}
+        attributes: {type: object, description: 'values of the free text fields of s_order_details_attributes, by name'}
+    OrderPositionInput:
+      type: object
+      properties:
+        changed: {type: [string, 'null'], description: 'value of the last read of the order'}
+        force: {type: boolean}
+        articleNumber: {type: string, maxLength: 255, description: 'a number without product makes a free position'}
+        articleName: {type: string, maxLength: 255}
+        quantity: {type: integer, minimum: 0, maximum: 1000000}
+        price: {type: number, minimum: -1000000, maximum: 1000000}
+        taxId: {type: integer}
+        statusId: {type: integer, description: 'default 0 when adding'}
+        attributes: {type: object, description: 'free text fields (GET /v1/orders/position-options)'}
+    OrderPositionsResult:
+      type: object
+      required: [items, order]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/OrderPosition'}
+        order:
+          type: object
+          required: [changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet]
+          properties:
+            changed: {type: [string, 'null']}
+            invoiceAmount: {type: number}
+            invoiceAmountNet: {type: number}
+            invoiceShipping: {type: number}
+            invoiceShippingNet: {type: number}
     OrderDocument:
       type: object
       required: [id, date, type, number, amount]

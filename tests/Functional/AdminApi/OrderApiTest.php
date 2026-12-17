@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Order list, positions, documents and deleting (step C3b1), detail, changing and status history (step C3b2),
- * status and status mail (step C3b3) through the Admin API (docs/admin-api/README.md).
+ * status and status mail (step C3b3), positions (step C3b5) through the Admin API (docs/admin-api/README.md).
  */
 class OrderApiTest extends TestCase
 {
@@ -385,6 +385,104 @@ class OrderApiTest extends TestCase
         static::assertSame('2001:db8:85a3::', OrderDetailController::maskAddress('2001:db8:85a3::8a2e:370:7334'));
         static::assertSame('anonym', OrderDetailController::maskAddress('anonym'));
         static::assertNull(OrderDetailController::maskAddress(null));
+    }
+
+    public function testPositions(): void
+    {
+        $customerId = (int) $this->connection->fetchOne('SELECT id FROM s_user ORDER BY id LIMIT 1');
+        $id = $this->insertOrder($customerId, 'K', '2025-09-01 08:00:00', 29.97, 0, 17);
+        $other = $this->insertOrder($customerId, 'L', '2025-09-01 09:00:00', 10.0, 0, 17);
+        $this->connection->update('s_order', [
+            'changed' => '2025-09-01 08:05:00',
+            'net' => 0,
+            'taxfree' => 0,
+            'is_proportional_calculation' => 0,
+            'invoice_shipping' => 0,
+            'invoice_shipping_net' => 0,
+        ], ['id' => $id]);
+        $this->insertPosition($id, $this->marker . 'ART6', 3, 9.99);
+        $this->insertPosition($other, $this->marker . 'ART7', 1, 10.0);
+        $foreign = (int) $this->connection->fetchOne('SELECT id FROM s_order_details WHERE orderID = ?', [$other]);
+        $variant = $this->connection->fetchAssociative(
+            "SELECT d.id, d.ordernumber, d.instock, a.taxID FROM s_articles_details d
+             INNER JOIN s_articles a ON a.id = d.articleID
+             INNER JOIN s_articles_prices p ON p.articledetailsID = d.id AND p.pricegroup = 'EK' AND p.`from` = 1
+             WHERE d.kind = 1 AND a.active = 1 ORDER BY d.id LIMIT 1"
+        );
+        static::assertIsArray($variant);
+        $stock = static fn (Connection $connection): int => (int) $connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$variant['id']]);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/orders/' . $id . '/positions';
+
+        $items = $this->decode($this->request('GET', $path, $cookies))['items'];
+        static::assertCount(1, $items);
+        static::assertArrayHasKey('taxId', $items[0]);
+        static::assertSame([], $items[0]['attributes']);
+
+        $options = $this->decode($this->request('GET', '/v1/orders/position-options', $cookies));
+        static::assertContains(0, array_column($options['statuses'], 'id'));
+        static::assertContains((int) $variant['taxID'], array_column($options['taxes'], 'id'));
+
+        $response = $this->request('GET', '/v1/orders/' . $id . '/product-search?search=' . urlencode((string) $variant['ordernumber']), $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $found = $this->decode($response)['items'];
+        static::assertSame((string) $variant['ordernumber'], $found[0]['number']);
+        static::assertSame((int) $variant['id'], $found[0]['variantId']);
+        static::assertIsFloat($found[0]['price']);
+        static::assertSame(400, $this->request('GET', '/v1/orders/' . $id . '/product-search?search=x', $cookies)->getStatusCode());
+
+        $response = $this->request('POST', $path, $cookies, $writing, ['changed' => '2025-09-01 08:05:00', 'articleNumber' => '', 'quantity' => -1, 'price' => 'x', 'taxId' => 999999, 'note' => 1]);
+        static::assertSame(422, $response->getStatusCode());
+        $errors = $this->decode($response)['errors'];
+        foreach ([['articleNumber', 'required'], ['articleName', 'required'], ['quantity', 'range'], ['price', 'type'], ['taxId', 'option'], ['note', 'unknown']] as [$field, $code]) {
+            static::assertContains(['field' => $field, 'code' => $code], $errors);
+        }
+        static::assertSame(409, $this->request('POST', $path, $cookies, $writing, ['changed' => '2025-09-01 08:00:00'])->getStatusCode());
+
+        $before = $stock($this->connection);
+        $response = $this->request('POST', $path, $cookies, $writing, [
+            'changed' => '2025-09-01 08:05:00',
+            'articleNumber' => $variant['ordernumber'],
+            'articleName' => ' Neu ',
+            'quantity' => 2,
+            'price' => 10.0,
+            'taxId' => (int) $variant['taxID'],
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $created = $this->decode($response);
+        static::assertCount(2, $created['items']);
+        $new = $created['items'][1];
+        static::assertSame($created['id'], $new['id']);
+        static::assertSame('Neu', $new['name']);
+        static::assertSame((int) $variant['id'], $new['variantId']);
+        static::assertSame(0, $new['status']['id']);
+        // stock booked by the core, totals recalculated
+        static::assertSame($before - 2, $stock($this->connection));
+        static::assertSame(49.97, $created['order']['invoiceAmount']);
+        static::assertNotSame('2025-09-01 08:05:00', $created['order']['changed']);
+
+        $changed = $created['order']['changed'];
+        static::assertSame(404, $this->request('PUT', $path . '/' . $foreign, $cookies, $writing, ['changed' => $changed, 'quantity' => 1])->getStatusCode());
+        $response = $this->request('PUT', $path . '/' . $new['id'], $cookies, $writing, ['changed' => $changed, 'quantity' => 3, 'statusId' => 1]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $updated = $this->decode($response);
+        static::assertSame(3, $updated['items'][1]['quantity']);
+        static::assertSame(1, $updated['items'][1]['status']['id']);
+        static::assertSame($before - 3, $stock($this->connection));
+        static::assertSame(59.97, $updated['order']['invoiceAmount']);
+
+        $changed = $updated['order']['changed'];
+        $response = $this->request('POST', $path . '/delete', $cookies, $writing, ['changed' => $changed, 'ids' => [$new['id'], $foreign]]);
+        static::assertSame([['field' => 'ids', 'code' => 'option']], $this->decode($response)['errors']);
+        $response = $this->request('POST', $path . '/delete', $cookies, $writing, ['changed' => $changed, 'ids' => [$new['id']]]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $deleted = $this->decode($response);
+        static::assertCount(1, $deleted['items']);
+        static::assertSame($before, $stock($this->connection));
+        static::assertSame(29.97, $deleted['order']['invoiceAmount']);
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_details WHERE orderID = ?', [$other]));
     }
 
     /**

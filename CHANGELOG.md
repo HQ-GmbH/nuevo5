@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Positionen einer Bestellung bearbeiten (Vorschau)** (2026-12-17, Roadmap C3b5, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Bestellseite: Positionen mit Artikelsuche hinzufügen, ändern und löschen (auch mehrere), mit Positionsstatus, Steuersatz und Freitextfeldern; Lagerbestand und Beträge werden wie bisher angepasst.
+  - Admin-API: neu `GET /v1/orders/position-options`, `GET /v1/orders/{id}/product-search`, `POST /v1/orders/{id}/positions`, `PUT /v1/orders/{id}/positions/{positionId}` und `POST /v1/orders/{id}/positions/delete`; `GET /v1/orders/{id}/positions` liefert zusätzlich `variantId`, `taxId` und `attributes`.
+  *New backend: add, change and delete the positions of an order (preview).*
 - **Neues Backend: Adressen, Zahlungs- und Versandart einer Bestellung (Vorschau)** (2026-12-17, Roadmap C3b4, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Bestellseite: Shop, Zahlungs- und Versandart (auch inaktive) sowie Rechnungs- und Lieferadresse mit Freitextfeldern ändern; Adressen werden wie Kundenadressen nach den Grundeinstellungen geprüft.
   - Admin-API: `PUT /v1/orders/{id}` nimmt zusätzlich `shopId`, `paymentId`, `dispatchId`, `billingAddress` und `shippingAddress` an; `GET /v1/orders/{id}` liefert für die Adressen `countryId`, `stateId` und `attributes`; neu `GET /v1/orders/form-options`. Anreden, Länder und Adresseinstellungen für Kunden- und Bestellformulare kommen aus einem gemeinsamen Baustein.
