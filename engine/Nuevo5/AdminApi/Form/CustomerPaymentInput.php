@@ -176,10 +176,7 @@ final class CustomerPaymentInput
             }
         }
         foreach ($fields as $name => $maxLength) {
-            $value = $input[$name] ?? '';
-            if ($value === null) {
-                $value = '';
-            }
+            $value = $input[$name] ?? ''; // null counts as empty
             if (!\is_string($value)) {
                 $errors[] = ['field' => 'paymentData.' . $name, 'code' => 'type'];
                 continue;
