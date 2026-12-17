@@ -637,7 +637,7 @@ final class CustomerDetailController
         } catch (ValidationException $exception) {
             $resource->getManager()->clear();
             $errors = [];
-            foreach ($exception->getViolations() as $violation) {
+            foreach ($exception->getViolations() ?? [] as $violation) {
                 $errors[] = self::violation($violation, $addressPrefix);
             }
             throw ProblemException::invalidFields($errors !== [] ? $errors : [['field' => '', 'code' => 'invalid']]);

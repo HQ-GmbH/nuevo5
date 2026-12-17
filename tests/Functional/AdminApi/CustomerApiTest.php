@@ -138,6 +138,7 @@ class CustomerApiTest extends TestCase
     public function testDetailAndUpdateWithConflictCheck(): void
     {
         $id = $this->insertCustomer('Detail', 'Leipzig', false, '1980-02-03');
+        $this->connection->executeStatement('UPDATE s_user SET changed = ? WHERE id = ?', ['2026-12-01 08:00:00', $id]);
         $csrf = $this->login();
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
@@ -151,7 +152,7 @@ class CustomerApiTest extends TestCase
         static::assertSame('Leipzig', $customer['defaultBillingAddress']['city']);
         static::assertSame(0, $customer['stats']['orderCount']);
         static::assertIsArray($customer['attributes']);
-        static::assertIsString($customer['changed']);
+        static::assertSame('2026-12-01 08:00:00', $customer['changed']);
         // Static paths are not taken for ids
         static::assertSame(200, $this->request('GET', '/v1/customers/schema', $cookies)->getStatusCode());
         static::assertSame(200, $this->request('GET', '/v1/customers/form-options', $cookies)->getStatusCode());
