@@ -26,7 +26,6 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
 use Psr\Log\LoggerInterface;
-use Shopware_Components_Acl;
 use Shopware_Components_Auth;
 use stdClass;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -171,7 +170,7 @@ final class AdminApiHandler
 
         /** @var Shopware_Components_Auth $auth */
         $auth = $this->container->get('auth');
-        if (!$auth->hasIdentity() || !$auth->refresh()->isValid() || !$auth->hasIdentity()) {
+        if (!$auth->hasIdentity() || !$auth->refresh()->isValid()) {
             throw ProblemException::unauthorized('Sign in first.');
         }
 
