@@ -1,0 +1,53 @@
+# Neues Backend und Admin-API: Architektur (Schritt C1)
+
+Stand: 17.12.2026, Vorschlag. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). Dieses Dokument legt fest, wie das Grundgerüst des neuen Backends (C1) gebaut wird. Es wird mit jedem Teilschritt fortgeschrieben.
+
+## Ziele
+
+- Neues Backend mit Vue 3, Vite und Vuetify unter eigenem Pfad. Das Ext-JS-Backend bleibt bis C5 unverändert erreichbar.
+- **Gleiche Anmeldung:** dieselben Benutzer, Passwörter, Sperren nach Fehlversuchen und dieselbe Sitzung wie das Ext-JS-Backend. Wer im neuen Backend angemeldet ist, ist es auch im alten, und umgekehrt. Das ist die Voraussetzung für den Kompatibilitätsmodus.
+- **Gleiche Rechte:** die vorhandenen ACL-Ressourcen und -Rollen (`s_core_acl_*`), keine zweite Rechteverwaltung.
+- **Admin-API für alles:** Jede Funktion des neuen Backends läuft über die Admin-API. Das Backend nutzt keine internen Abkürzungen.
+- Keine Abrufe fremder Server, kein CDN. Node.js nur zum Bauen.
+
+## Entscheidungen
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Pfade | Backend unter `/admin/`, Admin-API unter `/admin-api/v1/`. `/backend/` (Ext JS) und `/api/` (bisherige REST-API) bleiben unverändert. | Klare Trennung; die bisherige REST-API bleibt für bestehende Anbindungen erhalten. Beide Pfade liegen auf dem Basispfad der Installation, nicht unter Sprach- oder Subshop-Pfaden. |
+| Routing der Admin-API | Eigene Verarbeitung mit Symfony Routing und HttpKernel-Konventionen in `engine/Nuevo5/AdminApi/`. Anfragen auf `/admin-api/` werden in `Shopware\Kernel::handle()` vor dem Enlight-Dispatch abgezweigt. Neue Abhängigkeit: `symfony/routing` 7.4 (MIT). | Unabhängig von Enlight, das mit D6 abgelöst wird. Routen per PHP-Attribut am Controller, versioniert, für Plugins über einen DI-Tag erweiterbar. |
+| Anmeldung im Backend | Bestehende Backend-Sitzung (Cookie des Ext-JS-Backends). Die Admin-API meldet über `POST /admin-api/v1/auth/login` mit derselben Prüfung an wie das Ext-JS-Backend (Passwort-Encoder, Sperre nach Fehlversuchen, Passwort-Rehash). | Eine Anmeldung für beide Backends; der Kompatibilitätsmodus kann Ext-JS-Module ohne zweite Anmeldung einbetten. |
+| Schutz vor CSRF | Schreibende Anfragen mit Sitzung brauchen den vorhandenen CSRF-Token des Backends (Kopfzeile `X-CSRF-Token`) und eine passende `Origin`. Cookie `HttpOnly`, `SameSite=Lax`, bei HTTPS `Secure`. | Gleicher Mechanismus wie im Ext-JS-Backend, kein zweites Verfahren. |
+| Zugriff für Anbindungen (ERP, KI, Skripte) | Zugangsschlüssel je Integration (`Authorization: Bearer …`), gespeichert nur als Hash, mit Rolle, Ablaufdatum und Widerruf. Kommt in C1d. Der Klartext-API-Schlüssel der bisherigen REST-API (`s_core_auth.apiKey`) wird für die Admin-API nicht verwendet. | Kein Passwort und keine Sitzung in Anbindungen; Schlüssel sind einzeln widerrufbar. |
+| Rechte | Jede Route nennt ACL-Ressource und -Recht (z. B. `order`, `read`). Prüfung über den vorhandenen ACL-Dienst. Ohne Angabe ist eine Route gesperrt, nicht offen. | Bestehende Rollen gelten sofort auch für das neue Backend. Sicherer Standard. |
+| Antworten und Fehler | JSON. Fehler als `application/problem+json` (RFC 9457) ohne interne Details; Ausnahmen werden geloggt. Listen mit `limit`, `page`, Sortierung und Filtern nach einem festen Schema. | Einheitlich für Backend, Plugins und Anbindungen. |
+| Dokumentation der API | OpenAPI 3.1 unter `docs/admin-api/openapi.yaml`, in der CI gegen die registrierten Routen geprüft. | Versprochene Dokumentation, die nicht veraltet. |
+| Versionen | `v1` bleibt rückwärtskompatibel. Brüche nur in einer neuen Version, alte Version mindestens eine Major-Version parallel. | Planbarkeit für Anbindungen. |
+| Quelltext des Backends | `admin/` im Repository-Wurzelverzeichnis (Vue 3, Vite, Vuetify, Pinia, Vue Router, vue-i18n; alle MIT). TypeScript. Node.js 24 LTS, festgelegt in `admin/.nvmrc` und `engines`. | Getrennt von den Themes; feste Toolchain. |
+| Gebaute Dateien | Werden nicht eingecheckt. Die CI baut sie bei jedem Lauf; das Release-Paket enthält sie unter `web/admin/`. Für Entwicklungs- und Testshops: `make admin-build`. | Keine Build-Artefakte im Repo; Server ohne Node.js. |
+| Oberfläche | Menü aus `s_core_menu`, gefiltert nach Rechten; Einträge ohne Vue-Modul öffnen das Ext-JS-Modul (Kompatibilitätsmodus). Sprachen Deutsch und Englisch. Barrierefreiheit: Das Backend ist gesetzlich nicht vorgeschrieben, kann aber arbeitsrechtlich relevant werden. Ziel ist WCAG 2.1 AA, im ersten Release nicht verpflichtend. | Vollständig nutzbares Backend ab dem ersten Teilschritt, auch bevor die Module migriert sind. |
+
+## Teilschritte von C1
+
+| Schritt | Inhalt | Abnahme |
+|---|---|---|
+| C1a | Admin-API-Kern: Routing, Anmeldung mit Backend-Sitzung, CSRF, Rechteprüfung, Fehlerformat, Endpunkte `auth/login`, `auth/logout`, `me` (Benutzer, Rolle, Rechte, Sprache), `menu`; OpenAPI-Datei; Plugin-Routen per DI-Tag | Funktionstests: Anmeldung, Sperre nach Fehlversuchen, abgelehnte Anfragen ohne Sitzung, ohne CSRF-Token und ohne Recht; Ext-JS-Backend nach Anmeldung über die API ohne zweite Anmeldung nutzbar |
+| C1b | Vue-Grundgerüst unter `/admin/`: Anmeldung, Hülle mit Menü und Suche-Platzhalter, Sprache, Abmelden, Build in der CI, Einbindung ins Release-Paket | Build in der CI grün; Anmeldung und Menü auf dev, dev84, dev85 von Hand geprüft |
+| C1c | Kompatibilitätsmodus: Ext-JS-Module im neuen Backend eingebettet, wenn kein Vue-Modul vorhanden ist (Kern-Module und Plugin-Module) | Plugin-Modul und Kern-Modul im eingebetteten Bereich nutzbar, von Hand auf den Testshops |
+| C1d | Zugangsschlüssel für Anbindungen (Bearer), Verwaltung im neuen Backend und über die API | Funktionstests: Ablauf, Widerruf, Rechte der Rolle |
+
+Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder) und die Modulwellen C3. Das Plugin-Migrationstool bekommt seine Oberfläche (M1c) als erstes Vue-Modul, sobald C2 steht.
+
+## Sicherheit
+
+- Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend; keine Auskunft, ob ein Benutzername existiert.
+- Sitzungs-ID wird nach der Anmeldung erneuert.
+- Kein CORS. Die Admin-API antwortet nur auf Anfragen vom eigenen Ursprung, es sei denn, ein Zugangsschlüssel wird verwendet (C1d).
+- Antworten mit `Cache-Control: no-store` und `X-Content-Type-Options: nosniff`; das Backend mit einer Content-Security-Policy ohne fremde Quellen.
+- Fehlerantworten enthalten keine Stacktraces, Pfade oder SQL.
+- Die Admin-API schreibt nichts in Logs, was Passwörter, Tokens oder vollständige Personendaten enthält.
+
+## Offen
+
+- Ob `/admin/` und `/admin-api/` mit SEO-URLs eines Shops kollidieren können (Kategorie „admin“). Vorschlag: Die Pfade haben Vorrang; der Umstiegs-Check meldet vorhandene SEO-URLs mit diesen Anfängen.
+- Ob die Pfade konfigurierbar sein sollen (`config.php`), etwa um das Backend unter einem eigenen Pfad zu verstecken.
