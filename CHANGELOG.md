@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Zahlungsart und Bankdaten eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a7, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Auf der Detailseite und beim Anlegen: Zahlungsart wählen, Bankdaten für SEPA und Lastschrift bearbeiten. IBAN mit Prüfziffer und BIC werden auf dem Server geprüft.
+  - Admin-API: `paymentId` und `paymentData` bei `GET`, `PUT` und `POST /v1/customers`; Zahlungsarten und BIC-Einstellungen in `GET /v1/customers/form-options`.
+  *New backend: payment method and bank data of a customer (preview).*
 - **Neues Backend: Kunden entsperren und Gäste umwandeln (Vorschau)** (2026-12-17, Roadmap C3a5, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Auf der Detailseite: „Entsperren“ bei einem nach Fehlversuchen gesperrten Konto, „Kundenkonto erstellen“ bei einem Gast (mit Bestätigung).
   - Neue Endpunkte: `POST /v1/customers/{id}/unlock`, `POST /v1/customers/{id}/convert-guest`. Recht `customer` / `update`.

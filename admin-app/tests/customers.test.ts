@@ -5,18 +5,21 @@ import {
   addressBody,
   addressState,
   attributeFormFields,
+  bankDataState,
   changedFields,
   editState,
   emptyFilters,
   formatDate,
   generatePassword,
   operatorFilters,
+  paymentChanges,
   splitErrors,
   axisTicks,
   formatMoney,
   formatMonth,
   formatTick,
 } from '../src/customers';
+import type { CustomerDetail } from '../src/api/types';
 
 describe('formatDate', () => {
   it('shows the date of the value, not of UTC', () => {
@@ -49,7 +52,7 @@ describe('customer form (C3a2)', () => {
     firstname: 'Max', lastname: 'Probe', birthday: null, internalComment: '', newsletter: false, lockedUntil: null,
     firstLogin: null, lastLogin: null, changed: '2026-12-17 10:00:00',
     stats: { orderCount: 0, amount: 0, paymentFailureAmount: 0 }, streams: [], defaultBillingAddress: null,
-    defaultShippingAddress: null, attributes: {},
+    defaultShippingAddress: null, paymentId: 5, paymentData: [], attributes: {},
   });
 
   it('sends only changed fields, an empty birthday as null', () => {
@@ -122,5 +125,33 @@ describe('orders (C3a4)', () => {
     expect(formatMonth('kaputt', 'de-DE')).toBe('kaputt');
     expect(formatTick(2000, 4000, 'de-DE')).toBe('2.000');
     expect(formatTick(20000, 40000, 'en-GB')).toMatch(/^20k$/i);
+  });
+});
+
+describe('payment (C3a7)', () => {
+  const sepa = { paymentId: 6, kind: 'sepa' as const, iban: 'DE89370400440532013000', bic: '', bankName: 'Bank', useBillingData: true, accountNumber: '', bankCode: '', accountHolder: '' };
+  const customer = { paymentId: 5, paymentData: [sepa] } as unknown as CustomerDetail;
+
+  it('takes the stored bank data of the chosen payment method', () => {
+    expect(bankDataState(customer, 6).iban).toBe('DE89370400440532013000');
+    expect(bankDataState(customer, 5)).toEqual({ iban: '', bic: '', bankName: '', useBillingData: false, accountNumber: '', bankCode: '', accountHolder: '' });
+  });
+
+  it('sends only what changed', () => {
+    expect(paymentChanges(customer, 5, null, bankDataState(customer, 5))).toEqual({});
+    expect(paymentChanges(customer, 6, 'sepa', bankDataState(customer, 6))).toEqual({
+      paymentId: 6,
+      paymentData: { iban: 'DE89370400440532013000', bic: '', bankName: 'Bank', useBillingData: true },
+    });
+    const withSepa = { ...customer, paymentId: 6 } as CustomerDetail;
+    expect(paymentChanges(withSepa, 6, 'sepa', bankDataState(withSepa, 6))).toEqual({});
+    expect(paymentChanges(withSepa, 6, 'sepa', { ...bankDataState(withSepa, 6), bic: 'COBADEFFXXX' }).paymentData?.bic).toBe('COBADEFFXXX');
+  });
+
+  it('sends the method of a new customer, bank data only when filled in', () => {
+    expect(paymentChanges(null, null, null, bankDataState(null, null))).toEqual({});
+    expect(paymentChanges(null, 7, 'debit', bankDataState(null, 7))).toEqual({ paymentId: 7 });
+    const data = { ...bankDataState(null, 7), accountNumber: '123', bankCode: '370', bankName: 'B', accountHolder: 'A' };
+    expect(paymentChanges(null, 7, 'debit', data)).toEqual({ paymentId: 7, paymentData: { accountNumber: '123', bankCode: '370', bankName: 'B', accountHolder: 'A' } });
   });
 });

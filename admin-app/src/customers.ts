@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Customers (C3a1, C3a2): helpers for the customer list and the customer form.
 import type { FieldError } from './api/client';
-import type { AttributeField, ConfigField, CustomerDetail, FieldValue } from './api/types';
+import type { AttributeField, ConfigField, CustomerDetail, FieldValue, PaymentKind } from './api/types';
 
 /** A date without time ("2026-01-15") in the language of the user; "–" if there is none. */
 export function formatDate(value: string | null, locale: string): string {
@@ -114,6 +114,76 @@ export function changedFields(original: CustomerEdit | null, edited: CustomerEdi
   }
 
   return changes;
+}
+
+// Payment method and bank data (C3a7)
+
+/** Bank data fields of the form; which of them count depends on the kind of the payment method. */
+export interface BankDataEdit {
+  iban: string;
+  bic: string;
+  bankName: string;
+  useBillingData: boolean;
+  accountNumber: string;
+  bankCode: string;
+  accountHolder: string;
+}
+
+export const BANK_FIELDS: Readonly<Record<PaymentKind, ReadonlyArray<keyof BankDataEdit>>> = {
+  sepa: ['iban', 'bic', 'bankName', 'useBillingData'],
+  debit: ['accountNumber', 'bankCode', 'bankName', 'accountHolder'],
+};
+
+/** Stored bank data of the customer for a payment method, empty fields if there are none. */
+export function bankDataState(customer: CustomerDetail | null, paymentId: number | null): BankDataEdit {
+  const stored = customer?.paymentData.find((entry) => entry.paymentId === paymentId);
+
+  return {
+    iban: stored?.iban ?? '',
+    bic: stored?.bic ?? '',
+    bankName: stored?.bankName ?? '',
+    useBillingData: stored?.useBillingData ?? false,
+    accountNumber: stored?.accountNumber ?? '',
+    bankCode: stored?.bankCode ?? '',
+    accountHolder: stored?.accountHolder ?? '',
+  };
+}
+
+/**
+ * Body parts for the payment method: "paymentId" when it differs from the stored one (always for a new customer
+ * with a chosen method), "paymentData" with the fields of its kind when they differ from the stored bank data of
+ * that method or the method changed.
+ */
+export function paymentChanges(
+  customer: CustomerDetail | null,
+  paymentId: number | null,
+  kind: PaymentKind | null,
+  data: BankDataEdit,
+): { paymentId?: number; paymentData?: Partial<BankDataEdit> } {
+  const result: { paymentId?: number; paymentData?: Partial<BankDataEdit> } = {};
+  if (paymentId === null) {
+    return result;
+  }
+  const methodChanged = customer === null || customer.paymentId !== paymentId;
+  if (methodChanged) {
+    result.paymentId = paymentId;
+  }
+  if (kind === null) {
+    return result;
+  }
+  const stored = bankDataState(customer, paymentId);
+  const fields = BANK_FIELDS[kind];
+  const dataChanged = fields.some((field) => data[field] !== stored[field]);
+  const empty = fields.every((field) => data[field] === '' || data[field] === false);
+  if (dataChanged || (methodChanged && !empty)) {
+    const part: Partial<BankDataEdit> = {};
+    for (const field of fields) {
+      (part as Record<string, string | boolean>)[field] = data[field];
+    }
+    result.paymentData = part;
+  }
+
+  return result;
 }
 
 /** Free text fields as fields of the generic form, with the values of the customer. */
