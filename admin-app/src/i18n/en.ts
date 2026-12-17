@@ -20,10 +20,11 @@ export default {
   },
   home: {
     title: 'Welcome',
-    intro: 'The new backend is under construction. Modules not yet available here open in the classic backend; you are already signed in there.',
+    intro: 'The new backend is under construction. Modules without a new interface open from the menu in the classic backend, embedded in this page; you are already signed in there.',
     openClassic: 'Open classic backend',
   },
-  menu: { opensClassic: 'opens in the classic backend', loadFailed: 'The menu could not be loaded.' },
+  menu: { loadFailed: 'The menu could not be loaded.' },
+  legacy: { module: 'Module', badge: 'Classic backend', openInTab: 'Open in new tab' },
   about: { open: 'About nuevo5', title: 'About nuevo5', close: 'Close' },
   error: { generic: 'An error occurred.' },
 };

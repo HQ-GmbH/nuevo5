@@ -3,21 +3,10 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-import { mdiOpenInNew } from '@mdi/js';
-import { inject } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type { MenuItem } from '../api/types';
-import { legacyBackendUrl, type AdminConfig } from '../config';
+import { opensLegacyModule } from '../legacy';
 
 defineProps<{ items: MenuItem[] }>();
-
-const { t } = useI18n();
-const config = inject<AdminConfig>('config')!;
-
-/** Until the compatibility mode (C1c) every entry opens the classic backend in a new tab. */
-function href(item: MenuItem): string | undefined {
-  return item.controller !== null && item.action !== null ? legacyBackendUrl(config) : undefined;
-}
 </script>
 
 <template>
@@ -28,14 +17,7 @@ function href(item: MenuItem): string | undefined {
       </template>
       <MainMenu :items="item.children" />
     </v-list-group>
-    <v-list-item
-      v-else-if="href(item)"
-      :title="item.label"
-      :href="href(item)"
-      target="_blank"
-      rel="noopener"
-      :append-icon="mdiOpenInNew"
-      :aria-label="`${item.label} (${t('menu.opensClassic')})`"
-    />
+    <!-- Compatibility mode (C1c): until a Vue module exists, the Ext JS module opens embedded -->
+    <v-list-item v-else-if="opensLegacyModule(item)" :title="item.label" :to="{ name: 'legacy', params: { id: String(item.id) } }" />
   </template>
 </template>

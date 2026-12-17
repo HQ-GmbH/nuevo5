@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
@@ -29,7 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
  * Main menu of the backend from s_core_menu, filtered by the privileges of the role
  * with the same rules as the Ext JS menu (backend/index/menu.tpl).
  *
- * Every entry still opens the Ext JS module ("target": "legacy"); Vue modules follow with C2/C3.
+ * Every entry still opens the Ext JS module ("target": "legacy"), in the new backend embedded via
+ * "/backend/?nuevo5Embed=<id>" (compatibility mode, C1c); Vue modules follow with C2/C3.
  */
 final class MenuController
 {
@@ -80,16 +82,11 @@ final class MenuController
         }
 
         foreach ($byParent[$parentId] ?? [] as $row) {
+            if (!EmbeddedModuleResolver::isEntryVisible($row, $context)) {
+                continue;
+            }
             $controller = (string) ($row['controller'] ?? '');
             $action = (string) ($row['action'] ?? '');
-            $resource = strtolower($controller);
-
-            if ($resource !== '' && !$context->isVisible($resource, 'read')) {
-                continue;
-            }
-            if (strtolower($action) === 'detail' && !$context->isVisible($resource, 'create')) {
-                continue;
-            }
 
             $children = $this->build($byParent, (int) $row['id'], $context, $depth + 1);
             $opensModule = $controller !== '' && $action !== '';

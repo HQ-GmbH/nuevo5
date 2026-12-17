@@ -33,10 +33,18 @@ Stand: 17.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKE
 |---|---|---|
 | C1a | Stand: umgesetzt am 17.12.2026 (PR #84), Prüfung auf den Testshops offen. Admin-API-Kern: Routing, Anmeldung mit Backend-Sitzung, CSRF, Rechteprüfung, Fehlerformat, Endpunkte `auth/login`, `auth/logout`, `me` (Benutzer, Rolle, Rechte, Sprache), `menu`; OpenAPI-Datei und lesbare API-Doku in `docs/admin-api/` mit Abgleich in der CI; Plugin-Routen per DI-Tag mit Anleitung für Plugin-Hersteller | API-Doku vollständig (CI-Abgleich); Funktionstests: Anmeldung, Sperre nach Fehlversuchen, abgelehnte Anfragen ohne Sitzung, ohne CSRF-Token und ohne Recht; Ext-JS-Backend nach Anmeldung über die API ohne zweite Anmeldung nutzbar |
 | C1b | Stand: in Arbeit seit 17.12.2026. Vue-Grundgerüst unter `/admin/`: Seite vom Server mit eingesetzten Pfaden und CSP-Nonce (`Nuevo5\AdminApi\Http\AdminPageHandler`), Anmeldung, Hülle mit Menü und Suche-Platzhalter, Sprache, Abmelden, Build in der CI, Einbindung ins Release-Paket (folgt mit dem Release-Ablauf, den es noch nicht gibt) | Build in der CI grün; Anmeldung und Menü auf dev, dev84, dev85 von Hand geprüft |
-| C1c | Kompatibilitätsmodus: Ext-JS-Module im neuen Backend eingebettet, wenn kein Vue-Modul vorhanden ist (Kern-Module und Plugin-Module) | Plugin-Modul und Kern-Modul im eingebetteten Bereich nutzbar, von Hand auf den Testshops |
+| C1c | Stand: in Arbeit seit 17.12.2026. Kompatibilitätsmodus: Ext-JS-Module im neuen Backend eingebettet, wenn kein Vue-Modul vorhanden ist (Kern-Module und Plugin-Module). Umsetzung siehe Abschnitt „Kompatibilitätsmodus“ | Plugin-Modul und Kern-Modul im eingebetteten Bereich nutzbar, von Hand auf den Testshops |
 | C1d | Zugangsschlüssel für Anbindungen (Bearer), Verwaltung im neuen Backend und über die API | Funktionstests: Ablauf, Widerruf, Rechte der Rolle |
 
 Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder) und die Modulwellen C3. Das Plugin-Migrationstool bekommt seine Oberfläche (M1c) als erstes Vue-Modul, sobald C2 steht.
+
+## Kompatibilitätsmodus (C1c)
+
+- Menüeinträge, die ein Ext-JS-Modul öffnen (Controller und Aktion oder eigener JavaScript-Code eines Plugins), führen im neuen Backend auf `/admin/legacy/<id>`. Die Seite zeigt das klassische Backend in einem Frame: `/backend/?nuevo5Embed=<id>`.
+- Der Index-Controller des Ext-JS-Backends prüft den Menüeintrag serverseitig (`Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver`): Eintrag und Plugin aktiv, Leserecht der Rolle, bei „Detail“ das Recht „create“, dieselben Regeln wie `GET /v1/menu`. Controller- und Aktionsnamen müssen aus Buchstaben, Ziffern und Unterstrich bestehen. Nur dann bekommt die Seite den Aufruf des Moduls; der JavaScript-Code eines Plugin-Eintrags läuft wie im Ext-JS-Menü (`menu.tpl`).
+- Eingebettet blendet das Ext-JS-Backend sein Hauptmenü und die Widgets aus und startet keine Assistenten; die Taskleiste bleibt für die Fenster des Moduls. Unbekannte oder nicht erlaubte Einträge zeigen einen Hinweis.
+- Jeder Menüeintrag lädt das klassische Backend im Frame neu. Schneller wird es erst, wenn Module in Vue vorliegen (C3).
+- Das Ext-JS-Backend darf nur noch vom eigenen Ursprung eingebettet werden (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); vorher setzte es keinen solchen Kopf.
 
 ## Sicherheit
 

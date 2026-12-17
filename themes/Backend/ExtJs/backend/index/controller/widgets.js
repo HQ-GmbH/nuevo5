@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-17; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -91,6 +94,13 @@ Ext.define('Shopware.apps.Index.controller.Widgets', {
         var me = this, firstRunWizardStep;
 
         firstRunWizardStep = parseInt(Ext.util.Cookies.get('firstRunWizardStep'), 10);
+
+        // nuevo5: no widget desktop when the new backend embeds a single module (compatibility mode, C1c)
+        if (me.subApplication.nuevo5Embed) {
+            me.callParent(arguments);
+
+            return;
+        }
 
         if (!me.subApplication.firstRunWizardEnabled || Ext.isEmpty(firstRunWizardStep) || isNaN(firstRunWizardStep) || firstRunWizardStep == 0) {
             me.loadWidgetPanel();

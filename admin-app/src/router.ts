@@ -4,6 +4,7 @@ import { createRouter, createWebHistory, type Router } from 'vue-router';
 import type { AdminConfig } from './config';
 import { useSessionStore } from './stores/session';
 import HomeView from './views/HomeView.vue';
+import LegacyModuleView from './views/LegacyModuleView.vue';
 import LoginView from './views/LoginView.vue';
 
 export function createAdminRouter(config: AdminConfig): Router {
@@ -12,6 +13,8 @@ export function createAdminRouter(config: AdminConfig): Router {
     routes: [
       { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
       { path: '/', name: 'home', component: HomeView },
+      // Compatibility mode (C1c): Ext JS module of a menu entry
+      { path: '/legacy/:id(\\d+)', name: 'legacy', component: LegacyModuleView, props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

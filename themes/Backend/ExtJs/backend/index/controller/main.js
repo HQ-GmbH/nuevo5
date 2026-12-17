@@ -51,6 +51,14 @@ Ext.define('Shopware.apps.Index.controller.Main', {
             biOverviewEnabled = me.subApplication.biOverviewEnabled,
             paypalSettingsEnabled = Ext.util.Cookies.get('paypalConfigurationPostponed');
 
+        // nuevo5: compatibility mode of the new backend (C1c), only the requested module, no wizards
+        if (me.subApplication.nuevo5Embed) {
+            me.initBackendDesktop();
+            me.startEmbeddedModule(me.subApplication.nuevo5Embed);
+
+            return;
+        }
+
         if (!firstRunWizardEnabled) {
             firstRunWizardStep = 0;
         } else if (Ext.isEmpty(firstRunWizardStep)) {
@@ -112,6 +120,32 @@ Ext.define('Shopware.apps.Index.controller.Main', {
 
         me.addKeyboardEvents();
         me.checkLoginStatus();
+    },
+
+    /**
+     * nuevo5: compatibility mode (docs/BACKEND-ARCHITEKTUR.md, C1c). The new backend shows this page in
+     * a frame with "?nuevo5Embed=<menu entry id>": the own main menu is hidden (the new backend has
+     * its menu), the taskbar stays for the windows of the module, and the module of the menu entry opens.
+     *
+     * @param { Object } embed - found (Boolean), handler (Function) if found
+     */
+    startEmbeddedModule: function(embed) {
+        var me = this;
+
+        Ext.getBody().addCls('nuevo5-embedded');
+        me.menu.hide();
+        Shopware.app.Application.viewport.doLayout();
+
+        if (!embed.found || !Ext.isFunction(embed.handler)) {
+            Ext.Msg.alert(
+                '{s name="nuevo5_embed/not_found_title"}Module not available{/s}',
+                '{s name="nuevo5_embed/not_found_text"}This module does not exist or your role is not allowed to open it.{/s}'
+            );
+
+            return;
+        }
+
+        embed.handler();
     },
 
     /**

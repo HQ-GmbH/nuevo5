@@ -49,6 +49,10 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver" class="Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\MenuController" class="Nuevo5\AdminApi\Controller\MenuController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>
