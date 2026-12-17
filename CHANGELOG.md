@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend, Schritt C2c: Freitextfelder** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`).
+  - Endpunkt `GET /v1/attributes/{table}` (jeder angemeldete Backend-Benutzer, wie im Ext-JS-Backend): Feldbeschreibungen der Freitextfelder einer Attribut-Tabelle aus `s_attribute_configuration`, nur Felder mit „im Backend anzeigen“, sortiert nach Position, Bezeichnungen aus Textbausteinen (`backend/attribute_columns`) in der Sprache des Benutzers. Andere Tabellen ergeben `404`.
+  - Feldtypen `date` (`JJJJ-MM-TT`) und `datetime` (`JJJJ-MM-TT hh:mm:ss`) in Feldbeschreibung, Prüfung auf dem Server und Formular-Komponente. In der Plugin-Konfiguration bleiben Datum und Uhrzeit im Kompatibilitätsmodus.
+  - Felder mit Datensatzauswahl (`single_selection`, `multi_selection`) werden als nicht unterstützt gemeldet; sie folgen mit der Datensatzsuche der Module (C3).
+  *New backend: field descriptions of free text fields, date and date-time fields in forms.*
 - **Neues Backend, Schritt C2b: generische Listen und Plugin-Liste** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`).
   - Listen-Schema der Admin-API (`Nuevo5\AdminApi\Listing\ListDefinition`, `ListColumn`): `limit` (1–500), `page`, `sort` (bis 3 Spalten), `filter[spalte]` bzw. `filter[spalte][operator]` (`eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in`), `q`; nur freigegebene Spalten, alle Werte als gebundene Parameter, sonst `400`. Antwort `data` und `meta`. Beschreibung je Bereich unter `/v1/<bereich>/schema`.
   - Endpunkte `GET /v1/plugins` und `GET /v1/plugins/schema` (Recht `pluginmanager` / `read`).

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { ConfigField } from '../src/api/types';
-import { changedValues, errorsByField, initialValues } from '../src/forms';
+import { changedValues, errorsByField, fromDateTimeInput, initialValues, toDateTimeInput } from '../src/forms';
 
 function field(overrides: Partial<ConfigField>): ConfigField {
   return {
@@ -49,5 +49,31 @@ describe('generic forms', () => {
   it('maps field errors', () => {
     expect(errorsByField([{ field: 'timeout', code: 'max' }])).toEqual({ timeout: 'max' });
     expect(errorsByField(undefined)).toEqual({});
+  });
+
+  it('converts datetime values for the browser input and back', () => {
+    expect(toDateTimeInput('2026-12-17 08:05:00')).toBe('2026-12-17T08:05:00');
+    expect(toDateTimeInput(null)).toBe('');
+    expect(toDateTimeInput('17.12.2026')).toBe('');
+    expect(fromDateTimeInput('2026-12-17T08:05')).toBe('2026-12-17 08:05:00');
+    expect(fromDateTimeInput('2026-12-17T08:05:30')).toBe('2026-12-17 08:05:30');
+    expect(fromDateTimeInput('')).toBeNull();
+  });
+
+  it('treats an empty date like no value', () => {
+    const date: ConfigField = {
+      name: 'from',
+      type: 'date',
+      label: 'Ab',
+      help: null,
+      required: false,
+      scope: 'record',
+      default: null,
+      value: null,
+      inherited: false,
+      readOnly: false,
+    };
+    expect(changedValues([date], { from: '' })).toEqual({});
+    expect(changedValues([date], { from: '2026-12-17' })).toEqual({ from: '2026-12-17' });
   });
 });

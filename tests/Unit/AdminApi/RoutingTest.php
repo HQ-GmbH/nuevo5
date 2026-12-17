@@ -47,10 +47,11 @@ class RoutingTest extends TestCase
         static::assertSame('config:read', $byName['plugin_config.list']);
         static::assertSame('config:read', $byName['plugin_config.read']);
         static::assertSame('config:update', $byName['plugin_config.update']);
+        static::assertSame('authenticated', $byName['attributes.fields']);
         static::assertSame('pluginmanager:read', $byName['plugins.list']);
         static::assertSame('pluginmanager:read', $byName['plugins.schema']);
         static::assertSame(
-            ['/v1/auth/login', '/v1/auth/logout', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
+            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
             array_column($routes, 'path')
         );
     }

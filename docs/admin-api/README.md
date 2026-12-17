@@ -257,6 +257,16 @@ curl -X PUT -H "Authorization: Bearer $NV5_TOKEN" -H "Content-Type: application/
 
 Unterschied zum Ext-JS-Backend: Die Ereignisse `Shopware_Controllers_Backend_Config_Before_Save_Config_Element` und `…_After_Save_Config_Element` des Ext-JS-Controllers werden hier nicht ausgelöst; gespeichert wird über den Konfigurations-Writer von Shopware (`Shopware\Components\Plugin\Configuration\WriterInterface`), wie bei Plugins, die ihre Konfiguration selbst schreiben.
 
+### `GET /v1/attributes/{table}` – Freitextfelder einer Tabelle
+
+Angemeldet, ohne besonderes Recht: Wie im Ext-JS-Backend darf jeder Backend-Benutzer die Beschreibungen der Freitextfelder lesen, weil jedes Modulformular sie zeigt. `table` ist eine Attribut-Tabelle, z. B. `s_articles_attributes` oder `s_order_attributes`; eine andere Tabelle ergibt `404`. Antwort:
+
+- `fields`: alle Freitextfelder, die in der Freitextfeld-Verwaltung angelegt und „im Backend anzeigen“ markiert sind, sortiert nach Position. Je Feld `name` (Spalte), `type` (`text`, `textarea`, `html`, `boolean`, `integer`, `float`, `select`, `date` als `JJJJ-MM-TT`, `datetime` als `JJJJ-MM-TT hh:mm:ss`), `label`, `help` (Hilfe- und Supporttext als reiner Text), `required` (immer `false`), `scope` (immer `record`), `default`, `readOnly`, `translatable` und je nach Typ `maxLength` oder `options` (`value`, `label`) mit `multiple`.
+- Bezeichnungen, Hilfetexte und Auswahltexte kommen in der Sprache des Benutzers, wenn dafür Textbausteine im Namespace `backend/attribute_columns` gepflegt sind, sonst aus der Freitextfeld-Verwaltung.
+- `unsupported`: Felder, die Datensätze auswählen (`single_selection`, `multi_selection`), mit `name`, `label` und `reason` `type`. Sie brauchen die Datensatzsuche der Module (C3) und bleiben bis dahin dem klassischen Backend vorbehalten.
+
+Die Werte der Freitextfelder lesen und schreiben die Endpunkte der Module mit ihren Datensätzen (C3).
+
 ## Für Plugin-Hersteller
 
 Eigene Endpunkte: [`plugins.md`](./plugins.md).

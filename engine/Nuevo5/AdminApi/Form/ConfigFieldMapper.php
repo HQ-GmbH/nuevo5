@@ -36,6 +36,8 @@ final class ConfigFieldMapper
     public const TYPE_INTEGER = 'integer';
     public const TYPE_FLOAT = 'float';
     public const TYPE_SELECT = 'select';
+    public const TYPE_DATE = 'date';
+    public const TYPE_DATETIME = 'datetime';
 
     /**
      * Longest text value: the size of a TEXT column, as for the values in s_core_config_values
