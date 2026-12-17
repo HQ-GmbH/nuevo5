@@ -1233,6 +1233,34 @@ paths:
                     items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/mail-templates:
+    get:
+      tags: [orders]
+      operationId: orders.mail_templates
+      summary: Mail templates for orders
+      description: >-
+        Needs the privilege order/read. The default template (sORDERDOCUMENTS, first), the templates of the order and
+        payment states (sORDERSTATEMAIL<id>) and of the document types (document_<key>) that exist in the shop, with
+        names in the language of the user.
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label]
+                      properties:
+                        name: {type: string}
+                        label: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}:
     get:
       tags: [orders]
@@ -1340,6 +1368,66 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/mail:
+    get:
+      tags: [orders]
+      operationId: orders.mail_draft
+      summary: Draft of a mail for an order
+      description: >-
+        Needs the privilege order/update. Fills a template (query parameter "template", default sORDERDOCUMENTS) for
+        the order through sOrder::createStatusMail, as the mail window of the Ext JS backend. 400 for a template
+        outside the list of GET /v1/orders/mail-templates, 404 if no mail can be created from it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: template, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderMailDraft'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.mail_send
+      summary: Send a mail for an order
+      description: >-
+        Needs the privilege order/update. Recipient and sender come from the template (the customer of the order and
+        the sender of the shop). Subject and body as edited; "attachments" are ids of documents of this order (at
+        most 20). Runs the filter Shopware_Controllers_Order_SendMail_Prepare and sends through sOrder::sendStatusMail
+        (blind copy to the address of the setting orderstatemailack, if set).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject]
+              additionalProperties: false
+              properties:
+                template: {type: string, default: sORDERDOCUMENTS}
+                subject: {type: string, maxLength: 255, description: 'one line'}
+                isHtml: {type: boolean, default: false}
+                bodyText: {type: string, description: 'required unless isHtml; with isHtml sent as plain text alternative'}
+                bodyHtml: {type: string, description: 'required with isHtml'}
+                attachments:
+                  type: array
+                  maxItems: 20
+                  items: {type: integer}
+      responses:
+        '204': {description: Sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/positions:
     get:
       tags: [orders]
@@ -1386,6 +1474,54 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/status:
+    put:
+      tags: [orders]
+      operationId: orders.status
+      summary: Change order and payment status
+      description: >-
+        Needs the privilege order/update. "changed" as for PUT /v1/orders/{id}. Through Doctrine, so the status history
+        records the backend user. The answer has the draft of the status mail for the new order status (or, if only the
+        payment status changed, for the new payment status), as in the Ext JS backend; null if the shop has no template
+        for it. "mailError" is true if the template could not be filled; the status is saved anyway. Status -1
+        (cancelled) cannot be set here.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              additionalProperties: false
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                orderStatusId: {type: integer}
+                paymentStatusId: {type: integer}
+      responses:
+        '200':
+          description: New status and mail draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed, orderStatus, paymentStatus, mail, mailError]
+                properties:
+                  changed: {type: [string, 'null']}
+                  orderStatus: {$ref: '#/components/schemas/IdName'}
+                  paymentStatus: {$ref: '#/components/schemas/IdName'}
+                  mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
+                  mailError: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs:
     get:
       tags: [plugin-migration]
@@ -2313,6 +2449,17 @@ components:
         previousPaymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
         paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
         comment: {type: [string, 'null']}
+    OrderMailDraft:
+      type: object
+      required: [template, to, from, subject, bodyText, bodyHtml, isHtml]
+      properties:
+        template: {type: string}
+        to: {type: string, description: 'recipients, comma separated; not changeable'}
+        from: {type: string, description: 'sender, "Name <address>"; not changeable'}
+        subject: {type: string}
+        bodyText: {type: string}
+        bodyHtml: {type: string}
+        isHtml: {type: boolean}
     IdName:
       type: object
       required: [id, name]
