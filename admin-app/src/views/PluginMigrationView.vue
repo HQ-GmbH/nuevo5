@@ -142,17 +142,31 @@ function applyChanges(): Promise<void> {
 
 // Two requests: the shop only knows a newly copied plugin from the next request on. After a failed activation the
 // button tries the activation again; the copy is never copied twice.
+const NAMESPACES = ['Frontend', 'Backend', 'Core'] as const;
+const namespaceNeeded = ref(false);
+const namespace = ref<(typeof NAMESPACES)[number] | null>(null);
+
 function installInShop(): Promise<void> {
   const current = job.value;
-  if (!current || !window.confirm(t('migration.confirmInstall'))) {
+  if (!current || (namespaceNeeded.value && !namespace.value) || !window.confirm(t('migration.confirmInstall'))) {
     return Promise.resolve();
   }
   return run('install', async () => {
     const path = `/plugin-migration/jobs/${encodeURIComponent(current.id)}`;
     let updated = current;
     if (!updated.installed) {
-      updated = await session.api().post<MigrationJob>(`${path}/install`);
+      try {
+        updated = await session.api().post<MigrationJob>(`${path}/install`, namespace.value ? { namespace: namespace.value } : undefined);
+      } catch (error) {
+        if (error instanceof ApiError && error.problem.code === 'namespace_required') {
+          namespaceNeeded.value = true;
+          message.value = { type: 'warning', text: problemText(error) };
+          return;
+        }
+        throw error;
+      }
       job.value = updated;
+      namespaceNeeded.value = false;
     }
     if (!updated.installed?.activatedAt) {
       job.value = await session.api().post<MigrationJob>(`${path}/activate`);
@@ -187,7 +201,14 @@ async function copyRequest(): Promise<void> {
   }
 }
 
-watch(() => props.id, loadJob);
+watch(
+  () => props.id,
+  () => {
+    namespaceNeeded.value = false;
+    namespace.value = null;
+    return loadJob();
+  },
+);
 onMounted(async () => {
   await loadJobs();
   if (!unavailable.value) {
@@ -322,12 +343,21 @@ onMounted(async () => {
             <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
             <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
             <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
+            <v-select
+              v-if="namespaceNeeded && !job.installed"
+              v-model="namespace"
+              :items="[...NAMESPACES]"
+              :label="t('migration.namespace')"
+              density="compact"
+              hide-details
+              style="max-width: 14rem"
+            />
             <v-btn
               v-if="job.applied && !job.installed?.activatedAt"
               variant="tonal"
               color="warning"
               :loading="busy === 'install'"
-              :disabled="busy !== null"
+              :disabled="busy !== null || (namespaceNeeded && !namespace)"
               @click="installInShop"
             >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
           </div>

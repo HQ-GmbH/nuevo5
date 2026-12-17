@@ -136,6 +136,7 @@ export default {
     download: 'Download as ZIP',
     installHint: 'The ZIP file can be uploaded in the plugin manager. Alternatively, "Install in test shop" installs the copy directly in this shop. What was not adapted automatically is listed in the report above.',
     install: 'Install in test shop',
+    namespace: 'Plugin folder',
     finishInstall: 'Finish installation',
     confirmInstall: 'Copy the adapted copy into this shop, install and activate it? This runs the code of the plugin. Only do this in a test shop and create a backup first. An existing plugin of the same name is not overwritten.',
     installed: 'Plugin {name} installed and activated. Check the shop; it can be removed in the plugin manager.',

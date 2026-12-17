@@ -75,7 +75,7 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 ## 6. Angepasstes Plugin testen und herunterladen
 
-- Installiere und aktiviere das angepasste Plugin **im Testshop** direkt aus dem Tool: **„Im Testshop installieren“**. Dabei läuft der Code des Plugins – vorher eine Sicherung des Testshops anlegen. Das Tool kopiert das Plugin nach `custom/plugins/` (Plugins im alten Format nach `engine/Shopware/Plugins/Community/`), installiert und aktiviert es.
+- Installiere und aktiviere das angepasste Plugin **im Testshop** direkt aus dem Tool: **„Im Testshop installieren“**. Dabei läuft der Code des Plugins – vorher eine Sicherung des Testshops anlegen. Das Tool kopiert das Plugin nach `custom/plugins/` (Plugins im alten Format nach `engine/Shopware/Plugins/Community/`), installiert und aktiviert es. Fehlt bei einem Plugin im alten Format im ZIP der Ordner `Frontend`, `Backend` oder `Core`, fragt das Tool danach; im Zweifel weiß der Hersteller, wohin das Plugin gehört.
 - Ein Plugin gleichen Namens, das schon im Shop liegt, wird **nie überschrieben**. Entferne es vorher im Plugin-Manager oder installiere die heruntergeladene ZIP-Datei dort selbst.
 - Scheitert die Installation, bleiben die Dateien im Shop. Die Meldung steht im Tool; danach kannst Du es mit „Installation abschließen“ erneut versuchen oder das Plugin im Plugin-Manager prüfen und entfernen.
 - Teste alles, was das Plugin tut, in Storefront und Backend: zum Beispiel Bestellung mit einer Zahlungsart, Versand, Einstellungen im Backend, E-Mails. Sieh danach in die Protokolle unter `var/log/` und in die Browser-Konsole.

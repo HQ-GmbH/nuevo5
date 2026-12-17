@@ -32,6 +32,7 @@ final class MigrationJobException extends RuntimeException
     public const PLUGIN_EXISTS = 'plugin_exists';
     public const ALREADY_INSTALLED = 'already_installed';
     public const NOT_INSTALLABLE = 'not_installable';
+    public const NAMESPACE_REQUIRED = 'namespace_required';
     public const NOT_INSTALLED = 'not_installed';
     public const INSTALL_FAILED = 'install_failed';
 

@@ -277,7 +277,7 @@ Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migra
 - Jeder Upload gehört dem Benutzer, der ihn hochgeladen hat; andere sehen ihn nicht (`404`). Uploads werden nach 24 Stunden gelöscht, höchstens 10 je Benutzer (`409`).
 - Der hochgeladene Code wird nur gelesen, nie ausgeführt oder eingebunden – erst `activate` führt die angepasste Kopie im Shop aus. Abgelegt wird er unter `var/plugin-migration/jobs/` (einstellbar mit `'plugin_migration' => ['directory' => …]`). Dieses Verzeichnis darf nicht über das Web erreichbar sein: Unter Apache sperrt es die mitgelieferte `.htaccess`; bei nginx muss die Server-Konfiguration `var/` sperren (Beispiel in [`docs/SYSTEMANFORDERUNGEN.md`](../SYSTEMANFORDERUNGEN.md#nginx-var-sperren)), oder das Verzeichnis liegt außerhalb des Web-Verzeichnisses.
 - Plugins ohne erkannte Open-Source-Lizenz: Bericht und Änderungen erst nach Bestätigung der schriftlichen Zustimmung des Herstellers (`409` mit `code` `consent_missing`). Bis dahin enthält der Upload eine Vorlage für die Anfrage an den Hersteller zum Kopieren; versendet wird nichts.
-- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied`, `plugin_exists`, `already_installed`, `not_installed` (`409`), `invalid_archive` (`422`, z. B. Pfade außerhalb des Archivs, Verknüpfungen, zu groß, keine Plugin-Wurzel), `not_installable`, `install_failed` (`422`).
+- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied`, `plugin_exists`, `already_installed`, `not_installed` (`409`), `invalid_archive` (`422`, z. B. Pfade außerhalb des Archivs, Verknüpfungen, zu groß, keine Plugin-Wurzel), `not_installable`, `namespace_required`, `install_failed` (`422`).
 
 ### `GET /v1/plugin-migration/jobs` – Uploads auflisten
 
@@ -320,7 +320,7 @@ Die angepasste Kopie als ZIP-Datei für den Plugin-Manager (`<Plugin>-nuevo5.zip
 
 ### `POST /v1/plugin-migration/jobs/{id}/install` – in den Testshop kopieren
 
-Mit `X-CSRF-Token`. Kopiert die angepasste Kopie in den Shop und trägt sie im Plugin-Manager ein, installiert sie aber noch nicht. Ziel: Plugins mit `plugin.xml` nach `custom/plugins/<Name>`, Plugins im alten Format nach `engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>` (der Ordner muss im Archiv stehen, sonst `422` mit `not_installable`).
+Mit `X-CSRF-Token`. Kopiert die angepasste Kopie in den Shop und trägt sie im Plugin-Manager ein, installiert sie aber noch nicht. Ziel: Plugins mit `plugin.xml` nach `custom/plugins/<Name>`, Plugins im alten Format nach `engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>`. Fehlt bei einem Plugin im alten Format dieser Ordner im Archiv, antwortet der Endpunkt mit `422` und `code` `namespace_required`; dann erneut senden mit dem Inhalt `{"namespace": "Frontend"}` (bzw. `Backend`, `Core`; andere Werte `400`).
 
 - Ein vorhandenes Plugin gleichen Namens – als Verzeichnis in einem der Plugin-Verzeichnisse oder im Plugin-Manager eingetragen – wird nie überschrieben oder aktualisiert: `409` mit `plugin_exists`. Dann das Plugin im Plugin-Manager entfernen oder die Kopie herunterladen.
 - Jede Kopie wird nur einmal kopiert (`409`, `already_installed`).

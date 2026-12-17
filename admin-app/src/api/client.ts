@@ -8,6 +8,8 @@ export interface Problem {
   title: string;
   status: number;
   detail?: string;
+  /** Reason of some endpoints, e.g. "plugin_exists" in the plugin migration. */
+  code?: string;
   /** Only with status 422: one entry per field (docs/admin-api/README.md, "Fehler"). */
   errors?: FieldError[];
 }

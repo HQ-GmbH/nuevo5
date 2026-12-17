@@ -161,7 +161,8 @@ final class PluginMigrationController
     }
 
     /**
-     * Copies the adapted copy into the shop and registers it in the plugin manager; never overwrites a plugin.
+     * Copies the adapted copy into the shop and registers it in the plugin manager; never overwrites a plugin. A legacy
+     * plugin without its folder (Frontend/, Backend/, Core/) in the archive needs {"namespace": "Frontend"} etc.
      *
      * @return array<string, mixed>
      */
@@ -169,8 +170,16 @@ final class PluginMigrationController
     public function install(Request $request, AdminApiContext $context): array
     {
         $job = $this->job($request, $context);
+        $namespace = null;
+        if ($request->getContent() !== '') {
+            $value = JsonBody::decode($request)['namespace'] ?? null;
+            if ($value !== null && !\in_array($value, TestShopInstaller::NAMESPACES, true)) {
+                throw ProblemException::badRequest('"namespace" must be one of Frontend, Backend, Core.');
+            }
+            $namespace = $value;
+        }
         try {
-            return self::present($this->installer()->install($this->jobs, $job));
+            return self::present($this->installer()->install($this->jobs, $job, $namespace));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
         }

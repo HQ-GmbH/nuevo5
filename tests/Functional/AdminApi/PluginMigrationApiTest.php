@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Doctrine\DBAL\ArrayParameterType;
 use FilesystemIterator;
 use Nuevo5\AdminApi\Controller\PluginMigrationController;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
@@ -56,6 +57,11 @@ class PluginMigrationApiTest extends TestCase
      */
     private array $probes = [];
 
+    /**
+     * @var list<array<string, mixed>>|null s_core_plugins before a test that refreshes the plugin list
+     */
+    private ?array $pluginRows = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -74,6 +80,7 @@ class PluginMigrationApiTest extends TestCase
         foreach ($this->probes as $name) {
             $this->removeFromShop($name);
         }
+        $this->restorePluginRows();
         FixturePlugin::remove($this->directory);
         parent::tearDown();
     }
@@ -177,15 +184,33 @@ class PluginMigrationApiTest extends TestCase
         $controller = $this->controller();
         $context = $this->context(true);
         $name = $this->probeName('N5ProbeLegacy');
-        $source = $this->probe($name, 'Frontend', [
+        // Without the folder Frontend/ in the archive: the administrator chooses it
+        $source = $this->probe($name, '', [
             'plugin.json' => '{"label": {"de": "Probe"}, "currentVersion": "1.0.0", "license": "MIT", "author": "nuevo5 test"}',
             'Bootstrap.php' => "<?php\n\nclass Shopware_Plugins_Frontend_{$name}_Bootstrap extends Shopware_Components_Plugin_Bootstrap\n{\n    public function getVersion()\n    {\n        return '1.0.0';\n    }\n\n    public function getLabel()\n    {\n        return 'Probe';\n    }\n\n    public function install()\n    {\n        return true;\n    }\n}\n",
         ]);
         $byId = $this->appliedJob($controller, $context, $source);
 
-        $job = $controller->install($byId, $context);
+        try {
+            $controller->install($byId, $context);
+            static::fail('expected namespace_required');
+        } catch (ProblemException $problem) {
+            static::assertSame(422, $problem->getStatus());
+            static::assertSame('namespace_required', $problem->toArray()['code'] ?? null);
+        }
+        $withNamespace = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"namespace": "Backstage"}');
+        $withNamespace->attributes->set('id', $byId->attributes->get('id'));
+        $this->assertProblem(400, fn () => $controller->install($withNamespace, $context));
+
+        $withNamespace = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"namespace": "Frontend"}');
+        $withNamespace->attributes->set('id', $byId->attributes->get('id'));
+        $job = $controller->install($withNamespace, $context);
         static::assertSame('engine/Shopware/Plugins/Community/Frontend/' . $name, $job['installed']['directory']);
-        $job = $controller->activate($byId, $context);
+        try {
+            $job = $controller->activate($byId, $context);
+        } catch (ProblemException $problem) {
+            static::fail('activate: ' . $problem->getMessage() . ' – ' . json_encode($problem->toArray()));
+        }
         static::assertIsString($job['installed']['activatedAt']);
 
         $plugin = $this->getContainer()->get(InstallerService::class)->getPluginByName($name);
@@ -236,6 +261,9 @@ class PluginMigrationApiTest extends TestCase
 
     private function probeName(string $prefix): string
     {
+        // Refreshing the plugin list rewrites s_core_plugins from the plugin files (e.g. capabilities); other tests
+        // rely on the state of the test database
+        $this->pluginRows ??= $this->getContainer()->get('dbal_connection')->fetchAllAssociative('SELECT * FROM s_core_plugins');
         $name = $prefix . bin2hex(random_bytes(4));
         $this->probes[] = $name;
 
@@ -286,6 +314,25 @@ class PluginMigrationApiTest extends TestCase
         static::assertIsString($root);
 
         return rtrim($root, '/') . '/' . $relative;
+    }
+
+    private function restorePluginRows(): void
+    {
+        if ($this->pluginRows === null) {
+            return;
+        }
+        $connection = $this->getContainer()->get('dbal_connection');
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $this->pluginRows);
+        $connection->executeStatement('DELETE FROM s_core_plugins WHERE id NOT IN (?)', [$ids], [ArrayParameterType::INTEGER]);
+        foreach ($this->pluginRows as $row) {
+            $columns = [];
+            foreach (array_keys($row) as $column) {
+                $columns[$connection->quoteIdentifier((string) $column)] = $row[$column];
+            }
+            $connection->update('s_core_plugins', $columns, [$connection->quoteIdentifier('id') => $row['id']]);
+        }
+        $this->getContainer()->get('models')->clear();
+        $this->pluginRows = null;
     }
 
     private function removeFromShop(string $name): void

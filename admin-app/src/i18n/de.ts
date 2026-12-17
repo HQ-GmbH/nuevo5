@@ -136,6 +136,7 @@ export default {
     download: 'Als ZIP herunterladen',
     installHint: 'Die ZIP-Datei lässt sich im Plugin-Manager hochladen. Alternativ installiert „Im Testshop installieren“ die Kopie direkt in diesem Shop. Was nicht automatisch angepasst wurde, steht im Bericht oben.',
     install: 'Im Testshop installieren',
+    namespace: 'Ordner des Plugins',
     finishInstall: 'Installation abschließen',
     confirmInstall: 'Die angepasste Kopie in diesen Shop kopieren, installieren und aktivieren? Dabei läuft der Code des Plugins. Nur in einem Testshop ausführen und vorher eine Sicherung anlegen. Ein vorhandenes Plugin gleichen Namens wird nicht überschrieben.',
     installed: 'Plugin {name} installiert und aktiviert. Prüfen Sie den Shop; entfernen lässt es sich im Plugin-Manager.',

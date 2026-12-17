@@ -413,12 +413,22 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {$ref: '#/components/parameters/MigrationJobId'}
+      requestBody:
+        required: false
+        description: 'Only for a legacy plugin whose archive has no folder Frontend/, Backend/ or Core/ (answer 422 with code namespace_required)'
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                namespace: {type: string, enum: [Frontend, Backend, Core]}
       responses:
         '200':
           description: Copied and registered in the plugin manager
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}

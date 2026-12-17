@@ -37,9 +37,8 @@ use Throwable;
  */
 final class TestShopInstaller
 {
+    public const NAMESPACES = ['Frontend', 'Backend', 'Core'];
     private const NAME_PATTERN = '/^[A-Za-z][A-Za-z0-9_]{0,99}$/';
-
-    private const NAMESPACES = ['Frontend', 'Backend', 'Core'];
 
     /**
      * @param array<string, string> $pluginDirectories the "plugin_directories" section of config.php
@@ -55,9 +54,12 @@ final class TestShopInstaller
      * Copies the adapted copy into the plugin directory and refreshes the plugin list. Installing and activating is a
      * second request (activate()): the kernel only knows a new plugin from the next request on.
      *
+     * @param string|null $namespace folder of a legacy plugin (Frontend, Backend, Core), only used if the archive has
+     *                               none
+     *
      * @throws MigrationJobException if the copy cannot be copied
      */
-    public function install(MigrationJobs $jobs, MigrationJob $job, ?DateTimeImmutable $now = null): MigrationJob
+    public function install(MigrationJobs $jobs, MigrationJob $job, ?string $namespace = null, ?DateTimeImmutable $now = null): MigrationJob
     {
         if ($job->installedAt !== null) {
             throw new MigrationJobException(MigrationJobException::ALREADY_INSTALLED, sprintf('Diese Kopie wurde bereits in den Shop kopiert (%s).', $job->installedTo ?? ''));
@@ -67,7 +69,7 @@ final class TestShopInstaller
         if (preg_match(self::NAME_PATTERN, $name) !== 1) {
             throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, 'Der Name des Plugins ist ungültig.');
         }
-        $target = $this->target($plugin['format'], $plugin['namespace'], $name);
+        $target = $this->target($plugin['format'], $plugin['namespace'] !== '' ? $plugin['namespace'] : (string) $namespace, $name);
         $existing = $this->existing($name);
         if ($existing !== []) {
             throw new MigrationJobException(MigrationJobException::PLUGIN_EXISTS, sprintf('Ein Plugin "%s" ist bereits vorhanden (%s); es wird nicht überschrieben. Bitte das Plugin im Plugin-Manager entfernen oder die angepasste Kopie herunterladen.', $name, $this->relative($existing[0])));
@@ -118,7 +120,7 @@ final class TestShopInstaller
             return $this->directory('Community') . '/' . $namespace . '/' . $name;
         }
         if ($format === PluginInfo::FORMAT_LEGACY) {
-            throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, 'Bei einem Plugin im alten Format fehlt im Archiv der Ordner Frontend/, Backend/ oder Core/; bitte die angepasste Kopie herunterladen und im Plugin-Manager hochladen.');
+            throw new MigrationJobException(MigrationJobException::NAMESPACE_REQUIRED, 'Bei einem Plugin im alten Format fehlt im Archiv der Ordner Frontend/, Backend/ oder Core/. Bitte den Ordner wählen; im Zweifel weiß der Hersteller, in welchen Ordner das Plugin gehört.');
         }
 
         throw new MigrationJobException(MigrationJobException::NOT_INSTALLABLE, 'Das Format des Plugins wurde nicht erkannt.');
