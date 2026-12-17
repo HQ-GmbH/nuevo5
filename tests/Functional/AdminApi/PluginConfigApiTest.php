@@ -1,0 +1,301 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Functional\AdminApi;
+
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Http\AdminApiHandler;
+use Nuevo5\AdminApi\Security\BackendSessionManager;
+use PHPUnit\Framework\TestCase;
+use Shopware\Components\Plugin\Configuration\ReaderInterface;
+use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Components_Auth;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Configuration of plugins through the Admin API (step C2a, docs/admin-api/README.md).
+ */
+class PluginConfigApiTest extends TestCase
+{
+    use ContainerTrait;
+    use DatabaseTransactionBehaviour;
+
+    private const ORIGIN = 'http://localhost';
+
+    private const PLUGIN = 'Nuevo5ConfigFixture';
+
+    private AdminApiHandler $handler;
+
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $container = $this->getContainer();
+        $container->reset('auth');
+        $container->reset('backendsession');
+        Shopware_Components_Auth::resetInstance();
+        $this->handler = $container->get(AdminApiHandler::class);
+        $this->connection = $container->get(Connection::class);
+        $this->createPlugin();
+    }
+
+    protected function tearDown(): void
+    {
+        $container = $this->getContainer();
+        if ($container->initialized('auth')) {
+            $container->get('auth')->clearIdentity();
+        }
+        $container->reset('auth');
+        $container->reset('backendsession');
+        Shopware_Components_Auth::resetInstance();
+        parent::tearDown();
+    }
+
+    public function testListAndReadDescribeTheForm(): void
+    {
+        $this->login();
+        $cookies = $this->sessionCookie();
+
+        $list = $this->decode($this->request('GET', '/v1/plugins/configurable', $cookies))['items'];
+        static::assertContains(self::PLUGIN, array_column($list, 'name'));
+
+        $response = $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config', $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $data = $this->decode($response);
+        static::assertSame(self::PLUGIN, $data['plugin']['name']);
+        static::assertSame('Konfiguration ohne Markup', $data['plugin']['description']);
+        static::assertSame(1, $data['shopId']);
+
+        $fields = array_column($data['fields'], null, 'name');
+        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode'], array_keys($fields));
+        static::assertSame('API-Adresse', $fields['apiUrl']['label']);
+        static::assertSame('https://default.example', $fields['apiUrl']['value']);
+        static::assertTrue($fields['apiUrl']['inherited']);
+        static::assertSame('password', $fields['secret']['type']);
+        static::assertNull($fields['secret']['value']);
+        static::assertFalse($fields['secret']['isSet']);
+        static::assertSame('integer', $fields['timeout']['type']);
+        static::assertSame('global', $fields['debug']['scope']);
+        static::assertSame([['value' => 'a', 'label' => 'Alpha'], ['value' => 'b', 'label' => 'Beta']], $fields['mode']['options']);
+
+        static::assertSame([['name' => 'startDate', 'label' => 'Start', 'reason' => 'type']], $data['unsupported']);
+
+        static::assertSame(404, $this->request('GET', '/v1/plugins/DoesNotExist/config', $cookies)->getStatusCode());
+        static::assertSame(404, $this->request('GET', '/v1/plugins/..%2Fx/config', $cookies)->getStatusCode());
+        static::assertSame(400, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config?shopId=999999', $cookies)->getStatusCode());
+        static::assertSame(401, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config')->getStatusCode());
+    }
+
+    public function testInvalidValuesSaveNothing(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+
+        $response = $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['values' => [
+            'apiUrl' => 'https://ok.example',
+            'timeout' => 500,
+            'mode' => 'c',
+            'debug' => 'yes',
+            'startDate' => '2026-01-01',
+            'nope' => 1,
+        ]]);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([
+            ['field' => 'timeout', 'code' => 'max'],
+            ['field' => 'mode', 'code' => 'option'],
+            ['field' => 'debug', 'code' => 'type'],
+            ['field' => 'startDate', 'code' => 'unsupported'],
+            ['field' => 'nope', 'code' => 'unknown'],
+        ], $this->decode($response)['errors']);
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE p.name = ?', [self::PLUGIN]));
+
+        static::assertSame(403, $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, [], ['values' => ['timeout' => 5]])->getStatusCode(), 'CSRF token required');
+        static::assertSame(400, $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['values' => [1, 2]])->getStatusCode());
+    }
+
+    public function testSavingKeepsPasswordsOnTheServerAndInheritance(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+
+        $saved = $this->request('PUT', $path, $cookies, $writing, ['values' => ['apiUrl' => 'https://erp.example', 'secret' => 's3cr3t', 'timeout' => 30, 'debug' => true, 'mode' => 'b']]);
+        static::assertSame(200, $saved->getStatusCode(), (string) $saved->getContent());
+        static::assertStringNotContainsString('s3cr3t', (string) $saved->getContent());
+        $fields = array_column($this->decode($saved)['fields'], null, 'name');
+        static::assertSame('https://erp.example', $fields['apiUrl']['value']);
+        static::assertFalse($fields['apiUrl']['inherited']);
+        static::assertTrue($fields['secret']['isSet']);
+        static::assertNull($fields['secret']['value']);
+        static::assertSame(30, $fields['timeout']['value']);
+
+        $config = $this->getContainer()->get(ReaderInterface::class)->getByPluginName(self::PLUGIN, 1);
+        static::assertSame('s3cr3t', $config['secret']);
+        static::assertTrue($config['debug']);
+
+        // null: back to the default of the element
+        $reset = $this->decode($this->request('PUT', $path, $cookies, $writing, ['values' => ['apiUrl' => null]]));
+        $fields = array_column($reset['fields'], null, 'name');
+        static::assertSame('https://default.example', $fields['apiUrl']['value']);
+        static::assertTrue($fields['apiUrl']['inherited']);
+        static::assertTrue($fields['secret']['isSet'], 'fields not sent stay unchanged');
+
+        // A language shop inherits from its main shop and cannot change global fields
+        $languageShop = $this->createLanguageShop();
+        $shopPath = $path . '?shopId=' . $languageShop;
+        $shopFields = array_column($this->decode($this->request('GET', $shopPath, $cookies))['fields'], null, 'name');
+        static::assertTrue($shopFields['debug']['readOnly']);
+        static::assertTrue($shopFields['timeout']['inherited']);
+
+        $global = $this->request('PUT', $shopPath, $cookies, $writing, ['values' => ['debug' => false]]);
+        static::assertSame(422, $global->getStatusCode());
+        static::assertSame([['field' => 'debug', 'code' => 'scope']], $this->decode($global)['errors']);
+
+        $own = $this->decode($this->request('PUT', $shopPath, $cookies, $writing, ['values' => ['timeout' => 45]]));
+        $shopFields = array_column($own['fields'], null, 'name');
+        static::assertSame(45, $shopFields['timeout']['value']);
+        static::assertFalse($shopFields['timeout']['inherited']);
+        $mainFields = array_column($this->decode($this->request('GET', $path, $cookies))['fields'], null, 'name');
+        static::assertSame(30, $mainFields['timeout']['value'], 'the main shop keeps its value');
+    }
+
+    private function createPlugin(): void
+    {
+        $this->connection->insert('s_core_plugins', [
+            'namespace' => 'ShopwarePlugins',
+            'name' => self::PLUGIN,
+            'label' => 'Config fixture',
+            'source' => '',
+            'translations' => '{"de": {"label": "Konfigurations-Fixture"}}',
+            'active' => 1,
+            'added' => '2026-12-17 00:00:00',
+            'installation_date' => '2026-12-17 00:00:00',
+            'version' => '1.0.0',
+            'capability_update' => 1,
+            'capability_install' => 1,
+            'capability_enable' => 1,
+        ]);
+        $pluginId = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_core_config_forms', [
+            'name' => self::PLUGIN,
+            'label' => 'Config fixture',
+            'description' => '<p>Konfiguration <b>ohne</b> Markup</p>',
+            'position' => 0,
+            'plugin_id' => $pluginId,
+        ]);
+        $formId = (int) $this->connection->lastInsertId();
+
+        $apiUrl = $this->insertElement($formId, 'apiUrl', 'text', 'API address', 's:23:"https://default.example";', true, 1, []);
+        $this->insertElement($formId, 'secret', 'text', 'Secret', null, false, 1, ['inputType' => 'password']);
+        $this->insertElement($formId, 'timeout', 'number', 'Timeout', 'i:10;', false, 1, ['allowDecimals' => false, 'minValue' => 1, 'maxValue' => 120]);
+        $this->insertElement($formId, 'debug', 'boolean', 'Debug', 'b:0;', false, 0, []);
+        $this->insertElement($formId, 'mode', 'select', 'Mode', 's:1:"a";', false, 1, ['store' => [['a', ['de' => 'Alpha', 'en' => 'Alpha']], ['b', ['de' => 'Beta', 'en' => 'Beta']]]]);
+        $this->insertElement($formId, 'startDate', 'date', 'Start', null, false, 1, []);
+
+        $localeId = (int) $this->connection->fetchOne("SELECT localeID FROM s_core_auth WHERE username = 'demo'");
+        $this->connection->insert('s_core_config_element_translations', ['element_id' => $apiUrl, 'locale_id' => $localeId, 'label' => 'API-Adresse', 'description' => null]);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function insertElement(int $formId, string $name, string $type, string $label, ?string $value, bool $required, int $scope, array $options): int
+    {
+        static $position = 0;
+        $this->connection->insert('s_core_config_elements', [
+            'form_id' => $formId,
+            'name' => $name,
+            'value' => $value,
+            'label' => $label,
+            'description' => null,
+            'type' => $type,
+            'required' => $required ? 1 : 0,
+            'position' => ++$position,
+            'scope' => $scope,
+            'options' => serialize($options),
+        ]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    private function createLanguageShop(): int
+    {
+        $this->connection->insert('s_core_shops', [
+            'main_id' => 1,
+            'name' => 'Language fixture',
+            'position' => 99,
+            'hosts' => '',
+            'secure' => 0,
+            'customer_scope' => 0,
+            'default' => 0,
+            'active' => 1,
+        ]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    private function login(): string
+    {
+        $response = $this->request('POST', '/v1/auth/login', [], [], ['username' => 'demo', 'password' => 'demo']);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $csrf = $this->decode($response)['csrfToken'];
+        static::assertIsString($csrf);
+
+        return $csrf;
+    }
+
+    /**
+     * @param array<string, string>     $cookies
+     * @param array<string, string>     $server
+     * @param array<string, mixed>|null $json
+     */
+    private function request(string $method, string $path, array $cookies = [], array $server = [], ?array $json = null): Response
+    {
+        $server += ['CONTENT_TYPE' => 'application/json'];
+        if ($method !== 'GET') {
+            $server += ['HTTP_ORIGIN' => self::ORIGIN];
+        }
+
+        return $this->handler->handle(Request::create('/admin-api' . $path, $method, [], $cookies, [], $server, $json !== null ? (string) json_encode($json) : null));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function sessionCookie(): array
+    {
+        $session = $this->getContainer()->get('backendsession');
+
+        return [BackendSessionManager::SESSION_NAME => str_pad($session->getId(), 26, '0')];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decode(Response $response): array
+    {
+        $data = json_decode((string) $response->getContent(), true);
+        static::assertIsArray($data);
+
+        return $data;
+    }
+}

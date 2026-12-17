@@ -9,7 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
-- **Architektur der generischen Bausteine (C2), Vorschlag** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`): Feldbeschreibung für alle Formulare, Prüfung auf dem Server, Passwortfelder ohne Rückgabe gespeicherter Werte, Listen-Schema der Admin-API, Teilschritte C2a bis C2c. Nur Dokumentation, noch nicht entschieden. *Proposal for generic lists, forms, plugin configuration and free text fields.*
+- **Neues Backend, Schritt C2a: Plugin-Konfiguration mit generischem Formular** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Generische Bausteine (C2)“, entschieden am 17.12.2026).
+  - Admin-API: `GET /v1/plugins/configurable`, `GET` und `PUT /v1/plugins/{name}/config?shopId=` (Rechte `config` read/update wie im Ext-JS-Backend). Feldbeschreibungen aus `config.xml` (`Nuevo5\AdminApi\Form\ConfigFieldMapper`), Prüfung jedes Werts auf dem Server (`FieldValidator`), Fehler je Feld als `422` mit `errors`. Speichern über den Konfigurations-Writer von Shopware mit Vererbung zwischen Shops; `null` setzt auf den geerbten Wert zurück.
+  - Sicherheit: gespeicherte Passwörter verlassen den Server nicht (nur `isSet`); Beschreibungen und Beschriftungen nur als Text; kein Ext-JS-Code aus Formularen. Elemente, die nur Ext JS darstellen kann (eigener Ext-JS-Code, Auswahllisten aus Ext JS, Datum, Uhrzeit, Intervall, Medienauswahl, Bäume, Schaltflächen), erscheinen als Hinweis mit Link zum Plugin-Manager im Kompatibilitätsmodus.
+  - Neues Backend: Seite „Plugin-Konfiguration“ mit Plugin- und Shop-Auswahl, generische Formular-Komponente (`admin-app/src/components/ConfigForm.vue`).
+  - Fehlerformat der Admin-API um `errors` (Status 422) erweitert; OpenAPI und Anleitung ergänzt.
+  *New backend: plugin configuration from config.xml with a generic form.*
 - **Admin-API, Schritt C1d: Zugangsschlüssel für Anbindungen** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). *Admin API: access tokens for integrations.*
   - Anbindungen (Warenwirtschaft, Skripte, Assistenten) melden sich mit `Authorization: Bearer nv5at_…` an, ohne Sitzung und CSRF-Token, mit den Rechten einer Rolle des Backends. Gespeichert wird nur der SHA-256-Hash; Ablaufdatum (optional, höchstens 731 Tage) und Widerruf. Neue Tabelle `s_nuevo5_admin_api_token` (Migration 3018).
   - Neue Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}` (Rechte der Benutzerverwaltung, nur mit Sitzung) und `GET /v1/roles`; `GET /v1/me` beschreibt bei einem Schlüssel den Schlüssel, `csrfToken` ist dann `null`. Dokumentation in `docs/admin-api/README.md` und `openapi.yaml`.

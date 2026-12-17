@@ -23,6 +23,8 @@ tags:
     description: Menu of the backend
   - name: integrations
     description: Access tokens of integrations (ERP, scripts, assistants)
+  - name: configuration
+    description: Configuration of plugins (config.xml)
 paths:
   /v1/auth/login:
     post:
@@ -174,6 +176,89 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/configurable:
+    get:
+      tags: [configuration]
+      operationId: plugin_config.list
+      summary: Installed plugins with a configuration form
+      description: Needs the privilege config/read.
+      responses:
+        '200':
+          description: Plugins, sorted by label in the language of the user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, active]
+                      properties:
+                        name: {type: string, example: SwagExample}
+                        label: {type: string}
+                        active: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/config:
+    get:
+      tags: [configuration]
+      operationId: plugin_config.read
+      summary: Configuration form of a plugin with the values in effect for one shop
+      description: >-
+        Needs the privilege config/read. Elements that only the Ext JS backend can show are listed under
+        "unsupported" without values. Stored passwords are never returned.
+      parameters:
+        - {$ref: '#/components/parameters/PluginName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginConfig'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [configuration]
+      operationId: plugin_config.update
+      summary: Save values of one shop
+      description: >-
+        Needs the privilege config/update. Only the fields in "values" change. null removes the value of the
+        shop, so the inherited value or the default applies again. Global fields can only be written for shop 1.
+        Nothing is saved if one value is not valid (422 with one entry per field).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: true
+                  example: {apiUrl: 'https://erp.example.org', timeout: 30, debug: false}
+      responses:
+        '200':
+          description: Saved; form and values as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginConfig'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/roles:
     get:
       tags: [user]
@@ -223,6 +308,18 @@ components:
       required: true
       description: CSRF token from the sign-in answer or GET /v1/me
       schema: {type: string}
+    PluginName:
+      name: name
+      in: path
+      required: true
+      description: Technical name of the plugin (s_core_plugins.name)
+      schema: {type: string, pattern: '^[A-Za-z][A-Za-z0-9_]{0,254}$'}
+    ShopId:
+      name: shopId
+      in: query
+      required: false
+      description: Shop whose values are read or written; default 1
+      schema: {type: integer}
   responses:
     Problem:
       description: Error (RFC 9457)
@@ -238,6 +335,79 @@ components:
         title: {type: string, example: Unauthorized}
         status: {type: integer, example: 401}
         detail: {type: string, example: Sign in first.}
+        errors:
+          type: array
+          description: 'Only with status 422: one entry per field. Codes: unknown, unsupported, scope, type, required, length, min, max, option'
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: {type: string}
+              code: {type: string}
+    PluginConfig:
+      type: object
+      required: [plugin, shopId, shops, fields, unsupported]
+      properties:
+        plugin:
+          type: object
+          required: [name, label, description]
+          properties:
+            name: {type: string}
+            label: {type: string}
+            description: {type: [string, 'null'], description: plain text}
+        shopId: {type: integer}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, default, mainId]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              default: {type: boolean}
+              mainId: {type: [integer, 'null'], description: 'main shop of a language shop'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/ConfigField'}
+        unsupported:
+          type: array
+          description: Elements that only the Ext JS backend can show (compatibility mode)
+          items:
+            type: object
+            required: [name, label, reason]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              reason: {type: string, enum: [type, extjs]}
+    ConfigField:
+      type: object
+      description: Field description of the new backend (docs/BACKEND-ARCHITEKTUR.md, C2)
+      required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select]}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean, description: 'checked for shop 1 only'}
+        scope: {type: string, enum: [shop, global]}
+        default: {description: 'default of the element; null for passwords'}
+        value: {description: 'value in effect for the shop; always null for passwords'}
+        inherited: {type: boolean, description: 'the shop has no value of its own'}
+        readOnly: {type: boolean, description: 'global field shown for another shop than 1'}
+        isSet: {type: boolean, description: 'only for passwords: a value is stored'}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean, description: 'only for select'}
+        options:
+          type: array
+          description: only for select
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: [string, integer, number, boolean]}
+              label: {type: string}
     Session:
       type: object
       required: [user, csrfToken, paths]

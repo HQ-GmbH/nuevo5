@@ -56,3 +56,44 @@ export interface BackendRole {
   enabled: boolean;
   admin: boolean;
 }
+
+/** Field types of the generic form (docs/BACKEND-ARCHITEKTUR.md, C2). */
+export type FieldType = 'text' | 'textarea' | 'password' | 'html' | 'color' | 'boolean' | 'integer' | 'float' | 'select';
+
+export type FieldValue = string | number | boolean | Array<string | number | boolean> | null;
+
+/** Field description of the Admin API (schema ConfigField). */
+export interface ConfigField {
+  name: string;
+  type: FieldType;
+  label: string;
+  help: string | null;
+  required: boolean;
+  scope: 'shop' | 'global';
+  default: FieldValue;
+  value: FieldValue;
+  inherited: boolean;
+  readOnly: boolean;
+  isSet?: boolean;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  multiple?: boolean;
+  options?: Array<{ value: string | number | boolean; label: string }>;
+}
+
+/** Answer of GET/PUT /v1/plugins/{name}/config (schema PluginConfig). */
+export interface PluginConfig {
+  plugin: { name: string; label: string; description: string | null };
+  shopId: number;
+  shops: Array<{ id: number; name: string; default: boolean; mainId: number | null }>;
+  fields: ConfigField[];
+  unsupported: Array<{ name: string; label: string; reason: 'type' | 'extjs' }>;
+}
+
+/** Entry of GET /v1/plugins/configurable. */
+export interface ConfigurablePlugin {
+  name: string;
+  label: string;
+  active: boolean;
+}

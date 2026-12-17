@@ -1384,6 +1384,16 @@
 - Sicherheit: Schlüssel nicht per E-Mail, Ticket oder Chat weitergeben und nicht in Repositories ablegen. Gespeichert wird nur ein Hash.
 - Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Anbindungen mit Zugangsschlüssel“.
 
+<a id="plugin-konfiguration"></a>
+### Plugin-Konfiguration im neuen Backend
+
+- Was: Einstellungen installierter Plugins aus ihrer `config.xml` im neuen Backend unter „Plugin-Konfiguration“ (Stand 17.12.2026, Schritt C2a). Das Formular entsteht automatisch aus der Beschreibung des Plugins; Plugins brauchen dafür keinen eigenen Code.
+- Shops: Auswahl des Shops über dem Formular. Felder ohne eigenen Wert sind als „geerbt“ markiert; „Zurücksetzen“ entfernt den eigenen Wert des Shops. Einstellungen für alle Shops sind nur im Hauptshop änderbar.
+- Passwörter: werden nie angezeigt, auch nicht im Netzwerkverkehr. Leer lassen behält das gespeicherte Passwort.
+- Nicht im neuen Backend: Datum, Uhrzeit, Intervall, Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
+- Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/README.md`.
+
 <a id="admin-api"></a>
 ### Admin-API
 

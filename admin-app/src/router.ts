@@ -7,6 +7,7 @@ import HomeView from './views/HomeView.vue';
 import IntegrationTokensView from './views/IntegrationTokensView.vue';
 import LegacyModuleView from './views/LegacyModuleView.vue';
 import LoginView from './views/LoginView.vue';
+import PluginConfigView from './views/PluginConfigView.vue';
 
 export function createAdminRouter(config: AdminConfig): Router {
   const router = createRouter({
@@ -17,6 +18,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       // Compatibility mode (C1c): Ext JS module of a menu entry
       { path: '/legacy/:id(\\d+)', name: 'legacy', component: LegacyModuleView, props: true },
       { path: '/integration-tokens', name: 'integration-tokens', component: IntegrationTokensView },
+      // Generic form (C2a): configuration of plugins from config.xml
+      { path: '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', name: 'plugin-config', component: PluginConfigView, props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

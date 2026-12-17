@@ -68,6 +68,7 @@ async function logout(): Promise<void> {
       </v-list>
       <v-divider />
       <v-list density="compact">
+        <v-list-item :title="t('pluginConfig.nav')" :to="{ name: 'plugin-config' }" />
         <v-list-item :title="t('tokens.nav')" :to="{ name: 'integration-tokens' }" />
       </v-list>
     </nav>

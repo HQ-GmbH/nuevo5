@@ -1,0 +1,218 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\Controller;
+
+use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\FieldValidator;
+use Nuevo5\AdminApi\Http\JsonBody;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Shopware\Components\Plugin\Configuration\WriterException;
+use Shopware\Models\Shop\Locale;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Configuration of plugins from their config.xml (step C2a, docs/BACKEND-ARCHITEKTUR.md).
+ *
+ * Privileges of the configuration ("config" read/update), as Shopware_Controllers_Backend_Config, which the
+ * plugin manager of the Ext JS backend uses to load and save plugin forms.
+ */
+final class PluginConfigController
+{
+    private const NAME_PATTERN = '/^[A-Za-z][A-Za-z0-9_]{0,254}$/';
+
+    /**
+     * Shop whose values global elements (scope 0) use; Shopware's configuration writer accepts only this shop
+     * for them (AbstractShopConfigurationLayer::writeValue).
+     */
+    private const GLOBAL_SHOP_ID = 1;
+
+    public function __construct(private readonly PluginConfigService $service)
+    {
+    }
+
+    /**
+     * @return array{items: list<array{name: string, label: string, active: bool}>}
+     */
+    #[AdminRoute(path: '/plugins/configurable', methods: ['GET'], name: 'plugin_config.list', acl: 'config:read')]
+    public function list(Request $request, AdminApiContext $context): array
+    {
+        return ['items' => $this->service->listConfigurable(self::language($context))];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/plugins/{name}/config', methods: ['GET'], name: 'plugin_config.read', acl: 'config:read')]
+    public function read(Request $request, AdminApiContext $context): array
+    {
+        $language = self::language($context);
+        $plugin = $this->plugin($request, $language);
+
+        return $this->present($plugin, $this->shopId($request), $language);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/plugins/{name}/config', methods: ['PUT'], name: 'plugin_config.update', acl: 'config:update')]
+    public function update(Request $request, AdminApiContext $context): array
+    {
+        $language = self::language($context);
+        $plugin = $this->plugin($request, $language);
+        $shopId = $this->shopId($request);
+        $body = JsonBody::decode($request);
+        $values = $body['values'] ?? null;
+        if (!\is_array($values) || array_is_list($values) && $values !== []) {
+            throw ProblemException::badRequest('"values" must be an object of field names and values.');
+        }
+
+        $fields = [];
+        foreach ($this->service->elements($plugin['formId'], $language) as $element) {
+            $mapped = ConfigFieldMapper::map($element, $language);
+            $fields[$element['name']] = $mapped['field'] ?? null;
+        }
+
+        $errors = [];
+        $write = [];
+        foreach ($values as $name => $value) {
+            $name = (string) $name;
+            if (!\array_key_exists($name, $fields)) {
+                $errors[] = ['field' => $name, 'code' => 'unknown'];
+                continue;
+            }
+            $field = $fields[$name];
+            if ($field === null) {
+                $errors[] = ['field' => $name, 'code' => 'unsupported'];
+                continue;
+            }
+            if ($field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID) {
+                $errors[] = ['field' => $name, 'code' => 'scope'];
+                continue;
+            }
+            $requiredApplies = $shopId === self::GLOBAL_SHOP_ID;
+            if ($value === null) {
+                // Back to the inherited value or the default of the element
+                if ($requiredApplies && $field['required'] === true && $field['default'] === null) {
+                    $errors[] = ['field' => $name, 'code' => 'required'];
+                    continue;
+                }
+                $write[$name] = null;
+                continue;
+            }
+            $result = FieldValidator::validate($field, $value, $requiredApplies);
+            if (isset($result['error'])) {
+                $errors[] = ['field' => $name, 'code' => $result['error']];
+                continue;
+            }
+            $write[$name] = $result['value'];
+        }
+        if ($errors !== []) {
+            throw ProblemException::invalidFields($errors);
+        }
+
+        if ($write !== []) {
+            try {
+                $this->service->write($plugin['name'], $shopId, $write);
+            } catch (WriterException) {
+                throw ProblemException::badRequest('The values could not be saved for this shop.');
+            }
+        }
+
+        return $this->present($plugin, $shopId, $language);
+    }
+
+    /**
+     * @param array{id: int, name: string, label: string, formId: int, description: string|null} $plugin
+     *
+     * @return array<string, mixed>
+     */
+    private function present(array $plugin, int $shopId, string $language): array
+    {
+        $values = $this->service->effectiveValues($plugin['name'], $shopId);
+        $own = array_flip($this->service->ownValueNames($plugin['formId'], $shopId));
+
+        $fields = [];
+        $unsupported = [];
+        foreach ($this->service->elements($plugin['formId'], $language) as $element) {
+            $mapped = ConfigFieldMapper::map($element, $language);
+            if (!isset($mapped['field'])) {
+                $unsupported[] = $mapped['unsupported'];
+                continue;
+            }
+            $field = $mapped['field'];
+            $value = $values[$element['name']] ?? null;
+            if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD) {
+                // Stored passwords never leave the server
+                $field['isSet'] = \is_string($value) && $value !== '';
+                $value = null;
+            }
+            $field['value'] = $value;
+            $field['inherited'] = !isset($own[$element['name']]);
+            $field['readOnly'] = $field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID;
+            $fields[] = $field;
+        }
+
+        return [
+            'plugin' => ['name' => $plugin['name'], 'label' => $plugin['label'], 'description' => $plugin['description']],
+            'shopId' => $shopId,
+            'shops' => $this->service->shops(),
+            'fields' => $fields,
+            'unsupported' => $unsupported,
+        ];
+    }
+
+    /**
+     * @return array{id: int, name: string, label: string, formId: int, description: string|null}
+     */
+    private function plugin(Request $request, string $language): array
+    {
+        $name = (string) $request->attributes->get('name');
+        $plugin = preg_match(self::NAME_PATTERN, $name) === 1 ? $this->service->findPlugin($name, $language) : null;
+        if ($plugin === null) {
+            throw ProblemException::notFound('No installed plugin with a configuration form has this name.');
+        }
+
+        return $plugin;
+    }
+
+    private function shopId(Request $request): int
+    {
+        $value = $request->query->get('shopId');
+        if ($value === null || $value === '') {
+            return self::GLOBAL_SHOP_ID;
+        }
+        $shopId = \is_string($value) && ctype_digit($value) ? (int) $value : 0;
+        foreach ($this->service->shops() as $shop) {
+            if ($shop['id'] === $shopId) {
+                return $shopId;
+            }
+        }
+
+        throw ProblemException::badRequest('"shopId" must be the id of a shop.');
+    }
+
+    private static function language(AdminApiContext $context): string
+    {
+        $locale = $context->getIdentity()->locale ?? null;
+
+        return $locale instanceof Locale ? $locale->getLocale() : 'en_GB';
+    }
+}

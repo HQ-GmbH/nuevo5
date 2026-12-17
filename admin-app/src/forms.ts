@@ -1,0 +1,82 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+// Generic forms (docs/BACKEND-ARCHITEKTUR.md, C2): edit state of fields described by the Admin API.
+import type { FieldError } from './api/client';
+import type { ConfigField, FieldValue } from './api/types';
+
+/** Value shown in the form: passwords start empty, because stored passwords never leave the server. */
+export function initialValue(field: ConfigField): FieldValue {
+  if (field.type === 'password') {
+    return '';
+  }
+  if (field.type === 'select' && field.multiple) {
+    return Array.isArray(field.value) ? [...field.value] : [];
+  }
+
+  return field.value;
+}
+
+/** Initial edit state for all fields. */
+export function initialValues(fields: readonly ConfigField[]): Record<string, FieldValue> {
+  return Object.fromEntries(fields.map((field) => [field.name, initialValue(field)]));
+}
+
+/**
+ * Values to send: only fields the user changed. A password is only sent when something was typed;
+ * fields marked for reset are sent as null (back to the inherited value or the default).
+ */
+export function changedValues(
+  fields: readonly ConfigField[],
+  edited: Readonly<Record<string, FieldValue>>,
+  reset: ReadonlySet<string> = new Set(),
+): Record<string, FieldValue> {
+  const changes: Record<string, FieldValue> = {};
+  for (const field of fields) {
+    if (field.readOnly) {
+      continue;
+    }
+    if (reset.has(field.name)) {
+      changes[field.name] = null;
+      continue;
+    }
+    const value = normalize(field, edited[field.name] ?? null);
+    if (field.type === 'password') {
+      if (typeof value === 'string' && value !== '') {
+        changes[field.name] = value;
+      }
+      continue;
+    }
+    if (!sameValue(value, field.value)) {
+      changes[field.name] = value;
+    }
+  }
+
+  return changes;
+}
+
+/** Field errors of a 422 answer, by field name. */
+export function errorsByField(errors: readonly FieldError[] | undefined): Record<string, string> {
+  return Object.fromEntries((errors ?? []).map((error) => [error.field, error.code]));
+}
+
+/** Numbers come from text inputs; empty input means "no value". */
+function normalize(field: ConfigField, value: FieldValue): FieldValue {
+  if ((field.type === 'integer' || field.type === 'float') && typeof value === 'string') {
+    if (value.trim() === '') {
+      return null;
+    }
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : value;
+  }
+
+  return value;
+}
+
+function sameValue(a: FieldValue, b: FieldValue): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => item === b[index]);
+  }
+
+  return a === b;
+}

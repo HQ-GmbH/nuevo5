@@ -73,5 +73,17 @@
             <argument type="service" id="snippets"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\PluginConfig\PluginConfigService" class="Nuevo5\AdminApi\PluginConfig\PluginConfigService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Shopware\Components\Plugin\Configuration\ReaderInterface"/>
+            <argument type="service" id="Shopware\Components\Plugin\Configuration\WriterInterface"/>
+            <argument type="service" id="cache"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PluginConfigController" class="Nuevo5\AdminApi\Controller\PluginConfigController">
+            <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

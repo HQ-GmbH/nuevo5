@@ -1,0 +1,161 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\AdminApi;
+
+use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\FieldValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Field descriptions from configuration elements and the server-side check of values (C2a).
+ */
+class ConfigFormTest extends TestCase
+{
+    public function testTextPasswordAndNumbers(): void
+    {
+        $text = self::map(['type' => 'text', 'options' => ['maxLength' => 20], 'description' => '<b>Adresse</b> der&nbsp;API<br>zweite Zeile']);
+        static::assertSame('text', $text['type']);
+        static::assertSame(20, $text['maxLength']);
+        static::assertSame("Adresse der\u{a0}API\nzweite Zeile", $text['help']);
+        static::assertSame('shop', $text['scope']);
+
+        $password = self::map(['type' => 'text', 'value' => 'geheim', 'options' => ['inputType' => 'password']]);
+        static::assertSame('password', $password['type']);
+        static::assertNull($password['default'], 'the default of a password is not sent either');
+
+        static::assertSame('float', self::map(['type' => 'number', 'options' => ['minValue' => 1, 'maxValue' => '10']])['type']);
+        $integer = self::map(['type' => 'number', 'options' => ['allowDecimals' => false, 'minValue' => 1]]);
+        static::assertSame('integer', $integer['type']);
+        static::assertSame(1.0, $integer['min']);
+
+        static::assertSame('global', self::map(['type' => 'boolean', 'scope' => 0])['scope']);
+    }
+
+    public function testSelectWithTranslatedOptions(): void
+    {
+        $store = [['a', ['de' => 'Erste', 'en' => 'First']], ['b', ['en' => 'Second']], [3, 'Third <i>x</i>']];
+        $field = self::map(['type' => 'select', 'options' => ['store' => $store, 'multiSelect' => true]], 'de_DE');
+        static::assertTrue($field['multiple']);
+        static::assertSame([
+            ['value' => 'a', 'label' => 'Erste'],
+            ['value' => 'b', 'label' => 'Second'],
+            ['value' => 3, 'label' => 'Third x'],
+        ], $field['options']);
+
+        static::assertSame('First', ConfigFieldMapper::choices($store, 'en_GB')[0]['label'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: string}>
+     */
+    public static function unsupportedElements(): iterable
+    {
+        yield 'date' => [['type' => 'date'], 'type'];
+        yield 'datetime' => [['type' => 'datetime'], 'type'];
+        yield 'interval' => [['type' => 'interval'], 'type'];
+        yield 'media' => [['type' => 'mediaselection'], 'type'];
+        yield 'tree' => [['type' => 'selecttree'], 'type'];
+        yield 'button' => [['type' => 'button'], 'type'];
+        yield 'unknown' => [['type' => 'something'], 'type'];
+        yield 'store in Ext JS' => [['type' => 'combo', 'options' => ['store' => 'Shopware.apps.Base.store.Category']], 'extjs'];
+        yield 'labels from snippets' => [['type' => 'select', 'options' => ['store' => [[1, 'a']], 'translateUsingSnippets' => true]], 'extjs'];
+        yield 'own xtype' => [['type' => 'text', 'options' => ['xtype' => 'my-field']], 'extjs'];
+        yield 'handler' => [['type' => 'boolean', 'options' => ['handler' => 'function () {}']], 'extjs'];
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    #[DataProvider('unsupportedElements')]
+    public function testUnsupportedElements(array $element, string $reason): void
+    {
+        $result = ConfigFieldMapper::map(self::element($element), 'de_DE');
+        static::assertArrayHasKey('unsupported', $result);
+        static::assertSame($reason, $result['unsupported']['reason']);
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: mixed, 2: bool, 3: array<string, mixed>}>
+     */
+    public static function values(): iterable
+    {
+        $text = ['type' => 'text', 'required' => true, 'maxLength' => 5];
+        yield 'text ok' => [$text, 'abc', true, ['value' => 'abc']];
+        yield 'text too long' => [$text, 'abcdef', true, ['error' => 'length']];
+        yield 'text required' => [$text, '  ', true, ['error' => 'required']];
+        yield 'text required only for shop 1' => [$text, '', false, ['value' => '']];
+        yield 'text not a string' => [$text, 5, true, ['error' => 'type']];
+        yield 'boolean' => [['type' => 'boolean'], false, true, ['value' => false]];
+        yield 'boolean as text' => [['type' => 'boolean'], 'true', true, ['error' => 'type']];
+        $integer = ['type' => 'integer', 'min' => 1.0, 'max' => 10.0];
+        yield 'integer ok' => [$integer, 10, true, ['value' => 10]];
+        yield 'integer as float' => [$integer, 2.5, true, ['error' => 'type']];
+        yield 'integer below min' => [$integer, 0, true, ['error' => 'min']];
+        yield 'integer above max' => [$integer, 11, true, ['error' => 'max']];
+        yield 'float accepts integer' => [['type' => 'float'], 3, true, ['value' => 3]];
+        yield 'float as text' => [['type' => 'float'], '3', true, ['error' => 'type']];
+        $select = ['type' => 'select', 'required' => true, 'multiple' => false, 'options' => [['value' => '1', 'label' => 'a'], ['value' => 'b', 'label' => 'b']]];
+        yield 'select keeps stored type' => [$select, 1, true, ['value' => '1']];
+        yield 'select unknown option' => [$select, 'c', true, ['error' => 'option']];
+        yield 'select required' => [$select, '', true, ['error' => 'required']];
+        $multi = ['multiple' => true] + $select;
+        yield 'multi ok' => [$multi, ['b', '1'], true, ['value' => ['b', '1']]];
+        yield 'multi unknown option' => [$multi, ['b', 'x'], true, ['error' => 'option']];
+        yield 'multi not a list' => [$multi, 'b', true, ['error' => 'type']];
+        yield 'multi required' => [$multi, [], true, ['error' => 'required']];
+        yield 'unknown type' => [['type' => 'date'], '2026-01-01', true, ['error' => 'type']];
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('values')]
+    public function testValidation(array $field, mixed $value, bool $requiredApplies, array $expected): void
+    {
+        static::assertSame($expected, FieldValidator::validate($field, $value, $requiredApplies));
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     *
+     * @return array<string, mixed>
+     */
+    private static function map(array $overrides, string $language = 'de_DE'): array
+    {
+        $result = ConfigFieldMapper::map(self::element($overrides), $language);
+        static::assertArrayHasKey('field', $result);
+
+        return $result['field'];
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     *
+     * @return array{name: string, type: string, label: string, description: string, required: bool, scope: int, value: mixed, options: array<string, mixed>}
+     */
+    private static function element(array $overrides): array
+    {
+        /** @var array{name: string, type: string, label: string, description: string, required: bool, scope: int, value: mixed, options: array<string, mixed>} $element */
+        $element = $overrides + ['name' => 'field', 'type' => 'text', 'label' => 'Feld', 'description' => '', 'required' => false, 'scope' => 1, 'value' => null, 'options' => []];
+
+        return $element;
+    }
+}
