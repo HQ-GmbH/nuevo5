@@ -744,10 +744,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/guzzlehttp/guzzle@7.18.0",
+            "bom-ref": "pkg:composer/guzzlehttp/guzzle@7.19.1",
             "name": "guzzlehttp/guzzle",
-            "version": "7.18.0",
-            "purl": "pkg:composer/guzzlehttp/guzzle@7.18.0",
+            "version": "7.19.1",
+            "purl": "pkg:composer/guzzlehttp/guzzle@7.19.1",
             "licenses": [
                 {
                     "license": {
@@ -759,7 +759,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/guzzle/guzzle.git",
-                    "comment": "reference fbb22db4a1b4619163a68dc1a7e9ff24efac63f0"
+                    "comment": "reference b63861354193ae6b39c8fba17338076742d3d38e"
                 }
             ]
         },
@@ -786,10 +786,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/guzzlehttp/psr7@2.13.7",
+            "bom-ref": "pkg:composer/guzzlehttp/psr7@2.13.8",
             "name": "guzzlehttp/psr7",
-            "version": "2.13.7",
-            "purl": "pkg:composer/guzzlehttp/psr7@2.13.7",
+            "version": "2.13.8",
+            "purl": "pkg:composer/guzzlehttp/psr7@2.13.8",
             "licenses": [
                 {
                     "license": {
@@ -801,7 +801,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/guzzle/psr7.git",
-                    "comment": "reference efbd6638fa19e42cefbe89ed4f3467ed473991bb"
+                    "comment": "reference 18359f9bc85cd6827f5dc59fc820499fc2ddd9f3"
                 }
             ]
         },
@@ -1568,10 +1568,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/cache@7.4.26",
+            "bom-ref": "pkg:composer/symfony/cache@7.4.27",
             "name": "symfony/cache",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/cache@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/cache@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1583,7 +1583,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/cache.git",
-                    "comment": "reference 062a3bf80ed2ac44f837e164549c731fb1769c86"
+                    "comment": "reference 3c9eab0b094f9eb899272342fc7cef9be2593427"
                 },
                 {
                     "type": "website",
@@ -1618,10 +1618,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/config@7.4.26",
+            "bom-ref": "pkg:composer/symfony/config@7.4.27",
             "name": "symfony/config",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/config@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/config@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1633,7 +1633,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/config.git",
-                    "comment": "reference b9f4c86cf420bf7bcdaf1dd670927f9c3507af31"
+                    "comment": "reference f922dd137fff06af4727d3eb21135d5cae712b4c"
                 },
                 {
                     "type": "website",
@@ -1643,10 +1643,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/console@7.4.26",
+            "bom-ref": "pkg:composer/symfony/console@7.4.27",
             "name": "symfony/console",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/console@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/console@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1658,7 +1658,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/console.git",
-                    "comment": "reference 5dc42b72c650e55d8f764be7883e45e94f82c6e9"
+                    "comment": "reference a5f72697a935ddf0a5ed58ce61f457a8a5c796e6"
                 },
                 {
                     "type": "website",
@@ -1668,10 +1668,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/dependency-injection@7.4.26",
+            "bom-ref": "pkg:composer/symfony/dependency-injection@7.4.27",
             "name": "symfony/dependency-injection",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/dependency-injection@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/dependency-injection@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1683,7 +1683,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/dependency-injection.git",
-                    "comment": "reference b8303bd938d362446e1d3a8fac57becf145db951"
+                    "comment": "reference c80ad85acc23479715f56ddc106a77ebb365ac09"
                 },
                 {
                     "type": "website",
@@ -1718,10 +1718,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/error-handler@7.4.26",
+            "bom-ref": "pkg:composer/symfony/error-handler@7.4.27",
             "name": "symfony/error-handler",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/error-handler@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/error-handler@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1733,7 +1733,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/error-handler.git",
-                    "comment": "reference da0f5fb85445b2491dca8ab8807b1a32ad09611e"
+                    "comment": "reference 8f4b1a67cce4706fe90e591caaeaf3982697d90b"
                 },
                 {
                     "type": "website",
@@ -1793,10 +1793,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/expression-language@7.4.26",
+            "bom-ref": "pkg:composer/symfony/expression-language@7.4.27",
             "name": "symfony/expression-language",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/expression-language@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/expression-language@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1808,7 +1808,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/expression-language.git",
-                    "comment": "reference 5a4725a657f5867237f12f197d174c98a79dfcf3"
+                    "comment": "reference 0e7dbf9f478e4d9925c849f771283e5373ff67f9"
                 },
                 {
                     "type": "website",
@@ -1818,10 +1818,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/filesystem@7.4.26",
+            "bom-ref": "pkg:composer/symfony/filesystem@7.4.27",
             "name": "symfony/filesystem",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/filesystem@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/filesystem@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1833,7 +1833,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/filesystem.git",
-                    "comment": "reference 5c100e7e176fe077a8fe614751d86104a3c64da8"
+                    "comment": "reference f9a55e92503cecd7d269ad172f504843ea3e754c"
                 },
                 {
                     "type": "website",
@@ -1843,10 +1843,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/finder@7.4.26",
+            "bom-ref": "pkg:composer/symfony/finder@7.4.27",
             "name": "symfony/finder",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/finder@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/finder@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1858,7 +1858,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/finder.git",
-                    "comment": "reference 5aa544ee6c13535dd24a681dcf2b6f2da67195a7"
+                    "comment": "reference 96a6702a7a52b7c6d90788eb601f3741bbc494f3"
                 },
                 {
                     "type": "website",
@@ -1868,10 +1868,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/form@7.4.26",
+            "bom-ref": "pkg:composer/symfony/form@7.4.27",
             "name": "symfony/form",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/form@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/form@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1883,7 +1883,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/form.git",
-                    "comment": "reference 60fcd770ce6ffbc328625f179b79dc04c714e2ec"
+                    "comment": "reference 0e31895b78915b0814f20e1ae8bc257603aa5518"
                 },
                 {
                     "type": "website",
@@ -1893,10 +1893,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/http-foundation@7.4.26",
+            "bom-ref": "pkg:composer/symfony/http-foundation@7.4.27",
             "name": "symfony/http-foundation",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/http-foundation@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/http-foundation@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1908,7 +1908,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/http-foundation.git",
-                    "comment": "reference dc2cb5091f5320c224aa08f84fe09c43bc350c6a"
+                    "comment": "reference fd087d43a4f723090e3675bb20bed43bd0e9c702"
                 },
                 {
                     "type": "website",
@@ -1918,10 +1918,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/http-kernel@7.4.26",
+            "bom-ref": "pkg:composer/symfony/http-kernel@7.4.27",
             "name": "symfony/http-kernel",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/http-kernel@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/http-kernel@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1933,7 +1933,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/http-kernel.git",
-                    "comment": "reference 134c55a3fca224e5d9478c65c51a37f03d6edab8"
+                    "comment": "reference 1e54aa00c01d804e6ce25be087a71313c75c76f0"
                 },
                 {
                     "type": "website",
@@ -1943,10 +1943,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/mime@7.4.26",
+            "bom-ref": "pkg:composer/symfony/mime@7.4.27",
             "name": "symfony/mime",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/mime@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/mime@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -1958,7 +1958,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/mime.git",
-                    "comment": "reference cc64e91dd05703483057b8d7e7d95c209d538065"
+                    "comment": "reference 002f430e3b99a6295979f32ea5b9c735d77ebcb9"
                 },
                 {
                     "type": "website",
@@ -2143,10 +2143,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/process@7.4.26",
+            "bom-ref": "pkg:composer/symfony/process@7.4.27",
             "name": "symfony/process",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/process@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/process@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2158,7 +2158,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/process.git",
-                    "comment": "reference 1896d3ad5212d058d68fde0b9b135ada6d327d33"
+                    "comment": "reference 78d3d82468c38702c3ab14afdb5429cf24a5f7c4"
                 },
                 {
                     "type": "website",
@@ -2168,10 +2168,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/property-access@7.4.26",
+            "bom-ref": "pkg:composer/symfony/property-access@7.4.27",
             "name": "symfony/property-access",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/property-access@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/property-access@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2183,7 +2183,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/property-access.git",
-                    "comment": "reference 8beb3661ecdca2a388f6027ac8d5d230d4cf1a41"
+                    "comment": "reference 68d575d42255d83eefc5abf3aa3e7e6d91ce1ae7"
                 },
                 {
                     "type": "website",
@@ -2193,10 +2193,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/property-info@7.4.26",
+            "bom-ref": "pkg:composer/symfony/property-info@7.4.27",
             "name": "symfony/property-info",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/property-info@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/property-info@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2208,7 +2208,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/property-info.git",
-                    "comment": "reference 8bf43d25bba4e42059b69e3aa32f4c8a729c0363"
+                    "comment": "reference 000615cef2e84f78e59865010f58c2bb66424356"
                 },
                 {
                     "type": "website",
@@ -2218,10 +2218,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/serializer@7.4.26",
+            "bom-ref": "pkg:composer/symfony/serializer@7.4.27",
             "name": "symfony/serializer",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/serializer@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/serializer@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2233,7 +2233,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/serializer.git",
-                    "comment": "reference 53c6b8c78dd8a229a5b4684e9d52660851e6ed65"
+                    "comment": "reference 3218a8720e83838f9b0343581b775145463ee5de"
                 },
                 {
                     "type": "website",
@@ -2268,10 +2268,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/string@7.4.26",
+            "bom-ref": "pkg:composer/symfony/string@7.4.27",
             "name": "symfony/string",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/string@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/string@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2283,7 +2283,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/string.git",
-                    "comment": "reference 49f85cd69891fc6a9ec93d05370648cf508fed52"
+                    "comment": "reference d39baf11e1cac9723195f1392a80a6ca19faf82e"
                 },
                 {
                     "type": "website",
@@ -2343,10 +2343,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/validator@7.4.26",
+            "bom-ref": "pkg:composer/symfony/validator@7.4.27",
             "name": "symfony/validator",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/validator@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/validator@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2358,7 +2358,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/validator.git",
-                    "comment": "reference faf6a67fd3351b1a1b148be15b6789a42c263c72"
+                    "comment": "reference ea5f30c9777136fe1cee49a2e71b8c657cbff97a"
                 },
                 {
                     "type": "website",
@@ -2393,10 +2393,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/var-exporter@7.4.22",
+            "bom-ref": "pkg:composer/symfony/var-exporter@7.4.27",
             "name": "symfony/var-exporter",
-            "version": "7.4.22",
-            "purl": "pkg:composer/symfony/var-exporter@7.4.22",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/var-exporter@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2408,7 +2408,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/var-exporter.git",
-                    "comment": "reference 6c967db30708068f6eaedb6ed37973bd86de2241"
+                    "comment": "reference 67c9ec64f5a4a7afe4fca10c5629b1861ade2407"
                 },
                 {
                     "type": "website",
@@ -2418,10 +2418,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/symfony/web-link@7.4.26",
+            "bom-ref": "pkg:composer/symfony/web-link@7.4.27",
             "name": "symfony/web-link",
-            "version": "7.4.26",
-            "purl": "pkg:composer/symfony/web-link@7.4.26",
+            "version": "7.4.27",
+            "purl": "pkg:composer/symfony/web-link@7.4.27",
             "licenses": [
                 {
                     "license": {
@@ -2433,7 +2433,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/symfony/web-link.git",
-                    "comment": "reference cff6905de3b4c96e57a0c79b6d838e5b4fa6cc2e"
+                    "comment": "reference 69bc50050468cea1b0bf3824de85e8ac8d1fd605"
                 },
                 {
                     "type": "website",
