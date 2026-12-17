@@ -30,6 +30,18 @@ Doctrine DBAL 4.6 kennzeichnet MySQL 5.7 bis 8.3 und MariaDB vor 10.11 als veral
 
 Apache mit `mod_rewrite` (Regeln in der mitgelieferten `.htaccess`). Andere Webserver sind möglich, wenn sie die Umschreibregeln abbilden; nuevo5 prüft sie nicht.
 
+**nginx und das neue Backend:** Die `.htaccess` sperrt den Quelltext des neuen Backends unter `/admin-app/` (Antwort 404). Bei nginx muss diese Sperre in die Server-Konfiguration, zusätzlich zu den Sperren, die die `.htaccess` sonst vornimmt. Beispiel für eine Installation im Wurzelverzeichnis der Domain (bei einem Unterverzeichnis den Pfad davor setzen), nicht von uns getestet:
+
+```nginx
+location ^~ /admin-app {
+    return 404;
+}
+```
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+Die Pfade `/admin/` und `/admin-api/` (bzw. die eigenen Pfade aus `config.php`) brauchen keine eigene Regel: Sie laufen wie alle anderen Anfragen über `shopware.php`, die gebauten Dateien unter `web/admin/` liefert der Webserver direkt aus.
+
 ## Optional: Suche mit Elasticsearch
 
 Der Kern nutzt den PHP-Client `elasticsearch/elasticsearch` in Version 7. Die Elasticsearch-Anbindung ist unter dem aktuellen Stand nicht in der CI geprüft.
