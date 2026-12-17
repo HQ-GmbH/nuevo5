@@ -90,6 +90,7 @@ Was der Check prüft und was bei Warnungen typischerweise hilft:
 
   Was hilft: beim Hersteller eine Fassung für PHP 8.3+ besorgen oder das Plugin vor dem Umstieg deaktivieren (Backend: Einstellungen > Plugin Manager, oder `php bin/console sw:plugin:deactivate NameDesPlugins`). Der Shop läuft ohne das Plugin weiter.
 - **Themes:** welche Themes die Shops nutzen, eigene Themes mit Vererbung, alte Templates aus Shopware 4.
+- **Shop-Pfade:** ob SEO-URLs (Kategorien, Einkaufswelten, Shopseiten) oder Verzeichnisse im Shop mit `admin`, `admin-api` oder `admin-app` beginnen. Unter diesen Pfaden liegt in nuevo5 das neue Backend, und es hat Vorrang. Was hilft: die SEO-URL ändern oder in `config.php` eigene Pfade einstellen, z. B. `'admin' => ['path' => 'verwaltung', 'api_path' => 'verwaltung-api']`. Der Check berücksichtigt Pfade, die schon in `config.php` stehen.
 - **Speicherplatz und Schreibrechte:** genug Platz für Sicherung und Paket; der Umstieg ersetzt fast alle Programmdateien, die müssen beschreibbar sein.
 - **Änderungen in nuevo5:** was sich für Dich ändert (abgeschalteter Plugin-Store und Update-Assistent, kein Tracking, News-Widget, Belege mit Dompdf, neutrale Texte) und ob Lizenzen der shopware AG hinterlegt sind. Vollständig in [`CHANGELOG.md`](../../CHANGELOG.md).
 - **Nicht geprüft:** direkte Änderungen an Kerndateien. Wer Dateien unter `engine/` oder in den Standard-Themes geändert hat, verliert diese Änderungen beim Umstieg. Solche Änderungen vorher in ein Plugin oder ein eigenes Theme übertragen.

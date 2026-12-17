@@ -9,6 +9,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Umstiegs-Check: Pfade des neuen Backends** (2026-12-17, entschieden am 17.12.2026 mit `docs/BACKEND-ARCHITEKTUR.md`): Der Check meldet als WARNUNG SEO-URLs und Einträge im Shop-Verzeichnis, die mit den Pfaden des neuen Backends beginnen (`admin`, `admin-api`, `admin-app` oder die in `config.php` eingestellten Pfade), mit Empfehlung. Anleitung `docs/handbuch/umstieg-von-shopware-5.md` ergänzt. *Migration check: warns about SEO URLs on the paths of the new backend.*
 - **Roadmap: `psr/http-message` 2.0 im ersten Release** (2026-12-17, Phase D): Wechsel von 1.1 auf 2.0 nach C1a, mit einer Regel samt Umbau im Plugin-Migrationstool, die in Plugins fehlende Rückgabetypen der PSR-7-Interfaces ergänzt. Nur Dokumentation. *Roadmap: psr/http-message 2.0 in the first release.*
 - **Admin-API, Schritt C1a: Kern mit Anmeldung, Rechten und Menü** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). Grundlage des neuen Backends.
   - Neuer Namensraum `Nuevo5\AdminApi` (`engine/Nuevo5/AdminApi/`): Routen per PHP-Attribut `AdminRoute` (Pfad, Methoden, Name, Rechte, Version), Laden mit `symfony/routing` 7.4 (neue Abhängigkeit, MIT), Verarbeitung vor dem Enlight-Dispatch in `Shopware\Kernel::handle()` für Anfragen unter `/admin-api/`.

@@ -238,6 +238,26 @@ XML;
         static::assertSame(['shopware_storefront.list_product_service', 'Shopware\\Components\\Foo'], Checker::coreServiceOverrides($xml));
     }
 
+    public function testAdminPathSegments(): void
+    {
+        static::assertSame(['admin', 'admin-api', 'admin-app'], Checker::adminPathSegments([]));
+        static::assertSame(
+            ['verwaltung', 'verwaltung-api', 'admin-app'],
+            Checker::adminPathSegments(['admin' => ['path' => '/verwaltung/', 'api_path' => 'verwaltung-api']])
+        );
+        static::assertSame(['admin', 'admin-api', 'admin-app'], Checker::adminPathSegments(['admin' => 'kein Array']));
+    }
+
+    public function testAdminPathCollisions(): void
+    {
+        $segments = ['admin', 'admin-api', 'admin-app'];
+        static::assertSame(
+            ['admin', 'admin/', 'admin/schuhe/', 'admin-api/v1'],
+            Checker::adminPathCollisions(['admin', 'admin/', 'admin/schuhe/', 'administration/', 'Admin/', 'admin-api/v1', 'shop/admin/'], $segments)
+        );
+        static::assertSame([], Checker::adminPathCollisions(['admins/', 'adminbereich'], $segments));
+    }
+
     public function testReportExitCodes(): void
     {
         $report = new Report();

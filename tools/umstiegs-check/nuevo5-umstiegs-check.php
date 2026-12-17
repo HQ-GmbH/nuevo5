@@ -736,6 +736,11 @@ final class Checker
     private $measureSize;
 
     /**
+     * @var array<string, mixed> contents of config.php, empty if it could not be read
+     */
+    private $config = [];
+
+    /**
      * @var PDO|null
      */
     private $pdo;
@@ -776,6 +781,7 @@ final class Checker
         $this->checkPlugins();
         $this->checkPhpBinaries();
         $this->checkThemes();
+        $this->checkAdminPaths();
         $this->checkDiskAndPermissions();
         $this->checkChangedFeatures();
         $this->report->add(
@@ -874,6 +880,7 @@ final class Checker
         if ($config === null) {
             return;
         }
+        $this->config = $config;
         $db = isset($config['db']) && \is_array($config['db']) ? $config['db'] : [];
         $this->db = $db;
         $this->redactor = new Redactor($db);
@@ -1459,6 +1466,94 @@ final class Checker
         if ($custom !== []) {
             $this->report->add('Themes', STATUS_OK, 'Eigene Themes', 'Anzahl eigener Themes: ' . \count($custom) . '. Themes, die von „Responsive“ erben und nur Vorlagen und LESS anpassen, laufen in der Regel weiter; mit dem ersten Release kommt aber Smarty 4, dann können Vorlagen Anpassungen brauchen (siehe Roadmap).', 'Nach dem Umstieg die Themes neu kompilieren lassen und die Storefront in der Testkopie durchklicken.', $custom);
         }
+    }
+
+    /**
+     * Path segments that nuevo5 uses for the new backend (docs/BACKEND-ARCHITEKTUR.md): the backend, the Admin API
+     * (both configurable in config.php under "admin") and the source directory "admin-app".
+     *
+     * @param array<string, mixed> $config contents of config.php
+     *
+     * @return list<string>
+     */
+    public static function adminPathSegments(array $config): array
+    {
+        $admin = isset($config['admin']) && \is_array($config['admin']) ? $config['admin'] : [];
+        $segments = [];
+        foreach ([$admin['path'] ?? 'admin', $admin['api_path'] ?? 'admin-api', 'admin-app'] as $segment) {
+            $segment = trim((string) $segment, '/');
+            if ($segment !== '' && !\in_array($segment, $segments, true)) {
+                $segments[] = $segment;
+            }
+        }
+
+        return $segments;
+    }
+
+    /**
+     * SEO paths (s_core_rewrite_urls.path, without leading slash) that start with one of the segments. Requests
+     * below these paths go to the new backend in nuevo5, so the shop pages behind them become unreachable.
+     * Exact comparison: nuevo5 matches the segments case-sensitively.
+     *
+     * @param list<string> $seoPaths
+     * @param list<string> $segments
+     *
+     * @return list<string>
+     */
+    public static function adminPathCollisions(array $seoPaths, array $segments): array
+    {
+        $collisions = [];
+        foreach ($seoPaths as $path) {
+            $path = ltrim($path, '/');
+            foreach ($segments as $segment) {
+                if ($path === $segment || Util::startsWith($path, $segment . '/')) {
+                    $collisions[] = $path;
+                    break;
+                }
+            }
+        }
+
+        return $collisions;
+    }
+
+    private function checkAdminPaths(): void
+    {
+        $segments = self::adminPathSegments($this->config);
+        $advice = 'Die SEO-URL ändern (z. B. Kategorie oder Einkaufswelt umbenennen) oder in config.php einen anderen Pfad für das neue Backend einstellen: \'admin\' => [\'path\' => \'verwaltung\', \'api_path\' => \'verwaltung-api\'].';
+
+        $entries = [];
+        foreach ($segments as $segment) {
+            if (file_exists($this->root . '/' . $segment)) {
+                $entries[] = $segment;
+            }
+        }
+        if ($entries !== []) {
+            $this->report->add('Shop-Pfade', STATUS_WARNING, 'Verzeichnisse mit Pfaden des neuen Backends', 'Im Shop-Verzeichnis gibt es Dateien oder Verzeichnisse mit Namen, die nuevo5 für das neue Backend nutzt. Der Webserver liefert sie direkt aus; das neue Backend wäre unter diesem Pfad nicht erreichbar.', 'Die Einträge umbenennen oder verschieben, oder in config.php einen anderen Pfad einstellen.', $entries);
+        }
+
+        if ($this->pdo === null) {
+            return;
+        }
+        $conditions = [];
+        foreach ($segments as $segment) {
+            $conditions[] = 'r.path LIKE ' . $this->pdo->quote(addcslashes($segment, '%_\\') . '%');
+        }
+        $rows = $this->rows('SELECT r.path, s.name AS shop FROM s_core_rewrite_urls r LEFT JOIN s_core_shops s ON s.id = r.subshopID WHERE r.main = 1 AND (' . implode(' OR ', $conditions) . ') ORDER BY r.path LIMIT 500');
+        $shops = [];
+        foreach ($rows as $row) {
+            $shops[(string) $row['path']][] = (string) ($row['shop'] ?? '?');
+        }
+        $collisions = self::adminPathCollisions(array_keys($shops), $segments);
+        if ($collisions === []) {
+            $this->report->add('Shop-Pfade', STATUS_OK, 'Pfade des neuen Backends', 'Keine SEO-URL beginnt mit einem Pfad des neuen Backends (' . implode(', ', $segments) . ').');
+
+            return;
+        }
+        $details = [];
+        foreach ($collisions as $path) {
+            $details[] = '/' . $path . ' (Shop: ' . implode(', ', array_unique($shops[$path])) . ')';
+        }
+        $this->report->add('Shop-Pfade', STATUS_WARNING, 'SEO-URLs auf Pfaden des neuen Backends', 'Diese SEO-URLs beginnen mit einem Pfad, den nuevo5 für das neue Backend nutzt (' . implode(', ', $segments) . '). Die Pfade des Backends haben Vorrang; die Seiten wären unter diesen Adressen nicht mehr erreichbar. Betroffen sind Shops ohne eigenen Unterpfad.', $advice, $details);
     }
 
     private function checkDiskAndPermissions(): void
