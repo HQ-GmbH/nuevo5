@@ -830,6 +830,54 @@ final class Checker
         return $ids;
     }
 
+    /**
+     * Path segments that nuevo5 uses for the new backend (docs/BACKEND-ARCHITEKTUR.md): the backend, the Admin API
+     * (both configurable in config.php under "admin") and the source directory "admin-app".
+     *
+     * @param array<string, mixed> $config contents of config.php
+     *
+     * @return list<string>
+     */
+    public static function adminPathSegments(array $config): array
+    {
+        $admin = isset($config['admin']) && \is_array($config['admin']) ? $config['admin'] : [];
+        $segments = [];
+        foreach ([$admin['path'] ?? 'admin', $admin['api_path'] ?? 'admin-api', 'admin-app'] as $segment) {
+            $segment = trim((string) $segment, '/');
+            if ($segment !== '' && !\in_array($segment, $segments, true)) {
+                $segments[] = $segment;
+            }
+        }
+
+        return $segments;
+    }
+
+    /**
+     * SEO paths (s_core_rewrite_urls.path, without leading slash) that start with one of the segments. Requests
+     * below these paths go to the new backend in nuevo5, so the shop pages behind them become unreachable.
+     * Exact comparison: nuevo5 matches the segments case-sensitively.
+     *
+     * @param list<string> $seoPaths
+     * @param list<string> $segments
+     *
+     * @return list<string>
+     */
+    public static function adminPathCollisions(array $seoPaths, array $segments): array
+    {
+        $collisions = [];
+        foreach ($seoPaths as $path) {
+            $path = ltrim($path, '/');
+            foreach ($segments as $segment) {
+                if ($path === $segment || Util::startsWith($path, $segment . '/')) {
+                    $collisions[] = $path;
+                    break;
+                }
+            }
+        }
+
+        return $collisions;
+    }
+
     private function checkEnvironment(): void
     {
         $user = $this->currentUser();
@@ -1466,54 +1514,6 @@ final class Checker
         if ($custom !== []) {
             $this->report->add('Themes', STATUS_OK, 'Eigene Themes', 'Anzahl eigener Themes: ' . \count($custom) . '. Themes, die von „Responsive“ erben und nur Vorlagen und LESS anpassen, laufen in der Regel weiter; mit dem ersten Release kommt aber Smarty 4, dann können Vorlagen Anpassungen brauchen (siehe Roadmap).', 'Nach dem Umstieg die Themes neu kompilieren lassen und die Storefront in der Testkopie durchklicken.', $custom);
         }
-    }
-
-    /**
-     * Path segments that nuevo5 uses for the new backend (docs/BACKEND-ARCHITEKTUR.md): the backend, the Admin API
-     * (both configurable in config.php under "admin") and the source directory "admin-app".
-     *
-     * @param array<string, mixed> $config contents of config.php
-     *
-     * @return list<string>
-     */
-    public static function adminPathSegments(array $config): array
-    {
-        $admin = isset($config['admin']) && \is_array($config['admin']) ? $config['admin'] : [];
-        $segments = [];
-        foreach ([$admin['path'] ?? 'admin', $admin['api_path'] ?? 'admin-api', 'admin-app'] as $segment) {
-            $segment = trim((string) $segment, '/');
-            if ($segment !== '' && !\in_array($segment, $segments, true)) {
-                $segments[] = $segment;
-            }
-        }
-
-        return $segments;
-    }
-
-    /**
-     * SEO paths (s_core_rewrite_urls.path, without leading slash) that start with one of the segments. Requests
-     * below these paths go to the new backend in nuevo5, so the shop pages behind them become unreachable.
-     * Exact comparison: nuevo5 matches the segments case-sensitively.
-     *
-     * @param list<string> $seoPaths
-     * @param list<string> $segments
-     *
-     * @return list<string>
-     */
-    public static function adminPathCollisions(array $seoPaths, array $segments): array
-    {
-        $collisions = [];
-        foreach ($seoPaths as $path) {
-            $path = ltrim($path, '/');
-            foreach ($segments as $segment) {
-                if ($path === $segment || Util::startsWith($path, $segment . '/')) {
-                    $collisions[] = $path;
-                    break;
-                }
-            }
-        }
-
-        return $collisions;
     }
 
     private function checkAdminPaths(): void
