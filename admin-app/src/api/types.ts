@@ -484,6 +484,75 @@ export interface OrderDocument {
   amount: number;
 }
 
+/** Address of an order (billing or shipping), as stored with the order. */
+export interface OrderAddress {
+  company: string | null;
+  department: string | null;
+  salutation: string | null;
+  title: string | null;
+  firstname: string;
+  lastname: string;
+  street: string;
+  additionalAddressLine1: string | null;
+  additionalAddressLine2: string | null;
+  zipcode: string;
+  city: string;
+  state: string | null;
+  country: string | null;
+  phone: string | null;
+  vatId: string | null;
+}
+
+/** An order (GET /v1/orders/{id}, C3b2). */
+export interface OrderDetail {
+  id: number;
+  number: string;
+  orderTime: string | null;
+  changed: string | null;
+  invoiceAmount: number;
+  invoiceAmountNet: number;
+  invoiceShipping: number;
+  invoiceShippingNet: number;
+  invoiceShippingTaxRate: number | null;
+  proportionalTaxCalculation: boolean;
+  currency: string;
+  currencyFactor: number;
+  net: boolean;
+  taxFree: boolean;
+  transactionId: string | null;
+  clearedDate: string | null;
+  trackingCode: string;
+  comment: string;
+  customerComment: string;
+  internalComment: string;
+  referer: string | null;
+  remoteAddress: string | null;
+  deviceType: string | null;
+  partnerId: string | null;
+  shop: { id: number; name: string } | null;
+  languageShop: { id: number; name: string } | null;
+  payment: { id: number; name: string } | null;
+  dispatch: { id: number; name: string } | null;
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  customer: { id: number; deleted: boolean; number: string | null; email: string | null; customerGroup: { key: string; name: string } | null };
+  billingAddress: OrderAddress | null;
+  shippingAddress: OrderAddress | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** Change of order or payment status (GET /v1/orders/{id}/history). */
+export interface OrderHistoryEntry {
+  id: number;
+  date: string | null;
+  user: string | null;
+  previousOrderStatus: { id: number; name: string } | null;
+  orderStatus: { id: number; name: string } | null;
+  previousPaymentStatus: { id: number; name: string } | null;
+  paymentStatus: { id: number; name: string } | null;
+  comment: string | null;
+}
+
 // Customer streams (C3a6)
 
 /** One condition of a stream: type plus the parameters listed for it in the form options. */

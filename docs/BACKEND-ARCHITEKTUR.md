@@ -218,6 +218,15 @@ C3b1 (Bestellliste) im Vergleich mit dem Ext-JS-Modul:
 - Oberfläche: Liste mit Filterbereich; ein Klick auf eine Bestellung zeigt Kunde, Kommentare, Positionen und Dokumente darunter. Bearbeiten, Status ändern und Dokumente öffnen bleiben bis C3b2 bis C3b7 im klassischen Modul, das die Seite mit der Bestellung öffnet.
 - Rechte wie dort: `order` `read` für Liste, Filter, Positionen und Dokumente, `order` `delete` für Löschen.
 
+C3b2 (Bestelldetail) im Vergleich mit dem Ext-JS-Modul:
+- Seite „Bestellung“ mit den Angaben des Reiters „Übersicht“, beiden Adressen, Positionen und Dokumenten (nur lesen, wie in der Liste) und dem Statusverlauf.
+- Änderbar: „bezahlt am“, Tracking-Code, Versandkosten brutto, netto und Steuersatz, die drei Kommentare und die Freitextfelder von `s_order_attributes`. Das Ext-JS-Modul übernahm beim Speichern alle Felder des Formulars über `fromArray`; die Admin-API nimmt nur diese Felder an, prüft Art, Länge und Bereich und lehnt andere ab.
+- Schutz gegen gleichzeitiges Bearbeiten wie dort über `changed` (409 mit `code: changed`, Überschreiben mit `force`). Das Ext-JS-Modul ließ eine Sekunde Abweichung zu, die Admin-API vergleicht den gelesenen Wert genau.
+- Neuberechnung der Gesamtbeträge über den `CalculationService` des Kerns wie dort, nur wenn sich die Versandkosten ändern. Bei anteiliger Steuerberechnung ist der Steuersatz der Versandkosten wie dort gesperrt, jetzt auch auf dem Server.
+- IP-Adresse: Das Ext-JS-Modul kürzte sie erst im Browser. Die Admin-API sendet nur die gekürzte Adresse (IPv4 ohne den letzten Teil, IPv6 die ersten 48 Bit).
+- Bestell- und Zahlungsstatus bleiben bis C3b3 (mit Statusmail) unverändert; Adressen, Zahlungs- und Versandart bis C3b4.
+- Rechte wie dort: `order` `read` zum Lesen, `order` `update` zum Ändern.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

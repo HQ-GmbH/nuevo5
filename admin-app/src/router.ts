@@ -37,6 +37,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/customer-streams/:id(\\d+)', name: 'customer-stream', component: () => import('./views/CustomerStreamDetailView.vue'), props: true },
       // Orders (C3b1, preview)
       { path: '/orders', name: 'orders', component: () => import('./views/OrdersView.vue') },
+      // Order page (C3b2, preview)
+      { path: '/orders/:id(\\d+)', name: 'order', component: () => import('./views/OrderDetailView.vue'), props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

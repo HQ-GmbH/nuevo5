@@ -10,12 +10,13 @@ import { mdiFilterVariant, mdiOpenInApp } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { OrderDocument, OrderFilterOptions, OrderListItem, OrderPosition } from '../api/types';
+import type { OrderFilterOptions, OrderListItem } from '../api/types';
+import OrderItems from '../components/OrderItems.vue';
 import ResourceList from '../components/ResourceList.vue';
-import { formatDate, formatMoney } from '../customers';
+import { formatMoney } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../legacy';
-import { activeFilterCount, customerName, emptyOrderFilters, orderOperatorFilters, positionMode } from '../orders';
+import { activeFilterCount, customerName, emptyOrderFilters, orderOperatorFilters } from '../orders';
 import { useSessionStore } from '../stores/session';
 
 const { t, locale } = useI18n();
@@ -57,60 +58,14 @@ onMounted(async () => {
 const payments = computed(() => options.value.payments.map((item) => ({ ...item, title: item.active ? item.name : t('orderList.inactive', { name: item.name }) })));
 const dispatches = computed(() => options.value.dispatches.map((item) => ({ ...item, title: item.active ? item.name : t('orderList.inactive', { name: item.name }) })));
 
-// chosen order
+// chosen order: shown below the list
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const current = ref<OrderListItem | null>(null);
-const positions = ref<OrderPosition[]>([]);
-const documents = ref<OrderDocument[]>([]);
-const detailLoading = ref(false);
-const detailError = ref<string | null>(null);
 const message = ref<{ type: 'success' | 'warning'; text: string } | null>(null);
-let detailRequest = 0;
 
-async function choose(order: OrderListItem): Promise<void> {
-  const request = ++detailRequest;
+function choose(order: OrderListItem): void {
   current.value = order;
-  positions.value = [];
-  documents.value = [];
-  detailError.value = null;
-  detailLoading.value = true;
-  try {
-    const [positionList, documentList] = await Promise.all([
-      session.api().get<{ items: OrderPosition[] }>(`/orders/${order.id}/positions`),
-      session.api().get<{ items: OrderDocument[] }>(`/orders/${order.id}/documents`),
-    ]);
-    if (request === detailRequest) {
-      positions.value = positionList.items;
-      documents.value = documentList.items;
-    }
-  } catch (error) {
-    if (request === detailRequest) {
-      detailError.value = error instanceof ApiError && error.problem.status === 404 ? t('orderList.gone') : t('orderList.detailFailed');
-    }
-  } finally {
-    if (request === detailRequest) {
-      detailLoading.value = false;
-    }
-  }
 }
-
-const positionHeaders = computed(() => [
-  { key: 'number', title: t('orderList.articleNumber'), sortable: false },
-  { key: 'name', title: t('orderList.positionName'), sortable: false },
-  { key: 'mode', title: t('orderList.mode'), sortable: false },
-  { key: 'quantity', title: t('orderList.quantity'), sortable: false, align: 'end' as const },
-  { key: 'price', title: t('orderList.price'), sortable: false, align: 'end' as const },
-  { key: 'total', title: t('orderList.total'), sortable: false, align: 'end' as const },
-  { key: 'taxRate', title: t('orderList.taxRate'), sortable: false, align: 'end' as const },
-  { key: 'status', title: t('orderList.positionStatus'), sortable: false },
-  { key: 'inStock', title: t('orderList.inStock'), sortable: false, align: 'end' as const },
-]);
-const documentHeaders = computed(() => [
-  { key: 'date', title: t('orderList.documentDate'), sortable: false },
-  { key: 'type', title: t('orderList.documentType'), sortable: false },
-  { key: 'number', title: t('orderList.documentNumber'), sortable: false },
-  { key: 'amount', title: t('orders.amount'), sortable: false, align: 'end' as const },
-]);
 
 // delete
 const confirmDelete = ref(false);
@@ -155,9 +110,6 @@ function formatTime(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(value);
-}
 </script>
 
 <template>
@@ -205,7 +157,7 @@ function formatNumber(value: number): string {
     >
       <template #item.orderTime="{ item }">{{ formatTime(order(item).orderTime) }}</template>
       <template #item.number="{ item }">
-        <a href="#" @click.prevent.stop="choose(order(item))">{{ order(item).number }}</a>
+        <router-link :to="{ name: 'order', params: { id: String(order(item).id) } }" @click.stop>{{ order(item).number }}</router-link>
       </template>
       <template #item.lastname="{ item }">
         <span>{{ customerName(order(item).customer) }}</span>
@@ -220,10 +172,11 @@ function formatNumber(value: number): string {
     </ResourceList>
     <p class="text-caption text-medium-emphasis mt-1">{{ t('orderList.hint') }}</p>
 
-    <v-card v-if="current" class="mt-4" variant="outlined" :aria-busy="detailLoading">
+    <v-card v-if="current" class="mt-4" variant="outlined">
       <v-card-title class="d-flex flex-wrap align-center ga-2">
         <h2 class="text-h6">{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
         <v-spacer />
+        <v-btn color="primary" variant="tonal" :to="{ name: 'order', params: { id: String(current.id) } }">{{ t('orderList.openDetail') }}</v-btn>
         <v-btn
           v-if="classicModule"
           :prepend-icon="mdiOpenInApp"
@@ -266,42 +219,7 @@ function formatNumber(value: number): string {
           </template>
         </dl>
 
-        <v-alert v-if="detailError" type="warning" variant="tonal" density="compact" class="mb-2" role="alert">{{ detailError }}</v-alert>
-
-        <h3 class="text-subtitle-1 mb-1">{{ t('orderList.positions') }}</h3>
-        <v-data-table
-          :headers="positionHeaders"
-          :items="positions"
-          :loading="detailLoading"
-          :no-data-text="t('orderList.noPositions')"
-          :items-per-page="-1"
-          density="compact"
-          hide-default-footer
-          class="mb-4"
-        >
-          <template #[`item.mode`]="{ item }">{{ t(`orderList.modes.${positionMode(item.mode)}`) }}</template>
-          <template #[`item.price`]="{ item }">{{ formatMoney(item.price, current.currency, locale) }}</template>
-          <template #[`item.total`]="{ item }">{{ formatMoney(item.total, current.currency, locale) }}</template>
-          <template #[`item.taxRate`]="{ item }">{{ formatNumber(item.taxRate) }} %</template>
-          <template #[`item.status`]="{ item }">{{ item.status.name }}</template>
-          <template #[`item.inStock`]="{ item }">{{ item.inStock ?? '–' }}</template>
-        </v-data-table>
-
-        <h3 class="text-subtitle-1 mb-1">{{ t('orderList.documents') }}</h3>
-        <v-data-table
-          :headers="documentHeaders"
-          :items="documents"
-          :loading="detailLoading"
-          :no-data-text="t('orderList.noDocuments')"
-          :items-per-page="-1"
-          density="compact"
-          hide-default-footer
-        >
-          <template #[`item.date`]="{ item }">{{ formatDate(item.date, locale) }}</template>
-          <template #[`item.type`]="{ item }">{{ item.type.name }}</template>
-          <template #[`item.amount`]="{ item }">{{ formatMoney(item.amount, current.currency, locale) }}</template>
-        </v-data-table>
-        <p class="text-caption text-medium-emphasis mt-1">{{ t('orderList.documentsNote') }}</p>
+        <OrderItems :order-id="current.id" :currency="current.currency" />
       </v-card-text>
     </v-card>
 
