@@ -1198,7 +1198,7 @@ final class Checker
                 $extension = EncoderDetector::loaderExtension($encoder);
                 $loaders[] = $encoder . ($extension !== null ? ' (Erweiterung „' . $extension . '“, in diesem PHP ' . (\extension_loaded($extension) ? 'geladen' : 'nicht geladen') . ')' : '');
             }
-            $this->report->add('Plugins', STATUS_WARNING, 'Loader für verschlüsselte Plugins', 'Aktive Plugins sind verschlüsselt. Sie laufen nur, wenn der passende Loader auch für die neue PHP-Version installiert ist und der Hersteller eine für diese PHP-Version verschlüsselte Fassung liefert.', 'Beim Hersteller eine Fassung für PHP 8.3, 8.4 oder 8.5 anfordern und beim Hoster klären, ob der Loader für die neue PHP-Version verfügbar ist.', $loaders);
+            $this->report->add('Plugins', STATUS_WARNING, 'Loader für verschlüsselte Plugins', 'Aktive Plugins sind verschlüsselt. Sie laufen nur, wenn der passende Loader auch für die neue PHP-Version installiert ist und der Hersteller eine für diese PHP-Version verschlüsselte Fassung liefert.', 'Nicht mehr benötigte verschlüsselte Plugins vor dem Umstieg entfernen. Für die übrigen beim Hersteller eine aktuelle Fassung anfordern (möglichst unverschlüsselt, sonst für PHP 8.3, 8.4 oder 8.5) und beim Hoster klären, ob der Loader für die neue PHP-Version verfügbar ist.', $loaders);
         }
     }
 
@@ -1260,7 +1260,7 @@ final class Checker
         if ($scan['encoded'] !== []) {
             $encoders = array_keys($scan['encoded']);
             $findings[] = sprintf('Verschlüsselte Dateien gefunden (%s, Anzahl: %d).', implode(', ', $encoders), array_sum($scan['encoded']));
-            $advice[] = 'Verschlüsselte Plugins kann niemand außer dem Hersteller anpassen; eine Fassung für die neue PHP-Version beim Hersteller anfordern.';
+            $advice[] = 'Verschlüsselte Plugins sind eine Altlast: Shopware hat die ionCube-Prüfung mit Version 5.5 aus dem Plugin-Manager entfernt (UPGRADE-5.5.md), und niemand außer dem Hersteller kann sie anpassen. Das Plugin entfernen, wenn es nicht mehr gebraucht wird, sonst beim Hersteller eine aktuelle, unverschlüsselte Fassung oder eine Fassung für die neue PHP-Version anfordern.';
             if ($isActive) {
                 foreach ($encoders as $encoder) {
                     $this->encodersInUse[] = $encoder;
