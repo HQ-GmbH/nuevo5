@@ -369,6 +369,12 @@ return array_replace_recursive([
         'cacheNamespace' => null, // Custom namespace for doctrine cache provider (optional; null = auto-generated namespace)
         'validOperators' => [], // Additional allowed QueryBuilder operators
     ],
+    // nuevo5: paths of the new backend and of the Admin API below the base path of the installation
+    // (docs/BACKEND-ARCHITEKTUR.md). One path segment each, lower case letters, digits and hyphens.
+    'admin' => [
+        'path' => 'admin',
+        'api_path' => 'admin-api',
+    ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,

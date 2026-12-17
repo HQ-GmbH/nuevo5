@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-17; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Models\Shop\Locale;
 use Shopware\Models\User\Role;
@@ -110,6 +114,15 @@ class Shopware_Controllers_Backend_Login extends Shopware_Controllers_Backend_Ex
             $lockedUntil = $lockedUntil->toString(Zend_Date::ISO_8601);
         }
 
+        // nuevo5: one sign-in for both backends; the session cookie also for the Admin API path
+        if ($result->isValid()) {
+            $this->get(BackendSessionManager::class)->addApiCookie(
+                $this->Request(),
+                $this->Response(),
+                $this->get('backendsession')->getId()
+            );
+        }
+
         $this->View()->assign([
             'success' => $result->isValid(),
             'user' => $result->getIdentity(),
@@ -126,6 +139,8 @@ class Shopware_Controllers_Backend_Login extends Shopware_Controllers_Backend_Ex
     public function logoutAction()
     {
         Shopware()->Container()->get('auth')->clearIdentity();
+        // nuevo5: also remove the session cookie of the Admin API path
+        $this->get(BackendSessionManager::class)->clearCookies($this->Request(), $this->Response());
         $this->redirect('backend');
     }
 
