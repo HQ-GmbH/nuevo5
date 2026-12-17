@@ -87,7 +87,7 @@ class AttributeFieldMapperTest extends TestCase
         foreach (['single_selection', 'multi_selection', 'unbekannt'] as $type) {
             static::assertSame(
                 ['unsupported' => ['name' => 'attr7', 'label' => 'Bezeichnung', 'reason' => 'type']],
-                AttributeFieldMapper::map(self::attribute(['type' => $type]))
+                AttributeFieldMapper::map(self::column(['type' => $type]))
             );
         }
     }
@@ -99,7 +99,7 @@ class AttributeFieldMapperTest extends TestCase
      */
     private static function field(array $overrides): array
     {
-        $result = AttributeFieldMapper::map(self::attribute($overrides));
+        $result = AttributeFieldMapper::map(self::column($overrides));
         static::assertArrayHasKey('field', $result);
 
         return $result['field'];
@@ -110,7 +110,7 @@ class AttributeFieldMapperTest extends TestCase
      *
      * @return array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>}
      */
-    private static function attribute(array $overrides): array
+    private static function column(array $overrides): array
     {
         /** @var array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>} $attribute */
         $attribute = $overrides + ['name' => 'attr7', 'type' => 'string', 'label' => 'Bezeichnung', 'helpText' => null, 'supportText' => null, 'readonly' => false, 'translatable' => true, 'defaultValue' => 'Vorgabe', 'options' => []];
