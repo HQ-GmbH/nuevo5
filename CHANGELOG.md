@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend, Schritt C2b: generische Listen und Plugin-Liste** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`).
+  - Listen-Schema der Admin-API (`Nuevo5\AdminApi\Listing\ListDefinition`, `ListColumn`): `limit` (1–500), `page`, `sort` (bis 3 Spalten), `filter[spalte]` bzw. `filter[spalte][operator]` (`eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in`), `q`; nur freigegebene Spalten, alle Werte als gebundene Parameter, sonst `400`. Antwort `data` und `meta`. Beschreibung je Bereich unter `/v1/<bereich>/schema`.
+  - Endpunkte `GET /v1/plugins` und `GET /v1/plugins/schema` (Recht `pluginmanager` / `read`).
+  - Neues Backend: Komponente `ResourceList.vue` (Blättern, Sortieren, Suche und Ja/Nein-Filter auf dem Server) und Seite „Plugins“ mit Zugang zur Plugin-Konfiguration. Installieren und Aktualisieren bleiben vorerst im Plugin-Manager des klassischen Backends.
+  *New backend: generic lists and the plugin list.*
 - **Neues Backend, Schritt C2a: Plugin-Konfiguration mit generischem Formular** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Generische Bausteine (C2)“, entschieden am 17.12.2026).
   - Admin-API: `GET /v1/plugins/configurable`, `GET` und `PUT /v1/plugins/{name}/config?shopId=` (Rechte `config` read/update wie im Ext-JS-Backend). Feldbeschreibungen aus `config.xml` (`Nuevo5\AdminApi\Form\ConfigFieldMapper`), Prüfung jedes Werts auf dem Server (`FieldValidator`), Fehler je Feld als `422` mit `errors`. Speichern über den Konfigurations-Writer von Shopware mit Vererbung zwischen Shops; `null` setzt auf den geerbten Wert zurück.
   - Sicherheit: gespeicherte Passwörter verlassen den Server nicht (nur `isSet`); Beschreibungen und Beschriftungen nur als Text; kein Ext-JS-Code aus Formularen. Elemente, die nur Ext JS darstellen kann (eigener Ext-JS-Code, Auswahllisten aus Ext JS, Datum, Uhrzeit, Intervall, Medienauswahl, Bäume, Schaltflächen), erscheinen als Hinweis mit Link zum Plugin-Manager im Kompatibilitätsmodus.

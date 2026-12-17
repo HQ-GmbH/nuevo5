@@ -114,6 +114,32 @@ Bei `422` steht in `errors` je Feld ein Code: `unknown` (Feld gibt es nicht), `u
  "errors": [{"field": "timeout", "code": "max"}]}
 ```
 
+## Listen
+
+Alle Listen-Endpunkte folgen demselben Schema (Schritt C2b):
+
+| Parameter | Bedeutung |
+|---|---|
+| `limit` | Zeilen je Seite, 1 bis 500, Standard 25 |
+| `page` | Seite, ab 1 |
+| `sort` | bis zu 3 Spalten, durch Komma getrennt; `-` davor sortiert absteigend, z. B. `sort=-active,label` |
+| `filter[spalte]=wert` | gleich |
+| `filter[spalte][operator]=wert` | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in` (Werte durch Komma getrennt) |
+| `q` | Suche in den dafür freigegebenen Spalten, höchstens 100 Zeichen |
+
+Welche Spalten sortiert, gefiltert und durchsucht werden können, nennt `GET /v1/<bereich>/schema` (`columns` mit `name`, `type`, `sortable`, `filters`, `searchable`). Wahrheitswerte als `true`/`false`, Datumswerte als `JJJJ-MM-TT` oder ISO 8601. Alles andere ergibt `400`. Antwort:
+
+```json
+{"data": [{"name": "SwagExample", "active": true}], "meta": {"total": 42, "page": 1, "limit": 25}}
+```
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -H "Authorization: Bearer $NV5_TOKEN" \
+  "https://shop.example/admin-api/v1/plugins?filter%5Bactive%5D=true&sort=label&limit=50"
+```
+
 ## Anbindungen mit Zugangsschlüssel
 
 Für Warenwirtschaft, Skripte oder Assistenten gibt es Zugangsschlüssel statt Benutzername und Passwort (seit C1d). Ein Schlüssel hat die Rechte einer Rolle des Backends, ein optionales Ablaufdatum und lässt sich jederzeit widerrufen.
@@ -195,6 +221,14 @@ Angemeldet mit Sitzung, Recht `usermanager` / `delete`, mit `X-CSRF-Token`. Antw
 ### `GET /v1/roles` – Rollen
 
 Angemeldet, Recht `usermanager` / `read`. Alle Rollen des Backends mit `id`, `name`, `description`, `enabled` und `admin` (alle Rechte), sortiert nach Name. Das neue Backend nutzt die Liste bei der Auswahl der Rolle eines Zugangsschlüssels.
+
+### `GET /v1/plugins` – Plugins
+
+Angemeldet, Recht `pluginmanager` / `read` (wie der Plugin-Manager im Ext-JS-Backend). Liste nach dem Listen-Schema mit `name`, `label` (in der Sprache des Benutzers; sortiert wird nach der Grundbezeichnung), `version`, `author`, `source`, `active`, `installed`, `installedAt`, `updatedAt`, `hasConfig`. Suche in Name, Bezeichnung und Hersteller. Standardsortierung `label`.
+
+### `GET /v1/plugins/schema` – Spalten der Plugin-Liste
+
+Angemeldet, Recht `pluginmanager` / `read`. Spalten mit Sortierung, Filtern und Suche (siehe „Listen“).
 
 ### `GET /v1/plugins/configurable` – Plugins mit Konfiguration
 

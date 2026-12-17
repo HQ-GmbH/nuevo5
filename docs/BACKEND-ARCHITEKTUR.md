@@ -76,7 +76,7 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 
 ### Listen
 
-- Das Listen-Schema der Admin-API (siehe „Antworten und Fehler“) wird festgelegt als: `limit` (1 bis 500, Standard 25), `page` (ab 1), `sort` (`feld` aufsteigend, `-feld` absteigend, mehrere durch Komma), `filter[feld]=wert` und `filter[feld][op]=wert` mit `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in`, dazu `q` für die Suche. Antwort: `{"data": [...], "meta": {"total": …, "page": …, "limit": …}}`.
+- Das Listen-Schema der Admin-API (siehe „Antworten und Fehler“) wird festgelegt als: `limit` (1 bis 500, Standard 25), `page` (ab 1), `sort` (`feld` aufsteigend, `-feld` absteigend, mehrere durch Komma), `filter[feld]=wert` und `filter[feld][op]=wert` mit `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in`, dazu `q` für die Suche. Antwort: `{"data": [...], "meta": {"total": …, "page": …, "limit": …}}`. Höchstens drei Sortierspalten, bei `in` höchstens 100 Werte, Suche höchstens 100 Zeichen.
 - Jeder Listen-Endpunkt erlaubt nur die Felder, die er ausdrücklich zum Sortieren und Filtern freigibt; andere Angaben ergeben `400`. Abfragen laufen nur mit gebundenen Parametern.
 - Jeder Bereich liefert seine Beschreibung unter `GET /v1/<bereich>/schema`: Spalten, Sortierung, Filter und die Feldbeschreibungen für das Formular. Daraus baut das neue Backend Liste, Filterleiste und Formular.
 
@@ -90,7 +90,7 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
 | C2a | Stand: in Arbeit seit 17.12.2026. Feldbeschreibung, Prüfung auf dem Server, Formular-Komponente in Vue; Plugin-Konfiguration aus `config.xml` lesen und speichern, je Shop | Funktionstests: alle darstellbaren Typen, Pflichtfelder, ungültige Werte, Passwortfelder, fehlende Rechte; Plugin-Konfiguration auf den Testshops von Hand geprüft |
-| C2b | Listen-Schema, Listen-Komponente in Vue (Sortierung, Filter, Seiten, Suche); erster Einsatz: Liste der installierten Plugins mit Zugang zur Konfiguration | Funktionstests für Sortierung, Filter, Grenzen und abgelehnte Felder |
+| C2b | Stand: in Arbeit seit 17.12.2026. Listen-Schema (`Nuevo5\AdminApi\Listing\ListDefinition`), Listen-Komponente in Vue (Sortierung, Filter, Seiten, Suche); erster Einsatz: Liste der installierten Plugins mit Zugang zur Konfiguration | Funktionstests für Sortierung, Filter, Grenzen und abgelehnte Felder |
 | C2c | Freitextfelder: Feldbeschreibung aus `s_attribute_configuration`, Formularteil für Freitextfelder zum Einbau in die Module von C3. Die Verwaltung der Freitextfelder bleibt vorerst im Kompatibilitätsmodus | Funktionstests: Typen, Auswahllisten, nur Felder mit `display_in_backend` |
 
 Danach folgt die Oberfläche des Plugin-Migrationstools (M1c) als erstes Vue-Modul.

@@ -25,6 +25,8 @@ tags:
     description: Access tokens of integrations (ERP, scripts, assistants)
   - name: configuration
     description: Configuration of plugins (config.xml)
+  - name: plugins
+    description: Installed and available plugins
 paths:
   /v1/auth/login:
     post:
@@ -176,6 +178,63 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins:
+    get:
+      tags: [plugins]
+      operationId: plugins.list
+      summary: Plugins as a list (list schema, see /v1/plugins/schema)
+      description: >-
+        Needs the privilege pluginmanager/read. Sortable and filterable columns: GET /v1/plugins/schema.
+        Search (q) in name, label and author.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of plugins
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, version, author, source, active, installed, installedAt, updatedAt, hasConfig]
+                      properties:
+                        name: {type: string}
+                        label: {type: string, description: 'in the language of the user'}
+                        version: {type: string}
+                        author: {type: [string, 'null']}
+                        source: {type: string, example: Community}
+                        active: {type: boolean}
+                        installed: {type: boolean}
+                        installedAt: {type: [string, 'null'], format: date-time}
+                        updatedAt: {type: [string, 'null'], format: date-time}
+                        hasConfig: {type: boolean, description: 'has a configuration form (GET /v1/plugins/{name}/config)'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/schema:
+    get:
+      tags: [plugins]
+      operationId: plugins.schema
+      summary: Columns of the plugin list for sorting, filtering and search
+      description: Needs the privilege pluginmanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/configurable:
     get:
       tags: [configuration]
@@ -308,6 +367,37 @@ components:
       required: true
       description: CSRF token from the sign-in answer or GET /v1/me
       schema: {type: string}
+    ListLimit:
+      name: limit
+      in: query
+      description: Rows per page, 1 to 500
+      schema: {type: integer, minimum: 1, maximum: 500, default: 25}
+    ListPage:
+      name: page
+      in: query
+      description: Page, from 1
+      schema: {type: integer, minimum: 1, default: 1}
+    ListSort:
+      name: sort
+      in: query
+      description: 'Up to 3 sortable columns, comma-separated; "-" for descending, e.g. "-active,label"'
+      schema: {type: string}
+    ListFilter:
+      name: filter
+      in: query
+      style: deepObject
+      explode: true
+      description: >-
+        filter[column]=value (equals) or filter[column][operator]=value. Operators per column in the list schema:
+        eq, ne, lt, lte, gt, gte, contains, in (comma-separated). Booleans as true/false, dates as YYYY-MM-DD or ISO 8601.
+      schema:
+        type: object
+        additionalProperties: true
+    ListSearch:
+      name: q
+      in: query
+      description: Search text, at most 100 characters
+      schema: {type: string, maxLength: 100}
     PluginName:
       name: name
       in: path
@@ -344,6 +434,30 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
+    ListMeta:
+      type: object
+      required: [total, page, limit]
+      properties:
+        total: {type: integer, description: 'rows matching filters and search'}
+        page: {type: integer}
+        limit: {type: integer}
+    ListSchema:
+      type: object
+      required: [columns, defaultSort, maxLimit]
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name, type, sortable, filters, searchable]
+            properties:
+              name: {type: string}
+              type: {type: string, enum: [string, integer, boolean, datetime]}
+              sortable: {type: boolean}
+              filters: {type: array, items: {type: string, enum: [eq, ne, lt, lte, gt, gte, contains, in]}}
+              searchable: {type: boolean, description: 'included in the search with q'}
+        defaultSort: {type: string}
+        maxLimit: {type: integer}
     PluginConfig:
       type: object
       required: [plugin, shopId, shops, fields, unsupported]

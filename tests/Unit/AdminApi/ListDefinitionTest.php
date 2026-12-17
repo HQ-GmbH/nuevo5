@@ -1,0 +1,150 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\AdminApi;
+
+use InvalidArgumentException;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Listing\ListColumn;
+use Nuevo5\AdminApi\Listing\ListDefinition;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * List schema of the Admin API (C2b): parsing of limit, page, sort, filters and search.
+ */
+class ListDefinitionTest extends TestCase
+{
+    public function testDefaults(): void
+    {
+        $query = self::definition()->parse(Request::create('/x'));
+        static::assertSame(25, $query->limit);
+        static::assertSame(1, $query->page);
+        static::assertSame(0, $query->offset());
+        static::assertCount(1, $query->sort);
+        static::assertSame('name', $query->sort[0]['column']->name);
+        static::assertFalse($query->sort[0]['descending']);
+        static::assertSame([], $query->filters);
+        static::assertNull($query->search);
+    }
+
+    public function testFullRequest(): void
+    {
+        $query = self::definition()->parse(Request::create('/x', 'GET', [
+            'limit' => '50',
+            'page' => '3',
+            'sort' => '-active,name',
+            'filter' => ['active' => 'true', 'count' => ['gte' => '2', 'in' => '1,2,3'], 'createdAt' => ['lt' => '2026-12-17'], 'name' => ['contains' => 'pay']],
+            'q' => '  paypal ',
+        ]));
+        static::assertSame(50, $query->limit);
+        static::assertSame(100, $query->offset());
+        static::assertTrue($query->sort[0]['descending']);
+        static::assertSame('active', $query->sort[0]['column']->name);
+        $filters = array_map(static fn (array $filter): array => [$filter['column']->name, $filter['operator'], $filter['value']], $query->filters);
+        static::assertSame([
+            ['active', 'eq', true],
+            ['count', 'gte', 2],
+            ['count', 'in', [1, 2, 3]],
+            ['createdAt', 'lt', '2026-12-17 00:00:00'],
+            ['name', 'contains', 'pay'],
+        ], $filters);
+        static::assertSame('paypal', $query->search);
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>}>
+     */
+    public static function invalidRequests(): iterable
+    {
+        yield 'limit too high' => [['limit' => '501']];
+        yield 'limit zero' => [['limit' => '0']];
+        yield 'limit not a number' => [['limit' => '1e3']];
+        yield 'page negative' => [['page' => '-1']];
+        yield 'unknown sort' => [['sort' => 'password']];
+        yield 'not sortable' => [['sort' => 'secret']];
+        yield 'too many sort columns' => [['sort' => 'name,active,count,createdAt']];
+        yield 'unknown filter' => [['filter' => ['password' => 'x']]];
+        yield 'not filterable' => [['filter' => ['secret' => 'x']]];
+        yield 'operator not allowed' => [['filter' => ['active' => ['gt' => '1']]]];
+        yield 'unknown operator' => [['filter' => ['name' => ['like' => 'x']]]];
+        yield 'nested value' => [['filter' => ['name' => ['eq' => ['x']]]]];
+        yield 'integer filter' => [['filter' => ['count' => '1.5']]];
+        yield 'boolean filter' => [['filter' => ['active' => 'yes']]];
+        yield 'date filter' => [['filter' => ['createdAt' => ['lt' => 'yesterday']]]];
+        yield 'filter not an array' => [['filter' => 'x']];
+        yield 'search too long' => [['q' => str_repeat('a', 101)]];
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    #[DataProvider('invalidRequests')]
+    public function testInvalidRequestsAreRejected(array $parameters): void
+    {
+        try {
+            self::definition()->parse(Request::create('/x', 'GET', $parameters));
+            static::fail('A ProblemException was expected.');
+        } catch (ProblemException $problem) {
+            static::assertSame(400, $problem->getStatus());
+        }
+    }
+
+    public function testSearchNeedsSearchableColumns(): void
+    {
+        $definition = new ListDefinition([new ListColumn('name', 't.name')], 'name', 't.id');
+        $this->expectException(ProblemException::class);
+        $definition->parse(Request::create('/x', 'GET', ['q' => 'x']));
+    }
+
+    public function testDescribe(): void
+    {
+        $schema = self::definition()->describe();
+        static::assertSame('name', $schema['defaultSort']);
+        static::assertSame(500, $schema['maxLimit']);
+        $columns = array_column($schema['columns'], null, 'name');
+        static::assertSame(['eq', 'ne', 'contains', 'in'], $columns['name']['filters']);
+        static::assertSame(['eq'], $columns['active']['filters']);
+        static::assertSame([], $columns['secret']['filters']);
+        static::assertFalse($columns['secret']['sortable']);
+    }
+
+    public function testDefinitionErrorsAreProgrammingErrors(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new ListDefinition([new ListColumn('name', 't.name')], 'unknown', 't.id');
+    }
+
+    public function testColumnNames(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new ListColumn('na-me', 't.name');
+    }
+
+    private static function definition(): ListDefinition
+    {
+        return new ListDefinition([
+            new ListColumn('name', 't.name', searchable: true),
+            new ListColumn('active', 't.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('count', 't.count', ListColumn::TYPE_INTEGER),
+            new ListColumn('createdAt', 't.created_at', ListColumn::TYPE_DATETIME),
+            new ListColumn('secret', 't.secret', sortable: false, filterable: false),
+        ], 'name', 't.id');
+    }
+}

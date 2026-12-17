@@ -200,7 +200,10 @@ class PluginConfigService
         $this->cache->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, [CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)]);
     }
 
-    private static function pluginLabel(string $label, mixed $translations, string $language): string
+    /**
+     * Label of a plugin in the language of the user (s_core_plugins.translations), else its label.
+     */
+    public static function pluginLabel(string $label, mixed $translations, string $language): string
     {
         return self::translation($translations, $language, 'label') ?? $label;
     }
