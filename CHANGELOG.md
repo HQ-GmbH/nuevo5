@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Customer Streams (Vorschau)** (2026-12-17, Roadmap C3a6c, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Seite „Customer Streams (Vorschau)“: Liste mit Löschen, „Kunden analysieren“ mit Indizierung aller dynamischen Streams in Schritten, Tabelle „Umsatz je Stream“.
+  - Stream-Detail: Stammdaten, Einfrieren, alle 35 Bedingungen mit Fehlern am Feld, Vorschau der passenden Kunden, zugeordnete Kunden (zuordnen und entfernen bei statischen Streams), „Stream indizieren“, Säulendiagramm „Bestellungen je Monat“ mit Tabellenansicht, Freitextfelder.
+  - Customer Streams auf der Kunden-Detailseite verlinkt.
+  *New backend: customer streams (preview).*
 - **Admin-API: Customer Streams** (2026-12-17, Roadmap C3a6, erster Teil; `docs/admin-api/README.md`, Abschnitt „Customer Streams“).
   - Liste, Detail, Anlegen, Ändern, Löschen, Vorschau der passenden Kunden, zugeordnete Kunden, Kunden statischen Streams zuordnen und entfernen.
   - Bedingungen als geprüfte Liste (`type` und Parameter) statt Klassennamen; gespeichert im bisherigen Format, Bedingungen von Plugins bleiben erhalten.

@@ -332,11 +332,11 @@ Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Antwort `20
 
 ### `GET /v1/customers/{id}/orders` – Bestellungen eines Kunden
 
-Angemeldet, Recht `customer` / `detail` und zusätzlich `order` / `read` (sonst `403`). Wie im Ext-JS-Backend ohne stornierte (Status `-1`) und nicht abgeschlossene Bestellungen (Status `4`). Parameter: `page` (ab 1), `limit` (1 bis 100, Standard 20), `sort` (`orderTime`, `number`, `invoiceAmount`, `orderStatus`, `paymentStatus`; mit `-` absteigend, Standard `-orderTime`), `search` (Bestellnummer, Zahlungs- oder Versandart vom Anfang an, Rechnungsbetrag mit `,` oder `.`). Antwort: `items` mit `id`, `number`, `orderTime`, `invoiceAmount`, `currency`, `payment` und `dispatch` (`id`, `name` in der Sprache des Benutzers, `null` wenn gelöscht), `orderStatus` und `paymentStatus` (`id`, `name`), dazu `total`, `page`, `limit`. `400` bei ungültigen Parametern, `404` bei unbekanntem Kunden.
+Angemeldet, Recht `customer` / `detail` und zusätzlich `order` / `read` (sonst `403`). Wie im Ext-JS-Backend ohne Bestellungen mit Status `-1` („Abgebrochen“) und `4` („Storniert / Abgelehnt“). Parameter: `page` (ab 1), `limit` (1 bis 100, Standard 20), `sort` (`orderTime`, `number`, `invoiceAmount`, `orderStatus`, `paymentStatus`; mit `-` absteigend, Standard `-orderTime`), `search` (Bestellnummer, Zahlungs- oder Versandart vom Anfang an, Rechnungsbetrag mit `,` oder `.`). Antwort: `items` mit `id`, `number`, `orderTime`, `invoiceAmount`, `currency`, `payment` und `dispatch` (`id`, `name` in der Sprache des Benutzers, `null` wenn gelöscht), `orderStatus` und `paymentStatus` (`id`, `name`), dazu `total`, `page`, `limit`. `400` bei ungültigen Parametern, `404` bei unbekanntem Kunden.
 
 ### `GET /v1/customers/{id}/orders/chart` – Umsatz je Monat
 
-Rechte wie bei der Liste. Parameter `from` und `to` (`YYYY-MM-DD`, beide Tage eingeschlossen); Standard: die letzten zwölf Monate bis heute. Höchstens 120 Monate. Antwort: `from`, `to` und `months` mit jedem Monat des Zeitraums (`month` als `YYYY-MM`, `amount`, `count`), auch Monaten ohne Bestellung. Beträge sind wie im Ext-JS-Backend die Rechnungsbeträge ohne Umrechnung der Währung, ohne stornierte und nicht abgeschlossene Bestellungen.
+Rechte wie bei der Liste. Parameter `from` und `to` (`YYYY-MM-DD`, beide Tage eingeschlossen); Standard: die letzten zwölf Monate bis heute. Höchstens 120 Monate. Antwort: `from`, `to` und `months` mit jedem Monat des Zeitraums (`month` als `YYYY-MM`, `amount`, `count`), auch Monaten ohne Bestellung. Beträge sind wie im Ext-JS-Backend die Rechnungsbeträge ohne Umrechnung der Währung, ohne Bestellungen mit Status `-1` und `4`.
 
 ### Customer Streams
 
@@ -402,7 +402,7 @@ Angemeldet, Recht `customerstream` / `save`; mit Sitzung zusätzlich `X-CSRF-Tok
 
 ### `GET /v1/customer-streams/chart` – Bestellungen je Monat
 
-Angemeldet, Recht `customerstream` / `charts`. Parameter `months` (1 bis 120, Standard 12, bis einschließlich des laufenden Monats) und `streamId` (nur die Kunden des Streams, sonst alle). Je Monat `month` (`YYYY-MM`), `orderCount`, `minAmount` und `maxAmount` (kleinster und größter Rechnungsbetrag), `averageProductAmount` (Durchschnittspreis eines Artikels); Beträge in der Standardwährung, ohne stornierte Bestellungen, wie im Ext-JS-Backend.
+Angemeldet, Recht `customerstream` / `charts`. Parameter `months` (1 bis 120, Standard 12, bis einschließlich des laufenden Monats) und `streamId` (nur die Kunden des Streams, sonst alle). Je Monat `month` (`YYYY-MM`), `orderCount`, `minAmount` und `maxAmount` (kleinster und größter Rechnungsbetrag), `averageProductAmount` (Durchschnittspreis eines Artikels); Beträge in der Standardwährung, ohne Bestellungen mit Status `-1` („Abgebrochen“), wie im Ext-JS-Backend.
 
 ### `GET /v1/customer-streams/chart/amount-per-stream` – Umsatz je Stream
 

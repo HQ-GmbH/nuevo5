@@ -463,7 +463,7 @@ onMounted(load);
         <v-card :title="t('customer.streams')" class="mb-4">
           <v-card-text>
             <div v-if="customer.streams.length > 0" class="d-flex flex-wrap ga-2">
-              <v-chip v-for="stream in customer.streams" :key="stream.id" size="small">{{ stream.name }}</v-chip>
+              <v-chip v-for="stream in customer.streams" :key="stream.id" size="small" :to="{ name: 'customer-stream', params: { id: String(stream.id) } }">{{ stream.name }}</v-chip>
             </div>
             <span v-else>{{ t('customer.noStreams') }}</span>
           </v-card-text>

@@ -627,8 +627,8 @@ paths:
       operationId: customers.orders.list
       summary: Orders of a customer
       description: >-
-        Needs the privileges customer/detail and order/read. Cancelled orders (status -1) and orders whose payment
-        was not completed (status 4) are left out.
+        Needs the privileges customer/detail and order/read. Orders with status -1 (cancelled) and 4 (cancelled/rejected)
+        are left out.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
@@ -1056,7 +1056,7 @@ paths:
       operationId: customer_streams.chart
       summary: Orders per month of all customers or of a stream
       description: >-
-        Needs the privilege customerstream/charts. Amounts in the default currency, without cancelled orders.
+        Needs the privilege customerstream/charts. Amounts in the default currency, without orders with status -1 (cancelled).
       parameters:
         - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 120, default: 12}}
         - {name: streamId, in: query, schema: {type: integer, minimum: 1}}

@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Ext JS backend (Shopware_Controllers_Backend_Customer::getOrdersAction and getOrderChartAction): list with search,
  * sorting and paging, sales per month for the chart.
  *
- * Like there, cancelled orders (status -1) and orders whose payment was not completed (status 4) are left out, and
+ * Like there, orders with status -1 (cancelled) and 4 (cancelled/rejected) are left out, and
  * amounts are the invoice amounts of the orders without currency conversion.
  *
  * Privileges: resource "customer" "detail" and resource "order" "read".

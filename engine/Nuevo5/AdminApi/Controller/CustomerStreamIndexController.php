@@ -147,8 +147,8 @@ final class CustomerStreamIndexController
 
     /**
      * Orders per month of all customers or of the customers of one stream: number, smallest and largest invoice amount
-     * and average price of an article (in the default currency), as the chart of the Ext JS backend. Cancelled
-     * orders (status -1) do not count.
+     * and average price of an article (in the default currency), as the chart of the Ext JS backend. Orders with
+     * status -1 (cancelled) do not count.
      *
      * @return array{from: string, to: string, months: list<array{month: string, orderCount: int, minAmount: float, maxAmount: float, averageProductAmount: float}>}
      */
