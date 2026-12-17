@@ -258,6 +258,38 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [customers]
+      operationId: customers.create
+      summary: Create a customer with its first address
+      description: >-
+        Needs the privilege customer/create. Creates through the customer resource of the REST API (registration
+        service of the shop); the address becomes the default billing and shipping address. No e-mail is sent.
+        Required: email, customerGroupKey, languageShopId, firstname, lastname, newPassword, billingAddress (and
+        salutation if the shop requires it).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CustomerInput'}
+                - type: object
+                  properties:
+                    billingAddress: {$ref: '#/components/schemas/CustomerAddressInput'}
+      responses:
+        '201':
+          description: The new customer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Customer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/customers/schema:
     get:
       tags: [customers]
@@ -298,7 +330,124 @@ paths:
                     items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/customers/form-options:
+    get:
+      tags: [customers]
+      operationId: customers.form_options
+      summary: Choices and settings for the customer form
+      description: >-
+        Needs the privilege customer/read. Customer groups, shops, countries with states, salutations of the setting
+        shopsalutations with labels in the language of the user, settings of the shop and the free text fields of
+        s_user_attributes.
+      responses:
+        '200':
+          description: Choices and settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customerGroups, shops, countries, salutations, settings, attributes]
+                properties:
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}
+                  shops:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  countries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, stateRequired, states]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        stateRequired: {type: boolean}
+                        states:
+                          type: array
+                          items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  salutations:
+                    type: array
+                    items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  settings:
+                    type: object
+                    properties:
+                      salutationRequired: {type: boolean}
+                      managedNumbers: {type: boolean, description: 'the shop assigns customer numbers; the number cannot be changed'}
+                      minPasswordLength: {type: integer}
+                      showPhone: {type: boolean}
+                      phoneRequired: {type: boolean}
+                      showAdditionalAddressLine1: {type: boolean}
+                      additionalAddressLine1Required: {type: boolean}
+                      showAdditionalAddressLine2: {type: boolean}
+                      additionalAddressLine2Required: {type: boolean}
+                  attributes:
+                    type: object
+                    required: [fields, unsupported]
+                    properties:
+                      fields:
+                        type: array
+                        items: {$ref: '#/components/schemas/AttributeField'}
+                      unsupported:
+                        type: array
+                        items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/customers/{id}:
+    get:
+      tags: [customers]
+      operationId: customers.detail
+      summary: A customer
+      description: >-
+        Needs the privilege customer/detail. Never returns the password or its hash. "changed" is needed to save.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The customer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Customer'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [customers]
+      operationId: customers.update
+      summary: Change a customer
+      description: >-
+        Needs the privilege customer/update. Only the fields sent are changed. "changed" (value of the last read) is
+        required; if the customer was saved in the meantime the answer is 409 (code "changed") unless "force" is true.
+        Saves through the customer resource of the REST API, which checks the customer and its default addresses.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CustomerInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read'}
+                    force: {type: boolean, description: 'save even if the customer was changed in the meantime'}
+      responses:
+        '200':
+          description: The saved customer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Customer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
     delete:
       tags: [customers]
       operationId: customers.delete
@@ -852,6 +1001,100 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
+    Customer:
+      type: object
+      required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, stats, streams, attributes]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        email: {type: string}
+        active: {type: boolean}
+        guest: {type: boolean, description: 'quick order without account'}
+        customerGroupKey: {type: string}
+        languageShopId: {type: integer}
+        languageShop: {type: [string, 'null']}
+        shopId: {type: integer}
+        shop: {type: [string, 'null']}
+        language: {type: [string, 'null']}
+        salutation: {type: string}
+        title: {type: [string, 'null']}
+        firstname: {type: string}
+        lastname: {type: string}
+        birthday: {type: [string, 'null'], format: date}
+        internalComment: {type: string}
+        newsletter: {type: boolean}
+        lockedUntil: {type: [string, 'null'], format: date-time, description: 'only while the account is locked'}
+        firstLogin: {type: [string, 'null'], format: date-time}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, send it back with PUT'}
+        stats:
+          type: object
+          required: [orderCount, amount, paymentFailureAmount]
+          properties:
+            orderCount: {type: integer, description: 'orders except status -1 and 4'}
+            amount: {type: number}
+            paymentFailureAmount: {type: number, description: 'orders with payment status 16'}
+        streams:
+          type: array
+          items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        defaultBillingAddress: {oneOf: [{$ref: '#/components/schemas/CustomerAddress'}, {type: 'null'}]}
+        defaultShippingAddress: {oneOf: [{$ref: '#/components/schemas/CustomerAddress'}, {type: 'null'}]}
+        attributes: {type: object, additionalProperties: true, description: 'values of the free text fields'}
+    CustomerAddress:
+      type: object
+      required: [id, firstname, lastname]
+      properties:
+        id: {type: integer}
+        company: {type: [string, 'null']}
+        department: {type: [string, 'null']}
+        salutation: {type: [string, 'null']}
+        title: {type: [string, 'null']}
+        firstname: {type: string}
+        lastname: {type: string}
+        street: {type: [string, 'null']}
+        additionalAddressLine1: {type: [string, 'null']}
+        additionalAddressLine2: {type: [string, 'null']}
+        zipcode: {type: [string, 'null']}
+        city: {type: [string, 'null']}
+        state: {type: [string, 'null']}
+        country: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        vatId: {type: [string, 'null']}
+    CustomerInput:
+      type: object
+      properties:
+        email: {type: string, maxLength: 70}
+        active: {type: boolean}
+        customerGroupKey: {type: string}
+        languageShopId: {type: integer}
+        number: {type: string, maxLength: 30}
+        salutation: {type: string}
+        title: {type: [string, 'null'], maxLength: 100}
+        firstname: {type: string, maxLength: 255}
+        lastname: {type: string, maxLength: 255}
+        birthday: {type: [string, 'null'], format: date}
+        internalComment: {type: [string, 'null']}
+        newPassword: {type: [string, 'null'], description: 'at least as long as the setting minpassword; empty keeps the password'}
+        attributes: {type: object, additionalProperties: true}
+    CustomerAddressInput:
+      type: object
+      required: [firstname, lastname, street, zipcode, city, countryId]
+      properties:
+        salutation: {type: string}
+        title: {type: string}
+        company: {type: string}
+        department: {type: string}
+        vatId: {type: string}
+        firstname: {type: string, maxLength: 50}
+        lastname: {type: string, maxLength: 60}
+        street: {type: string}
+        additionalAddressLine1: {type: string}
+        additionalAddressLine2: {type: string}
+        zipcode: {type: string, maxLength: 50}
+        city: {type: string, maxLength: 70}
+        countryId: {type: integer}
+        stateId: {type: [integer, 'null']}
+        phone: {type: string, maxLength: 40}
     CustomerListItem:
       type: object
       required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday]

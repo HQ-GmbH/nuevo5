@@ -101,10 +101,16 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
+        <service id="Nuevo5\AdminApi\Form\AttributeForm" class="Nuevo5\AdminApi\Form\AttributeForm">
             <argument type="service" id="shopware_attribute.table_mapping"/>
             <argument type="service" id="shopware_attribute.crud_service"/>
             <argument type="service" id="snippets"/>
+            <argument type="service" id="shopware_attribute.data_loader"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -112,6 +118,17 @@
             <argument type="service" id="dbal_connection"/>
             <!-- REST resource only when deleting; the list reads with DBAL -->
             <argument type="service_closure" id="shopware.api.customer"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerDetailController" class="Nuevo5\AdminApi\Controller\CustomerDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="validator.email"/>
+            <argument type="service" id="shopware.number_range_incrementer"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

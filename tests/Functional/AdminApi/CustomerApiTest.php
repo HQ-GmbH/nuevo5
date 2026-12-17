@@ -29,7 +29,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer list and deleting through the Admin API (step C3a1, docs/admin-api/README.md).
+ * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2) through the Admin API
+ * (docs/admin-api/README.md).
  */
 class CustomerApiTest extends TestCase
 {
@@ -132,6 +133,138 @@ class CustomerApiTest extends TestCase
         static::assertSame(400, $this->request('POST', '/v1/customers/delete', $cookies, $writing, ['ids' => []])->getStatusCode());
         static::assertSame(400, $this->request('POST', '/v1/customers/delete', $cookies, $writing, ['ids' => ['x']])->getStatusCode());
         static::assertSame(400, $this->request('POST', '/v1/customers/delete', $cookies, $writing, ['ids' => range(1, 101)])->getStatusCode());
+    }
+
+    public function testDetailAndUpdateWithConflictCheck(): void
+    {
+        $id = $this->insertCustomer('Detail', 'Leipzig', false, '1980-02-03');
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $response = $this->request('GET', '/v1/customers/' . $id, $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $customer = $this->decode($response);
+        static::assertSame($id, $customer['id']);
+        static::assertSame('Detail', $customer['lastname']);
+        static::assertSame('1980-02-03', $customer['birthday']);
+        static::assertSame('Leipzig', $customer['defaultBillingAddress']['city']);
+        static::assertSame(0, $customer['stats']['orderCount']);
+        static::assertIsArray($customer['attributes']);
+        static::assertIsString($customer['changed']);
+        // Static paths are not taken for ids
+        static::assertSame(200, $this->request('GET', '/v1/customers/schema', $cookies)->getStatusCode());
+        static::assertSame(200, $this->request('GET', '/v1/customers/form-options', $cookies)->getStatusCode());
+        static::assertSame(404, $this->request('GET', '/v1/customers/999999999', $cookies)->getStatusCode());
+
+        $change = ['changed' => $customer['changed'], 'firstname' => 'Neu', 'birthday' => '1990-05-01', 'internalComment' => 'Rückruf'];
+        static::assertSame(403, $this->request('PUT', '/v1/customers/' . $id, $cookies, [], $change)->getStatusCode(), 'without CSRF token');
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, $change);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $updated = $this->decode($response);
+        static::assertSame('Neu', $updated['firstname']);
+        static::assertSame('1990-05-01', $updated['birthday']);
+        static::assertSame('Rückruf', $updated['internalComment']);
+        static::assertSame('Detail', $updated['lastname'], 'fields not sent stay');
+
+        // Saved by someone else in the meantime
+        $this->connection->executeStatement('UPDATE s_user SET changed = ? WHERE id = ?', ['2001-01-01 10:00:00', $id]);
+        $stale = ['changed' => '2000-01-01 10:00:00', 'lastname' => 'Alt'];
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, $stale);
+        static::assertSame(409, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame('2001-01-01 10:00:00', $this->decode($response)['changed']);
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, $stale + ['force' => true]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame('Alt', $this->decode($response)['lastname']);
+
+        $hash = $this->connection->fetchOne('SELECT password FROM s_user WHERE id = ?', [$id]);
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, ['changed' => null, 'force' => true, 'newPassword' => 'ein-langes-Passwort']);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $newHash = $this->connection->fetchOne('SELECT password FROM s_user WHERE id = ?', [$id]);
+        static::assertNotSame($hash, $newHash);
+        static::assertNotSame('ein-langes-Passwort', $newHash);
+
+        $invalid = ['changed' => null, 'force' => true, 'email' => 'kein-mail', 'firstname' => '  ', 'newPassword' => 'a', 'unknownField' => 1];
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, $invalid);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'email', 'code' => 'format'], $errors);
+        static::assertContains(['field' => 'firstname', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'newPassword', 'code' => 'length'], $errors);
+        static::assertContains(['field' => 'unknownField', 'code' => 'unknown'], $errors);
+        static::assertSame('Neu', $this->connection->fetchOne('SELECT firstname FROM s_user WHERE id = ?', [$id]), 'nothing saved');
+
+        $other = $this->insertCustomer('Andere', 'Kiel', false, null);
+        $taken = (string) $this->connection->fetchOne('SELECT email FROM s_user WHERE id = ?', [$other]);
+        $response = $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, ['changed' => null, 'force' => true, 'email' => $taken]);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([['field' => 'email', 'code' => 'taken']], $this->decode($response)['errors']);
+
+        static::assertSame(400, $this->request('PUT', '/v1/customers/' . $id, $cookies, $writing, ['firstname' => 'Ohne'])->getStatusCode(), 'changed is required');
+    }
+
+    public function testCreate(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $country = (int) $this->connection->fetchOne('SELECT id FROM s_core_countries WHERE force_state_in_registration = 0 AND active = 1 ORDER BY id LIMIT 1');
+        $shop = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
+        $group = (string) $this->connection->fetchOne('SELECT groupkey FROM s_core_customergroups ORDER BY id LIMIT 1');
+        $salutation = explode(',', (string) $this->getContainer()->get('config')->get('shopsalutations'))[0];
+        $email = $this->marker . '.neu@example.org';
+        $new = [
+            'email' => $email,
+            'active' => false,
+            'customerGroupKey' => $group,
+            'languageShopId' => $shop,
+            'salutation' => $salutation,
+            'firstname' => 'Neue',
+            'lastname' => 'Kundin',
+            'newPassword' => 'ein-langes-Passwort',
+            'billingAddress' => [
+                'salutation' => $salutation, 'firstname' => 'Neue', 'lastname' => 'Kundin', 'street' => 'Weg 1',
+                'zipcode' => '04109', 'city' => 'Leipzig', 'countryId' => $country, 'phone' => '0341 000000',
+                'additionalAddressLine1' => 'Hof', 'additionalAddressLine2' => 'Haus 2',
+            ],
+        ];
+
+        $response = $this->request('POST', '/v1/customers', $cookies, $writing, $new);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $created = $this->decode($response);
+        static::assertSame($email, $created['email']);
+        static::assertFalse($created['active']);
+        static::assertSame('Leipzig', $created['defaultBillingAddress']['city']);
+        static::assertSame($created['defaultBillingAddress']['id'], $created['defaultShippingAddress']['id']);
+        $row = $this->connection->fetchAssociative('SELECT password, active, accountmode FROM s_user WHERE id = ?', [$created['id']]);
+        static::assertIsArray($row);
+        static::assertSame(0, (int) $row['active']);
+        static::assertSame(0, (int) $row['accountmode']);
+        static::assertNotSame('ein-langes-Passwort', $row['password']);
+        static::assertNotSame('', (string) $row['password']);
+
+        $response = $this->request('POST', '/v1/customers', $cookies, $writing, $new);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        static::assertContains(['field' => 'email', 'code' => 'taken'], $this->decode($response)['errors']);
+
+        $missing = $new;
+        unset($missing['billingAddress'], $missing['newPassword']);
+        $missing['email'] = $this->marker . '.zwei@example.org';
+        $response = $this->request('POST', '/v1/customers', $cookies, $writing, $missing);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'billingAddress', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'newPassword', 'code' => 'required'], $errors);
+
+        $badAddress = $new;
+        $badAddress['email'] = $this->marker . '.drei@example.org';
+        $badAddress['billingAddress'] = ['street' => '', 'countryId' => 999999, 'fax' => '1'];
+        $response = $this->request('POST', '/v1/customers', $cookies, $writing, $badAddress);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'billingAddress.street', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'billingAddress.countryId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'billingAddress.fax', 'code' => 'unknown'], $errors);
     }
 
     /**

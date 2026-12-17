@@ -18,14 +18,9 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Nuevo5\AdminApi\Attribute\AdminRoute;
-use Nuevo5\AdminApi\Form\AttributeFieldMapper;
+use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
-use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
-use Shopware\Bundle\AttributeBundle\Service\TableMappingInterface;
-use Shopware\Models\Shop\Locale;
-use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -37,12 +32,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class AttributeController
 {
-    private const TABLE_PATTERN = '/^s_[a-z0-9_]{1,60}_attributes$/';
-
     public function __construct(
-        private readonly TableMappingInterface $tableMapping,
-        private readonly CrudServiceInterface $crudService,
-        private readonly Shopware_Components_Snippet_Manager $snippets,
+        private readonly AttributeForm $attributeForm,
     ) {
     }
 
@@ -53,55 +44,10 @@ final class AttributeController
     public function fields(Request $request, AdminApiContext $context): array
     {
         $table = (string) $request->attributes->get('table');
-        if (preg_match(self::TABLE_PATTERN, $table) !== 1 || !$this->tableMapping->isAttributeTable($table)) {
+        if (!$this->attributeForm->isAttributeTable($table)) {
             throw ProblemException::notFound('No table with free text fields has this name.');
         }
 
-        $locale = $context->getIdentity()->locale ?? null;
-        if ($locale instanceof Locale) {
-            $this->snippets->setLocale($locale);
-        }
-        $snippets = $this->snippets->getNamespace('backend/attribute_columns');
-
-        // getList sorts by position, then by column name (natural order)
-        $columns = array_filter(
-            $this->crudService->getList($table),
-            static fn (ConfigurationStruct $column): bool => !$column->isIdentifier() && $column->isConfigured() && $column->displayInBackend()
-        );
-
-        $fields = [];
-        $unsupported = [];
-        foreach ($columns as $column) {
-            // Labels from snippets first, as AttributeData::translateColumns does
-            $key = $table . '_' . $column->getColumnName() . '_';
-            $options = [];
-            foreach (AttributeFieldMapper::options($column->getArrayStore()) as $option) {
-                $snippet = $snippets->get(sprintf('%soptions_store_%s', $key, strtolower($option['value'])));
-                $options[] = ['value' => $option['value'], 'label' => \is_string($snippet) && $snippet !== '' ? $snippet : $option['label']];
-            }
-            $mapped = AttributeFieldMapper::map([
-                'name' => (string) $column->getColumnName(),
-                'type' => (string) $column->getColumnType(),
-                'label' => self::text($snippets->get($key . 'label')) ?? self::text($column->getLabel()),
-                'helpText' => self::text($snippets->get($key . 'helpText')) ?? self::text($column->getHelpText()),
-                'supportText' => self::text($snippets->get($key . 'supportText')) ?? self::text($column->getSupportText()),
-                'readonly' => $column->isReadonly(),
-                'translatable' => (bool) $column->isTranslatable(),
-                'defaultValue' => $column->getDefaultValue(),
-                'options' => $options,
-            ]);
-            if (isset($mapped['field'])) {
-                $fields[] = $mapped['field'];
-            } else {
-                $unsupported[] = $mapped['unsupported'];
-            }
-        }
-
-        return ['table' => $table, 'fields' => $fields, 'unsupported' => $unsupported];
-    }
-
-    private static function text(mixed $value): ?string
-    {
-        return \is_string($value) && $value !== '' ? $value : null;
+        return ['table' => $table] + $this->attributeForm->describe($table, $context->getIdentity()->locale ?? null);
     }
 }
