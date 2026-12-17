@@ -270,6 +270,24 @@ export interface CustomerPaymentData {
   accountHolder: string;
 }
 
+/** Address settings of the shop (part of GET /v1/customers/form-options and GET /v1/orders/form-options). */
+export interface AddressSettings {
+  salutationRequired: boolean;
+  showPhone: boolean;
+  phoneRequired: boolean;
+  showAdditionalAddressLine1: boolean;
+  additionalAddressLine1Required: boolean;
+  showAdditionalAddressLine2: boolean;
+  additionalAddressLine2Required: boolean;
+}
+
+/** What the address form needs: salutations, countries with states and the address settings. */
+export interface AddressFormOptions {
+  countries: Array<{ id: number; name: string; active: boolean; stateRequired: boolean; states: Array<{ id: number; name: string; active: boolean }> }>;
+  salutations: Array<{ value: string; label: string }>;
+  settings: AddressSettings & { minPasswordLength?: number };
+}
+
 /** GET /v1/customers/form-options. */
 export interface CustomerFormOptions {
   customerGroups: Array<{ key: string; name: string }>;
@@ -503,6 +521,18 @@ export interface OrderAddress {
   country: string | null;
   phone: string | null;
   vatId: string | null;
+  /** Since C3b4. */
+  countryId: number | null;
+  stateId: number | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** GET /v1/orders/form-options (C3b4). */
+export interface OrderFormOptions extends AddressFormOptions {
+  attributes: {
+    billingAddress: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+    shippingAddress: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+  };
 }
 
 /** An order (GET /v1/orders/{id}, C3b2). */

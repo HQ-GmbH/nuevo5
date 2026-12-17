@@ -1,7 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
-import type { OrderAddress, OrderDetail } from './api/types';
+import type { FieldValue, OrderAddress, OrderDetail } from './api/types';
+import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from './customers';
 
 export interface OrderFilterState {
   from: string;
@@ -212,4 +213,53 @@ export function mailBody(draft: { template: string; subject: string; isHtml: boo
   }
 
   return body;
+}
+
+/** Editable address of an order (C3b4), in the state of the address form of the customer module. */
+export function orderAddressState(address: OrderAddress | null): AddressEdit {
+  if (address === null) {
+    return addressState(null);
+  }
+  const fields: Partial<Record<keyof AddressEdit, string | number | null>> = { countryId: address.countryId, stateId: address.stateId };
+  for (const name of ADDRESS_TEXT_FIELDS) {
+    fields[name] = address[name];
+  }
+
+  return addressState(fields);
+}
+
+/** Errors of one address ("billingAddress.firstname" → "firstname"), without those of its free text fields. */
+export function addressErrors(errors: Record<string, string>, prefix: 'billingAddress' | 'shippingAddress'): { address: Record<string, string>; attributes: Record<string, string> } {
+  const address: Record<string, string> = {};
+  const attributes: Record<string, string> = {};
+  for (const [field, code] of Object.entries(errors)) {
+    if (field.startsWith(`${prefix}.attributes.`)) {
+      attributes[field.slice(prefix.length + 12)] = code;
+    } else if (field.startsWith(`${prefix}.`)) {
+      address[field.slice(prefix.length + 1)] = code;
+    }
+  }
+
+  return { address, attributes };
+}
+
+/**
+ * Body of an address of an order: always whole (fields not sent are emptied), the shipping address without VAT id;
+ * free text fields only if changed.
+ */
+export function orderAddressBody(address: AddressEdit, attributes: Record<string, FieldValue>, shipping: boolean): Record<string, unknown> {
+  const body: Record<string, unknown> = addressBody(address);
+  if (shipping) {
+    delete body.vatId;
+  }
+  if (Object.keys(attributes).length > 0) {
+    body.attributes = attributes;
+  }
+
+  return body;
+}
+
+/** Whether two address states differ. */
+export function addressChanged(a: AddressEdit, b: AddressEdit): boolean {
+  return JSON.stringify(a) !== JSON.stringify(b);
 }

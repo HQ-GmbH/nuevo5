@@ -101,17 +101,6 @@ final class CustomerDetailController
         if ($locale instanceof Locale) {
             $this->snippets->setLocale($locale);
         }
-        $salutationSnippets = $this->snippets->getNamespace('frontend/salutation');
-        $salutations = [];
-        foreach (CustomerAddressInput::salutationKeys($this->config) as $key) {
-            $label = $salutationSnippets->get($key);
-            $salutations[] = ['value' => $key, 'label' => \is_string($label) && $label !== '' ? $label : $key];
-        }
-
-        $states = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT id, countryID, name, active FROM s_core_countries_states ORDER BY position, name, id') as $row) {
-            $states[(int) $row['countryID']][] = ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'active' => (int) $row['active'] === 1];
-        }
 
         return [
             'customerGroups' => array_map(
@@ -122,30 +111,14 @@ final class CustomerDetailController
                 static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'active' => (int) $row['active'] === 1],
                 $this->connection->fetchAllAssociative('SELECT id, name, active FROM s_core_shops ORDER BY position, name, id')
             ),
-            'countries' => array_map(
-                static fn (array $row): array => [
-                    'id' => (int) $row['id'],
-                    'name' => (string) $row['name'],
-                    'active' => (int) $row['active'] === 1,
-                    'stateRequired' => (int) $row['force_state_in_registration'] === 1,
-                    'states' => $states[(int) $row['id']] ?? [],
-                ],
-                $this->connection->fetchAllAssociative('SELECT id, countryname AS name, active, force_state_in_registration FROM s_core_countries ORDER BY active DESC, position, countryname, id')
-            ),
-            'salutations' => $salutations,
+            'countries' => $this->addressInput->countries(),
+            'salutations' => $this->addressInput->salutations($this->snippets),
             'payments' => $this->paymentInput->options($locale instanceof Locale ? $locale->getId() : null),
             'paymentSettings' => $this->paymentInput->settings(),
             'settings' => [
-                'salutationRequired' => (bool) $this->config->get('shopsalutationrequired'),
                 'managedNumbers' => (bool) $this->config->get('shopwareManagedCustomerNumbers'),
                 'minPasswordLength' => self::minPasswordLength($this->config),
-                'showPhone' => (bool) $this->config->get('showphonenumberfield'),
-                'phoneRequired' => (bool) $this->config->get('showphonenumberfield') && (bool) $this->config->get('requirePhoneField'),
-                'showAdditionalAddressLine1' => (bool) $this->config->get('showAdditionAddressLine1'),
-                'additionalAddressLine1Required' => (bool) $this->config->get('showAdditionAddressLine1') && (bool) $this->config->get('requireAdditionAddressLine1'),
-                'showAdditionalAddressLine2' => (bool) $this->config->get('showAdditionAddressLine2'),
-                'additionalAddressLine2Required' => (bool) $this->config->get('showAdditionAddressLine2') && (bool) $this->config->get('requireAdditionAddressLine2'),
-            ],
+            ] + $this->addressInput->settings(),
             'attributes' => $this->attributeForm->describe(self::ATTRIBUTE_TABLE, $locale),
         ];
     }

@@ -202,6 +202,8 @@
             <argument type="service" id="Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerAddressInput"/>
+            <argument type="service" id="snippets"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

@@ -1233,6 +1233,59 @@ paths:
                     items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/form-options:
+    get:
+      tags: [orders]
+      operationId: orders.form_options
+      summary: Choices and settings for the address forms of an order
+      description: >-
+        Needs the privilege order/read. Salutations of the setting shopsalutations with labels in the language of the
+        user, countries with states, the address settings of the shop and the free text fields of both addresses
+        (s_order_billingaddress_attributes, s_order_shippingaddress_attributes). Shops, payment and dispatch methods
+        come from GET /v1/orders/filter-options.
+      responses:
+        '200':
+          description: Choices and settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [salutations, countries, settings, attributes]
+                properties:
+                  salutations:
+                    type: array
+                    items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  countries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, stateRequired, states]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        stateRequired: {type: boolean}
+                        states:
+                          type: array
+                          items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  settings:
+                    type: object
+                    properties:
+                      salutationRequired: {type: boolean}
+                      showPhone: {type: boolean}
+                      phoneRequired: {type: boolean}
+                      showAdditionalAddressLine1: {type: boolean}
+                      additionalAddressLine1Required: {type: boolean}
+                      showAdditionalAddressLine2: {type: boolean}
+                      additionalAddressLine2Required: {type: boolean}
+                  attributes:
+                    type: object
+                    required: [billingAddress, shippingAddress]
+                    properties:
+                      billingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+                      shippingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/mail-templates:
     get:
       tags: [orders]
@@ -1289,7 +1342,9 @@ paths:
         Needs the privilege order/update. Only the fields sent are changed. "changed" (value of the last read) is
         required; if the order was saved in the meantime the answer is 409 (code "changed") unless "force" is true.
         New shipping costs recalculate the order totals like the Ext JS backend. With proportional tax calculation the
-        tax rate of the shipping costs cannot be changed (422, code "readOnly").
+        tax rate of the shipping costs cannot be changed (422, code "readOnly"). Shop, payment and dispatch method
+        (also inactive ones) and the addresses (C3b4) do not change the totals. An address is always sent whole;
+        fields left out are emptied. 422 with code "missing" if the order has no such address.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1313,6 +1368,14 @@ paths:
                 customerComment: {type: [string, 'null'], maxLength: 65535}
                 internalComment: {type: [string, 'null'], maxLength: 65535}
                 attributes: {type: object, description: 'free text fields of s_order_attributes (GET /v1/attributes/s_order_attributes)'}
+                shopId: {type: integer}
+                paymentId: {type: integer}
+                dispatchId: {type: integer}
+                billingAddress: {$ref: '#/components/schemas/OrderAddressInput'}
+                shippingAddress:
+                  allOf:
+                    - {$ref: '#/components/schemas/OrderAddressInput'}
+                  description: 'without vatId (422, code "unknown")'
       responses:
         '200':
           description: The saved order
@@ -2421,7 +2484,7 @@ components:
         attributes: {type: object, description: 'values of the free text fields, by name'}
     OrderAddress:
       type: object
-      required: [company, department, salutation, title, firstname, lastname, street, additionalAddressLine1, additionalAddressLine2, zipcode, city, state, country, phone, vatId]
+      required: [company, department, salutation, title, firstname, lastname, street, additionalAddressLine1, additionalAddressLine2, zipcode, city, state, stateId, country, countryId, phone, vatId, attributes]
       properties:
         company: {type: [string, 'null']}
         department: {type: [string, 'null']}
@@ -2438,6 +2501,39 @@ components:
         country: {type: [string, 'null']}
         phone: {type: [string, 'null']}
         vatId: {type: [string, 'null'], description: 'only in the billing address'}
+        stateId: {type: [integer, 'null']}
+        countryId: {type: [integer, 'null']}
+        attributes: {type: object, description: 'free text fields of s_order_billingaddress_attributes or s_order_shippingaddress_attributes'}
+    OrderAddressInput:
+      type: object
+      required: [firstname, lastname, street, zipcode, city, countryId]
+      properties:
+        salutation: {type: string}
+        title: {type: string, maxLength: 100}
+        company: {type: string, maxLength: 255}
+        department: {type: string, maxLength: 35}
+        vatId: {type: string, maxLength: 50, description: 'billing address only'}
+        firstname: {type: string, maxLength: 50}
+        lastname: {type: string, maxLength: 60}
+        street: {type: string, maxLength: 255}
+        additionalAddressLine1: {type: string, maxLength: 255}
+        additionalAddressLine2: {type: string, maxLength: 255}
+        zipcode: {type: string, maxLength: 50}
+        city: {type: string, maxLength: 70}
+        countryId: {type: integer}
+        stateId: {type: [integer, 'null']}
+        phone: {type: string, maxLength: 40}
+        attributes: {type: object, description: 'free text fields of the address (GET /v1/orders/form-options)'}
+    OrderAddressAttributeFields:
+      type: object
+      required: [fields, unsupported]
+      properties:
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/AttributeField'}
+        unsupported:
+          type: array
+          items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
     OrderHistoryEntry:
       type: object
       required: [id, date, user, previousOrderStatus, orderStatus, previousPaymentStatus, paymentStatus, comment]
