@@ -145,7 +145,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 - **Warum nicht Ext JS weiterführen:** Ext JS 4.1 bekommt keine Updates. Aktuelle Ext-JS-Versionen (8.x) bietet der Hersteller kommerziell an; eine GPL-Fassung ist nicht belegt.
 - **Vorgehen:**
   1. **C0 Inventar:** erledigt, siehe [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). 52 Apps mit rund 238 500 Zeilen JavaScript, 1 775 Erweiterungspunkte.
-  2. **C1 Grundgerüst:** neues Backend unter eigenem Pfad, gleiche Anmeldung und Rechte, Admin-API.
+  2. **C1 Grundgerüst:** neues Backend unter eigenem Pfad, gleiche Anmeldung und Rechte, Admin-API. Architektur und Teilschritte C1a (Admin-API-Kern), C1b (Vue-Grundgerüst), C1c (Kompatibilitätsmodus) und C1d (Zugangsschlüssel für Anbindungen): [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md). Stand: in Arbeit seit 17.12.2026. Die Oberfläche des Plugin-Migrationstools (M1c) folgt als erstes Vue-Modul nach C2 (entschieden am 17.12.2026).
   3. **C2 Generische Bausteine:** Listen, Formulare, Plugin-Konfiguration und Freitextfelder werden automatisch dargestellt.
   4. **C3 Module in Wellen:**
      - Welle 1: Bestellungen, Kunden, Artikel
