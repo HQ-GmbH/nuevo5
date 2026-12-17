@@ -33,7 +33,9 @@ final class IntegrationTokenRepository
 
     private const DISPLAY_PREFIX_LENGTH = 14;
 
-    /** last_used_at is written at most once per this many seconds per token */
+    /**
+     * last_used_at is written at most once per this many seconds per token
+     */
     private const TOUCH_INTERVAL = 60;
 
     public function __construct(private readonly Connection $connection)

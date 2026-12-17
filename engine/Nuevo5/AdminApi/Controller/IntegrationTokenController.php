@@ -37,7 +37,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class IntegrationTokenController
 {
-    /** Longest validity: about two years */
+    /**
+     * Longest validity: about two years
+     */
     private const MAX_DAYS = 731;
 
     public function __construct(
