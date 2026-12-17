@@ -196,13 +196,13 @@ final class OrderDetailController
             $this->calculation->recalculateOrderTotals($order);
         }
         if (isset($values['shopId'])) {
-            $order->setShop($this->models->getReference(Shop::class, $values['shopId']));
+            $order->setShop($this->reference(Shop::class, $values['shopId']));
         }
         if (isset($values['paymentId'])) {
-            $order->setPayment($this->models->getReference(Payment::class, $values['paymentId']));
+            $order->setPayment($this->reference(Payment::class, $values['paymentId']));
         }
         if (isset($values['dispatchId'])) {
-            $order->setDispatch($this->models->getReference(Dispatch::class, $values['dispatchId']));
+            $order->setDispatch($this->reference(Dispatch::class, $values['dispatchId']));
         }
         $addressIds = [];
         foreach ($checked['addresses'] as $name => $address) {
@@ -505,7 +505,7 @@ final class OrderDetailController
             'stateId' => $row['stateID'] !== null && (int) $row['stateID'] > 0 ? (int) $row['stateID'] : null,
             'country' => self::text($row['countryname']),
             'countryId' => (int) $row['countryID'] > 0 ? (int) $row['countryID'] : null,
-            'phone' => self::text($row['phone'] ?? null),
+            'phone' => self::text($row['phone']),
             // only the billing address has a VAT id
             'vatId' => self::text($row['ustid'] ?? null),
             'attributes' => $this->attributeForm->values(
@@ -540,8 +540,27 @@ final class OrderDetailController
         if ($entity instanceof Billing) {
             $entity->setVatId($text('vatId'));
         }
-        $entity->setCountry($this->models->getReference(Country::class, (int) $address['country']));
-        $entity->setState(\is_int($address['state'] ?? null) ? $this->models->getReference(State::class, $address['state']) : null);
+        $entity->setCountry($this->reference(Country::class, (int) $address['country']));
+        $entity->setState(\is_int($address['state'] ?? null) ? $this->reference(State::class, $address['state']) : null);
+    }
+
+    /**
+     * Reference to a record whose id was checked before.
+     *
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function reference(string $class, int $id): object
+    {
+        $entity = $this->models->getReference($class, $id);
+        if ($entity === null) {
+            throw ProblemException::notFound('Unknown record.');
+        }
+
+        return $entity;
     }
 
     /**
