@@ -325,11 +325,11 @@ class PluginMigrationApiTest extends TestCase
         $ids = array_map(static fn (array $row): int => (int) $row['id'], $this->pluginRows);
         $connection->executeStatement('DELETE FROM s_core_plugins WHERE id NOT IN (?)', [$ids], [ArrayParameterType::INTEGER]);
         foreach ($this->pluginRows as $row) {
-            $columns = [];
-            foreach (array_keys($row) as $column) {
-                $columns[$connection->quoteIdentifier((string) $column)] = $row[$column];
-            }
-            $connection->update('s_core_plugins', $columns, [$connection->quoteIdentifier('id') => $row['id']]);
+            $assignments = array_map(static fn (string $column): string => $connection->quoteIdentifier($column) . ' = ?', array_map('strval', array_keys($row)));
+            $connection->executeStatement(
+                'UPDATE s_core_plugins SET ' . implode(', ', $assignments) . ' WHERE id = ?',
+                [...array_values($row), $row['id']]
+            );
         }
         $this->getContainer()->get('models')->clear();
         $this->pluginRows = null;
