@@ -246,7 +246,7 @@ class PluginConfigApiTest extends TestCase
             'hosts' => '',
             'secure' => 0,
             'customer_scope' => 0,
-            'default' => 0,
+            '`default`' => 0,
             'active' => 1,
         ]);
 
