@@ -24,7 +24,8 @@ use DateTimeImmutable;
  * the new backend are only a convenience.
  *
  * Error codes: "type" (wrong JSON type or format), "required", "length", "min", "max", "option" (not one of the
- * options). Dates are "YYYY-MM-DD", dates with time "YYYY-MM-DD HH:MM:SS", as stored in the database.
+ * options). Dates are "YYYY-MM-DD", dates with time "YYYY-MM-DD HH:MM:SS", times "HH:MM:SS", intervals whole
+ * seconds (0 or more). ConfigValueFormat converts them for configuration forms.
  */
 final class FieldValidator
 {
@@ -59,19 +60,31 @@ final class FieldValidator
 
             case ConfigFieldMapper::TYPE_DATE:
             case ConfigFieldMapper::TYPE_DATETIME:
+            case ConfigFieldMapper::TYPE_TIME:
                 if (!\is_string($value)) {
                     return ['error' => 'type'];
                 }
                 if ($value === '') {
                     return $required ? ['error' => 'required'] : ['value' => null];
                 }
-                $format = $type === ConfigFieldMapper::TYPE_DATE ? '!Y-m-d' : '!Y-m-d H:i:s';
+                $format = match ($type) {
+                    ConfigFieldMapper::TYPE_DATE => '!Y-m-d',
+                    ConfigFieldMapper::TYPE_TIME => '!H:i:s',
+                    default => '!Y-m-d H:i:s',
+                };
                 $date = DateTimeImmutable::createFromFormat($format, $value);
                 if ($date === false || $date->format(ltrim($format, '!')) !== $value) {
                     return ['error' => 'type'];
                 }
 
                 return ['value' => $value];
+
+            case ConfigFieldMapper::TYPE_INTERVAL:
+                if (!\is_int($value)) {
+                    return ['error' => 'type'];
+                }
+
+                return $value < 0 ? ['error' => 'min'] : ['value' => $value];
 
             case ConfigFieldMapper::TYPE_BOOLEAN:
                 return \is_bool($value) ? ['value' => $value] : ['error' => 'type'];

@@ -21,9 +21,9 @@ namespace Nuevo5\AdminApi\Form;
  * Turns an element of a configuration form (s_core_config_elements, e.g. from a plugin's config.xml) into a
  * field description of the new backend (docs/BACKEND-ARCHITEKTUR.md, "Generische Bausteine (C2)").
  *
- * Elements that only the Ext JS backend can show (own Ext JS code, stores defined in Ext JS, trees, buttons,
- * media selection, and date, time and interval fields, whose values the Ext JS form converts itself) are reported
- * as unsupported; the new backend links to the compatibility mode for them and never runs code from a form.
+ * Elements that only the Ext JS backend can show (own Ext JS code, stores defined in Ext JS, trees, buttons, media
+ * selection) are reported as unsupported; the new backend links to the compatibility mode for them and never runs
+ * code from a form. Date, time and interval values are converted with ConfigValueFormat.
  */
 final class ConfigFieldMapper
 {
@@ -38,6 +38,8 @@ final class ConfigFieldMapper
     public const TYPE_SELECT = 'select';
     public const TYPE_DATE = 'date';
     public const TYPE_DATETIME = 'datetime';
+    public const TYPE_TIME = 'time';
+    public const TYPE_INTERVAL = 'interval';
 
     /**
      * Longest text value: the size of a TEXT column, as for the values in s_core_config_values
@@ -62,6 +64,12 @@ final class ConfigFieldMapper
         'numberfield' => self::TYPE_FLOAT,
         'select' => self::TYPE_SELECT,
         'combo' => self::TYPE_SELECT,
+        'date' => self::TYPE_DATE,
+        'datefield' => self::TYPE_DATE,
+        'datetime' => self::TYPE_DATETIME,
+        'time' => self::TYPE_TIME,
+        'timefield' => self::TYPE_TIME,
+        'interval' => self::TYPE_INTERVAL,
     ];
 
     /**
@@ -96,7 +104,7 @@ final class ConfigFieldMapper
             'help' => self::plainText($element['description']),
             'required' => $element['required'],
             'scope' => $element['scope'] === 1 ? 'shop' : 'global',
-            'default' => $type === self::TYPE_PASSWORD ? null : $element['value'],
+            'default' => $type === self::TYPE_PASSWORD ? null : ConfigValueFormat::toApi($type, $element['value']),
         ];
 
         if ($type === self::TYPE_FLOAT && ($options['allowDecimals'] ?? true) === false) {

@@ -173,6 +173,16 @@ export default {
     keep: 'Do not reset',
     passwordSet: 'stored – leave empty to keep it',
     htmlSource: 'HTML source',
+    intervalHint: 'in seconds; own values are possible',
+    interval: {
+      none: 'None (0 sec.)',
+      seconds: '{n} second | {n} seconds',
+      minutes: '{n} minute | {n} minutes',
+      hours: '{n} hour | {n} hours',
+      days: '{n} day | {n} days',
+      weeks: '{n} week | {n} weeks',
+      short: 'sec.',
+    },
     requiredNote: '* required',
     error: {
       invalid: 'Invalid value.',

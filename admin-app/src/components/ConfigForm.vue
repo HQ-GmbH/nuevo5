@@ -5,9 +5,10 @@
 <script setup lang="ts">
 // Generic form (C2a): renders fields from their description in the Admin API. Labels, help texts and
 // options are shown as text, never as HTML.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ConfigField, FieldValue } from '../api/types';
-import { fromDateTimeInput, toDateTimeInput } from '../forms';
+import { fromDateTimeInput, fromTimeInput, INTERVAL_PRESETS, intervalParts, toDateTimeInput } from '../forms';
 
 const props = defineProps<{
   fields: ConfigField[];
@@ -17,6 +18,14 @@ const props = defineProps<{
 const values = defineModel<Record<string, FieldValue>>({ required: true });
 const emit = defineEmits<{ toggleReset: [name: string] }>();
 const { t, te } = useI18n();
+
+/** Choices of interval fields; other values can be typed in seconds. */
+const intervalItems = computed(() =>
+  INTERVAL_PRESETS.map((seconds) => {
+    const { count, unit } = intervalParts(seconds);
+    return { value: seconds, title: seconds === 0 ? t('form.interval.none') : `${t(`form.interval.${unit}`, count)} (${seconds} ${t('form.interval.short')})` };
+  }),
+);
 
 function errorText(field: ConfigField): string[] {
   const code = props.errors[field.name];
@@ -103,6 +112,33 @@ function update(name: string, value: FieldValue): void {
           persistent-hint
           persistent-placeholder
           @update:model-value="update(field.name, field.type === 'datetime' ? fromDateTimeInput(String($event)) : $event === '' ? null : $event)"
+        />
+        <v-text-field
+          v-else-if="field.type === 'time'"
+          :model-value="values[field.name] ?? ''"
+          type="time"
+          step="1"
+          :label="label(field)"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          persistent-hint
+          persistent-placeholder
+          @update:model-value="update(field.name, fromTimeInput(String($event ?? '')))"
+        />
+        <v-combobox
+          v-else-if="field.type === 'interval'"
+          :model-value="values[field.name]"
+          :items="intervalItems"
+          item-title="title"
+          item-value="value"
+          :return-object="false"
+          :label="label(field)"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="[t('form.intervalHint'), hint(field)].filter(Boolean).join(' · ')"
+          :error-messages="errorText(field)"
+          persistent-hint
+          @update:model-value="update(field.name, $event)"
         />
         <v-text-field
           v-else

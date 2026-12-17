@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { ConfigField } from '../src/api/types';
-import { changedValues, errorsByField, fromDateTimeInput, initialValues, toDateTimeInput } from '../src/forms';
+import {
+  changedValues, errorsByField, fromDateTimeInput, fromTimeInput, initialValues, INTERVAL_PRESETS, intervalParts, toDateTimeInput,
+} from '../src/forms';
 
 function field(overrides: Partial<ConfigField>): ConfigField {
   return {
@@ -75,5 +77,21 @@ describe('generic forms', () => {
     };
     expect(changedValues([date], { from: '' })).toEqual({});
     expect(changedValues([date], { from: '2026-12-17' })).toEqual({ from: '2026-12-17' });
+  });
+
+  it('converts time inputs and typed intervals', () => {
+    expect(fromTimeInput('07:05')).toBe('07:05:00');
+    expect(fromTimeInput('07:05:09')).toBe('07:05:09');
+    expect(fromTimeInput('')).toBeNull();
+    const interval = field({ name: 'every', type: 'interval', value: 3600 });
+    expect(changedValues([interval], { every: '600' })).toEqual({ every: 600 });
+    expect(changedValues([interval], { every: 3600 })).toEqual({});
+  });
+
+  it('names intervals by their largest whole unit', () => {
+    expect(intervalParts(7200)).toEqual({ count: 2, unit: 'hours' });
+    expect(intervalParts(604800)).toEqual({ count: 1, unit: 'weeks' });
+    expect(intervalParts(90)).toEqual({ count: 90, unit: 'seconds' });
+    expect(INTERVAL_PRESETS).toContain(86400);
   });
 });

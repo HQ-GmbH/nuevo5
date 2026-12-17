@@ -173,6 +173,16 @@ export default {
     keep: 'Nicht zurücksetzen',
     passwordSet: 'gespeichert – leer lassen, um es zu behalten',
     htmlSource: 'HTML-Quelltext',
+    intervalHint: 'in Sekunden; auch eigene Werte möglich',
+    interval: {
+      none: 'Keins (0 Sek.)',
+      seconds: '{n} Sekunde | {n} Sekunden',
+      minutes: '{n} Minute | {n} Minuten',
+      hours: '{n} Stunde | {n} Stunden',
+      days: '{n} Tag | {n} Tage',
+      weeks: '{n} Woche | {n} Wochen',
+      short: 'Sek.',
+    },
     requiredNote: '* Pflichtfeld',
     error: {
       invalid: 'Ungültiger Wert.',
