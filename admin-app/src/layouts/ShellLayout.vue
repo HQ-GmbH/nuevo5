@@ -7,6 +7,7 @@ import { mdiLogout, mdiTranslate } from '@mdi/js';
 import { inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import LegalNotice from '../components/LegalNotice.vue';
 import MainMenu from '../components/MainMenu.vue';
 import { legacyBackendUrl, type AdminConfig } from '../config';
 import { LOCALES, type Locale } from '../i18n';
@@ -53,6 +54,7 @@ async function logout(): Promise<void> {
         <v-list-item v-for="code in LOCALES" :key="code" :title="code.toUpperCase()" :active="locale === code" @click="setLocale(code)" />
       </v-list>
     </v-menu>
+    <LegalNotice />
     <v-btn :prepend-icon="mdiLogout" variant="text" @click="logout">{{ t('shell.logout') }}</v-btn>
   </v-app-bar>
   <v-navigation-drawer v-model="drawer" width="300">

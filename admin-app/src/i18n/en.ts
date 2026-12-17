@@ -24,5 +24,6 @@ export default {
     openClassic: 'Open classic backend',
   },
   menu: { opensClassic: 'opens in the classic backend', loadFailed: 'The menu could not be loaded.' },
+  about: { open: 'About nuevo5', title: 'About nuevo5', close: 'Close' },
   error: { generic: 'An error occurred.' },
 };

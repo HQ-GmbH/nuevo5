@@ -61,3 +61,8 @@ export function apiUrl(config: AdminConfig, path: string): string {
 export function legacyBackendUrl(config: AdminConfig): string {
   return `${config.baseUrl}/${config.legacyBackendPath}/`;
 }
+
+/** Licence texts of the npm packages bundled into the built backend (written by the build). */
+export function thirdPartyLicensesUrl(config: AdminConfig): string {
+  return `${config.baseUrl}/web/admin/THIRD-PARTY-LICENSES.txt`;
+}

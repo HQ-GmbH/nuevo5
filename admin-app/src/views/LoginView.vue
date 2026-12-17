@@ -7,6 +7,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
+import LegalNotice from '../components/LegalNotice.vue';
 import { useSessionStore } from '../stores/session';
 
 const { t } = useI18n();
@@ -72,6 +73,9 @@ async function submit(): Promise<void> {
             <v-btn type="submit" color="primary" variant="flat" :loading="busy">{{ t('login.submit') }}</v-btn>
           </v-card-actions>
         </v-form>
+        <v-card-text class="pt-0 text-center">
+          <LegalNotice variant="plain" />
+        </v-card-text>
       </v-card>
     </v-container>
   </v-main>

@@ -5,7 +5,7 @@ import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import {
   VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-  VContainer, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+  VContainer, VDialog, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
   VSpacer, VTextField,
 } from 'vuetify/components';
 
@@ -17,7 +17,7 @@ function cspNonce(): string | undefined {
 export const vuetify = createVuetify({
   components: {
     VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-    VContainer, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+    VContainer, VDialog, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
     VSpacer, VTextField,
   },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
