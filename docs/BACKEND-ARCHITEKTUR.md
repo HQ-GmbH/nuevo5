@@ -1,6 +1,6 @@
 # Neues Backend und Admin-API: Architektur (Schritt C1)
 
-Stand: 17.12.2026, Vorschlag. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). Dieses Dokument legt fest, wie das Grundgerüst des neuen Backends (C1) gebaut wird. Es wird mit jedem Teilschritt fortgeschrieben.
+Stand: 17.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). Dieses Dokument legt fest, wie das Grundgerüst des neuen Backends (C1) gebaut wird. Es wird mit jedem Teilschritt fortgeschrieben.
 
 ## Ziele
 
@@ -47,7 +47,7 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder) u
 - Fehlerantworten enthalten keine Stacktraces, Pfade oder SQL.
 - Die Admin-API schreibt nichts in Logs, was Passwörter, Tokens oder vollständige Personendaten enthält.
 
-## Offen
+## Entschieden am 17.12.2026
 
-- Ob `/admin/` und `/admin-api/` mit SEO-URLs eines Shops kollidieren können (Kategorie „admin“). Vorschlag: Die Pfade haben Vorrang; der Umstiegs-Check meldet vorhandene SEO-URLs mit diesen Anfängen.
-- Ob die Pfade konfigurierbar sein sollen (`config.php`), etwa um das Backend unter einem eigenen Pfad zu verstecken.
+- **Vorrang der Pfade:** `/admin/` und `/admin-api/` haben Vorrang vor SEO-URLs des Shops (etwa einer Kategorie „admin“). Der Umstiegs-Check meldet vorhandene SEO-URLs, die mit diesen Pfaden beginnen, als WARNUNG mit Empfehlung.
+- **Eigener Pfad:** Die Pfade von Backend und Admin-API sind in `config.php` einstellbar (z. B. `'admin' => ['path' => 'verwaltung', 'api_path' => 'verwaltung-api']`). Voreinstellung `admin` und `admin-api`. Ein eigener Pfad ist kein Ersatz für sichere Passwörter; er verringert nur automatisierte Anmeldeversuche. Der Umstiegs-Check prüft auch den eingestellten Pfad auf Kollisionen. Die Admin-API meldet den eingestellten Pfad dem Backend, das Backend nutzt keine fest eingetragenen Pfade.
