@@ -6,9 +6,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 *All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
 
-## [Unreleased] – Stand 2026-12-15
+## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Architektur des neuen Backends und der Admin-API** (2026-12-17, Roadmap Phase C, Schritt C1): neues Dokument `docs/BACKEND-ARCHITEKTUR.md` mit Pfaden (`/admin/`, `/admin-api/v1/`), Routing, Anmeldung über die bestehende Backend-Sitzung, CSRF-Schutz, Rechten über die vorhandene ACL, Fehlerformat, API-Dokumentation (OpenAPI und lesbare Anleitung, mit jedem Endpunkt im selben Pull Request, Abgleich in der CI), Build mit Node.js 24 LTS ohne eingecheckte Build-Dateien und den Teilschritten C1a bis C1d. Nur Dokumentation, kein Code. *Architecture of the new backend and Admin API.*
 - **Wöchentliche Prüfung der Abhängigkeiten** (2026-12-15, Roadmap „Laufend“): neuer Workflow „Abhängigkeiten prüfen“ (`.github/workflows/dependency-audit.yml`, montags, von Hand und bei Änderungen an einer `package-lock.json`) mit `.github/scripts/dependency-audit.sh`. Er prüft `composer.lock`, `recovery/common`, `vendor-bin/cs-fixer` (`composer audit`) und beide `package-lock.json` der Themes (`npm audit`), ohne etwas zu installieren. Er schlägt fehl bei jedem Hinweis von Composer und bei npm ab Schwere „hoch“; alle übrigen Funde stehen im Bericht. Keine Pflichtprüfung für Pull Requests. *Weekly audit of all lock files.*
 - **Plugin-Migrationstool, Stufe M1b: Konsolenbefehle und automatischer Umbau** (2026-12-14, Zeile „parallel“ in `docs/ROADMAP.md`).
   - `bin/console nuevo5:plugin:migrate:check <pfad-oder-zip> [--json] [--vendor-consent]`: Bericht der Regel-Engine als Text oder JSON. `bin/console nuevo5:plugin:migrate:apply <pfad-oder-zip> [--output=<verzeichnis>] [--vendor-consent]`: zeigt die Umbauten als unified diff; erst mit `--output` entsteht eine angepasste Kopie in einem neuen Verzeichnis, die erneut geprüft wird. Das Original bleibt unverändert, ein vorhandenes Ausgabeverzeichnis wird nicht überschrieben. Rückgabewerte 0 (nichts blockiert), 1 (blockiert), 2 (nicht geprüft). Registrierung in `engine/Shopware/Components/DependencyInjection/commands.xml`.
