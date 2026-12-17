@@ -23,6 +23,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\AttributeForm;
+use Nuevo5\AdminApi\Form\CustomerAddressInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -65,21 +66,13 @@ final class CustomerDetailController
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
-     * Fields of the address of a new customer and their maximum length (columns of s_user_addresses).
-     */
-    private const ADDRESS_TEXT = [
-        'salutation' => 30, 'title' => 100, 'company' => 255, 'department' => 35, 'vatId' => 50,
-        'firstname' => 50, 'lastname' => 60, 'street' => 255, 'additionalAddressLine1' => 255,
-        'additionalAddressLine2' => 255, 'zipcode' => 50, 'city' => 70, 'phone' => 40,
-    ];
-
-    /**
      * @param Closure(): CustomerResource $customers
      */
     public function __construct(
         private readonly Connection $connection,
         private readonly Closure $customers,
         private readonly AttributeForm $attributeForm,
+        private readonly CustomerAddressInput $addressInput,
         private readonly Shopware_Components_Config $config,
         private readonly Shopware_Components_Snippet_Manager $snippets,
         private readonly EmailValidatorInterface $emailValidator,
@@ -101,7 +94,7 @@ final class CustomerDetailController
         }
         $salutationSnippets = $this->snippets->getNamespace('frontend/salutation');
         $salutations = [];
-        foreach (self::salutationKeys($this->config) as $key) {
+        foreach (CustomerAddressInput::salutationKeys($this->config) as $key) {
             $label = $salutationSnippets->get($key);
             $salutations[] = ['value' => $key, 'label' => \is_string($label) && $label !== '' ? $label : $key];
         }
@@ -473,7 +466,7 @@ final class CustomerDetailController
         }
         if (\array_key_exists('salutation', $body)) {
             $salutation = $body['salutation'];
-            $choices = self::salutationKeys($this->config);
+            $choices = CustomerAddressInput::salutationKeys($this->config);
             if (!\is_string($salutation) || ($salutation !== '' && !\in_array($salutation, $choices, true))) {
                 $errors[] = ['field' => 'salutation', 'code' => 'option'];
             } elseif ($salutation === '' && $this->config->get('shopsalutationrequired')) {
@@ -522,7 +515,9 @@ final class CustomerDetailController
 
         $address = [];
         if ($creating && \array_key_exists('billingAddress', $body)) {
-            $address = $this->checkAddress($body['billingAddress'], $errors);
+            $result = $this->addressInput->check($body['billingAddress'], 'billingAddress.');
+            $address = $result['address'];
+            array_push($errors, ...$result['errors']);
         }
 
         // E-mail addresses are unique among accounts (not guests), per shop if the shop has its own customers;
@@ -536,86 +531,6 @@ final class CustomerDetailController
         }
 
         return ['customer' => $customer, 'attributes' => $attributes, 'address' => $address];
-    }
-
-    /**
-     * Address of a new customer, with the rules of the AddressValidator of the shop.
-     *
-     * @param list<array{field: string, code: string}> $errors
-     *
-     * @return array<string, mixed>
-     */
-    private function checkAddress(mixed $input, array &$errors): array
-    {
-        if (!\is_array($input) || ($input !== [] && array_is_list($input))) {
-            $errors[] = ['field' => 'billingAddress', 'code' => 'type'];
-
-            return [];
-        }
-        $required = ['firstname', 'lastname', 'street', 'zipcode', 'city'];
-        if ($this->config->get('shopsalutationrequired')) {
-            $required[] = 'salutation';
-        }
-        if ($this->config->get('showphonenumberfield') && $this->config->get('requirePhoneField')) {
-            $required[] = 'phone';
-        }
-        foreach ([1, 2] as $line) {
-            if ($this->config->get('showAdditionAddressLine' . $line) && $this->config->get('requireAdditionAddressLine' . $line)) {
-                $required[] = 'additionalAddressLine' . $line;
-            }
-        }
-
-        $address = [];
-        foreach ($input as $name => $value) {
-            $name = (string) $name;
-            if ($name === 'countryId' || $name === 'stateId') {
-                continue;
-            }
-            if (!isset(self::ADDRESS_TEXT[$name])) {
-                $errors[] = ['field' => 'billingAddress.' . $name, 'code' => 'unknown'];
-                continue;
-            }
-            if ($value !== null && !\is_string($value)) {
-                $errors[] = ['field' => 'billingAddress.' . $name, 'code' => 'type'];
-                continue;
-            }
-            $value = trim((string) $value);
-            if (mb_strlen($value) > self::ADDRESS_TEXT[$name]) {
-                $errors[] = ['field' => 'billingAddress.' . $name, 'code' => 'length'];
-                continue;
-            }
-            $address[$name] = $value;
-        }
-        foreach ($required as $name) {
-            if (($address[$name] ?? '') === '' && !\in_array(['field' => 'billingAddress.' . $name, 'code' => 'length'], $errors, true)) {
-                $errors[] = ['field' => 'billingAddress.' . $name, 'code' => 'required'];
-            }
-        }
-        if (($address['salutation'] ?? '') !== '' && !\in_array($address['salutation'], self::salutationKeys($this->config), true)) {
-            $errors[] = ['field' => 'billingAddress.salutation', 'code' => 'option'];
-        }
-
-        $countryId = $input['countryId'] ?? null;
-        $country = \is_int($countryId)
-            ? $this->connection->fetchAssociative('SELECT id, force_state_in_registration FROM s_core_countries WHERE id = ?', [$countryId])
-            : false;
-        if ($country === false) {
-            $errors[] = ['field' => 'billingAddress.countryId', 'code' => $countryId === null ? 'required' : 'option'];
-        } else {
-            $address['country'] = (int) $country['id'];
-            $stateId = $input['stateId'] ?? null;
-            if ($stateId !== null) {
-                if (!\is_int($stateId) || $this->connection->fetchOne('SELECT 1 FROM s_core_countries_states WHERE id = ? AND countryID = ?', [$stateId, $country['id']]) === false) {
-                    $errors[] = ['field' => 'billingAddress.stateId', 'code' => 'option'];
-                } else {
-                    $address['state'] = $stateId;
-                }
-            } elseif ((int) $country['force_state_in_registration'] === 1) {
-                $errors[] = ['field' => 'billingAddress.stateId', 'code' => 'required'];
-            }
-        }
-
-        return $address;
     }
 
     /**
@@ -669,7 +584,7 @@ final class CustomerDetailController
     {
         $path = $violation->getPropertyPath();
         // Fields only the AddressValidator checks; the name fields of both are reported for the customer, which
-        // check() and checkAddress() already cover for new addresses
+        // check() and CustomerAddressInput already cover for new addresses
         $addressFields = ['street', 'zipcode', 'city', 'country', 'state', 'phone', 'additionalAddressLine1', 'additionalAddressLine2', 'company', 'vatId'];
         $field = \in_array($path, $addressFields, true) ? $addressPrefix . $path : $path;
         $constraint = $violation instanceof ConstraintViolation ? $violation->getConstraint() : null;
@@ -700,14 +615,6 @@ final class CustomerDetailController
         }
 
         return $this->connection->fetchOne($sql, $params) !== false;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function salutationKeys(Shopware_Components_Config $config): array
-    {
-        return array_values(array_filter(array_map('trim', explode(',', (string) $config->get('shopsalutations'))), static fn (string $key): bool => $key !== ''));
     }
 
     private static function minPasswordLength(Shopware_Components_Config $config): int

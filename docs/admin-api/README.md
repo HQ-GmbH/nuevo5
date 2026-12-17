@@ -306,6 +306,22 @@ Angemeldet, Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 Angemeldet, Recht `customer` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie bei `PUT`, Pflicht: `email`, `customerGroupKey`, `languageShopId`, `firstname`, `lastname`, `newPassword`, `billingAddress` (und `salutation`, wenn die Anrede Pflicht ist). `billingAddress`: `salutation`, `title`, `company`, `department`, `vatId`, `firstname`, `lastname`, `street`, `additionalAddressLine1`, `additionalAddressLine2`, `zipcode`, `city`, `countryId`, `stateId`, `phone`; Pflichtfelder wie bei der Registrierung im Shop. Die Adresse wird Standard-Rechnungs- und Lieferadresse. Angelegt wird über die Kunden-Ressource der REST-API (Registrierungsdienst des Shops); es wird keine E-Mail versendet. Antwort `201` wie `GET`. Fehler der Adresse mit `billingAddress.<feld>`.
 
+### `GET /v1/customers/{id}/addresses` – Adressen eines Kunden
+
+Angemeldet, Recht `customer` / `detail`. Alle Adressen des Kunden (höchstens 500) mit `defaultBilling`/`defaultShipping`, Land und Bundesland (ID und Name) und Freitextfeldern; dazu die Beschreibung der Freitextfelder von `s_user_addresses_attributes` (`attributes`). `404` bei unbekanntem Kunden.
+
+### `POST /v1/customers/{id}/addresses` – Adresse anlegen
+
+Angemeldet, Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie `billingAddress` bei `POST /v1/customers`, dazu `defaultBilling`, `defaultShipping` (true: wird Standardadresse) und `attributes`. Gespeichert wird über die Adress-Ressource der REST-API (AddressService, AddressValidator). Antwort `201` mit der Adresse wie in der Liste. Fehler `422` je Feld.
+
+### `PUT /v1/customers/{id}/addresses/{addressId}` – Adresse ändern
+
+Wie `POST`, Recht `customer` / `update`. Ersetzt alle Felder der Adresse: nicht gesendete Textfelder werden geleert, wie beim Formular des Ext-JS-Backends. `defaultBilling`/`defaultShipping` `true` machen die Adresse zur Standardadresse; `false` entfernt die Eigenschaft nicht, weil jeder Kunde eine Standardadresse braucht. Freitextfelder werden nur geändert, wenn `attributes` gesendet wird. `404`, wenn die Adresse nicht zum Kunden gehört.
+
+### `DELETE /v1/customers/{id}/addresses/{addressId}` – Adresse löschen
+
+Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Antwort `204`. Standard-Rechnungs- und Lieferadressen lassen sich nicht löschen (`409`, `code: default_address`); erst eine andere Adresse zur Standardadresse machen.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:
