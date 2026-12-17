@@ -56,8 +56,8 @@ abstract class AbstractPluginMigrationCommand extends ShopwareCommand
             throw new InvalidArgumentException('Missing source.');
         }
         if (!class_exists(ParserFactory::class)) {
-            // nikic/php-parser is a development dependency; release packages are built with "composer install --no-dev".
-            throw new RuntimeException('Das Plugin-Migrationstool braucht das Paket nikic/php-parser. Es ist in einer Entwicklungsinstallation (composer install ohne --no-dev) vorhanden, im Release-Paket noch nicht.');
+            // nikic/php-parser is a runtime dependency of the core (composer.json "require"); it can still be missing in custom installations.
+            throw new RuntimeException('Das Plugin-Migrationstool braucht das Paket nikic/php-parser; es ist nicht installiert. Bitte "composer install" ausführen.');
         }
 
         return PluginSource::open($source, new Workspace($this->projectDirectory() . '/' . self::WORK_DIRECTORY));

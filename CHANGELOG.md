@@ -9,6 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Plugin-Migrationstool, Schritt M1c3: Installation im Testshop, Schalter, Menü nur für Administratoren** (2026-12-17, Entscheidungen der Projektleitung vom 17.12.2026, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/plugin-anpassen.md`).
+  - Neue Endpunkte `POST /v1/plugin-migration/jobs/{id}/install` (angepasste Kopie nach `custom/plugins/<Name>` bzw. bei Plugins im alten Format nach `engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>` kopieren und im Plugin-Manager eintragen) und `…/{id}/activate` (installieren und aktivieren, eigene Anfrage, weil der Shop neue Plugins erst ab der nächsten Anfrage kennt). Ein vorhandenes Plugin gleichen Namens wird nie überschrieben (`409`, `plugin_exists`); nach dem Kopieren lässt sich die Kopie nicht mehr neu erstellen. Neue Klasse `Nuevo5\PluginMigration\Job\TestShopInstaller`.
+  - Seite „Plugin anpassen“: Knopf „Im Testshop installieren“ mit Bestätigung und Warnung, dass dabei der Code des Plugins läuft; Anzeige von Zielverzeichnis und Zeitpunkt. Der Menüeintrag erscheint nur für Administratoren; `/v1/me` liefert dafür `role.admin`.
+  - Das Tool bleibt Teil des Kerns mit Schalter in `config.php` (statt eines eigenen Plugins „Plugin-Migration“). `nikic/php-parser` (BSD-3-Clause, Lizenz gegen `.github/license-policy.json` geprüft) steht jetzt in `require` statt `require-dev`; SBOM und `THIRD-PARTY-NOTICES.md` aktualisiert.
+  - Doku: Beispiel für nginx zum Sperren von `var/` in `docs/SYSTEMANFORDERUNGEN.md` (nicht von uns getestet), Anleitung `docs/handbuch/plugin-anpassen.md` auf den aktuellen Stand gebracht.
+  *Plugin migration tool: install the adapted copy in the test shop, switch in config.php, menu entry for administrators only, nikic/php-parser as runtime dependency, nginx example for blocking var/.*
 - **Plugin-Migrationstool, Schritt M1c2: Seite „Plugin anpassen“ im neuen Backend** (2026-12-17, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/plugin-anpassen.md`).
   - Upload der ZIP-Datei, Liste der eigenen Uploads, Bericht mit „geht“, „geht nach Anpassung“ und „blockiert“ (schlechteste zuerst, mit Datei, Zeile, Regel, Hinweis), nicht geprüfte Dateien.
   - Plugins ohne erkannte Open-Source-Lizenz: Vorlage für die Anfrage an den Hersteller zum Kopieren und Bestätigung der schriftlichen Zustimmung; vorher kein Bericht.

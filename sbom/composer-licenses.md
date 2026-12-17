@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `75f9110f6be4ce415a6f0f3a01360de5`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `00bf5e49f0654d85e9aa801ad34943f9`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -52,6 +52,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `matthiasmullie/path-converter` | 1.1.3 | MIT |
 | `monolog/monolog` | 3.13.0 | MIT |
 | `mtdowling/jmespath.php` | 2.11.0 | MIT |
+| `nikic/php-parser` | 5.10.0 | BSD-3-Clause |
 | `psr/cache` | 3.0.0 | MIT |
 | `psr/container` | 2.0.2 | MIT |
 | `psr/event-dispatcher` | 1.0.0 | MIT |

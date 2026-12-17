@@ -258,6 +258,8 @@ paths:
                         consentGiven: {type: boolean}
                         outcome: {type: [string, 'null'], enum: [works, adaptable, blocked, null], description: 'null while the consent of the vendor is missing'}
                         applied: {type: boolean}
+                        installed: {type: boolean, description: 'the adapted copy was copied into the shop'}
+                        activated: {type: boolean}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -402,6 +404,45 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/install:
+    post:
+      tags: [plugin-migration]
+      operationId: plugin_migration.install
+      summary: Copy the adapted copy into the shop (test shop) and register it
+      description: 'Plugins with plugin.xml go to custom/plugins/<Name>, legacy plugins to engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>. A plugin of the same name is never overwritten (409, code plugin_exists). Install and activate it with /activate in a second request.'
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: Copied and registered in the plugin manager
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/activate:
+    post:
+      tags: [plugin-migration]
+      operationId: plugin_migration.activate
+      summary: Install and activate the copied plugin (runs its code)
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: Installed and activated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs/{id}/download:
     get:
       tags: [plugin-migration]
@@ -770,7 +811,7 @@ components:
               label: {type: string}
     MigrationJob:
       type: object
-      required: [id, createdAt, expiresAt, plugin, consentRequired, consentGivenAt, consentRequest, report, applied]
+      required: [id, createdAt, expiresAt, plugin, consentRequired, consentGivenAt, consentRequest, report, applied, installed]
       properties:
         id: {type: string}
         createdAt: {type: string, format: date-time}
@@ -793,6 +834,15 @@ components:
             at: {type: string, format: date-time}
             changedFiles: {type: integer}
             report: {type: [object, 'null'], description: report of the adapted copy, additionalProperties: true}
+        installed:
+          type: [object, 'null']
+          description: 'the adapted copy in the shop (install, then activate)'
+          required: [at, name, directory, activatedAt]
+          properties:
+            at: {type: string, format: date-time}
+            name: {type: string}
+            directory: {type: string, description: 'relative to the shop, e.g. custom/plugins/<Name>'}
+            activatedAt: {type: [string, 'null'], format: date-time}
     AttributeField:
       type: object
       description: Field description of a free text field (docs/BACKEND-ARCHITEKTUR.md, C2c)
@@ -836,6 +886,7 @@ components:
               properties:
                 id: {type: integer}
                 name: {type: string}
+                admin: {type: boolean, description: 'administrator role with all privileges'}
         csrfToken: {type: [string, 'null'], description: 'Send as header X-CSRF-Token with every writing request; null with an access token'}
         paths:
           type: object

@@ -1,18 +1,15 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Shopware-5-Plugin für nuevo5 anpassen
 
-Stand: 14.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
+Stand: 17.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
 
 *English summary at the end.*
 
 > [!WARNING]
-> **Geplanter Ablauf – das Plugin-Migrationstool gibt es noch nicht.** Es ist in der [Roadmap](../ROADMAP.md) vorgesehen und soll zum ersten Release fertig sein. Diese Anleitung beschreibt, wie es nach heutiger Planung funktionieren soll; Einzelheiten können sich bis dahin ändern. nuevo5 selbst ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben (siehe [`README.md`](../../README.md)).
+> **Entwicklungsstand (17.12.2026):** Das Plugin-Migrationstool gibt es im neuen Backend und auf der Kommandozeile, aber nuevo5 selbst ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben (siehe [`README.md`](../../README.md)). Einzelheiten können sich bis zum ersten Release ändern. Noch nicht umgesetzt: die Prüfung großer Plugins im Hintergrund mit Fortschrittsanzeige (Abschnitt 4).
 
 > [!NOTE]
-> **Schon jetzt auf der Kommandozeile (Stand 14.12.2026, für Entwicklerinnen und Entwickler):** In einer nuevo5-Testinstallation mit Entwicklungsabhängigkeiten (`composer install` ohne `--no-dev`; im Release-Paket fehlen sie noch) prüft `bin/console nuevo5:plugin:migrate:check <Plugin-Ordner oder ZIP-Datei>` ein Plugin und zeigt die Funde mit den drei Ergebnissen aus Abschnitt 5. `bin/console nuevo5:plugin:migrate:apply <Plugin-Ordner oder ZIP-Datei>` zeigt die automatischen Änderungen als Vergleich; erst mit `--output=<neues Verzeichnis>` schreibt er eine angepasste Kopie, das Original bleibt unverändert. Ohne erkannte Open-Source-Lizenz brechen beide Befehle ab und zeigen eine Vorlage für die Anfrage an den Hersteller (Abschnitt 2); liegt die schriftliche Zustimmung vor, gibst Du zusätzlich `--vendor-consent` an. Einzelheiten: [Plugin-Migrationstool](STICHPUNKTE.md#plugin-migrationstool).
-
-> [!NOTE]
-> **Über die Admin-API (Stand 17.12.2026, Schritt M1c1):** Hochladen, Bericht, Zustimmung, Vergleich und Download der angepassten Kopie gibt es auch als Endpunkte der Admin-API (`docs/admin-api/README.md`, Abschnitt „Plugin-Migration“). Sie sind standardmäßig aus und werden in einer Testumgebung in `config.php` mit `'plugin_migration' => ['enabled' => true]` eingeschaltet, nur für Administratoren. Im neuen Backend (`/admin/`) steht dafür die Seite **„Plugin anpassen“** bereit (Schritt M1c2): ZIP-Datei hochladen, Bericht lesen, Zustimmung bestätigen, Änderungen ansehen, angepasste Kopie erstellen und als ZIP herunterladen. Installieren geht danach über den Plugin-Manager; das Installieren direkt aus dem Tool (Abschnitt 6) folgt.
+> **Auf der Kommandozeile (für Entwicklerinnen und Entwickler):** In einer nuevo5-Testinstallation prüft `bin/console nuevo5:plugin:migrate:check <Plugin-Ordner oder ZIP-Datei>` ein Plugin und zeigt die Funde mit den drei Ergebnissen aus Abschnitt 5. `bin/console nuevo5:plugin:migrate:apply <Plugin-Ordner oder ZIP-Datei>` zeigt die automatischen Änderungen als Vergleich; erst mit `--output=<neues Verzeichnis>` schreibt er eine angepasste Kopie, das Original bleibt unverändert. Ohne erkannte Open-Source-Lizenz brechen beide Befehle ab und zeigen eine Vorlage für die Anfrage an den Hersteller (Abschnitt 2); liegt die schriftliche Zustimmung vor, gibst Du zusätzlich `--vendor-consent` an. Einzelheiten: [Plugin-Migrationstool](STICHPUNKTE.md#plugin-migrationstool). Für eigene Werkzeuge gibt es dieselben Schritte als Endpunkte der Admin-API (`docs/admin-api/README.md`, Abschnitt „Plugin-Migration“).
 
 ## Inhalt
 
@@ -29,7 +26,7 @@ Stand: 14.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 
 - nuevo5 nutzt neuere Versionen von PHP, Symfony, Doctrine und Smarty als Shopware 5. Viele Plugins laufen deshalb nicht ohne Anpassung.
 - Das **Plugin-Migrationstool** findet die Stellen, die nicht mehr passen, und baut sie nach festen Regeln um, wo das automatisch geht.
-- Es kommt als optionales Plugin **„Plugin-Migration“** mit nuevo5 und ist zunächst nicht aktiv. Es gibt es auch als Befehl für die Kommandozeile.
+- Es ist Teil von nuevo5, aber zunächst **ausgeschaltet**. Eingeschaltet erscheint es im neuen Backend unter **„Plugin anpassen“**. Es gibt es auch als Befehl für die Kommandozeile.
 - **Alles bleibt in Deinem Shop.** Die ZIP-Datei lädst Du in Deinen eigenen nuevo5-Testshop hoch, nicht zum nuevo5-Projekt oder zu Dritten. Das Tool überträgt nichts.
 
 ## 2. Vorher: Freigabe des Herstellers
@@ -45,13 +42,23 @@ Stand: 14.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 
 - Richte eine **Testumgebung** ein: eine eigene Installation von nuevo5 mit eigener Adresse und eigener Datenbank, nie Deinen Live-Shop. Die Systemanforderungen stehen in [`docs/SYSTEMANFORDERUNGEN.md`](../SYSTEMANFORDERUNGEN.md).
 - Steigst Du von Shopware 5 um, nimm am besten eine Testkopie Deines Shops, die Du nach [Umstieg von Shopware 5](umstieg-von-shopware-5.md) auf nuevo5 gebracht hast. Dann testest Du das Plugin mit Deinen echten Einstellungen.
-- Aktiviere im Plugin-Manager das Plugin **„Plugin-Migration“**. Es steht nur Administratoren zur Verfügung.
+- Schalte das Tool in der `config.php` der Testumgebung ein:
+
+  *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+  ```php
+  'plugin_migration' => ['enabled' => true],
+  ```
+
+  Es steht nur Administratoren zur Verfügung, angemeldet im neuen Backend (`/admin/`).
+- Hochgeladene Plugins liegen unter `var/plugin-migration/jobs/`. Dieses Verzeichnis darf nicht über das Web erreichbar sein. Unter Apache sorgt die mitgelieferte `.htaccess` dafür; **bei nginx** musst Du `var/` in der Server-Konfiguration sperren (Beispiel in [`docs/SYSTEMANFORDERUNGEN.md`](../SYSTEMANFORDERUNGEN.md#nginx-var-sperren)) oder das Verzeichnis mit `'plugin_migration' => ['enabled' => true, 'directory' => '/pfad/außerhalb/des/web-verzeichnisses']` verlegen.
 
 ## 4. ZIP-Datei des Plugins hochladen
 
 - Nimm die ZIP-Datei des Plugins, wie Du sie vom Hersteller bekommen hast, oder packe den Plugin-Ordner aus `custom/plugins/` Deines alten Shops als ZIP.
-- Wähle im Plugin-Manager **„Shopware-5-Plugin anpassen“** und lade die ZIP-Datei hoch.
-- Das Tool liest den Code nur; es führt ihn nicht aus. Größere Plugins werden im Hintergrund geprüft, der Fortschritt wird angezeigt.
+- Öffne im neuen Backend **„Plugin anpassen“** und lade die ZIP-Datei hoch.
+- Das Tool liest den Code nur; es führt ihn nicht aus. Uploads sieht nur, wer sie hochgeladen hat; sie werden nach 24 Stunden gelöscht.
+- Geplant: Größere Plugins sollen im Hintergrund geprüft werden, mit Fortschrittsanzeige. Bis dahin läuft die Prüfung beim Hochladen; bei sehr großen Plugins kann das dauern.
 
 ## 5. Ausgaben lesen
 
@@ -63,12 +70,14 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 | **geht nach Anpassung** | Das Tool kann die Stelle automatisch umbauen. | Änderung ansehen und bestätigen |
 | **blockiert** | Das Tool kann die Stelle nicht umbauen, zum Beispiel verschlüsselten Code oder eine entfernte Funktion ohne Ersatz. | Hersteller fragen oder von einer Entwicklerin bzw. einem Entwickler anpassen lassen |
 
-- Jede Änderung siehst Du **vorher als Vergleich** (alter Code, neuer Code). Erst nach Deiner Bestätigung wird gespeichert.
+- Jede Änderung siehst Du **vorher als Vergleich** (alter Code, neuer Code, über „Änderungen ansehen“). Erst „Angepasste Kopie erstellen“ schreibt eine Kopie; der Upload selbst bleibt unverändert.
 - Lies auch die Hinweise zu jedem Fund. Sie sagen, warum etwas geändert wird, und verweisen auf die Liste der Änderungen für Plugins in [`docs/handbuch/STICHPUNKTE.md`](STICHPUNKTE.md).
 
 ## 6. Angepasstes Plugin testen und herunterladen
 
-- Installiere und aktiviere das angepasste Plugin **im Testshop** direkt aus dem Tool.
+- Installiere und aktiviere das angepasste Plugin **im Testshop** direkt aus dem Tool: **„Im Testshop installieren“**. Dabei läuft der Code des Plugins – vorher eine Sicherung des Testshops anlegen. Das Tool kopiert das Plugin nach `custom/plugins/` (Plugins im alten Format nach `engine/Shopware/Plugins/Community/`), installiert und aktiviert es.
+- Ein Plugin gleichen Namens, das schon im Shop liegt, wird **nie überschrieben**. Entferne es vorher im Plugin-Manager oder installiere die heruntergeladene ZIP-Datei dort selbst.
+- Scheitert die Installation, bleiben die Dateien im Shop. Die Meldung steht im Tool; danach kannst Du es mit „Installation abschließen“ erneut versuchen oder das Plugin im Plugin-Manager prüfen und entfernen.
 - Teste alles, was das Plugin tut, in Storefront und Backend: zum Beispiel Bestellung mit einer Zahlungsart, Versand, Einstellungen im Backend, E-Mails. Sieh danach in die Protokolle unter `var/log/` und in die Browser-Konsole.
 - Läuft alles, lade das angepasste Plugin **als ZIP-Datei herunter**. So kannst Du es später, nach dem Umstieg, in Deinem Live-Shop installieren. Vorher dort eine Sicherung anlegen.
 - Das angepasste Plugin darfst Du nur in dem Umfang nutzen und weitergeben, den die Lizenz oder die Zustimmung des Herstellers erlaubt.
@@ -90,6 +99,6 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 ## English summary
 
-**Planned workflow – the plugin migration tool does not exist yet** (see the roadmap; planned for the first release). The tool comes as an optional plugin "Plugin-Migration" shipped with nuevo5 (not active by default) plus a console command. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and aborts without confirmation; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and activate "Plugin-Migration" (administrators only); (3) upload the plugin ZIP in the plugin manager via "Shopware-5-Plugin anpassen" – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and every change as a diff, confirm; (5) install and test the adapted plugin in the test shop and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
+**Development status (17 Dec 2026):** the plugin migration tool is part of nuevo5 (a pre-release, not for production use), switched off by default, and available in the new backend ("Plugin anpassen") and as console commands; checking large plugins in the background is not implemented yet. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and offers a request template to copy, it sends nothing; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and switch the tool on in `config.php` with `'plugin_migration' => ['enabled' => true]` (administrators only); with nginx, block `var/` in the server configuration (example in `docs/SYSTEMANFORDERUNGEN.md`); (3) upload the plugin ZIP in the new backend – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and the changes as a diff, then create the adapted copy; (5) install and activate the adapted copy in the test shop with "Im Testshop installieren" (this runs the plugin's code; an existing plugin of the same name is never overwritten), test it and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
 
-Already available for developers (as of 14 Dec 2026): `bin/console nuevo5:plugin:migrate:check <plugin directory or ZIP>` reports the findings, `bin/console nuevo5:plugin:migrate:apply <plugin directory or ZIP>` shows the automatic changes as a diff and writes an adapted copy only with `--output=<new directory>`; plugins without a recognised open-source licence need `--vendor-consent` after the vendor has agreed in writing.
+For developers: `bin/console nuevo5:plugin:migrate:check <plugin directory or ZIP>` reports the findings, `bin/console nuevo5:plugin:migrate:apply <plugin directory or ZIP>` shows the automatic changes as a diff and writes an adapted copy only with `--output=<new directory>`; plugins without a recognised open-source licence need `--vendor-consent` after the vendor has agreed in writing.

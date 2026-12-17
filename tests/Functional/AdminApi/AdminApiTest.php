@@ -106,6 +106,7 @@ class AdminApiTest extends TestCase
         $me = $this->request('GET', '/v1/me', $this->sessionCookie());
         static::assertSame(200, $me->getStatusCode(), (string) $me->getContent());
         static::assertSame('demo', $this->decode($me)['user']['username']);
+        static::assertTrue($this->decode($me)['user']['role']['admin'], 'demo has the administrator role');
     }
 
     public function testMeWithoutSessionIsUnauthorized(): void

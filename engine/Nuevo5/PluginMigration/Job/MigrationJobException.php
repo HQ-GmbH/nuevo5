@@ -29,6 +29,11 @@ final class MigrationJobException extends RuntimeException
     public const CONSENT_MISSING = 'consent_missing';
     public const INVALID_ARCHIVE = 'invalid_archive';
     public const NOT_APPLIED = 'not_applied';
+    public const PLUGIN_EXISTS = 'plugin_exists';
+    public const ALREADY_INSTALLED = 'already_installed';
+    public const NOT_INSTALLABLE = 'not_installable';
+    public const NOT_INSTALLED = 'not_installed';
+    public const INSTALL_FAILED = 'install_failed';
 
     public function __construct(public readonly string $reason, string $message, ?Throwable $previous = null)
     {

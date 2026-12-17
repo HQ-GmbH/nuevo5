@@ -1,6 +1,6 @@
 # Systemanforderungen
 
-Stand: 14.12.2026 (Tests ergänzt). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
+Stand: 17.12.2026 (nginx: `var/` sperren). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
 
 Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Web-Installer, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
 
@@ -33,6 +33,20 @@ Apache mit `mod_rewrite` (Regeln in der mitgelieferten `.htaccess`). Andere Webs
 ## Optional: Suche mit Elasticsearch
 
 Der Kern nutzt den PHP-Client `elasticsearch/elasticsearch` in Version 7. Die Elasticsearch-Anbindung ist unter dem aktuellen Stand nicht in der CI geprüft.
+
+## nginx: `var/` sperren
+
+Unter `var/` liegen Daten, die nie über das Web abrufbar sein dürfen, z. B. die Arbeitsverzeichnisse der Plugin-Migration mit hochgeladenem Fremdcode (`var/plugin-migration/`, nur wenn sie eingeschaltet ist; [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-anpassen.md)). Unter Apache sperren das die mitgelieferten `.htaccess`-Dateien. Bei nginx muss die Server-Konfiguration es tun, falls sie `var/` nicht bereits sperrt. Beispiel für eine Installation im Wurzelverzeichnis der Domain (bei einem Unterverzeichnis den Pfad davor setzen), nicht von uns getestet:
+
+```nginx
+location ^~ /var/ {
+    return 404;
+}
+```
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+Danach prüfen, dass zum Beispiel `https://shop.example/var/plugin-migration/jobs/` mit 404 antwortet. Alternativ das Arbeitsverzeichnis der Plugin-Migration außerhalb des Web-Verzeichnisses ablegen (`'plugin_migration' => ['directory' => …]` in `config.php`).
 
 ## Was getestet wird
 

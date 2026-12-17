@@ -140,6 +140,28 @@ function applyChanges(): Promise<void> {
   });
 }
 
+// Two requests: the shop only knows a newly copied plugin from the next request on. After a failed activation the
+// button tries the activation again; the copy is never copied twice.
+function installInShop(): Promise<void> {
+  const current = job.value;
+  if (!current || !window.confirm(t('migration.confirmInstall'))) {
+    return Promise.resolve();
+  }
+  return run('install', async () => {
+    const path = `/plugin-migration/jobs/${encodeURIComponent(current.id)}`;
+    let updated = current;
+    if (!updated.installed) {
+      updated = await session.api().post<MigrationJob>(`${path}/install`);
+      job.value = updated;
+    }
+    if (!updated.installed?.activatedAt) {
+      job.value = await session.api().post<MigrationJob>(`${path}/activate`);
+    }
+    message.value = { type: 'success', text: t('migration.installed', { name: job.value?.installed?.name ?? '' }) };
+    await loadJobs();
+  });
+}
+
 function remove(id: string): Promise<void> {
   if (!window.confirm(t('migration.confirmDelete'))) {
     return Promise.resolve();
@@ -223,7 +245,8 @@ onMounted(async () => {
             <td>
               <v-chip v-if="entry.outcome" :color="outcomeColor(entry.outcome)" size="small" label>{{ t(`migration.outcome.${entry.outcome}`) }}</v-chip>
               <span v-else-if="entry.consentRequired && !entry.consentGiven">{{ t('migration.consentPending') }}</span>
-              <span v-if="entry.applied" class="ml-2 text-body-2">{{ t('migration.adaptedCopy') }}</span>
+              <span v-if="entry.activated" class="ml-2 text-body-2">{{ t('migration.inShop') }}</span>
+              <span v-else-if="entry.applied" class="ml-2 text-body-2">{{ t('migration.adaptedCopy') }}</span>
             </td>
             <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
             <td class="text-right">
@@ -297,10 +320,23 @@ onMounted(async () => {
 
           <div class="d-flex flex-wrap ga-2 mb-4">
             <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
-            <v-btn color="primary" variant="flat" :loading="busy === 'apply'" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
+            <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
             <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
+            <v-btn
+              v-if="job.applied && !job.installed?.activatedAt"
+              variant="tonal"
+              color="warning"
+              :loading="busy === 'install'"
+              :disabled="busy !== null"
+              @click="installInShop"
+            >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
           </div>
-          <p v-if="job.applied" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
+          <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
+          <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
+            {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
+            <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
+            <template v-else>{{ t('migration.notActivated') }}</template>
+          </v-alert>
 
           <template v-if="changes">
             <h3 class="text-h6 mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>

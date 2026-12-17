@@ -9,7 +9,7 @@ export interface SessionData {
     name: string;
     email: string;
     locale: string | null;
-    role: { id: number; name: string } | null;
+    role: { id: number; name: string; admin: boolean } | null;
   };
   csrfToken: string;
   paths: { admin: string; adminApi: string; legacyBackend: string };
@@ -214,6 +214,8 @@ export interface MigrationJob {
   consentRequest: string | null;
   report: MigrationReport | null;
   applied: { at: string; changedFiles: number; report: MigrationReport | null } | null;
+  /** The adapted copy in the shop: copied by install, installed and activated by activate. */
+  installed: { at: string; name: string; directory: string; activatedAt: string | null } | null;
 }
 
 /** Entry of GET /v1/plugin-migration/jobs. */
@@ -226,6 +228,8 @@ export interface MigrationJobSummary {
   consentGiven: boolean;
   outcome: MigrationOutcome | null;
   applied: boolean;
+  installed: boolean;
+  activated: boolean;
 }
 
 /** Changed file of GET /v1/plugin-migration/jobs/{id}/changes. */

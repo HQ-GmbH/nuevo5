@@ -42,6 +42,8 @@ use Throwable;
  *  - report-after.json:  report of the adapted copy
  *  - adapted.zip:        the adapted copy for the plugin manager
  *
+ * TestShopInstaller copies the adapted copy into the shop and installs it.
+ *
  * Uploads belong to one backend user and are removed after LIFETIME_SECONDS.
  */
 final class MigrationJobs
@@ -152,7 +154,7 @@ final class MigrationJobs
         if ($job->consentGivenAt !== null) {
             return $job;
         }
-        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $now ?? new DateTimeImmutable(), $job->appliedAt, $job->reportAfter, $job->changedFiles);
+        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $now ?? new DateTimeImmutable(), $job->appliedAt, $job->reportAfter, $job->changedFiles, $job->installedAt, $job->installedName, $job->installedTo, $job->activatedAt);
         $this->save($job);
 
         return $job;
@@ -177,6 +179,9 @@ final class MigrationJobs
     public function apply(MigrationJob $job, ?DateTimeImmutable $now = null): MigrationJob
     {
         self::assertMayAdapt($job);
+        if ($job->installedAt !== null) {
+            throw new MigrationJobException(MigrationJobException::ALREADY_INSTALLED, 'Die angepasste Kopie wurde bereits in den Shop kopiert; für eine neue Kopie das Plugin bitte neu hochladen.');
+        }
         $directory = $this->path($job->id);
         $root = $this->pluginRoot($job);
         $patches = $this->changes($job);
@@ -193,14 +198,7 @@ final class MigrationJobs
         $after = $this->scanner()->scan($written);
         self::writeJson($directory . '/report-after.json', $after->toArray());
 
-        $source = realpath($directory . '/source');
-        $parent = realpath(\dirname($root));
-        $prefix = $source !== false && $parent !== false && $parent !== $source ? str_replace(\DIRECTORY_SEPARATOR, '/', substr($parent, \strlen($source) + 1)) : '';
-        // Only a namespace folder of a legacy plugin (Frontend/, Backend/, Core/) is kept above the plugin
-        if (!\in_array($prefix, ['Frontend', 'Backend', 'Core'], true)) {
-            $prefix = '';
-        }
-        (new PluginArchiver())->pack($written, $prefix, $directory . '/adapted.zip');
+        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
 
         $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now ?? new DateTimeImmutable(), $after->toArray(), \count($patches));
         $this->save($job);
@@ -221,6 +219,52 @@ final class MigrationJobs
         }
 
         return $file;
+    }
+
+    /**
+     * The adapted plugin directory, its name and the namespace folder of a legacy plugin ("Frontend", "Backend",
+     * "Core" or "").
+     *
+     * @throws MigrationJobException if apply() did not run yet
+     *
+     * @return array{directory: string, name: string, namespace: string, format: string}
+     */
+    public function adaptedPlugin(MigrationJob $job): array
+    {
+        $directories = $job->appliedAt === null ? false : glob($this->path($job->id) . '/adapted/*', \GLOB_ONLYDIR);
+        if ($directories === false || \count($directories) !== 1 || is_link($directories[0])) {
+            throw new MigrationJobException(MigrationJobException::NOT_APPLIED, 'Das angepasste Plugin wurde noch nicht erstellt.');
+        }
+        $format = $job->reportAfter['plugin']['format'] ?? $job->report['plugin']['format'] ?? '';
+
+        return [
+            'directory' => $directories[0],
+            'name' => basename($directories[0]),
+            'namespace' => $this->namespaceFolder($job),
+            'format' => \is_string($format) ? $format : '',
+        ];
+    }
+
+    /**
+     * Records that the adapted copy was copied into the shop.
+     */
+    public function markInstalled(MigrationJob $job, string $name, string $installedTo, ?DateTimeImmutable $now = null): MigrationJob
+    {
+        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $job->appliedAt, $job->reportAfter, $job->changedFiles, $now ?? new DateTimeImmutable(), $name, $installedTo);
+        $this->save($job);
+
+        return $job;
+    }
+
+    /**
+     * Records that the copied plugin was installed and activated.
+     */
+    public function markActivated(MigrationJob $job, ?DateTimeImmutable $now = null): MigrationJob
+    {
+        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $job->appliedAt, $job->reportAfter, $job->changedFiles, $job->installedAt, $job->installedName, $job->installedTo, $now ?? new DateTimeImmutable());
+        $this->save($job);
+
+        return $job;
     }
 
     public function delete(MigrationJob $job): void
@@ -260,6 +304,18 @@ final class MigrationJobs
         if (!$job->mayAdapt()) {
             throw new MigrationJobException(MigrationJobException::CONSENT_MISSING, 'Das Plugin hat keine erkannte Open-Source-Lizenz; erst die schriftliche Zustimmung des Herstellers bestätigen.');
         }
+    }
+
+    /**
+     * The namespace folder of a legacy plugin above the plugin directory (Frontend/, Backend/, Core/), else "".
+     */
+    private function namespaceFolder(MigrationJob $job): string
+    {
+        $source = realpath($this->path($job->id) . '/source');
+        $parent = realpath(\dirname($this->pluginRoot($job)));
+        $folder = $source !== false && $parent !== false && $parent !== $source ? str_replace(\DIRECTORY_SEPARATOR, '/', substr($parent, \strlen($source) + 1)) : '';
+
+        return \in_array($folder, ['Frontend', 'Backend', 'Core'], true) ? $folder : '';
     }
 
     private function pluginRoot(MigrationJob $job): string
@@ -321,6 +377,10 @@ final class MigrationJobs
             self::date($meta['appliedAt'] ?? null),
             self::readJson($directory . '/report-after.json'),
             \is_int($meta['changedFiles'] ?? null) ? $meta['changedFiles'] : 0,
+            self::date($meta['installedAt'] ?? null),
+            \is_string($meta['installedName'] ?? null) ? $meta['installedName'] : null,
+            \is_string($meta['installedTo'] ?? null) ? $meta['installedTo'] : null,
+            self::date($meta['activatedAt'] ?? null),
         );
     }
 

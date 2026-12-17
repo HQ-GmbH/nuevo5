@@ -26,8 +26,10 @@ use DateTimeImmutable;
 final class MigrationJob
 {
     /**
-     * @param array<string, mixed>      $report      report of the uploaded plugin (ScanReport::toArray())
-     * @param array<string, mixed>|null $reportAfter report of the adapted copy
+     * @param array<string, mixed>      $report        report of the uploaded plugin (ScanReport::toArray())
+     * @param array<string, mixed>|null $reportAfter   report of the adapted copy
+     * @param string|null               $installedName name of the plugin copied into the shop
+     * @param string|null               $installedTo   directory of the copied plugin, relative to the shop
      */
     public function __construct(
         public readonly string $id,
@@ -40,6 +42,10 @@ final class MigrationJob
         public readonly ?DateTimeImmutable $appliedAt = null,
         public readonly ?array $reportAfter = null,
         public readonly int $changedFiles = 0,
+        public readonly ?DateTimeImmutable $installedAt = null,
+        public readonly ?string $installedName = null,
+        public readonly ?string $installedTo = null,
+        public readonly ?DateTimeImmutable $activatedAt = null,
     ) {
     }
 
@@ -71,6 +77,10 @@ final class MigrationJob
             'consentGivenAt' => $this->consentGivenAt?->format(DATE_ATOM),
             'appliedAt' => $this->appliedAt?->format(DATE_ATOM),
             'changedFiles' => $this->changedFiles,
+            'installedAt' => $this->installedAt?->format(DATE_ATOM),
+            'installedName' => $this->installedName,
+            'installedTo' => $this->installedTo,
+            'activatedAt' => $this->activatedAt?->format(DATE_ATOM),
         ];
     }
 }
