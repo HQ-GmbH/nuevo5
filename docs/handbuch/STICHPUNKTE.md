@@ -1420,10 +1420,11 @@
 - Passwort: „Neues Passwort“ leer lassen behält das Passwort. „Passwort erzeugen“ füllt beide Felder und zeigt das Passwort einmal an. Mindestlänge wie in den Grundeinstellungen (Minimale Passwortlänge).
 - Kundennummer: Vergibt der Shop die Nummern (Grundeinstellungen, Nummernkreise), ist das Feld nicht änderbar; ein Kunde ohne Nummer bekommt beim Speichern eine.
 - Kunde anlegen: Schaltfläche in der Liste. Pflicht sind E-Mail-Adresse, Kundengruppe, Shop, Vor- und Nachname, Passwort und eine Adresse (Straße, PLZ, Ort, Land; weitere je nach Grundeinstellungen). Die Adresse wird Rechnungs- und Lieferadresse; Anrede und Name werden aus den persönlichen Daten übernommen, wenn sie in der Adresse leer bleiben. Es wird keine E-Mail an den Kunden versendet.
+- Adressen (seit 17.12.2026, Schritt C3a3): Karte „Adressen“ auf der Detailseite. Adressen anlegen, bearbeiten und löschen, als Standard-Rechnungs- oder Lieferadresse setzen, Freitextfelder der Adresse. Standardadressen lassen sich nicht löschen; erst eine andere Adresse zum Standard machen. Beim Bearbeiten werden leer gelassene Felder geleert.
 - Prüfung: Anders als im klassischen Backend prüft der Server beim Speichern (Pflichtfelder, E-Mail-Adresse gültig und nicht von einem anderen Kundenkonto belegt, Standardadressen). Fehler stehen am jeweiligen Feld.
-- Noch im klassischen Backend: Adressen bearbeiten, Bestellungen des Kunden, Entsperren, „Als Kunde einloggen“, Gast in Kundenkonto umwandeln, Zahlart und Zahlungsdaten, Zuordnung zu Customer Streams.
+- Noch im klassischen Backend: Bestellungen des Kunden, Entsperren, „Als Kunde einloggen“, Gast in Kundenkonto umwandeln, Zahlart und Zahlungsdaten, Zuordnung zu Customer Streams.
 - Abweichungen: Plugins, die über das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` weitere Suchfelder ergänzen, wirken in der neuen Liste nicht. Eine Elasticsearch-Suche nutzt die neue Liste nicht.
-- Rechte: wie im klassischen Backend „customer“: lesen (Liste), Details, bearbeiten, anlegen, löschen.
+- Rechte: wie im klassischen Backend „customer“: lesen (Liste), Details, bearbeiten, anlegen, löschen. Adressen ändern braucht „bearbeiten“.
 - Über die Admin-API: `GET /admin-api/v1/customers` usw. Einzelheiten: `docs/admin-api/README.md`.
 
 <a id="freitextfelder"></a>

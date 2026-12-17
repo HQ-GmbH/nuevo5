@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Adressen eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a3, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Karte „Adressen“ auf der Detailseite: Liste mit Kennzeichnung der Standardadressen, anlegen, bearbeiten, löschen, als Standard-Rechnungs- oder Lieferadresse setzen, Freitextfelder der Adresse.
+  - Neue Endpunkte: `GET`/`POST /v1/customers/{id}/addresses`, `PUT`/`DELETE /v1/customers/{id}/addresses/{addressId}`. Prüfung auf dem Server; Standardadressen lassen sich nicht löschen. Rechte `customer` / `detail` bzw. `update`.
+  - Neue Klasse `Nuevo5\AdminApi\Form\CustomerAddressInput` prüft Adressen, auch die erste Adresse beim Anlegen eines Kunden.
+  *New backend: addresses of a customer (preview), with server-side checks.*
 - **Neues Backend: Kundendetail und Kunde anlegen (Vorschau)** (2026-12-17, Roadmap C3a2, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Detailseite mit Stammdaten, persönlichen Daten, Kommentar, Freitextfeldern, Kennzahlen (Bestellungen, Umsatz, Zahlungsausfälle), Customer Streams und Standardadressen; neues Passwort mit Generator; Schutz gegen gleichzeitiges Bearbeiten mit „Überschreiben“.
   - „Kunde anlegen“ mit erster Adresse, die Rechnungs- und Lieferadresse wird.
