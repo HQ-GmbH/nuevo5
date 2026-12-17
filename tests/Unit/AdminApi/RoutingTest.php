@@ -98,7 +98,7 @@ class RoutingTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{0: array<string, string>}>
+     * @return iterable<string, array{0: array{path?: string, api_path?: string}}>
      */
     public static function invalidPaths(): iterable
     {
@@ -112,7 +112,7 @@ class RoutingTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $config
+     * @param array{path?: string, api_path?: string} $config
      */
     #[DataProvider('invalidPaths')]
     public function testInvalidPathIsRejected(array $config): void
