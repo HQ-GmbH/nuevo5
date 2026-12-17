@@ -9,6 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Plugin-Migrationstool, Schritt M1c2: Seite „Plugin anpassen“ im neuen Backend** (2026-12-17, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/plugin-anpassen.md`).
+  - Upload der ZIP-Datei, Liste der eigenen Uploads, Bericht mit „geht“, „geht nach Anpassung“ und „blockiert“ (schlechteste zuerst, mit Datei, Zeile, Regel, Hinweis), nicht geprüfte Dateien.
+  - Plugins ohne erkannte Open-Source-Lizenz: Vorlage für die Anfrage an den Hersteller zum Kopieren und Bestätigung der schriftlichen Zustimmung; vorher kein Bericht.
+  - Änderungen je Datei als farbiger Vergleich, angepasste Kopie erstellen, als ZIP herunterladen, Upload löschen. Inhalte des Plugins werden nur als Text angezeigt.
+  - Ist das Tool aus, fehlt das Recht oder fehlt `nikic/php-parser`, erklärt die Seite das. Der API-Client sendet Dateien als `multipart/form-data`.
+  *New backend: page "Adapt plugin" for the plugin migration tool.*
 - **Plugin-Migrationstool, Schritt M1c1: Admin-API für die Oberfläche** (2026-12-17, Roadmap „Plugin-Migrationstool“, `docs/BACKEND-ARCHITEKTUR.md`).
   - Endpunkte unter `/v1/plugin-migration/jobs`: Plugin als ZIP-Datei hochladen und prüfen, Bericht lesen, schriftliche Zustimmung des Herstellers bestätigen (Plugins ohne erkannte Open-Source-Lizenz), Änderungen als Vergleich ansehen, angepasste Kopie erstellen und als ZIP-Datei für den Plugin-Manager herunterladen, Upload löschen.
   - Standardmäßig aus; einschalten in `config.php` mit `'plugin_migration' => ['enabled' => true]`, nur in Testumgebungen. Nur für Administratoren mit Sitzung, nicht mit Zugangsschlüssel. Fehlt `nikic/php-parser`, antworten die Endpunkte mit `503`.

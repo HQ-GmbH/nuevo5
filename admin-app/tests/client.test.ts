@@ -53,4 +53,22 @@ describe('AdminApiClient', () => {
     const client = new AdminApiClient(config, async () => new Response(null, { status: 204 }));
     await expect(client.post('/auth/logout')).resolves.toBeUndefined();
   });
+
+  it('sends files as form data without a JSON content type', async () => {
+    let init: RequestInit | undefined;
+    const client = new AdminApiClient(config, async (_input, requestInit) => {
+      init = requestInit;
+      return json(201, { id: 'x' });
+    });
+    client.setCsrfToken('token-2');
+    const form = new FormData();
+    form.append('plugin', new Blob(['zip']), 'Plugin.zip');
+
+    await client.post('/plugin-migration/jobs', form);
+
+    const headers = init?.headers as Record<string, string>;
+    expect(init?.body).toBe(form);
+    expect(headers['Content-Type']).toBeUndefined();
+    expect(headers['X-CSRF-Token']).toBe('token-2');
+  });
 });
