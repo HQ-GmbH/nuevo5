@@ -1,6 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Customers (C3a1): helpers for the customer list.
+// Customers (C3a1, C3a2): helpers for the customer list and the customer form.
+import type { FieldError } from './api/client';
+import type { AttributeField, ConfigField, CustomerDetail, FieldValue } from './api/types';
 
 /** A date without time ("2026-01-15") in the language of the user; "–" if there is none. */
 export function formatDate(value: string | null, locale: string): string {
@@ -60,4 +62,100 @@ export function operatorFilters(state: CustomerFilterState): Record<string, Reco
   range('birthday', 'lte', state.birthdayTo);
 
   return filters;
+}
+
+// Customer detail (C3a2)
+
+/** Editable fields of the customer form, as PUT/POST /v1/customers accept them. */
+export interface CustomerEdit {
+  email: string;
+  active: boolean;
+  customerGroupKey: string | null;
+  languageShopId: number | null;
+  number: string;
+  salutation: string;
+  title: string;
+  firstname: string;
+  lastname: string;
+  birthday: string;
+  internalComment: string;
+}
+
+export const EDIT_FIELDS = ['email', 'active', 'customerGroupKey', 'languageShopId', 'number', 'salutation', 'title', 'firstname', 'lastname', 'birthday', 'internalComment'] as const;
+
+export function editState(customer: CustomerDetail | null): CustomerEdit {
+  return {
+    email: customer?.email ?? '',
+    active: customer?.active ?? true,
+    customerGroupKey: customer?.customerGroupKey ?? null,
+    languageShopId: customer?.languageShopId ?? null,
+    number: customer?.number ?? '',
+    salutation: customer?.salutation ?? '',
+    title: customer?.title ?? '',
+    firstname: customer?.firstname ?? '',
+    lastname: customer?.lastname ?? '',
+    birthday: customer?.birthday ?? '',
+    internalComment: customer?.internalComment ?? '',
+  };
+}
+
+/** Fields that differ from the stored customer; for a new customer all fields with a value. */
+export function changedFields(original: CustomerEdit | null, edited: CustomerEdit): Record<string, string | number | boolean | null> {
+  const changes: Record<string, string | number | boolean | null> = {};
+  for (const name of EDIT_FIELDS) {
+    const value = edited[name];
+    if (original !== null && value === original[name]) {
+      continue;
+    }
+    if (original === null && (value === '' || value === null)) {
+      continue;
+    }
+    changes[name] = name === 'birthday' && value === '' ? null : value;
+  }
+
+  return changes;
+}
+
+/** Free text fields as fields of the generic form, with the values of the customer. */
+export function attributeFormFields(fields: readonly AttributeField[], values: Readonly<Record<string, FieldValue>>): ConfigField[] {
+  return fields.map((field) => ({ ...field, value: values[field.name] ?? (field.type === 'boolean' ? false : null), inherited: false }));
+}
+
+/**
+ * Field errors of a 422 answer, split by part of the form: "attributes.x" and "billingAddress.x" lose their
+ * prefix; other fields stay as they are.
+ */
+export function splitErrors(errors: readonly FieldError[] | undefined): { customer: Record<string, string>; attributes: Record<string, string>; address: Record<string, string> } {
+  const result = { customer: {} as Record<string, string>, attributes: {} as Record<string, string>, address: {} as Record<string, string> };
+  for (const error of errors ?? []) {
+    if (error.field.startsWith('attributes.')) {
+      result.attributes[error.field.slice(11)] = error.code;
+    } else if (error.field.startsWith('billingAddress.')) {
+      result.address[error.field.slice(15)] = error.code;
+    } else {
+      result.customer[error.field] = error.code;
+    }
+  }
+
+  return result;
+}
+
+const PASSWORD_ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Random password from the cryptographic generator of the browser (the Ext JS backend used Math.random). */
+export function generatePassword(length: number, random: (array: Uint32Array<ArrayBuffer>) => void = (array) => { crypto.getRandomValues(array); }): string {
+  const size = Math.max(length, 12);
+  const values = new Uint32Array(size);
+  random(values);
+  let password = '';
+  for (const value of values) {
+    password += PASSWORD_ALPHABET[value % PASSWORD_ALPHABET.length];
+  }
+
+  return password;
+}
+
+/** Amount in the format of the language (without currency: the amounts are sums over orders of all currencies). */
+export function formatAmount(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }

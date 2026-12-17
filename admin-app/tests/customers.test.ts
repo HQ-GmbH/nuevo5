@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { emptyFilters, formatDate, operatorFilters } from '../src/customers';
+import { attributeFormFields, changedFields, editState, emptyFilters, formatDate, generatePassword, operatorFilters, splitErrors } from '../src/customers';
 
 describe('formatDate', () => {
   it('shows the date of the value, not of UTC', () => {
@@ -24,5 +24,48 @@ describe('operatorFilters', () => {
       firstLogin: { gte: '2026-01-01' },
       birthday: { gte: '1980-01-01', lte: '1989-12-31' },
     });
+  });
+});
+
+describe('customer form (C3a2)', () => {
+  const stored = editState({
+    id: 1, number: 'K1', email: 'a@example.org', active: true, guest: false, customerGroupKey: 'EK', languageShopId: 1,
+    languageShop: 'Deutsch', shopId: 1, shop: 'Deutsch', language: 'Deutsch', salutation: 'mr', title: null,
+    firstname: 'Max', lastname: 'Probe', birthday: null, internalComment: '', newsletter: false, lockedUntil: null,
+    firstLogin: null, lastLogin: null, changed: '2026-12-17 10:00:00',
+    stats: { orderCount: 0, amount: 0, paymentFailureAmount: 0 }, streams: [], defaultBillingAddress: null,
+    defaultShippingAddress: null, attributes: {},
+  });
+
+  it('sends only changed fields, an empty birthday as null', () => {
+    expect(changedFields(stored, { ...stored, firstname: 'Moritz', birthday: '' })).toEqual({ firstname: 'Moritz' });
+    expect(changedFields({ ...stored, birthday: '1990-01-01' }, { ...stored, birthday: '' })).toEqual({ birthday: null });
+  });
+
+  it('sends all filled fields for a new customer', () => {
+    const fresh = { ...editState(null), email: 'b@example.org', customerGroupKey: 'EK', languageShopId: 2 };
+    expect(changedFields(null, fresh)).toEqual({ email: 'b@example.org', active: true, customerGroupKey: 'EK', languageShopId: 2 });
+  });
+
+  it('splits field errors by part of the form', () => {
+    expect(splitErrors([
+      { field: 'email', code: 'taken' },
+      { field: 'attributes.color', code: 'type' },
+      { field: 'billingAddress.street', code: 'required' },
+    ])).toEqual({ customer: { email: 'taken' }, attributes: { color: 'type' }, address: { street: 'required' } });
+  });
+
+  it('turns free text fields into form fields with values', () => {
+    const fields = attributeFormFields([
+      { name: 'color', type: 'text', label: 'Farbe', help: null, required: false, scope: 'record', default: null, readOnly: false, translatable: false },
+      { name: 'vip', type: 'boolean', label: 'VIP', help: null, required: false, scope: 'record', default: null, readOnly: false, translatable: false },
+    ], { color: 'rot' });
+    expect(fields.map((field) => field.value)).toEqual(['rot', false]);
+  });
+
+  it('generates passwords of at least 12 characters from the given random source', () => {
+    const password = generatePassword(8, (array) => { array.fill(0); });
+    expect(password).toBe('aaaaaaaaaaaa');
+    expect(generatePassword(16)).toMatch(/^[a-zA-Z2-9]{16}$/);
   });
 });

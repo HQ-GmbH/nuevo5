@@ -28,6 +28,9 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', name: 'plugin-migration', component: PluginMigrationView, props: true },
       // Customers (C3a1, preview); new modules are loaded on demand
       { path: '/customers', name: 'customers', component: () => import('./views/CustomersView.vue') },
+      // Customer detail and new customer (C3a2, preview)
+      { path: '/customers/new', name: 'customer-new', component: () => import('./views/CustomerDetailView.vue') },
+      { path: '/customers/:id(\\d+)', name: 'customer', component: () => import('./views/CustomerDetailView.vue'), props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

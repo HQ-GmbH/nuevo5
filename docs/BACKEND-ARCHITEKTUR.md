@@ -142,7 +142,14 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 ist umgesetzt (Seite „Kunden (Vorschau)“, Endpunkte `/v1/customers…`), wartet auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 und C3a2 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+
+C3a2 im Vergleich mit dem Ext-JS-Modul:
+- Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
+- Passwort: mindestens so lang wie in der Grundeinstellung „Minimale Passwortlänge“ (`minpassword`); das Ext-JS-Backend kannte keine Mindestlänge. Der Generator nutzt den kryptografischen Zufallsgenerator des Browsers.
+- Anlegen: Kunde und erste Adresse in einer Anfrage über den Registrierungsdienst des Shops (das Ext-JS-Backend speicherte beide nacheinander). Es wird keine E-Mail versendet. Einstellung „Aktiv“ wird übernommen.
+- Rechte: Lesen `customer` / `detail`, Ändern `update`, Anlegen `create`, Auswahllisten `read`. Die Freitextfelder nutzen die neue Klasse `Nuevo5\AdminApi\Form\AttributeForm` (auch für die Module C3b und C3c).
+- Noch nicht in C3a2: Adressen bearbeiten (C3a3), Bestellungen (C3a4), Entsperren, „Als Kunde einloggen“ und „Konto erstellen“ für Gäste (C3a5), Customer-Stream-Zuordnung bearbeiten (C3a6), Zahlart und Zahlungsdaten (C3a7).
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 

@@ -17,6 +17,8 @@ const props = defineProps<{
   fields: ConfigField[];
   errors: Record<string, string>;
   reset: Set<string>;
+  /** false for fields of a record (free text fields): there is no inherited value to go back to */
+  resettable?: boolean;
 }>();
 const values = defineModel<Record<string, FieldValue>>({ required: true });
 const emit = defineEmits<{ toggleReset: [name: string] }>();
@@ -173,7 +175,7 @@ function update(name: string, value: FieldValue): void {
         />
       </div>
       <v-btn
-        v-if="!field.readOnly && !field.inherited"
+        v-if="props.resettable !== false && !field.readOnly && !field.inherited"
         variant="text"
         size="small"
         class="mt-2"
