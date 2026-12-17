@@ -215,6 +215,9 @@ class OrderApiTest extends TestCase
         ]);
     }
 
+    /**
+     * @param array<string, mixed> $row
+     */
     private function insertRow(string $table, array $row): int
     {
         $columns = array_map(fn (string $column): string => $this->connection->quoteIdentifier($column), array_map('strval', array_keys($row)));
