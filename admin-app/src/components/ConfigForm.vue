@@ -5,10 +5,13 @@
 <script setup lang="ts">
 // Generic form (C2a): renders fields from their description in the Admin API. Labels, help texts and
 // options are shown as text, never as HTML.
-import { computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ConfigField, FieldValue } from '../api/types';
 import { fromDateTimeInput, fromTimeInput, INTERVAL_PRESETS, intervalParts, toDateTimeInput } from '../forms';
+
+// loaded on demand: the editor (Tiptap/ProseMirror) is only needed for HTML fields
+const HtmlEditor = defineAsyncComponent(() => import('./HtmlEditor.vue'));
 
 const props = defineProps<{
   fields: ConfigField[];
@@ -86,14 +89,24 @@ function update(name: string, value: FieldValue): void {
           persistent-hint
           @update:model-value="update(field.name, $event)"
         />
-        <v-textarea
-          v-else-if="field.type === 'textarea' || field.type === 'html'"
-          :model-value="values[field.name] ?? ''"
+        <HtmlEditor
+          v-else-if="field.type === 'html'"
+          :key="`${field.name}:${reset.has(field.name)}`"
+          :model-value="String(values[field.name] ?? '')"
           :label="label(field)"
-          :class="{ 'source-code': field.type === 'html' }"
           :maxlength="field.maxLength"
           :disabled="field.readOnly || reset.has(field.name)"
-          :hint="field.type === 'html' ? [t('form.htmlSource'), hint(field)].filter(Boolean).join(' · ') : hint(field)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          @update:model-value="update(field.name, $event)"
+        />
+        <v-textarea
+          v-else-if="field.type === 'textarea'"
+          :model-value="values[field.name] ?? ''"
+          :label="label(field)"
+          :maxlength="field.maxLength"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
           :error-messages="errorText(field)"
           auto-grow
           rows="3"
@@ -173,8 +186,3 @@ function update(name: string, value: FieldValue): void {
   </div>
 </template>
 
-<style scoped>
-.source-code :deep(textarea) {
-  font-family: monospace;
-}
-</style>

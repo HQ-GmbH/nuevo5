@@ -9,6 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: HTML-Editor für HTML-Felder** (2026-12-17, Roadmap C2e, `docs/BACKEND-ARCHITEKTUR.md`).
+  - Visueller Editor mit Tiptap 3 (MIT) und Umschalter auf den HTML-Quelltext, zunächst in der Plugin-Konfiguration. Lokal gebündelt, kein CDN; wird nur bei HTML-Feldern nachgeladen.
+  - Gespeichert wird wie bisher ungefiltert. Der Editor erzeugt nur einfaches Markup (keine Skripte, Styles oder Event-Attribute) und nur Links zu `http(s)`, `mailto:`, `tel:` und relativen Pfaden.
+  - Werte mit Markup, das der Editor entfernen würde, bleiben im Quelltextmodus; ein Hinweis nennt das Markup.
+  - Neue npm-Pakete: `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/vue-3` (3.35.2) mit ProseMirror und `linkifyjs`, alle MIT; aufgeführt in `THIRD-PARTY-NOTICES.md`, Abschnitt 1e.
+  *New backend: HTML editor (Tiptap) for HTML fields, with source mode; values are stored unfiltered as before.*
 - **Neues Backend, Plugin-Konfiguration: Datum, Uhrzeit und Intervall** (2026-12-17, Entscheidung der Projektleitung vom selben Tag, `docs/BACKEND-ARCHITEKTUR.md` C2a).
   - Elemente vom Typ `date`, `datetime`, `time` und `interval` aus `config.xml` sind im neuen Backend und über `GET`/`PUT /v1/plugins/{name}/config` bearbeitbar; bisher nur im Kompatibilitätsmodus.
   - Gespeichert wird im Format des klassischen Backends (`JJJJ-MM-TTThh:mm:ss` ohne Zeitzone, Uhrzeit auf den 1.1.2008, Intervall in Sekunden). Beide Backends und die Plugins lesen damit dieselben Werte. Neue Klasse `Nuevo5\AdminApi\Form\ConfigValueFormat`.
