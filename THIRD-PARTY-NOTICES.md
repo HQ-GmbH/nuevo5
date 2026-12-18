@@ -71,16 +71,49 @@ Seit 2026-12-17 (Roadmap C1b). Der Quelltext in `admin-app/` ist eigener Code de
 | `@intlify/message-compiler` | 11.5.2 | MIT |  |
 | `@intlify/shared` | 11.5.2 | MIT |  |
 | `@mdi/js` | 7.4.47 | Apache-2.0 | Symbole (SVG-Pfade) der Material Design Icons |
+| `@tiptap/core` | 3.35.2 | MIT | HTML-Editor (Roadmap C2e), wird nur bei HTML-Feldern nachgeladen |
+| `@tiptap/extension-blockquote` | 3.35.2 | MIT |  |
+| `@tiptap/extension-bold` | 3.35.2 | MIT |  |
+| `@tiptap/extension-code` | 3.35.2 | MIT |  |
+| `@tiptap/extension-code-block` | 3.35.2 | MIT |  |
+| `@tiptap/extension-document` | 3.35.2 | MIT |  |
+| `@tiptap/extension-hard-break` | 3.35.2 | MIT |  |
+| `@tiptap/extension-heading` | 3.35.2 | MIT |  |
+| `@tiptap/extension-horizontal-rule` | 3.35.2 | MIT |  |
+| `@tiptap/extension-italic` | 3.35.2 | MIT |  |
+| `@tiptap/extension-link` | 3.35.2 | MIT |  |
+| `@tiptap/extension-list` | 3.35.2 | MIT |  |
+| `@tiptap/extension-paragraph` | 3.35.2 | MIT |  |
+| `@tiptap/extension-strike` | 3.35.2 | MIT |  |
+| `@tiptap/extension-text` | 3.35.2 | MIT |  |
+| `@tiptap/extension-underline` | 3.35.2 | MIT |  |
+| `@tiptap/extensions` | 3.35.2 | MIT |  |
+| `@tiptap/starter-kit` | 3.35.2 | MIT |  |
+| `@tiptap/vue-3` | 3.35.2 | MIT |  |
 | `@vitejs/plugin-vue` | 6.1.1 | MIT | nur eine Hilfsfunktion für Vue-Komponenten (`export-helper`); das Plugin selbst ist Build-Werkzeug |
 | `@vue/reactivity` | 3.5.47 | MIT |  |
 | `@vue/runtime-core` | 3.5.47 | MIT |  |
 | `@vue/runtime-dom` | 3.5.47 | MIT |  |
 | `@vue/shared` | 3.5.47 | MIT |  |
 | `@vuetify/v0` | 1.5.0 | MIT |  |
+| `linkifyjs` | 4.4.0 | MIT |  |
+| `orderedmap` | 2.1.1 | MIT |  |
 | `pinia` | 4.1.1 | MIT |  |
+| `prosemirror-commands` | 1.7.2 | MIT |  |
+| `prosemirror-dropcursor` | 1.8.4 | MIT |  |
+| `prosemirror-gapcursor` | 1.4.1 | MIT |  |
+| `prosemirror-history` | 1.5.3 | MIT |  |
+| `prosemirror-keymap` | 1.2.3 | MIT |  |
+| `prosemirror-model` | 1.25.13 | MIT |  |
+| `prosemirror-schema-list` | 1.6.1 | MIT |  |
+| `prosemirror-state` | 1.4.4 | MIT |  |
+| `prosemirror-transform` | 1.13.0 | MIT |  |
+| `prosemirror-view` | 1.44.4 | MIT |  |
+| `rope-sequence` | 1.3.4 | MIT |  |
 | `vue-i18n` | 11.5.2 | MIT |  |
 | `vue-router` | 5.7.2 | MIT |  |
 | `vuetify` | 4.4.1 | MIT |  |
+| `w3c-keyname` | 2.2.8 | MIT |  |
 
 ## 2. Frontend-Bibliotheken im Theme `Responsive` (`themes/Frontend/Responsive/frontend/_public/vendors`)
 
