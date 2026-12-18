@@ -22,7 +22,10 @@ base="http://${SW_HOST}${SW_BASE_PATH}"
 work="$(mktemp -d)"
 # Own PHP error log of this run (console and built-in web server): deprecation report and fatal errors.
 php_log="$work/php-errors.log"
-php_ini=(-d error_reporting=-1 -d log_errors=On -d "error_log=$php_log")
+# opcache.jit=off: the tracing JIT, which setup-php enables by default, crashes sporadically in PHP 8.3
+# (SIGSEGV in zend_check_user_type_slow, called from opcache.so); the built-in web server then closes the
+# connection without a reply (curl exit 52). The reference test set therefore runs without JIT.
+php_ini=(-d error_reporting=-1 -d log_errors=On -d "error_log=$php_log" -d opcache.jit=off -d opcache.jit_buffer_size=0)
 console=(php "${php_ini[@]}" bin/console)
 errors=0
 
@@ -120,11 +123,17 @@ on_exit() {
     if [[ "$status" -ne 0 ]]; then
         echo
         echo "=== Abbruch mit Exit-Code $status: Diagnose"
-        if kill -0 "$server_pid" 2> /dev/null; then
-            echo "Eingebauter Webserver (PID $server_pid) läuft noch."
+        # "kill -0" also succeeds for a terminated child that has not been reaped yet (zombie, state Z),
+        # e.g. after a segmentation fault; so the process state is checked, too.
+        sleep 1 # a crashing process is still listed as running for a moment
+        server_state="$(ps -o stat= -p "$server_pid" 2> /dev/null | tr -d ' ' || true)"
+        if [[ -n "$server_state" && "$server_state" != Z* ]]; then
+            echo "Eingebauter Webserver (PID $server_pid) läuft noch (Status $server_state)."
         else
             wait "$server_pid" 2> /dev/null && server_status=0 || server_status=$?
-            echo "Eingebauter Webserver (PID $server_pid) läuft nicht mehr, Exit-Code ${server_status} (ab 128: Signal = Exit-Code minus 128)."
+            echo "Eingebauter Webserver (PID $server_pid) läuft nicht mehr, Exit-Code ${server_status} (ab 128: Signal = Exit-Code minus 128, 139 = SIGSEGV)."
+            echo "--- Kernel-Meldungen zu PHP (Absturz)"
+            { sudo -n dmesg 2> /dev/null || dmesg 2> /dev/null; } | grep -iE 'segfault|php|oom|killed process' | tail -n 10 || true
         fi
         echo "--- letzte 100 Zeilen von server.log"
         tail -n 100 "$work/server.log" 2> /dev/null || true
