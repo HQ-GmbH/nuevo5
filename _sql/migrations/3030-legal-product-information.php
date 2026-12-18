@@ -84,9 +84,15 @@ SQL);
 INSERT INTO `s_attribute_configuration` (`table_name`, `column_name`, `column_type`, `position`, `translatable`, `display_in_backend`, `custom`, `help_text`, `support_text`, `label`, `entity`) VALUES ('s_articles_attributes', 'nuevo5_guarantee_years', 'string', 103, 0, 1, 0, 'Nur bei einer unentgeltlichen Haltbarkeitsgarantie von mehr als zwei Jahren für die gesamte Ware, z. B. 5 oder 3,5', '', 'Haltbarkeitsgarantie des Herstellers (Jahre)', NULL)
 SQL);
         $this->addSql(<<<'SQL'
-INSERT INTO `s_attribute_configuration` (`table_name`, `column_name`, `column_type`, `position`, `translatable`, `display_in_backend`, `custom`, `help_text`, `support_text`, `label`, `entity`) VALUES ('s_articles_attributes', 'nuevo5_guarantee_label', 'string', 104, 0, 1, 0, 'Pfad zur Bilddatei des harmonisierten Garantie-Labels (Durchführungsverordnung (EU) 2025/1960), unverändert aus der EU-Vorlage erzeugt und lokal abgelegt, z. B. media/image/garantie-5.png', '', 'Garantie-Label (Bildpfad)', NULL)
+INSERT INTO `s_attribute_configuration` (`table_name`, `column_name`, `column_type`, `position`, `translatable`, `display_in_backend`, `custom`, `help_text`, `support_text`, `label`, `entity`) VALUES ('s_articles_attributes', 'nuevo5_guarantee_label', 'string', 104, 0, 1, 0, 'Pfad zur Bilddatei der Kennzeichnung nach Anhang II der Durchführungsverordnung (EU) 2025/1960, farbig; nur Jahre (XX), Marke und Modell sind editierbar, Schrift Inter. Ein Bild je Artikel, lokal abgelegt, z. B. media/image/garantie-5.png', '', 'Garantie-Label (Bildpfad)', NULL)
 SQL);
 
+        $this->addSql(<<<'SQL'
+ALTER TABLE `s_articles_supplier_attributes` ADD COLUMN `nuevo5_gpsr_outside_eu` INT(1) NULL DEFAULT NULL
+SQL);
+        $this->addSql(<<<'SQL'
+INSERT INTO `s_attribute_configuration` (`table_name`, `column_name`, `column_type`, `position`, `translatable`, `display_in_backend`, `custom`, `help_text`, `support_text`, `label`, `entity`) VALUES ('s_articles_supplier_attributes', 'nuevo5_gpsr_outside_eu', 'boolean', 107, 0, 1, 0, 'Hersteller ist nicht in der Union niedergelassen: dann ist die verantwortliche Person in der EU Pflicht (Art. 19 Buchst. b)', '', 'Hersteller außerhalb der EU niedergelassen', NULL)
+SQL);
         $this->addSql(<<<'SQL'
 SET @parentId = (SELECT id FROM s_core_config_forms WHERE name = 'Frontend' LIMIT 1)
 SQL);
@@ -116,7 +122,7 @@ SQL);
 
         $this->addSql(<<<'SQL'
 INSERT INTO `s_core_config_elements` (`form_id`, `name`, `value`, `label`, `description`, `type`, `required`, `position`, `scope`, `options`)
-VALUES (@formId, 'nuevo5GuaranteeNoticeImage', 's:0:"";', 'Gewährleistungshinweis: Bildpfad', 'Pfad zur unveränderten, farbigen EU-Vorlage der Mitteilung in deutscher Sprache (Vorlagen der EU-Kommission, lokal im Shop abgelegt, z. B. media/image/eu-gewaehrleistung.png). Layout, Farben, Schrift und Text dürfen nicht verändert werden.', 'text', 0, 2, 1, NULL)
+VALUES (@formId, 'nuevo5GuaranteeNoticeImage', 's:0:"";', 'Gewährleistungshinweis: Bildpfad', 'Pfad zur farbigen Grafik der Mitteilung aus Anhang I der Durchführungsverordnung (EU) 2025/1960 (deutsche Fassung), lokal im Shop abgelegt, z. B. media/image/eu-gewaehrleistung.png. Kein Element ist editierbar. Anleitung: Handbuch, Rechtliche Produktinformationen.', 'text', 0, 2, 1, NULL)
 SQL);
         $this->addSql(<<<'SQL'
 SET @elementId = (SELECT id FROM s_core_config_elements WHERE form_id = @formId AND name = 'nuevo5GuaranteeNoticeImage' LIMIT 1)

@@ -70,7 +70,7 @@ class LegalProductInfoTest extends TestCase
         $rows = $this->connection->fetchAllAssociative(
             "SELECT table_name, column_name FROM s_attribute_configuration WHERE column_name LIKE 'nuevo5\\_%'"
         );
-        static::assertCount(10, $rows);
+        static::assertCount(11, $rows);
 
         foreach ($rows as $row) {
             $columns = $this->connection->createSchemaManager()->listTableColumns($row['table_name']);

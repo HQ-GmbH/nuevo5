@@ -269,5 +269,10 @@
         <service id="Nuevo5\Commands\AdminApiRoutesCommand" class="Nuevo5\Commands\AdminApiRoutesCommand" public="true">
             <tag name="console.command" command="nuevo5:admin-api:routes"/>
         </service>
+
+        <!-- nuevo5: legal information for shops (roadmap phase R) -->
+        <service id="Nuevo5\Commands\GpsrCheckCommand" class="Nuevo5\Commands\GpsrCheckCommand" public="true">
+            <tag name="console.command" command="nuevo5:legal:gpsr-check"/>
+        </service>
     </services>
 </container>

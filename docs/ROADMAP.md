@@ -107,9 +107,9 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 | Nr. | Pflicht | gilt seit / ab | Stand |
 |---|---|---|---|
 | R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 | offen |
-| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825, DVO (EU) 2025/1960) | 27.09.2026 | teilweise (18.12.2026: Anzeige auf Produkt- und Bestellseite; offen: PDF zur Bestellbestätigung, AGB, Wortlaut der deutschen Umsetzung) |
+| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825, DVO (EU) 2025/1960) | gilt bereits (seit 27.09.2026) | teilweise (18.12.2026: Anzeige auf Produkt- und Bestellseite; offen: PDF zur Bestellbestätigung, AGB, Fundstellen im BGB und EGBGB im Wortlaut zu verifizieren) |
 | R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
-| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | teilweise (18.12.2026: Attribute und Anzeige auf der Produktseite; offen: Pflichtprüfung, Exporte) |
+| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | teilweise (18.12.2026: Attribute und Anzeige auf der Produktseite; Pflichtprüfung als Hinweis in Admin-API, neuem Backend und Konsole; Import/Export über REST-API-Attribute; offen: Listen- und Marktplatz-Exporte) |
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 | R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; offen: Kennzeichnung verifizierter Käufe) |
