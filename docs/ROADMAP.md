@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 14.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
+Stand: 18.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
 
 *Non-binding roadmap: planned work and order, no commitment regarding timing or scope. English summary at the end.*
 
@@ -106,21 +106,13 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 
 | Nr. | Pflicht | gilt seit / ab | Stand |
 |---|---|---|---|
-| R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 | offen |
-| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825, DVO (EU) 2025/1960) | gilt bereits (seit 27.09.2026) | teilweise (18.12.2026: Anzeige auf Produkt- und Bestellseite; offen: PDF zur Bestellbestätigung, AGB, Fundstellen im BGB und EGBGB im Wortlaut zu verifizieren) |
 | R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673; in Deutschland § 356a BGB) | 19.06.2026 | umgesetzt 18.12.2026 (Widerrufsfunktion, standardmäßig an, je Shop abschaltbar; offene Rechtsfragen in `docs/handbuch/STICHPUNKTE.md`, Abschnitt „Widerrufsfunktion“) |
-| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 | offen |
-| R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
-| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | teilweise (18.12.2026: Attribute und Anzeige auf der Produktseite; Pflichtprüfung als Hinweis in Admin-API, neuem Backend und Konsole; Import/Export über REST-API-Attribute; offen: Listen- und Marktplatz-Exporte) |
+| R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825, DVO (EU) 2025/1960) | gilt bereits (seit 27.09.2026) | teilweise (18.12.2026: Anzeige auf Produkt- und Bestellseite; offen: PDF zur Bestellbestätigung, AGB, Fundstellen im BGB und EGBGB im Wortlaut zu verifizieren) |
 | R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (§ 27 Abs. 38 UStG); Empfang seit 01.01.2025 | in Arbeit: XML (XRechnung 3.0, EN 16931) umgesetzt am 18.12.2026, Prüfung mit KoSIT-Validator in der CI; offen: ZUGFeRD-PDF/A-3, Stornorechnung, Reverse Charge, Fremdwährung (`docs/handbuch/STICHPUNKTE.md`, „E-Rechnung nach EN 16931“) |
-| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
-| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
-| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
-| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | in Arbeit (Teilstand 18.12.2026) |
-| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
-| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; R8b: Kennzeichnung „Verifizierter Kauf“ für künftige Bewertungen von Käufern, Einstellung „Wer darf bewerten“, signierte Einmal-Links in der Erinnerungsmail; bestehende Bewertungen bleiben ohne Merkmal, kein Abgleich über die E-Mail-Adresse) |
+| R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | teilweise (18.12.2026: Attribute und Anzeige auf der Produktseite; Pflichtprüfung als Hinweis in Admin-API, neuem Backend und Konsole; Import/Export über REST-API-Attribute; offen: Listen- und Marktplatz-Exporte) |
+| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | in Arbeit (Teilstand 18.12.2026; Teil 2 nach dem Ausrollen auf die Dev-Shops: manuelle Prüfung mit Screenreader, Tastatur und 200 % Zoom, Fokusführung, Filter per Tastatur, sichtbare Beschriftungen, Fehlermeldungen am Feld, Kontraste von Responsive, PDF/UA; entschieden am 18.12.2026) |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | in Arbeit (Preisverlauf, Anzeige auf Produktseite, Listing und Vergleich; offen: verderbliche Waren, Mails und Exporte, siehe Handbuch-Stichpunkte) |
-| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
+| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; R8b: Kennzeichnung „Verifizierter Kauf“ für künftige Bewertungen von Käufern, Einstellung „Wer darf bewerten“, signierte Einmal-Links in der Erinnerungsmail; bestehende Bewertungen bleiben ohne Merkmal, kein Abgleich über die E-Mail-Adresse) |
 
 R1 weicht von „standardmäßig aus“ ab: Die Widerrufsfunktion ist für jeden Shop Pflicht, der Fernabsatzverträge mit Verbrauchern über eine Online-Benutzeroberfläche schließt; ausgeschaltet wäre ein solcher Shop ab Installation rechtswidrig. Abschalten ist deshalb nur für reine B2B-Shops oder Shops ohne Widerrufsrecht vorgesehen.
 
@@ -159,9 +151,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   2. **C1 Grundgerüst:** neues Backend unter eigenem Pfad, gleiche Anmeldung und Rechte, Admin-API. Architektur und Teilschritte C1a (Admin-API-Kern), C1b (Vue-Grundgerüst), C1c (Kompatibilitätsmodus) und C1d (Zugangsschlüssel für Anbindungen): [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md). Stand: in Arbeit seit 17.12.2026. Die Oberfläche des Plugin-Migrationstools (M1c) folgt als erstes Vue-Modul nach C2 (entschieden am 17.12.2026).
   3. **C2 Generische Bausteine:** Listen, Formulare, Plugin-Konfiguration und Freitextfelder werden automatisch dargestellt.
   4. **C3 Module in Wellen:**
-     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Kunden: C3a1 bis C3a8 umgesetzt, zuletzt C3a8 „Als Kunde einloggen“ am 18.12.2026 (entschieden am 18.12.2026), warten auf den Test in den Dev-Shops.
-     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b6 (Dokumente) in Arbeit seit 17.12.2026 bzw. 18.12.2026; C3b7 (Stapelverarbeitung) offen.
-     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b7 (Dokumente, Stapelverarbeitung, abgebrochene Bestellungen) in Arbeit seit 17.12.2026 bzw. 18.12.2026.
+     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Kunden: C3a1 bis C3a8 umgesetzt, zuletzt C3a8 „Als Kunde einloggen“ am 18.12.2026 (entschieden am 18.12.2026), warten auf den Test in den Dev-Shops. Stand Bestellungen (C3b): C3b1 bis C3b7 (Dokumente, Stapelverarbeitung, abgebrochene Bestellungen) in Arbeit seit 17.12.2026 bzw. 18.12.2026.
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten
