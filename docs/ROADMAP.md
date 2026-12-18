@@ -148,7 +148,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   2. **C1 Grundgerüst:** neues Backend unter eigenem Pfad, gleiche Anmeldung und Rechte, Admin-API. Architektur und Teilschritte C1a (Admin-API-Kern), C1b (Vue-Grundgerüst), C1c (Kompatibilitätsmodus) und C1d (Zugangsschlüssel für Anbindungen): [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md). Stand: in Arbeit seit 17.12.2026. Die Oberfläche des Plugin-Migrationstools (M1c) folgt als erstes Vue-Modul nach C2 (entschieden am 17.12.2026).
   3. **C2 Generische Bausteine:** Listen, Formulare, Plugin-Konfiguration und Freitextfelder werden automatisch dargestellt.
   4. **C3 Module in Wellen:**
-     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b6 (Dokumente) in Arbeit seit 17.12.2026 bzw. 18.12.2026; C3b7 (Stapelverarbeitung) offen.
+     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b7 (Dokumente, Stapelverarbeitung, abgebrochene Bestellungen) in Arbeit seit 17.12.2026 bzw. 18.12.2026.
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten

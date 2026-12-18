@@ -5,12 +5,14 @@
 <script setup lang="ts">
 // Orders (C3b1, preview): order list of the Ext JS order module with filter panel, search and sorting; the
 // positions and documents of the chosen order below the list, changing its status (C3b3) and deleting it. The
-// order page (C3b2) edits the rest. The classic module stays the default.
-import { mdiFilterVariant, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
+// order page (C3b2) edits the rest. Batch processing of the selected orders (C3b7). The classic module stays the
+// default.
+import { mdiFilterVariant, mdiFormatListChecks, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../api/types';
+import OrderBatchDialog from '../components/OrderBatchDialog.vue';
 import OrderItems from '../components/OrderItems.vue';
 import OrderStatusDialog from '../components/OrderStatusDialog.vue';
 import ResourceList from '../components/ResourceList.vue';
@@ -67,6 +69,19 @@ const message = ref<{ type: 'success' | 'warning'; text: string } | null>(null);
 function choose(order: OrderListItem): void {
   current.value = order;
 }
+
+// batch processing of the selected orders (C3b7)
+const selected = ref<unknown[]>([]);
+const selectedIds = computed(() => selected.value.filter((id): id is number => typeof id === 'number'));
+const batchOpen = ref(false);
+/** The list is loaded again when the dialog closes, which also clears the selection. */
+const batchRan = ref(false);
+watch(batchOpen, async (value) => {
+  if (!value && batchRan.value) {
+    batchRan.value = false;
+    await list.value?.reload();
+  }
+});
 
 // status
 const statusOpen = ref(false);
@@ -138,6 +153,11 @@ function formatTime(value: string | null): string {
         {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
       </v-btn>
       <v-btn v-if="showFilters || filterCount > 0" variant="text" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
+      <v-spacer />
+      <v-btn :prepend-icon="mdiFormatListChecks" variant="tonal" :disabled="selectedIds.length === 0" @click="batchOpen = true">
+        {{ t('orderBatch.open', { count: selectedIds.length }) }}
+      </v-btn>
+      <v-btn variant="text" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
     </div>
 
     <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
@@ -162,8 +182,10 @@ function formatTime(value: string | null): string {
 
     <ResourceList
       ref="list"
+      v-model:selected="selected"
       resource="/orders"
       item-key="id"
+      selectable
       :columns="columns"
       :operator-filters="applied"
       @select="choose(order($event))"
@@ -245,6 +267,14 @@ function formatTime(value: string | null): string {
       :payment-states="options.paymentStates"
       @updated="statusUpdated"
       @mail-sent="mailSent"
+    />
+
+    <OrderBatchDialog
+      v-model="batchOpen"
+      :order-ids="selectedIds"
+      :order-states="options.orderStates"
+      :payment-states="options.paymentStates"
+      @finished="batchRan = true"
     />
 
     <v-dialog v-model="confirmDelete" max-width="520">

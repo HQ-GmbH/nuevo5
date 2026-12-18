@@ -740,3 +740,32 @@ export interface CustomerStreamAmountChart {
   streams: Array<{ id: number; name: string }>;
   months: Array<{ month: string; unassigned: number; streams: Record<string, number> }>;
 }
+
+// Batch processing and cancelled orders (C3b7)
+
+/** Result of one order of POST /v1/orders/batch. */
+export interface OrderBatchResult {
+  id: number;
+  number: string | null;
+  ok: boolean;
+  orderStatus: { id: number; name: string } | null;
+  paymentStatus: { id: number; name: string } | null;
+  document: { id: number; number: string } | null;
+  documentSkipped: 'accounting_document_exists' | 'document_exists' | null;
+  mail: OrderMailDraft | null;
+  mailError: boolean;
+  attachments: number[];
+  error: { status: number; code: string | null; detail: string | null } | null;
+}
+
+/** Row of GET /v1/orders/cancelled. */
+export interface CancelledOrder {
+  id: number;
+  orderTime: string | null;
+  invoiceAmount: number;
+  currency: string;
+  payment: { id: number; name: string } | null;
+  shop: { id: number; name: string } | null;
+  customer: { id: number; email: string; company: string | null; firstname: string; lastname: string } | null;
+  positions: number;
+}

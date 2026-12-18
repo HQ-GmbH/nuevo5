@@ -349,9 +349,12 @@ final class OrderStatusController
     }
 
     /**
+     * Draft of a mail for the order from a template, null if the shop has no such template; also used by the batch
+     * ({@see OrderBatchController}).
+     *
      * @return array<string, mixed>|null
      */
-    private function draft(int $orderId, string $template): ?array
+    public function draft(int $orderId, string $template): ?array
     {
         $mail = $this->modules->Order()->createStatusMail($orderId, 0, $template);
         if (!$mail instanceof Enlight_Components_Mail) {

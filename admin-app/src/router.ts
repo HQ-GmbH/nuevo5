@@ -39,6 +39,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/orders', name: 'orders', component: () => import('./views/OrdersView.vue') },
       // Order page (C3b2, preview)
       { path: '/orders/:id(\\d+)', name: 'order', component: () => import('./views/OrderDetailView.vue'), props: true },
+      // Cancelled orders (C3b7, preview)
+      { path: '/orders/cancelled', name: 'cancelled-orders', component: () => import('./views/CancelledOrdersView.vue') },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

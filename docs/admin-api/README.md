@@ -514,6 +514,37 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `t
 
 Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Lieferscheine und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Lieferscheine gelöscht. Hat die Bestellung ein anderes Dokument (Rechnung, Gutschrift, Stornorechnung oder eine eigene Dokumentart), wird sie nicht gelöscht, weil Buchungsbelege aufbewahrt werden müssen (GoBD, § 147 AO, § 14b UStG): Antwort `409` mit `code: accounting_documents` und den Dokumentnummern in `documents`; die Bestellung ist stattdessen zu stornieren. Antwort `204`, `404` bei unbekannter Bestellung.
 
+### `POST /v1/orders/batch` – Stapelverarbeitung
+
+Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. `orderIds` (1 bis 50 Bestellungen je Anfrage; das neue Backend schickt eine Bestellung je Anfrage und zeigt so den Fortschritt), dazu mindestens eines von `orderStatusId`, `paymentStatusId`, `document` (`typeId`, `overwrite`), `mail: true`; sonst `400`. Je Bestellung in dieser Reihenfolge: Status ändern (über Doctrine mit Statusverlauf, wie `PUT /v1/orders/{id}/status`, ohne Prüfung von `changed`), Dokument mit den Standardwerten erzeugen (Datum heute, ohne Kommentar und Gutschein), Mail-Entwurf. Antwort `items` mit einem Ergebnis je Bestellung: `ok`, `orderStatus`, `paymentStatus`, `document` (`id`, `number`), `documentSkipped`, `mail` (Entwurf wie `GET /v1/orders/{id}/mail`), `mailError`, `attachments`, `error` (`status`, `code`, `detail`). Ein Fehler einer Bestellung hält die anderen nicht auf.
+
+- Vorhandene Dokumente der Art bleiben: Buchungsbelege immer (`documentSkipped: accounting_document_exists`, GoBD), Lieferscheine ohne `overwrite` (`document_exists`). Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen.
+- Stornorechnung: mit der Nummer der neuesten Rechnung der Bestellung; ohne Rechnung `error.code: invoice_missing`. Das Ext-JS-Modul fragte die Nummer einmal für alle Bestellungen ab.
+- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
+- Abgebrochene Bestellungen (Status −1) und Bestellungen ohne Nummer: `error.code: not_found`.
+
+### `GET /v1/orders/documents/merged` – Dokumente mehrerer Bestellungen als ein PDF
+
+Angemeldet, Recht `order` / `read`. `orderIds` (durch Komma getrennt, höchstens 200) und `typeId`; mit `download=1` als Anhang. Die Dokumente der Art in der Reihenfolge der IDs, wie „Ein Dokument für alle“ im Stapelfenster des Ext-JS-Moduls (`mergeDocuments`). `404`, wenn keine der Bestellungen ein solches Dokument hat.
+
+### `GET /v1/orders/cancelled` – Abgebrochene Bestellungen
+
+Angemeldet, Recht `canceledorder` / `read` (Modul „Abbruch-Analyse“). Listenschema wie `GET /v1/orders` (`limit`, `page`, `sort`, `filter[…]`, `q`): Spalten `id`, `orderTime`, `invoiceAmount`, `paymentId`, `payment`, `shopId`, `customerId`, `email`, `lastname`, `firstname`, `company`; Suche in Zahlungsart, E-Mail-Adresse, Name und Firma. Bestellungen mit Status −1 aus dem Bestellabschluss; Name und Firma aus der Standard-Rechnungsadresse des Kundenkontos, weil solche Bestellungen keine eigenen Adressen haben. Antwort wie die Bestellliste, je Eintrag mit `positions` (Anzahl).
+
+### `GET /v1/orders/cancelled/schema` – Spalten der Liste abgebrochener Bestellungen
+
+Angemeldet, Recht `canceledorder` / `read`. Aufbau wie `GET /v1/orders/schema`.
+
+### `POST /v1/orders/cancelled/{id}/convert` – Abgebrochene Bestellung übernehmen
+
+Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `refreshInStock: true` (Lagerbestand um die Mengen verringern). Wie `convertOrder` des Ext-JS-Moduls: nächste Nummer des Nummernkreises „Bestellungen“, Status „In Bearbeitung (Wartet)“, Rechnungs- und Lieferadresse aus dem Kundenkonto. Antwort `id` und `number`.
+
+- Nur Bestellungen, die noch abgebrochen sind; sonst `404`. Das Ext-JS-Modul vergab jeder Bestellung eine neue Nummer.
+- Die Nummer wird atomar vergeben (`NumberRangeIncrementer`); das Ext-JS-Modul las und schrieb sie getrennt.
+- Adressen nur, wenn die Bestellung keine hat; das Ext-JS-Modul legte sie erneut an.
+- `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land; `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`).
+- Recht: Die Ext-JS-Aktion verlangte nur `canceledorder` / `read`; hier zusätzlich `order` / `update`, weil eine Bestellung entsteht.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:

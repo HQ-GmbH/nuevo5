@@ -12,6 +12,8 @@ export interface Problem {
   code?: string;
   /** Only with code "accounting_documents" (deleting an order): numbers of the documents that keep it. */
   documents?: string[];
+  /** Only with code "not_enough_stock" (converting a cancelled order, C3b7): numbers of the products. */
+  numbers?: string[];
   /** Only with status 422: one entry per field (docs/admin-api/README.md, "Fehler"). */
   errors?: FieldError[];
 }

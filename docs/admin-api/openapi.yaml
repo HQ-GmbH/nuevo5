@@ -1919,6 +1919,170 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch:
+    post:
+      tags: [orders]
+      operationId: orders.batch
+      summary: Batch processing of orders
+      description: >-
+        Needs the privilege order/update. As the batch window of the Ext JS order module: per order the order and/or
+        payment status, a document of one type and the draft of a mail, in this order. At most 50 orders per request;
+        each order is processed on its own and has its result in "items" (an error of one order does not stop the
+        others). An existing document of the type is kept and named in "documentSkipped": accounting documents always
+        ("accounting_document_exists", GoBD), delivery notes unless document.overwrite ("document_exists"). A
+        cancellation takes the number of the newest invoice of the order, else the order fails with code
+        "invoice_missing". mail: draft of the status mail if a status changed, else of the template document_<key> of
+        the document type, else of sORDERDOCUMENTS; send it with POST /v1/orders/{id}/mail. attachDocument: the
+        newest document of the type in "attachments". 400 if nothing is to be done.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [orderIds]
+              properties:
+                orderIds: {type: array, minItems: 1, maxItems: 50, items: {type: integer, minimum: 1}}
+                orderStatusId: {type: [integer, 'null']}
+                paymentStatusId: {type: [integer, 'null']}
+                document:
+                  type: [object, 'null']
+                  additionalProperties: false
+                  required: [typeId]
+                  properties:
+                    typeId: {type: integer}
+                    overwrite: {type: boolean, description: 'Create delivery notes again; never accounting documents.'}
+                mail: {type: boolean}
+                attachDocument: {type: boolean}
+      responses:
+        '200':
+          description: One result per order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderBatchResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/documents/merged:
+    get:
+      tags: [orders]
+      operationId: orders.documents.merged
+      summary: One PDF of the documents of one type of several orders
+      description: >-
+        Needs the privilege order/read. As the merged document of the batch window of the Ext JS order module: the
+        documents of the type of the given orders, in the order of the ids. 404 if none of the orders has such a
+        document.
+      parameters:
+        - {name: orderIds, in: query, required: true, description: 'Comma-separated, at most 200', schema: {type: string, pattern: '^[1-9][0-9]{0,9}(,[1-9][0-9]{0,9})*$'}}
+        - {name: typeId, in: query, required: true, schema: {type: integer}}
+        - {name: download, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled:
+    get:
+      tags: [orders]
+      operationId: orders.cancelled
+      summary: Cancelled orders as a list
+      description: >-
+        Needs the privilege canceledorder/read. Orders with status -1 that were not completed in the checkout, as the
+        tab "Orders" of the module for cancelled orders of the Ext JS backend. Columns: id, orderTime, invoiceAmount,
+        paymentId, payment, shopId, customerId, email, lastname, firstname, company (search in payment, e-mail and the
+        names). Name and company come from the default billing address of the customer account.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of cancelled orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CancelledOrder'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/schema:
+    get:
+      tags: [orders]
+      operationId: orders.cancelled.schema
+      summary: Columns of the list of cancelled orders for sorting, filtering and search
+      description: Needs the privilege canceledorder/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/convert:
+    post:
+      tags: [orders]
+      operationId: orders.cancelled.convert
+      summary: Convert a cancelled order into an order
+      description: >-
+        Needs the privileges order/update and canceledorder/read. As convertOrder of the Ext JS backend: next number
+        of the order number range, status 1 ("in progress"), billing and shipping address from the customer account
+        if the order has none. refreshInStock takes the quantities from the stock. 404 if the order is not cancelled
+        (any more). 409 with code "customer_missing" without customer account, billing address or country; 409 with
+        code "not_enough_stock" and "numbers" if a product on sale would drop below zero.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                refreshInStock: {type: boolean}
+      responses:
+        '200':
+          description: The order with its new number
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, number]
+                properties:
+                  id: {type: integer}
+                  number: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs:
     get:
       tags: [plugin-migration]
@@ -2933,6 +3097,54 @@ components:
         previousPaymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
         paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
         comment: {type: [string, 'null']}
+    OrderBatchResult:
+      type: object
+      required: [id, number, ok, orderStatus, paymentStatus, document, documentSkipped, mail, mailError, attachments, error]
+      properties:
+        id: {type: integer}
+        number: {type: [string, 'null'], description: 'null if the order is unknown'}
+        ok: {type: boolean}
+        orderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        document:
+          oneOf:
+            - {type: object, required: [id, number], properties: {id: {type: integer}, number: {type: string}}}
+            - {type: 'null'}
+        documentSkipped: {type: [string, 'null'], enum: [accounting_document_exists, document_exists, null]}
+        mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
+        mailError: {type: boolean}
+        attachments: {type: array, items: {type: integer}}
+        error:
+          oneOf:
+            - type: object
+              required: [status, code, detail]
+              properties:
+                status: {type: integer}
+                code: {type: [string, 'null']}
+                detail: {type: [string, 'null']}
+            - {type: 'null'}
+    CancelledOrder:
+      type: object
+      required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions]
+      properties:
+        id: {type: integer}
+        orderTime: {type: [string, 'null']}
+        invoiceAmount: {type: number}
+        currency: {type: string}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        customer:
+          oneOf:
+            - type: object
+              required: [id, email, company, firstname, lastname]
+              properties:
+                id: {type: integer}
+                email: {type: string}
+                company: {type: [string, 'null']}
+                firstname: {type: string}
+                lastname: {type: string}
+            - {type: 'null'}
+        positions: {type: integer}
     OrderMailDraft:
       type: object
       required: [template, to, from, subject, bodyText, bodyHtml, isHtml]
