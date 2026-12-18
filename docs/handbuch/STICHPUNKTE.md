@@ -1366,7 +1366,8 @@
 
 - Was: neue Oberfläche des Backends unter `https://<shop>/admin/` (Stand 17.12.2026, Schritt C1b, Grundgerüst). Das bisherige Backend unter `/backend/` bleibt unverändert nutzbar.
 - Anmeldung: mit Benutzer und Passwort des Backends; eine Anmeldung gilt für beide Backends.
-- Menü: zeigt die Bereiche, für die die Rolle Rechte hat. Bis zum Kompatibilitätsmodus (C1c) öffnet ein Menüeintrag das Modul im bisherigen Backend in einem neuen Tab.
+- Menü: zeigt die Bereiche, für die die Rolle Rechte hat. Module, die es im neuen Backend noch nicht gibt, öffnen sich aus dem bisherigen Backend eingebettet in die Seite (Kompatibilitätsmodus, Stand 17.12.2026: C1c in Arbeit); das gilt auch für Menüeinträge von Plugins. Oben rechts im Modul: „In neuem Tab öffnen“.
+- Bisheriges Backend in fremden Seiten: Es lässt sich nur noch von der eigenen Domain einbetten.
 - Sprache: Deutsch oder Englisch, oben rechts umschaltbar.
 - Einrichten: Die Dateien des neuen Backends werden gebaut, nicht eingecheckt. Auf Entwicklungs- und Testshops `make admin-build` (Node.js 24). Fehlt der Build, zeigt `/admin/` einen Hinweis (Status 503).
 - Webserver: Die mitgelieferte `.htaccess` sperrt den Quelltext unter `/admin-app/`. Bei nginx diesen Pfad ebenso sperren (Antwort 404), Beispiel in `docs/SYSTEMANFORDERUNGEN.md`, Abschnitt „Webserver“.

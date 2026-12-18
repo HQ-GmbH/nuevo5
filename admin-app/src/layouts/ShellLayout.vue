@@ -13,6 +13,8 @@ import { legacyBackendUrl, type AdminConfig } from '../config';
 import { LOCALES, type Locale } from '../i18n';
 import { useSessionStore } from '../stores/session';
 
+defineProps<{ fluid?: boolean }>();
+
 const { t, locale } = useI18n();
 const session = useSessionStore();
 const router = useRouter();
@@ -67,7 +69,7 @@ async function logout(): Promise<void> {
     </nav>
   </v-navigation-drawer>
   <v-main id="main" tabindex="-1">
-    <v-container>
+    <v-container :fluid="fluid" :class="{ 'pa-0': fluid }">
       <slot />
     </v-container>
   </v-main>

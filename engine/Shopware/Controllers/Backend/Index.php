@@ -25,6 +25,8 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopwareReleaseStruct;
@@ -97,6 +99,10 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
             return;
         }
 
+        // nuevo5: the backend may only be framed by its own origin (compatibility mode of the new backend)
+        $this->Response()->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $this->Response()->headers->set('Content-Security-Policy', "frame-ancestors 'self'");
+
         // Check session
         try {
             $auth = $this->auth->checkAuth();
@@ -124,6 +130,20 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
         $controller = $this->Request()->getParam('controller');
         $controller = Zend_Json::encode($controller);
         $this->View()->assign('controller', $controller, true);
+
+        // nuevo5: compatibility mode, the new backend embeds this page to open one Ext JS module
+        // ("?nuevo5Embed=<menu entry id>", docs/BACKEND-ARCHITEKTUR.md C1c)
+        $embedId = (int) $this->Request()->getParam('nuevo5Embed', 0);
+        $embed = null;
+        if ($embedId > 0 && $app === 'Index' && $identity instanceof stdClass) {
+            $embed = $this->get(EmbeddedModuleResolver::class)->resolve($embedId, new AdminApiContext($identity, null, $this->get('acl')));
+            if ($embed !== null && $embed['controller'] !== null) {
+                $snippetName = $embed['action'] !== 'Index' ? $embed['controller'] . '/' . $embed['action'] : $embed['controller'];
+                $embed['label'] = (string) $this->get('snippets')->getNamespace('backend/index/view/main')->get($snippetName, $embed['name']);
+            }
+        }
+        $this->View()->assign('nuevo5Embedded', $embedId > 0, true);
+        $this->View()->assign('nuevo5Embed', $embed, true);
 
         $this->View()->assign('maxParameterLength', (int) \ini_get('suhosin.get.max_value_length') + 0, true);
 

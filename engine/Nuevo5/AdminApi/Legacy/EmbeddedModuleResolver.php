@@ -1,0 +1,94 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\Legacy;
+
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+
+/**
+ * Compatibility mode of the new backend (docs/BACKEND-ARCHITEKTUR.md, C1c): resolves the menu entry
+ * whose Ext JS module the classic backend opens when it is embedded in the new backend
+ * ("/backend/?nuevo5Embed=<menu entry id>").
+ *
+ * The same rules as for the menu of the Admin API apply (GET /v1/menu): the entry and its plugin are
+ * active, the role may read the resource, "detail" entries need the privilege "create".
+ */
+final class EmbeddedModuleResolver
+{
+    private const NAME = '/^[A-Za-z][A-Za-z0-9_]{0,99}$/';
+
+    public function __construct(private readonly Connection $connection)
+    {
+    }
+
+    /**
+     * Menu semantics of the Ext JS backend: a resource without ACL entry is visible.
+     *
+     * @param array<string, mixed> $row s_core_menu row with "controller" and "action"
+     */
+    public static function isEntryVisible(array $row, AdminApiContext $context): bool
+    {
+        $resource = strtolower((string) ($row['controller'] ?? ''));
+        if ($resource !== '' && !$context->isVisible($resource, 'read')) {
+            return false;
+        }
+
+        return strtolower((string) ($row['action'] ?? '')) !== 'detail' || $context->isVisible($resource, 'create');
+    }
+
+    /**
+     * Null if the entry does not exist, is inactive, opens nothing or is not allowed for the role.
+     *
+     * @return array{id: int, name: string, controller: string|null, action: string|null, onclick: string|null}|null
+     */
+    public function resolve(int $menuId, AdminApiContext $context): ?array
+    {
+        if ($menuId <= 0 || !$context->isAuthenticated()) {
+            return null;
+        }
+
+        /** @var array<string, mixed>|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT m.id, m.name, m.onclick, m.controller, m.action
+             FROM s_core_menu m
+             LEFT JOIN s_core_plugins p ON p.id = m.pluginID
+             WHERE m.id = :id AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)',
+            ['id' => $menuId]
+        );
+        if ($row === false || !self::isEntryVisible($row, $context)) {
+            return null;
+        }
+
+        $controller = (string) ($row['controller'] ?? '');
+        $action = (string) ($row['action'] ?? '');
+        $onclick = trim((string) ($row['onclick'] ?? ''));
+        $opensModule = preg_match(self::NAME, $controller) === 1 && preg_match(self::NAME, $action) === 1;
+        if (!$opensModule && $onclick === '') {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'controller' => $opensModule ? $controller : null,
+            'action' => $opensModule ? $action : null,
+            'onclick' => $onclick !== '' ? $onclick : null,
+        ];
+    }
+}

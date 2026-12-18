@@ -76,6 +76,17 @@ iframe { border: 0 none !important; width: 100%; height: 100%; }
                 updateWizardStarted: {$updateWizardStarted|intval},
                 biOverviewEnabled: {$biOverviewEnabled|intval},
                 biIsActive: {$biIsActive|intval},
+                {* nuevo5: compatibility mode of the new backend (C1c), the module of one menu entry; same handlers as in menu.tpl *}
+                nuevo5Embed: {if $nuevo5Embedded}{
+                    found: {if $nuevo5Embed}true{else}false{/if}{if $nuevo5Embed},
+                    {if $nuevo5Embed.onclick}handler: function() { {$nuevo5Embed.onclick} }{else}handler: function() {
+                        Shopware.app.Application.addSubApplication({
+                            name: 'Shopware.apps.{$nuevo5Embed.controller}',
+                            localizedName: "{$nuevo5Embed.label|escape:'javascript'}"{if $nuevo5Embed.action != 'Index'},
+                            action: '{$nuevo5Embed.action}'{/if}
+                        });
+                    }{/if}{/if}
+                }{else}null{/if}
             });
 {else}
             this.addSubApplication({
