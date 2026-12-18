@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\OptimisticLockException;
+use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
 use Shopware\Bundle\OrderBundle\Service\OrderListProductServiceInterface;
@@ -326,6 +327,9 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
 
             $filesystem = Shopware()->Container()->get('shopware.filesystem.private');
             $filesystem->write($path, $pdf);
+
+            // nuevo5: e-invoice (EN 16931) next to the PDF for invoices and credit notes, if enabled (Roadmap R3)
+            Shopware()->Container()->get(EInvoiceService::class)->createForDocument($this);
         }
     }
 

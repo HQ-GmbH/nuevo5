@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/order/main"}
@@ -70,7 +73,8 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
             name: '{s name="column/name"}Name{/s}',
             date: '{s name="column/date"}Date{/s}',
             amount: '{s name="column/amount"}Amount{/s}',
-            downloadDocument: '{s name="column/download"}Download{/s}'
+            downloadDocument: '{s name="column/download"}Download{/s}',
+            eInvoice: '{s name="column/e_invoice"}Download e-invoice (XML){/s}'
         }
     },
 
@@ -132,13 +136,75 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
         var me = this;
 
         return Ext.create('Ext.grid.column.Action', {
-            width: 60,
+            width: 80,
             items: [
                 /*{if {acl_is_allowed resource=order privilege=deleteDocument}}*/
                 me.createDeleteColumn(),
                 /*{/if}*/
-                me.createSendColumn()
+                me.createSendColumn(),
+                me.createEInvoiceColumn()
             ]
+        });
+    },
+
+    /**
+     * nuevo5: download of the e-invoice (XML) of an invoice or credit note (Roadmap R3).
+     * Shown for invoices and credit notes; if no e-invoice exists, the backend answers with the reason.
+     *
+     * @return Object
+     */
+    createEInvoiceColumn: function() {
+        var me = this;
+
+        return {
+            iconCls: 'sprite-document-code',
+            tooltip: me.snippets.columns.eInvoice,
+            getClass: function(value, metaData, record) {
+                var type = record.getDocType().first(),
+                    key = type ? type.get('key') : null;
+
+                return (key === 'invoice' || key === 'credit') ? 'sprite-document-code' : 'x-hidden';
+            },
+            handler: Ext.bind(me.downloadEInvoice, me)
+        };
+    },
+
+    /**
+     * Opens the download of the e-invoice. If there is none, shows the reason from the backend.
+     *
+     * @param { Ext.grid.Panel } view
+     * @param { number } rowIndex
+     * @param { number } colIndex
+     * @param { object } item
+     * @param { object } opts
+     * @param { Ext.data.Model } record
+     */
+    downloadEInvoice: function(view, rowIndex, colIndex, item, opts, record) {
+        var url = '{url action="openEInvoice"}?id=' + encodeURIComponent(record.get('hash'));
+
+        Ext.Ajax.request({
+            url: url,
+            method: 'GET',
+            success: function(response) {
+                var type = response.getResponseHeader('Content-Type') || '',
+                    disposition = response.getResponseHeader('Content-Disposition') || '',
+                    match = /filename="([^"]+)"/.exec(disposition),
+                    result, link;
+
+                if (type.indexOf('xml') === -1) {
+                    result = Ext.decode(response.responseText, true) || {};
+                    Shopware.Notification.createGrowlMessage('', result.message || '');
+                    return;
+                }
+
+                link = document.createElement('a');
+                link.href = window.URL.createObjectURL(new Blob([response.responseText], { type: 'application/xml' }));
+                link.download = match ? match[1] : 'e-invoice.xml';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(link.href);
+            }
         });
     },
 

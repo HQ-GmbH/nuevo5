@@ -1,0 +1,83 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\Components\EInvoice;
+
+use DateTimeImmutable;
+use Nuevo5\Components\EInvoice\Invoice;
+use Nuevo5\Components\EInvoice\InvoiceCalculator;
+use Nuevo5\Components\EInvoice\InvoiceLine;
+use Nuevo5\Components\EInvoice\TaxCategory;
+use PHPUnit\Framework\TestCase;
+
+class InvoiceCalculatorTest extends TestCase
+{
+    public function testTotalsAndBreakdownFollowEn16931(): void
+    {
+        $totals = (new InvoiceCalculator())->calculate(SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame(2912, $totals->lineTotalCents);
+        static::assertSame(420, $totals->allowanceTotalCents);
+        static::assertSame(2492, $totals->taxBasisCents);
+        static::assertSame(413, $totals->taxTotalCents);
+        static::assertSame(2905, $totals->grandTotalCents);
+        static::assertSame(0, $totals->roundingCents);
+        static::assertSame(2905, $totals->duePayableCents);
+
+        static::assertCount(2, $totals->breakdown);
+        [$reduced, $standard] = $totals->breakdown;
+        static::assertSame([TaxCategory::STANDARD, 19.0, 1992, 378], [$standard->category, $standard->rate, $standard->basisCents, $standard->taxCents]);
+        static::assertSame([TaxCategory::STANDARD, 7.0, 500, 35], [$reduced->category, $reduced->rate, $reduced->basisCents, $reduced->taxCents]);
+    }
+
+    public function testDifferenceToTheShopTotalBecomesRoundingAmount(): void
+    {
+        // Three positions of 0.99 gross (19 %): the shop rounds the net amount per position (0.83 each),
+        // EN 16931 calculates the tax per rate: 2.49 x 19 % = 0.4731 -> 0.47, total 2.96 instead of 2.97.
+        $line = new InvoiceLine('Aufkleber', 1.0, 0.8319, 83, TaxCategory::STANDARD, 19.0);
+        $invoice = new Invoice(
+            format: Invoice::FORMAT_EN16931,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '1',
+            issueDate: new DateTimeImmutable('2027-01-01'),
+            currency: 'EUR',
+            seller: SampleInvoices::seller(),
+            buyer: SampleInvoices::buyer(),
+            lines: [$line, $line, $line],
+            expectedPayableCents: 297,
+        );
+
+        $totals = (new InvoiceCalculator())->calculate($invoice);
+
+        static::assertSame(249, $totals->taxBasisCents);
+        static::assertSame(47, $totals->taxTotalCents);
+        static::assertSame(296, $totals->grandTotalCents);
+        static::assertSame(1, $totals->roundingCents);
+        static::assertSame(297, $totals->duePayableCents);
+    }
+
+    public function testTaxFreeCategoriesHaveNoTax(): void
+    {
+        $totals = (new InvoiceCalculator())->calculate(SampleInvoices::taxFree(TaxCategory::INTRA_COMMUNITY, 'AT', 'ATU12345678'));
+
+        static::assertSame(0, $totals->taxTotalCents);
+        static::assertSame(16470, $totals->grandTotalCents);
+        static::assertCount(1, $totals->breakdown);
+        static::assertSame(TaxCategory::INTRA_COMMUNITY, $totals->breakdown[0]->category);
+    }
+}

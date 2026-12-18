@@ -108,7 +108,7 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 |---|---|---|---|
 | R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 | offen |
 | R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 | offen |
-| R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
+| R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (§ 27 Abs. 38 UStG); Empfang seit 01.01.2025 | in Arbeit: XML (XRechnung 3.0, EN 16931) umgesetzt am 18.12.2026, Prüfung mit KoSIT-Validator in der CI; offen: ZUGFeRD-PDF/A-3, Stornorechnung, Reverse Charge, Fremdwährung (`docs/handbuch/STICHPUNKTE.md`, „E-Rechnung nach EN 16931“) |
 | R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
