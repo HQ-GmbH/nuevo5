@@ -31,6 +31,7 @@ use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Response_Response;
 use Enlight_Controller_Response_ResponseTestCase;
 use PHPUnit\Framework\Attributes\Depends;
+use ReflectionMethod;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Country\Country;
 use Shopware\Models\Customer\Address;
@@ -39,6 +40,7 @@ use Shopware\Models\Customer\Group;
 use Shopware\Models\Customer\PaymentData;
 use Shopware\Models\Customer\Repository;
 use Shopware\Models\Payment\Payment;
+use Shopware_Controllers_Backend_Customer;
 
 class CustomerTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -62,6 +64,14 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         // Disable auth and acl
         Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
         Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+    }
+
+    public function testPerformOrderRequiresItsOwnPrivilege(): void
+    {
+        $controller = new Shopware_Controllers_Backend_Customer();
+        (new ReflectionMethod($controller, 'initAcl'))->invoke($controller);
+
+        static::assertSame('perform_order', $controller->getAclRules()['performOrder']['privilege'] ?? null);
     }
 
     public function testSensitiveDataIsNotSend(): void

@@ -616,6 +616,8 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
         $this->addAclPermission('getOrders', 'read', 'You do not have sufficient rights to view customer orders.');
         $this->addAclPermission('getOrderChart', 'read', 'You do not have sufficient rights to view customer orders.');
         $this->addAclPermission('delete', 'delete', 'You do not have sufficient rights to delete a customers.');
+        // nuevo5: "perform order" (log in as the customer) needs its own privilege, as in the new backend (C3a8)
+        $this->addAclPermission('performOrder', 'perform_order', 'You do not have sufficient rights to perform an order for this customer.');
     }
 
     /**
