@@ -66,7 +66,7 @@ class LoginAsCustomerControllerTest extends ControllerTestCase
         $this->dispatch('/loginascustomer?customerId=1&token=' . $token);
 
         $response = $this->Response();
-        static::assertSame(302, $response->getStatusCode(), (string) $response->getBody());
+        static::assertSame(302, $response->getStatusCode(), (string) $response->getContent());
         static::assertStringContainsString('no-store', (string) $response->getHeader('Cache-Control'));
         static::assertSame('no-referrer', $response->getHeader('Referrer-Policy'));
         $session = $this->getContainer()->get('session');
