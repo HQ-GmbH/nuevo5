@@ -50,9 +50,29 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Doctrine DBAL 3 hat diese Methoden der Verbindung entfernt; der Aufruf führt zu einem Fehler.',
+        'hint' => 'Doctrine DBAL 3 hat diese Methoden der Verbindung entfernt; der Aufruf führt zu einem Fehler. Das Tool benennt den Aufruf um (fetchAll → fetchAllAssociative, fetchAssoc → fetchAssociative, fetchArray → fetchNumeric, fetchColumn → fetchOne); gemeldet wird hier nur, was ohne Änderung der Argumente umgestellt werden kann.',
+        'fix' => ['fixer' => 'dbal-fetch-methods'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray', 'fetchColumn'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray']],
+            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray'], 'maxArgs' => 3],
+            ['type' => 'method_call', 'methods' => ['fetchColumn'], 'receiver' => $connection, 'maxArgs' => 2],
+        ],
+        'details' => [
+            'fetchAll' => 'fetchAllAssociative()',
+            'fetchAssoc' => 'fetchAssociative()',
+            'fetchArray' => 'fetchNumeric()',
+            'fetchColumn' => 'fetchOne()',
+        ],
+    ],
+    'dbal-fetch-methods-arguments' => [
+        'title' => 'Entfernte Abrufmethoden der DBAL-Verbindung mit Spaltenindex oder zusätzlichen Argumenten',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Der Aufruf nutzt den Spaltenindex von fetchColumn() oder mehr Argumente, als die neue Methode kennt. fetchOne() liest immer die erste Spalte; bei einem anderen Index die Abfrage anpassen (gewünschte Spalte zuerst auswählen) oder fetchNumeric() verwenden und den Index im Ergebnis lesen. Das Tool baut diese Stellen nicht selbst um.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray'], 'minArgs' => 4],
+            ['type' => 'method_call', 'methods' => ['fetchColumn'], 'receiver' => $connection, 'minArgs' => 3],
         ],
         'details' => [
             'fetchAll' => 'fetchAllAssociative()',

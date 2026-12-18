@@ -55,6 +55,8 @@ final class LicenseClassifier
         'lgpl-3.0' => 'LGPL-3.0-only',
         'agpl-3.0' => 'AGPL-3.0-only',
         'agplv3' => 'AGPL-3.0-only',
+        // nuevo5: AGPL-3.0-only with an additional permission under AGPLv3 section 7 (plugin exception)
+        'licenseref-nuevo5-agpl-3.0-only-with-plugin-exception' => 'AGPL-3.0-only',
         'bsd-3' => 'BSD-3-Clause',
         'bsd-2' => 'BSD-2-Clause',
     ];

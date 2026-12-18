@@ -39,6 +39,9 @@ class DoctrineUsage
         $other->fetchColumn('SELECT 1'); // expect: dbal-fetch-methods
         $db = Shopware()->Container()->get('dbal_connection');
         $db->fetchAssoc('SELECT 1'); // expect: dbal-fetch-methods
+        $db->fetchColumn('SELECT 1', []); // expect: dbal-fetch-methods
+        $db->fetchColumn('SELECT 1, 2', [], 1); // expect: dbal-fetch-methods-arguments
+        $db->executeQuery('SELECT 1')->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     public function queryBuilder(): void

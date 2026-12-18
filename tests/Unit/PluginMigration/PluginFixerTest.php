@@ -95,6 +95,17 @@ class PluginFixerTest extends TestCase
         yield 'flysystem visibility' => ['flysystem-visibility', '$v = \League\Flysystem\AdapterInterface::VISIBILITY_PRIVATE;', '$v = \League\Flysystem\Visibility::PRIVATE;'];
         yield 'array parameter type' => ['array-parameter-type', "use Doctrine\\DBAL\\Connection;\n\$t = [Connection::PARAM_STR_ARRAY];", "use Doctrine\\DBAL\\Connection;\n\$t = [\\Doctrine\\DBAL\\ArrayParameterType::STRING];"];
         yield 'directory separator' => ['directory-separator', '$p = __DIR__ . DS . \'a\';', '$p = __DIR__ . DIRECTORY_SEPARATOR . \'a\';'];
+        yield 'dbal fetchAll' => ['dbal-fetch-methods', '$rows = $c->fetchAll(\'SELECT 1\', [\'a\' => 1], [\\PDO::PARAM_INT]);', '$rows = $c->fetchAllAssociative(\'SELECT 1\', [\'a\' => 1], [\\PDO::PARAM_INT]);'];
+        yield 'dbal fetchAssoc' => ['dbal-fetch-methods', '$row = $c->fetchAssoc(\'SELECT 1\');', '$row = $c->fetchAssociative(\'SELECT 1\');'];
+        yield 'dbal fetchArray' => ['dbal-fetch-methods', '$row = $c->fetchArray(\'SELECT 1\', [1]);', '$row = $c->fetchNumeric(\'SELECT 1\', [1]);'];
+        yield 'dbal fetchColumn' => ['dbal-fetch-methods', '$id = $c->fetchColumn(\'SELECT 1\', []);', '$id = $c->fetchOne(\'SELECT 1\', []);'];
+        yield 'dbal fetch method of other case' => ['dbal-fetch-methods', '$id = $c->fetchcolumn(\'SELECT 1\');', '$id = $c->fetchOne(\'SELECT 1\');'];
+        yield 'dbal fetchColumn with column index unchanged' => ['dbal-fetch-methods', '$id = $c->fetchColumn(\'SELECT 1, 2\', [], 1);', '$id = $c->fetchColumn(\'SELECT 1, 2\', [], 1);'];
+        yield 'dbal fetchAll with four arguments unchanged' => ['dbal-fetch-methods', '$rows = $c->fetchAll(\'SELECT 1\', [], [], 1);', '$rows = $c->fetchAll(\'SELECT 1\', [], [], 1);'];
+        yield 'dbal fetchAll with named argument unchanged' => ['dbal-fetch-methods', '$rows = $c->fetchAll(sql: \'SELECT 1\');', '$rows = $c->fetchAll(sql: \'SELECT 1\');'];
+        yield 'dbal fetchAll on statement unchanged' => ['dbal-fetch-methods', '$rows = $c->executeQuery(\'SELECT 1\')->fetchAll(\\PDO::FETCH_COLUMN);', '$rows = $c->executeQuery(\'SELECT 1\')->fetchAll(\\PDO::FETCH_COLUMN);'];
+        yield 'dbal fetchColumn on result unchanged' => ['dbal-fetch-methods', '$id = $qb->execute()->fetchColumn();', '$id = $qb->execute()->fetchColumn();'];
+        yield 'dbal chained connection call' => ['dbal-fetch-methods', '$rows = $this->getConnection()->fetchAll(\'SELECT 1\');', '$rows = $this->getConnection()->fetchAllAssociative(\'SELECT 1\');'];
         yield 'namespaced DS unchanged' => ['directory-separator', '$p = Foo\DS;', '$p = Foo\DS;'];
     }
 
@@ -112,6 +123,44 @@ class PluginFixerTest extends TestCase
         $code = "<?php\n\$this->isMasterRequest();\n";
 
         static::assertNull(PluginFixer::createDefault()->fixCode($code, ['main-request' => [2 => true]], new FixContext(['ismasterrequest' => true])));
+    }
+
+    public function testDbalFetchRenameIsSkippedIfThePluginDeclaresTheMethod(): void
+    {
+        $code = "<?php\n\$this->fetchAll('SELECT 1');\n";
+
+        static::assertNull(PluginFixer::createDefault()->fixCode($code, ['dbal-fetch-methods' => [2 => true]], new FixContext(['fetchall' => true])));
+    }
+
+    public function testDbalFetchMethodsAreSplitIntoFixableAndManualFindings(): void
+    {
+        $directory = FixturePlugin::materialize('N5FixtureLegacy');
+        try {
+            $report = PluginScanner::createDefault()->scan($directory);
+            $outcomes = [];
+            foreach ($report->findings as $finding) {
+                if (str_starts_with($finding->rule->id, 'dbal-fetch-methods')) {
+                    $outcomes[$finding->rule->id] = $finding->outcome()->value;
+                }
+            }
+            ksort($outcomes);
+
+            static::assertSame(['dbal-fetch-methods' => 'adaptable', 'dbal-fetch-methods-arguments' => 'blocked'], $outcomes);
+
+            $patched = '';
+            foreach (PluginFixer::createDefault()->fix($report, $directory) as $patch) {
+                if (str_ends_with($patch->file, 'DoctrineUsage.php')) {
+                    $patched = $patch->after;
+                }
+            }
+            static::assertStringContainsString("\$this->connection->fetchAllAssociative('SELECT 1');", $patched);
+            static::assertStringContainsString("\$db->fetchOne('SELECT 1', []);", $patched);
+            static::assertStringContainsString("\$db->fetchColumn('SELECT 1, 2', [], 1);", $patched);
+            static::assertStringContainsString('->fetchAll(\\PDO::FETCH_COLUMN);', $patched);
+            static::assertStringContainsString('$statement->fetchAll();', $patched);
+        } finally {
+            FixturePlugin::remove($directory);
+        }
     }
 
     public function testFormattingAndCommentsArePreserved(): void
