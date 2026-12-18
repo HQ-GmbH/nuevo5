@@ -47,14 +47,14 @@ class OrderInvoiceMapper
     ];
 
     /**
-     * @param array<mixed>        $order     row of s_order (with "taxfree", "invoice_amount", "ordernumber", ...)
-     * @param list<array<mixed>>  $positions processed positions of Shopware_Models_Document_Order
-     * @param array<mixed>        $billing   billing address with "country" => ["countryiso" => ...]
-     * @param array<mixed>|null   $shipping  shipping address, same structure
-     * @param array<mixed>        $customer  row of s_user ("email", "customernumber")
-     * @param array<mixed>        $document  "typeKey", "number", "date" and optionally "deliveryDate", "comment",
-     *                                       "shippingIncluded", "precedingInvoiceNumber", "precedingInvoiceDate",
-     *                                       "buyerReference"
+     * @param array<mixed>       $order     row of s_order (with "taxfree", "invoice_amount", "ordernumber", ...)
+     * @param list<array<mixed>> $positions processed positions of Shopware_Models_Document_Order
+     * @param array<mixed>       $billing   billing address with "country" => ["countryiso" => ...]
+     * @param array<mixed>|null  $shipping  shipping address, same structure
+     * @param array<mixed>       $customer  row of s_user ("email", "customernumber")
+     * @param array<mixed>       $document  "typeKey", "number", "date" and optionally "deliveryDate", "comment",
+     *                                      "shippingIncluded", "precedingInvoiceNumber", "precedingInvoiceDate",
+     *                                      "buyerReference"
      */
     public function map(
         array $order,

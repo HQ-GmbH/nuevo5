@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\Components\EInvoice;
 
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use DOMXPath;
 use Nuevo5\Components\EInvoice\CiiWriter;
 use Nuevo5\Components\EInvoice\Invoice;
@@ -203,6 +204,9 @@ class CiiWriterTest extends TestCase
 
         static::assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
         static::assertTrue(mb_check_encoding($xml, 'UTF-8'));
+        if ($xml === '') {
+            static::fail('Empty XML');
+        }
         $document = new DOMDocument();
         static::assertTrue($document->loadXML($xml, \LIBXML_NONET));
     }
@@ -237,8 +241,12 @@ class CiiWriterTest extends TestCase
 
     private function write(Invoice $invoice): DOMXPath
     {
+        $xml = (new CiiWriter())->write($invoice);
+        if ($xml === '') {
+            static::fail('Empty XML');
+        }
         $document = new DOMDocument();
-        $document->loadXML((new CiiWriter())->write($invoice), \LIBXML_NONET);
+        static::assertTrue($document->loadXML($xml, \LIBXML_NONET));
         $xpath = new DOMXPath($document);
         $xpath->registerNamespace('rsm', CiiWriter::NS_RSM);
         $xpath->registerNamespace('ram', CiiWriter::NS_RAM);
@@ -254,7 +262,10 @@ class CiiWriterTest extends TestCase
         static::assertNotFalse($nodes);
         static::assertSame(1, $nodes->length, 'Expected exactly one node for ' . $query);
 
-        return (string) $nodes->item(0)?->textContent;
+        $node = $nodes->item(0);
+        static::assertInstanceOf(DOMNode::class, $node);
+
+        return $node->textContent;
     }
 
     private function countNodes(DOMXPath $xpath, string $query): int
@@ -277,7 +288,7 @@ class CiiWriterTest extends TestCase
         $names = [];
         foreach ($node->childNodes as $child) {
             if ($child instanceof DOMElement) {
-                $names[] = $child->localName;
+                $names[] = (string) $child->localName;
             }
         }
 

@@ -74,13 +74,13 @@ class EInvoiceService
             }
 
             $orderModel = $document->_order;
-            $order = self::toArray($orderModel->order);
+            $order = self::toArray($orderModel->__get('order'));
             $settings = $this->settingsReader->forShop((int) ($order['language'] ?? 1));
             if (!$settings->active) {
                 return null;
             }
 
-            $billing = self::toArray($orderModel->billing);
+            $billing = self::toArray($orderModel->__get('billing'));
             $customerId = (int) ($order['userID'] ?? 0);
             $buyerReference = trim((string) $this->connection->fetchOne(
                 'SELECT nuevo5_buyer_reference FROM s_user_attributes WHERE userID = ?',
@@ -111,13 +111,13 @@ class EInvoiceService
                 $info['precedingInvoiceDate'] = (string) ($preceding['date'] ?? '');
             }
 
-            $shipping = $orderModel->shipping;
+            $shipping = $orderModel->__get('shipping');
             $invoice = $this->mapper->map(
                 $order,
-                array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($orderModel->positions))),
+                array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($orderModel->__get('positions')))),
                 $billing,
                 $shipping === null ? null : self::toArray($shipping),
-                self::toArray($orderModel->user),
+                self::toArray($orderModel->__get('user')),
                 $info,
                 $settings
             );

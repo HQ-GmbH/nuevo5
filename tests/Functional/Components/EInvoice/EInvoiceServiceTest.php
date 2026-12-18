@@ -195,6 +195,7 @@ class EInvoiceServiceTest extends TestCase
         foreach ($values as $name => $value) {
             $elementId = $this->connection()->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
             static::assertNotFalse($elementId, $name);
+            $elementId = (int) $elementId;
             $this->connection()->executeStatement('DELETE FROM s_core_config_values WHERE element_id = ? AND shop_id = 1', [$elementId]);
             $this->connection()->insert('s_core_config_values', ['element_id' => $elementId, 'shop_id' => 1, 'value' => serialize($value)]);
         }
@@ -246,6 +247,9 @@ class EInvoiceServiceTest extends TestCase
 
     private function xpath(string $xml): DOMXPath
     {
+        if ($xml === '') {
+            static::fail('Empty XML');
+        }
         $document = new DOMDocument();
         static::assertTrue($document->loadXML($xml, \LIBXML_NONET));
         $xpath = new DOMXPath($document);

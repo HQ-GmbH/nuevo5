@@ -24,11 +24,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  */
 class Migrations_Migration3030 extends AbstractMigration
 {
-    /**
-     * name, type, default value, German label, German description, English label, English description, options
-     *
-     * @var list<array{0: string, 1: string, 2: mixed, 3: string, 4: string, 5: string, 6: string, 7?: array<string, mixed>}>
-     */
+    // name, type, default value, German label, German description, English label, English description, options
     private const ELEMENTS = [
         ['nuevo5EInvoiceActive', 'boolean', false, 'E-Rechnung erstellen',
             'Erstellt zu jeder Rechnung und Gutschrift zusätzlich eine E-Rechnung (XML nach EN 16931), die im Backend bei den Belegen der Bestellung heruntergeladen und an die Belegmail angehängt werden kann. Pflicht im Inland zwischen Unternehmern nach § 14 UStG (Übergangsregeln in § 27 Abs. 38 UStG).',
