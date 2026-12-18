@@ -81,7 +81,7 @@ Was der Check prüft und was bei Warnungen typischerweise hilft:
 - **Datenbank:** Server und Version, Rechte des Datenbank-Benutzers (die Migrationen müssen Tabellen ändern dürfen), Größe.
 - **PHP:** Version, benötigte Erweiterungen und Einstellungen in der PHP-Version, mit der Du den Check startest. Findet der Check `php8.3`, `php8.4` oder `php8.5` im Suchpfad, fragt er deren Erweiterungen ab (nur `-v` und `-m`). **Entscheidend ist die neue PHP-Version im Webserver**: Dort müssen alle Erweiterungen installiert sein. Die Kommandozeile hat oft andere Einstellungen als der Webserver.
 - **Plugins:** Liste aller installierten Plugins mit Hersteller und Quelle. Warnungen gibt es für aktive Plugins, die
-  - verschlüsselt sind (ionCube, SourceGuardian, Zend Guard, phpBolt). Sie laufen nur mit einer Fassung des Herstellers für die neue PHP-Version und dem passenden Loader. Verschlüsselte Plugins kann nur der Hersteller anpassen.
+  - verschlüsselt sind (ionCube, SourceGuardian, Zend Guard, phpBolt). Sie laufen nur mit einer Fassung des Herstellers für die neue PHP-Version und dem passenden Loader. Verschlüsselte Plugins kann nur der Hersteller anpassen; der Check meldet sie als Altlast (Shopware hat die ionCube-Prüfung mit Version 5.5 aus dem Plugin-Manager entfernt). Nicht mehr benötigte verschlüsselte Plugins entfernen Sie am besten vor dem Umstieg.
   - laut `plugin.xml` bzw. `plugin.json` nur bis zu einer älteren Shopware-Version freigegeben sind.
   - laut `composer.json` keine PHP-Version ab 8.3 erlauben.
   - die PDF-Bibliothek mPDF direkt nutzen (nuevo5 erzeugt Belege mit Dompdf und liefert mPDF nicht mehr mit).
@@ -90,8 +90,9 @@ Was der Check prüft und was bei Warnungen typischerweise hilft:
 
   Was hilft: beim Hersteller eine Fassung für PHP 8.3+ besorgen oder das Plugin vor dem Umstieg deaktivieren (Backend: Einstellungen > Plugin Manager, oder `php bin/console sw:plugin:deactivate NameDesPlugins`). Der Shop läuft ohne das Plugin weiter.
 - **Themes:** welche Themes die Shops nutzen, eigene Themes mit Vererbung, alte Templates aus Shopware 4.
+- **Shop-Pfade:** ob SEO-URLs (Kategorien, Einkaufswelten, Shopseiten) oder Verzeichnisse im Shop mit `admin`, `admin-api` oder `admin-app` beginnen. Unter diesen Pfaden liegt in nuevo5 das neue Backend, und es hat Vorrang. Was hilft: die SEO-URL ändern oder in `config.php` eigene Pfade einstellen, z. B. `'admin' => ['path' => 'verwaltung', 'api_path' => 'verwaltung-api']`. Der Check berücksichtigt Pfade, die schon in `config.php` stehen.
 - **Speicherplatz und Schreibrechte:** genug Platz für Sicherung und Paket; der Umstieg ersetzt fast alle Programmdateien, die müssen beschreibbar sein.
-- **Änderungen in nuevo5:** was sich für Dich ändert (abgeschalteter Plugin-Store und Update-Assistent, kein Tracking, News-Widget, Belege mit Dompdf, neutrale Texte) und ob Lizenzen der shopware AG hinterlegt sind. Vollständig in [`CHANGELOG.md`](../../CHANGELOG.md).
+- **Änderungen in nuevo5:** was sich für Dich ändert (abgeschalteter Plugin-Store und Update-Assistent, kein Tracking, News-Widget, Belege mit Dompdf, neutrale Texte) und welche Lizenzen in `s_core_licenses` hinterlegt sind. Sie bleiben beim Umstieg erhalten; der lokale Lizenzmechanismus von Shopware 5 läuft weiter. Vollständig in [`CHANGELOG.md`](../../CHANGELOG.md).
 - **Nicht geprüft:** direkte Änderungen an Kerndateien. Wer Dateien unter `engine/` oder in den Standard-Themes geändert hat, verliert diese Änderungen beim Umstieg. Solche Änderungen vorher in ein Plugin oder ein eigenes Theme übertragen.
 
 Beispiel (gekürzt, erfundene Daten):

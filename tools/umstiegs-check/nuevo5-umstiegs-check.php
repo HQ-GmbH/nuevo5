@@ -736,6 +736,11 @@ final class Checker
     private $measureSize;
 
     /**
+     * @var array<string, mixed> contents of config.php, empty if it could not be read
+     */
+    private $config = [];
+
+    /**
      * @var PDO|null
      */
     private $pdo;
@@ -776,6 +781,7 @@ final class Checker
         $this->checkPlugins();
         $this->checkPhpBinaries();
         $this->checkThemes();
+        $this->checkAdminPaths();
         $this->checkDiskAndPermissions();
         $this->checkChangedFeatures();
         $this->report->add(
@@ -822,6 +828,54 @@ final class Checker
         }
 
         return $ids;
+    }
+
+    /**
+     * Path segments that nuevo5 uses for the new backend (docs/BACKEND-ARCHITEKTUR.md): the backend, the Admin API
+     * (both configurable in config.php under "admin") and the source directory "admin-app".
+     *
+     * @param array<string, mixed> $config contents of config.php
+     *
+     * @return list<string>
+     */
+    public static function adminPathSegments(array $config): array
+    {
+        $admin = isset($config['admin']) && \is_array($config['admin']) ? $config['admin'] : [];
+        $segments = [];
+        foreach ([$admin['path'] ?? 'admin', $admin['api_path'] ?? 'admin-api', 'admin-app'] as $segment) {
+            $segment = trim((string) $segment, '/');
+            if ($segment !== '' && !\in_array($segment, $segments, true)) {
+                $segments[] = $segment;
+            }
+        }
+
+        return $segments;
+    }
+
+    /**
+     * SEO paths (s_core_rewrite_urls.path, without leading slash) that start with one of the segments. Requests
+     * below these paths go to the new backend in nuevo5, so the shop pages behind them become unreachable.
+     * Exact comparison: nuevo5 matches the segments case-sensitively.
+     *
+     * @param list<string> $seoPaths
+     * @param list<string> $segments
+     *
+     * @return list<string>
+     */
+    public static function adminPathCollisions(array $seoPaths, array $segments): array
+    {
+        $collisions = [];
+        foreach ($seoPaths as $path) {
+            $path = ltrim($path, '/');
+            foreach ($segments as $segment) {
+                if ($path === $segment || Util::startsWith($path, $segment . '/')) {
+                    $collisions[] = $path;
+                    break;
+                }
+            }
+        }
+
+        return $collisions;
     }
 
     private function checkEnvironment(): void
@@ -874,6 +928,7 @@ final class Checker
         if ($config === null) {
             return;
         }
+        $this->config = $config;
         $db = isset($config['db']) && \is_array($config['db']) ? $config['db'] : [];
         $this->db = $db;
         $this->redactor = new Redactor($db);
@@ -1191,7 +1246,7 @@ final class Checker
                 $extension = EncoderDetector::loaderExtension($encoder);
                 $loaders[] = $encoder . ($extension !== null ? ' (Erweiterung „' . $extension . '“, in diesem PHP ' . (\extension_loaded($extension) ? 'geladen' : 'nicht geladen') . ')' : '');
             }
-            $this->report->add('Plugins', STATUS_WARNING, 'Loader für verschlüsselte Plugins', 'Aktive Plugins sind verschlüsselt. Sie laufen nur, wenn der passende Loader auch für die neue PHP-Version installiert ist und der Hersteller eine für diese PHP-Version verschlüsselte Fassung liefert.', 'Beim Hersteller eine Fassung für PHP 8.3, 8.4 oder 8.5 anfordern und beim Hoster klären, ob der Loader für die neue PHP-Version verfügbar ist.', $loaders);
+            $this->report->add('Plugins', STATUS_WARNING, 'Loader für verschlüsselte Plugins', 'Aktive Plugins sind verschlüsselt. Sie laufen nur, wenn der passende Loader auch für die neue PHP-Version installiert ist und der Hersteller eine für diese PHP-Version verschlüsselte Fassung liefert.', 'Nicht mehr benötigte verschlüsselte Plugins vor dem Umstieg entfernen. Für die übrigen beim Hersteller eine aktuelle Fassung anfordern (möglichst unverschlüsselt, sonst für PHP 8.3, 8.4 oder 8.5) und beim Hoster klären, ob der Loader für die neue PHP-Version verfügbar ist.', $loaders);
         }
     }
 
@@ -1253,7 +1308,7 @@ final class Checker
         if ($scan['encoded'] !== []) {
             $encoders = array_keys($scan['encoded']);
             $findings[] = sprintf('Verschlüsselte Dateien gefunden (%s, Anzahl: %d).', implode(', ', $encoders), array_sum($scan['encoded']));
-            $advice[] = 'Verschlüsselte Plugins kann niemand außer dem Hersteller anpassen; eine Fassung für die neue PHP-Version beim Hersteller anfordern.';
+            $advice[] = 'Verschlüsselte Plugins sind eine Altlast: Shopware hat die ionCube-Prüfung mit Version 5.5 aus dem Plugin-Manager entfernt (UPGRADE-5.5.md), und niemand außer dem Hersteller kann sie anpassen. Das Plugin entfernen, wenn es nicht mehr gebraucht wird, sonst beim Hersteller eine aktuelle, unverschlüsselte Fassung oder eine Fassung für die neue PHP-Version anfordern.';
             if ($isActive) {
                 foreach ($encoders as $encoder) {
                     $this->encodersInUse[] = $encoder;
@@ -1461,6 +1516,46 @@ final class Checker
         }
     }
 
+    private function checkAdminPaths(): void
+    {
+        $segments = self::adminPathSegments($this->config);
+        $advice = 'Die SEO-URL ändern (z. B. Kategorie oder Einkaufswelt umbenennen) oder in config.php einen anderen Pfad für das neue Backend einstellen: \'admin\' => [\'path\' => \'verwaltung\', \'api_path\' => \'verwaltung-api\'].';
+
+        $entries = [];
+        foreach ($segments as $segment) {
+            if (file_exists($this->root . '/' . $segment)) {
+                $entries[] = $segment;
+            }
+        }
+        if ($entries !== []) {
+            $this->report->add('Shop-Pfade', STATUS_WARNING, 'Verzeichnisse mit Pfaden des neuen Backends', 'Im Shop-Verzeichnis gibt es Dateien oder Verzeichnisse mit Namen, die nuevo5 für das neue Backend nutzt. Der Webserver liefert sie direkt aus; das neue Backend wäre unter diesem Pfad nicht erreichbar.', 'Die Einträge umbenennen oder verschieben, oder in config.php einen anderen Pfad einstellen.', $entries);
+        }
+
+        if ($this->pdo === null) {
+            return;
+        }
+        $conditions = [];
+        foreach ($segments as $segment) {
+            $conditions[] = 'r.path LIKE ' . $this->pdo->quote(addcslashes($segment, '%_\\') . '%');
+        }
+        $rows = $this->rows('SELECT r.path, s.name AS shop FROM s_core_rewrite_urls r LEFT JOIN s_core_shops s ON s.id = r.subshopID WHERE r.main = 1 AND (' . implode(' OR ', $conditions) . ') ORDER BY r.path LIMIT 500');
+        $shops = [];
+        foreach ($rows as $row) {
+            $shops[(string) $row['path']][] = (string) ($row['shop'] ?? '?');
+        }
+        $collisions = self::adminPathCollisions(array_keys($shops), $segments);
+        if ($collisions === []) {
+            $this->report->add('Shop-Pfade', STATUS_OK, 'Pfade des neuen Backends', 'Keine SEO-URL beginnt mit einem Pfad des neuen Backends (' . implode(', ', $segments) . ').');
+
+            return;
+        }
+        $details = [];
+        foreach ($collisions as $path) {
+            $details[] = '/' . $path . ' (Shop: ' . implode(', ', array_unique($shops[$path])) . ')';
+        }
+        $this->report->add('Shop-Pfade', STATUS_WARNING, 'SEO-URLs auf Pfaden des neuen Backends', 'Diese SEO-URLs beginnen mit einem Pfad, den nuevo5 für das neue Backend nutzt (' . implode(', ', $segments) . '). Die Pfade des Backends haben Vorrang; die Seiten wären unter diesen Adressen nicht mehr erreichbar. Betroffen sind Shops ohne eigenen Unterpfad.', $advice, $details);
+    }
+
     private function checkDiskAndPermissions(): void
     {
         $free = @disk_free_space($this->root);
@@ -1558,13 +1653,13 @@ final class Checker
         if ($this->pdo === null) {
             return;
         }
-        $licenses = $this->rows('SELECT module, label FROM s_core_licenses WHERE active = 1');
+        $licenses = $this->rows('SELECT module, label, active FROM s_core_licenses ORDER BY module');
         if ($licenses !== []) {
             $list = [];
             foreach ($licenses as $license) {
-                $list[] = $license['module'] . ($license['label'] !== '' ? ' (' . $license['label'] . ')' : '');
+                $list[] = $license['module'] . ($license['label'] !== '' ? ' (' . $license['label'] . ')' : '') . ((int) $license['active'] === 1 ? '' : ' – inaktiv');
             }
-            $this->report->add('Änderungen in nuevo5', STATUS_WARNING, 'Lizenzen der shopware AG', 'Im Shop sind Lizenzen der shopware AG hinterlegt (kommerzielle Edition oder Plugin-Lizenzen). nuevo5 prüft keine Lizenzen der shopware AG und unterstützt keine kommerziellen Editionen; Funktionen, die davon abhängen, können nach dem Umstieg fehlen (zu verifizieren je Lizenz).', 'Klären, welche Funktionen an diesen Lizenzen hängen, und ob es Ersatz gibt.', $list);
+            $this->report->add('Änderungen in nuevo5', STATUS_OK, 'Lizenzen in s_core_licenses', 'Im Shop sind Lizenzeinträge hinterlegt. Sie bleiben beim Umstieg unverändert erhalten, und der lokale Lizenzmechanismus von Shopware 5 (Auswertung dieser Einträge im Shop) läuft in nuevo5 unverändert weiter. Der Abgleich mit dem Store der shopware AG ist in nuevo5 standardmäßig abgeschaltet (config.php: store.enabled); kommerzielle Editionen der shopware AG werden nicht unterstützt.', 'Nach dem Umstieg prüfen, ob lizenzierte Plugins wie gewohnt laufen.', $list);
         }
     }
 
