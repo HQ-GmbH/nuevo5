@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
+use Closure;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -25,6 +26,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\PluginMigration\Job\MigrationJob;
 use Nuevo5\PluginMigration\Job\MigrationJobException;
 use Nuevo5\PluginMigration\Job\MigrationJobs;
+use Nuevo5\PluginMigration\Job\TestShopInstaller;
 use PhpParser\ParserFactory;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -35,20 +37,22 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 /**
  * Plugin migration in the backend (step M1c, docs/BACKEND-ARCHITEKTUR.md): upload a Shopware 5 plugin as ZIP file,
  * read the report, confirm the consent of the vendor if needed, view the changes, create the adapted copy and
- * download it as ZIP file.
+ * download it as ZIP file, or copy it into the shop and install it there (meant for a test shop).
  *
  * Off unless enabled in config.php ('plugin_migration' => ['enabled' => true]); then only for administrators
  * signed in with a session, never with an access token. The uploaded code is only read, never executed or
- * included.
+ * included, until an administrator activates the adapted copy in the shop.
  */
 final class PluginMigrationController
 {
     /**
-     * @param array{enabled?: bool} $config
+     * @param array{enabled?: bool}               $config
+     * @param (Closure(): TestShopInstaller)|null $installer
      */
     public function __construct(
         private readonly MigrationJobs $jobs,
         private readonly array $config,
+        private readonly ?Closure $installer = null,
     ) {
     }
 
@@ -156,6 +160,48 @@ final class PluginMigrationController
         }
     }
 
+    /**
+     * Copies the adapted copy into the shop and registers it in the plugin manager; never overwrites a plugin. A legacy
+     * plugin without its folder (Frontend/, Backend/, Core/) in the archive needs {"namespace": "Frontend"} etc.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/plugin-migration/jobs/{id}/install', methods: ['POST'], name: 'plugin_migration.install', acl: AdminRoute::ACL_AUTHENTICATED)]
+    public function install(Request $request, AdminApiContext $context): array
+    {
+        $job = $this->job($request, $context);
+        $namespace = null;
+        if ($request->getContent() !== '') {
+            $value = JsonBody::decode($request)['namespace'] ?? null;
+            if ($value !== null && !\in_array($value, TestShopInstaller::NAMESPACES, true)) {
+                throw ProblemException::badRequest('"namespace" must be one of Frontend, Backend, Core.');
+            }
+            $namespace = $value;
+        }
+        try {
+            return self::present($this->installer()->install($this->jobs, $job, $namespace));
+        } catch (MigrationJobException $exception) {
+            throw self::problem($exception);
+        }
+    }
+
+    /**
+     * Installs and activates the copied plugin (a separate request: the shop only knows a new plugin from the next
+     * request on). This runs the code of the plugin.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/plugin-migration/jobs/{id}/activate', methods: ['POST'], name: 'plugin_migration.activate', acl: AdminRoute::ACL_AUTHENTICATED)]
+    public function activate(Request $request, AdminApiContext $context): array
+    {
+        $job = $this->job($request, $context);
+        try {
+            return self::present($this->installer()->activate($this->jobs, $job));
+        } catch (MigrationJobException $exception) {
+            throw self::problem($exception);
+        }
+    }
+
     #[AdminRoute(path: '/plugin-migration/jobs/{id}/download', methods: ['GET'], name: 'plugin_migration.download', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function download(Request $request, AdminApiContext $context): Response
     {
@@ -194,6 +240,12 @@ final class PluginMigrationController
                 'changedFiles' => $job->changedFiles,
                 'report' => $job->reportAfter,
             ],
+            'installed' => $job->installedAt === null ? null : [
+                'at' => $job->installedAt->format(\DATE_ATOM),
+                'name' => $job->installedName,
+                'directory' => $job->installedTo,
+                'activatedAt' => $job->activatedAt?->format(\DATE_ATOM),
+            ],
         ];
     }
 
@@ -213,6 +265,8 @@ final class PluginMigrationController
             'consentGiven' => $job->consentGivenAt !== null,
             'outcome' => $job->mayAdapt() ? ($job->report['outcome'] ?? null) : null,
             'applied' => $job->appliedAt !== null,
+            'installed' => $job->installedAt !== null,
+            'activated' => $job->activatedAt !== null,
         ];
     }
 
@@ -235,7 +289,7 @@ final class PluginMigrationController
             throw ProblemException::forbidden('The plugin migration is only available to administrators.');
         }
         if (!class_exists(ParserFactory::class)) {
-            // nikic/php-parser is still a development dependency (docs/handbuch/STICHPUNKTE.md, plugin migration tool)
+            // nikic/php-parser is a runtime dependency of the core; it can still be missing in custom installations
             throw new ProblemException(503, 'Service Unavailable', 'The plugin migration needs the package nikic/php-parser, which is not installed.');
         }
 
@@ -254,10 +308,24 @@ final class PluginMigrationController
         return $job;
     }
 
+    private function installer(): TestShopInstaller
+    {
+        if ($this->installer === null) {
+            throw new ProblemException(503, 'Service Unavailable', 'Installing in the shop is not available.');
+        }
+
+        return ($this->installer)();
+    }
+
     private static function problem(MigrationJobException $exception): ProblemException
     {
         return match ($exception->reason) {
-            MigrationJobException::TOO_MANY_JOBS, MigrationJobException::CONSENT_MISSING, MigrationJobException::NOT_APPLIED => new ProblemException(409, 'Conflict', $exception->getMessage(), extensions: ['code' => $exception->reason]),
+            MigrationJobException::TOO_MANY_JOBS,
+            MigrationJobException::CONSENT_MISSING,
+            MigrationJobException::NOT_APPLIED,
+            MigrationJobException::PLUGIN_EXISTS,
+            MigrationJobException::ALREADY_INSTALLED,
+            MigrationJobException::NOT_INSTALLED => new ProblemException(409, 'Conflict', $exception->getMessage(), extensions: ['code' => $exception->reason]),
             default => new ProblemException(422, 'Unprocessable Content', $exception->getMessage(), extensions: ['code' => $exception->reason]),
         };
     }

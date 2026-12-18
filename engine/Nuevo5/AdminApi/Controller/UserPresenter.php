@@ -56,6 +56,8 @@ final class UserPresenter
                 'role' => $role === null ? null : [
                     'id' => $role->getId(),
                     'name' => $role->getName(),
+                    // Administrator role: all privileges; the new backend shows administrator-only entries
+                    'admin' => (int) $role->getAdmin() === 1,
                 ],
             ],
             // No session with an access token of an integration (C1d), so no CSRF token

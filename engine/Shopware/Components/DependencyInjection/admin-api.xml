@@ -87,9 +87,17 @@
             <argument>%kernel.project_dir%</argument>
         </service>
 
+        <service id="Nuevo5\PluginMigration\Job\TestShopInstaller" class="Nuevo5\PluginMigration\Job\TestShopInstaller">
+            <argument type="service" id="shopware_plugininstaller.plugin_manager"/>
+            <argument>%shopware.plugin_directories%</argument>
+            <argument>%kernel.project_dir%</argument>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginMigrationController" class="Nuevo5\AdminApi\Controller\PluginMigrationController">
             <argument type="service" id="Nuevo5\PluginMigration\Job\MigrationJobs"/>
             <argument>%shopware.plugin_migration%</argument>
+            <!-- Only built when installing: the plugin manager is not needed for the other requests -->
+            <argument type="service_closure" id="Nuevo5\PluginMigration\Job\TestShopInstaller"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

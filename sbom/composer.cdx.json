@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:a322918d-5a56-5261-826b-ac47ec221751",
+    "serialNumber": "urn:uuid:60c6b625-5272-5ce8-9182-aa3fa7188338",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "75f9110f6be4ce415a6f0f3a01360de5"
+                "value": "00bf5e49f0654d85e9aa801ad34943f9"
             },
             {
                 "name": "scope",
@@ -1124,6 +1124,27 @@
                     "type": "vcs",
                     "url": "https://github.com/jmespath/jmespath.php.git",
                     "comment": "reference eba15fffa2c76e272a41428548a0166d3075c35a"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/nikic/php-parser@5.10.0",
+            "name": "nikic/php-parser",
+            "version": "5.10.0",
+            "purl": "pkg:composer/nikic/php-parser@5.10.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/nikic/PHP-Parser.git",
+                    "comment": "reference 95d3450d7b8421795182fb4e310aa3c949423fa7"
                 }
             ]
         },

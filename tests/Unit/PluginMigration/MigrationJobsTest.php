@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\PluginMigration;
 
 use DateTimeImmutable;
 use FilesystemIterator;
+use Nuevo5\PluginMigration\Job\MigrationJob;
 use Nuevo5\PluginMigration\Job\MigrationJobException;
 use Nuevo5\PluginMigration\Job\MigrationJobs;
 use PHPUnit\Framework\TestCase;
@@ -116,6 +117,42 @@ class MigrationJobsTest extends TestCase
         $job = $this->jobs->create($this->zipFixture('N5FixtureClean', 'Frontend/'), 7);
         $entries = self::entries($this->jobs->archive($this->jobs->apply($job)));
         static::assertContains('Frontend/N5FixtureClean/plugin.xml', $entries);
+    }
+
+    public function testAdaptedPluginAndInstallationAreRecorded(): void
+    {
+        $job = $this->jobs->create($this->zipFixture('N5FixtureClean', 'Frontend/'), 7);
+        try {
+            $this->jobs->adaptedPlugin($job);
+            static::fail('expected not_applied');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::NOT_APPLIED, $exception->reason);
+        }
+
+        $job = $this->jobs->apply($job);
+        $plugin = $this->jobs->adaptedPlugin($job);
+        static::assertSame('N5FixtureClean', $plugin['name']);
+        static::assertSame('Frontend', $plugin['namespace']);
+        static::assertSame('plugin.xml', $plugin['format']);
+        static::assertFileExists($plugin['directory'] . '/plugin.xml');
+
+        $now = new DateTimeImmutable('2026-12-17 10:00:00');
+        $this->jobs->markInstalled($job, 'N5FixtureClean', 'custom/plugins/N5FixtureClean', $now);
+        $job = $this->jobs->find($job->id, 7, $now);
+        static::assertInstanceOf(MigrationJob::class, $job);
+        static::assertSame('custom/plugins/N5FixtureClean', $job->installedTo);
+        static::assertSame('N5FixtureClean', $job->installedName);
+        static::assertNull($job->activatedAt);
+        $job = $this->jobs->markActivated($job, $now);
+        static::assertEquals($now, $this->jobs->find($job->id, 7, $now)?->activatedAt);
+
+        // A copy in the shop is not replaced by a new apply
+        try {
+            $this->jobs->apply($job);
+            static::fail('expected already_installed');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::ALREADY_INSTALLED, $exception->reason);
+        }
     }
 
     public function testUploadsBelongToOneUserAndExpire(): void
