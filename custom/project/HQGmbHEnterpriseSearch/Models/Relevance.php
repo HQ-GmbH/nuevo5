@@ -22,7 +22,7 @@ use Shopware\Components\Model\ModelEntity;
 /**
  * Description of Relevance
  *
- * @author christopher
+ * @author HQ GmbH
  */
 #[ORM\Entity]
 #[ORM\Table(name: 's_plugin_hq_enterprise_search_relevance')]

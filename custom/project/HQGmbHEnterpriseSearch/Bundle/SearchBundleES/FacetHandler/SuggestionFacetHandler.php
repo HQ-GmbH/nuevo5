@@ -30,7 +30,7 @@ use HQGmbHEnterpriseSearch\Components\SettingProviderInterface;
 /**
  * Description of SuggestionFacetHandler
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterface {
 

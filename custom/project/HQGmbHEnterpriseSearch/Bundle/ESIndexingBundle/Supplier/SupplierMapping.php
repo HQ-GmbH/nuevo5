@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of SupplierMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SupplierMapping implements MappingInterface{
    

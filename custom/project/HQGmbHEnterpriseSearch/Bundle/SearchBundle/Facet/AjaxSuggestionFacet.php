@@ -19,7 +19,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetInterface;
 /**
  * Description of Suggestion
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxSuggestionFacet implements AjaxFacetInterface{
     

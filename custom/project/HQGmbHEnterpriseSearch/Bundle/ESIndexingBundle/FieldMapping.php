@@ -24,7 +24,7 @@ use HQGmbHEnterpriseSearch\Components\PhoneticHelper;
 /**
  * Description of FieldMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class FieldMapping implements FieldMappingInterface {
 

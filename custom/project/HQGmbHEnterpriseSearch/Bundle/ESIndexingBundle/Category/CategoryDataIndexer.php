@@ -28,7 +28,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Category\CategoryProvider;
 /**
  * Description of CategoryIndexer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class CategoryDataIndexer implements DataIndexerInterface {
 

@@ -19,7 +19,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Extendable;
 /**
  * Description of Blog
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Blog extends Extendable{
     

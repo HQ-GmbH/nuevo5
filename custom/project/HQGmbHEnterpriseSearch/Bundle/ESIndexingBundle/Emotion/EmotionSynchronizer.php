@@ -26,7 +26,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Emotion\EmotionDataIndexer;
 /**
  * Description of EmotionSynchronizer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class EmotionSynchronizer {
 

@@ -25,7 +25,7 @@ use Doctrine\DBAL\Connection;
 /**
  * Description of SearchTermLogger
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SearchTermLogger implements SearchTermLoggerInterface {
 

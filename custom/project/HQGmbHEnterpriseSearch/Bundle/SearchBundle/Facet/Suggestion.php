@@ -19,7 +19,7 @@ use Shopware\Bundle\SearchBundle\FacetInterface;
 /**
  * Description of Suggestion
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Suggestion implements FacetInterface{
     

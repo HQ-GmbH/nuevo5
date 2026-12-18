@@ -19,7 +19,7 @@ namespace HQGmbHEnterpriseSearch\Bundle\SearchBundle;
 use Shopware\Bundle\SearchBundle\FacetInterface;
 /**
  * Markerinterface to distingiush Facets meant for AjaxUse
- * @author christopher
+ * @author HQ GmbH
  */
 interface AjaxFacetInterface extends FacetInterface{
     

@@ -19,7 +19,7 @@ namespace HQGmbHEnterpriseSearch\Components;
 /**
  * Description of PhoneticHelper
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class PhoneticHelper {
 

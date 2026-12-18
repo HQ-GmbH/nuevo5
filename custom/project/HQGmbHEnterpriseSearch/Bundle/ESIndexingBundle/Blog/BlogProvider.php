@@ -22,7 +22,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Blog\Struct\Blog;
 /**
  * Description of BlogProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class BlogProvider {
 

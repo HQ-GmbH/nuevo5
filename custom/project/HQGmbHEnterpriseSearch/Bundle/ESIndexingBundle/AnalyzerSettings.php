@@ -24,7 +24,7 @@ use Elasticsearch\Client;
 /**
  * Description of SuffixAnalyzerSetting
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AnalyzerSettings implements SettingsInterface {
 

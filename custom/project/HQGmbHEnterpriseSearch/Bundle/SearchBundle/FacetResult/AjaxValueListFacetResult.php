@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetResultInterface;
 /**
  * Description of ValueListFacetResult
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxValueListFacetResult extends ValueListFacetResult implements AjaxFacetResultInterface{
     

@@ -23,7 +23,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of BlogMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class BlogMapping implements MappingInterface {
 

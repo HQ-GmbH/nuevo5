@@ -25,7 +25,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Category\CategoryDataIndexer;
 /**
  * Description of CategorySynchronizer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class CategorySynchronizer implements SynchronizerInterface{
     

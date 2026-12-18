@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Extendable;
 /**
  * Description of Supplier
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Supplier extends Extendable {
 

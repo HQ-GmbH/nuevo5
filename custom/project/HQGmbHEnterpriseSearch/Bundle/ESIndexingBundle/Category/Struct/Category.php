@@ -19,7 +19,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Extendable;
 /**
  * Description of Category
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Category extends Extendable{
     

@@ -26,7 +26,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Supplier\SupplierDataIndexer;
 /**
  * Description of SupplierSynchronizer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SupplierSynchronizer implements SynchronizerInterface{
     

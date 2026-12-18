@@ -20,7 +20,7 @@ use Shopware\Bundle\SearchBundle\Condition\SearchTermCondition;
 /**
  * Description of DebugSearchTermCondition
  *
- * @author marcus
+ * @author HQ GmbH
  */
 class DebugSearchTermCondition extends SearchTermCondition
 {

@@ -21,7 +21,7 @@ use Shopware\Bundle\SearchBundle\FacetResultInterface;
 /**
  * Description of AjaxFacetInterface
  *
- * @author christopher
+ * @author HQ GmbH
  */
 interface AjaxFacetResultInterface extends FacetResultInterface{
 

@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Models\SynonymGroups;
 /**
  * Description of HQGmbHEnterpriseSearchSynonyms
  *
- * @author marcus
+ * @author HQ GmbH
  */
 
 class HQGmbHEnterpriseSearchSynonyms extends \Shopware_Controllers_Backend_Application

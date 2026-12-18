@@ -21,7 +21,7 @@ use Enlight\Event\SubscriberInterface;
 /**
  * Description of Backend
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Backend implements SubscriberInterface {
 

@@ -23,7 +23,7 @@ use HQGmbHEnterpriseSearch\Components\PhoneticHelper;
 /**
  * Description of Settings
  *
- * @author christopher
+ * @author HQ GmbH
  */
 #[ORM\Entity]
 #[ORM\Table(name: 's_plugin_hq_enterprise_search_settings')]

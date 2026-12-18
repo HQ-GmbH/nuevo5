@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Models\Relevance;
 /**
  * Description of FieldBuilder
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class FieldBuilder {
     

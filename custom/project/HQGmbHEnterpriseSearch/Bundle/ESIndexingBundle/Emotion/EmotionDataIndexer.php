@@ -28,7 +28,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Emotion\EmotionProvider;
 /**
  * Description of EmotionDataIndexer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class EmotionDataIndexer implements DataIndexerInterface {
 

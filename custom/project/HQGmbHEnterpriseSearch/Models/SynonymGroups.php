@@ -22,7 +22,7 @@ use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Shop;
 
 /**
- * @author marcus
+ * @author HQ GmbH
  */
 #[ORM\Entity(repositoryClass: Repository::class)]
 #[ORM\Table(name: 's_plugin_hq_enterprise_search_synonym_groups')]

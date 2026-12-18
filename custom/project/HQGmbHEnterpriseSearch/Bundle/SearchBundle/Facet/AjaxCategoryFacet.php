@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetInterface;
 /**
  * Description of AjaxCategoryFacet
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxCategoryFacet extends CategoryFacet implements AjaxFacetInterface{
     

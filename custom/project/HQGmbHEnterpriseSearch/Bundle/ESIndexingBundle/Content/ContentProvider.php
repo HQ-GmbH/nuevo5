@@ -22,7 +22,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Content\Struct\Content;
 /**
  * Description of ContentProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ContentProvider {
     /**

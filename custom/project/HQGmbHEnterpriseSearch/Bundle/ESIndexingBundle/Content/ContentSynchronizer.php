@@ -26,7 +26,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Content\ContentDataIndexer;
 /**
  * Description of ContentSynchronizer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ContentSynchronizer implements SynchronizerInterface {
 

@@ -31,7 +31,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\Condition\DebugSearchTermConditio
 /**
  * Description of HQGmbHEnterpriseSearchPreview
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class HQGmbHEnterpriseSearchPreview  extends \Shopware_Controllers_Backend_ExtJs{
     

@@ -26,7 +26,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Blog\BlogDataIndexer;
 /**
  * Description of BlogSynchronizer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class BlogSynchronizer implements SynchronizerInterface {
 

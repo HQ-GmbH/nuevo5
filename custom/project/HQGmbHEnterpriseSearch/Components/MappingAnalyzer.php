@@ -23,7 +23,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of MappingAnalyzer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class MappingAnalyzer {
 

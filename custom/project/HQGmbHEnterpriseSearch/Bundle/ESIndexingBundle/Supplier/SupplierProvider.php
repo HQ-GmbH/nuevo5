@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Supplier\Struct\Supplier;
 /**
  * Description of SupplierProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SupplierProvider {
     

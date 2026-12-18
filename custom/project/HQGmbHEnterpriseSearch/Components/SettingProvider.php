@@ -22,7 +22,7 @@ use HQGmbHEnterpriseSearch\Models\Settings;
 /**
  * Description of SettingProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SettingProvider implements SettingProviderInterface{
 

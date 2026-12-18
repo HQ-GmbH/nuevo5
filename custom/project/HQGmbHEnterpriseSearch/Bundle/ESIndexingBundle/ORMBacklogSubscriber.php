@@ -33,7 +33,7 @@ use Shopware\Models\Site\Site AS SiteModel;
 /**
  * Description of ORMBacklogSubscriber
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ORMBacklogSubscriber implements EventSubscriber {
 

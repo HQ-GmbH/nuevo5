@@ -32,7 +32,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\Facet\AjaxPriceFacet;
 /**
  * Description of AjaxPriceFacetHandler
  *
- * @author marcus
+ * @author HQ GmbH
  */
 class AjaxPriceFacetHandler implements HandlerInterface, ResultHydratorInterface {
 

@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetResultInterface;
 /**
  * Description of AjaxTreeFacetResult
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxTreeFacetResult extends TreeFacetResult implements AjaxFacetResultInterface{
     

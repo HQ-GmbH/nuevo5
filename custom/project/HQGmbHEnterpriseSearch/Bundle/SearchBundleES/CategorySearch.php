@@ -34,7 +34,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Description of CategorySearch
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class CategorySearch implements ProductSearchInterface {
 

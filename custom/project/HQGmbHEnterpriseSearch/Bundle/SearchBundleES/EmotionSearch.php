@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Description of SupplierSearch
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class EmotionSearch implements ProductSearchInterface {
 

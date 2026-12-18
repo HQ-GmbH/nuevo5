@@ -25,7 +25,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Description of AjaxSearch
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxSearch implements SubscriberInterface {
 

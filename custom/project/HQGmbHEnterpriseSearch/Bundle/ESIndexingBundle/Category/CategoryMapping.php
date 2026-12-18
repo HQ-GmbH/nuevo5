@@ -22,7 +22,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of CategoryMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class CategoryMapping implements MappingInterface{
     

@@ -25,7 +25,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 /**
  * Description of SuggestionFacetHandler
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SuggestionFacetHandler implements PartialFacetHandlerInterface {
 

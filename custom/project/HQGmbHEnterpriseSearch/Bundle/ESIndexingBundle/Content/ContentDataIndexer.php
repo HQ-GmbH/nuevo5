@@ -28,7 +28,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Content\ContentProvider;
 /**
  * Description of ContentDataIndexr
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ContentDataIndexer implements DataIndexerInterface {
 

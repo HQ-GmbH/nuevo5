@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of ContentMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ContentMapping implements MappingInterface{
     

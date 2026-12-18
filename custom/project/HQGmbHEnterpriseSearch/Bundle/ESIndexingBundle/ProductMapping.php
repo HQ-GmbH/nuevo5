@@ -23,7 +23,7 @@ use Shopware\Bundle\ESIndexingBundle\FieldMappingInterface;
 /**
  * Description of ProductMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class ProductMapping implements MappingInterface{
     

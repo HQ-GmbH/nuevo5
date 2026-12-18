@@ -26,7 +26,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Adds the names of the product categories (field "hq_es_categories") to the indexed products.
  *
- * @author lukas
+ * @author HQ GmbH
  */
 class ProductProvider implements ProviderInterface {
 

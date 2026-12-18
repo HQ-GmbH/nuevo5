@@ -20,7 +20,7 @@ use HQGmbHEnterpriseSearch\Models\Relevance;
 /**
  * Description of HQGmbHEnterpriseSearchRelevance
  *
- * @author marcus
+ * @author HQ GmbH
  */
 class HQGmbHEnterpriseSearchRelevance extends \Shopware_Controllers_Backend_Application {
     

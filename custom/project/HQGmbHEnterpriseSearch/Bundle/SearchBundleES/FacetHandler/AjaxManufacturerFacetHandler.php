@@ -33,7 +33,7 @@ use HQGmbHEnterpriseSearch\Components\SettingProviderInterface;
 /**
  * Description of AjaxManufacturerHandler
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxManufacturerFacetHandler implements HandlerInterface, ResultHydratorInterface {
 

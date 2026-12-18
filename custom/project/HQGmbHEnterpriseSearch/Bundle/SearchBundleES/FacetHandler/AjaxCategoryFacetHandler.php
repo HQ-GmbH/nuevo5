@@ -34,7 +34,7 @@ use HQGmbHEnterpriseSearch\Components\SettingProviderInterface;
 /**
  * Description of AjaxCategoryFacetHandler
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class AjaxCategoryFacetHandler implements HandlerInterface, ResultHydratorInterface {
 

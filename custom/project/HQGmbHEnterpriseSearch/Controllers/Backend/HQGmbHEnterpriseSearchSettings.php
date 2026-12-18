@@ -20,7 +20,7 @@ use HQGmbHEnterpriseSearch\Models\Settings;
 /**
  * Description of HQGmbHEnterpriseSearchSettings
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class HQGmbHEnterpriseSearchSettings extends \Shopware_Controllers_Backend_Application {
     

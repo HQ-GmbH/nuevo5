@@ -28,7 +28,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Supplier\SupplierMapping;
 /**
  * Description of SupplierDataIndex
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SupplierDataIndexer implements DataIndexerInterface {
 

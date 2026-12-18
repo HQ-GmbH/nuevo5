@@ -20,7 +20,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetInterface;
 /**
  * Description of DebugFacet
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class DebugFacet implements AjaxFacetInterface{
     //put your code here

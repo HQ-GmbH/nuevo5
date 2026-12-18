@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Emotion\Struct\Emotion;
 /**
  * Description of EmotionProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class EmotionProvider {
     

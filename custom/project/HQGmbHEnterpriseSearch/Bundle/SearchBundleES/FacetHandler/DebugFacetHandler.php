@@ -28,7 +28,7 @@ use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 /**
  * Description of DebugFacetHandler
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class DebugFacetHandler implements HandlerInterface, ResultHydratorInterface {
 

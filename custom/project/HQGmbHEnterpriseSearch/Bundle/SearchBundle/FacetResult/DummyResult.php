@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetResultInterface;
 /**
  * Description of DummyResult
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class DummyResult implements AjaxFacetResultInterface{
     

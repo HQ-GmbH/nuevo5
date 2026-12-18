@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Extendable;
 /**
  * Description of Content
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Content extends Extendable {
 

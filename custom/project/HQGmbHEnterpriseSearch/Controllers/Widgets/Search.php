@@ -61,7 +61,7 @@ class Product implements \JsonSerializable {
 /**
  * Description of Search
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Search extends \Enlight_Controller_Action {
 

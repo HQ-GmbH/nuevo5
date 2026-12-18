@@ -19,7 +19,7 @@ namespace HQGmbHEnterpriseSearch\Controllers\Backend;
 /**
  * Description of HQGmbHEnterpriseSearch
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class HQGmbHEnterpriseSearch extends \Shopware_Controllers_Backend_ExtJs {
 

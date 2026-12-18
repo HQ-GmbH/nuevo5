@@ -28,7 +28,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Blog\BlogProvider;
 /**
  * Description of BlogDataIndexer
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class BlogDataIndexer implements DataIndexerInterface {
 

@@ -28,7 +28,7 @@ use ONGR\ElasticsearchDSL\Query\FullText\MultiMatchQuery;
 /**
  * Description of SearchTermQueryBuilder
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface {
 

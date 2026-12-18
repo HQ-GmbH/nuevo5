@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 /**
  * Description of EmotionMapping
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class EmotionMapping implements MappingInterface{
     

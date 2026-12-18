@@ -21,7 +21,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\AjaxFacetInterface;
 /**
  * Description of AjaxManufacturerFacet
  *
- * @author marcus
+ * @author HQ GmbH
  */
 class AjaxPriceFacet extends PriceFacet implements AjaxFacetInterface{
     

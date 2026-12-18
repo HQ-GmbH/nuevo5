@@ -21,7 +21,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Extendable;
 /**
  * Description of Emotion
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class Emotion extends Extendable {
 

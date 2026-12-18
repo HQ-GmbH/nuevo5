@@ -20,7 +20,7 @@ use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Category\Struct\Category;
 /**
  * Description of CategoryProvider
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class CategoryProvider {
     

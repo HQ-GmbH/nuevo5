@@ -26,7 +26,7 @@ use HQGmbHEnterpriseSearch\Bundle\SearchBundle\Facet\AjaxPriceFacet;
 /**
  * Description of StoreFrontCriteriaFactoryDecorator
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class StoreFrontCriteriaFactoryDecorator implements StoreFrontCriteriaFactoryInterface {
 

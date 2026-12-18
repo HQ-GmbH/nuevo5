@@ -21,7 +21,7 @@ use Doctrine\ORM\Mapping AS ORM;
 /**
  * Description of Statistics
  *
- * @author christopher
+ * @author HQ GmbH
  */
 #[ORM\Entity]
 #[ORM\Table(name: 's_plugin_hq_enterprise_search_statistics', uniqueConstraints: [new ORM\UniqueConstraint(name: 'search_term', columns: ['searchTerm'])])]

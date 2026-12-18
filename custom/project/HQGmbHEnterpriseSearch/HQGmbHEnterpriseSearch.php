@@ -35,7 +35,7 @@ use Shopware\Components\Plugin\Context\UpdateContext;
  * Bundled with nuevo5 in custom/project and inactive until the operator installs and activates it.
  * Services: Resources/services.xml (loaded by the plugin base class).
  *
- * @author christopher
+ * @author HQ GmbH
  */
 class HQGmbHEnterpriseSearch extends Plugin {
 
