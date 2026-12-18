@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Mail\Mail;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Order\Status;
 use Shopware_Components_Modules;
@@ -53,7 +54,8 @@ use Zend_Mime_Part;
  * and sOrder::sendStatusMail (event _Send_BeforeSend, blind copy to the address of the setting orderstatemailack).
  * Unlike there, the recipient and the sender always come from the template (the customer of the order and the
  * sender of the shop), only status, document and default templates can be used, and attachments are documents of
- * this order, chosen by id.
+ * this order, chosen by id. The templates are those of the Ext JS backend (see {@see self::MAIL_TYPES}), including
+ * templates created by the operator or by plugins with these types.
  *
  * Privileges of the resource "order": "update" for changing the status and for drafting and sending mails, "read"
  * for the list of templates.
@@ -64,7 +66,14 @@ final class OrderStatusController
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    private const TEMPLATE_PATTERN = '/^(sORDERDOCUMENTS|sORDERSTATEMAIL-?[0-9]{1,9}|document_[a-z0-9_]{1,60})$/';
+    /**
+     * Mail types that can be chosen: document mails (Mail::MAILTYPE_DOCUMENT, the default template, the document
+     * types and templates of plugins with this type; the Ext JS mail window filters for exactly this type), the
+     * templates of the order and payment states (Mail::MAILTYPE_STATE, used there when the status changes) and,
+     * unlike the Ext JS backend, the templates the operator creates in the mail module (Mail::MAILTYPE_USER); they
+     * are rendered with the order context. System templates (registration, newsletter, ...) are not offered.
+     */
+    private const MAIL_TYPES = [Mail::MAILTYPE_STATE, Mail::MAILTYPE_DOCUMENT, Mail::MAILTYPE_USER];
 
     private const MAX_BODY = 1048576;
 
@@ -82,8 +91,8 @@ final class OrderStatusController
     }
 
     /**
-     * Templates for the mail window: the default template, the templates of the order and payment states and of the
-     * document types that exist in the shop.
+     * Templates for the mail window: all templates of the mail types document (default template, document types and
+     * further templates of the shop) and order/payment state, whatever their name.
      *
      * @return array{items: list<array{name: string, label: string}>}
      */
@@ -98,18 +107,23 @@ final class OrderStatusController
         }
 
         $items = [];
-        foreach ($this->connection->fetchFirstColumn('SELECT name FROM s_core_config_mails ORDER BY name') as $name) {
-            $name = (string) $name;
-            if (preg_match(self::TEMPLATE_PATTERN, $name) !== 1) {
-                continue;
-            }
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT name, stateId FROM s_core_config_mails WHERE mailtype IN (?) ORDER BY name',
+            [self::MAIL_TYPES],
+            [ArrayParameterType::INTEGER]
+        );
+        foreach ($rows as $row) {
+            $name = (string) $row['name'];
             if ($name === self::DEFAULT_TEMPLATE) {
                 $label = $labels->defaultMailTemplate();
-            } elseif (str_starts_with($name, 'document_')) {
-                $label = $documents[$name] ?? $name;
-            } else {
-                $id = (int) substr($name, \strlen('sORDERSTATEMAIL'));
+            } elseif (isset($documents[$name])) {
+                $label = $documents[$name];
+            } elseif ($row['stateId'] !== null) {
+                $id = (int) $row['stateId'];
                 $label = $states['state'][$id] ?? $states['payment'][$id] ?? $name;
+            } else {
+                // template of the operator or of a plugin: the name, as in the Ext JS backend
+                $label = $name;
             }
             $items[] = ['name' => $name, 'label' => $label];
         }
@@ -245,7 +259,7 @@ final class OrderStatusController
             }
         }
         $template = $body['template'] ?? self::DEFAULT_TEMPLATE;
-        if (!\is_string($template) || preg_match(self::TEMPLATE_PATTERN, $template) !== 1) {
+        if (!\is_string($template) || !$this->selectable($template)) {
             $errors[] = ['field' => 'template', 'code' => 'option'];
         }
         $subject = $body['subject'] ?? null;
@@ -372,11 +386,28 @@ final class OrderStatusController
 
     private function template(mixed $value): string
     {
-        if (!\is_string($value) || preg_match(self::TEMPLATE_PATTERN, $value) !== 1) {
+        if (!\is_string($value) || !$this->selectable($value)) {
             throw ProblemException::badRequest('Unknown mail template.');
         }
 
         return $value;
+    }
+
+    /**
+     * Whether the template exists and is of a type offered in the mail window ({@see self::MAIL_TYPES}); other
+     * templates (registration, newsletter and so on) need other variables and are not mails about an order.
+     */
+    private function selectable(string $name): bool
+    {
+        if ($name === '' || \strlen($name) > 255) {
+            return false;
+        }
+
+        return $this->connection->fetchOne(
+            'SELECT id FROM s_core_config_mails WHERE name = ? AND mailtype IN (?)',
+            [$name, self::MAIL_TYPES],
+            [ParameterType::STRING, ArrayParameterType::INTEGER]
+        ) !== false;
     }
 
     /**

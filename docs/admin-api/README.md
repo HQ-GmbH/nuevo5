@@ -474,7 +474,7 @@ Angemeldet, Recht `order` / `read`. `salutations` (Anreden der Einstellung `shop
 
 ### `GET /v1/orders/mail-templates` – Mail-Vorlagen für Bestellungen
 
-Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann die Vorlagen der Bestell- und Zahlungsstatus (`sORDERSTATEMAIL<id>`) und der Dokumentarten (`document_<key>`), die es im Shop gibt. Das Ext-JS-Modul bot alle Mail-Vorlagen des Shops an; die Admin-API beschränkt die Auswahl auf diese Vorlagen für Bestellungen.
+Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann alle Vorlagen mit dem Mailtyp „Dokument“ (4; Dokumentarten `document_<key>` und eigene Vorlagen von Betreibern oder Plugins unter beliebigem Namen) und „Status“ (3; `sORDERSTATEMAIL<id>`). Das ist die Auswahl des Mail-Fensters im Ext-JS-Modul (Filter `mailtype` 4) einschließlich der Statusvorlagen, die es beim Statuswechsel verwendete. Zusätzlich, abweichend vom Ext-JS-Modul, die im Mail-Modul selbst angelegten Vorlagen (Mailtyp „Benutzer“, 1); sie werden mit den Bestellvariablen gerendert. Systemvorlagen (2, z. B. Registrierung oder Newsletter) gehören nicht zu Bestellungen und werden nicht angeboten. `GET` und `POST /v1/orders/{id}/mail` akzeptieren genau diese Namen.
 
 ### `GET /v1/orders/{id}/mail` – Mail-Entwurf
 

@@ -302,9 +302,25 @@ class OrderApiTest extends TestCase
         static::assertNotNull($history[0]['user']);
         static::assertSame(409, $this->request('PUT', $path . '/status', $cookies, $writing, ['changed' => '2025-08-01 08:05:00', 'orderStatusId' => 2])->getStatusCode());
 
+        // a document template of a plugin (type 4) and a template the operator created in the mail module (type 1)
+        // are offered by their names, the system templates are not
+        foreach ([4 => $this->marker . 'custom', 1 => $this->marker . 'user'] as $type => $name) {
+            $this->connection->insert('s_core_config_mails', [
+                'name' => $name, 'frommail' => '{config name=mail}', 'fromname' => '{config name=shopName}',
+                'subject' => 'Hallo {$sUser.lastname}', 'content' => 'Text', 'contentHTML' => '', 'ishtml' => 0,
+                'attachment' => '', 'mailtype' => $type, 'dirty' => 1,
+            ]);
+        }
         $templates = $this->decode($this->request('GET', '/v1/orders/mail-templates', $cookies))['items'];
+        $names = array_column($templates, 'name');
         static::assertSame('sORDERDOCUMENTS', $templates[0]['name']);
-        static::assertContains('sORDERSTATEMAIL1', array_column($templates, 'name'));
+        static::assertContains('sORDERSTATEMAIL1', $names);
+        static::assertContains('document_invoice', $names);
+        static::assertContains($this->marker . 'custom', $names);
+        static::assertContains($this->marker . 'user', $names);
+        static::assertNotContains('sREGISTERCONFIRMATION', $names);
+        static::assertSame(200, $this->request('GET', $path . '/mail?template=' . $this->marker . 'custom', $cookies)->getStatusCode());
+        static::assertSame(200, $this->request('GET', $path . '/mail?template=' . $this->marker . 'user', $cookies)->getStatusCode());
         static::assertSame(400, $this->request('GET', $path . '/mail?template=sREGISTERCONFIRMATION', $cookies)->getStatusCode());
         $draft = $this->decode($this->request('GET', $path . '/mail?template=sORDERDOCUMENTS', $cookies));
         static::assertNotSame('', $draft['subject']);

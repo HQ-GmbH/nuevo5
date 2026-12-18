@@ -1324,9 +1324,11 @@ paths:
       operationId: orders.mail_templates
       summary: Mail templates for orders
       description: >-
-        Needs the privilege order/read. The default template (sORDERDOCUMENTS, first), the templates of the order and
-        payment states (sORDERSTATEMAIL<id>) and of the document types (document_<key>) that exist in the shop, with
-        names in the language of the user.
+        Needs the privilege order/read. The default template (sORDERDOCUMENTS, first) and all templates of the mail
+        types document (4: document_<key> and templates of the operator or of plugins under any name) and order or
+        payment state (3: sORDERSTATEMAIL<id>), as offered by the Ext JS order module, and, unlike that module, the
+        templates created in the mail module (1: user); labels in the language of the user. System templates (2) are
+        not offered and are rejected as template.
       responses:
         '200':
           description: Templates
