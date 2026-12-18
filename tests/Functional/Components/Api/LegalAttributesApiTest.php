@@ -59,7 +59,10 @@ class LegalAttributesApiTest extends TestCase
 
     public function testArticleSafetyNotesAndGuaranteeRoundTripThroughRestApi(): void
     {
-        $product = $this->resource->create([
+        $articles = new Article();
+        $articles->setManager(Shopware()->Models());
+
+        $product = $articles->create([
             'name' => 'Nuevo5 GPSR Artikel',
             'taxId' => 1,
             'supplierId' => 1,
@@ -77,7 +80,7 @@ class LegalAttributesApiTest extends TestCase
             ],
         ]);
 
-        $data = $this->resource->getOne($product->getId());
+        $data = $articles->getOne($product->getId());
 
         static::assertIsArray($data);
         $attribute = $data['mainDetail']['attribute'];
