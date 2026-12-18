@@ -53,7 +53,7 @@ class HQGmbHEnterpriseSearchStatistics extends \Shopware_Controllers_Backend_Ext
         if (!empty($idList)) {
             $shops = explode(",", $idList);
             $query->andWhere('stats.shopId IN (:shopList)');
-            $query->setParameter(':shopList', $shops, \Doctrine\DBAL\Connection::PARAM_INT_ARRAY);
+            $query->setParameter('shopList', $shops, \Doctrine\DBAL\ArrayParameterType::INTEGER);
         }
         $result = new \Shopware\Components\Model\DBAL\Result($query);
         $data = $result->getData();

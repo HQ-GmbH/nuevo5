@@ -74,7 +74,7 @@ class ContentSynchronizer implements SynchronizerInterface {
                 ->where('content.shop_ids IS NULL OR content.shop_ids LIKE :path')
                 ->andWhere('content.id IN (:ids)')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%')
-                ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
 
         return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
     }

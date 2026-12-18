@@ -75,8 +75,8 @@ class CategorySynchronizer implements SynchronizerInterface{
                 ->from('s_categories', 'category')
                 ->where('category.path LIKE :path')
                 ->andWhere('category.id IN (:ids)')
-            ->setParameter(':path', '%|' . (int)$shop->getCategory()->getId() . '|%')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('path', '%|' . (int)$shop->getCategory()->getId() . '|%')
+            ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
 
         return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
     }

@@ -58,6 +58,6 @@ class SupplierProvider {
                 ->select(['supplier.id','supplier.name','supplier.img','supplier.description','supplier.meta_description','supplier.meta_title','supplier.meta_keywords'])
                 ->from('s_articles_supplier','supplier')
                 ->where('supplier.id IN (:ids)')
-                ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
     }
 }

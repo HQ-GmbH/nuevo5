@@ -64,6 +64,6 @@ class CategoryProvider {
             ->select(['category.id', 'category.description', 'category.blog', 'category.metadescription', 'category.meta_title', 'category.metakeywords', 'category.active'])
             ->from('s_categories', 'category')
             ->where('category.id IN (:ids)')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
     }
 }

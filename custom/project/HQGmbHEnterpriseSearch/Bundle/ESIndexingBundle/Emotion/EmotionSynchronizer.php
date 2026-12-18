@@ -76,7 +76,7 @@ class EmotionSynchronizer {
                 ->where('category.path LIKE :path')
                 ->andWhere('emotion.id IN (:ids)')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%')
-                ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
 
         return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
     }

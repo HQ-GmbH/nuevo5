@@ -63,6 +63,6 @@ class EmotionProvider {
             ->leftJoin('emotion', 's_emotion_categories', 'emotion_category', 'emotion.id = emotion_category.emotion_id')
             ->leftJoin('emotion_category', 's_categories', 'category', 'category.id = emotion_category.category_id')
             ->where('emotion.id IN (:ids) AND emotion.active = 1 AND emotion.is_landingpage = 1 AND parent_id IS NULL')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
     }
 }

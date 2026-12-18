@@ -64,7 +64,7 @@ class BlogProvider {
             ->from('s_blog', 'blog')
             ->leftJoin('blog', 's_categories', 'category', 'category.id = blog.category_id')
             ->where('blog.id IN (:ids) AND blog.active = 1 AND category.active = 1')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
     }
     
 }

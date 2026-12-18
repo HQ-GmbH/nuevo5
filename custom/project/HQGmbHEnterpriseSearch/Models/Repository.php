@@ -86,7 +86,7 @@ class Repository extends ModelRepository
 
         if (!empty($shopIds)) {
             $builder->andWhere('search.shopId IN (:shopIds)')
-                    ->setParameter('shopIds', $shopIds, Connection::PARAM_INT_ARRAY);
+                    ->setParameter('shopIds', $shopIds, \Doctrine\DBAL\ArrayParameterType::INTEGER);
         }
 
         return new Result($builder);

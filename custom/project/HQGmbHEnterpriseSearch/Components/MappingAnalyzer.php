@@ -30,14 +30,14 @@ class MappingAnalyzer {
     private $productMapping;
     private $shop;
 
-    public function __construct(MappingInterface $productMapping, Shop $shop = null) {
+    public function __construct(MappingInterface $productMapping, ?Shop $shop = null) {
         if ($productMapping->getType() != ProductMapping::TYPE)
             throw new \InvalidArgumentException("Provided mapping has wrong type. " . ProductMapping::TYPE . " required.");
         $this->productMapping = $productMapping;
         $this->shop = $shop;
     }
 
-    public function getMappingData(Shop $shop = null) {
+    public function getMappingData(?Shop $shop = null) {
         if (!$shop)
             $shop = $this->shop;
 

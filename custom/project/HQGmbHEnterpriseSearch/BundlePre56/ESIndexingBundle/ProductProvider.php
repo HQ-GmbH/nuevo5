@@ -82,7 +82,7 @@ class ProductProvider implements ProductProviderInterface {
             $sql = "SELECT c.description FROM `s_categories` c WHERE c.`id` IN (?)";
             $stmt = $db->executeQuery($sql,
                     array($patharrInt),
-                    array(Connection::PARAM_INT_ARRAY)
+                    array(\Doctrine\DBAL\ArrayParameterType::INTEGER)
             );
 
             while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {

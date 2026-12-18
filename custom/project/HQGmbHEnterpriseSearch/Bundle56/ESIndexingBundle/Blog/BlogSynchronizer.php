@@ -73,8 +73,8 @@ class BlogSynchronizer implements SynchronizerInterface {
                 ->from('s_blog', 'blog')
                 ->innerJoin('blog', 's_categories', 'category', 'category.id = blog.category_id AND category.path LIKE :path')
                 ->where('blog.id IN (:ids)')
-                ->setParameter(':path', '%|' . (int) $shop->getCategory()->getId() . '|%')
-                ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+                ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%')
+                ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
         return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
     }
     

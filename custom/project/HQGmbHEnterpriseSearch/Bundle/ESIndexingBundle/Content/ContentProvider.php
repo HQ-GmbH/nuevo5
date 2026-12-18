@@ -63,6 +63,6 @@ class ContentProvider {
                 'content.active'])
             ->from('s_cms_static', 'content')
             ->where('content.id IN (:ids) AND content.active = 1 AND content.grouping NOT LIKE "gDisabled" AND content.grouping NOT LIKE "eLeft%" AND content.grouping NOT LIKE "eBottom%"')
-            ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+            ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
     }
 }
