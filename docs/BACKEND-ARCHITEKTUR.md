@@ -190,6 +190,24 @@ C3a7 im Vergleich mit dem Ext-JS-Modul (Zahlungsdaten aus dem Kern-Plugin Paymen
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 
+Teilschritte von C3b (Bestellungen), festgelegt am 17.12.2026 nach der Funktionsliste des Ext-JS-Moduls (`themes/Backend/ExtJs/backend/order/`, Controller `Order`, `OrderProductSearch`, Statusmail aus `sOrder`, Dokumente aus `Shopware_Components_Document`):
+
+| Schritt | Inhalt |
+|---|---|
+| C3b1 | Liste: Spalten, Filter (Zeitraum, Bestell- und Zahlungsstatus, Zahlungs- und Versandart, Kundengruppe, Artikelnummer, Shop, Partner, Rechnungs- und Lieferland, Hersteller), Suche, Sortierung und Seitengröße wie im Ext-JS-Modul; Positionen und Dokumente der markierten Bestellung; Löschen (Lagerbestand wird wie bisher zurückgebucht) |
+| C3b2 | Detail: Übersicht mit Adressen, Zahlungsart und Angaben zur Bestellung; bearbeitbar „bezahlt am“, Tracking-Code, Versandkosten, Kommentare (intern, extern, Kunde) und Freitextfelder; Schutz gegen gleichzeitiges Bearbeiten; Statusverlauf; Kunde öffnen |
+| C3b3 | Bestell- und Zahlungsstatus ändern, in der Liste und im Detail, mit Statusmail-Dialog: Vorlage, Text bzw. HTML vor dem Versand bearbeiten, Dokumente anhängen |
+| C3b4 | Details: Shop, Rechnungs- und Lieferadresse mit Freitextfeldern, Zahlungsart, Versandart |
+| C3b5 | Positionen: hinzufügen mit Artikelsuche, ändern, löschen (auch mehrere), Freitextfelder; Summen und Steuer wie bisher über die Neuberechnung des Kerns |
+| C3b6 | Dokumente: erzeugen (Rechnung, Lieferschein, Gutschrift, Stornorechnung) mit den Optionen des Ext-JS-Moduls, Vorschau, öffnen, löschen, Mail mit Dokument |
+| C3b7 | Stapelverarbeitung: Status setzen, Dokumente erzeugen, Mails senden, zusammengefasstes PDF, in Schritten mit Fortschritt; abgebrochene Bestellung (Status −1) in eine Bestellung umwandeln |
+
+Grundsätze für C3b:
+- Die Admin-API nimmt je Endpunkt nur die Felder an, die das Modul bearbeitet, und prüft sie auf dem Server. Positionen und Dokumente werden immer über ihre Bestellung angesprochen (`/v1/orders/{id}/positions/{positionId}`, `/v1/orders/{id}/documents/{documentId}`).
+- Rechte wie im Ext-JS-Modul (`order` `read`, `update`, `delete`, `deleteDocument`). Jede Aktion, die Daten ändert oder Mails versendet, verlangt `update` bzw. das passende Recht.
+- Statusmail, Dokumente und Neuberechnung nutzen die vorhandenen Dienste des Kerns, damit die Ereignisse für Plugins wie bisher ausgelöst werden (`Shopware_Controllers_Backend_OrderState_*`, `Shopware_Controllers_Order_SendMail_Prepare`, `Shopware_Components_Document_*`, Doctrine-Ereignisse der Positionen).
+- Ext-JS-Erweiterungen von Plugins (z. B. eigene Reiter) bleiben im klassischen Modul nutzbar.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.
