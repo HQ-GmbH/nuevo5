@@ -17,20 +17,16 @@
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Doctrine\DBAL\Connection;
-use Enlight_Event_Handler_Default;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Components\Captcha\DefaultCaptcha;
-use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
 
 /**
- * Server-side checks of the rating action (R8b): restriction for guests, verified purchase of a logged-in buyer,
- * link of the reminder mail. The configuration is changed through the config writer and restored in tearDown.
+ * Server-side checks of the rating action (R8b): restriction for guests and the link of the reminder mail. The
+ * verification of logged-in buyers is tested in ReviewVerificationTest. The configuration is changed through the config writer and restored in tearDown.
  */
 class DetailReviewTest extends ControllerTestCase
 {
-    use CustomerLoginTrait;
-
     private const ARTICLE = 2;
 
     private const HEADLINE = 'nuevo5-r8b-test';
@@ -75,33 +71,6 @@ class DetailReviewTest extends ControllerTestCase
         static::assertIsArray($errors);
         static::assertArrayHasKey('nuevo5ReviewLogin', $errors);
         static::assertSame(0, $this->countVotes());
-    }
-
-    public function testLoggedInBuyerIsVerified(): void
-    {
-        $this->setConfig(ReviewVerification::CONFIG_RESTRICTION, ReviewVerification::RESTRICTION_BUYERS);
-        $this->setConfig('captchaMethod', 'default');
-        $orderId = $this->createOrder(1);
-
-        // The dispatch of the test case starts a new session, so the customer is logged in within the dispatch.
-        // A full login (session id stored at the customer), otherwise sAdmin::sCheckUser() logs the customer out.
-        $login = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PreDispatch_Frontend_Detail', function (): void {
-            $this->loginCustomer();
-        });
-        Shopware()->Events()->registerListener($login);
-        try {
-            $this->postReview();
-        } finally {
-            Shopware()->Events()->removeListener($login);
-        }
-
-        $errors = $this->View()->getAssign('sErrorFlag');
-        static::assertSame([], $errors, (string) json_encode($errors));
-        $row = $this->connection->fetchAssociative('SELECT customer_id, order_id, verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]);
-        static::assertIsArray($row);
-        static::assertSame(1, (int) $row['customer_id']);
-        static::assertSame($orderId, (int) $row['order_id']);
-        static::assertSame(1, (int) $row['verified_purchase']);
     }
 
     public function testReminderLinkStoresTokenAndRedirects(): void
