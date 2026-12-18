@@ -35,7 +35,7 @@ class BundledPluginsCompatibilityTest extends TestCase
      */
     public static function bundledPlugins(): iterable
     {
-        $base = \dirname(__DIR__, 3) . '/custom/project';
+        $base = __DIR__ . '/../../../custom/project';
         foreach (scandir($base) ?: [] as $entry) {
             if ($entry[0] === '.' || !is_dir($base . '/' . $entry) || !is_file($base . '/' . $entry . '/plugin.xml')) {
                 continue;
