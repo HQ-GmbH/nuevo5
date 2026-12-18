@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/checkout/cart_footer.tpl'}
 
 {block name='frontend_checkout_cart_footer_field_labels_taxes'}
@@ -41,7 +43,7 @@ placeholder="{$snippetCheckoutFooterAddVoucherLabelInline|escape}"/>
                 {/block}
 
                 {block name='frontend_checkout_cart_footer_add_voucher_button'}
-                    <button type="submit"
+                    <button type="submit" aria-label="{s name='CheckoutFooterAddVoucherButton' namespace='frontend/checkout/cart_footer'}{/s}"
                             class="add-voucher--button is--medium btn is--primary is--center block">
                         <i class="icon--arrow-right"></i>
                     </button>

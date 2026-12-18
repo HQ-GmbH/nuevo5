@@ -41,6 +41,16 @@ class Migrations_Migration3051 extends AbstractMigration
                 'en_GB' => 'Currency',
             ],
         ],
+        'frontend/checkout/cart_footer' => [
+            'CheckoutFooterAddProductButton' => [
+                'de_DE' => 'Artikel hinzufügen',
+                'en_GB' => 'Add item',
+            ],
+            'CheckoutFooterAddVoucherButton' => [
+                'de_DE' => 'Gutschein einlösen',
+                'en_GB' => 'Redeem voucher',
+            ],
+        ],
     ];
 
     public function up($modus)

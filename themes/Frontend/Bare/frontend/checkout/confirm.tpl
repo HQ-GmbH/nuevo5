@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
 
 {* Back to the shop button *}
@@ -615,7 +617,7 @@
                                             {/block}
 
                                             {block name='frontend_checkout_confirm_add_product_button'}
-                                                <button type="submit" class="add-product--button btn is--primary is--small block">
+                                                <button type="submit" class="add-product--button btn is--primary is--small block" aria-label="{s name='CheckoutFooterAddProductButton' namespace='frontend/checkout/cart_footer'}{/s}">
                                                     <i class="icon--arrow-right"></i>
                                                 </button>
                                             {/block}
