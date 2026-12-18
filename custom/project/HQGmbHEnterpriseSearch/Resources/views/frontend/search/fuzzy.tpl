@@ -17,7 +17,7 @@
 {block name='frontend_search_headline'}
     {if $HQGmbHEnterpriseSearchSynonymGroups[0].normalSearchEmotionId || $HQGmbHEnterpriseSearchSynonymGroups[0].normalSearchProductStreamId}
         <h1 class="search--headline">
-            {s name='HQGmbHEnterpriseSearch/searchHeadline'}Die folgenden Produkte wurden zu "{$sRequests.sSearch}" gefunden!{/s}
+            {s name='HQGmbHEnterpriseSearch/searchHeadline'}Die folgenden Produkte wurden zu „{$sRequests.sSearch|escape}“ gefunden!{/s}
         </h1>
     {else}
         {$smarty.block.parent}

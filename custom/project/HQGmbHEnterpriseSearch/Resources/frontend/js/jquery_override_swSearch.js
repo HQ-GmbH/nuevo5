@@ -846,7 +846,8 @@
                     filterhtml = "",
                     options = "",
                     baseContainer = $(me.opts.listMap.ajax.filter),
-                    paneloptionhtml = "";
+                    paneloptionhtml = "",
+                    texts = me.$results.data() || {};
 
             if (!display) {
                 var $group = baseContainer.closest('*[data-group]');
@@ -949,14 +950,14 @@
                                     class: 'filter-panel--range-info',
                                     html: $('<span>', {
                                         class: 'range-info--min',
-                                        text: 'von '
+                                        text: (texts.labelRangeFrom || '') + ' '
                                     }).add($('<label>', {
                                         class: 'range-info--label',
                                         for : minFieldName,
                                         text: startMin
                                     })).add($('<span>', {
                                         class: 'range-info--max',
-                                        text: 'bis '
+                                        text: (texts.labelRangeTo || '') + ' '
                                     })).add($('<label>', {
                                         class: 'range-info--label',
                                         for : maxFieldName,
@@ -1135,6 +1136,7 @@
         createProductItem: function (match, displayprice, displayunit) {
             var me = this;
             var image = match.cover;
+            var texts = me.$results.data() || {};
 
             $.publish('plugin/swSearch/hqgmbh/onCreateProductItem', [me, match]);
 
@@ -1180,7 +1182,7 @@
                     class: 'price--unit',
                     html: $('<span>', {
                         class: 'price--label label--purchase-unit',
-                        text: 'Inhalt:'
+                        text: texts.labelPriceUnit ? texts.labelPriceUnit + ':' : ''
                     }).add($('<span>', {
                         class: 'is--nowrap',
                         text: ' ' + match.purchaseUnit + ' ' + match.unitName
@@ -1541,9 +1543,10 @@
             $emptyItem = $('<li>', {
                 class: 'entry--empty',
                 html: $('<i>', {
-                    class: 'icon--info'
+                    class: 'icon--info',
+                    'aria-hidden': 'true'
                 }).add($('<span>', {
-                    html: baseContainer.data('empty')
+                    text: baseContainer.data('empty')
                 }))
             });
             if (isProducts) {

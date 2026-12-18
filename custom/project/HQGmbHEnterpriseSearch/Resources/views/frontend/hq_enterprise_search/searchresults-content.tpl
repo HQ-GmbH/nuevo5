@@ -17,7 +17,10 @@
      data-suggest-url="{url module="widgets" controller="EnterpriseSearch" action="search" fullPath _seo=$ajaxSeoSupport}"
      data-status-results="{"{s name='ajaxSearchStatusResults'}%count% Treffer für „%term%“.{/s}"|escape}"
      data-status-none="{"{s name='ajaxSearchStatusNone'}Keine Treffer für „%term%“.{/s}"|escape}"
-     data-status-options="{"{s name='ajaxSearchStatusOptions'}%options% Vorschläge, Auswahl mit den Pfeiltasten nach oben und unten.{/s}"|escape}">
+     data-status-options="{"{s name='ajaxSearchStatusOptions'}%options% Vorschläge, Auswahl mit den Pfeiltasten nach oben und unten.{/s}"|escape}"
+     data-label-price-unit="{"{s name='ListingBoxArticleContent' namespace='frontend/listing/box_article'}{/s}"|escape}"
+     data-label-range-from="{"{s name='ListingFilterRangeFrom' namespace='frontend/listing/listing_actions'}{/s}"|escape}"
+     data-label-range-to="{"{s name='ListingFilterRangeTo' namespace='frontend/listing/listing_actions'}{/s}"|escape}">
     {block name="frontend_hq_enterprise_search_searchresults-content"}
         <div class="block-group">
 
