@@ -503,6 +503,19 @@
 - Grenzen: Darstellung in Shops mit Plugins, Einkaufswelten mit eigenen Farben nicht geprüft. Kein SVG-Logo (es bleiben die PNG-Logos von Responsive). Prüfung auf einem Entwicklungsserver zu verifizieren.
 - Fundstellen: `themes/Frontend/Nuevo5/Theme.php`, `themes/Frontend/Nuevo5/frontend/_public/src/less/`, `themes/Frontend/Nuevo5/frontend/index/`, `themes/Frontend/Nuevo5/_private/snippets/`, `engine/Shopware/Commands/ThemeInitializeCommand.php`, `recovery/install/src/Service/ThemeService.php`, `engine/Nuevo5/DemoData/DemoTheme.php`, Tests `tests/Functional/Components/Theme/Nuevo5ThemeTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 
+### HQ Enterprise Suche
+
+- Was: Mitgeliefertes, kostenloses Such-Plugin `HQGmbHEnterpriseSearch` (Version 1.7.0, aus HQ-Enterprise-Search-SW5 1.6.2) auf Basis von Elasticsearch: unscharfe, Präfix- und phonetische Suche, Ajax-Suche mit Artikeln, Kategorien, Herstellern, Inhalten, Blog und Einkaufswelten, Synonymgruppen, Relevanz je Feld, Suchstatistik. Lizenz wie nuevo5 (`LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception`); `Models/Repository.php` enthält Teile aus Shopware 5 (shopware AG, AGPLv3, ohne Plugin-Ausnahme).
+- Wo: `custom/project/HQGmbHEnterpriseSearch`; nach der Installation von nuevo5 nicht aktiv. Installieren und aktivieren im Plugin-Manager. Pflege im neuen Backend unter „Enterprise Suche“ (Reiter Einstellungen, Synonyme, Relevanz, Vorschau, Statistik, Index); das Ext-JS-Modul bleibt für den Kompatibilitätsmodus.
+- Voraussetzungen: Elasticsearch 7 mit `analysis-phonetic`, `es.enabled` in `config.php`. Die Aktivierung prüft das und bricht mit einer verständlichen Meldung ab.
+- Rechte: ACL-Ressource `hq_enterprise_search` mit `read`, `create`, `update`, `delete`, `index`; angelegt bei Installation und Update, entfernt bei Deinstallation.
+- Admin-API: `/v1/plugins/hq-enterprise-search/…`, beschrieben in `custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml` und `docs/admin-api/README.md`, Abschnitt „Mitgelieferte Plugins“.
+- Index aktuell halten: `bin/console sw:es:backlog:sync` per Cronjob; Neuaufbau im neuen Backend in Schritten oder mit `bin/console sw:es:index:populate`.
+- Storefront: Suchfeld als ARIA-Combobox, Trefferzahl als Live-Region, Ladezustand, Hinweis und Vorschläge ohne Treffer, mobiles Layout, Texte als Textbausteine in Deutsch und Englisch.
+- Anpassung an nuevo5: DBAL 4, ORM-Attribute, keine Zweige für Shopware vor 5.7, keine dynamischen Eigenschaften, Rundung über `\Nuevo5\Math\Rounding`. Der Test `tests/Unit/PluginMigration/BundledPluginsCompatibilityTest.php` prüft alle Plugins in `custom/project` mit dem Plugin-Migrationstool und verlangt null Funde.
+- Grenzen: Die Suche liest wie in 1.6.2 nur die Einstellungen des Shops mit ID 1. Gegen einen echten Elasticsearch-Server und mit Bildschirmlesern nicht in der CI geprüft (zu verifizieren im Testshop). Der Preis-Schieberegler im Suchfenster ist nicht per Tastatur bedienbar.
+- Handbuch: [`enterprise-suche.md`](enterprise-suche.md).
+
 ---
 
 ## 2. Plugin-Anbieter
