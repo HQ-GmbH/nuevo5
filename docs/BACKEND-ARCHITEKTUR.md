@@ -40,7 +40,7 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; s
 
 ## Kompatibilitätsmodus (C1c)
 
-- Menüeinträge, die ein Ext-JS-Modul öffnen (Controller und Aktion oder eigener JavaScript-Code eines Plugins), führen im neuen Backend auf `/admin/legacy/<id>`. Die Seite zeigt das klassische Backend in einem Frame: `/backend/?nuevo5Embed=<id>`.
+- Menüeinträge, die ein Ext-JS-Modul öffnen (Controller und Aktion oder eigener JavaScript-Code eines Plugins), führen im neuen Backend auf `/admin/legacy/<id>`. Die Seite zeigt das klassische Backend in einem Frame: `/backend/?nuevo5Embed=<id>`. Mit `?record=<id>` (Frame: `&nuevo5Record=<id>`) öffnet das Bestellmodul eine einzelne Bestellung, wie aus dem Kundenmodul des Ext-JS-Backends (seit C3a4; nur Module aus einer festen Liste, nur ganze Zahlen).
 - Der Index-Controller des Ext-JS-Backends prüft den Menüeintrag serverseitig (`Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver`): Eintrag und Plugin aktiv, Leserecht der Rolle, bei „Detail“ das Recht „create“, dieselben Regeln wie `GET /v1/menu`. Controller- und Aktionsnamen müssen aus Buchstaben, Ziffern und Unterstrich bestehen. Nur dann bekommt die Seite den Aufruf des Moduls; der JavaScript-Code eines Plugin-Eintrags läuft wie im Ext-JS-Menü (`menu.tpl`).
 - Eingebettet blendet das Ext-JS-Backend sein Hauptmenü und die Widgets aus und startet keine Assistenten; die Taskleiste bleibt für die Fenster des Moduls. Unbekannte oder nicht erlaubte Einträge zeigen einen Hinweis.
 - Jeder Menüeintrag lädt das klassische Backend im Frame neu. Schneller wird es erst, wenn Module in Vue vorliegen (C3).
@@ -142,7 +142,7 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 bis C3a3 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 bis C3a4 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 
 C3a2 im Vergleich mit dem Ext-JS-Modul:
 - Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
@@ -157,6 +157,13 @@ C3a3 im Vergleich mit dem Ext-JS-Modul:
 - Standardadressen lassen sich nicht löschen (409 mit `code: default_address`), wie im Ext-JS-Modul. Eine Adresse wird über die Optionen „Als Standard-Rechnungsadresse“ bzw. „Als Standard-Lieferadresse“ zum Standard.
 - Rechte: Liste `customer` / `detail`, Anlegen, Ändern und Löschen `customer` / `update`.
 - Die Prüfung der Felder liegt in `Nuevo5\AdminApi\Form\CustomerAddressInput` und gilt auch für die erste Adresse beim Anlegen eines Kunden.
+
+C3a4 im Vergleich mit dem Ext-JS-Modul:
+- Liste und Diagramm ohne stornierte (Status −1) und nicht abgeschlossene Bestellungen (Status 4), Beträge ohne Umrechnung der Währung, wie dort. Die Liste zeigt zusätzlich die Währung je Bestellung.
+- Diagramm: jeder Monat des Zeitraums, auch ohne Bestellung, mit Anzahl der Bestellungen; der Tag „Bis“ zählt ganz mit (im Ext-JS-Modul fehlten Bestellungen des letzten Tages nach Mitternacht). Höchstens 120 Monate. Säulen statt Linie, mit Tabellenansicht.
+- „Bestellung öffnen“ öffnet das Bestellmodul des klassischen Backends eingebettet mit der Bestellung (Kompatibilitätsmodus mit `nuevo5Record`).
+- Namen der Bestell- und Zahlungsstatus aus denselben Textbausteinen wie das Ext-JS-Modul; fehlende Textbausteine werden beim Lesen nicht angelegt.
+- Rechte: `customer` / `detail` und `order` / `read`. Ohne Recht für Bestellungen zeigt die Detailseite einen Hinweis statt der Karte.
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 

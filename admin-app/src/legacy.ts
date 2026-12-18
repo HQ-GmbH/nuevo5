@@ -24,9 +24,18 @@ export function findMenuItem(items: readonly MenuItem[], id: number): MenuItem |
   return null;
 }
 
-/** Page of the classic backend that opens only the module of the menu entry (frame of the compatibility mode). */
-export function embeddedModuleUrl(config: AdminConfig, menuId: number): string {
-  return `${legacyBackendUrl(config)}?nuevo5Embed=${encodeURIComponent(String(Math.trunc(menuId)))}`;
+/**
+ * Page of the classic backend that opens only the module of the menu entry (frame of the compatibility mode).
+ * With a record id, modules that support it open that record directly (so far the order module).
+ */
+export function embeddedModuleUrl(config: AdminConfig, menuId: number, recordId: number | null = null): string {
+  const url = `${legacyBackendUrl(config)}?nuevo5Embed=${encodeURIComponent(String(Math.trunc(menuId)))}`;
+  return recordId !== null && Number.isInteger(recordId) && recordId > 0 ? `${url}&nuevo5Record=${recordId}` : url;
+}
+
+/** Record id from the query of the route ("?record=42"), null unless it is a positive integer. */
+export function recordFromQuery(value: unknown): number | null {
+  return typeof value === 'string' && /^[1-9][0-9]{0,9}$/.test(value) ? Number.parseInt(value, 10) : null;
 }
 
 /** First menu entry that opens the given Ext JS controller, e.g. "PluginManager". */

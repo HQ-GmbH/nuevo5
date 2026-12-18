@@ -57,6 +57,14 @@ class EmbeddedModuleResolverTest extends TestCase
         );
     }
 
+    public function testRecordParameterOnlyForKnownModules(): void
+    {
+        static::assertSame('orderId', EmbeddedModuleResolver::recordParameter('Order', 'Index'));
+        static::assertNull(EmbeddedModuleResolver::recordParameter('Order', 'Detail'));
+        static::assertNull(EmbeddedModuleResolver::recordParameter('Customer', 'Index'));
+        static::assertNull(EmbeddedModuleResolver::recordParameter(null, null));
+    }
+
     public function testHandlerEntryIsResolved(): void
     {
         $id = $this->insertMenu('nuevo5 test handler', null, null, 1, 'createTestWindow();');

@@ -322,6 +322,14 @@ Wie `POST`, Recht `customer` / `update`. Ersetzt alle Felder der Adresse: nicht 
 
 Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Antwort `204`. Standard-Rechnungs- und Lieferadressen lassen sich nicht löschen (`409`, `code: default_address`); erst eine andere Adresse zur Standardadresse machen.
 
+### `GET /v1/customers/{id}/orders` – Bestellungen eines Kunden
+
+Angemeldet, Recht `customer` / `detail` und zusätzlich `order` / `read` (sonst `403`). Wie im Ext-JS-Backend ohne stornierte (Status `-1`) und nicht abgeschlossene Bestellungen (Status `4`). Parameter: `page` (ab 1), `limit` (1 bis 100, Standard 20), `sort` (`orderTime`, `number`, `invoiceAmount`, `orderStatus`, `paymentStatus`; mit `-` absteigend, Standard `-orderTime`), `search` (Bestellnummer, Zahlungs- oder Versandart vom Anfang an, Rechnungsbetrag mit `,` oder `.`). Antwort: `items` mit `id`, `number`, `orderTime`, `invoiceAmount`, `currency`, `payment` und `dispatch` (`id`, `name` in der Sprache des Benutzers, `null` wenn gelöscht), `orderStatus` und `paymentStatus` (`id`, `name`), dazu `total`, `page`, `limit`. `400` bei ungültigen Parametern, `404` bei unbekanntem Kunden.
+
+### `GET /v1/customers/{id}/orders/chart` – Umsatz je Monat
+
+Rechte wie bei der Liste. Parameter `from` und `to` (`YYYY-MM-DD`, beide Tage eingeschlossen); Standard: die letzten zwölf Monate bis heute. Höchstens 120 Monate. Antwort: `from`, `to` und `months` mit jedem Monat des Zeitraums (`month` als `YYYY-MM`, `amount`, `count`), auch Monaten ohne Bestellung. Beträge sind wie im Ext-JS-Backend die Rechnungsbeträge ohne Umrechnung der Währung, ohne stornierte und nicht abgeschlossene Bestellungen.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:

@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Bestellungen eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a4, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Karte „Bestellungen“ auf der Detailseite: Umsatz je Monat als Säulendiagramm mit wählbarem Zeitraum und Tabellenansicht; Liste der Bestellungen mit Suche, Sortierung und Seiten; Bestellung im eingebetteten Bestellmodul öffnen.
+  - Neue Endpunkte: `GET /v1/customers/{id}/orders`, `GET /v1/customers/{id}/orders/chart`. Rechte `customer` / `detail` und `order` / `read`.
+  - Kompatibilitätsmodus: `nuevo5Record` öffnet eine einzelne Bestellung im Bestellmodul.
+  *New backend: orders of a customer with monthly sales chart (preview).*
 - **Neues Backend: Adressen eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a3, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Karte „Adressen“ auf der Detailseite: Liste mit Kennzeichnung der Standardadressen, anlegen, bearbeiten, löschen, als Standard-Rechnungs- oder Lieferadresse setzen, Freitextfelder der Adresse.
   - Neue Endpunkte: `GET`/`POST /v1/customers/{id}/addresses`, `PUT`/`DELETE /v1/customers/{id}/addresses/{addressId}`. Prüfung auf dem Server; Standardadressen lassen sich nicht löschen. Rechte `customer` / `detail` bzw. `update`.

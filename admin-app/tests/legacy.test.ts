@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuItem } from '../src/api/types';
 import { parseConfig } from '../src/config';
-import { embeddedModuleUrl, findMenuItem, opensLegacyModule } from '../src/legacy';
+import { embeddedModuleUrl, findMenuItem, opensLegacyModule, recordFromQuery } from '../src/legacy';
 
 function item(id: number, overrides: Partial<MenuItem> = {}): MenuItem {
   return {
@@ -38,5 +38,14 @@ describe('compatibility mode', () => {
   it('builds the frame URL below the base URL', () => {
     const config = parseConfig('{"baseUrl":"/shop","adminPath":"admin","apiPath":"admin-api","legacyBackendPath":"backend"}');
     expect(embeddedModuleUrl(config, 42)).toBe('/shop/backend/?nuevo5Embed=42');
+    expect(embeddedModuleUrl(config, 22, 7)).toBe('/shop/backend/?nuevo5Embed=22&nuevo5Record=7');
+    expect(embeddedModuleUrl(config, 22, 0)).toBe('/shop/backend/?nuevo5Embed=22');
+  });
+
+  it('accepts only positive integers as record id', () => {
+    expect(recordFromQuery('15')).toBe(15);
+    for (const value of ['0', '-1', '1.5', '1e3', '15&x=1', '', undefined, ['15']]) {
+      expect(recordFromQuery(value)).toBeNull();
+    }
   });
 });
