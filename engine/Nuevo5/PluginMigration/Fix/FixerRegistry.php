@@ -20,6 +20,7 @@ namespace Nuevo5\PluginMigration\Fix;
 
 use InvalidArgumentException;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalFetchMethodsFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DbalResultFetchFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
 use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplicitNullableFixer;
@@ -44,6 +45,7 @@ final class FixerRegistry
         return new self([
             'parameter-colon' => new ParameterColonFixer(),
             'dbal-fetch-methods' => new DbalFetchMethodsFixer(),
+            'dbal-result-fetch' => new DbalResultFetchFixer(),
             'implicit-nullable' => new ImplicitNullableFixer(),
             'zend-db-expr' => new ZendDbExprFixer(),
             'get-class' => new GetClassFixer(),

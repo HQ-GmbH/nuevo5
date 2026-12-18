@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
 use Nuevo5\PluginMigration\Fix\FixContext;
+use Nuevo5\PluginMigration\Support\PdoFetchMode;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\NodeVisitor;
@@ -72,6 +73,11 @@ final class DbalFetchMethodsFixer implements Fixer
                 [$new, $maxArgs] = DbalFetchMethodsFixer::METHODS[$old];
                 $args = $node->getRawArgs();
                 if (\count($args) > $maxArgs) {
+                    return null;
+                }
+                // A PDO fetch mode is the argument of a call on a result (DbalResultFetchFixer), not of the connection.
+                $mode = PdoFetchMode::canonical($args, static fn (Node\Name $name): string => self::resolvedName($name));
+                if ($mode !== null && $mode !== '') {
                     return null;
                 }
                 foreach ($args as $arg) {
