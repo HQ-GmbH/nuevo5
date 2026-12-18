@@ -1,6 +1,8 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {* Notepad entry *}
 {block name="frontend_index_checkout_actions_notepad"}
-    <li class="navigation--entry entry--notepad" role="menuitem">
+    <li class="navigation--entry entry--notepad">
         {s namespace="frontend/index/checkout_actions" name="IndexLinkNotepad" assign="snippetIndexLinkNotepad"}{/s}
         <a href="{url controller='note'}" title="{$snippetIndexLinkNotepad|escape}" aria-label="{$snippetIndexLinkNotepad|escape}" class="btn">
             <i class="icon--heart"></i>
@@ -16,7 +18,6 @@
 {* My account entry *}
 {block name="frontend_index_checkout_actions_my_options"}
     <li class="navigation--entry entry--account{if {config name="useSltCookie"} || $sOneTimeAccount} with-slt{/if}"
-        role="menuitem"
         data-offcanvas="true"
         data-offCanvasSelector=".account--dropdown-navigation">
         {block name="frontend_index_checkout_actions_account"}
@@ -70,7 +71,7 @@
 
 {* Cart entry *}
 {block name="frontend_index_checkout_actions_cart"}
-    <li class="navigation--entry entry--cart" role="menuitem">
+    <li class="navigation--entry entry--cart">
         {s namespace="frontend/index/checkout_actions" name="IndexLinkCart" assign="snippetIndexLinkCart"}{/s}
         <a class="btn is--icon-left cart--link" href="{url controller='checkout' action='cart'}" title="{$snippetIndexLinkCart|escape}" aria-label="{$snippetIndexLinkCart|escape}">
             <span class="cart--display">

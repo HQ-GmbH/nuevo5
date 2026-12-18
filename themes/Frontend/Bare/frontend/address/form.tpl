@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/address/index"}
 
 {* Error messages *}
@@ -22,7 +24,7 @@
                 <div class="address--customertype">
                     {block name="frontend_address_form_fieldset_customer_type_select"}
                         <div class="select-field">
-                            <select name="{$inputPrefix}[additional][customer_type]"
+                            <select aria-label="{s name='RegisterPersonalLabelType' namespace='frontend/register/personal_fieldset'}{/s}" name="{$inputPrefix}[additional][customer_type]"
                                     required="required"
                                     aria-required="true"
                                     class="is--required{if $error_flags.customer_type} has--error{/if}">
@@ -88,7 +90,7 @@
 
                             {getSalutations variable="salutations"}
 
-                            <select name="{$inputPrefix}[salutation]"
+                            <select aria-label="{s name='RegisterPlaceholderSalutation' namespace="frontend/register/personal_fieldset"}{/s}" name="{$inputPrefix}[salutation]"
                                     id="salutation"
                                     required="required"
                                     aria-required="true"
@@ -245,7 +247,7 @@
                 {* Country *}
                 {block name='frontend_address_form_input_country'}
                     <div class="address--country field--select select-field">
-                        <select name="{$inputPrefix}[country]"
+                        <select aria-label="{s name='RegisterBillingPlaceholderCountry' namespace="frontend/register/billing_fieldset"}{/s}" name="{$inputPrefix}[country]"
                                 data-address-type="address"
                                 id="country"
                                 required="required"
@@ -274,7 +276,7 @@
                                     <div data-country-id="{$country.id}"
                                          data-address-type="address"
                                          class="address--state-selection field--select select-field{if $country.id != $formData.country.id} is--hidden{/if}">
-                                        <select {if $country.id != $formData.country.id}disabled="disabled"{/if}
+                                        <select aria-label="{s name='RegisterBillingLabelState' namespace="frontend/register/billing_fieldset"}{/s}" {if $country.id != $formData.country.id}disabled="disabled"{/if}
                                                 name="{$inputPrefix}[state]"{if $country.force_state_in_registration}
                                                 required="required"
                                                 aria-required="true"{/if}

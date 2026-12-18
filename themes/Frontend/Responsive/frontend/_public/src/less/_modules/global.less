@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. */
 /*
 Global
 ==========================================
@@ -217,5 +219,26 @@ blockquote {
 
     .content-main--inner {
         .unitize-padding(0, 50, 50, 50);
+    }
+}
+
+// nuevo5 (Roadmap R5, WCAG 2.4.1 bypass blocks): skip link to the main content (#content), first focusable
+// element of the page, only visible while it has the keyboard focus.
+.skip-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 10000;
+    padding: 12px 16px;
+    background: @body-bg;
+    color: @link-color;
+    font-weight: @font-bold-weight;
+    text-decoration: underline;
+    transform: translateY(-200%);
+
+    &:focus,
+    &:focus-visible {
+        transform: translateY(0);
+        color: @link-color;
     }
 }

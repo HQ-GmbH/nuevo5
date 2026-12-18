@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {if $sComparisons}
     {block name='frontend_top_navigation_menu_entry'}
         <i class="icon--compare"></i>
@@ -5,10 +7,10 @@
         <span class="compare--quantity">({$sComparisons|count})</span>
     {/block}
     {block name='frontend_compare_product_list_dropdown'}
-        <ul class="compare--list is--rounded" data-product-compare-menu="true" role="menu">
+        <ul class="compare--list is--rounded" data-product-compare-menu="true">
             {foreach $sComparisons as $compare}
                 {block name='frontend_compare_product_dropdown_entry'}
-                    <li class="compare--entry" role="menuitem">
+                    <li class="compare--entry">
                         {block name='frontend_compare_product_dropdown_article_name'}
                             <a href="{url controller=detail sArticle=$compare.articleId}" title="{$compare.articlename|escape}" class="compare--link">{$compare.articlename}</a>
                         {/block}

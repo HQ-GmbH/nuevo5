@@ -40,13 +40,15 @@ A11Y_VARIANT_ID="$("${sql[@]}" -e "
 # The article of the order test in reference-smoke.sh.
 A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE ordernumber = 'SW10239' LIMIT 1")"
 A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"
-export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID
+# Shop page "Erklärung zur Barrierefreiheit" (_sql/migrations/3050-accessibility-statement-page.php).
+A11Y_STATEMENT_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_static WHERE description = 'Erklärung zur Barrierefreiheit' ORDER BY id LIMIT 1")"
+export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT_ID
 export A11Y_SEARCH="${A11Y_SEARCH:-Sommer}"
 # Demo customer of the demo data (test values, as in reference-smoke.sh).
 export A11Y_CUSTOMER_EMAIL='test@example.com'
 export A11Y_CUSTOMER_PASSWORD='shopware'
-echo "Kategorie=$A11Y_CATEGORY_ID Variantenartikel=$A11Y_VARIANT_ID Warenkorbartikel=$A11Y_CART_ID Kontaktformular=$A11Y_FORM_ID"
-for name in A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID; do
+echo "Kategorie=$A11Y_CATEGORY_ID Variantenartikel=$A11Y_VARIANT_ID Warenkorbartikel=$A11Y_CART_ID Kontaktformular=$A11Y_FORM_ID Erklärung=$A11Y_STATEMENT_ID"
+for name in A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT_ID; do
     if [[ -z "${!name}" ]]; then
         echo "::error::$name nicht in den Demodaten gefunden"
         exit 1

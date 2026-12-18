@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/get_category"}
 
 {block name="widgets_listing_get_category"}
@@ -24,11 +26,11 @@
         {/block}
 
         {block name="widgets_listing_get_category_categories"}
-            <ul class="sidebar--navigation categories--sublevel navigation--list" role="menu">
+            <ul class="sidebar--navigation categories--sublevel navigation--list">
 
                 {* Go back button *}
                 {block name="widgets_listing_get_category_categories_back"}
-                    <li class="navigation--entry" role="menuitem">
+                    <li class="navigation--entry">
                         {block name="widgets_listing_get_category_categories_back_link"}
                             <a href="{url module=widgets controller=listing action=getCategory categoryId={$category.parentId}}" data-parentId="{$category.parentId}" class="navigation--link is--back-button link--go-back" title="{s name="ButtonBack"}{/s}">
                                 {block name="widgets_listing_get_category_categories_back_link_arrow_left"}
@@ -47,7 +49,7 @@
 
                 {* Show this category button *}
                 {block name="widgets_listing_get_category_categories_show"}
-                    <li class="navigation--entry" role="menuitem">
+                    <li class="navigation--entry">
                         {block name="widgets_listing_get_category_categories_show_link"}
 
                             {$categoryLink = $category.link}
@@ -70,7 +72,7 @@
                 {foreach $category.children as $children}
                     {block name="widgets_listing_get_category_categories_item"}
                         {if $children.active}
-                            <li class="navigation--entry" role="menuitem">
+                            <li class="navigation--entry">
                                 {block name="widgets_listing_get_category_categories_item_link"}
                                 
                                     {$link = $children.link}

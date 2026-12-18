@@ -47,7 +47,7 @@
                                         {getSalutations variable="salutations"}
 
                                         <div class="profile--salutation field--select select-field">
-                                            <select name="profile[salutation]"
+                                            <select aria-label="{s name='RegisterPlaceholderSalutation' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[salutation]"
                                                     required="required"
                                                     aria-required="true"
                                                     class="is--required{if $errorFlags.salutation} has--error{/if}">
@@ -127,7 +127,7 @@
                                             {else}
                                                 {block name="frontend_account_profile_profile_input_birthday_day"}
                                                     <div class="profile--birthday field--select select-field">
-                                                        <select name="profile[birthday][day]"
+                                                        <select aria-label="{s name='RegisterBirthdaySelectDay' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][day]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 
@@ -142,7 +142,7 @@
 
                                                 {block name="frontend_account_profile_profile_input_birthday_month"}
                                                     <div class="profile--birthmonth field--select select-field">
-                                                        <select name="profile[birthday][month]"
+                                                        <select aria-label="{s name='RegisterBirthdaySelectMonth' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][month]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 
@@ -157,7 +157,7 @@
 
                                                 {block name="frontend_account_profile_profile_input_birthday_year"}
                                                     <div class="profile--birthyear field--select select-field">
-                                                        <select name="profile[birthday][year]"
+                                                        <select aria-label="{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][year]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 

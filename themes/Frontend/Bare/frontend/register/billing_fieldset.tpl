@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 <div class="panel register--company is--hidden">
     {block name='frontend_register_billing_fieldset_company_panel'}
         {block name='frontend_register_billing_fieldset_company_title'}
@@ -162,7 +164,7 @@
                 {* Country *}
                 {block name='frontend_register_billing_fieldset_input_country'}
                     <div class="register--country field--select select-field">
-                        <select name="register[billing][country]"
+                        <select aria-label="{s name='RegisterBillingPlaceholderCountry'}{/s}" name="register[billing][country]"
                                 data-address-type="billing"
                                 id="country"
                                 required="required"
@@ -203,7 +205,7 @@
                         {foreach $country_list as $country}
                             {if $country.states}
                                 <div data-country-id="{$country.id}" data-address-type="billing" class="register--state-selection field--select select-field{if $country.id != $form_data.country} is--hidden{/if}">
-                                    <select {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
+                                    <select aria-label="{s name='RegisterBillingLabelState'}{/s}" {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
                                         <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
                                         {assign var="stateID" value="country_state_`$country.id`"}
                                         {foreach $country.states as $state}

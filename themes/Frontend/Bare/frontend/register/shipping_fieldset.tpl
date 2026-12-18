@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 <div class="panel register--shipping is--hidden">
     {block name='frontend_register_shipping_fieldset_panel'}
         {block name='frontend_register_shipping_fieldset_title'}
@@ -15,7 +17,7 @@
 
                     {block name='frontend_register_shipping_fieldset_input_salutation'}
                         <div class="register--salutation field--select select-field">
-                            <select name="register[shipping][salutation]" id="salutation2" class="normal is--required{if isset($error_flags.salutation)} has--error{/if}">
+                            <select aria-label="{s name='RegisterShippingPlaceholderSalutation'}{/s}" name="register[shipping][salutation]" id="salutation2" class="normal is--required{if isset($error_flags.salutation)} has--error{/if}">
                                 <option value="" disabled="disabled"{if $form_data.salutation eq ""} selected="selected"{/if}>{s name='RegisterShippingPlaceholderSalutation'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</option>
                                 {foreach $salutations as $key => $label}
                                     <option value="{$key}"{if $form_data.salutation eq $key} selected="selected"{/if}>{$label}</option>
@@ -176,7 +178,7 @@
                 {* Country and state fields *}
                 {block name='frontend_register_shipping_fieldset_input_country'}
                     <div class="register--shipping-country field--select select-field">
-                        <select name="register[shipping][country]"
+                        <select aria-label="{s name='RegisterShippingPlaceholderCountry'}{/s}" name="register[shipping][country]"
                                 data-address-type="shipping"
                                 id="country_shipping"
                                 required="required"
@@ -206,7 +208,7 @@
                         {foreach $country_list as $country}
                             {if $country.states}
                                 <div data-country-id="{$country.id}" data-address-type="shipping" class="register--state-selection field--select select-field{if $country.id != $form_data.country} is--hidden{/if}">
-                                    <select name="register[shipping][country_shipping_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if}{if $country.id != $form_data.country} disabled="disabled"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.stateID)} has--error{/if}">
+                                    <select aria-label="{s name='RegisterShippingLabelState'}{/s}" name="register[shipping][country_shipping_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if}{if $country.id != $form_data.country} disabled="disabled"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.stateID)} has--error{/if}">
                                         <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterShippingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
                                         {assign var="stateID" value="country_shipping_state_`$country.id`"}
                                         {foreach $country.states as $state}

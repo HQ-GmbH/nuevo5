@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
 
 {* Breadcrumb *}
@@ -114,7 +116,7 @@
                                             {* Salutation *}
                                             {block name="frontend_newsletter_form_input_salutation"}
                                                 <div class="newsletter--salutation select-field">
-                                                    <select name="salutation" class="field--select">
+                                                    <select aria-label="{s name='NewsletterRegisterPlaceholderSalutation'}{/s}" name="salutation" class="field--select">
                                                         <option value=""{if $smarty.post.salutation eq ""} selected="selected"{/if}>{s name='NewsletterRegisterPlaceholderSalutation'}{/s}</option>
                                                         {foreach $salutations as $key => $label}
                                                             <option value="{$key}"{if $smarty.post.salutation eq $key} selected="selected"{/if}>{$label}</option>

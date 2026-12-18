@@ -1,13 +1,15 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {* Maincategories left *}
 {function name=categories level=0}
-    <ul class="sidebar--navigation categories--navigation navigation--list{if !$level} is--drop-down{/if} is--level{$level}{if $level > 1} navigation--level-high{/if} is--rounded" role="menu">
+    <ul class="sidebar--navigation categories--navigation navigation--list{if !$level} is--drop-down{/if} is--level{$level}{if $level > 1} navigation--level-high{/if} is--rounded">
         {block name="frontend_index_categories_left_before"}{/block}
         {foreach $categories as $category}
             {block name="frontend_index_categories_left_entry"}
                 {if {config name="hide_categories_in_offcanvas"} && $category.hideTop }
                     {* Hide this category from the off-canvas menu *}
                 {else}
-                    <li class="navigation--entry{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} has--sub-children{/if}" role="menuitem">
+                    <li class="navigation--entry{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} has--sub-children{/if}">
                         <a class="navigation--link{if $category.flag} is--active{/if}{if $category.subcategories} has--sub-categories{/if}{if $category.childrenCount} link--go-forward{/if}"
                            href="{$category.link}"
                            data-categoryId="{$category.id}"

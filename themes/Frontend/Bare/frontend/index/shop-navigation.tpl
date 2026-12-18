@@ -1,9 +1,11 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 <nav class="shop--navigation block-group">
-    <ul class="navigation--list block-group" role="menubar">
+    <ul class="navigation--list block-group">
 
         {* Menu (Off canvas left) trigger *}
         {block name='frontend_index_offcanvas_left_trigger'}
-            <li class="navigation--entry entry--menu-left" role="menuitem">
+            <li class="navigation--entry entry--menu-left">
                 <a class="entry--link entry--trigger btn is--icon-left" href="#offcanvas--left" data-offcanvas="true" data-offCanvasSelector=".sidebar-main" aria-label="{s namespace='frontend/index/menu_left' name="IndexLinkMenu"}{/s}">
                     <i class="icon--menu"></i> {s namespace='frontend/index/menu_left' name="IndexLinkMenu"}{/s}
                 </a>
@@ -12,7 +14,7 @@
 
         {* Search form *}
         {block name='frontend_index_search'}
-            <li class="navigation--entry entry--search" role="menuitem" data-search="true" aria-haspopup="true"{if $theme.focusSearch && {controllerName|lower} == 'index'} data-activeOnStart="true"{/if} data-minLength="{config name="MinSearchLenght"}">
+            <li class="navigation--entry entry--search" data-search="true"{if $theme.focusSearch && {controllerName|lower} == 'index'} data-activeOnStart="true"{/if} data-minLength="{config name="MinSearchLenght"}">
                 {s namespace="frontend/index/search" name="IndexTitleSearchToggle" assign="snippetIndexTitleSearchToggle"}{/s}
                 <a class="btn entry--link entry--trigger" href="#show-hide--search" title="{$snippetIndexTitleSearchToggle|escape}" aria-label="{$snippetIndexTitleSearchToggle|escape}">
                     <i class="icon--search"></i>

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_detail_configurator_error'}
     {if $sArticle.sError && $sArticle.sError.variantNotAvailable}
         {s name="VariantAreNotAvailable" assign="snippetVariantAreNotAvailable"}{/s}
@@ -24,7 +26,7 @@
         {* Configurator drop down *}
         {block name='frontend_detail_group_selection'}
             <div class="field--select select-field{if $groupID gt 0 && empty($sArticle.sConfigurator[$pregroupID].user_selected)} is--disabled{/if}">
-                <select{if $groupID gt 0 && empty($sArticle.sConfigurator[$pregroupID].user_selected)} disabled="disabled"{/if} name="group[{$sConfigurator.groupID}]"{if $theme.ajaxVariantSwitch} data-ajax-select-variants="true"{else} data-auto-submit="true"{/if}>
+                <select aria-label="{$sConfigurator.groupname|escape}"{if $groupID gt 0 && empty($sArticle.sConfigurator[$pregroupID].user_selected)} disabled="disabled"{/if} name="group[{$sConfigurator.groupID}]"{if $theme.ajaxVariantSwitch} data-ajax-select-variants="true"{else} data-auto-submit="true"{/if}>
 
                     {* Please select... *}
                     {if empty($sConfigurator.user_selected)}

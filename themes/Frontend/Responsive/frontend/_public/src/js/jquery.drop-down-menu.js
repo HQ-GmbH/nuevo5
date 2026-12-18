@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. */
 (function($) {
     'use strict';
 
@@ -16,6 +18,8 @@
             var me = this;
 
             me._on(me.$el, 'touchstart click', $.proxy(me.onClickMenu, me));
+            // nuevo5 (R5, WCAG 2.1.1): Escape closes the menu and returns the focus to its trigger.
+            me._on(me.$el, 'keydown', $.proxy(me.onKeyDown, me));
 
             $.publish('plugin/swDropdownMenu/onRegisterEvents', [me]);
         },
@@ -33,6 +37,7 @@
             }
 
             me.$el.toggleClass(me.opts.activeCls);
+            me.updateExpanded();
 
             if (me.opts.closeOnBody) {
                 event.stopPropagation();
@@ -54,8 +59,31 @@
             $('body').off(me.getEventName('touchstart click'));
 
             me.$el.removeClass(me.opts.activeCls);
+            me.updateExpanded();
 
             $.publish('plugin/swDropdownMenu/onClickBody', [me, event]);
+        },
+
+        /**
+         * Keeps aria-expanded of the trigger (if the menu has one) in sync with the open state.
+         */
+        updateExpanded: function () {
+            var me = this;
+
+            me.$el.find('[aria-expanded]').first().attr('aria-expanded', me.$el.hasClass(me.opts.activeCls) ? 'true' : 'false');
+        },
+
+        onKeyDown: function (event) {
+            var me = this;
+
+            if (event.key !== 'Escape' || !me.$el.hasClass(me.opts.activeCls)) {
+                return;
+            }
+
+            me.$el.removeClass(me.opts.activeCls);
+            me.updateExpanded();
+            $('body').off(me.getEventName('touchstart click'));
+            me.$el.find('[aria-expanded]').first().trigger('focus');
         },
 
         destroy: function () {

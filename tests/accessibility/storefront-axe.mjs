@@ -26,6 +26,7 @@
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
+//   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
 //   A11Y_SEARCH            search term
 //   A11Y_CUSTOMER_EMAIL    demo customer of the demo data (test value, no real data)
 //   A11Y_CUSTOMER_PASSWORD password of the demo customer (test value of the demo data)
@@ -114,6 +115,10 @@ async function guestFlow(browser) {
     await step('contact', 'Kontaktformular', async () => {
         await page.goto(url(`/shopware.php?sViewport=forms&sFid=${env('A11Y_FORM_ID')}`));
         await scan(page, 'contact', 'Kontaktformular');
+    });
+    await step('statement', 'Erklärung zur Barrierefreiheit', async () => {
+        await page.goto(url(`/shopware.php?sViewport=custom&sCustom=${env('A11Y_STATEMENT_ID')}`));
+        await scan(page, 'statement', 'Erklärung zur Barrierefreiheit');
     });
     await step('login', 'Anmeldung und Registrierung', async () => {
         await page.goto(url('/account'));

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_index_start"}{/block}
 {block name="frontend_index_doctype"}
 <!DOCTYPE html>
@@ -21,6 +23,11 @@
     {/strip}{/block}" {block name="frontend_index_body_attributes"}{/block}>
 
     {block name='frontend_index_after_body'}{/block}
+
+    {* Skip link to the main content (WCAG 2.4.1), visible on keyboard focus *}
+    {block name='frontend_index_skip_link'}
+        <a class="skip-link" href="#content">{s name="IndexSkipToContent"}{/s}</a>
+    {/block}
 
     {block name="frontend_index_page_wrap"}
         <div class="page-wrap">
@@ -116,7 +123,7 @@
 
                         {* Main content *}
                         {block name='frontend_index_content_wrapper'}
-                            <div class="content--wrapper">
+                            <div class="content--wrapper" id="content">
                                 {block name='frontend_index_content'}{/block}
                             </div>
                         {/block}

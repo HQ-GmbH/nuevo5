@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 <form method="post" action="{url sArticle=$sArticle.articleID sCategory=$sArticle.categoryID}" class="configurator--form upprice--form">
 
     {foreach $sArticle.sConfigurator as $sConfigurator}
@@ -17,7 +19,7 @@
         {* Configurator drop down *}
         {block name='frontend_detail_group_selection'}
             <div class="select-field">
-                <select name="group[{$sConfigurator.groupID}]"{if $theme.ajaxVariantSwitch} data-ajax-select-variants="true"{else} data-auto-submit="true"{/if}>
+                <select aria-label="{$sConfigurator.groupname|escape}" name="group[{$sConfigurator.groupID}]"{if $theme.ajaxVariantSwitch} data-ajax-select-variants="true"{else} data-auto-submit="true"{/if}>
                     {foreach $sConfigurator.values as $configValue}
                         {if !{config name="hideNoInstock"} || ({config name="hideNoInstock"} && $configValue.selectable)}
                             <option{if $configValue.selected} selected="selected"{/if} value="{$configValue.optionID}">
