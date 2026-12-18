@@ -142,7 +142,7 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 bis C3a4 und ein Teil von C3a5 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen, Entsperren, Gast umwandeln und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 bis C3a4, ein Teil von C3a5 und C3a7 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen, Entsperren, Gast umwandeln, Zahlungsart mit Bankdaten und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 
 C3a2 im Vergleich mit dem Ext-JS-Modul:
 - Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
@@ -169,6 +169,13 @@ C3a5 im Vergleich mit dem Ext-JS-Modul:
 - Entsperren über den Entsperrdienst des Shops wie dort; Recht `customer` / `update`.
 - „Kundenkonto erstellen“ für Gäste: wie dort über das Speichern des Kunden (Kundennummer, wenn der Shop sie vergibt). Zusätzlich lehnt die Admin-API ab, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt (409), statt die Prüfung allein dem Speichern zu überlassen. Nur ohne ungespeicherte Änderungen, weil das Formular danach neu geladen wird. Recht `customer` / `update`.
 - „Als Kunde einloggen“ ist noch nicht umgesetzt und bleibt im Ext-JS-Modul.
+
+C3a7 im Vergleich mit dem Ext-JS-Modul (Zahlungsdaten aus dem Kern-Plugin PaymentMethods):
+- Zahlungsart und Bankdaten werden mit dem Kunden gespeichert (`paymentId`, `paymentData` bei `PUT`/`POST /v1/customers`), über die Kunden-Ressource der REST-API. Eine geänderte Zahlungsart wird wie dort auch als Voreinstellung (`paymentPreset`) gespeichert; die Risikoverwaltung prüft sie nicht, darauf weist die Seite hin.
+- Bankdaten je Zahlungsart wie dort: SEPA (IBAN, BIC, Bankname, Rechnungsadresse in das Mandat übernehmen) und Lastschrift (Kontonummer, Bankleitzahl, Bankname, Kontoinhaber). Beim Wechsel der Zahlungsart zeigt die Seite die zu ihr gespeicherten Daten.
+- Strenger als dort: Das Ext-JS-Modul prüfte nichts. Die Admin-API verlangt die Pflichtfelder wie die Zahlungsarten im Shop (SEPA: IBAN, BIC je nach Grundeinstellung; Lastschrift: alle vier Felder), prüft die Prüfziffer der IBAN und das Format des BIC und speichert IBAN und BIC in Großbuchstaben ohne Leerzeichen. Bankdaten werden nur gesendet, wenn sie sich geändert haben; ein Wechsel der Zahlungsart ohne Bankdaten bleibt möglich.
+- Eine inaktive Zahlungsart ist nur für Kunden wählbar, die sie bereits haben.
+- Rechte wie beim Kunden: Ändern `customer` / `update`, Anlegen `create`.
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 

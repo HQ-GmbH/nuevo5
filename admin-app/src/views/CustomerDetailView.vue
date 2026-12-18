@@ -4,7 +4,8 @@
 -->
 <script setup lang="ts">
 // Customer detail (C3a2, preview): master data, personal data, comment, free text fields, key figures and default
-// addresses; creating a customer with the first address. Saves through PUT/POST /v1/customers.
+// addresses, payment method and bank data (C3a7); creating a customer with the first address. Saves through
+// PUT/POST /v1/customers.
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -14,7 +15,7 @@ import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
 import CustomerAddresses from '../components/CustomerAddresses.vue';
 import CustomerOrders from '../components/CustomerOrders.vue';
-import { addressBody, addressState, attributeFormFields, changedFields, editState, formatAmount, formatDate, generatePassword, splitErrors, type AddressEdit, type CustomerEdit } from '../customers';
+import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
@@ -32,6 +33,8 @@ const password = ref('');
 const passwordRepeat = ref('');
 const attributeValues = ref<Record<string, FieldValue>>({});
 const address = ref<AddressEdit>(addressState(null));
+const paymentId = ref<number | null>(null);
+const bankData = ref<BankDataEdit>(bankDataState(null, null));
 const errors = ref<{ customer: Record<string, string>; attributes: Record<string, string>; address: Record<string, string> }>({ customer: {}, attributes: {}, address: {} });
 const loading = ref(false);
 const saving = ref(false);
@@ -44,10 +47,22 @@ const creating = computed(() => props.id === undefined);
 const attributeFields = computed(() => (options.value ? attributeFormFields(options.value.attributes.fields, customer.value?.attributes ?? {}) : []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const changes = computed(() => changedFields(creating.value ? null : original.value, edit.value));
-const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || password.value !== '');
+const paymentKind = computed(() => options.value?.payments.find((payment) => payment.id === paymentId.value)?.kind ?? null);
+const payment = computed(() => paymentChanges(creating.value ? null : customer.value, paymentId.value, paymentKind.value, bankData.value));
+const dirty = computed(
+  () => creating.value || Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(payment.value).length > 0 || password.value !== '',
+);
 const settings = computed(() => options.value?.settings);
 const groupItems = computed(() => (options.value?.customerGroups ?? []).map((group) => ({ title: group.name, value: group.key })));
 const shopItems = computed(() => (options.value?.shops ?? []).map((shop) => ({ title: shop.active ? shop.name : `${shop.name} (${t('customer.inactive')})`, value: shop.id, props: { disabled: !shop.active } })));
+const paymentItems = computed(() =>
+  (options.value?.payments ?? []).map((item) => ({
+    title: item.active ? item.name : `${item.name} (${t('customer.inactive')})`,
+    value: item.id,
+    // an inactive method stays selectable only for the customer who has it (as in the Ext JS backend's list)
+    props: { disabled: !item.active && item.id !== customer.value?.paymentId },
+  })),
+);
 const salutationItems = computed(() => (options.value?.salutations ?? []).map((item) => ({ title: item.label, value: item.value })));
 const heading = computed(() => (customer.value ? t('customer.heading', { name: `${customer.value.firstname} ${customer.value.lastname}`.trim(), number: customer.value.number }) : t('customer.newHeading')));
 
@@ -73,6 +88,8 @@ function apply(data: CustomerDetail): void {
   edit.value = editState(data);
   original.value = editState(data);
   attributeValues.value = initialValues(attributeFormFields(options.value?.attributes.fields ?? [], data.attributes));
+  paymentId.value = data.paymentId;
+  bankData.value = bankDataState(data, data.paymentId);
   password.value = '';
   passwordRepeat.value = '';
   errors.value = { customer: {}, attributes: {}, address: {} };
@@ -91,6 +108,8 @@ async function load(): Promise<void> {
       original.value = null;
       attributeValues.value = initialValues(attributeFormFields(options.value.attributes.fields, {}));
       address.value = addressState(null, options.value.countries[0]?.id ?? null);
+      paymentId.value = null;
+      bankData.value = bankDataState(null, null);
     } else {
       apply(await session.api().get<CustomerDetail>(`/customers/${props.id}`));
     }
@@ -108,7 +127,7 @@ async function save(force = false): Promise<void> {
     errors.value = { ...errors.value, customer: { ...errors.value.customer, passwordRepeat: 'mismatch' } };
     return;
   }
-  const body: Record<string, unknown> = { ...changes.value };
+  const body: Record<string, unknown> = { ...changes.value, ...payment.value };
   if (Object.keys(attributeChanges.value).length > 0) {
     body.attributes = attributeChanges.value;
   }
@@ -192,6 +211,16 @@ async function convertGuest(): Promise<void> {
   } finally {
     acting.value = false;
   }
+}
+
+/** Another payment method: show the bank data stored for it (the Ext JS backend keeps one set per method). */
+function selectPayment(id: number | null): void {
+  paymentId.value = id;
+  bankData.value = bankDataState(creating.value ? null : customer.value, id);
+}
+
+function paymentError(field: string): string[] {
+  return errorText(errors.value.customer[`paymentData.${field}`]);
 }
 
 function newPassword(): void {
@@ -326,6 +355,55 @@ onMounted(load);
         <v-card v-if="creating" :title="t('customer.address')" class="mb-4">
           <v-card-text>
             <AddressFields v-model="address" :options="options" :errors="errors.address" />
+          </v-card-text>
+        </v-card>
+
+        <v-card :title="t('customer.payment')" class="mb-4">
+          <v-card-text>
+            <v-row density="compact">
+              <v-col cols="12" md="6">
+                <v-select
+                  :model-value="paymentId"
+                  :items="paymentItems"
+                  :label="t('customer.paymentMethod')"
+                  :placeholder="creating ? t('customer.paymentDefault') : undefined"
+                  :persistent-placeholder="creating"
+                  :clearable="creating"
+                  :hint="t('customer.paymentHint')"
+                  persistent-hint
+                  :error-messages="errorText(errors.customer.paymentId)"
+                  @update:model-value="selectPayment"
+                />
+              </v-col>
+              <template v-if="paymentKind === 'sepa'">
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.iban" :label="t('customer.iban')" autocomplete="off" :error-messages="paymentError('iban')" />
+                </v-col>
+                <v-col v-if="options.paymentSettings.showBic || options.paymentSettings.bicRequired" cols="12" md="6">
+                  <v-text-field v-model="bankData.bic" :label="options.paymentSettings.bicRequired ? t('customer.bic') : t('customer.bicOptional')" autocomplete="off" :error-messages="paymentError('bic')" />
+                </v-col>
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
+                </v-col>
+                <v-col cols="12">
+                  <v-checkbox v-model="bankData.useBillingData" :label="t('customer.useBillingData')" hide-details />
+                </v-col>
+              </template>
+              <template v-else-if="paymentKind === 'debit'">
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.accountHolder" :label="t('customer.accountHolder')" autocomplete="off" :error-messages="paymentError('accountHolder')" />
+                </v-col>
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.accountNumber" :label="t('customer.accountNumber')" autocomplete="off" :error-messages="paymentError('accountNumber')" />
+                </v-col>
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.bankCode" :label="t('customer.bankCode')" autocomplete="off" :error-messages="paymentError('bankCode')" />
+                </v-col>
+                <v-col cols="12" md="6">
+                  <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
+                </v-col>
+              </template>
+            </v-row>
           </v-card-text>
         </v-card>
 

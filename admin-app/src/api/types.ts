@@ -247,7 +247,27 @@ export interface CustomerDetail {
   streams: Array<{ id: number; name: string }>;
   defaultBillingAddress: CustomerAddress | null;
   defaultShippingAddress: CustomerAddress | null;
+  /** Payment method (C3a7). */
+  paymentId: number;
+  /** Stored bank data, one entry per payment method with bank data (C3a7). */
+  paymentData: CustomerPaymentData[];
   attributes: Record<string, FieldValue>;
+}
+
+/** Kind of bank data a payment method takes (C3a7). */
+export type PaymentKind = 'sepa' | 'debit';
+
+/** Stored bank data of a customer for one payment method (schema CustomerPaymentData, C3a7). */
+export interface CustomerPaymentData {
+  paymentId: number;
+  kind: PaymentKind;
+  iban: string;
+  bic: string;
+  bankName: string;
+  useBillingData: boolean;
+  accountNumber: string;
+  bankCode: string;
+  accountHolder: string;
 }
 
 /** GET /v1/customers/form-options. */
@@ -256,6 +276,8 @@ export interface CustomerFormOptions {
   shops: Array<{ id: number; name: string; active: boolean }>;
   countries: Array<{ id: number; name: string; active: boolean; stateRequired: boolean; states: Array<{ id: number; name: string; active: boolean }> }>;
   salutations: Array<{ value: string; label: string }>;
+  payments: Array<{ id: number; name: string; active: boolean; kind: PaymentKind | null }>;
+  paymentSettings: { showBic: boolean; bicRequired: boolean };
   settings: {
     salutationRequired: boolean;
     managedNumbers: boolean;

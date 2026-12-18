@@ -136,7 +136,14 @@
             <argument type="service" id="validator.email"/>
             <argument type="service" id="shopware.number_range_incrementer"/>
             <argument type="service" id="shopware_account.customer_unlock_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerPaymentInput"/>
             <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Form\CustomerPaymentInput" class="Nuevo5\AdminApi\Form\CustomerPaymentInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="translation"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\CustomerAddressController" class="Nuevo5\AdminApi\Controller\CustomerAddressController">
