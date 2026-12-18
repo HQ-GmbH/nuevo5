@@ -41,7 +41,7 @@ Reihenfolge und weitere Vorhaben (u. a. neues Backend, Modernisierung von Symfon
 Getestet wird auf zwei Wegen, beide mit einer **Standardinstallation** mit Demodaten:
 
 * **Automatisch** in der CI: Testsuite und Referenz-Testset mit PHP 8.3, 8.4 und 8.5 gegen MySQL 8.0.
-* **Persönlich** vor dem Merge von Code-Änderungen: in Testshops mit PHP 8.3, 8.4 und 8.5 auf Apache 2.4 und MariaDB 10.11. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront (u. a. Startseite, Suche, Artikel, Warenkorb) und Backend (u. a. Anmeldung, Bestellungen, Einstellungen) von Hand. Die Grundabläufe (Anmeldung, Artikel anlegen, bearbeiten und löschen, Theme-Einstellung mit Cache und Kompilieren, Bestellung in der Storefront und Bearbeitung im neuen Backend) prüfen dabei die Skripte in `build/testshop/`.
+* **Persönlich** nach jeder Änderung, parallel zur Weiterentwicklung: in Testshops mit PHP 8.3, 8.4 und 8.5 auf Apache 2.4 und MariaDB 10.11. Der neue Stand wird mit dem Updater eingespielt; danach prüfen wir Storefront (u. a. Startseite, Suche, Artikel, Warenkorb) und Backend (u. a. Anmeldung, Bestellungen, Einstellungen) von Hand. Die Grundabläufe (Anmeldung, Artikel anlegen, bearbeiten und löschen, Theme-Einstellung mit Cache und Kompilieren, Bestellung in der Storefront und Bearbeitung im neuen Backend) prüfen dabei die Skripte in `build/testshop/`.
 
 Ein echter Shop sieht fast immer anders aus: Plugins, Themes, Eigenentwicklungen und individuelle Einstellungen ergeben Kombinationen, die **nicht alle getestet werden können**. Änderungen am Kern wirken sich zudem stärker aus als ein Plugin, weil sie nicht einzeln abschaltbar sind.
 
