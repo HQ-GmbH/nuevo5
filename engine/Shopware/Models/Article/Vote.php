@@ -136,6 +136,26 @@ class Vote extends ModelEntity
     private $answer_date;
 
     /**
+     * nuevo5 (R8b): customer who wrote the review while logged in or whose order verified it; set to NULL by the
+     * database when the customer is deleted.
+     */
+    #[ORM\Column(name: 'customer_id', type: 'integer', nullable: true)]
+    private ?int $customerId = null;
+
+    /**
+     * nuevo5 (R8b): order that verified the purchase; set to NULL by the database when the order is deleted.
+     */
+    #[ORM\Column(name: 'order_id', type: 'integer', nullable: true)]
+    private ?int $orderId = null;
+
+    /**
+     * nuevo5 (R8b): the review was written by a buyer of the article ("Verified purchase"). Stays when the links
+     * to customer and order are removed. Only set by the storefront, not by the backend.
+     */
+    #[ORM\Column(name: 'verified_purchase', type: 'boolean', nullable: false, options: ['default' => false])]
+    private bool $verifiedPurchase = false;
+
+    /**
      * Gets the primaryKey id
      *
      * @return int
@@ -392,6 +412,21 @@ class Vote extends ModelEntity
         $this->article = $article;
 
         return $this;
+    }
+
+    public function getCustomerId(): ?int
+    {
+        return $this->customerId;
+    }
+
+    public function getOrderId(): ?int
+    {
+        return $this->orderId;
+    }
+
+    public function isVerifiedPurchase(): bool
+    {
+        return $this->verifiedPurchase;
     }
 
     /**

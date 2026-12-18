@@ -112,7 +112,7 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 | R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | teilweise (18.12.2026: Attribute und Anzeige auf der Produktseite; Pflichtprüfung als Hinweis in Admin-API, neuem Backend und Konsole; Import/Export über REST-API-Attribute; offen: Listen- und Marktplatz-Exporte) |
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
-| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; offen: Kennzeichnung verifizierter Käufe) |
+| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; R8b: Kennzeichnung „Verifizierter Kauf“ für künftige Bewertungen von Käufern, Einstellung „Wer darf bewerten“, signierte Einmal-Links in der Erinnerungsmail; bestehende Bewertungen bleiben ohne Merkmal, kein Abgleich über die E-Mail-Adresse) |
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 

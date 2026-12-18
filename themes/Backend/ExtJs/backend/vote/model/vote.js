@@ -25,6 +25,9 @@
  * @subpackage App
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/vote/model/vote"}
@@ -53,6 +56,8 @@ Ext.define('Shopware.apps.Vote.model.Vote', {
         { name: 'answer', type: 'string' },
         { name: 'answer_date', type: 'date', useNull: true },
         { name: 'datum', type: 'date' },
+        // nuevo5 (R8b): written by a buyer of the article; set by the storefront only
+        { name: 'verifiedPurchase', type: 'boolean', persist: false },
         {
             name: 'articleName',
             type: 'string',

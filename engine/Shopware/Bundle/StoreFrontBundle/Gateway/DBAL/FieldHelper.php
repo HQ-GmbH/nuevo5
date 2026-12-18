@@ -671,6 +671,8 @@ class FieldHelper
             'vote.email as __vote_email',
             'vote.answer as __vote_answer',
             'vote.answer_date as __vote_answer_date',
+            // nuevo5 (R8b): only the flag; customer and order links stay internal
+            'vote.verified_purchase as __vote_verified_purchase',
         ];
     }
 

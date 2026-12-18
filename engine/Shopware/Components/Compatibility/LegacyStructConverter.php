@@ -580,6 +580,7 @@ class LegacyStructConverter
             'datum' => '0000-00-00 00:00:00',
             'answer_date' => '0000-00-00 00:00:00',
             'attributes' => $vote->getAttributes(),
+            'verified_purchase' => $vote->isVerifiedPurchase(),
         ];
 
         if ($vote->hasAttribute('core')) {

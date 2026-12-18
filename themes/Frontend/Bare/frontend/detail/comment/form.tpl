@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/detail/comment"}
 
 {* Review title *}
@@ -12,6 +14,22 @@
     {if {config name="VoteUnlock"}}
         {s name="DetailCommentTextReview" assign="snippetDetailCommentTextReview"}{/s}
         {include file="frontend/_includes/messages.tpl" type="warning" content=$snippetDetailCommentTextReview}
+    {/if}
+{/block}
+
+{* nuevo5 (R8b): who may write reviews; shown to everybody, because the product page is cached for guests and
+   customers alike. The check itself happens in the rating action. *}
+{block name='frontend_detail_comment_post_restriction'}
+    {$voteRestriction = {config name="nuevo5VoteRestriction"}}
+    {if $voteRestriction == 'customers' || $voteRestriction == 'buyers'}
+        {if $voteRestriction == 'buyers'}
+            {s name="RestrictionBuyers" namespace="frontend/detail/verified_review" assign="snippetRestriction"}{/s}
+        {else}
+            {s name="RestrictionCustomers" namespace="frontend/detail/verified_review" assign="snippetRestriction"}{/s}
+        {/if}
+        {s name="LoginLink" namespace="frontend/detail/verified_review" assign="snippetLoginLink"}{/s}
+        {capture assign="restrictionContent"}{$snippetRestriction|escape} <a href="{url controller=detail action=reviewLogin sArticle=$sArticle.articleID}">{$snippetLoginLink|escape}</a>{/capture}
+        {include file="frontend/_includes/messages.tpl" type="info" content=$restrictionContent}
     {/if}
 {/block}
 

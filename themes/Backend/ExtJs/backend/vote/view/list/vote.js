@@ -25,6 +25,9 @@
  * @subpackage App
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/vote/main"}
@@ -65,6 +68,10 @@ Ext.define('Shopware.apps.Vote.view.list.Vote', {
                 points: {
                     header: '{s name="points"}{/s}',
                     renderer: this.pointRenderer
+                },
+                verifiedPurchase: {
+                    header: '{s name="verified_purchase"}{/s}',
+                    renderer: this.verifiedRenderer
                 }
             }
         };
@@ -161,6 +168,15 @@ Ext.define('Shopware.apps.Vote.view.list.Vote', {
         return Ext.Array.filter(records, function(record) {
             return !record.get('active');
         });
+    },
+
+    /**
+     * nuevo5 (R8b): text instead of an icon only
+     * @param { boolean } value
+     * @return { string }
+     */
+    verifiedRenderer: function(value) {
+        return value ? '{s name="verified_purchase_yes"}{/s}' : '{s name="verified_purchase_no"}{/s}';
     },
 
     pointRenderer: function(value) {

@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -105,6 +109,15 @@ class Shopware_Plugins_Core_CronRating_Bootstrap extends Shopware_Components_Plu
                     'sArticle' => $position['articleID'],
                     'jumpTab' => 'rating',
                 ]);
+
+                // nuevo5 (R8b): the rating link carries a signed one-time token bound to order and article, so the
+                // review is marked as "Verified purchase", also for guest orders. Existing templates keep working.
+                if ((int) $position['modus'] === 0 && (int) $position['articleID'] > 0) {
+                    $position['link_rating_tab'] = $this->get(RouterInterface::class)->assemble([
+                        'module' => 'frontend', 'sViewport' => 'detail', 'action' => 'reviewToken',
+                        'token' => $this->get(ReviewVerification::class)->createToken((int) $orderId, (int) $position['articleID']),
+                    ]);
+                }
 
                 if (!isset($shopPositionImages[$shopId][$position['articleordernumber']]['source'])) {
                     continue;

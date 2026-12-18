@@ -244,6 +244,11 @@
             <argument>%shopware.nuevo5_news%</argument>
         </service>
 
+        <service id="Nuevo5\Components\Review\ReviewVerification" class="Nuevo5\Components\Review\ReviewVerification" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+        </service>
+
         <service id="cache_factory" class="Shopware\Components\DependencyInjection\Bridge\Cache"/>
 
         <service id="cache" class="Zend_Cache_Core">
