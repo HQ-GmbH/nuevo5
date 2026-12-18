@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. */
 /*
 Detail
 =======================================
@@ -151,6 +153,12 @@ It contains the product actions, the product information such as pictures and de
             .unitize(font-size, 14);
             .unitize-padding(4, 0);
             white-space: nowrap;
+        }
+
+        // Lowest price of the last 30 days (§ 11 PAngV); text colour is inherited, so that the contrast of the theme applies
+        .price--lowest-30-days {
+            .unitize(font-size, 14);
+            .unitize-padding(4, 0);
         }
 
         .price--discount-icon {

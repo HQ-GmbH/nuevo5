@@ -111,7 +111,7 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 | R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
 | R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
-| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
+| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | in Arbeit (Preisverlauf, Anzeige auf Produktseite, Listing und Vergleich; offen: verderbliche Waren, Mails und Exporte, siehe Handbuch-Stichpunkte) |
 | R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.

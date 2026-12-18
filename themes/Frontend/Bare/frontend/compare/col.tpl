@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {* Article compare group *}
 {block name="frontend_compare_article_group"}
     <div class="compare--group">
@@ -97,6 +99,16 @@
                                 {$sArticle.price|currency}
                                 {s name="Star" namespace="frontend/listing/box_article"}{/s}
                             </span>
+                        {/block}
+
+                        {* Lowest price of the last 30 days (§ 11 PAngV) *}
+                        {block name='frontend_compare_lowest_price_30_days'}
+                            {if $sArticle.has_pseudoprice && $sArticle.lowestPrice30Days}
+                                <div class="price--lowest-30-days">
+                                    {s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s}
+                                    <span class="is--nowrap">{$sArticle.lowestPrice30Days.price|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
+                                </div>
+                            {/if}
                         {/block}
 
                         {* Article unit price *}

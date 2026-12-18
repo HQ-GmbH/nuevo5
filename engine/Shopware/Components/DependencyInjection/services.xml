@@ -237,6 +237,35 @@
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
         </service>
 
+        <service id="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" class="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\PriceHistory\PriceHistorySynchronizer" class="Nuevo5\Components\PriceHistory\PriceHistorySynchronizer" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\Components\PriceHistory\PriceHistoryRecorder"/>
+        </service>
+
+        <service id="Nuevo5\Components\PriceHistory\LowestPriceProvider" class="Nuevo5\Components\PriceHistory\LowestPriceProvider" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="Nuevo5\Components\PriceHistory\PriceHistorySubscriber" class="Nuevo5\Components\PriceHistory\PriceHistorySubscriber">
+            <argument type="service" id="service_container"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\Components\PriceHistory\LowestPriceSubscriber" class="Nuevo5\Components\PriceHistory\LowestPriceSubscriber">
+            <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
+            <argument>%shopware.nuevo5_price_history%</argument>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\Components\PriceHistory\PriceHistoryCronSubscriber" class="Nuevo5\Components\PriceHistory\PriceHistoryCronSubscriber">
+            <argument type="service" id="Nuevo5\Components\PriceHistory\PriceHistorySynchronizer"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Nuevo5\Components\News\NewsProvider" class="Nuevo5\Components\News\NewsProvider" public="true">
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
             <argument type="service" id="cache"/>

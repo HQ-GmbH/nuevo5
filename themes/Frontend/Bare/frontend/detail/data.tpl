@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_detail_data"}
     {* Graduated prices *}
     {if $sArticle.sBlockPrices}
@@ -61,9 +63,19 @@
                 {/if}
             {/block}
 
-            {* Regulation price *}
+            {* Lowest price of the last 30 days (§ 11 PAngV) *}
+            {block name='frontend_detail_data_lowest_price_30_days'}
+                {if $sArticle.has_pseudoprice && $sArticle.lowestPrice30Days}
+                    <div class="content--lowest-price-30-days price--lowest-30-days">
+                        {s name="priceLowest30DaysLabel"}{/s}
+                        <span class="is--nowrap">{$sArticle.lowestPrice30Days.price|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
+                    </div>
+                {/if}
+            {/block}
+
+            {* Regulation price (manual entry, only if no automatic value exists) *}
             {block name='frontend_detail_data_regulation_price'}
-                {if $sArticle.regulationPrice}
+                {if $sArticle.regulationPrice && !$sArticle.lowestPrice30Days}
 
                     {* Discount price content *}
                     {block name='frontend_detail_data_regulation_price_content'}
