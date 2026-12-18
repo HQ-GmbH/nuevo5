@@ -1,0 +1,20 @@
+{
+  "name": "@nuevo5/storefront-accessibility",
+  "private": true,
+  "version": "0.0.0",
+  "description": "nuevo5 – automated WCAG 2.1 A/AA test of the storefront (axe-core with a headless browser). Development and CI only, not shipped. See docs/ROADMAP.md, R5.",
+  "license": "LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "test": "node storefront-axe.mjs",
+    "licenses": "node check-licenses.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}

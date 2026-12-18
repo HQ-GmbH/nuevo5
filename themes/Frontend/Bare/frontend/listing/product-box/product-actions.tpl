@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/box_article"}
 
 {* Product actions *}
@@ -25,7 +27,6 @@
                 {s name="DetailLinkNotepad" namespace="frontend/detail/actions" assign="snippetDetailLinkNotepad"}{/s}
                 <button type="submit"
                    title="{$snippetDetailLinkNotepad|escape}"
-                   aria-label="{$snippetDetailLinkNotepad|escape}"
                    class="product--action action--note"
                    data-ajaxUrl="{url controller='note' action='ajaxAdd' ordernumber=$sArticle.ordernumber _seo=false}"
                    data-text="{s name="DetailNotepadMarked"}{/s}">

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/get_category"}
 
 {$parent = $customPage.parent}
@@ -28,12 +30,12 @@
         {/if}
 
         {block name="widgets_listing_get_custom_page_categories"}
-            <ul class="sidebar--navigation categories--sublevel navigation--list" role="menu">
+            <ul class="sidebar--navigation categories--sublevel navigation--list">
 
                 {if $parent}
                     {* Go back button *}
                     {block name="widgets_listing_get_custom_page_categories_back"}
-                        <li class="navigation--entry" role="menuitem">
+                        <li class="navigation--entry">
                             {block name="widgets_listing_get_custom_page_categories_back_link"}
                                 <a href="{if $parent.parentID}{url module=widgets controller=listing action=getCustomPage pageId={$parent.parentID}}{/if}" data-parentId="{$parent.parentID}" class="navigation--link is--back-button link--go-back" title="{s name="ButtonBack"}{/s}">
                                     {block name="widgets_listing_get_custom_page_categories_back_link_arrow_left"}
@@ -52,7 +54,7 @@
 
                     {* Show this category button *}
                     {block name="widgets_listing_get_custom_page_categories_show"}
-                        <li class="navigation--entry" role="menuitem">
+                        <li class="navigation--entry">
                             {block name="widgets_listing_get_custom_page_categories_show_link"}
                                 <a href="{if $parent.link}{$parent.link}{else}{url controller='custom' sCustom=$parent.id title=$parent.description}{/if}" title="{$parent.description|escape} {s name="ButtonShow"}{/s}" class="navigation--link is--display-button">
                                     {block name="widgets_listing_get_custom_page_categories_show_link_name"}
@@ -67,7 +69,7 @@
                 {* sub categories *}
                 {foreach $customPage.children as $child}
                     {block name="widgets_listing_get_custom_page_categories_item"}
-                        <li class="navigation--entry" role="menuitem">
+                        <li class="navigation--entry">
                             {block name="widgets_listing_get_custom_page_categories_item_link"}
                                 <a href="{if $child.link}{$child.link}{else}{url controller='custom' sCustom=$child.id title=$child.description}{/if}" title="{$child.description|escape}"
                                    class="navigation--link{if $child.childrenCount} link--go-forward{/if}"

@@ -108,9 +108,11 @@
     {block name='frontend_detail_image_box_dots'}
         {if $sArticle.images}
             <div class="image--dots image-slider--dots panel--dot-nav">
-                <a href="#" class="dot--link">&nbsp;</a>
+                {* Accessible names: "Vorschau: 1", "Vorschau: 2", ... (WCAG 2.4.4, 4.1.2) *}
+                {s name="DetailThumbnailText" namespace="frontend/detail/index" assign="snippetDetailThumbnailText"}{/s}
+                <a href="#" class="dot--link" aria-label="{$snippetDetailThumbnailText|escape}: 1">&nbsp;</a>
                 {foreach $sArticle.images as $image}
-                    <a href="#" class="dot--link">&nbsp;</a>
+                    <a href="#" class="dot--link" aria-label="{$snippetDetailThumbnailText|escape}: {$image@iteration + 1}">&nbsp;</a>
                 {/foreach}
             </div>
         {/if}

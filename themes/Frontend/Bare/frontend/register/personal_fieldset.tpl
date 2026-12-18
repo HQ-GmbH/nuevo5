@@ -22,7 +22,7 @@
                         <div class="register--customertype">
                             {if {config name="showCompanySelectField"} == 0}
                                 <div class="select-field">
-                                    <select id="register_personal_customer_type"
+                                    <select aria-label="{s name='RegisterPersonalLabelType'}{/s}" id="register_personal_customer_type"
                                             name="register[personal][customer_type]"
                                             required="required"
                                             aria-required="true"
@@ -44,14 +44,14 @@
                             {elseif {config name="showCompanySelectField"} == 2}
                                 {* Register as a business customer*}
                                 <div class="select-field is--hidden">
-                                    <select id="register_personal_customer_type" name="register[personal][customer_type]">
+                                    <select aria-label="{s name='RegisterPersonalLabelType'}{/s}" id="register_personal_customer_type" name="register[personal][customer_type]">
                                         <option value="business" selected="selected">{s name='RegisterPersonalLabelBusiness'}{/s}</option>
                                     </select>
                                 </div>
                             {else}
                                 {* Register as a private customer*}
                                 <div class="select-field is--hidden">
-                                    <select id="register_personal_customer_type" name="register[personal][customer_type]">
+                                    <select aria-label="{s name='RegisterPersonalLabelType'}{/s}" id="register_personal_customer_type" name="register[personal][customer_type]">
                                         <option value="private" selected="selected">{s name='RegisterPersonalLabelPrivate'}{/s}</option>
                                     </select>
                                 </div>
@@ -66,7 +66,7 @@
                         {getSalutations variable="salutations"}
 
                         <div class="register--salutation field--select select-field">
-                            <select name="register[personal][salutation]"
+                            <select aria-label="{s name='RegisterPlaceholderSalutation'}{/s}" name="register[personal][salutation]"
                                     id="salutation"
                                     required="required"
                                     aria-required="true"
@@ -255,7 +255,7 @@
                                        placeholder="{s name='RegisterBirthdayDatepickerFormat' namespace="frontend/register/personal_fieldset"}{/s}">
                             {else}
                                 <div class="register--birthday field--select select-field">
-                                    <select id="register_personal_birthdate" name="register[personal][birthday][day]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}">
+                                    <select aria-label="{s name='RegisterBirthdaySelectDay' namespace="frontend/register/personal_fieldset"}{/s}" id="register_personal_birthdate" name="register[personal][birthday][day]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}">
                                         <option{if {config name="requireBirthdayField"} && $form_data.birthday.day} disabled="disabled"{/if} value="">{s name='RegisterBirthdaySelectDay' namespace="frontend/register/personal_fieldset"}{/s}</option>
 
                                         {for $day = 1 to 31}
@@ -265,7 +265,7 @@
                                 </div>
 
                                 <div class="register--birthmonth field--select select-field">
-                                    <select name="register[personal][birthday][month]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthmonth) && {config name="requireBirthdayField"}} has--error{/if}">
+                                    <select aria-label="{s name='RegisterBirthdaySelectMonth' namespace="frontend/register/personal_fieldset"}{/s}" name="register[personal][birthday][month]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthmonth) && {config name="requireBirthdayField"}} has--error{/if}">
                                         <option{if {config name="requireBirthdayField"} && $form_data.birthday.month} disabled="disabled"{/if} value="">{s name='RegisterBirthdaySelectMonth' namespace="frontend/register/personal_fieldset"}{/s}</option>
 
                                         {for $month = 1 to 12}
@@ -275,7 +275,7 @@
                                 </div>
 
                                 <div class="register--birthyear field--select select-field">
-                                    <select name="register[personal][birthday][year]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthyear) && {config name="requireBirthdayField"}} has--error{/if}">
+                                    <select aria-label="{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}" name="register[personal][birthday][year]"{if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if} class="{if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthyear) && {config name="requireBirthdayField"}} has--error{/if}">
                                         <option{if {config name="requireBirthdayField"} && $form_data.birthday.year} disabled="disabled"{/if} value="">{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}</option>
 
                                         {for $year = $smarty.now|date_format:'Y' to ($smarty.now|date_format:'Y')-120 step=-1}

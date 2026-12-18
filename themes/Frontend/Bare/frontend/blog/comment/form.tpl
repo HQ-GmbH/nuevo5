@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/blog/comments"}
 
 {block name='frontend_blog_comments_form'}
@@ -87,7 +89,7 @@
                 {* Voting *}
                 {block name='frontend_blog_comments_input_voting'}
                     <div class="blog--comments-voting select-field">
-                        <select required="required" aria-required="true" name="points" class="text{if $sErrorFlag.points} has--error{/if}">
+                        <select aria-label="{s name="BlogLabelRating"}{/s}" required="required" aria-required="true" name="points" class="text{if $sErrorFlag.points} has--error{/if}">
                             <option value="">{s name="BlogLabelRating"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</option>
                             <option value="10"{if $sFormData.points == 10} selected="selected"{/if}>{s name="rate10"}{/s}</option>
                             <option value="9"{if $sFormData.points == 9} selected="selected"{/if}>{s name="rate9"}{/s}</option>

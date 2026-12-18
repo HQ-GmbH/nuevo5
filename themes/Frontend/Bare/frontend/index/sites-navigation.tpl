@@ -1,12 +1,14 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {* Static sites *}
 {function name=customPages level=0}
-    <ul class="shop-sites--navigation sidebar--navigation navigation--list{if !$level} is--drop-down{/if} is--level{$level}" role="menu">
+    <ul class="shop-sites--navigation sidebar--navigation navigation--list{if !$level} is--drop-down{/if} is--level{$level}">
         {block name='frontend_index_left_menu_before'}{/block}
 
         {block name='frontend_index_left_menu_entries'}
             {foreach $customPages as $page}
                 {block name='frontend_index_left_menu_entry'}
-                    <li class="navigation--entry{if $page.active} is--active{/if}" role="menuitem">
+                    <li class="navigation--entry{if $page.active} is--active{/if}">
                         <a class="navigation--link{if $page.active} is--active{/if}{if $page.childrenCount} link--go-forward{/if}"
                            href="{if $page.link}{$page.link}{else}{url controller='custom' sCustom=$page.id title=$page.description}{/if}"
                            title="{$page.description|escape}"

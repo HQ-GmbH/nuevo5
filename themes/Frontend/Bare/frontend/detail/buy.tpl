@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_detail_buy"}
     <form name="sAddToBasket" method="post" action="{url controller=checkout action=addArticle}" class="buybox--form" data-add-article="true" data-eventName="submit"{if $theme.offcanvasCart} data-showModal="false" data-addArticleUrl="{url controller=checkout action=ajaxAddArticleCart}"{/if}>
         {block name="frontend_detail_buy_configurator_inputs"}
@@ -65,7 +67,7 @@
 
                                     {block name='frontend_detail_buy_quantity_select'}
                                         <div class="select-field">
-                                            <select id="sQuantity" name="sQuantity" class="quantity--select">
+                                            <select aria-label="{s name="CartColumnQuantity" namespace="frontend/checkout/cart_header"}{/s}" id="sQuantity" name="sQuantity" class="quantity--select">
                                                 {section name="i" start=$sArticle.minpurchase loop=$maxQuantity step=$sArticle.purchasesteps}
                                                     <option value="{$smarty.section.i.index}">{$smarty.section.i.index}{if $sArticle.packunit} {$sArticle.packunit}{/if}</option>
                                                 {/section}

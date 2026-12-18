@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -328,6 +331,8 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
         }
 
         $placeholder = "placeholder=\"{$element['label']}$requiredFieldSnippet\"";
+        // nuevo5 (R5, WCAG 1.3.1/4.1.2): accessible name for fields whose label is not a placeholder or <label>
+        $ariaLabel = sprintf('aria-label="%s"', htmlspecialchars(trim(strip_tags((string) $element['label'])), ENT_QUOTES));
 
         switch ($element['typ']) {
             case 'password':
@@ -411,11 +416,12 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $checked = '';
                 }
                 $output .= sprintf(
-                    "<input type=\"%s\" class=\"%s %s\" %s value=\"%s\" id=\"%s\" name=\"%s\"%s/>\r\n",
+                    "<input type=\"%s\" class=\"%s %s\" %s %s value=\"%s\" id=\"%s\" name=\"%s\"%s/>\r\n",
                     $element['typ'],
                     $element['class'],
                     $requiredField,
                     $requiredFieldAria,
+                    $ariaLabel,
                     $element['value'],
                     $element['name'],
                     $element['name'],
@@ -491,9 +497,10 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             case 'select':
                 $values = explode(';', $element['value']);
                 $output .= sprintf(
-                    "<select class=\"%s %s\" %s id=\"%s\" name=\"%s\">\r\n\t", $element['class'],
+                    "<select class=\"%s %s\" %s %s id=\"%s\" name=\"%s\">\r\n\t", $element['class'],
                     $requiredField,
                     $requiredFieldAria,
+                    $ariaLabel,
                     $element['name'],
                     $element['name']
                 );
@@ -528,8 +535,9 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                         $checked = ' checked';
                     }
 
+                    // nuevo5 (R5): each option inside its <label>, so that it has an accessible name
                     $output .= sprintf(
-                        '<input type="radio" class="%s %s" value="%s" id="%s" name="%s"%s> %s ',
+                        '<label><input type="radio" class="%s %s" value="%s" id="%s" name="%s"%s> %s</label> ',
                         $element['class'],
                         $requiredField,
                         $value,

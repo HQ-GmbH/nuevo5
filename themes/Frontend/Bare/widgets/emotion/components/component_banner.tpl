@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="widget_emotion_component_banner"}
     {$dataFileInfoWidth = $Data.fileInfo.width}
     {if $dataFileInfoWidth === null}
@@ -75,7 +77,7 @@
                             {foreach $Data.bannerMapping as $mapping}
                                 <a href="{$mapping.link}"
                                    class="banner--mapping-link"
-                                   aria-label="{$mapping.title|escape}"
+                                   aria-label="{$mapping.title|default:$Data.title|escape}"
                                    style="width:{({$mapping.width} / ({$dataFileInfoWidth} / 100))|round:3}%;
                                           height:{({$mapping.height} / ({$dataFileInfoHeight} / 100))|round:3}%;
                                           left:{({$mapping.x} / ({$dataFileInfoWidth} / 100))|round:3}%;
