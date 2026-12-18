@@ -1007,4 +1007,51 @@ foreach ($flysystemMethods as $method => $replacement) {
     ];
 }
 
+// psr/http-message 2.0 (docs/handbuch/STICHPUNKTE.md, "psr/http-message 2: Änderungen für Plugins"). Report only; the
+// return types are listed from the interfaces of psr/http-message 2.0 and have to be verified against the package
+// source once composer.lock contains version 2.0.
+$psr7MessageMethods = [
+    'getProtocolVersion', 'withProtocolVersion', 'getHeaders', 'hasHeader', 'getHeader', 'getHeaderLine', 'withHeader',
+    'withAddedHeader', 'withoutHeader', 'getBody', 'withBody', 'getRequestTarget', 'withRequestTarget', 'getMethod',
+    'withMethod', 'getUri', 'withUri', 'getServerParams', 'getCookieParams', 'withCookieParams', 'getQueryParams',
+    'withQueryParams', 'getUploadedFiles', 'withUploadedFiles', 'withParsedBody', 'getAttributes', 'withAttribute',
+    'withoutAttribute', 'getStatusCode', 'withStatus', 'getReasonPhrase',
+];
+$psr7StreamMethods = [
+    '__toString', 'close', 'getSize', 'tell', 'eof', 'isSeekable', 'seek', 'rewind', 'isWritable', 'write', 'isReadable',
+    'read', 'getContents',
+];
+$psr7UriMethods = [
+    'getScheme', 'getAuthority', 'getUserInfo', 'getHost', 'getPort', 'getPath', 'getQuery', 'getFragment', 'withScheme',
+    'withUserInfo', 'withHost', 'withPort', 'withPath', 'withQuery', 'withFragment', '__toString',
+];
+$psr7UploadedFileMethods = ['getStream', 'moveTo', 'getSize', 'getError', 'getClientFilename', 'getClientMediaType'];
+$rules['psr7-return-types'] = [
+    'title' => 'Eigene PSR-7-Klasse ohne Rückgabetypen (psr/http-message 2)',
+    'step' => 'D5',
+    'severity' => 'error',
+    'outcome' => 'blocked',
+    'anchor' => 'psr-http-message-2-aenderungen-fuer-plugins',
+    'hint' => '`psr/http-message` 2.0 deklariert an den Methoden der PSR-7-Interfaces Rückgabetypen (z. B. `getBody(): StreamInterface`). Eigene Klassen, die diese Interfaces implementieren, brauchen dieselben Rückgabetypen, sonst enden sie beim Laden mit einem Fatal Error. Mit den Typen laufen sie auch unter `psr/http-message` 1.1. Reine Aufrufer sind nicht betroffen.',
+    'match' => [
+        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\MessageInterface', 'Psr\Http\Message\RequestInterface', 'Psr\Http\Message\ServerRequestInterface', 'Psr\Http\Message\ResponseInterface'], 'methods' => $psr7MessageMethods, 'missingReturnType' => true],
+        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\StreamInterface'], 'methods' => $psr7StreamMethods, 'missingReturnType' => true],
+        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\UriInterface'], 'methods' => $psr7UriMethods, 'missingReturnType' => true],
+        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\UploadedFileInterface'], 'methods' => $psr7UploadedFileMethods, 'missingReturnType' => true],
+    ],
+    'details' => [
+        'getBody' => 'getBody(): StreamInterface',
+        'getUri' => 'getUri(): UriInterface',
+        'getStream' => 'getStream(): StreamInterface',
+        'getStatusCode' => 'getStatusCode(): int',
+        'getMethod' => 'getMethod(): string',
+        'getHeaders' => 'getHeaders(): array',
+        'getContents' => 'getContents(): string',
+        'close' => 'close(): void',
+        'moveTo' => 'moveTo(string $targetPath): void',
+        'getSize' => 'getSize(): ?int',
+        'getPort' => 'getPort(): ?int',
+    ],
+];
+
 return $rules;
