@@ -28,7 +28,8 @@ export const vuetify = createVuetify({
       nuevo5: {
         dark: false,
         // warning and success darker than Vuetify's defaults: text in tonal chips and alerts keeps a contrast of at least 4.5:1
-        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020', warning: '#8A4F00', success: '#1B5E20' },
+        // primary: nuevo5 petrol (build/branding/nuevo5-signet.svg), white text on it 6.1:1
+        colors: { primary: '#0B6E69', secondary: '#4A6572', error: '#B00020', warning: '#8A4F00', success: '#1B5E20' },
       },
     },
   },

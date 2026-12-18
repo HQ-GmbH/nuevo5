@@ -9,6 +9,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-18
 
 ### Geändert
+- **Neues Backend im nuevo5-Erscheinungsbild** (2026-12-18). Die Anmeldeseite unter `/admin/` zeigt das nuevo5-Signet mit Wortmarke und „Verwaltung“, die Kopfleiste das Signet, der Browser-Tab das Signet als Favicon. Hauptfarbe ist Petrol `#0B6E69` aus `build/branding/nuevo5-signet.svg` statt Blau (weiße Schrift darauf 6,1 : 1).
+  - Signet als Komponente `admin-app/src/components/BrandSignet.vue`, im Seitenquelltext gezeichnet (keine Bildanfrage, keine Data-URL für die Content-Security-Policy); Favicon `admin-app/src/assets/nuevo5-signet.svg`.
 - **Bestellungen mit Buchungsbelegen werden nicht mehr gelöscht** (2026-12-18, Roadmap C3b1; `engine/Nuevo5/AdminApi/Controller/OrderController.php`, Vue-Seite „Bestellungen (Vorschau)“, `docs/admin-api/README.md`, `openapi.yaml`, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/STICHPUNKTE.md`).
   - `DELETE /v1/orders/{id}` lehnt Bestellungen mit Rechnung, Gutschrift, Stornorechnung oder einer eigenen Dokumentart ab: `409` mit `code: accounting_documents` und den Dokumentnummern. Grund: Aufbewahrungspflicht für Buchungsbelege (GoBD, § 147 AO, § 14b UStG). Bestellungen nur mit Lieferscheinen werden wie bisher gelöscht, mit ihren PDF-Dateien.
   - Die Vorschau-Seite nennt die Dokumentnummern und empfiehlt Stornieren.

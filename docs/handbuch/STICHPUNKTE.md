@@ -1373,6 +1373,7 @@
 
 - Was: neue Oberfläche des Backends unter `https://<shop>/admin/` (Stand 17.12.2026, Schritt C1b, Grundgerüst). Das bisherige Backend unter `/backend/` bleibt unverändert nutzbar.
 - Anmeldung: mit Benutzer und Passwort des Backends; eine Anmeldung gilt für beide Backends.
+- Erscheinungsbild (seit 18.12.2026): Anmeldeseite mit nuevo5-Signet und Wortmarke, Signet in der Kopfleiste und als Favicon, Hauptfarbe Petrol `#0B6E69`. Vorlage aller Logos: `build/branding/nuevo5-signet.svg`.
 - Menü: zeigt die Bereiche, für die die Rolle Rechte hat. Module, die es im neuen Backend noch nicht gibt, öffnen sich aus dem bisherigen Backend eingebettet in die Seite (Kompatibilitätsmodus, Stand 17.12.2026: C1c in Arbeit); das gilt auch für Menüeinträge von Plugins. Oben rechts im Modul: „In neuem Tab öffnen“.
 - Bisheriges Backend in fremden Seiten: Es lässt sich nur noch von der eigenen Domain einbetten.
 - Sprache: Deutsch oder Englisch, oben rechts umschaltbar.
