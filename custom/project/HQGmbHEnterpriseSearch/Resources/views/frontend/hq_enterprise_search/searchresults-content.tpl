@@ -12,11 +12,22 @@
    "Shopware" is a registered trademark of shopware AG. This project is
    not an official product of shopware AG.
 *}
-<div class="main-search--results" id="es-suggest"
+<div class="main-search--results" id="es-suggest" aria-busy="false"
      data-search-url="{url controller="search"}"
-     data-suggest-url="{url module="widgets" controller="EnterpriseSearch" action="search" fullPath _seo=$ajaxSeoSupport}">
+     data-suggest-url="{url module="widgets" controller="EnterpriseSearch" action="search" fullPath _seo=$ajaxSeoSupport}"
+     data-status-results="{"{s name='ajaxSearchStatusResults'}%count% Treffer für „%term%“.{/s}"|escape}"
+     data-status-none="{"{s name='ajaxSearchStatusNone'}Keine Treffer für „%term%“.{/s}"|escape}"
+     data-status-options="{"{s name='ajaxSearchStatusOptions'}%options% Vorschläge, Auswahl mit den Pfeiltasten nach oben und unten.{/s}"|escape}">
     {block name="frontend_hq_enterprise_search_searchresults-content"}
         <div class="block-group">
+
+            {* Visible loading state; the popup is additionally marked with aria-busy *}
+            {block name="frontend_hq_enterprise_search_searchresults_loading"}
+                <div class="hq-es--loading is--hidden" aria-hidden="true">
+                    <span class="hq-es--spinner"></span>
+                    <span class="hq-es--loading-text">{s name='ajaxSearchLoading'}Suche läuft …{/s}</span>
+                </div>
+            {/block}
 
             {block name="frontend_hq_enterprise_search_searchresults_listbox"}
                 <div class="hq-es--listbox" role="listbox" aria-label="{"{s name='ajaxSearchListboxLabel'}Suchvorschläge{/s}"|escape}">
@@ -81,3 +92,6 @@
         </div>
     {/block}
 </div>
+
+{* Polite live region for the number of hits; kept outside the popup so it is never display:none *}
+<div class="hq-es--status hq-es--visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>

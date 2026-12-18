@@ -149,6 +149,9 @@
             var me = this,
                     prefix;
 
+            me.$status = me.$el.find('.hq-es--status').first();
+            me.$loadingRow = me.$results.find('.hq-es--loading').first();
+            me.statusTimeout = 0;
             me.$listbox = me.$results.find('.hq-es--listbox').first();
 
             if (!me.$listbox.length) {
@@ -262,6 +265,76 @@
                 } catch (e) {
                     $option[0].scrollIntoView(false);
                 }
+            }
+        },
+
+        /**
+         * Writes a message into the polite live region. The region is cleared
+         * first so that an identical message is announced again.
+         */
+        announce: function (message) {
+            var me = this;
+
+            if (!me.$status || !me.$status.length) {
+                return;
+            }
+
+            if (me.statusTimeout) {
+                window.clearTimeout(me.statusTimeout);
+            }
+
+            me.$status.text('');
+
+            if (!message) {
+                return;
+            }
+
+            me.statusTimeout = window.setTimeout(function () {
+                me.$status.text(message);
+            }, 100);
+        },
+
+        /**
+         * Announces the number of hits and of selectable suggestions.
+         */
+        updateStatus: function (response) {
+            var me = this,
+                    texts = me.$results.data() || {},
+                    count = parseInt(response.totalCount, 10) || 0,
+                    optionCount = me.getVisibleOptions().length,
+                    message;
+
+            if (count > 0) {
+                message = String(texts.statusResults || '');
+            } else {
+                message = String(texts.statusNone || '');
+            }
+
+            message = message.replace('%count%', count).replace('%term%', response.term);
+
+            if (optionCount > 0 && texts.statusOptions) {
+                message += ' ' + String(texts.statusOptions).replace('%options%', optionCount);
+            }
+
+            me.announce($.trim(message));
+        },
+
+        /**
+         * Shows or hides the loading state: aria-busy on the popup, the spinner
+         * in the field and a visible text row inside the open popup.
+         */
+        setLoading: function (isLoading) {
+            var me = this;
+
+            me.$results.attr('aria-busy', isLoading ? 'true' : 'false');
+            me.$el.find(me.opts.selector.form).toggleClass('is--loading', isLoading);
+
+            if (me.$loader && me.$loader.length) {
+                me.$loader.stop(true, true)[isLoading ? 'show' : 'hide']();
+            }
+
+            if (me.$loadingRow && me.$loadingRow.length) {
+                me.$loadingRow.toggleClass(me.opts.class.hidden, !isLoading);
             }
         },
 
@@ -585,6 +658,7 @@
             me.setActiveOption(null);
             if (searchTerm.length <= 0) {
                 me.closeResult(false);
+                me.announce('');
                 return;
             }
 
@@ -592,6 +666,7 @@
                 me.lastSearchAjax.abort();
             }
 
+            me.setLoading(true);
             me.lastSearchAjax = $.ajax({
                 'url': me.opts.suggestUrl,
                 'data': {
@@ -599,6 +674,12 @@
                 },
                 'success': function (response) {
                     me.compareResult(response);
+                },
+                'complete': function (jqXHR) {
+                    // Aborted requests complete as well; only the latest one ends the loading state
+                    if (jqXHR === me.lastSearchAjax) {
+                        me.setLoading(false);
+                    }
                 }
             });
         },
@@ -639,11 +720,17 @@
             });
 
             data['q'] = searchterm;
+            me.setLoading(true);
             me.lastSearchAjax = $.ajax({
                 'url': me.opts.suggestUrl,
                 'data': data,
                 'success': function (response) {
                     me.compareResult(response);
+                },
+                'complete': function (jqXHR) {
+                    if (jqXHR === me.lastSearchAjax) {
+                        me.setLoading(false);
+                    }
                 }
             });
         },
@@ -668,6 +755,7 @@
             me.showFilterResult(response, response.elasticConfig.displayFilter);
             me.registerResizeEvents();
             me.displayModal();
+            me.updateStatus(response);
         },
 
         showResult: function (response) {

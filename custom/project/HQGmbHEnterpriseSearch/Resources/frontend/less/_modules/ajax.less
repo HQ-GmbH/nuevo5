@@ -304,6 +304,36 @@
         color: @text-color;
     }
 
+    // Loading row: spinner plus text, so the state is not conveyed by colour alone
+    .hq-es--loading {
+        .unitize-padding(10, 20, 10, 20);
+        display: flex;
+        align-items: center;
+        color: @text-color-dark;
+        font-weight: @font-bold-weight;
+        border-bottom: 1px solid @border-color;
+
+        .hq-es--loading-text {
+            color: @text-color-dark;
+        }
+
+        &.is--hidden {
+            display: none !important;
+        }
+    }
+
+    .hq-es--spinner {
+        .unitize-width(16);
+        .unitize-height(16);
+        .unitize(margin-right, 10);
+        flex: 0 0 auto;
+        display: inline-block;
+        border-radius: 100%;
+        border: 2px solid @border-color;
+        border-top-color: @text-color-dark;
+        animation: keyframe--spin 1s linear infinite;
+    }
+
     // Listbox wraps the floated product and additional blocks
     .hq-es--listbox {
         clear: both;
@@ -373,6 +403,19 @@
         z-index: 20000 !important;
     }
 }
+// Content for screen readers only (live region)
+.hq-es--visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 html.hq_es--remove-overflow{
     overflow-x: visible;
 }
