@@ -19,7 +19,7 @@
             {s name="did_you_mean"}Did you mean:{/s}
             {foreach $HQGmbHEnterpriseSearchSuggestion AS $term}
                 <li class="navigation--entry">
-                    <a class='navigation--link' href="{url controller='search' sSearch=$term}"><span class="entry--name">{$term}</span></a>
+                    <a class='navigation--link' href="{url controller='search' sSearch=$term}"><span class="entry--name">{$term|escape}</span></a>
                 </li>
             {/foreach}
         </ul>

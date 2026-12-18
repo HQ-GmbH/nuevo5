@@ -1219,10 +1219,11 @@
             }
 
             $.each(matches, function (i, match) {
+                // Suggested terms come unescaped from the statistics table, so render them as text
                 var $item = $('<li>', {
                     html: $('<a>', {
-                        href: me.opts.searchUrl + '?q=' + match.encoded,
-                        html: match.highlighted
+                        href: me.opts.searchUrl + '?q=' + encodeURIComponent(match.encoded),
+                        text: match.encoded
                     })
                 });
 
@@ -1277,7 +1278,10 @@
                         })
                     });
                     if (match.cover) {
-                        $item.find('a').html("<img src='" + match.cover + "' alt='" + match.title + "'/>");
+                        $item.find('a').empty().append($('<img>', {
+                            src: match.cover,
+                            alt: match.title
+                        }));
                     } else {
                         $item.find('a').html(match.highlighted);
                     }
@@ -1416,7 +1420,7 @@
                 var $item = $('<li>', {
                     html: $('<a>', {
                         href: match.link,
-                        html: match.title,
+                        text: match.title,
                         title: match.title
                     })
                 });
@@ -1452,7 +1456,7 @@
                 var $item = $('<li>', {
                     html: $('<a>', {
                         href: match.link,
-                        html: match.title,
+                        text: match.title,
                         title: match.title
                     })
                 });
@@ -1465,7 +1469,7 @@
 
         renderResponseButton: function (term) {
             var me = this,
-                    resultsLink = me.opts.searchUrl + '?q=' + term;
+                    resultsLink = me.opts.searchUrl + '?q=' + encodeURIComponent(term);
             $(me.opts.selector.resultsButton).attr('href', resultsLink);
             $(me.opts.selector.searchResultsCountTerm).text('"' + term + '"');
         },
