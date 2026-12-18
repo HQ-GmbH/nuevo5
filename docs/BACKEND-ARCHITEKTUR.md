@@ -110,7 +110,39 @@ Ablauf für Betreiber: [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-an
 | M1c1 | Stand: in Arbeit seit 17.12.2026. Uploads, Zustimmung, Vergleich, angepasste Kopie und Download über die Admin-API (`/v1/plugin-migration/jobs`) | Unit-Tests für Uploads, Besitzer, Ablauf, Grenzen und ZIP-Datei; Funktionstests für die Endpunkte, Rechte und abgelehnte Dateien |
 | M1c2 | Stand: in Arbeit seit 17.12.2026. Vue-Modul im neuen Backend (Seite „Plugin anpassen“): Upload, Bericht mit den drei Ergebnissen, Zustimmung mit Vorlage zum Kopieren, Vergleich je Datei, Download | Durchlauf auf einem Testshop mit einem Open-Source-Plugin und einem ohne erkannte Lizenz |
 | M1c3 | Stand: in Arbeit seit 17.12.2026. Angepasstes Plugin direkt aus dem Tool im Testshop installieren und aktivieren (entschieden am 17.12.2026), in zwei Anfragen (`install` kopiert und trägt ein, `activate` installiert und aktiviert, weil der Kernel neue Plugins erst ab der nächsten Anfrage kennt); `nikic/php-parser` als Laufzeit-Abhängigkeit; Menüeintrag nur für Administratoren; Hinweis für nginx | Funktionstest: Installation einer angepassten Kopie, vorhandenes Plugin wird nicht überschrieben; Durchlauf auf den Testshops |
-| M1c4 | Verarbeitung großer Plugins im Hintergrund mit Fortschritt | wird mit dem Schritt festgelegt |
+| M1c4 | Verarbeitung großer Plugins im Hintergrund mit Fortschritt. Entschieden am 17.12.2026: über eine allgemeine Warteschlange im Kern mit Cron bzw. Worker (siehe Roadmap, Hintergrundverarbeitung), nicht über schrittweise Anfragen des Browsers. Messwerte vom 17.12.2026 (PHP 8.3): 1.122 Dateien 1,5 s, 4.172 Dateien 7,1 s, 6.451 Dateien 15,2 s; höchster Speicherbedarf 264 MB beim Parsen einzelner großer Dateien | wird mit dem Schritt festgelegt |
+
+## Module der Welle 1 (C3)
+
+Stand: entschieden am 17.12.2026.
+
+- Reihenfolge: Kunden (C3a), Bestellungen (C3b), Artikel (C3c).
+- Umfang: Jedes Modul wird vollständig mit allen Funktionen des Ext-JS-Moduls umgesetzt, bevor das nächste beginnt. Grundlage ist eine Funktionsliste je Modul, erstellt aus dem Quelltext des Ext-JS-Moduls (`themes/Backend/ExtJs/backend/<modul>/`) und des Backend-Controllers; sie ist zugleich die Abnahmeliste.
+- Speichern über die Ressourcen der REST-API (`Shopware\Components\Api\Resource\Customer`, `Order`, `Article`), damit Doctrine-Ereignisse und Plugin-Hooks wie bisher laufen. Wo das Ext-JS-Modul eigene Ereignisse des Backend-Controllers auslöst, werden sie geprüft und, wo Plugins sie nutzen, ebenfalls ausgelöst.
+- Einführung: Das Vue-Modul erscheint zusätzlich als „Neu (Vorschau)“ im Menü. Das klassische Modul bleibt Standard, bis die Dev-Shops das Vue-Modul freigeben. Plugins, die das Ext-JS-Modul erweitern (eigene Reiter oder Felder), bleiben im klassischen Modul nutzbar.
+- Bestellungen: Beim Ändern des Bestell- oder Zahlungsstatus erscheint wie im klassischen Backend ein Dialog mit der Statusmail, deren Text vor dem Versand bearbeitet werden kann.
+- Rechte: dieselben ACL-Ressourcen und Rechte wie das Ext-JS-Modul (`customer`, `order`, `article`).
+- Personenbezogene Daten: Listen und Antworten der Admin-API enthalten nur die Felder, die das Modul anzeigt; Protokolle der Admin-API enthalten keine Kundendaten.
+
+| Schritt | Inhalt | Abnahme |
+|---|---|---|
+| C3a | Kunden: Funktionsliste aus dem Ext-JS-Modul, Admin-API, Vue-Modul; Teilschritte siehe unten | Funktionstests je Funktion der Liste; Durchlauf auf den Dev-Shops im Vergleich mit dem klassischen Modul |
+| C3b | Bestellungen, mit Statusmail-Dialog | wie C3a |
+| C3c | Artikel, mit Varianten | wie C3a |
+
+Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste des Ext-JS-Moduls (`themes/Backend/ExtJs/backend/customer/`, Controller `Customer`, `CustomerQuickView`, `CustomerStream`, `Address`):
+
+| Schritt | Inhalt |
+|---|---|
+| C3a1 | Kundenliste: Spalten, Filter, Suche und Sortierung wie im Ext-JS-Modul, Seitengröße, Löschen auch mehrerer Kunden (mit Stream-Zuordnungen und Suchindex wie bisher) |
+| C3a2 | Detail: Stammdaten mit Prüfung auf dem Server (auch E-Mail-Adresse), Kundennummer, Passwort, Freitextfelder, Kennzahlen (Bestellungen, Umsatz), Schutz gegen gleichzeitiges Bearbeiten |
+| C3a3 | Adressen: Liste, anlegen, bearbeiten, löschen, Standard-Rechnungs- und Lieferadresse, Freitextfelder |
+| C3a4 | Bestellungen des Kunden mit Umsatzdiagramm |
+| C3a5 | Aktionen: entsperren, „Als Kunde einloggen“, Gast in Kundenkonto umwandeln |
+| C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
+| C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
+
+Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 
 ## Sicherheit
 
