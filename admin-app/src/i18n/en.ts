@@ -3,6 +3,7 @@
 export default {
   app: { title: 'nuevo5 – Administration', skipToContent: 'Skip to content' },
   login: {
+    subtitle: 'Administration',
     title: 'Sign in',
     username: 'User name',
     password: 'Password',

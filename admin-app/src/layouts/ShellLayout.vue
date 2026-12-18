@@ -7,6 +7,7 @@ import { mdiLogout, mdiTranslate } from '@mdi/js';
 import { inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import BrandSignet from '../components/BrandSignet.vue';
 import LegalNotice from '../components/LegalNotice.vue';
 import MainMenu from '../components/MainMenu.vue';
 import { legacyBackendUrl, type AdminConfig } from '../config';
@@ -46,7 +47,8 @@ async function logout(): Promise<void> {
   <a href="#main" class="skip-link">{{ t('app.skipToContent') }}</a>
   <v-app-bar color="primary" density="comfortable">
     <v-app-bar-nav-icon :aria-label="t('shell.toggleMenu')" @click="drawer = !drawer" />
-    <v-app-bar-title>nuevo5</v-app-bar-title>
+    <BrandSignet :size="30" outline class="ml-1" />
+    <v-app-bar-title class="ml-3">nuevo5</v-app-bar-title>
     <v-btn :href="legacyBackendUrl(config)" target="_blank" rel="noopener" variant="text">{{ t('shell.classicBackend') }}</v-btn>
     <v-menu>
       <template #activator="{ props }">
