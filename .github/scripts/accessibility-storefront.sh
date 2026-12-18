@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# nuevo5 – modified version of Shopware 5
+# Copyright (c) 2026 HQ GmbH and contributors
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+#
+# Automated accessibility test of the storefront (docs/ROADMAP.md, R5; docs/REFERENZ-TESTSET.md):
+# compiles the theme of a freshly installed shop with demo data ("make init"), starts the PHP built-in
+# web server and runs tests/accessibility/storefront-axe.mjs (axe-core, WCAG 2.1 A/AA) against it.
+# Report: $A11Y_REPORT_DIR/report.md and report.json, also in $GITHUB_STEP_SUMMARY.
+#
+# Expects the variables of the CI job: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, SW_HOST,
+# SW_BASE_PATH, and "npm ci" in tests/accessibility. Uses only the demo data, sends nothing outside
+# the runner.
+set -euo pipefail
+
+sql=(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "-p$DB_PASSWORD" "$DB_NAME" -N -B)
+work="$(mktemp -d)"
+export A11Y_BASE_URL="http://${SW_HOST}${SW_BASE_PATH}"
+export A11Y_REPORT_DIR="${A11Y_REPORT_DIR:-$PWD/var/accessibility-report}"
+
+echo "=== Theme kompilieren"
+php bin/console sw:cache:clear
+php bin/console sw:theme:cache:generate
+
+echo "=== Testdaten aus den Demodaten"
+# Leaf category of the default shop with the most products (listing with filter).
+A11Y_CATEGORY_ID="$("${sql[@]}" -e "
+    SELECT c.id FROM s_categories c
+    JOIN s_articles_categories_ro ro ON ro.categoryID = c.id
+    WHERE c.active = 1 AND c.blog = 0 AND c.path LIKE '%|3|%'
+      AND NOT EXISTS (SELECT 1 FROM s_categories child WHERE child.parent = c.id)
+    GROUP BY c.id ORDER BY COUNT(*) DESC, c.id LIMIT 1")"
+# Active article with a standard configurator (variants selectable on the detail page) and stock.
+A11Y_VARIANT_ID="$("${sql[@]}" -e "
+    SELECT a.id FROM s_articles a
+    JOIN s_article_configurator_sets s ON s.id = a.configurator_set_id AND s.type = 0
+    WHERE a.active = 1
+      AND EXISTS (SELECT 1 FROM s_articles_details d WHERE d.articleID = a.id AND d.active = 1 AND d.instock > 0)
+    ORDER BY a.id LIMIT 1")"
+# The article of the order test in reference-smoke.sh.
+A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE ordernumber = 'SW10239' LIMIT 1")"
+A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"
+export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID
+export A11Y_SEARCH="${A11Y_SEARCH:-Sommer}"
+# Demo customer of the demo data (test values, as in reference-smoke.sh).
+export A11Y_CUSTOMER_EMAIL='test@example.com'
+export A11Y_CUSTOMER_PASSWORD='shopware'
+echo "Kategorie=$A11Y_CATEGORY_ID Variantenartikel=$A11Y_VARIANT_ID Warenkorbartikel=$A11Y_CART_ID Kontaktformular=$A11Y_FORM_ID"
+for name in A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID; do
+    if [[ -z "${!name}" ]]; then
+        echo "::error::$name nicht in den Demodaten gefunden"
+        exit 1
+    fi
+done
+
+echo "=== Webserver starten"
+# Several workers: the browser loads pages, assets and XHR requests in parallel.
+PHP_CLI_SERVER_WORKERS=4 php -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
+    -S "$SW_HOST" shopware.php > "$work/server.log" 2>&1 &
+server_pid=$!
+on_exit() {
+    local status=$?
+    if [[ "$status" -ne 0 ]]; then
+        echo "--- letzte 50 Zeilen von server.log"
+        tail -n 50 "$work/server.log" 2> /dev/null || true
+        echo "--- letzte 50 Zeilen des PHP-Fehlerlogs"
+        tail -n 50 "$work/php-errors.log" 2> /dev/null || true
+    fi
+    kill "$server_pid" 2> /dev/null || true
+    rm -rf "$work"
+    exit "$status"
+}
+trap on_exit EXIT
+for _ in $(seq 1 30); do
+    curl -s -o /dev/null "$A11Y_BASE_URL/" && break
+    sleep 1
+done
+
+echo "=== axe-core (WCAG 2.1 A/AA)"
+node tests/accessibility/storefront-axe.mjs

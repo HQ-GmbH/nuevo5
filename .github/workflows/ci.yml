@@ -354,6 +354,112 @@ jobs:
             -   name: Referenz-Testset (Teil 1)
                 run: bash .github/scripts/reference-smoke.sh
 
+    # Automated accessibility test of the storefront (docs/ROADMAP.md, R5, stage 1): axe-core with the WCAG 2.0/2.1
+    # A and AA rules in a headless Chrome against the reference test shop (demo data, theme nuevo5). Report as
+    # artifact and step summary. The job fails on violations with impact "critical" (barriers that block a function
+    # completely, e.g. form fields or buttons without a name) and if a page cannot be checked; "serious" and below
+    # are reported only. Not yet part of "CI-Ergebnis" (stage 2 after R5 is done). playwright-core and axe-core are
+    # development tools of the CI (tests/accessibility/package-lock.json), not shipped; Playwright downloads no
+    # browser, the Google Chrome of the runner image is used.
+    accessibility:
+        name: Barrierefreiheit Storefront (axe-core)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 40
+        services:
+            mysql:
+                image: mysql:8.0
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.3'
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, session, simplexml, xml, zip, zlib
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off
+
+            -   uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+                with:
+                    node-version-file: admin-app/.nvmrc
+
+            -   name: Environment
+                run: |
+                    php -v
+                    node --version
+                    google-chrome --version
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-8.3-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-8.3-
+
+            -   name: npm ci (axe-core, playwright-core)
+                run: |
+                    if [ ! -f tests/accessibility/package-lock.json ]; then
+                        echo "::warning::tests/accessibility/package-lock.json fehlt, wird erzeugt (Artefakt accessibility-lockfile)"
+                        npm install --package-lock-only --ignore-scripts --prefix ./tests/accessibility
+                    fi
+                    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --ignore-scripts --prefix ./tests/accessibility
+
+            -   name: Upload generated lock file
+                if: ${{ hashFiles('tests/accessibility/package-lock.json') != '' }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: accessibility-lockfile
+                    path: tests/accessibility/package-lock.json
+                    retention-days: 7
+
+            -   name: Licences of the test tools
+                run: node tests/accessibility/check-licenses.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
+            -   name: Install shop with demo data (make init)
+                run: make init
+
+            -   name: axe-core (WCAG 2.1 A/AA)
+                env:
+                    A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report
+                    A11Y_FAIL_ON: critical
+                run: bash .github/scripts/accessibility-storefront.sh
+
+            -   name: Upload report
+                if: ${{ always() }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: accessibility-report
+                    path: ${{ runner.temp }}/accessibility-report
+                    retention-days: 30
+                    if-no-files-found: warn
+
     # The test suite and the reference test set on PHP 8.4 and 8.5 (required since Roadmap Phase B, B8;
     # probe jobs from B0 to B7). The lock file is resolved for PHP 8.3 (config.platform.php) and allows
     # 8.3 to 8.5 (require.php). PHPStan and PHP-CS-Fixer run once, in the job tests (PHP 8.3). The jobs
