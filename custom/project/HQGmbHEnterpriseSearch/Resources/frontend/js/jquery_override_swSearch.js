@@ -54,7 +54,9 @@
 
                 'searchResultsCount': '.searchResultsCount',
                 'searchResultsCountTerm': '.searchResultsCountTerm',
-                'searchResultsNoResult': '.search--results-no-result'
+                'searchResultsNoResult': '.search--results-no-result',
+                'noResults': '.hq-es--no-results',
+                'noResultsTitle': '.hq-es--no-results-title-text'
             };
 
             me.opts.class = {
@@ -771,13 +773,13 @@
                     && (!response.emotionSuggestion.length || !response.elasticConfig.displayEmotions)
                     ) {
                 $(me.opts.selector.searchResultsCount).parent().parent().hide();
-                me.$el.find(me.opts.selector.results).find('.list--products.product--box:not(.ajax--products)').show();
+                me.toggleNoResults(true, response.term);
             } else if (!response.totalCount) {
                 $(me.opts.selector.searchResultsCount).parent().parent().hide();
-                me.$el.find(me.opts.selector.results).find('.list--products.product--box:not(.ajax--products)').hide();
+                me.toggleNoResults(false);
             } else {
                 $(me.opts.selector.searchResultsCount).parent().parent().show();
-                me.$el.find(me.opts.selector.results).find('.list--products.product--box:not(.ajax--products)').hide();
+                me.toggleNoResults(false);
             }
 
             //render left Side
@@ -796,6 +798,27 @@
             if (!StateManager.isCurrentState('xs')) {
                 $('body').on(me.getEventName('click touchstart'), $.proxy(me.onClickBody, me));
             }
+        },
+
+        /**
+         * Shows the "no hits" panel with a hint instead of an empty box.
+         * Search term suggestions are rendered in the listbox group "terms".
+         */
+        toggleNoResults: function (show, term) {
+            var me = this,
+                    $panel = me.$results.find(me.opts.selector.noResults).first(),
+                    title;
+
+            if (!$panel.length) {
+                return;
+            }
+
+            if (show) {
+                title = String($panel.data('title') || '').replace('%term%', term || '');
+                $panel.find(me.opts.selector.noResultsTitle).text(title);
+            }
+
+            $panel.toggleClass(me.opts.class.hidden, !show);
         },
 
         onClickBody: function (event) {

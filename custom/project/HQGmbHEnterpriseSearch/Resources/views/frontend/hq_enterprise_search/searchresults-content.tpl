@@ -29,13 +29,20 @@
                 </div>
             {/block}
 
+            {* Shown instead of an empty box; suggestions follow in the listbox group "terms" *}
+            {block name="frontend_hq_enterprise_search_searchresults_no_results"}
+                <div class="hq-es--no-results is--hidden" data-title="{"{s name='ajaxSearchNoResultsTitle'}Keine Treffer für „%term%“{/s}"|escape}">
+                    <p class="hq-es--no-results-title">
+                        <i class="icon--info" aria-hidden="true"></i>
+                        <span class="hq-es--no-results-title-text"></span>
+                    </p>
+                    <p class="hq-es--no-results-hint">{s name='ajaxSearchNoResultsHint'}Prüfen Sie die Schreibweise oder versuchen Sie es mit einem allgemeineren oder kürzeren Suchbegriff.{/s}</p>
+                </div>
+            {/block}
+
             {block name="frontend_hq_enterprise_search_searchresults_listbox"}
                 <div class="hq-es--listbox" role="listbox" aria-label="{"{s name='ajaxSearchListboxLabel'}Suchvorschläge{/s}"|escape}">
                     <div class="block block--products" role="none" data-no-image="{link file='frontend/_public/src/img/no-picture.jpg'}">
-                        {* no search results *}
-                        <ul class="list--products product--box" role="none">
-                            <li class="search--results-no-result" role="none">{s namespace="frontend/search/ajax" name="SearchAjaxNoResults"}{/s}</li>
-                        </ul>
                         <div data-group="products" role="group">
                             <div class="es-title" role="presentation">{s name='ajaxSearchResultsProductsHeadline'}Produktvorschläge{/s}</div>
                             <ul class="list--products ajax--products product--box" role="none" data-empty="{"{s name='ajaxSearchResultsProductsNoData'}Keine Produktvorschläge vorhanden{/s}"|escape}"></ul>

@@ -60,9 +60,35 @@
                     }
                 }
             }
+        }
 
-            > ul.list--products{
-                display: none;
+        .hq-es--no-results {
+            .unitize-padding(20, 20, 10, 20);
+            clear: both;
+
+            .hq-es--no-results-title {
+                .unitize(font-size, 16);
+                .unitize(margin-bottom, 5);
+                font-weight: @font-bold-weight;
+                color: @text-color-dark;
+
+                .icon--info {
+                    .unitize(margin-right, 8);
+                    color: @text-color-dark;
+                }
+
+                span {
+                    color: @text-color-dark;
+                }
+            }
+
+            .hq-es--no-results-hint {
+                margin: 0;
+                color: @text-color;
+            }
+
+            &.is--hidden {
+                display: none !important;
             }
         }
 
@@ -403,6 +429,54 @@
         z-index: 20000 !important;
     }
 }
+// Search page: hint and suggestions below the "no results" message
+.hq-es--no-results-page {
+    .unitize(margin-bottom, 20);
+
+    .hq-es--no-results-page-hint {
+        color: @text-color;
+    }
+
+    .hq-es--no-results-page-headline {
+        .unitize(font-size, 16);
+        .unitize(margin-bottom, 10);
+        color: @text-color-dark;
+    }
+
+    .hq-es--no-results-page-list {
+        display: flex;
+        flex-wrap: wrap;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .hq-es--no-results-page-entry {
+        .unitize(margin-right, 10);
+        .unitize(margin-bottom, 10);
+    }
+
+    .hq-es--no-results-page-link {
+        .unitize(min-height, 44);
+        .unitize-padding(0, 15, 0, 15);
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid @border-color;
+        border-radius: 3px;
+        color: @text-color-dark;
+        text-decoration: underline;
+
+        &:hover {
+            background: @gray-light;
+        }
+
+        &:focus-visible {
+            outline: 2px solid @text-color-dark;
+            outline-offset: 2px;
+        }
+    }
+}
+
 // Content for screen readers only (live region)
 .hq-es--visually-hidden {
     position: absolute !important;

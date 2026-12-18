@@ -37,6 +37,7 @@
                         {block name='frontend_search_message_no_results'}
                             {s name="SearchFuzzyHeadlineNoResult" assign="snippetSearchFuzzyHeadlineNoResult"}{/s}
                             {include file="frontend/_includes/messages.tpl" type="warning" content=$snippetSearchFuzzyHeadlineNoResult}
+                            {include file="frontend/hq_enterprise_search/search/no_results.tpl"}
                         {/block}
                     {else}
 
