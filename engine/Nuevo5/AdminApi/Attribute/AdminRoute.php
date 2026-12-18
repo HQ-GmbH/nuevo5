@@ -60,8 +60,9 @@ final class AdminRoute
         if (preg_match('/^[a-z0-9_.]+$/', $name) !== 1) {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": the name may contain a-z, 0-9, "_" and "." only.', $name));
         }
+        // Privileges of the core may be camel case, e.g. "order:deleteDocument"
         if ($acl !== self::ACL_PUBLIC && $acl !== self::ACL_AUTHENTICATED
-            && preg_match('/^[a-z0-9_]+:[a-z0-9_]+$/', $acl) !== 1) {
+            && preg_match('/^[a-z0-9_]+:[a-zA-Z0-9_]+$/', $acl) !== 1) {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": acl must be "public", "authenticated" or "resource:privilege".', $name));
         }
         if ($version < 1) {

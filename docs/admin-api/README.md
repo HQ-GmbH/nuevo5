@@ -450,7 +450,33 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `{
 
 ### `GET /v1/orders/{id}/documents` – Dokumente einer Bestellung
 
-Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `name` in der Sprache des Benutzers), `number` und `amount`, neueste zuerst. Öffnen und Erzeugen folgen in Schritt C3b6. `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `key`, `name` in der Sprache des Benutzers), `number`, `amount` und `accounting` (Buchungsbeleg: alle Dokumentarten außer dem Lieferschein; solche Dokumente bleiben unverändert erhalten, siehe unten), neueste zuerst. `404` bei unbekannter Bestellung.
+
+### `GET /v1/orders/document-options` – Auswahl für das Dokumentformular
+
+Angemeldet, Recht `order` / `read`. `types` (Dokumentarten mit `id`, `key`, `name` in der Sprache des Benutzers und `accounting`) und `vouchers` (Einzelgutscheine mit freien Codes: `id`, `description`, `code`, `value`, `percental`, `minimumCharge`), wie die Auswahllisten des Ext-JS-Moduls.
+
+### `POST /v1/orders/{id}/documents` – Dokument erzeugen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `typeId`. Optionen wie im Reiter „Dokumente“ des Ext-JS-Moduls: `taxFree` (Netto-Beleg), `invoiceNumber` (Nummer der zugehörigen Rechnung, höchstens 30 Zeichen), `displayDate` und `deliveryDate` (`YYYY-MM-DD`; ohne `displayDate` das heutige Datum), `comment` (Dokumentkommentar, höchstens 5.000 Zeichen), `voucherId` (Einzelgutschein aus `GET /v1/orders/document-options`; ein freier Code wird wie dort dem Kunden zugeordnet) und `overwrite`. Erzeugt wird über die Dokumentkomponente des Kerns (`Shopware_Components_Document`, Ereignisse `Shopware_Models_Order_Document_Filter_Config` und `Shopware_Components_Document_*` wie bisher); Nummer, Betrag und PDF-Datei wie dort. Abweichungen vom Ext-JS-Modul:
+
+- Hat die Bestellung schon ein Dokument dieser Art, wird ein Buchungsbeleg (Rechnung, Gutschrift, Stornorechnung, eigene Dokumentart) nicht neu erzeugt: `409` mit `code: accounting_document_exists` und den Nummern in `documents`. Der Kern würde Datum, Betrag und PDF des vorhandenen Belegs unter derselben Nummer überschreiben (GoBD: Belege bleiben unverändert). Ein Lieferschein wird nur mit `"overwrite": true` neu erzeugt, sonst `409` mit `code: document_exists` (das Ext-JS-Modul fragte vorher nach).
+- Eine Stornorechnung bekommt wie im Kern die Nummer der Rechnung, die sie storniert (`invoiceNumber`); ohne Angabe die der neuesten Rechnung der Bestellung. Hat die Bestellung keine Rechnung, ist `invoiceNumber` Pflicht (`422`, `code: required`); der Kern hätte sie mit der Nummer 0 gespeichert.
+- Der Kommentar ist reiner Text: Zeilenumbrüche bleiben erhalten, HTML wird nicht übernommen (die Vorlagen geben den Kommentar als HTML aus).
+
+Antwort `201` mit `document` (das neue Dokument wie bei `GET`) und `items` (alle Dokumente der Bestellung).
+
+### `GET /v1/orders/{id}/documents/preview` – Vorschau
+
+Angemeldet, Recht `order` / `update` (wie beim Erzeugen). Die Optionen wie beim Erzeugen als Parameter (`typeId` Pflicht, `taxFree` als `1`/`0`), ohne `voucherId` und `overwrite`. Antwort: die PDF-Datei (`application/pdf`, zum Anzeigen im Browser). Es wird nichts gespeichert und keine Nummer vergeben; wie im Ext-JS-Modul ohne Gutschein, weil der Kern dabei einen Gutscheincode zuordnen würde.
+
+### `GET /v1/orders/{id}/documents/{documentId}/file` – Dokument öffnen
+
+Angemeldet, Recht `order` / `read`. Die PDF-Datei des Dokuments, mit `download=1` als Download. Dateiname ist die Dokumentnummer, gefiltert über `Shopware_Controllers_Order_OpenPdf_FilterName` wie im Ext-JS-Modul. `404`, wenn das Dokument nicht zu dieser Bestellung gehört oder die Datei fehlt.
+
+### `DELETE /v1/orders/{id}/documents/{documentId}` – Lieferschein löschen
+
+Angemeldet, Recht `order` / `deleteDocument` (wie im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. Löscht einen Lieferschein mit seiner PDF-Datei. Buchungsbelege (alle anderen Dokumentarten) bleiben erhalten: `409` mit `code: accounting_document` (GoBD, § 147 AO, § 14b UStG). Das Ext-JS-Modul löschte jede Dokumentart. Eine Rechnung wird stattdessen mit einer Stornorechnung oder Gutschrift ausgeglichen. Antwort `204`.
 
 ### `GET /v1/orders/{id}` – Bestellung
 
