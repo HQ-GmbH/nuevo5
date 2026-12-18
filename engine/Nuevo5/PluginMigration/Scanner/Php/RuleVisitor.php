@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner\Php;
 
+use Nuevo5\PluginMigration\Support\PdoFetchMode;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -537,6 +538,18 @@ final class RuleVisitor extends NodeVisitorAbstract
                 }
             }
             if (!$found) {
+                return false;
+            }
+        }
+        if (isset($matcher['fetchMode']) || isset($matcher['fetchModeNot'])) {
+            $mode = PdoFetchMode::canonical($args, fn (Name $name): string => (string) $this->types->className($name));
+            if ($mode === null) {
+                return false;
+            }
+            if (isset($matcher['fetchMode']) && !\in_array($mode, (array) $matcher['fetchMode'], true)) {
+                return false;
+            }
+            if (isset($matcher['fetchModeNot']) && ($mode === '' || \in_array($mode, (array) $matcher['fetchModeNot'], true))) {
                 return false;
             }
         }

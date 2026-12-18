@@ -95,6 +95,47 @@ class PluginFixerTest extends TestCase
         yield 'flysystem visibility' => ['flysystem-visibility', '$v = \League\Flysystem\AdapterInterface::VISIBILITY_PRIVATE;', '$v = \League\Flysystem\Visibility::PRIVATE;'];
         yield 'array parameter type' => ['array-parameter-type', "use Doctrine\\DBAL\\Connection;\n\$t = [Connection::PARAM_STR_ARRAY];", "use Doctrine\\DBAL\\Connection;\n\$t = [\\Doctrine\\DBAL\\ArrayParameterType::STRING];"];
         yield 'directory separator' => ['directory-separator', '$p = __DIR__ . DS . \'a\';', '$p = __DIR__ . DIRECTORY_SEPARATOR . \'a\';'];
+        yield 'dbal fetchAll' => ['dbal-fetch-methods', '$rows = $c->fetchAll(\'SELECT 1\', [\'a\' => 1], [\\PDO::PARAM_INT]);', '$rows = $c->fetchAllAssociative(\'SELECT 1\', [\'a\' => 1], [\\PDO::PARAM_INT]);'];
+        yield 'dbal fetchAssoc' => ['dbal-fetch-methods', '$row = $c->fetchAssoc(\'SELECT 1\');', '$row = $c->fetchAssociative(\'SELECT 1\');'];
+        yield 'dbal fetchArray' => ['dbal-fetch-methods', '$row = $c->fetchArray(\'SELECT 1\', [1]);', '$row = $c->fetchNumeric(\'SELECT 1\', [1]);'];
+        yield 'dbal fetchColumn' => ['dbal-fetch-methods', '$id = $c->fetchColumn(\'SELECT 1\', []);', '$id = $c->fetchOne(\'SELECT 1\', []);'];
+        yield 'dbal fetch method of other case' => ['dbal-fetch-methods', '$id = $c->fetchcolumn(\'SELECT 1\');', '$id = $c->fetchOne(\'SELECT 1\');'];
+        yield 'dbal fetchColumn with column index unchanged' => ['dbal-fetch-methods', '$id = $c->fetchColumn(\'SELECT 1, 2\', [], 1);', '$id = $c->fetchColumn(\'SELECT 1, 2\', [], 1);'];
+        yield 'dbal fetchAll with four arguments unchanged' => ['dbal-fetch-methods', '$rows = $c->fetchAll(\'SELECT 1\', [], [], 1);', '$rows = $c->fetchAll(\'SELECT 1\', [], [], 1);'];
+        yield 'dbal fetchAll with named argument unchanged' => ['dbal-fetch-methods', '$rows = $c->fetchAll(sql: \'SELECT 1\');', '$rows = $c->fetchAll(sql: \'SELECT 1\');'];
+        yield 'dbal fetchAll on statement unchanged' => ['dbal-fetch-methods', '$rows = $c->executeQuery(\'SELECT 1\')->fetchAll(\\PDO::FETCH_COLUMN);', '$rows = $c->executeQuery(\'SELECT 1\')->fetchAll(\\PDO::FETCH_COLUMN);'];
+        yield 'dbal fetchColumn on result unchanged' => ['dbal-fetch-methods', '$id = $qb->execute()->fetchColumn();', '$id = $qb->execute()->fetchColumn();'];
+        yield 'dbal chained connection call' => ['dbal-fetch-methods', '$rows = $this->getConnection()->fetchAll(\'SELECT 1\');', '$rows = $this->getConnection()->fetchAllAssociative(\'SELECT 1\');'];
+        yield 'result fetchAll without mode' => ['dbal-result-fetch', '$r->fetchAll();', '$r->fetchAllAssociative();'];
+        yield 'result fetchAll assoc' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_ASSOC);', '$r->fetchAllAssociative();'];
+        yield 'result fetchAll num' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_NUM);', '$r->fetchAllNumeric();'];
+        yield 'result fetchAll column' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_COLUMN);', '$r->fetchFirstColumn();'];
+        yield 'result fetchAll key pair' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_KEY_PAIR);', '$r->fetchAllKeyValue();'];
+        yield 'result fetchAll unique assoc' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_UNIQUE | \\PDO::FETCH_ASSOC);', '$r->fetchAllAssociativeIndexed();'];
+        yield 'result fetchAll assoc unique reversed' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_ASSOC | \\PDO::FETCH_UNIQUE);', '$r->fetchAllAssociativeIndexed();'];
+        yield 'result fetchAll with imported PDO' => ['dbal-result-fetch', "use PDO;\n\$r->fetchAll(PDO::FETCH_COLUMN);", "use PDO;\n\$r->fetchFirstColumn();"];
+        yield 'result fetch without mode' => ['dbal-result-fetch', '$row = $r->fetch();', '$row = $r->fetchAssociative();'];
+        yield 'result fetch assoc' => ['dbal-result-fetch', '$row = $r->fetch(\\PDO::FETCH_ASSOC);', '$row = $r->fetchAssociative();'];
+        yield 'result fetch num' => ['dbal-result-fetch', '$row = $r->fetch(\\PDO::FETCH_NUM);', '$row = $r->fetchNumeric();'];
+        yield 'result fetch column' => ['dbal-result-fetch', '$id = $r->fetch(\\PDO::FETCH_COLUMN);', '$id = $r->fetchOne();'];
+        yield 'result fetchColumn' => ['dbal-result-fetch', '$id = $r->fetchColumn();', '$id = $r->fetchOne();'];
+        yield 'result fetchColumn zero' => ['dbal-result-fetch', '$id = $r->fetchColumn(0);', '$id = $r->fetchOne();'];
+        yield 'result of execute becomes executeQuery' => ['dbal-result-fetch', 'return $query->execute()->fetchAll(\\PDO::FETCH_COLUMN);', 'return $query->executeQuery()->fetchFirstColumn();'];
+        yield 'result of execute with parameters' => ['dbal-result-fetch', '$rows = $statement->execute([1])->fetchAll();', '$rows = $statement->executeQuery([1])->fetchAllAssociative();'];
+        yield 'result of executeQuery keeps its name' => ['dbal-result-fetch', '$ids = $c->executeQuery(\'SELECT 1\')->fetchAll(\\PDO::FETCH_COLUMN);', '$ids = $c->executeQuery(\'SELECT 1\')->fetchFirstColumn();'];
+        yield 'result fetch group unchanged' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_GROUP | \\PDO::FETCH_ASSOC);', '$r->fetchAll(\\PDO::FETCH_GROUP | \\PDO::FETCH_ASSOC);'];
+        yield 'result fetch group alone unchanged' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_GROUP);', '$r->fetchAll(\\PDO::FETCH_GROUP);'];
+        yield 'result fetch object unchanged' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_OBJ);', '$r->fetchAll(\\PDO::FETCH_OBJ);'];
+        yield 'result fetch both unchanged' => ['dbal-result-fetch', '$r->fetch(\\PDO::FETCH_BOTH);', '$r->fetch(\\PDO::FETCH_BOTH);'];
+        yield 'result fetch key pair unchanged' => ['dbal-result-fetch', '$r->fetch(\\PDO::FETCH_KEY_PAIR);', '$r->fetch(\\PDO::FETCH_KEY_PAIR);'];
+        yield 'result fetchAll with variable mode unchanged' => ['dbal-result-fetch', '$r->fetchAll($mode);', '$r->fetchAll($mode);'];
+        yield 'result fetchColumn with index unchanged' => ['dbal-result-fetch', '$r->fetchColumn(1);', '$r->fetchColumn(1);'];
+        yield 'result fetchAll with two arguments unchanged' => ['dbal-result-fetch', '$r->fetchAll(\\PDO::FETCH_CLASS, Foo::class);', '$r->fetchAll(\\PDO::FETCH_CLASS, Foo::class);'];
+        yield 'result fetchAll with unimported PDO in a namespace unchanged' => ['dbal-result-fetch', "namespace A;\n\$r->fetchAll(PDO::FETCH_COLUMN);", "namespace A;\n\$r->fetchAll(PDO::FETCH_COLUMN);"];
+        yield 'result fetchAll of a static call unchanged' => ['dbal-result-fetch', 'Foo::query()->fetchAll();', 'Foo::query()->fetchAll();'];
+        yield 'result fetchAll of another call unchanged' => ['dbal-result-fetch', '$this->load()->fetchAll(\\PDO::FETCH_COLUMN);', '$this->load()->fetchAll(\\PDO::FETCH_COLUMN);'];
+        yield 'connection fixer leaves a PDO mode alone' => ['dbal-fetch-methods', '$r->fetchAll(\\PDO::FETCH_COLUMN);', '$r->fetchAll(\\PDO::FETCH_COLUMN);'];
+        yield 'result fixer leaves connection arguments alone' => ['dbal-result-fetch', '$rows = $c->fetchAll(\'SELECT 1\', []);', '$rows = $c->fetchAll(\'SELECT 1\', []);'];
         yield 'namespaced DS unchanged' => ['directory-separator', '$p = Foo\DS;', '$p = Foo\DS;'];
     }
 
@@ -112,6 +153,60 @@ class PluginFixerTest extends TestCase
         $code = "<?php\n\$this->isMasterRequest();\n";
 
         static::assertNull(PluginFixer::createDefault()->fixCode($code, ['main-request' => [2 => true]], new FixContext(['ismasterrequest' => true])));
+    }
+
+    public function testDbalFetchRenameIsSkippedIfThePluginDeclaresTheMethod(): void
+    {
+        $code = "<?php\n\$this->fetchAll('SELECT 1');\n";
+
+        static::assertNull(PluginFixer::createDefault()->fixCode($code, ['dbal-fetch-methods' => [2 => true]], new FixContext(['fetchall' => true])));
+    }
+
+    public function testDbalFetchMethodsAreSplitIntoFixableAndManualFindings(): void
+    {
+        $directory = FixturePlugin::materialize('N5FixtureLegacy');
+        try {
+            $report = PluginScanner::createDefault()->scan($directory);
+            $outcomes = [];
+            foreach ($report->findings as $finding) {
+                if (str_starts_with($finding->rule->id, 'dbal-fetch-methods') || str_starts_with($finding->rule->id, 'dbal-result-fetch')) {
+                    $outcomes[$finding->rule->id] = $finding->outcome()->value;
+                }
+            }
+            ksort($outcomes);
+
+            static::assertSame(
+                [
+                    'dbal-fetch-methods' => 'adaptable',
+                    'dbal-fetch-methods-arguments' => 'blocked',
+                    'dbal-result-fetch' => 'works',
+                    'dbal-result-fetch-manual' => 'blocked',
+                    'dbal-result-fetch-removed' => 'adaptable',
+                ],
+                $outcomes
+            );
+
+            $patched = '';
+            foreach (PluginFixer::createDefault()->fix($report, $directory) as $patch) {
+                if (str_ends_with($patch->file, 'DoctrineUsage.php')) {
+                    $patched = $patch->after;
+                }
+            }
+            static::assertStringContainsString("\$this->connection->fetchAllAssociative('SELECT 1');", $patched);
+            static::assertStringContainsString("\$db->fetchOne('SELECT 1', []);", $patched);
+            static::assertStringContainsString("\$db->fetchColumn('SELECT 1, 2', [], 1);", $patched);
+            static::assertStringContainsString("\$db->executeQuery('SELECT 1')->fetchFirstColumn();", $patched);
+            static::assertStringContainsString('$qb->executeQuery()->fetchFirstColumn();', $patched);
+            static::assertStringContainsString("->executeQuery('SELECT 1, 2')->fetchAllKeyValue();", $patched);
+            static::assertStringContainsString('fetchAllAssociativeIndexed();', $patched);
+            static::assertStringContainsString('$result->fetchAll(\\PDO::FETCH_GROUP | \\PDO::FETCH_ASSOC);', $patched);
+            static::assertStringContainsString('$result->fetchColumn(2);', $patched);
+            static::assertStringContainsString('$statement->fetchAll();', $patched);
+            static::assertStringContainsString('$unknown->fetchAll(\\PDO::FETCH_COLUMN);', $patched);
+            static::assertStringContainsString('$statement->fetchAll();', $patched);
+        } finally {
+            FixturePlugin::remove($directory);
+        }
     }
 
     public function testFormattingAndCommentsArePreserved(): void

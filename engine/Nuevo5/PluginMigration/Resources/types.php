@@ -65,10 +65,17 @@ return [
         'Doctrine\DBAL\Connection' => [
             'createQueryBuilder' => 'Doctrine\DBAL\Query\QueryBuilder',
             'executeQuery' => 'Doctrine\DBAL\Result',
+            'executeCacheQuery' => 'Doctrine\DBAL\Result',
+            'query' => 'Doctrine\DBAL\Result',
             'prepare' => 'Doctrine\DBAL\Statement',
         ],
         'Doctrine\DBAL\Query\QueryBuilder' => [
             'executeQuery' => 'Doctrine\DBAL\Result',
+            'execute' => 'Doctrine\DBAL\Result',
+        ],
+        'Doctrine\DBAL\Statement' => [
+            'executeQuery' => 'Doctrine\DBAL\Result',
+            'execute' => 'Doctrine\DBAL\Result',
         ],
         'Zend_Db_Adapter_Abstract' => [
             'query' => 'Zend_Db_Statement_Interface',
@@ -95,6 +102,8 @@ return [
     // Parent classes and interfaces of known classes (only what the rules need; transitive).
     'parents' => [
         'Nuevo5\Components\Dbal\Connection' => ['Doctrine\DBAL\Connection'],
+        'Nuevo5\Doctrine\Dbal\Result' => ['Doctrine\DBAL\Result'],
+        'Nuevo5\Doctrine\Dbal\Statement' => ['Doctrine\DBAL\Statement'],
         'Nuevo5\Components\Dbal\QueryBuilder' => ['Doctrine\DBAL\Query\QueryBuilder'],
         'Shopware\Bundle\SearchBundleDBAL\QueryBuilder' => ['Doctrine\DBAL\Query\QueryBuilder'],
         'Shopware\Components\Model\ModelManager' => ['Doctrine\ORM\EntityManager'],

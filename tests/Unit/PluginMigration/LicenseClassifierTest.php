@@ -42,9 +42,18 @@ class LicenseClassifierTest extends TestCase
         yield 'or expression' => ['proprietary OR MIT', true];
         yield 'and expression' => ['MIT AND proprietary', false];
         yield 'and of open-source licences' => ['(MIT AND BSD-3-Clause)', true];
+        yield 'nuevo5 licence with plugin exception' => ['LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception', true];
+        yield 'nuevo5 licence in other case' => ['licenseref-NUEVO5-agpl-3.0-only-with-plugin-exception', true];
+        yield 'nuevo5 licence in an expression' => ['(MIT AND LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception)', true];
+        yield 'other licence reference' => ['LicenseRef-acme-proprietary', false];
         yield 'proprietary' => ['proprietary', false];
         yield 'empty' => ['', false];
         yield 'unknown' => ['Fixture Licence 1.0', false];
+    }
+
+    public function testNormalizeMapsTheNuevo5LicenceToAgpl(): void
+    {
+        static::assertSame('AGPL-3.0-only', LicenseClassifier::normalize('LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception'));
     }
 
     #[DataProvider('textProvider')]

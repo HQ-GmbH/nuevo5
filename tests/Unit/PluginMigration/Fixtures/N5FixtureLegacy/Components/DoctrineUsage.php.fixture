@@ -39,6 +39,26 @@ class DoctrineUsage
         $other->fetchColumn('SELECT 1'); // expect: dbal-fetch-methods
         $db = Shopware()->Container()->get('dbal_connection');
         $db->fetchAssoc('SELECT 1'); // expect: dbal-fetch-methods
+        $db->fetchColumn('SELECT 1', []); // expect: dbal-fetch-methods
+        $db->fetchColumn('SELECT 1, 2', [], 1); // expect: dbal-fetch-methods-arguments
+        $db->executeQuery('SELECT 1')->fetchAll(\PDO::FETCH_COLUMN); // expect: dbal-result-fetch
+    }
+
+    public function results(Connection $connection, \Doctrine\DBAL\Result $result, $unknown, $mode): void
+    {
+        $qb = $connection->createQueryBuilder();
+        $ids = $qb->execute()->fetchAll(\PDO::FETCH_COLUMN); // expect: dbal-querybuilder-execute, dbal-result-fetch
+        $pairs = $connection->executeQuery('SELECT 1, 2')->fetchAll(\PDO::FETCH_KEY_PAIR); // expect: dbal-result-fetch-removed
+        $row = $connection->prepare('SELECT 1')->execute()->fetch(\PDO::FETCH_NUM); // expect: dbal-result-fetch
+        $result->fetchAll(\PDO::FETCH_ASSOC | \PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
+        $result->fetchColumn(); // expect: dbal-result-fetch-removed
+        $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC); // expect: dbal-result-fetch-manual
+        $result->fetchColumn(2); // expect: dbal-result-fetch-manual
+        $statement = $connection->prepare('SELECT 1');
+        $statement->fetchAll(); // expect: dbal-result-fetch-manual
+        $result->fetchAllAssociative();
+        $result->fetchAll($mode);
+        $unknown->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     public function queryBuilder(): void

@@ -36,6 +36,15 @@ declare(strict_types=1);
 
 $connection = ['Doctrine\DBAL\Connection'];
 $dbalQueryBuilder = ['Doctrine\DBAL\Query\QueryBuilder'];
+$dbalStatement = ['Doctrine\DBAL\Statement'];
+// Fetch methods of results with their mode argument (matcher "fetchMode"/"fetchModeNot", Support/PdoFetchMode.php).
+// The receiver is a result of a known type; the types of execute(), executeQuery() and query() of the connection, the
+// query builder and prepared statements are known (Resources/types.php), so "$qb->execute()->fetchAll(...)" matches too.
+$resultFetch = static fn (array $methods, array $mode, bool $negate = false): array => [
+    ['type' => 'method_call', 'methods' => $methods, 'receiver' => ['Doctrine\DBAL\Result'], 'unknownReceiver' => false, $negate ? 'fetchModeNot' : 'fetchMode' => $mode],
+];
+$resultFetchModes = ['', 'FETCH_ASSOC', 'FETCH_NUM', 'FETCH_COLUMN'];
+$resultFetchRemovedModes = ['FETCH_KEY_PAIR', 'FETCH_ASSOC|FETCH_UNIQUE'];
 $entityManager = ['Doctrine\ORM\EntityManagerInterface'];
 $filesystem = ['League\Flysystem\FilesystemOperator', 'Shopware\Components\Filesystem\PrefixFilesystem'];
 $container = ['Shopware\Components\DependencyInjection\Container', 'Symfony\Component\DependencyInjection\ContainerInterface'];
@@ -50,14 +59,84 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Doctrine DBAL 3 hat diese Methoden der Verbindung entfernt; der Aufruf führt zu einem Fehler.',
+        'hint' => 'Doctrine DBAL 3 hat diese Methoden der Verbindung entfernt; der Aufruf führt zu einem Fehler. Das Tool benennt den Aufruf um (fetchAll → fetchAllAssociative, fetchAssoc → fetchAssociative, fetchArray → fetchNumeric, fetchColumn → fetchOne); gemeldet wird hier nur, was ohne Änderung der Argumente umgestellt werden kann.',
+        'fix' => ['fixer' => 'dbal-fetch-methods'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray', 'fetchColumn'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray']],
+            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray'], 'maxArgs' => 3],
+            ['type' => 'method_call', 'methods' => ['fetchColumn'], 'receiver' => $connection, 'maxArgs' => 2],
         ],
         'details' => [
             'fetchAll' => 'fetchAllAssociative()',
             'fetchAssoc' => 'fetchAssociative()',
             'fetchArray' => 'fetchNumeric()',
+            'fetchColumn' => 'fetchOne()',
+        ],
+    ],
+    'dbal-fetch-methods-arguments' => [
+        'title' => 'Entfernte Abrufmethoden der DBAL-Verbindung mit Spaltenindex oder zusätzlichen Argumenten',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Der Aufruf nutzt den Spaltenindex von fetchColumn() oder mehr Argumente, als die neue Methode kennt. fetchOne() liest immer die erste Spalte; bei einem anderen Index die Abfrage anpassen (gewünschte Spalte zuerst auswählen) oder fetchNumeric() verwenden und den Index im Ergebnis lesen. Das Tool baut diese Stellen nicht selbst um.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['fetchAll', 'fetchAssoc', 'fetchArray'], 'receiver' => $connection, 'unknownReceiver' => ['fetchArray'], 'minArgs' => 4],
+            ['type' => 'method_call', 'methods' => ['fetchColumn'], 'receiver' => $connection, 'minArgs' => 3],
+        ],
+        'details' => [
+            'fetchAll' => 'fetchAllAssociative()',
+            'fetchAssoc' => 'fetchAssociative()',
+            'fetchArray' => 'fetchNumeric()',
+            'fetchColumn' => 'fetchOne()',
+        ],
+    ],
+    'dbal-result-fetch' => [
+        'title' => 'Abrufmethoden fetch() und fetchAll() am DBAL-Ergebnis',
+        'step' => 'D1',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Das Ergebnis von DBAL 4 kennt `fetch()` und `fetchAll()` nicht mehr; das Ergebnis der Verbindung von nuevo5 bietet beide für die Modi ASSOC, NUM und COLUMN als Brücke an und meldet eine Deprecation (Kennung `dbal-result-fetch`, `dbal-result-fetchall`). Das Tool stellt auf die Methoden von DBAL 4 um und entfernt das Modus-Argument; ein Aufruf am Ergebnis von `QueryBuilder::execute()` wird dabei zu `executeQuery()`.',
+        'fix' => ['fixer' => 'dbal-result-fetch'],
+        'match' => $resultFetch(['fetchAll', 'fetch'], $resultFetchModes),
+        'details' => [
+            'fetchAll' => 'fetchAllAssociative(), fetchAllNumeric() oder fetchFirstColumn()',
+            'fetch' => 'fetchAssociative(), fetchNumeric() oder fetchOne()',
+        ],
+    ],
+    'dbal-result-fetch-removed' => [
+        'title' => 'Entfernte Abrufmethoden am DBAL-Ergebnis',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Diese Aufrufe führen am Ergebnis zu einem Fehler: `fetchAll(PDO::FETCH_KEY_PAIR)` → `fetchAllKeyValue()`, `fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC)` → `fetchAllAssociativeIndexed()`, `fetchColumn()` → `fetchOne()`. Das Tool stellt sie um und entfernt das Modus-Argument.',
+        'fix' => ['fixer' => 'dbal-result-fetch'],
+        'match' => array_merge(
+            $resultFetch(['fetchAll'], $resultFetchRemovedModes),
+            $resultFetch(['fetchColumn'], ['', '0'])
+        ),
+        'details' => [
+            'fetchAll' => 'fetchAllKeyValue() oder fetchAllAssociativeIndexed()',
+            'fetchColumn' => 'fetchOne()',
+        ],
+    ],
+    'dbal-result-fetch-manual' => [
+        'title' => 'Entfernte Abrufmethoden am DBAL-Ergebnis mit anderem Abrufmodus',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'Der Aufruf nutzt einen Abrufmodus oder ein Argument, das sich nicht mechanisch ersetzen lässt (z. B. `PDO::FETCH_GROUP`, `PDO::FETCH_OBJ`, `PDO::FETCH_CLASS`, `PDO::FETCH_BOTH`, ein Spaltenindex bei `fetchColumn()`), oder ruft die Abrufmethode an einer vorbereiteten Anweisung (`Doctrine\\DBAL\\Statement`) statt am Ergebnis von `execute()` auf. Ersatz von Hand: die Methoden `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`, `fetchAllKeyValue()`, `fetchAllAssociativeIndexed()` des Ergebnisses; bei vorbereiteten Anweisungen das Ergebnis von `execute()` oder `executeQuery()` verwenden. Das Tool baut diese Stellen nicht selbst um.',
+        'match' => array_merge(
+            $resultFetch(['fetchAll'], array_merge($resultFetchModes, $resultFetchRemovedModes), true),
+            $resultFetch(['fetch'], $resultFetchModes, true),
+            $resultFetch(['fetchColumn'], ['', '0'], true),
+            [['type' => 'method_call', 'methods' => ['fetchAll', 'fetch', 'fetchColumn'], 'receiver' => $dbalStatement, 'unknownReceiver' => false]]
+        ),
+        'details' => [
+            'fetchAll' => 'fetchAllAssociative(), fetchAllNumeric(), fetchFirstColumn()',
+            'fetch' => 'fetchAssociative(), fetchNumeric(), fetchOne()',
             'fetchColumn' => 'fetchOne()',
         ],
     ],
