@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Bundle\AccountBundle\Constraint\CustomerEmail;
+use Shopware\Bundle\AccountBundle\Service\CustomerUnlockServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ValidationException;
@@ -57,7 +58,10 @@ use Throwable;
  * browser. Like the Ext JS backend: protection against overwriting changes of others (field "changed"), setting
  * the first login when an account is activated, customer number from the number range if the shop manages them.
  *
- * Privileges of the resource "customer": "detail" to read, "update" to change, "create" to create.
+ * Actions of the side panel (step C3a5): unlocking an account locked after failed logins and turning a guest into a
+ * customer account, as the buttons of the Ext JS backend.
+ *
+ * Privileges of the resource "customer": "detail" to read, "update" to change and for the actions, "create" to create.
  */
 final class CustomerDetailController
 {
@@ -77,6 +81,7 @@ final class CustomerDetailController
         private readonly Shopware_Components_Snippet_Manager $snippets,
         private readonly EmailValidatorInterface $emailValidator,
         private readonly NumberRangeIncrementerInterface $numberIncrementer,
+        private readonly CustomerUnlockServiceInterface $unlockService,
     ) {
     }
 
@@ -201,6 +206,60 @@ final class CustomerDetailController
                 return $resource->update($id, $params);
             }, 'defaultAddress.');
             $this->afterSave($id, $checked['attributes'], $managedNumbers);
+            $this->connection->commit();
+        } catch (Throwable $exception) {
+            $this->connection->rollBack();
+            throw $exception;
+        }
+
+        return $this->load($id, $context);
+    }
+
+    /**
+     * Unlocks an account locked after failed logins (lock time and failed logins reset). Does not change "changed".
+     */
+    #[AdminRoute(path: '/customers/{id}/unlock', methods: ['POST'], name: 'customers.unlock', acl: 'customer:update', requirements: self::ID)]
+    public function unlock(Request $request, AdminApiContext $context): Response
+    {
+        $id = (int) $request->attributes->get('id');
+        if ($this->connection->fetchOne('SELECT id FROM s_user WHERE id = ?', [$id]) === false) {
+            throw ProblemException::notFound('Unknown customer.');
+        }
+        $this->unlockService->unlock($id);
+
+        return ResponseFactory::noContent();
+    }
+
+    /**
+     * Turns a guest into a customer account, as "Create account" in the Ext JS backend. The e-mail address must not
+     * belong to another account (409, code "email_taken"); a customer that is no guest answers 409, code "not_guest".
+     * The password stays the random one of the guest: the customer sets one with "Forgot password", or a new
+     * password is set with PUT. Answers with the customer as GET /customers/{id}.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/customers/{id}/convert-guest', methods: ['POST'], name: 'customers.convert_guest', acl: 'customer:update', requirements: self::ID)]
+    public function convertGuest(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        $current = $this->connection->fetchAssociative('SELECT email, accountmode, paymentID FROM s_user WHERE id = ?', [$id]);
+        if ($current === false) {
+            throw ProblemException::notFound('Unknown customer.');
+        }
+        if ((int) $current['accountmode'] !== 1) {
+            throw new ProblemException(409, 'Conflict', 'The customer is no guest.', 'about:blank', [], null, ['code' => 'not_guest']);
+        }
+        if ($this->emailTaken((string) $current['email'], $id, null)) {
+            throw new ProblemException(409, 'Conflict', 'Another customer account uses this e-mail address.', 'about:blank', [], null, ['code' => 'email_taken']);
+        }
+
+        $managedNumbers = (bool) $this->config->get('shopwareManagedCustomerNumbers');
+        $params = ['accountMode' => 0, 'paymentId' => (int) $current['paymentID']];
+        $this->connection->beginTransaction();
+        try {
+            $this->save(static fn (CustomerResource $resource) => $resource->update($id, $params), 'defaultAddress.');
+            // Like the Ext JS backend: the new account gets a number if the shop manages them
+            $this->afterSave($id, [], $managedNumbers);
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();

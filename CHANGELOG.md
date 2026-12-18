@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Kunden entsperren und Gäste umwandeln (Vorschau)** (2026-12-17, Roadmap C3a5, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Auf der Detailseite: „Entsperren“ bei einem nach Fehlversuchen gesperrten Konto, „Kundenkonto erstellen“ bei einem Gast (mit Bestätigung).
+  - Neue Endpunkte: `POST /v1/customers/{id}/unlock`, `POST /v1/customers/{id}/convert-guest`. Recht `customer` / `update`.
+  *New backend: unlocking customers and turning guests into customer accounts (preview).*
 - **Neues Backend: Bestellungen eines Kunden (Vorschau)** (2026-12-17, Roadmap C3a4, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Karte „Bestellungen“ auf der Detailseite: Umsatz je Monat als Säulendiagramm mit wählbarem Zeitraum und Tabellenansicht; Liste der Bestellungen mit Suche, Sortierung und Seiten; Bestellung im eingebetteten Bestellmodul öffnen.
   - Neue Endpunkte: `GET /v1/customers/{id}/orders`, `GET /v1/customers/{id}/orders/chart`. Rechte `customer` / `detail` und `order` / `read`.

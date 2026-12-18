@@ -36,6 +36,8 @@ const errors = ref<{ customer: Record<string, string>; attributes: Record<string
 const loading = ref(false);
 const saving = ref(false);
 const conflict = ref(false);
+const acting = ref(false);
+const confirmConvert = ref(false);
 const message = ref<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
 const creating = computed(() => props.id === undefined);
@@ -157,6 +159,41 @@ async function reloadAddresses(): Promise<void> {
   }
 }
 
+/** Unlocks an account locked after failed logins (C3a5). */
+async function unlock(): Promise<void> {
+  if (!customer.value) {
+    return;
+  }
+  acting.value = true;
+  try {
+    await session.api().post(`/customers/${customer.value.id}/unlock`, {});
+    customer.value = { ...customer.value, lockedUntil: null };
+    message.value = { type: 'success', text: t('customer.unlocked') };
+  } catch (error) {
+    message.value = { type: 'error', text: problemText(error) };
+  } finally {
+    acting.value = false;
+  }
+}
+
+/** Turns the guest into a customer account (C3a5); only without unsaved changes, because the form is reloaded. */
+async function convertGuest(): Promise<void> {
+  confirmConvert.value = false;
+  if (!customer.value) {
+    return;
+  }
+  acting.value = true;
+  try {
+    apply(await session.api().post<CustomerDetail>(`/customers/${customer.value.id}/convert-guest`, {}));
+    message.value = { type: 'success', text: t('customer.converted', { number: customer.value.number }) };
+  } catch (error) {
+    const code = error instanceof ApiError ? error.problem.code : undefined;
+    message.value = { type: 'error', text: code === 'email_taken' ? t('customer.convertEmailTaken') : code === 'not_guest' ? t('customer.notGuest') : problemText(error) };
+  } finally {
+    acting.value = false;
+  }
+}
+
 function newPassword(): void {
   password.value = generatePassword(settings.value?.minPasswordLength ?? 12);
   passwordRepeat.value = password.value;
@@ -253,7 +290,12 @@ onMounted(load);
                 <v-switch v-model="edit.active" :label="t('customers.active')" color="primary" hide-details />
               </v-col>
               <v-col v-if="customer?.lockedUntil" cols="12">
-                <v-alert type="info" variant="tonal" density="compact">{{ t('customer.locked', { until: dateTime(customer.lockedUntil) }) }}</v-alert>
+                <v-alert type="info" variant="tonal" density="compact">
+                  {{ t('customer.locked', { until: dateTime(customer.lockedUntil) }) }}
+                  <template #append>
+                    <v-btn variant="tonal" size="small" :loading="acting" @click="unlock">{{ t('customer.unlock') }}</v-btn>
+                  </template>
+                </v-alert>
               </v-col>
             </v-row>
           </v-card-text>
@@ -309,7 +351,23 @@ onMounted(load);
       <v-col v-if="customer" cols="12" lg="4">
         <v-card :title="t('customer.info')" class="mb-4">
           <v-card-text>
-            <v-alert v-if="customer.guest" type="info" variant="tonal" density="compact" class="mb-2">{{ t('customer.guestHint') }}</v-alert>
+            <v-alert v-if="customer.guest" type="info" variant="tonal" density="compact" class="mb-2">
+              {{ t('customer.guestHint') }}
+              <div class="mt-2">
+                <v-btn variant="tonal" size="small" :disabled="dirty" :loading="acting" @click="confirmConvert = true">{{ t('customer.convert') }}</v-btn>
+                <div v-if="dirty" class="text-caption mt-1">{{ t('customer.convertSaveFirst') }}</div>
+              </div>
+            </v-alert>
+            <v-dialog v-model="confirmConvert" max-width="480">
+              <v-card :title="t('customer.convert')">
+                <v-card-text>{{ t('customer.convertConfirm') }}</v-card-text>
+                <v-card-actions>
+                  <v-spacer />
+                  <v-btn @click="confirmConvert = false">{{ t('customers.cancel') }}</v-btn>
+                  <v-btn color="primary" variant="flat" @click="convertGuest">{{ t('customer.convert') }}</v-btn>
+                </v-card-actions>
+              </v-card>
+            </v-dialog>
             <dl class="info-list">
               <dt>{{ t('customer.registered') }}</dt><dd>{{ dateTime(customer.firstLogin) }}</dd>
               <dt>{{ t('customers.lastLogin') }}</dt><dd>{{ dateTime(customer.lastLogin) }}</dd>

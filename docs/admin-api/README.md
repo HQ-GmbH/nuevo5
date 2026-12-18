@@ -306,6 +306,14 @@ Angemeldet, Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 Angemeldet, Recht `customer` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie bei `PUT`, Pflicht: `email`, `customerGroupKey`, `languageShopId`, `firstname`, `lastname`, `newPassword`, `billingAddress` (und `salutation`, wenn die Anrede Pflicht ist). `billingAddress`: `salutation`, `title`, `company`, `department`, `vatId`, `firstname`, `lastname`, `street`, `additionalAddressLine1`, `additionalAddressLine2`, `zipcode`, `city`, `countryId`, `stateId`, `phone`; Pflichtfelder wie bei der Registrierung im Shop. Die Adresse wird Standard-Rechnungs- und Lieferadresse. Angelegt wird über die Kunden-Ressource der REST-API (Registrierungsdienst des Shops); es wird keine E-Mail versendet. Antwort `201` wie `GET`. Fehler der Adresse mit `billingAddress.<feld>`.
 
+### `POST /v1/customers/{id}/unlock` – Kundenkonto entsperren
+
+Angemeldet, Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Hebt die Sperre nach fehlgeschlagenen Anmeldungen auf (Sperrzeit und Zähler der Fehlversuche zurückgesetzt, über den Entsperrdienst des Shops). Ändert `changed` nicht. Antwort `204`, `404` bei unbekanntem Kunden.
+
+### `POST /v1/customers/{id}/convert-guest` – Gast in Kundenkonto umwandeln
+
+Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Wie „Konto erstellen“ im Ext-JS-Backend: Der Gast wird ein Kundenkonto und bekommt eine Kundennummer, wenn der Shop die Nummern vergibt. Es wird keine E-Mail versendet; das Passwort bleibt das zufällige des Gastes, der Kunde vergibt eins über „Passwort vergessen“ (oder ein neues Passwort mit `PUT`). Antwort wie `GET /v1/customers/{id}`. `409` mit `code: not_guest`, wenn der Kunde kein Gast ist, `code: email_taken`, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt.
+
 ### `GET /v1/customers/{id}/addresses` – Adressen eines Kunden
 
 Angemeldet, Recht `customer` / `detail`. Alle Adressen des Kunden (höchstens 500) mit `defaultBilling`/`defaultShipping`, Land und Bundesland (ID und Name) und Freitextfeldern; dazu die Beschreibung der Freitextfelder von `s_user_addresses_attributes` (`attributes`). `404` bei unbekanntem Kunden.

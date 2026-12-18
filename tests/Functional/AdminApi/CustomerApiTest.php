@@ -29,7 +29,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3), orders (step C3a4)
+ * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3), orders (step C3a4),
+ * unlocking and turning guests into accounts (step C3a5)
  * through the Admin API (docs/admin-api/README.md).
  */
 class CustomerApiTest extends TestCase
@@ -403,6 +404,47 @@ class CustomerApiTest extends TestCase
         foreach (['?from=2025-07-01&to=2025-06-30', '?from=2015-01-01&to=2025-06-30', '?from=2025-02-30', '?to=gestern'] as $invalid) {
             static::assertSame(400, $this->request('GET', $base . '/chart' . $invalid, $cookies)->getStatusCode(), $invalid);
         }
+    }
+
+    public function testUnlockAndConvertGuest(): void
+    {
+        $locked = $this->insertCustomer('Gesperrt', 'Jena', false, null);
+        $this->connection->executeStatement('UPDATE s_user SET lockeduntil = DATE_ADD(NOW(), INTERVAL 1 HOUR), failedlogins = 5 WHERE id = ?', [$locked]);
+        $guest = $this->insertCustomer('Gast', 'Gera', true, null);
+        $this->connection->executeStatement("UPDATE s_user SET customernumber = '' WHERE id = ?", [$guest]);
+        $account = $this->insertCustomer('Konto', 'Suhl', false, null);
+        $twin = $this->insertCustomer('Zwilling', 'Suhl', true, null);
+        $this->connection->executeStatement('UPDATE s_user SET email = (SELECT email FROM (SELECT email FROM s_user WHERE id = ?) AS a) WHERE id = ?', [$account, $twin]);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        static::assertNotNull($this->decode($this->request('GET', '/v1/customers/' . $locked, $cookies))['lockedUntil']);
+        static::assertSame(403, $this->request('POST', '/v1/customers/' . $locked . '/unlock', $cookies)->getStatusCode(), 'without CSRF token');
+        static::assertSame(204, $this->request('POST', '/v1/customers/' . $locked . '/unlock', $cookies, $writing)->getStatusCode());
+        $row = $this->connection->fetchAssociative('SELECT lockeduntil, failedlogins FROM s_user WHERE id = ?', [$locked]);
+        static::assertSame(['lockeduntil' => null, 'failedlogins' => 0], ['lockeduntil' => $row['lockeduntil'] ?? null, 'failedlogins' => (int) ($row['failedlogins'] ?? -1)]);
+        static::assertNull($this->decode($this->request('GET', '/v1/customers/' . $locked, $cookies))['lockedUntil']);
+        static::assertSame(404, $this->request('POST', '/v1/customers/999999999/unlock', $cookies, $writing)->getStatusCode());
+
+        static::assertSame(403, $this->request('POST', '/v1/customers/' . $guest . '/convert-guest', $cookies)->getStatusCode(), 'without CSRF token');
+        $response = $this->request('POST', '/v1/customers/' . $guest . '/convert-guest', $cookies, $writing);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $converted = $this->decode($response);
+        static::assertFalse($converted['guest']);
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT accountmode FROM s_user WHERE id = ?', [$guest]));
+        if ($this->getContainer()->get('config')->get('shopwareManagedCustomerNumbers')) {
+            static::assertNotSame('', $converted['number']);
+        }
+
+        $again = $this->request('POST', '/v1/customers/' . $guest . '/convert-guest', $cookies, $writing);
+        static::assertSame(409, $again->getStatusCode());
+        static::assertSame('not_guest', $this->decode($again)['code']);
+        $taken = $this->request('POST', '/v1/customers/' . $twin . '/convert-guest', $cookies, $writing);
+        static::assertSame(409, $taken->getStatusCode());
+        static::assertSame('email_taken', $this->decode($taken)['code']);
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT accountmode FROM s_user WHERE id = ?', [$twin]));
+        static::assertSame(404, $this->request('POST', '/v1/customers/999999999/convert-guest', $cookies, $writing)->getStatusCode());
     }
 
     /**

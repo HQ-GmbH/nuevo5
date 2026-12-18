@@ -135,6 +135,7 @@
             <argument type="service" id="snippets"/>
             <argument type="service" id="validator.email"/>
             <argument type="service" id="shopware.number_range_incrementer"/>
+            <argument type="service" id="shopware_account.customer_unlock_service"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
