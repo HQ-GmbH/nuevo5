@@ -104,6 +104,37 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(401, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config')->getStatusCode());
     }
 
+    public function testPluginListFollowsTheListSchema(): void
+    {
+        $this->login();
+        $cookies = $this->sessionCookie();
+
+        $schema = $this->decode($this->request('GET', '/v1/plugins/schema', $cookies));
+        static::assertSame('label', $schema['defaultSort']);
+        static::assertContains('hasConfig', array_column($schema['columns'], 'name'));
+
+        $found = $this->decode($this->request('GET', '/v1/plugins?filter%5Bname%5D=' . self::PLUGIN, $cookies));
+        static::assertSame(['total' => 1, 'page' => 1, 'limit' => 25], $found['meta']);
+        static::assertSame(self::PLUGIN, $found['data'][0]['name']);
+        static::assertTrue($found['data'][0]['hasConfig']);
+        static::assertTrue($found['data'][0]['installed']);
+        static::assertSame('2026-12-17', substr((string) $found['data'][0]['installedAt'], 0, 10));
+
+        $search = $this->decode($this->request('GET', '/v1/plugins?q=ConfigFixture&filter%5BhasConfig%5D=true&filter%5Bactive%5D=true', $cookies));
+        static::assertContains(self::PLUGIN, array_column($search['data'], 'name'));
+
+        $page = $this->decode($this->request('GET', '/v1/plugins?limit=2&page=2&sort=-installedAt,name', $cookies));
+        static::assertSame(2, $page['meta']['limit']);
+        static::assertSame(2, $page['meta']['page']);
+        static::assertLessThanOrEqual(2, \count($page['data']));
+        static::assertGreaterThan(2, $page['meta']['total']);
+
+        static::assertSame(400, $this->request('GET', '/v1/plugins?sort=translations', $cookies)->getStatusCode());
+        static::assertSame(400, $this->request('GET', '/v1/plugins?filter%5Bactive%5D%5Bcontains%5D=1', $cookies)->getStatusCode());
+        static::assertSame(400, $this->request('GET', '/v1/plugins?limit=1000', $cookies)->getStatusCode());
+        static::assertSame(401, $this->request('GET', '/v1/plugins')->getStatusCode());
+    }
+
     public function testInvalidValuesSaveNothing(): void
     {
         $csrf = $this->login();

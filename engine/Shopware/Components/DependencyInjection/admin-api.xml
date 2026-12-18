@@ -81,6 +81,11 @@
             <argument type="service" id="cache"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginConfigController" class="Nuevo5\AdminApi\Controller\PluginConfigController">
             <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
             <tag name="nuevo5.admin_api.controller"/>

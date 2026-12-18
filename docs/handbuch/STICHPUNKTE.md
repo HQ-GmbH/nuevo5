@@ -1387,6 +1387,7 @@
 <a id="plugin-konfiguration"></a>
 ### Plugin-Konfiguration im neuen Backend
 
+- Plugin-Liste: im neuen Backend unter „Plugins“ (Stand 17.12.2026, Schritt C2b), mit Suche nach Name, Bezeichnung und Hersteller, Filtern „Aktiv“, „Installiert“, „Konfiguration“ und Sortierung per Klick auf die Spaltenköpfe. Installieren, Aktivieren und Aktualisieren bleiben vorerst im Plugin-Manager des klassischen Backends.
 - Was: Einstellungen installierter Plugins aus ihrer `config.xml` im neuen Backend unter „Plugin-Konfiguration“ (Stand 17.12.2026, Schritt C2a). Das Formular entsteht automatisch aus der Beschreibung des Plugins; Plugins brauchen dafür keinen eigenen Code.
 - Shops: Auswahl des Shops über dem Formular. Felder ohne eigenen Wert sind als „geerbt“ markiert; „Zurücksetzen“ entfernt den eigenen Wert des Shops. Einstellungen für alle Shops sind nur im Hauptshop änderbar.
 - Passwörter: werden nie angezeigt, auch nicht im Netzwerkverkehr. Leer lassen behält das gespeicherte Passwort.

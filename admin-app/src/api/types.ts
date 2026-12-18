@@ -97,3 +97,39 @@ export interface ConfigurablePlugin {
   label: string;
   active: boolean;
 }
+
+/** Column of a list (schema ListSchema). */
+export interface ListColumnSchema {
+  name: string;
+  type: 'string' | 'integer' | 'boolean' | 'datetime';
+  sortable: boolean;
+  filters: string[];
+  searchable: boolean;
+}
+
+/** Answer of GET /v1/<area>/schema. */
+export interface ListSchema {
+  columns: ListColumnSchema[];
+  defaultSort: string;
+  maxLimit: number;
+}
+
+/** Answer of a list endpoint. */
+export interface ListPage<T> {
+  data: T[];
+  meta: { total: number; page: number; limit: number };
+}
+
+/** Entry of GET /v1/plugins. */
+export interface PluginListItem {
+  name: string;
+  label: string;
+  version: string;
+  author: string | null;
+  source: string;
+  active: boolean;
+  installed: boolean;
+  installedAt: string | null;
+  updatedAt: string | null;
+  hasConfig: boolean;
+}
