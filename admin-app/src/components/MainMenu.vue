@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { MenuItem } from '../api/types';
 import { opensLegacyModule } from '../legacy';
+import { pluginPageRoute } from '../modules';
 
 defineProps<{ items: MenuItem[] }>();
 </script>
@@ -17,6 +18,8 @@ defineProps<{ items: MenuItem[] }>();
       </template>
       <MainMenu :items="item.children" />
     </v-list-group>
+    <!-- Plugin with a Vue page (modules.ts): the entry exists only while the plugin is active -->
+    <v-list-item v-else-if="pluginPageRoute(item) !== null" :title="item.label" :to="{ name: pluginPageRoute(item) ?? 'home' }" />
     <!-- Compatibility mode (C1c): until a Vue module exists, the Ext JS module opens embedded -->
     <v-list-item v-else-if="opensLegacyModule(item)" :title="item.label" :to="{ name: 'legacy', params: { id: String(item.id) } }" />
   </template>

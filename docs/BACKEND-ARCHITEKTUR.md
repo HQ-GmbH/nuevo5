@@ -253,6 +253,15 @@ C3b5 (Positionen) im Vergleich mit dem Ext-JS-Modul:
 - Rechte wie dort: `order` `read` für Positionen und Auswahl, `order` `update` für Artikelsuche, Hinzufügen, Ändern und Löschen.
 - Noch im klassischen Modul: Dokumente (C3b6).
 
+## Seiten von Plugins im neuen Backend
+
+- Plugins können noch keinen Vue-Code in das neue Backend bringen (der Build enthält nur `admin-app/src`). Seiten mitgelieferter Plugins liegen deshalb in `admin-app` und werden in `admin-app/src/modules.ts` dem Menüeintrag des Plugins zugeordnet: Ext-JS-Controller des Eintrags → Name der Vue-Route.
+- `GET /v1/menu` liefert den Eintrag eines Plugins nur, solange das Plugin installiert und aktiv ist und die Rolle ihn sehen darf. Der Menüpunkt der Vue-Seite erscheint und verschwindet damit wie der Ext-JS-Eintrag; eine eigene Abfrage der Plugin-Liste oder ein eigener Menüeintrag ist nicht nötig. Ohne Zuordnung öffnet der Eintrag wie bisher das Ext-JS-Modul im Kompatibilitätsmodus (C1c).
+- Die Seite spricht nur die Endpunkte des Plugins an (`/v1/plugins/<plugin>/…`, siehe `docs/admin-api/plugins.md`). Wird sie direkt aufgerufen, obwohl das Plugin nicht aktiv ist, antworten diese mit 404 und die Seite sagt das; fehlende Rechte ergeben 403. Die Seite verlinkt das klassische Modul.
+- Texte der Seite stehen in einer eigenen Datei unter `admin-app/src/i18n/` und werden in `i18n/index.ts` unter einem eigenen Schlüssel eingebunden.
+- Erstes Beispiel: HQ Enterprise Suche (`HQGmbHEnterpriseSearch`), Route `hq-enterprise-search`, Endpunkte in `custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml`. Neuaufbau des Index und Abgleich des Backlogs laufen in Schritten (eine Anfrage je Schritt, Fortschritt in der Seite), wie die Kundenstreams; eine Warteschlange des Kerns gibt es noch nicht.
+- Später (offen): Vue-Code aus Plugins laden, ohne das neue Backend neu zu bauen.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.
