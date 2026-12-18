@@ -38,7 +38,7 @@ class AjaxPriceFacetHandler implements HandlerInterface, ResultHydratorInterface
 
     /**
      *
-     * @var HandlerInteface|ResultHydratorInterface
+     * @var HandlerInterface|ResultHydratorInterface
      */
     private $decorated;
     
@@ -80,6 +80,9 @@ class AjaxPriceFacetHandler implements HandlerInterface, ResultHydratorInterface
 //            return;
 //        }
 //
+        if (!isset($elasticResult['aggregations']['price'])) {
+            return;
+        }
         $data = $elasticResult['aggregations']['price'];
 
         if ($data['count'] <= 0) {

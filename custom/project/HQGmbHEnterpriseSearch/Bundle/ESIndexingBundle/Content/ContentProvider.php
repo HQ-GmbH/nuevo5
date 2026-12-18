@@ -41,7 +41,7 @@ class ContentProvider {
      */
     public function get($ids){
         $query = $this->getQuery($ids);
-        $data = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+        $data = $query->executeQuery()->fetchAllAssociative();
 
         $result = [];
         foreach ($data as $row) {

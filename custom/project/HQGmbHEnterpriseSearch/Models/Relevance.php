@@ -23,9 +23,9 @@ use Shopware\Components\Model\ModelEntity;
  * Description of Relevance
  *
  * @author christopher
- * @ORM\Entity
- * @ORM\Table(name="s_plugin_hq_enterprise_search_relevance")
  */
+#[ORM\Entity]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_relevance')]
 class Relevance extends ModelEntity {
 
     const QUERY_MATCH = 'match';
@@ -34,54 +34,51 @@ class Relevance extends ModelEntity {
 
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      *
      * @var string
-     * 
-     * @ORM\Column(type="string")
      */
+    #[ORM\Column(type: 'string')]
     private $name;
 
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $boost;
 
     /**
      *
      * @var string
-     * @ORM\Column(type="string")
      */
+    #[ORM\Column(type: 'string')]
     private $field;
 
     /**
      *
      * @var string
-     * @ORM\Column(type="string")
      */
+    #[ORM\Column(type: 'string')]
     private $queryType;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $shopId;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $active;
     
 

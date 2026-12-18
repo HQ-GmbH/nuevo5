@@ -22,90 +22,84 @@ use Doctrine\ORM\Mapping AS ORM;
  * Description of Statistics
  *
  * @author christopher
- * @ORM\Entity
- * @ORM\Table(name="s_plugin_hq_enterprise_search_statistics", uniqueConstraints={@ORM\UniqueConstraint(name="search_term", columns={"searchTerm"})})
  */
+#[ORM\Entity]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_statistics', uniqueConstraints: [new ORM\UniqueConstraint(name: 'search_term', columns: ['searchTerm'])])]
 class Statistics extends ModelEntity{
     
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer");
      */
+    #[ORM\Column(type: 'integer')]
     private $shopId;
 
     /**
      * @var
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="shopId", referencedColumnName="id")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
+    #[ORM\JoinColumn(name: 'shopId', referencedColumnName: 'id')]
     private $shop;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string")
      */
+    #[ORM\Column(type: 'string')]
     private $searchTerm;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="datetime")
      */
+    #[ORM\Column(type: 'datetime')]
     private $firstSearchDate;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="datetime")
      */
+    #[ORM\Column(type: 'datetime')]
     private $lastSearchDate;
 
     /**
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $searchesCount;
 
     /**
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $resultsCount;
     
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $minScore;
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $avgScore;/**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
-    private $maxScore;
+#[ORM\Column(type: 'float')]
+private $maxScore;
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $suggestions;
     
     function getId() {

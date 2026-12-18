@@ -75,7 +75,7 @@ class BlogSynchronizer implements SynchronizerInterface {
                 ->where('blog.id IN (:ids)')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%')
                 ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
     
     public function supports(): string {

@@ -74,7 +74,6 @@ class AjaxSearch implements SubscriberInterface {
             return;
         }
 
-        $view->addTemplateDir($this->pluginDirectory . '/Resources/views/frontend/search/fuzzy.tpl');
         $view->assign('HQGmbHEnterpriseSearchSynonymGroups', $synGroups);
     }
 

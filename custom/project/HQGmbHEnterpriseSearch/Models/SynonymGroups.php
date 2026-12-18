@@ -23,167 +23,140 @@ use Shopware\Models\Shop\Shop;
 
 /**
  * @author marcus
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_plugin_hq_enterprise_search_synonym_groups")
  */
+#[ORM\Entity(repositoryClass: Repository::class)]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_synonym_groups')]
 class SynonymGroups extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer");
      */
+    #[ORM\Column(type: 'integer')]
     private $shopId;
 
     /**
      * @var Shop
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Shop\Shop")
-     * @ORM\JoinColumn(name="shopId", referencedColumnName="id")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Shop\Shop::class)]
+    #[ORM\JoinColumn(name: 'shopId', referencedColumnName: 'id')]
     private $shop;
 
     /**
      * @var string ;
-     *
-     * @ORM\Column()
      */
+    #[ORM\Column]
     private $groupName;
 
     /**
      * @var ArrayCollection
-     *
-     * @ORM\OneToMany(
-     *      targetEntity="HQGmbHEnterpriseSearch\Models\Synonyms",
-     *      mappedBy="synonymGroup",
-     *      orphanRemoval=true,
-     *      cascade={"persist"}
-     * )
      */
+    #[ORM\OneToMany(targetEntity: \HQGmbHEnterpriseSearch\Models\Synonyms::class, mappedBy: 'synonymGroup', orphanRemoval: true, cascade: ['persist'])]
     private $synonyms;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $active = 0;
     
     /**
      * @var \DateTimeInterface
-     *
-     * @ORM\Column(type="datetime", nullable=true);
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private $normalSearchValidFrom;
     
     /**
      * @var \DateTimeInterface
-     *
-     * @ORM\Column(type="datetime", nullable=true);
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private $normalSearchValidTo;
     
     /**
      * @var string
-     *
-     * @ORM\Column(type="string");
      */
+    #[ORM\Column(type: 'string')]
     private $normalSearchRedirectUrl;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=true);
      */
+    #[ORM\Column(type: 'integer', nullable: true)]
     private $normalSearchEmotionId;
 
     /**
      * @var
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\Emotion\Emotion")
-     * @ORM\JoinColumn(name="normalSearchEmotionId",referencedColumnName="id")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\Emotion\Emotion::class)]
+    #[ORM\JoinColumn(name: 'normalSearchEmotionId', referencedColumnName: 'id')]
     private $normalSearchEmotion;
     
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", nullable=true);
      */
+    #[ORM\Column(type: 'integer', nullable: true)]
     private $normalSearchProductStreamId;
 
     /**
      * @var
-     *
-     * @ORM\ManyToOne(targetEntity="Shopware\Models\ProductStream\ProductStream")
-     * @ORM\JoinColumn(name="normalSearchProductStreamId",referencedColumnName="id")
      */
+    #[ORM\ManyToOne(targetEntity: \Shopware\Models\ProductStream\ProductStream::class)]
+    #[ORM\JoinColumn(name: 'normalSearchProductStreamId', referencedColumnName: 'id')]
     private $normalSearchProductStream;
 
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=true)
      */
+    #[ORM\Column(nullable: true)]
     private $normalSearchBanner = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=true)
      */
+    #[ORM\Column(nullable: true)]
     private $normalSearchLink = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text", nullable=true)
      */
+    #[ORM\Column(type: 'text', nullable: true)]
     private $normalSearchHeader = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text", nullable=true)
      */
+    #[ORM\Column(type: 'text', nullable: true)]
     private $normalSearchDescription = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=true)
      */
+    #[ORM\Column(nullable: true)]
     private $ajaxSearchBanner = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(nullable=true)
      */
+    #[ORM\Column(nullable: true)]
     private $ajaxSearchLink = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text", nullable=true)
      */
+    #[ORM\Column(type: 'text', nullable: true)]
     private $ajaxSearchHeader = '';
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text", nullable=true)
      */
+    #[ORM\Column(type: 'text', nullable: true)]
     private $ajaxSearchDescription = '';
 
     public function __construct()

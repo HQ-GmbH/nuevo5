@@ -76,7 +76,7 @@ class SupplierSynchronizer implements SynchronizerInterface{
                 ->where('supplier.id IN (:ids)')
                 ->setParameter('ids', $ids, \Doctrine\DBAL\ArrayParameterType::INTEGER);
 
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
     
     public function supports(): string {

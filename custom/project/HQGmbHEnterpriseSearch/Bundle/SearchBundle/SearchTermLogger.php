@@ -65,7 +65,7 @@ class SearchTermLogger implements SearchTermLoggerInterface {
             foreach ($facets AS $facet) {
                 if ($facet->getFacetName() == 'hq_enterprise_search_suggestion') {
                     $suggestion = $facet->getAttribute('suggestion');
-                    $suggestions = $suggestion['count'];
+                    $suggestions = (int) ($suggestion['count'] ?? 0);
                     break;
                 }
             }
@@ -83,13 +83,13 @@ class SearchTermLogger implements SearchTermLoggerInterface {
             $max = max($max, $score);
             $avg[] = $score;
         }
-        $avg = array_sum($avg) / count($avg);
+        $avg = $avg === [] ? 0 : array_sum($avg) / \count($avg);
 
-        $this->connection->executeUpdate(
+        $this->connection->executeStatement(
                 $sql, [
             'shopId' => $shop->getId(),
             'searchTerm' => $term,
-            'searchDate' => (new \DateTime())->format(\DateTime::ISO8601),
+            'searchDate' => (new \DateTime())->format('Y-m-d H:i:s'),
             'searchesCount' => 1,
             'resultsCount' => $result->getTotalCount(),
             'suggestions' => $suggestions,

@@ -39,7 +39,7 @@ class AjaxManufacturerFacetHandler implements HandlerInterface, ResultHydratorIn
 
     /**
      *
-     * @var HandlerInteface|ResultHydratorInterface
+     * @var HandlerInterface|ResultHydratorInterface
      */
     private $decorated;
 
@@ -101,7 +101,7 @@ class AjaxManufacturerFacetHandler implements HandlerInterface, ResultHydratorIn
                 $newValues = [];
                 foreach ($values AS $value) {
                     if(!$setting->getHidePossibleResults()){
-                        $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($value->getId(), $value->getLabel() . " ({$foo[$value->getId()]})", $value->isActive(), $value->getAttributes());
+                        $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($value->getId(), $value->getLabel() . ' (' . ($foo[$value->getId()] ?? 0) . ')', $value->isActive(), $value->getAttributes());
                     } else{
                         $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($value->getId(), $value->getLabel(), $value->isActive(), $value->getAttributes());
                     }

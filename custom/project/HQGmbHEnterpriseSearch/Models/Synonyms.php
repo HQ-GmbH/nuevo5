@@ -22,45 +22,36 @@ use Shopware\Components\Model\ModelEntity;
 /**
  *
  * @author marcus
- *
- * @ORM\Entity(repositoryClass="Repository")
- * @ORM\Table(name="s_plugin_hq_enterprise_search_synonyms")
  */
+#[ORM\Entity(repositoryClass: Repository::class)]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_synonyms')]
 class Synonyms extends ModelEntity
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $synonymGroupId;
 
     /**
      * @var SynonymGroups
-     *
-     * @ORM\ManyToOne(
-     *      targetEntity="HQGmbHEnterpriseSearch\Models\SynonymGroups",
-     *      inversedBy="synonyms",
-     *      cascade={"persist"}
-     * )
-     * @ORM\JoinColumn(name="synonymGroupId", referencedColumnName="id")
      */
+    #[ORM\ManyToOne(targetEntity: \HQGmbHEnterpriseSearch\Models\SynonymGroups::class, inversedBy: 'synonyms', cascade: ['persist'])]
+    #[ORM\JoinColumn(name: 'synonymGroupId', referencedColumnName: 'id')]
     private $synonymGroup;
 
     /**
      * @var string
-     *
-     * @ORM\Column()
      */
+    #[ORM\Column]
     private $name;
 
     public function __clone()

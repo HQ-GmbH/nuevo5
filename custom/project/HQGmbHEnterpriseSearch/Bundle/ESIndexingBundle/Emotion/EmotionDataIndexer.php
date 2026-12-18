@@ -108,7 +108,7 @@ class EmotionDataIndexer implements DataIndexerInterface {
 //                ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%');
         $query->select(['emotion.id'])
                 ->from('s_emotion', 'emotion');
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     public function supports(): string {

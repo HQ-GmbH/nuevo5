@@ -16,31 +16,41 @@
 
 namespace HQGmbHEnterpriseSearch;
 
-use Shopware\Components\Plugin;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Tools\SchemaTool;
-use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
-use Symfony\Component\Config\FileLocator;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
-
-use Monolog\Logger;
+use HQGmbHEnterpriseSearch\Components\CheckElasticsearch;
+use RuntimeException;
+use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Plugin;
+use Shopware\Components\Plugin\Context\ActivateContext;
+use Shopware\Components\Plugin\Context\DeactivateContext;
+use Shopware\Components\Plugin\Context\InstallContext;
+use Shopware\Components\Plugin\Context\UninstallContext;
+use Shopware\Components\Plugin\Context\UpdateContext;
 
 /**
- * Description of HQGmbHEnterpriseSearch
+ * HQ Enterprise Search: Elasticsearch based search with synonyms, relevance settings, statistics and an ajax search.
+ *
+ * Bundled with nuevo5 in custom/project and inactive until the operator installs and activates it.
+ * Services: Resources/services.xml (loaded by the plugin base class).
  *
  * @author christopher
  */
 class HQGmbHEnterpriseSearch extends Plugin {
 
-    public function install(Plugin\Context\InstallContext $context) {
+    public const MESSAGE_PREFIX = 'HQ Enterprise Suche: ';
+
+    public function install(InstallContext $context) {
         $this->createCustomModels();
-        if (!$this->migrate()) { //nur wenn nicht vom alten plugin migriert (komplett neu)
+        if (!$this->migrate()) { // only for a new installation, not when migrating from the predecessor plugin
             $this->createDefaultRelevance();
             $this->createDefaultSettings();
         }
         parent::install($context);
     }
 
-    public function uninstall(Plugin\Context\UninstallContext $context) {
+    public function uninstall(UninstallContext $context) {
         $this->handleExtendedPluginCompatibility();
 
         if (!$context->keepUserData()) {
@@ -51,109 +61,75 @@ class HQGmbHEnterpriseSearch extends Plugin {
         }
     }
 
-    public function build(ContainerBuilder $container) {
-        parent::build($container);
-
-        if (version_compare($container->getParameter('shopware.release.version'), "5.6", "<")) {
-            $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/Resources/servicesPre56/'));
-            $loader->load('services.xml');
-        } elseif(version_compare($container->getParameter('shopware.release.version'), "5.6", ">=") && version_compare($container->getParameter('shopware.release.version'), "5.7", "<")) {
-            $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/Resources/services56/'));
-            $loader->load('services.xml');
-        } else{
-            $loader = new XmlFileLoader($container, new FileLocator(__DIR__ . '/Resources/services57/'));
-            $loader->load('services.xml');
-        }
-    }
-
-    public function update(Plugin\Context\UpdateContext $context) {
-        if (version_compare($context->getCurrentVersion(), '1.3.5', '<')) {
-            $this->createCustomModels();
-        }
+    public function update(UpdateContext $context) {
+        // Adds missing tables and columns of newer versions.
+        $this->createCustomModels();
         $this->clearCache($context);
     }
 
-    public function activate(Plugin\Context\ActivateContext $context) {
-        $logger = $this->container->get('pluginlogger');
-
-        $msgConfigError = "HQGmbH Enterprise Search: Elasticsearch muss in der Shopware-Konfigurationsdatei aktiviert sein, bevor das Plugin aktiviert werden kann.";
-        $msgESError = "HQGmbH Enterprise Search: Elasticsearch kann nicht erreicht werden. Elasticsearch muss erreichbar sein, bevor das Plugin aktiviert werden kann.";
-
-        if (!$this->container->getParameter('shopware.es.enabled')) {
-            $logger->addRecord(Logger::ERROR, $msgConfigError);
-            throw new \Exception($msgConfigError);
-        }
-        if ($this->container->has('shopware_elastic_search.client.logger') || $this->container->has('shopware_elastic_search.client')) {
-            if ($this->container->has('shopware_elastic_search.client.logger')) {
-                $esClientLogger = $this->container->get('shopware_elastic_search.client.logger');
-            } else {
-                $esClientLogger = $this->container->get('shopware_elastic_search.client');
-            }
-
-            if (!$esClientLogger->ping()) {
-                $logger->addRecord(Logger::ERROR, $msgConfigError);
-                throw new \Exception($msgESError);
-            }
-            $res = $esClientLogger->cat()->plugins();
-            $hasPlugin = false;
-
-            if ($res) {
-                if (preg_match('/analysis-phonetic/', $res)) {
-                    $hasPlugin = true;
-                }
-            }
-            if (!$hasPlugin) {
-                $logger->addRecord(Logger::ERROR, "HQGmbH Enterprise Search: Für das Indexieren wird das Elasticsearch-Plugin 'Phonetic Analysis' benötigt.");
-                throw new \Exception("HQGmbH Enterprise Search: Für das Indexieren wird das Elasticsearch-Plugin 'Phonetic Analysis' benötigt.");
-            }
+    /**
+     * Activation needs a reachable Elasticsearch server with the plugin "analysis-phonetic";
+     * otherwise the plugin stays inactive and the plugin manager shows the reason.
+     */
+    public function activate(ActivateContext $context) {
+        $problem = (new CheckElasticsearch($this->container, $this->container->get('pluginlogger')))->findProblem(false);
+        if ($problem !== null) {
+            $this->container->get('pluginlogger')->error(self::MESSAGE_PREFIX . $problem);
+            throw new RuntimeException(self::MESSAGE_PREFIX . $problem);
         }
 
         $this->clearCache($context);
     }
 
-    public function deactivate(Plugin\Context\DeactivateContext $context) {
+    public function deactivate(DeactivateContext $context) {
         $this->handleExtendedPluginCompatibility();
 
         $this->clearCache($context);
     }
-    
-    private function clearCache($context){
+
+    private function clearCache(InstallContext $context): void {
         $context->scheduleClearCache([
-            Plugin\Context\InstallContext::CACHE_TAG_PROXY,
-            Plugin\Context\InstallContext::CACHE_TAG_CONFIG,
-            Plugin\Context\InstallContext::CACHE_TAG_ROUTER,
-            Plugin\Context\InstallContext::CACHE_TAG_TEMPLATE,
-            Plugin\Context\InstallContext::CACHE_TAG_THEME,
+            InstallContext::CACHE_TAG_PROXY,
+            InstallContext::CACHE_TAG_CONFIG,
+            InstallContext::CACHE_TAG_ROUTER,
+            InstallContext::CACHE_TAG_TEMPLATE,
+            InstallContext::CACHE_TAG_THEME,
         ]);
     }
 
-    private function handleExtendedPluginCompatibility() {
-        $con = $this->container->get('dbal_connection');
-        $sql = 'Select active, installation_date from `s_core_plugins` WHERE name = "HQGmbHExtendEnterpriseSearch"';
-        $res = $con->fetchAll($sql);
+    private function getConnection(): Connection {
+        return $this->container->get(Connection::class);
+    }
 
-        foreach ($res as $row) {
-            if ($row['active'] == 1 || $row['installation_date'] !== null) {
-                throw new \Exception("HQGmbH Enterprise Search: Das Plugin HQGmbHExtendEnterpriseSearch muss vorher deinstalliert werden.");
+    private function handleExtendedPluginCompatibility(): void {
+        $rows = $this->getConnection()->fetchAllAssociative(
+            'SELECT active, installation_date FROM `s_core_plugins` WHERE name = :name',
+            ['name' => 'HQGmbHExtendEnterpriseSearch']
+        );
+
+        foreach ($rows as $row) {
+            if ((int) $row['active'] === 1 || $row['installation_date'] !== null) {
+                throw new RuntimeException(self::MESSAGE_PREFIX . 'Bitte zuerst das Plugin HQGmbHExtendEnterpriseSearch deinstallieren.');
             }
         }
     }
 
-    private function createCustomModels() {
-        /* @var $mm   \Shopware\Components\Model\ModelManager */
-        $mm = $this->container->get('models');
+    private function createCustomModels(): void {
+        $mm = $this->container->get(ModelManager::class);
         $tool = new SchemaTool($mm);
         $tool->updateSchema($this->getClassMeta($mm), true);
     }
 
-    private function removeCustomModels() {
-        /* @var $mm   \Shopware\Components\Model\ModelManager */
-        $mm = $this->container->get('models');
+    private function removeCustomModels(): void {
+        $mm = $this->container->get(ModelManager::class);
         $tool = new SchemaTool($mm);
         $tool->dropSchema($this->getClassMeta($mm));
     }
 
-    private function getClassMeta($mm) {
+    /**
+     * @return list<ClassMetadata<object>>
+     */
+    private function getClassMeta(ModelManager $mm): array {
         return [
             $mm->getClassMetadata(Models\Settings::class),
             $mm->getClassMetadata(Models\Relevance::class),
@@ -163,34 +139,30 @@ class HQGmbHEnterpriseSearch extends Plugin {
         ];
     }
 
-    private function migrate() {
-        $con = $this->container->get('dbal_connection');
-        $migrateOldPlugin = true;
+    private function migrate(): bool {
+        $con = $this->getConnection();
 
-        $sql = 'Select id from `s_core_plugins` WHERE name = "HQGmbHEnhancedElastic"';
-        $res = $con->fetchAll($sql);
-        if (empty($res)) {
-            $migrateOldPlugin = false;
-        }
-        $sqlselect = 'SELECT id FROM `s_plugin_hq_enterprise_search_settings`';
-        $res = $con->fetchAll($sqlselect);
-        
-        if ($migrateOldPlugin && empty($res)) { //migrate von plugin, wenn leerer inhalt und alte plugin tabellen vorhanden
+        $migrateOldPlugin = $con->fetchOne('SELECT id FROM `s_core_plugins` WHERE name = :name', ['name' => 'HQGmbHEnhancedElastic']) !== false;
+        $hasSettings = $con->fetchOne('SELECT id FROM `s_plugin_hq_enterprise_search_settings` LIMIT 1') !== false;
+
+        if ($migrateOldPlugin && !$hasSettings) { // predecessor plugin found and no settings yet: take over its data
             $this->migrateOldConfigAndStatistics($con);
+
             return true;
-        } else { //migrate nur stats von shopware
-            $this->migrateSearchStatistics($con);
-            return false;
         }
+        // otherwise only take over the search statistics of the shop
+        $this->migrateSearchStatistics($con);
+
+        return false;
     }
 
-    private function migrateSearchStatistics($con) {
+    private function migrateSearchStatistics(Connection $con): void {
         $sql = 'INSERT IGNORE INTO `s_plugin_hq_enterprise_search_statistics` (`shopId`, `searchTerm`, `firstSearchDate`, `lastSearchDate`, `searchesCount`, `resultsCount`, `minScore`, `avgScore`, `maxScore`, `suggestions`)
-                (SELECT `shop_id`, `searchTerm`, MIN(`datum`), MAX(`datum`),COUNT(1), results,0,0,0,0 FROM s_statistics_search GROUP BY shop_id, searchterm )';
-        $con->executeUpdate($sql);
+                (SELECT `shop_id`, `searchterm`, MIN(`datum`), MAX(`datum`), COUNT(1), MAX(`results`), 0, 0, 0, 0 FROM s_statistics_search GROUP BY shop_id, searchterm)';
+        $con->executeStatement($sql);
     }
 
-    private function migrateOldConfigAndStatistics($con) {
+    private function migrateOldConfigAndStatistics(Connection $con): void {
         $sqlarr = [];
         $sqlarr[] = 'INSERT IGNORE INTO `s_plugin_hq_enterprise_search_statistics`
                 SELECT * 
@@ -202,9 +174,8 @@ class HQGmbHEnterpriseSearch extends Plugin {
             'displayCategories', 'displayBlogs', 'displayEmotions', 'displayArticleprices', 'displayFilter', 'displaySuggest'];
 
         foreach ($migrationColumns as $col) {
-            $result = $con->fetchAll("SHOW COLUMNS FROM `s_plugin_hqgmbh_enhanced_elastic_settings` LIKE '$col'");
-            $exists = (mysqli_num_rows($result)) ? TRUE : FALSE;
-            if ($exists) {
+            $result = $con->fetchAllAssociative('SHOW COLUMNS FROM `s_plugin_hqgmbh_enhanced_elastic_settings` LIKE ' . $con->quote($col));
+            if ($result !== []) {
                 $allColumns[] = $col;
             }
         }
@@ -219,8 +190,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
             }
         }
 
-        $repo = Shopware()->Container()->get('models')->getRepository(\Shopware\Models\Shop\Shop::class);
-        $shop = $repo->getActiveById(1);
+        $shop = $this->container->get(ModelManager::class)->getRepository(\Shopware\Models\Shop\Shop::class)->getActiveById(1);
         $sqlarr[] = "INSERT IGNORE INTO s_plugin_hq_enterprise_search_settings
         ($sqlMigrationColumns)
         (SELECT $sqlMigrationColumns FROM s_plugin_hqgmbh_enhanced_elastic_settings)";
@@ -241,19 +211,18 @@ class HQGmbHEnterpriseSearch extends Plugin {
                 FROM s_plugin_hqgmbh_enhanced_elastic_synonyms';
         $sqlarr[] = "UPDATE s_plugin_hq_enterprise_search_settings 
             SET `categoryMaxItems` = 5, `manufacturerMaxItems` = 5, `contentMaxItems` = 5, `blogMaxItems` = 5, `emotionMaxItems` = 5, `searchOperation` = 'or' 
-            WHERE `shopId` = " . $shop->getId();
+            WHERE `shopId` = " . (int) ($shop !== null ? $shop->getId() : 1);
 
         foreach ($sqlarr as $sql) {
-            $con->executeUpdate($sql);
+            $con->executeStatement($sql);
         }
     }
 
-    // Standard Boost für Topseller und neue Artikel machen
-    private function createDefaultRelevance() {
-        /* @var $con \Doctrine\DBAL\Connection */
-        $con = $this->container->get('dbal_connection');
+    // Default relevance (boost) of the product fields
+    private function createDefaultRelevance(): void {
+        $con = $this->getConnection();
         $sqlselect = 'SELECT id FROM `s_plugin_hq_enterprise_search_relevance`';
-        $res = $con->fetchAll($sqlselect);
+        $res = $con->fetchAllAssociative($sqlselect);
 
         if (!$res) {
             $sql = 'INSERT IGNORE INTO `s_plugin_hq_enterprise_search_relevance` (`name`, `boost`, `field`, `queryType`, `shopId`, `active`) VALUES
@@ -272,16 +241,15 @@ class HQGmbHEnterpriseSearch extends Plugin {
                 ("Artikel-Bestellnummer-Exakt",30,"number","match",1,1),
                 ("Artikel-Bestellnummer-Unscharf",15,"number","fuzzy",1,1),
                 ("Artikel-Bestellnummer-Präfix",7,"number","prefix",1,1),
-                ("Artikel-Name wie Kateogrie-Name",30,"hq_es_categories","fuzzy",1,1)';
-            $con->executeUpdate($sql);
+                ("Artikel-Name wie Kategorie-Name",30,"hq_es_categories","fuzzy",1,1)';
+            $con->executeStatement($sql);
         }
     }
 
-    private function createDefaultSettings() {
-        /* @var $con \Doctrine\DBAL\Connection */
-        $con = $this->container->get('dbal_connection');
+    private function createDefaultSettings(): void {
+        $con = $this->getConnection();
         $sqlselect = 'SELECT id FROM `s_plugin_hq_enterprise_search_settings`';
-        $res = $con->fetchAll($sqlselect);
+        $res = $con->fetchAllAssociative($sqlselect);
 
         if (!$res) {
             $sql = 'INSERT IGNORE INTO `s_plugin_hq_enterprise_search_settings` 
@@ -291,7 +259,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
                 `displaySupplier`, `displayContent`, `displayCategories`, `displayBlogs`, `displayEmotions`, `displayArticleprices`,
                 `displayFilter`, `displaySuggest`, `displayResultSuggest`, `displayUnit`) VALUES
                 (1, 0, 50, 0, 50, 0, 5, 5, 5, 5, 5, 0, 0, 5, 4, "koelnerphonetik", 1, "or", 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)';
-            $con->executeUpdate($sql);
+            $con->executeStatement($sql);
         }
     }
 

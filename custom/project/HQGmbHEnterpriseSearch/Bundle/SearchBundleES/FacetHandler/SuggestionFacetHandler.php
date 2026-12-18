@@ -81,7 +81,8 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
 
             foreach (['hq_enterprise_search_suggestion', 'hq_enterprise_search_suggestion2', 'hq_enterprise_search_suggestion3'] AS $key) {
                 $break = true;
-                foreach ($elasticResult['suggest'][$key] as $data) {
+                $term = '';
+                foreach ($elasticResult['suggest'][$key] ?? [] as $data) {
                     if ($i == 0)
                         $suggestCount += count($data['options']);
 
@@ -94,7 +95,7 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
                         $term = $data['options'][0]['text'];
                     $terms[] = $term;
                 }
-                if ($break)
+                if ($break || $term === '')
                     break;
                 $suggest[] = ['encoded' => $term, 'highlighted' => $term];
                 $values[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($term, $term, false);
@@ -108,15 +109,16 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
         $resultSet = $con->createQueryBuilder()
                 ->select('searchTerm')
                 ->from('s_plugin_hq_enterprise_search_statistics', 's')
-                ->where('searchTerm LIKE CONCAT("%",:term,"%")')
+                ->where("searchTerm LIKE CONCAT('%', :term, '%')")
                 ->andWhere('searchTerm != :term')
                 ->andWhere('s.avgScore > 0')
                 ->orderBy('avgScore', 'DESC')
                 ->addOrderBy('resultsCount', 'DESC')
                 ->setParameter('term', $facet->getTerm())
-                ->execute();
+                ->setMaxResults(max(1, (int) $setting->getSuggestTermCount()))
+                ->executeQuery();
 
-        while ($res = $resultSet->fetch()) {
+        foreach ($resultSet->fetchAllAssociative() as $res) {
             $suggest[] = ['encoded' => $res['searchTerm'], 'highlighted' => $res['searchTerm']];
             $values[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($res['searchTerm'], $res['searchTerm'], false);
         }

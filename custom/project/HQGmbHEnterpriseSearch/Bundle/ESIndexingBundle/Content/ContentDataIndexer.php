@@ -104,7 +104,7 @@ class ContentDataIndexer implements DataIndexerInterface {
                 ->from('s_cms_static', 'content')
                 ->where('content.shop_ids IS NULL OR content.shop_ids LIKE :path')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%');
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     public function supports(): string {

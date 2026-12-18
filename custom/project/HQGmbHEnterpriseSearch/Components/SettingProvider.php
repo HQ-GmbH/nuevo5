@@ -37,21 +37,22 @@ class SettingProvider implements SettingProviderInterface{
     }
 
     /**
-     * 
+     * @var Settings|null
+     */
+    private $settings;
+
+    /**
+     * Returns the settings of the main shop (id 1); sub shops use them as well, as in version 1.6.2.
+     *
      * @return Settings
      */
     public function getSetting() {
-        try {
-            $repo = Shopware()->Container()->get('models')->getRepository(\Shopware\Models\Shop\Shop::class);
-            $shop = $repo->getActiveById(1);
-            $settings = $this->mm->getRepository(Settings::class)->findOneBy(['shopId' => $shop->getId()]);
-            if ($settings != null) {
-                return $settings;
-            }
-        } catch (\Exception $ex) {
-            Shopware()->Container()->get('pluginlogger')->error($ex->getMessage(), $ex->getTrace());
+        if ($this->settings instanceof Settings) {
+            return $this->settings;
         }
-        return new Settings();
+        $settings = $this->mm->getRepository(Settings::class)->findOneBy(['shopId' => 1]);
+
+        return $this->settings = $settings instanceof Settings ? $settings : new Settings();
     }
 
 }

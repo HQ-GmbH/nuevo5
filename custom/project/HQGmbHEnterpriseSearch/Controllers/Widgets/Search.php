@@ -38,8 +38,10 @@ class Product implements \JsonSerializable {
     public $attr;
     public $purchaseUnit;
     public $unitName;
+    public $link;
+    public $ordernumber;
 
-    public function jsonSerialize() {
+    public function jsonSerialize(): array {
         $result = get_object_vars($this);
         $result['title'] = $this->validate($result['title']);
         $result['highlighted'] = $this->validate($result['highlighted']);
@@ -49,7 +51,7 @@ class Product implements \JsonSerializable {
 
     private function validate($str) {
         if (!mb_detect_encoding($str, 'UTF-8', true)) {
-            $str = utf8_encode($str);
+            $str = mb_convert_encoding((string) $str, 'UTF-8', 'ISO-8859-1');
         }
         return $str;
     }
@@ -256,7 +258,7 @@ class Search extends \Enlight_Controller_Action {
         if ($calcPseudoPrice > 0) {
 
             $discountPercent = (1 - ($calcPrice / $calcPseudoPrice)) * -100;
-            $discountPercentFormatted = number_format(floatval($discountPercent), 2, ",", ".") . " %";
+            $discountPercentFormatted = \Nuevo5\Math\Rounding::numberFormat((float) $discountPercent, 2, ',', '.') . ' %';
         }
 
         $cats = $article->getCategories();
@@ -272,10 +274,11 @@ class Search extends \Enlight_Controller_Action {
             $categoryId = $cat->getId();
             $categoryName = $cat->getName();
 
-            $stmt = $db->prepare("SELECT id FROM `s_categories` WHERE `parent` = :parentId");
-            $stmt->bindValue('parentId', $categoryId);
-            $stmt->execute();
-            if ($stmt->rowCount() == 0) {
+            $hasChildren = $this->container->get(Connection::class)->fetchOne(
+                'SELECT 1 FROM `s_categories` WHERE `parent` = :parentId LIMIT 1',
+                ['parentId' => $categoryId]
+            );
+            if ($hasChildren === false) {
                 // Multiarray Search - do not save same category more than once
                 if (array_search($categoryId, array_column($additionalCategory, 'id')) === FALSE) {
                     end($additionalCategory);
@@ -415,14 +418,18 @@ class Search extends \Enlight_Controller_Action {
         } else {
             $attrname = $attr->getName();
         }
-        $pos = mb_stripos($attrname, $term);
-        $highlightname = $attrname;
-        if ($pos !== false) {
-            $len = mb_strlen($term);
-            $attrterm = mb_substr($attrname, $pos, $len);
-            $highlightname = str_replace($attrterm, "<b>" . $attrterm . "</b>", $attrname);
+        $attrname = (string) $attrname;
+        $term = (string) $term;
+        $pos = $term === '' ? false : mb_stripos($attrname, $term);
+        if ($pos === false) {
+            return htmlspecialchars($attrname, ENT_QUOTES, 'UTF-8');
         }
-        return $highlightname;
+        // Escape every part before wrapping the match, so names and search terms never inject markup.
+        $len = mb_strlen($term);
+
+        return htmlspecialchars(mb_substr($attrname, 0, $pos), ENT_QUOTES, 'UTF-8')
+            . '<b>' . htmlspecialchars(mb_substr($attrname, $pos, $len), ENT_QUOTES, 'UTF-8') . '</b>'
+            . htmlspecialchars(mb_substr($attrname, $pos + $len), ENT_QUOTES, 'UTF-8');
     }
 
     private function addAdditionalAttributes($attr, $prop, $i, &$prop_content) {

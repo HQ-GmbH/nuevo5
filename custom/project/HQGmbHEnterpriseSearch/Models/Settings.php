@@ -24,223 +24,221 @@ use HQGmbHEnterpriseSearch\Components\PhoneticHelper;
  * Description of Settings
  *
  * @author christopher
- * @ORM\Entity
- * @ORM\Table(name="s_plugin_hq_enterprise_search_settings")
  */
+#[ORM\Entity]
+#[ORM\Table(name: 's_plugin_hq_enterprise_search_settings')]
 class Settings extends ModelEntity {
 
      
     
     /**
      * @var int
-     *
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="IDENTITY")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'IDENTITY')]
     private $id;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer");
      */
+    #[ORM\Column(type: 'integer')]
     private $shopId;
 
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $fuzziness=0;
 
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $fuzzyExpansions=50;
 
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $fuzzyPrefixLength=0;
 
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $prefixExpansions=50;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $replaceDefault=false;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $categoryMaxItems=5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $manufacturerMaxItems=5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $contentMaxItems=5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $blogMaxItems=5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $emotionMaxItems=5;
         
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $boostTopSeller=10;
     
     /**
      *
      * @var float
-     * @ORM\Column(type="float")
      */
+    #[ORM\Column(type: 'float')]
     private $boostNew=5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")     
      */
+    #[ORM\Column(type: 'integer')]
     private $suggestTermCount = 5;
     
     /**
      *
      * @var int
-     * @ORM\Column(type="integer")
      */
+    #[ORM\Column(type: 'integer')]
     private $suggestWordLength = 4;
     
     /**
      *
      * @var string
-     * @ORM\Column(type="string")
      */
+    #[ORM\Column(type: 'string')]
     private $phoneticType = PhoneticHelper::PHONETIC_KOELNER;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $traceAjaxSearch = true;
     
-     /**
+    /**
      *
      * @var string
-     * @ORM\Column(type="string")
      */
-    private $searchOperation = "or";
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $hidePossibleResults = false;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displaySupplier = true;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displayContent = true;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displayCategories = true;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displayBlogs = true;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displayEmotions = true;
-    
-     /**
-     *
-     * @var bool
-     * @ORM\Column(type="boolean")
-     */
-    private $displayArticleprices = true;
+     #[ORM\Column(type: 'string')]
+     private $searchOperation = "or";
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+     #[ORM\Column(type: 'boolean')]
+     private $hidePossibleResults = false;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displaySupplier = true;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displayContent = true;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displayCategories = true;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displayBlogs = true;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displayEmotions = true;
+    
+    /**
+     *
+     * @var bool
+     */
+     #[ORM\Column(type: 'boolean')]
+     private $displayArticleprices = true;
+    
+    /**
+     *
+     * @var bool
+     */
+    #[ORM\Column(type: 'boolean')]
     private $displayFilter = true;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $displaySuggest = true;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $displayResultSuggest = true;
     
     /**
      *
      * @var bool
-     * @ORM\Column(type="boolean")
      */
+    #[ORM\Column(type: 'boolean')]
     private $displayUnit = false;
             
     function getId() {

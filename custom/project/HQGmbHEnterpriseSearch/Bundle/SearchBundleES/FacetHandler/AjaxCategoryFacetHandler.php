@@ -40,7 +40,7 @@ class AjaxCategoryFacetHandler implements HandlerInterface, ResultHydratorInterf
 
     /**
      *
-     * @var HandlerInteface|ResultHydratorInterface
+     * @var HandlerInterface|ResultHydratorInterface
      */
     private $decorated;
     
@@ -75,8 +75,6 @@ class AjaxCategoryFacetHandler implements HandlerInterface, ResultHydratorInterf
         if (isset($elasticResult['aggregations']['category_filter']['category'])) {
             $elasticResult['aggregations']['category'] = $elasticResult['aggregations']['category_filter']['category'];
         }
-        
-        $elasticResult['aggregations']['category'] = $elasticResult['aggregations']['category_filter']['category'];
 
         $this->decorated->hydrate($elasticResult, $result, $criteria, $context);
 
@@ -115,7 +113,7 @@ class AjaxCategoryFacetHandler implements HandlerInterface, ResultHydratorInterf
         foreach ($values AS $value) {
             $currentValues = $this->traverseTreeValues($value->getValues(), $aggregation, $setting);
             if(!$setting->getHidePossibleResults()){
-                $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\TreeItem($value->getId(), $value->getLabel() . " ({$aggregation[$value->getId()]})", $value->isActive(), $currentValues, $value->getAttributes());
+                $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\TreeItem($value->getId(), $value->getLabel() . ' (' . ($aggregation[$value->getId()] ?? 0) . ')', $value->isActive(), $currentValues, $value->getAttributes());
             } else{
                 $newValues[] = new \Shopware\Bundle\SearchBundle\FacetResult\TreeItem($value->getId(), $value->getLabel(), $value->isActive(), $currentValues, $value->getAttributes());
             }

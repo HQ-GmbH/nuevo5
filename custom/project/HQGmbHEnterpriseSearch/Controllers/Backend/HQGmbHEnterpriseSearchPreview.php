@@ -142,7 +142,7 @@ class HQGmbHEnterpriseSearchPreview  extends \Shopware_Controllers_Backend_ExtJs
             return null;
         }
 
-        $shop->registerResources($this->get('bootstrap'));
+        $this->get(\Shopware\Components\ShopRegistrationServiceInterface::class)->registerShop($shop);
 
         return $this->get('shopware_storefront.context_service')->getProductContext();
     }

@@ -104,7 +104,7 @@ class BlogDataIndexer implements DataIndexerInterface {
                 ->from('s_blog', 'blog')
                 ->innerJoin('blog', 's_categories', 'category', 'category.id = blog.category_id AND category.path LIKE :path')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%');
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     public function supports(): string {

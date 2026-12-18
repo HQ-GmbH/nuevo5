@@ -104,7 +104,7 @@ class CategoryDataIndexer implements DataIndexerInterface {
                 ->from('s_categories', 'category')
                 ->where('category.path LIKE :path')
                 ->setParameter('path', '%|' . (int) $shop->getCategory()->getId() . '|%');
-        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+        return $query->executeQuery()->fetchFirstColumn();
     }
 
     public function supports(): string {

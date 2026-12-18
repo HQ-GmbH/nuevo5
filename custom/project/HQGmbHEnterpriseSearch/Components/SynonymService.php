@@ -72,7 +72,7 @@ class SynonymService implements SynonymServiceInterface
                     WHERE `synonymGroupId` = :synonymGroupId';
 
             foreach ($synonymGroups as $i => $group) {
-                $temp = $this->connection->fetchAll($sql, ['synonymGroupId' => $group['id']]);
+                $temp = $this->connection->fetchAllAssociative($sql, ['synonymGroupId' => $group['id']]);
                 $synonymsTemp[$i]['groupName'] = $group['groupName'];
                 $synonymsTemp[$i]['synonyms'] = $temp;
             }
@@ -118,7 +118,7 @@ class SynonymService implements SynonymServiceInterface
                     )';
 
         if($term){
-            $synonymGroups = $this->connection->fetchAll($sql, ['term' => $term, 'shopId' => $shopId, 'nowTimestamp' => time()]);
+            $synonymGroups = $this->connection->fetchAllAssociative($sql, ['term' => $term, 'shopId' => $shopId, 'nowTimestamp' => time()]);
         }else{
             $sql = 'SELECT `s_plugin_hq_enterprise_search_synonym_groups`.* , `s_emotion`.`device` AS normalSearchEmotionDevices
                 FROM `s_plugin_hq_enterprise_search_synonym_groups`
@@ -126,7 +126,7 @@ class SynonymService implements SynonymServiceInterface
                   ON `s_plugin_hq_enterprise_search_synonym_groups`.`normalSearchEmotionId` = `s_emotion`.`id`
                 WHERE `shopId` = :shopId
                   AND `s_plugin_hq_enterprise_search_synonym_groups`.`active` = 1';
-            $synonymGroups = $this->connection->fetchAll($sql, ['shopId' => $shopId]);
+            $synonymGroups = $this->connection->fetchAllAssociative($sql, ['shopId' => $shopId]);
         }
 
         return $synonymGroups;

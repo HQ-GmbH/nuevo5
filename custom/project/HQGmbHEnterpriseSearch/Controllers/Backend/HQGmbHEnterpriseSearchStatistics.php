@@ -41,17 +41,23 @@ class HQGmbHEnterpriseSearchStatistics extends \Shopware_Controllers_Backend_Ext
         /* @var $query \Doctrine\DBAL\Query\QueryBuilder */
         $query->select('stats.*')
                 ->from('s_plugin_hq_enterprise_search_statistics', 'stats')
-                ->setFirstResult($start)
-                ->setMaxResults($limit);
-        foreach ($sorts AS $sort) {
-            $query->addOrderBy($sort['property'], $sort['direction']);
+                ->setFirstResult((int) $start)
+                ->setMaxResults($limit === null ? null : (int) $limit);
+        // Only known columns and directions: the sort parameter comes from the request.
+        $sortable = ['searchTerm', 'firstSearchDate', 'lastSearchDate', 'searchesCount', 'resultsCount', 'minScore', 'avgScore', 'maxScore', 'suggestions', 'shopId'];
+        foreach ((array) $sorts as $sort) {
+            if (!\is_array($sort) || !\in_array($sort['property'] ?? null, $sortable, true)) {
+                continue;
+            }
+            $direction = strtoupper((string) ($sort['direction'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
+            $query->addOrderBy('stats.' . $sort['property'], $direction);
         }
 
 
 
         $idList = (string) $this->Request()->getParam('selectedShops');
         if (!empty($idList)) {
-            $shops = explode(",", $idList);
+            $shops = array_map('intval', explode(',', $idList));
             $query->andWhere('stats.shopId IN (:shopList)');
             $query->setParameter('shopList', $shops, \Doctrine\DBAL\ArrayParameterType::INTEGER);
         }

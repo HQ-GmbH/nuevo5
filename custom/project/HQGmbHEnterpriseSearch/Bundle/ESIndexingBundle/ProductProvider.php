@@ -16,12 +16,15 @@
 
 namespace HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Struct\IndexProduct;
 use Shopware\Bundle\ESIndexingBundle\ProviderInterface;
+use Shopware\Bundle\ESIndexingBundle\Struct\Product;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
 
 /**
- * Description of ProductProvider
+ * Adds the names of the product categories (field "hq_es_categories") to the indexed products.
  *
  * @author lukas
  */
@@ -48,39 +51,40 @@ class ProductProvider implements ProviderInterface {
     }
 
     public function get(Shop $shop, $numbers) {
+        $products = $this->coreProductProvider->get($shop, $numbers);
 
-        $productProvider = $this->coreProductProvider->get($shop, $numbers);
-
-        foreach ($productProvider as $number => $product) {
-            $product->hq_es_categories = $this->getCategories($product->getId());
+        foreach ($products as $number => $product) {
+            if (!$product instanceof Product) {
+                continue;
+            }
+            // A subclass with a declared property instead of a dynamic property (deprecated since PHP 8.2).
+            $products[$number] = IndexProduct::fromProduct($product, $this->getCategories($product->getId()));
         }
-        return $productProvider;
+
+        return $products;
     }
 
     private function getCategories($productId) {
-        $sql = "SELECT c.description, c.path, c.id FROM `s_articles_categories` ac INNER JOIN `s_categories` c ON ac.categoryID=c.id WHERE ac.`articleID` = :id";
-        $db = $this->connection;
-        $stmt = $db->prepare($sql);
-        $stmt->bindValue('id', $productId);
-        $stmt->execute();
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT c.description, c.path, c.id FROM `s_articles_categories` ac INNER JOIN `s_categories` c ON ac.categoryID = c.id WHERE ac.`articleID` = :id',
+            ['id' => $productId]
+        );
 
-        $categorieNames = "";
+        $categorieNames = '';
         $fieldIsFull = false;
         $patharr = [];
         $patharrInt = [];
-        $i = 0;
 
-        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
-            if ($i == 0) {
-                $patharr = explode('|', $row['path']);
+        foreach ($rows as $i => $row) {
+            if ($i === 0) {
+                $patharr = explode('|', (string) $row['path']);
             }
             if (strlen($categorieNames) < self::CHAR_LIMIT_STOP) {
-                $categorieNames = $categorieNames . $row['description'] . " ";
+                $categorieNames = $categorieNames . $row['description'] . ' ';
             } else {
                 $fieldIsFull = true;
                 break;
             }
-            $i++;
         }
         if ($patharr) {
             $patharr = array_filter($patharr);
@@ -91,23 +95,24 @@ class ProductProvider implements ProviderInterface {
             $patharrInt = array_map('intval', $patharr);
         }
         if ($patharrInt && !$fieldIsFull) {
-            $sql = "SELECT c.description FROM `s_categories` c WHERE c.`id` IN (?)";
-            $stmt = $db->executeQuery($sql,
-                    array($patharrInt),
-                    array(\Doctrine\DBAL\ArrayParameterType::INTEGER)
+            $parents = $this->connection->fetchFirstColumn(
+                'SELECT c.description FROM `s_categories` c WHERE c.`id` IN (:ids)',
+                ['ids' => array_values($patharrInt)],
+                ['ids' => ArrayParameterType::INTEGER]
             );
-            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            foreach ($parents as $description) {
                 if (strlen($categorieNames) < self::CHAR_LIMIT_STOP) {
-                    $categorieNames = $categorieNames . $row['description'] . " ";
-                } else{
+                    $categorieNames = $categorieNames . $description . ' ';
+                } else {
                     break;
                 }
             }
         }
         $categorieNames = trim($categorieNames);
-        if(strlen($categorieNames) > self::CHAR_LIMIT_BREAK){
-            return "";
+        if (strlen($categorieNames) > self::CHAR_LIMIT_BREAK) {
+            return '';
         }
+
         return $categorieNames;
     }
 

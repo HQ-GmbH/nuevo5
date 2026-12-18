@@ -63,6 +63,11 @@ class BlogSearch implements ProductSearchInterface {
     private $container;
 
     /**
+     * @var \HQGmbHEnterpriseSearch\Models\Settings
+     */
+    private $settings;
+
+    /**
      * @param Client $client
      * @param ProductSearchInterface $coreService
      * @param IndexFactoryInterface $indexFactory
@@ -101,29 +106,15 @@ class BlogSearch implements ProductSearchInterface {
         $condition = $criteria->getCondition('search');
         $query = $this->createSearchQuery($condition);
         
-        if (class_exists("Shopware\Bundle\ESIndexingBundle\EsSearch")) {
-            $search = new \Shopware\Bundle\ESIndexingBundle\EsSearch();
-        } else{
-            $search = new \ONGR\ElasticsearchDSL\Search();
-        }
+        $search = new \Shopware\Bundle\ESIndexingBundle\EsSearch();
         $search->addQuery($query);
         $search->setFrom(0)->setSize($this->settings->getBlogMaxItems());
         
-        if (version_compare($this->container->getParameter('shopware.release.version'), "5.5", '>=')) {
-            $index = $this->indexFactory->createShopIndex($context->getShop(), BlogMapping::TYPE);
-            $params = [
-                'index' => $index->getName(),
-                'type' => $index->getType(),
-                'body' => $search->toArray()
-            ];
-        } else{
-            $index = $this->indexFactory->createShopIndex($context->getShop());
-            $params = [
-                'index' => $index->getName(),
-                'type' => BlogMapping::TYPE,
-                'body' => $search->toArray()
-            ];
-        }
+        $index = $this->indexFactory->createShopIndex($context->getShop(), BlogMapping::TYPE);
+        $params = [
+            'index' => $index->getName(),
+            'body' => $search->toArray(),
+        ];
         $raw = $this->client->search($params);
        
         return $this->createBlogStructs($raw);

@@ -102,8 +102,8 @@ class SupplierDataIndexer implements DataIndexerInterface {
         return $this->connection->createQueryBuilder()
                         ->select(['supplier.id'])
                         ->from('s_articles_supplier', 'supplier')
-                        ->execute()
-                        ->fetchAll(\PDO::FETCH_COLUMN);
+                        ->executeQuery()
+                        ->fetchFirstColumn();
     }
 
     public function supports(): string {

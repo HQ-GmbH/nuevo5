@@ -92,7 +92,7 @@ class ORMBacklogSubscriber implements EventSubscriber {
      */
     public function onFlush(OnFlushEventArgs $eventArgs) {
         /** @var $em ModelManager */
-        $em = $eventArgs->getEntityManager();
+        $em = $eventArgs->getObjectManager();
         $uow = $em->getUnitOfWork();
 
         // Entity deletions
@@ -212,7 +212,7 @@ class ORMBacklogSubscriber implements EventSubscriber {
             case ($entity instanceof BlogModel):
                 return new Backlog(self::EVENT_BLOG_UPDATE, ['id' => $entity->getId()]);
             case ($entity instanceof SiteModel):
-                return new Backlog(self::EVENT_SITE_INSERTED, ['id' => $entity->getId()]);
+                return new Backlog(self::EVENT_SITE_UPDATE, ['id' => $entity->getId()]);
         }
     }
 

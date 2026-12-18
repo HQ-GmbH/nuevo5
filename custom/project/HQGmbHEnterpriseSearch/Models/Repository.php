@@ -36,24 +36,20 @@ use Shopware\Components\Model\ModelRepository;
 class Repository extends ModelRepository
 {
     /**
-     * returns the searches with no results.
+     * Returns the search terms without results.
      *
-     * @param $offset
-     * @param $limit
-     * @param array $sort
-     * @param $searchTerm
-     * @param array      $shopIds
-     * @param Connection $connection
+     * @param array<int, array{property: string, direction: string}> $sort
+     * @param int[]                                                    $shopIds
      *
      * @return Result
      */
     public function getSearchesWithoutResults(
-        $offset,
-        $limit,
-        $sort = [],
-        $searchTerm,
-        $shopIds = [],
-        Connection $connection
+        Connection $connection,
+        int $offset,
+        ?int $limit,
+        array $sort = [],
+        string $searchTerm = '',
+        array $shopIds = []
     ) {
         $builder = $connection->createQueryBuilder();
 
@@ -64,17 +60,21 @@ class Repository extends ModelRepository
                 'search.searchesCount',
                 'shops.name as shop',
             ])
-                ->from('s_plugin_h_q_gmb_h_enterprise_search_statistics', 'search')
+                ->from('s_plugin_hq_enterprise_search_statistics', 'search')
                 ->leftJoin('search', 's_core_shops', 'shops', 'search.shopId = shops.id')
                 ->where('search.resultsCount = 0')
                 ->setFirstResult($offset)
                 ->setMaxResults($limit);
 
         if (!empty($sort)) {
+            $sortable = ['search.searchTerm', 'search.lastSearchDate', 'search.searchesCount', 'shop'];
             foreach ($sort as $condition) {
+                if (!\in_array($condition['property'] ?? null, $sortable, true)) {
+                    continue;
+                }
                 $builder->addOrderBy(
                     $condition['property'],
-                    $condition['direction']
+                    strtoupper((string) ($condition['direction'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC'
                 );
             }
         }

@@ -42,10 +42,17 @@ class HQGmbHEnterpriseSearchSynonyms extends \Shopware_Controllers_Backend_Appli
                     'message' => 'No valid synonym group ID passed!',
                 ]
             );
+
+            return;
         }
 
         /** @var \HQGmbHEnterpriseSearch\Models\SynonymGroups $synonymGroup */
         $synonymGroup = $this->get('models')->find($this->model, $id);
+        if ($synonymGroup === null) {
+            $this->View()->assign(['success' => false, 'message' => 'Synonym group not found.']);
+
+            return;
+        }
 
         $newSynonymGroup = clone $synonymGroup;
         $newSynonymGroup->setGroupName($newSynonymGroup->getGroupName() . 'Clone');
@@ -62,9 +69,8 @@ class HQGmbHEnterpriseSearchSynonyms extends \Shopware_Controllers_Backend_Appli
     }
     
     public function searchAssociation($search, $association, $offset, $limit, $id = null, $filter = [], $sort = []){
-        $search = '';
-        
-        $this->searchAssociation($search, $association, $offset, $limit, $id, $filter, $sort);
+        // The association search ignores the entered term, like the original module did.
+        return parent::searchAssociation('', $association, $offset, $limit, $id, $filter, $sort);
     }
     
     public function updateAction()

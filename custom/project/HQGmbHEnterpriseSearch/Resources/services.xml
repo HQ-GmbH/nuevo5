@@ -22,6 +22,11 @@
         <import resource="services/emotion_search.xml" />
         <import resource="services/blog_search.xml" />
         <import resource="services/content_search.xml" />
+        <import resource="services/category_indexing.xml" />
+        <import resource="services/supplier_indexing.xml" />
+        <import resource="services/emotion_indexing.xml" />
+        <import resource="services/blog_indexing.xml" />
+        <import resource="services/content_indexing.xml" />
     </imports>
     
     <services>
@@ -56,7 +61,7 @@
             <tag name="shopware_search_es.search_handler"/>
         </service>
         
-        <service id="devdummy" class="HQGmbHEnterpriseSearch\Bundle\SearchBundleDBAL\FacetHandler\SuggestionFacetHandler">
+        <service id="h_q_gmb_h_enterprise_search.searchbundle_dbal.suggestion_facet_handler" class="HQGmbHEnterpriseSearch\Bundle\SearchBundleDBAL\FacetHandler\SuggestionFacetHandler">
             <tag name="facet_handler_dbal"/>
         </service>
         
@@ -84,6 +89,15 @@
             <argument type="service" id="shopware_search_es.price_field_mapper" />            
         </service>
         
+        <!-- Adds the category names to the indexed products -->
+        <service id="h_q_gmb_h_enterprise_search.es_indexing.product_provider"
+                 class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ProductProvider"
+                 decorates="shopware_elastic_search.product_provider"
+                 public="false">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.product_provider.inner" />
+            <argument type="service" id="dbal_connection" />
+        </service>
+
         <service id="h_q_gmb_h_enterprise_search.field_builder" class="HQGmbHEnterpriseSearch\Components\FieldBuilder">
             <argument type="service" id="models" />
         </service>
