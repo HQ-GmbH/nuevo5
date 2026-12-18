@@ -15,6 +15,9 @@
 ;
 (function ($, StateManager, window) {
 
+    // Counter for unique ARIA ids if more than one search field is on the page
+    var instanceCounter = 0;
+
     $.overridePlugin('swSearch', {
 
         init: function () {
@@ -100,7 +103,9 @@
                 'DOWN': 40,
                 'LEFT': 37,
                 'RIGHT': 39,
-                'ENTER': 13
+                'ENTER': 13,
+                'ESCAPE': 27,
+                'SPACE': 32
             };
 
             me.opts.listMap = {
@@ -128,10 +133,185 @@
 
             me.$searchField.on('focus', $.proxy(me.onSearchFieldClick, me));
 
+            me.initAccessibility();
+
             // Recalculate Window heights and scrollbar
             window.StateManager.on('resize', $.proxy(me.onResize, me));
 
             $.publish('plugin/swSearch/hqgmbh/afterInit', [me]);
+        },
+
+        /**
+         * Wires the search field and the suggestion list as an ARIA 1.2 combobox
+         * with a grouped listbox popup. Ids are generated per instance.
+         */
+        initAccessibility: function () {
+            var me = this,
+                    prefix;
+
+            me.$listbox = me.$results.find('.hq-es--listbox').first();
+
+            if (!me.$listbox.length) {
+                return;
+            }
+
+            instanceCounter++;
+            prefix = 'hq-es-' + instanceCounter;
+            me.ariaPrefix = prefix;
+            me.optionCounter = 0;
+
+            me.$listbox.attr('id', prefix + '-listbox');
+
+            me.$listbox.find('[data-group]').each(function () {
+                var $group = $(this),
+                        $title = $group.find('.es-title').first(),
+                        titleId = prefix + '-group-' + $group.attr('data-group');
+
+                if (!$title.length) {
+                    return;
+                }
+
+                $title.attr('id', titleId);
+                $group.attr('aria-labelledby', titleId);
+            });
+
+            me.$searchField.attr({
+                'role': 'combobox',
+                'aria-autocomplete': 'list',
+                'aria-haspopup': 'listbox',
+                'aria-expanded': 'false',
+                'aria-controls': prefix + '-listbox'
+            });
+
+            $.publish('plugin/swSearch/hqgmbh/onInitAccessibility', [me]);
+        },
+
+        /**
+         * Marks all rendered suggestion entries as listbox options. Links inside
+         * options are removed from the tab order, the field keeps the focus and
+         * points to the active option via aria-activedescendant.
+         */
+        refreshOptions: function () {
+            var me = this;
+
+            if (!me.$listbox || !me.$listbox.length) {
+                return;
+            }
+
+            me.$listbox.find('ul > li').each(function () {
+                var $item = $(this),
+                        $link = $item.find('a[href]').first();
+
+                if ($item.hasClass('entry--empty') || !$link.length) {
+                    $item.attr('role', 'none').removeAttr('aria-selected');
+                    return;
+                }
+
+                if (!$item.attr('id')) {
+                    me.optionCounter++;
+                    $item.attr('id', me.ariaPrefix + '-option-' + me.optionCounter);
+                }
+
+                $item.attr({
+                    'role': 'option',
+                    'aria-selected': 'false'
+                });
+                $item.find('a').attr('tabindex', '-1');
+            });
+
+            me.setActiveOption(null);
+
+            $.publish('plugin/swSearch/hqgmbh/onRefreshOptions', [me]);
+        },
+
+        /**
+         * Returns the options that are currently rendered and visible.
+         */
+        getVisibleOptions: function () {
+            var me = this;
+
+            if (!me.$listbox || !me.$listbox.length) {
+                return $();
+            }
+
+            return me.$listbox.find('[role="option"]').filter(':visible');
+        },
+
+        /**
+         * Sets the visually focused option and keeps aria-activedescendant in sync.
+         */
+        setActiveOption: function ($option) {
+            var me = this,
+                    focusCls = me.opts.class.itemFocus;
+
+            if (me.$listbox && me.$listbox.length) {
+                me.$listbox.find('[role="option"]').removeClass(focusCls).attr('aria-selected', 'false');
+            }
+
+            if (!$option || !$option.length) {
+                me.$searchField.removeAttr('aria-activedescendant');
+                return;
+            }
+
+            $option.addClass(focusCls).attr('aria-selected', 'true');
+            me.$searchField.attr('aria-activedescendant', $option.attr('id'));
+
+            if ($option[0].scrollIntoView) {
+                try {
+                    $option[0].scrollIntoView({block: 'nearest'});
+                } catch (e) {
+                    $option[0].scrollIntoView(false);
+                }
+            }
+        },
+
+        /**
+         * True if the popup can be reopened with the arrow keys without a new request.
+         */
+        hasLoadedResults: function () {
+            var me = this;
+
+            return !!me.opts.loadedSearchTerm && $.trim(me.$searchField.val()) === me.opts.loadedSearchTerm;
+        },
+
+        /**
+         * Closes the popup when the focus leaves the whole search (e.g. with Tab).
+         */
+        onFocusOut: function () {
+            var me = this;
+
+            window.setTimeout(function () {
+                var active = document.activeElement,
+                        pluginEl = me.$el[0];
+
+                if (!me.opts.searchModalOpenend || !active || active === document.body) {
+                    return;
+                }
+
+                if (active === pluginEl || $.contains(pluginEl, active)) {
+                    return;
+                }
+
+                me.closeResult(false);
+            }, 0);
+        },
+
+        /**
+         * Escape inside the popup (filters, result link) closes it and returns the focus to the field.
+         */
+        onResultsKeyDown: function (event) {
+            var me = this;
+
+            if (event.which !== me.opts.keyMap.ESCAPE || !me.opts.searchModalOpenend) {
+                return;
+            }
+
+            event.preventDefault();
+            me.closeResult(false);
+
+            me.suppressReopen = true;
+            me.$searchField.focus();
+            me.suppressReopen = false;
         },
 
         registerListeners: function () {
@@ -144,6 +324,8 @@
             me._on($searchField, 'keydown', $.proxy(me.onKeyDown, me));
             me._on(me.$toggleSearchBtn, 'click', $.proxy(me.onClickSearchEntry, me));
             me._on($formElement, 'submit', $.proxy(me.onSubmit, me));
+            me._on(me.$el, 'focusout', $.proxy(me.onFocusOut, me));
+            me._on(me.$results, 'keydown', $.proxy(me.onResultsKeyDown, me));
 //            $.subscribe('plugin/swRangeSlider/onRegisterEvents', [ me ]);
 
             StateManager.registerListener({
@@ -182,7 +364,15 @@
                 checkbox = $(elm).find('.filter-panel--input > input');
                 range = $(elm).find('*[data-range-slider="true"]').find('.range-slider--handle');
 
+                // Filter titles act as disclosure buttons for keyboard users
+                title.attr({
+                    'tabindex': '0',
+                    'role': 'button',
+                    'aria-expanded': $(elm).hasClass(me.opts.filter.collapseCls) ? 'true' : 'false'
+                });
+
                 me._on(title, 'click', $.proxy(me.toggleCollapse, me, elm));
+                me._on(title, 'keydown', $.proxy(me.onFilterTitleKeyDown, me, elm));
                 me._on(checkbox, 'change', $.proxy(me.triggerFilterSearchRequest, me, elm));
                 me._on(range, 'mouseup', $.proxy(me.triggerFilterSearchRequest, me, elm));
                 me._on(range, 'touchend', $.proxy(me.triggerFilterSearchRequest, me, elm));
@@ -204,6 +394,18 @@
             });
         },
 
+        onFilterTitleKeyDown: function (elm, event) {
+            var me = this,
+                    keyMap = me.opts.keyMap;
+
+            if (event.which !== keyMap.ENTER && event.which !== keyMap.SPACE) {
+                return;
+            }
+
+            event.preventDefault();
+            me.toggleCollapse(elm);
+        },
+
         onKeyDown: function (event) {
             var me = this,
                     opts = me.opts,
@@ -213,138 +415,107 @@
 
             $.publish('plugin/swSearch/hqgmbh/onKeyDown', [me, keyCode, navKeyPressed]);
 
-            // default behaviour for left, right and enter key
-            if ((keyCode == keyMap.LEFT || keyCode == keyMap.RIGHT || keyCode == keyMap.ENTER) && !me.selectedItemByKeyboardNavigation()) {
+            if (!opts.keyBoardNavigation) {
                 return true;
             }
 
-            // prevent keyboard navigation trigger, if input focus is still active
-            if (navKeyPressed && me.opts.searchModalOpenend) {
+            // Escape closes the popup, the focus stays in the field
+            if (keyCode === keyMap.ESCAPE) {
+                if (!opts.searchModalOpenend) {
+                    return true;
+                }
+
+                me.closeResult(false);
+                event.preventDefault();
+                return false;
+            }
+
+            // Left/right move the caret in the field and leave the list
+            if (keyCode === keyMap.LEFT || keyCode === keyMap.RIGHT) {
+                me.setActiveOption(null);
+                return true;
+            }
+
+            if (keyCode === keyMap.ENTER) {
+                if (!opts.searchModalOpenend || !me.selectedItemByKeyboardNavigation()) {
+                    return true;
+                }
+
                 me.onKeyboardNavigation(keyCode);
                 event.preventDefault();
                 return false;
             }
 
-            return true;
+            if (keyCode !== keyMap.UP && keyCode !== keyMap.DOWN) {
+                return true;
+            }
+
+            if (!opts.searchModalOpenend) {
+                if (!me.hasLoadedResults()) {
+                    return true;
+                }
+
+                me.displayModal();
+                event.preventDefault();
+
+                // Alt+Down only opens the list
+                if (!event.altKey) {
+                    me.onKeyboardNavigation(keyCode);
+                }
+                return false;
+            }
+
+            // Alt+Up closes the list
+            if (event.altKey && keyCode === keyMap.UP) {
+                me.closeResult(false);
+                event.preventDefault();
+                return false;
+            }
+
+            me.onKeyboardNavigation(keyCode);
+            event.preventDefault();
+            return false;
         },
 
         onKeyboardNavigation: function (keyCode) {
             var me = this,
                     opts = me.opts,
                     keyMap = opts.keyMap,
-                    $listAdditionalContent = opts.listActive,
-                    $activeList,
-                    $nextList,
-                    $activeItem,
-                    $nextItem;
+                    $options = me.getVisibleOptions(),
+                    $activeItem = me.selectedItemByKeyboardNavigation(),
+                    index = $activeItem ? $options.index($activeItem) : -1,
+                    $link,
+                    href;
 
-            $.publish('plugin/swSearch/hqgmbh/onKeyboardNavigation', [me, $activeList, $nextList, $activeItem, $nextItem]);
-
-            if (keyCode === keyMap.DOWN) {
-
-                // select first item
-                if (!$listAdditionalContent.find(opts.selector.itemFocus).length) {
-                    $listAdditionalContent.find('li').first().addClass(opts.class.itemFocus);
-                    return;
-                }
-
-                $activeItem = $listAdditionalContent.find('li' + opts.selector.itemFocus);
-                $nextItem = $activeItem.next('li').first();
-
-                // check if another list is available
-                if (!$nextItem.length) {
-                    $activeList = $activeItem.closest('*[data-group]');
-                    $nextList = $activeList.next();
-
-                    if ($nextList.length) {
-                        $nextItem = $nextList.find('li').first();
-                    }
-                }
-
-                // jump to first
-                if (!$nextItem.length) {
-                    $activeItem.removeClass(opts.class.itemFocus);
-                    $listAdditionalContent.find('li').first().addClass(opts.class.itemFocus);
-                    return;
-                }
-
-                $activeItem.removeClass(opts.class.itemFocus);
-                $nextItem.addClass(opts.class.itemFocus);
-            }
-
-            if (keyCode === keyMap.UP) {
-
-                // select first item
-                if (!$listAdditionalContent.find(opts.selector.itemFocus).length) {
-                    $listAdditionalContent.find('li').last().addClass(opts.class.itemFocus);
-                    return;
-                }
-
-                $activeItem = $listAdditionalContent.find('li' + opts.selector.itemFocus);
-                $nextItem = $activeItem.prev('li').first();
-
-                // check if another list is available
-                if (!$nextItem.length) {
-                    $activeList = $activeItem.closest('*[data-group]');
-                    $nextList = $activeList.prev();
-
-                    if ($nextList.length) {
-                        $nextItem = $nextList.find('li').last();
-                    }
-                }
-
-                // jump to last
-                if (!$nextItem.length) {
-                    $activeItem.removeClass(opts.class.itemFocus);
-                    $listAdditionalContent.find('li').last().addClass(opts.class.itemFocus);
-                    return;
-                }
-
-                $activeItem.removeClass(opts.class.itemFocus);
-                $nextItem.addClass(opts.class.itemFocus);
-            }
-
-            if (keyCode === keyMap.RIGHT || keyCode === keyMap.LEFT) {
-
-                if (opts.listActive === opts.listMap.additional) {
-
-                    // rest active class for products
-                    opts.listMap.additional.find(opts.selector.itemFocus).removeClass(opts.class.itemFocus);
-
-                    // activate new list
-                    opts.listActive = opts.listMap.products;
-
-                    // select first item from new list
-                    opts.listActive.find('li').first().addClass(opts.class.itemFocus);
-
-                    return;
-                }
-
-                // rest active class for products
-                opts.listMap.products.find(opts.selector.itemFocus).removeClass(opts.class.itemFocus);
-
-                // activate new list
-                opts.listActive = opts.listMap.additional;
-
-                // select first item from new list
-                opts.listActive.find('li').first().addClass(opts.class.itemFocus);
-            }
+            $.publish('plugin/swSearch/hqgmbh/onKeyboardNavigation', [me, keyCode, $options, $activeItem]);
 
             if (keyCode === keyMap.ENTER) {
-                var $selectedItem = me.selectedItemByKeyboardNavigation();
-
-                if (!$selectedItem) {
+                if (!$activeItem) {
                     return;
                 }
 
-                var $link = $selectedItem.find('a');
+                $link = $activeItem.find('a[href]').first();
+                href = $link.attr('href');
 
-                if (!$link.attr('href').length) {
-                    return;
+                if (href) {
+                    window.location.href = href;
                 }
-
-                window.location = $link.attr('href');
+                return;
             }
+
+            if (!$options.length) {
+                return;
+            }
+
+            if (keyCode === keyMap.DOWN) {
+                index = (index + 1 >= $options.length) ? 0 : index + 1;
+            } else if (keyCode === keyMap.UP) {
+                index = (index <= 0) ? $options.length - 1 : index - 1;
+            } else {
+                return;
+            }
+
+            me.setActiveOption($options.eq(index));
         },
 
         selectedItemByKeyboardNavigation: function () {
@@ -353,7 +524,7 @@
             $.publish('plugin/swSearch/hqgmbh/onSelectedItemKeyboardNavigation', [me]);
 
             var $results = me.$el.find(me.opts.selector.results),
-                    $selectedItem = $results.find(me.opts.selector.itemFocus);
+                    $selectedItem = $results.find('[role="option"]' + me.opts.selector.itemFocus).first();
 
             if (!$selectedItem.length) {
                 return false;
@@ -366,6 +537,10 @@
             var me = this;
 
             $.publish('plugin/swSearch/hqgmbh/onSearchFieldClick', [me]);
+
+            if (me.suppressReopen) {
+                return;
+            }
 
             if (!me.opts.searchTerm || me.opts.searchTerm != me.opts.loadedSearchTerm) {
                 return;
@@ -407,6 +582,7 @@
             me.opts.searchTerm = searchTerm;
             me.lastSearchTerm = searchTerm;
             searchTerm = $.trim(searchTerm);
+            me.setActiveOption(null);
             if (searchTerm.length <= 0) {
                 me.closeResult(false);
                 return;
@@ -527,6 +703,7 @@
             me.renderProductList(response.products, response.elasticConfig.displayArticleprices, response.totalCount, response.elasticConfig.displayUnit);
             me.renderSearchList(response.searchSuggestion, response.elasticConfig.displaySuggest);
             me.renderResponseButton(response.term);
+            me.refreshOptions();
 
             if (!StateManager.isCurrentState('xs')) {
                 $('body').on(me.getEventName('click touchstart'), $.proxy(me.onClickBody, me));
@@ -854,6 +1031,7 @@
                 image = me.opts.noImageUrl;
             }
 
+            // One link per entry: nested anchors are invalid and break the option semantics
             var $item = $('<li>', {
                 html: $('<a>', {
                     class: 'product-link',
@@ -861,23 +1039,19 @@
                     title: match.title,
                     html: $('<div>', {
                         class: 'image',
-                        html: $('<a>', {
-                            href: match.link,
-                            title: match.title,
-                            html: $('<img>', {
-                                src: image,
-                                alt: match.title,
-                                class: 'image hq--search-image'
-                            })
+                        html: $('<img>', {
+                            src: image,
+                            alt: '',
+                            class: 'image hq--search-image'
                         })
                     }).add($('<div>', {
                         class: 'description',
-                        html: $('<a>', {
-                            href: match.link,
-                            title: match.title,
+                        html: $('<span>', {
+                            class: 'description--name',
                             html: match.highlighted
                         }).add($('<span>', {
-                            html: match.shortDescription
+                            class: 'description--short',
+                            text: match.shortDescription || ''
                         }))
                     }))
                 })
@@ -1187,10 +1361,12 @@
             var me = this;
 
             if (closeSiblings) {
-                $(elm).siblings('*[data-filter-type]').removeClass(me.opts.filter.collapseCls);
+                $(elm).siblings('*[data-filter-type]').removeClass(me.opts.filter.collapseCls)
+                        .find(me.opts.filter.titleSelector).attr('aria-expanded', 'false');
             }
 
             $(elm).addClass(me.opts.filter.collapseCls);
+            $(elm).find(me.opts.filter.titleSelector).first().attr('aria-expanded', 'true');
 
             $.publish('plugin/swSearch/onFilterOpen', [me, elm]);
         },
@@ -1202,6 +1378,7 @@
             var me = this;
 
             $(elm).removeClass(me.opts.filter.collapseCls);
+            $(elm).find(me.opts.filter.titleSelector).first().attr('aria-expanded', 'false');
 
             $.publish('plugin/swSearch/onFilterClose', [me, elm]);
         },
@@ -1275,6 +1452,10 @@
 
             $.publish('plugin/swSearch/hqgmbh/onDisplayModal', [me, $storyTellingPlugin, $pageWrap]);
 
+            if (me.$listbox && me.$listbox.length) {
+                me.$searchField.attr('aria-expanded', 'true');
+            }
+
             if (me.opts.searchModalOpenend) {
                 return;
             }
@@ -1319,6 +1500,10 @@
             $.publish('plugin/swSearch/hqgmbh/onCloseResult', [me, $storyTellingPlugin]);
 
             me.$el.find(me.opts.selector.results).removeClass('is--open');
+            me.setActiveOption(null);
+            if (me.$listbox && me.$listbox.length) {
+                me.$searchField.attr('aria-expanded', 'false');
+            }
             if (modalclose) {
                 // ifs with hasclass maybe not needed
                 if ($eventTrigger.hasClass(classSerachActive)) {

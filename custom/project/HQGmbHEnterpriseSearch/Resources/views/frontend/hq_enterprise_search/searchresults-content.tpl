@@ -12,52 +12,64 @@
    "Shopware" is a registered trademark of shopware AG. This project is
    not an official product of shopware AG.
 *}
-<div class="main-search--results" id="es-suggest" data-search-url="{url controller="search"}" data-suggest-url="{url module="widgets" controller="EnterpriseSearch" action="search" fullPath _seo=$ajaxSeoSupport}">
+<div class="main-search--results" id="es-suggest"
+     data-search-url="{url controller="search"}"
+     data-suggest-url="{url module="widgets" controller="EnterpriseSearch" action="search" fullPath _seo=$ajaxSeoSupport}">
     {block name="frontend_hq_enterprise_search_searchresults-content"}
         <div class="block-group">
-            <div class="block block--products" data-no-image="{link file='frontend/_public/src/img/no-picture.jpg'}">
-                {* no search results *}
-                <ul class="list--products product--box">
-                    <li class="search--results-no-result">{s namespace="frontend/search/ajax" name="SearchAjaxNoResults"}{/s}</li>
-                </ul>
-                <div data-group="products">
-                    <div class="es-title">{s name='ajaxSearchResultsProductsHeadline'}Produktvorschläge{/s}</div>
-                    <ul class="list--products ajax--products product--box" data-empty="{s name='ajaxSearchResultsProductsNoData'}Keine Produktvorschläge vorhanden{/s}"></ul>
+
+            {block name="frontend_hq_enterprise_search_searchresults_listbox"}
+                <div class="hq-es--listbox" role="listbox" aria-label="{"{s name='ajaxSearchListboxLabel'}Suchvorschläge{/s}"|escape}">
+                    <div class="block block--products" role="none" data-no-image="{link file='frontend/_public/src/img/no-picture.jpg'}">
+                        {* no search results *}
+                        <ul class="list--products product--box" role="none">
+                            <li class="search--results-no-result" role="none">{s namespace="frontend/search/ajax" name="SearchAjaxNoResults"}{/s}</li>
+                        </ul>
+                        <div data-group="products" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsProductsHeadline'}Produktvorschläge{/s}</div>
+                            <ul class="list--products ajax--products product--box" role="none" data-empty="{"{s name='ajaxSearchResultsProductsNoData'}Keine Produktvorschläge vorhanden{/s}"|escape}"></ul>
+                        </div>
+                        <div data-group="terms" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsSuggestionsHeadline'}Ähnliche Suchbegriffe{/s}</div>
+                            <ul class="list--simple ajax--search-list" role="none" data-empty="{"{s name='ajaxSearchResultsSuggestionsNoData'}Keine ähnlichen Suchbegriffe vorhanden{/s}"|escape}"></ul>
+                        </div>
+                    </div>
+                    <div class="block block--additional" role="none">
+                        <div data-group="supplier" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsSupplierHeadline'}Hersteller{/s}</div>
+                            <ul class="list--simple list--supplier ajax--supplier-list" role="none" data-max="5" data-empty="{"{s name='ajaxSearchResultsSupplierNoData'}Keine Hersteller zu diesem Suchbegriff gefunden{/s}"|escape}"></ul>
+                        </div>
+                        <div data-group="content" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsContentHeadline'}Inhalte{/s}</div>
+                            <ul class="list--simple ajax--content-list" role="none" data-max="5" data-empty="{"{s name='ajaxSearchResultsContentNoData'}Keine Inhalte zu diesem Suchbegriff gefunden{/s}"|escape}"></ul>
+                        </div>
+                        <div data-group="category" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsCategoryHeadline'}Kategorien{/s}</div>
+                            <ul class="list--simple ajax--category-list" role="none" data-max="5" data-empty="{"{s name='ajaxSearchResultsCategoryNoData'}Keine Kategorien gefunden{/s}"|escape}"></ul>
+                        </div>
+                        <div data-group="blog" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsBlogHeadline'}Blog Artikel{/s}</div>
+                            <ul class="list--simple ajax--blog-list" role="none" data-max="5" data-empty="{"{s name='ajaxSearchResultsBlogNoData'}Keine Blog Artikel gefunden{/s}"|escape}"></ul>
+                        </div>
+                        <div data-group="emotion" role="group">
+                            <div class="es-title" role="presentation">{s name='ajaxSearchResultsEmotionHeadline'}Einkaufswelten{/s}</div>
+                            <ul class="list--simple ajax--emotion-list" role="none" data-max="5" data-empty="{"{s name='ajaxSearchResultsEmotionNoData'}Keine Einkaufswelten gefunden{/s}"|escape}"></ul>
+                        </div>
+                    </div>
                 </div>
-                <div data-group="terms">
-                    <div class="es-title">{s name='ajaxSearchResultsSuggestionsHeadline'}Ähnliche Suchbegriffe{/s}</div>
-                    <ul class="list--simple ajax--search-list" data-empty="{s name='ajaxSearchResultsSuggestionsNoData'}Keine ähnlichen Suchbegriffe vorhanden{/s}"></ul>
-                </div>
+            {/block}
+
+            {* Filters contain form controls and therefore live outside of the listbox *}
+            {block name="frontend_hq_enterprise_search_searchresults_filter"}
                 <div data-group="filter">
                     <div class="es-title">{s name='ajaxSearchResultsFilterHeadline'}Produktfilter{/s}</div>
-                    <ul class="list--simple ajax--filter-list" data-empty="{s name='ajaxSearchResultsFilterNoData'}Keine Filter vorhanden{/s}"></ul>
+                    <ul class="list--simple ajax--filter-list" data-empty="{"{s name='ajaxSearchResultsFilterNoData'}Keine Filter vorhanden{/s}"|escape}"></ul>
                 </div>
-            </div>
-            <div class="block block--additional">
-                <div data-group="supplier">
-                    <div class="es-title">{s name='ajaxSearchResultsSupplierHeadline'}Hersteller{/s}</div>
-                    <ul class="list--simple list--supplier ajax--supplier-list" data-max="5" data-empty="{s name='ajaxSearchResultsSupplierNoData'}Keine Hersteller zu diesem Suchbegriff gefunden{/s}"></ul>
-                </div>
-                <div data-group="content">
-                    <div class="es-title">{s name='ajaxSearchResultsContentHeadline'}Inhalte{/s}</div>
-                    <ul class="list--simple ajax--content-list" data-max="5" data-empty="{s name='ajaxSearchResultsContentNoData'}Keine Inhalte zu diesem Suchbegriff gefunden{/s}"></ul>
-                </div>
-                <div data-group="category">
-                    <div class="es-title">{s name='ajaxSearchResultsCategoryHeadline'}Kategorien{/s}</div>
-                    <ul class="list--simple ajax--category-list" data-max="5" data-empty="{s name='ajaxSearchResultsCategoryNoData'}Keine Kategorien gefunden{/s}"></ul>
-                </div>
-                <div data-group="blog">
-                    <div class="es-title">{s name='ajaxSearchResultsBlogHeadline'}Blog Artikel{/s}</div>
-                    <ul class="list--simple ajax--blog-list" data-max="5" data-empty="{s name='ajaxSearchResultsBlogNoData'}Keine Blog Artikel gefunden{/s}"></ul>
-                </div>
-                <div data-group="emotion">
-                    <div class="es-title">{s name='ajaxSearchResultsEmotionHeadline'}Einkaufswelten{/s}</div>
-                    <ul class="list--simple ajax--emotion-list" data-max="5" data-empty="{s name='ajaxSearchResultsEmotionNoData'}Keine Einkaufswelten gefunden{/s}"></ul>
-                </div>
-            </div>
+            {/block}
+
             <div data-group="searchResultsLink">
                 <a class="search--results-button" href="">
-                    <i class="icon--arrow-right"></i>
+                    <i class="icon--arrow-right" aria-hidden="true"></i>
                     {s name='ajaxSearchResultsButton'}Zu den Suchergebnissen{/s}
                 </a>
                 <span class="search--results-count">
