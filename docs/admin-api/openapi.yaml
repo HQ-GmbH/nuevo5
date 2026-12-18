@@ -2628,6 +2628,54 @@ paths:
                         admin: {type: boolean, description: 'all privileges'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/e-invoice:
+    get:
+      tags: [orders]
+      operationId: orders.documents.e_invoice
+      summary: Status of the e-invoice of a document
+      description: >-
+        Needs the privilege order/read. E-invoices (XRechnung 3.0 or EN 16931, CII syntax) are created with the PDF of
+        invoices and credit notes if the setting nuevo5EInvoiceActive is enabled (Roadmap R3). "status" is "created" or
+        "failed"; "messages" lists the reasons (German) why it could not be created, e.g. missing settings. 404 if the
+        document does not belong to the order or has no e-invoice.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, format, number, messages, downloadable]
+                properties:
+                  status: {type: string, enum: [created, failed]}
+                  format: {type: string, description: 'xrechnung or en16931; empty after a technical error'}
+                  number: {type: string}
+                  messages: {type: array, items: {type: string}}
+                  downloadable: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/e-invoice/xml:
+    get:
+      tags: [orders]
+      operationId: orders.documents.e_invoice_xml
+      summary: XML file of the e-invoice of a document
+      description: Needs the privilege order/read. 404 if there is no e-invoice or it could not be created.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: E-invoice (CII XML)
+          content:
+            application/xml:
+              schema: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
   - integrationToken: []

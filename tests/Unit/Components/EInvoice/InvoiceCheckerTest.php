@@ -1,0 +1,141 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\Components\EInvoice;
+
+use DateTimeImmutable;
+use Nuevo5\Components\EInvoice\Invoice;
+use Nuevo5\Components\EInvoice\InvoiceChecker;
+use Nuevo5\Components\EInvoice\InvoiceLine;
+use Nuevo5\Components\EInvoice\Party;
+use Nuevo5\Components\EInvoice\TaxCategory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class InvoiceCheckerTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{0: Invoice}>
+     */
+    public static function samples(): iterable
+    {
+        foreach (SampleInvoices::all() as $name => $invoice) {
+            yield $name => [$invoice];
+        }
+    }
+
+    #[DataProvider('samples')]
+    public function testSamplesHaveNoProblems(Invoice $invoice): void
+    {
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+    }
+
+    public function testXRechnungNeedsSellerContactIbanAndBuyerReference(): void
+    {
+        $seller = new Party('Beispiel Handel GmbH', '', '', '', 'DE', 'DE123456789');
+        $errors = (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_XRECHNUNG, $seller, iban: '', buyerReference: ''));
+
+        $text = implode("\n", $errors);
+        foreach (['BR-DE-3', 'BR-DE-4', 'BR-DE-5', 'BR-DE-6', 'BR-DE-7', 'BT-34', 'BR-DE-1', 'BR-DE-15'] as $rule) {
+            static::assertStringContainsString($rule, $text);
+        }
+    }
+
+    public function testEn16931NeedsNoSellerContact(): void
+    {
+        $seller = new Party('Beispiel Handel GmbH', '', '', '', 'DE', 'DE123456789');
+
+        static::assertSame([], (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_EN16931, $seller, iban: '', buyerReference: '')));
+    }
+
+    public function testSellerVatIdIsRequired(): void
+    {
+        $seller = new Party('Beispiel Handel GmbH', '', '', '', 'DE', '', '30/123/45678');
+
+        static::assertStringContainsString('BR-CO-26', implode(' ', (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_EN16931, $seller))));
+    }
+
+    public function testInvalidIbanIsReported(): void
+    {
+        $errors = (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_EN16931, SampleInvoices::seller(), iban: 'DE89370400440532013001'));
+
+        static::assertSame(['IBAN ist ungültig (BT-84, BR-DE-19).'], $errors);
+    }
+
+    public function testIbanCheckDigits(): void
+    {
+        static::assertTrue(InvoiceChecker::isIban('DE89 3704 0044 0532 0130 00'));
+        static::assertTrue(InvoiceChecker::isIban('AT611904300234573201'));
+        static::assertFalse(InvoiceChecker::isIban('DE89370400440532013001'));
+        static::assertFalse(InvoiceChecker::isIban('123'));
+    }
+
+    public function testExemptionReasonAndBuyerVatIdForIntraCommunitySupply(): void
+    {
+        $sample = SampleInvoices::taxFree(TaxCategory::INTRA_COMMUNITY, 'AT', '');
+        $invoice = new Invoice(
+            format: $sample->format,
+            typeCode: $sample->typeCode,
+            number: $sample->number,
+            issueDate: $sample->issueDate,
+            currency: $sample->currency,
+            seller: $sample->seller,
+            buyer: $sample->buyer,
+            lines: $sample->lines,
+            exemptionReasons: [],
+            buyerReference: $sample->buyerReference,
+            iban: $sample->iban,
+        );
+
+        $text = implode("\n", (new InvoiceChecker())->check($invoice));
+        static::assertStringContainsString('Befreiungsgrund für Steuerkategorie K', $text);
+        static::assertStringContainsString('BR-IC-02', $text);
+        static::assertStringContainsString('BR-IC-11', $text);
+        static::assertStringContainsString('BR-IC-12', $text);
+    }
+
+    public function testLargeDifferenceToTheShopTotalIsReported(): void
+    {
+        $errors = (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_EN16931, SampleInvoices::seller(), expected: 2000));
+
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('weicht', $errors[0]);
+    }
+
+    private function invoice(
+        string $format,
+        Party $seller,
+        string $iban = SampleInvoices::IBAN,
+        string $buyerReference = '1',
+        ?int $expected = null
+    ): Invoice {
+        return new Invoice(
+            format: $format,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '1',
+            issueDate: new DateTimeImmutable('2027-01-01'),
+            currency: 'EUR',
+            seller: $seller,
+            buyer: SampleInvoices::buyer(),
+            lines: [new InvoiceLine('Artikel', 1.0, 10.0, 1000, TaxCategory::STANDARD, 19.0)],
+            buyerReference: $buyerReference,
+            iban: $iban,
+            expectedPayableCents: $expected,
+        );
+    }
+}

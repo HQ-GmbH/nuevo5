@@ -209,7 +209,7 @@ Teilschritte von C3b (Bestellungen), festgelegt am 17.12.2026 nach der Funktions
 | C3b3 | Bestell- und Zahlungsstatus ändern, in der Liste und im Detail, mit Statusmail-Dialog: Vorlage, Text bzw. HTML vor dem Versand bearbeiten, Dokumente anhängen |
 | C3b4 | Details: Shop, Rechnungs- und Lieferadresse mit Freitextfeldern, Zahlungsart, Versandart |
 | C3b5 | Positionen: hinzufügen mit Artikelsuche, ändern, löschen (auch mehrere), Freitextfelder; Summen und Steuer wie bisher über die Neuberechnung des Kerns |
-| C3b6 | Dokumente: erzeugen (Rechnung, Lieferschein, Gutschrift, Stornorechnung) mit den Optionen des Ext-JS-Moduls, Vorschau, öffnen, löschen, Mail mit Dokument |
+| C3b6 | Dokumente: erzeugen (Rechnung, Lieferschein, Gutschrift, Stornorechnung) mit den Optionen des Ext-JS-Moduls, Vorschau, öffnen, löschen, Mail mit Dokument; dazu Status und Download der E-Rechnung (Admin-API seit 18.12.2026: `GET /v1/orders/{id}/documents/{documentId}/e-invoice` und `…/xml`, Roadmap R3) |
 | C3b7 | Stapelverarbeitung: Status setzen, Dokumente erzeugen, Mails senden, zusammengefasstes PDF, in Schritten mit Fortschritt; abgebrochene Bestellung (Status −1) in eine Bestellung umwandeln |
 
 Grundsätze für C3b:

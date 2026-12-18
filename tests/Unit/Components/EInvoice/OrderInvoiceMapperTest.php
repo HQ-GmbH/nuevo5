@@ -1,0 +1,256 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\Components\EInvoice;
+
+use ArrayObject;
+use Nuevo5\Components\EInvoice\EInvoiceSettings;
+use Nuevo5\Components\EInvoice\Invoice;
+use Nuevo5\Components\EInvoice\InvoiceCalculator;
+use Nuevo5\Components\EInvoice\InvoiceChecker;
+use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
+use Nuevo5\Components\EInvoice\TaxCategory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class OrderInvoiceMapperTest extends TestCase
+{
+    public function testGrossOrderWithVoucherAndShipping(): void
+    {
+        $invoice = $this->map();
+
+        static::assertSame(Invoice::FORMAT_XRECHNUNG, $invoice->format);
+        static::assertSame(Invoice::TYPE_INVOICE, $invoice->typeCode);
+        static::assertSame('20001', $invoice->number);
+        static::assertSame('2027-01-15', $invoice->issueDate->format('Y-m-d'));
+        static::assertSame('2027-01-29', $invoice->dueDate?->format('Y-m-d'));
+        static::assertSame('2027-01-14', $invoice->deliveryDate?->format('Y-m-d'));
+        static::assertSame('SW-1001', $invoice->buyerReference, 'without Leitweg-ID the order number is the buyer reference');
+        static::assertSame('SW-1001', $invoice->orderReference);
+
+        static::assertCount(3, $invoice->lines);
+        static::assertSame('Kaffeebecher „Classic“', $invoice->lines[0]->name);
+        static::assertSame(2000, $invoice->lines[0]->netAmountCents);
+        static::assertSame(TaxCategory::STANDARD, $invoice->lines[0]->taxCategory);
+        static::assertSame('SW10001', $invoice->lines[0]->sellerProductId);
+        static::assertSame(TaxCategory::STANDARD, $invoice->lines[1]->taxCategory);
+        static::assertSame(7.0, $invoice->lines[1]->taxRate);
+
+        static::assertCount(1, $invoice->allowances);
+        static::assertSame('Gutschein 5 €', $invoice->allowances[0]->reason);
+        static::assertSame(420, $invoice->allowances[0]->amountCents);
+
+        static::assertSame('Kunde & Söhne KG', $invoice->buyer->name);
+        static::assertSame('Erika Mustermann', $invoice->buyer->contactName);
+        static::assertSame('DE987654321', $invoice->buyer->vatId);
+        static::assertSame('einkauf@example.org', $invoice->buyer->email);
+        static::assertSame('20001', $invoice->buyer->id);
+        static::assertSame('Einkauf', $invoice->buyer->addressLine2);
+        static::assertSame('DE', $invoice->deliverTo?->countryCode);
+
+        static::assertSame(2905, $invoice->expectedPayableCents);
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->roundingCents);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+    }
+
+    public function testLeitwegIdForcesXRechnung(): void
+    {
+        $invoice = $this->map(settings: $this->settings(['format' => Invoice::FORMAT_EN16931]), document: ['buyerReference' => '04011000-12345-34']);
+
+        static::assertSame(Invoice::FORMAT_XRECHNUNG, $invoice->format);
+        static::assertSame('04011000-12345-34', $invoice->buyerReference);
+    }
+
+    public function testFormatFromSettingsWithoutLeitwegId(): void
+    {
+        static::assertSame(Invoice::FORMAT_EN16931, $this->map(settings: $this->settings(['format' => Invoice::FORMAT_EN16931]))->format);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function taxFreeCountries(): iterable
+    {
+        yield 'EU country: intra-community supply' => ['AT', TaxCategory::INTRA_COMMUNITY, 'Steuerfreie innergemeinschaftliche Lieferung'];
+        yield 'third country: export' => ['CH', TaxCategory::EXPORT, 'Steuerfreie Ausfuhrlieferung'];
+        yield 'country of the seller: exempt' => ['DE', TaxCategory::EXEMPT, 'Steuerfrei nach § 4 UStG'];
+    }
+
+    #[DataProvider('taxFreeCountries')]
+    public function testTaxFreeOrders(string $country, string $category, string $reason): void
+    {
+        $invoice = $this->map(order: ['taxfree' => 1], country: $country);
+
+        foreach ($invoice->lines as $line) {
+            static::assertSame($category, $line->taxCategory);
+            static::assertSame(0.0, $line->taxRate);
+        }
+        static::assertSame([$category => $reason], $invoice->exemptionReasons);
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->taxTotalCents);
+    }
+
+    public function testZeroRateBecomesCategoryZ(): void
+    {
+        $invoice = $this->map(positions: [$this->position('Solarmodul', 1, 100.0, 100.0, 0.0)], order: ['invoice_amount' => 100.0]);
+
+        static::assertSame(TaxCategory::ZERO, $invoice->lines[0]->taxCategory);
+    }
+
+    public function testShippingIsAddedWhenItIsNoPosition(): void
+    {
+        $invoice = $this->map(
+            positions: [$this->position('Artikel', 1, 11.90, 10.0, 19.0)],
+            order: ['invoice_amount' => 16.80, 'invoice_shipping' => 4.90, 'invoice_shipping_net' => 4.12, 'invoice_shipping_tax_rate' => 19.0],
+            document: ['shippingIncluded' => false]
+        );
+
+        static::assertCount(2, $invoice->lines);
+        static::assertSame('Versandkosten', $invoice->lines[1]->name);
+        static::assertSame(412, $invoice->lines[1]->netAmountCents);
+        static::assertSame(19.0, $invoice->lines[1]->taxRate);
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->roundingCents);
+    }
+
+    public function testCreditNoteReferencesTheInvoice(): void
+    {
+        $invoice = $this->map(document: ['typeKey' => 'credit', 'number' => '30001', 'precedingInvoiceNumber' => '20001', 'precedingInvoiceDate' => '2027-01-15 10:00:00']);
+
+        static::assertSame(Invoice::TYPE_CREDIT_NOTE, $invoice->typeCode);
+        static::assertSame('20001', $invoice->precedingInvoiceNumber);
+        static::assertSame('2027-01-15', $invoice->precedingInvoiceDate?->format('Y-m-d'));
+        static::assertSame('', $invoice->paymentReference);
+    }
+
+    public function testBusinessCustomer(): void
+    {
+        static::assertTrue(OrderInvoiceMapper::isBusinessCustomer(['company' => 'Muster GmbH'], ''));
+        static::assertTrue(OrderInvoiceMapper::isBusinessCustomer(['company' => ''], '991-12345-67'));
+        static::assertFalse(OrderInvoiceMapper::isBusinessCustomer(['company' => ' '], ''));
+    }
+
+    public function testSettingsFromConfig(): void
+    {
+        $settings = EInvoiceSettings::fromConfig([
+            'nuevo5EInvoiceActive' => true,
+            'nuevo5EInvoiceFormat' => 'unknown',
+            'nuevo5EInvoiceSellerVatId' => ' de 123 456 789 ',
+            'nuevo5EInvoiceIban' => 'de89 3704 0044 0532 0130 00',
+            'nuevo5EInvoicePaymentDays' => '-3',
+        ]);
+
+        static::assertTrue($settings->active);
+        static::assertSame(Invoice::FORMAT_XRECHNUNG, $settings->format);
+        static::assertTrue($settings->companiesOnly);
+        static::assertSame('DE123456789', $settings->sellerVatId);
+        static::assertSame(SampleInvoices::IBAN, $settings->iban);
+        static::assertSame(0, $settings->paymentDays);
+        static::assertSame('', $settings->sellerCountry);
+    }
+
+    /**
+     * @param list<array<string, mixed>>|null $positions
+     * @param array<string, mixed>            $order
+     * @param array<string, mixed>            $document
+     */
+    private function map(
+        ?array $positions = null,
+        array $order = [],
+        array $document = [],
+        string $country = 'DE',
+        ?EInvoiceSettings $settings = null
+    ): Invoice {
+        $positions ??= [
+            $this->position('Kaffeebecher &bdquo;Classic&ldquo;', 2, 11.90, 10.0, 19.0, 'SW10001'),
+            $this->position('<b>Fachbuch</b> E-Rechnung', 1, 5.35, 5.0, 7.0, 'SW10002'),
+            $this->position('Versandkosten', 1, 4.90, 4.12, 19.0),
+            $this->position('Gutschein 5 &euro;', 1, -5.00, -4.20, 19.0, 'GUTSCHEIN', 2),
+        ];
+        $billing = [
+            'company' => 'Kunde & Söhne KG',
+            'department' => 'Einkauf',
+            'firstname' => 'Erika',
+            'lastname' => 'Mustermann',
+            'street' => 'Hauptweg 5',
+            'zipcode' => '50667',
+            'city' => 'Köln',
+            'ustid' => 'de 987654321',
+            'country' => new ArrayObject(['countryiso' => $country]),
+        ];
+
+        return (new OrderInvoiceMapper())->map(
+            $order + ['ordernumber' => 'SW-1001', 'currency' => 'EUR', 'taxfree' => 0, 'invoice_amount' => 29.05],
+            $positions,
+            $billing,
+            ['company' => 'Kunde & Söhne KG', 'street' => 'Lagerstraße 9', 'zipcode' => '50668', 'city' => 'Köln', 'country' => ['countryiso' => $country]],
+            ['email' => 'einkauf@example.org', 'customernumber' => '20001'],
+            $document + ['typeKey' => 'invoice', 'number' => '20001', 'date' => '15.01.2027', 'deliveryDate' => '14.01.2027', 'shippingIncluded' => true],
+            $settings ?? $this->settings()
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function position(string $name, int $quantity, float $price, float $netto, float $tax, string $number = '', int $mode = 0): array
+    {
+        return [
+            'name' => $name,
+            'quantity' => $quantity,
+            'price' => $price,
+            'netto' => $netto,
+            'tax' => $tax,
+            'amount' => round($price * $quantity, 2),
+            'amount_netto' => round($netto * $quantity, 2),
+            'articleordernumber' => $number,
+            'modus' => $mode,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    private function settings(array $overrides = []): EInvoiceSettings
+    {
+        $seller = SampleInvoices::seller();
+        $values = $overrides + [
+            'active' => true,
+            'format' => Invoice::FORMAT_XRECHNUNG,
+            'sellerName' => $seller->name,
+            'sellerStreet' => $seller->street,
+            'sellerPostcode' => $seller->postcode,
+            'sellerCity' => $seller->city,
+            'sellerCountry' => 'DE',
+            'sellerVatId' => $seller->vatId,
+            'sellerEmail' => $seller->email,
+            'contactName' => $seller->contactName,
+            'contactPhone' => $seller->phone,
+            'contactEmail' => $seller->contactEmail,
+            'iban' => SampleInvoices::IBAN,
+            'paymentDays' => 14,
+            'reasonIntraCommunity' => 'Steuerfreie innergemeinschaftliche Lieferung',
+            'reasonExport' => 'Steuerfreie Ausfuhrlieferung',
+            'reasonExempt' => 'Steuerfrei nach § 4 UStG',
+        ];
+        $config = [];
+        foreach ($values as $property => $value) {
+            $config[EInvoiceSettings::ELEMENTS[$property]] = $value;
+        }
+
+        return EInvoiceSettings::fromConfig($config);
+    }
+}

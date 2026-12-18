@@ -492,6 +492,14 @@ Angemeldet, Recht `order` / `read`. Die PDF-Datei des Dokuments, mit `download=1
 
 Angemeldet, Recht `order` / `deleteDocument` (wie im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. Löscht einen Lieferschein mit seiner PDF-Datei. Buchungsbelege (alle anderen Dokumentarten) bleiben erhalten: `409` mit `code: accounting_document` (GoBD, § 147 AO, § 14b UStG). Das Ext-JS-Modul löschte jede Dokumentart. Eine Rechnung wird stattdessen mit einer Stornorechnung oder Gutschrift ausgeglichen. Antwort `204`.
 
+### `GET /v1/orders/{id}/documents/{documentId}/e-invoice` – Status der E-Rechnung eines Belegs
+
+Angemeldet, Recht `order` / `read`. E-Rechnungen (XRechnung 3.0 oder EN 16931, CII) entstehen zusammen mit der PDF von Rechnungen und Gutschriften, wenn die Einstellung „E-Rechnung erstellen“ an ist (Roadmap R3). Antwort: `status` (`created` oder `failed`), `format` (`xrechnung`, `en16931`), `number`, `messages` (Gründe, warum keine E-Rechnung erstellt werden konnte, z. B. fehlende Einstellungen) und `downloadable`. `404`, wenn der Beleg nicht zur Bestellung gehört oder keine E-Rechnung hat.
+
+### `GET /v1/orders/{id}/documents/{documentId}/e-invoice/xml` – E-Rechnung herunterladen
+
+Angemeldet, Recht `order` / `read`. Die XML-Datei der E-Rechnung (`application/xml`, als Anhang). `404`, wenn es keine E-Rechnung gibt oder sie nicht erstellt werden konnte.
+
 ### `GET /v1/orders/{id}` – Bestellung
 
 Angemeldet, Recht `order` / `read`. Die Angaben des Reiters „Übersicht“ im Ext-JS-Modul: `number`, `orderTime`, `changed` (beim Ändern zurückschicken), Beträge (`invoiceAmount`, `invoiceAmountNet`, `invoiceShipping`, `invoiceShippingNet`, `invoiceShippingTaxRate`), `proportionalTaxCalculation`, `currency`, `currencyFactor`, `net`, `taxFree`, `transactionId`, `clearedDate` („bezahlt am“, `YYYY-MM-DD`), `trackingCode`, die drei Kommentare, `referer`, `remoteAddress`, `deviceType`, `partnerId`, `shop`, `languageShop`, `payment`, `dispatch`, `orderStatus`, `paymentStatus`, `customer` (`id`, `deleted`, `number`, `email`, `customerGroup`), `billingAddress` und `shippingAddress` (mit `countryId`, `stateId` und den Freitextfeldern der Adresse in `attributes`) sowie `attributes` (Freitextfelder von `s_order_attributes`, beschrieben unter `GET /v1/attributes/s_order_attributes`). Die IP-Adresse wird wie im Ext-JS-Modul gekürzt: IPv4 ohne den letzten Teil, IPv6 auf die ersten 48 Bit. `404` bei unbekannter Bestellung.

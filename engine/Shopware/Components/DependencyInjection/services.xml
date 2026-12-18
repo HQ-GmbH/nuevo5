@@ -1175,5 +1175,22 @@
             <argument type="service" id="corelogger"/>
             <argument type="service" id="service_container"/>
         </service>
+
+        <!-- nuevo5: e-invoice according to EN 16931 (Roadmap R3) -->
+        <service id="Nuevo5\Components\EInvoice\EInvoiceSettingsReader" class="Nuevo5\Components\EInvoice\EInvoiceSettingsReader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\EInvoice\OrderInvoiceMapper" class="Nuevo5\Components\EInvoice\OrderInvoiceMapper"/>
+        <service id="Nuevo5\Components\EInvoice\InvoiceChecker" class="Nuevo5\Components\EInvoice\InvoiceChecker"/>
+        <service id="Nuevo5\Components\EInvoice\CiiWriter" class="Nuevo5\Components\EInvoice\CiiWriter" shared="false"/>
+        <service id="Nuevo5\Components\EInvoice\EInvoiceService" class="Nuevo5\Components\EInvoice\EInvoiceService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceSettingsReader"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\OrderInvoiceMapper"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\InvoiceChecker"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\CiiWriter"/>
+            <argument type="service" id="corelogger"/>
+        </service>
     </services>
 </container>

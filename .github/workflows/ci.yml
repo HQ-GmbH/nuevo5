@@ -33,6 +33,28 @@ jobs:
 
             -   run: bash .github/scripts/php-lint.sh
 
+    # E-invoices (Roadmap R3): the sample invoices of tests/Unit/Components/EInvoice are validated with the KoSIT
+    # validator (schema and schematron of EN 16931 and XRechnung 3.0). Needs no shop installation.
+    e-invoice:
+        name: E-Rechnung (KoSIT-Prüfung)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.3'
+                    coverage: none
+                    tools: none
+                    extensions: dom, mbstring
+
+            -   name: Write sample e-invoices
+                run: php .github/scripts/e-invoice-samples.php "${{ runner.temp }}/e-invoices"
+
+            -   name: Validate with the KoSIT validator
+                run: bash .github/scripts/check-e-invoices.sh "${{ runner.temp }}/e-invoices"
+
     # Next PHP version, experimental (Roadmap Phase B, B8): report only, not part of "CI-Ergebnis".
     # Separate job instead of a matrix entry with continue-on-error, so that the result of the
     # required lint job does not depend on how GitHub aggregates continue-on-error matrix entries.
@@ -280,7 +302,14 @@ jobs:
 
             -   name: PHPUnit (functional, without Elasticsearch)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                env:
+                    # tests/Functional/Components/EInvoice: e-invoices of demo orders for the KoSIT validation below
+                    NUEVO5_E_INVOICE_SAMPLES: ${{ runner.temp }}/e-invoices
                 run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=elasticSearch
+
+            -   name: E-invoices of demo orders (KoSIT validator, EN 16931 and XRechnung)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: bash .github/scripts/check-e-invoices.sh "${{ runner.temp }}/e-invoices"
 
             -   name: PHPUnit (recovery)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
@@ -639,7 +668,7 @@ jobs:
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, admin-app, tests, reference, tests-newer, reference-newer ]
+        needs: [ lint, headers, dco, admin-app, e-invoice, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:

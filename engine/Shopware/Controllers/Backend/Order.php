@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\ResultLimit;
 use setasign\Fpdi\Fpdi;
 use Shopware\Bundle\AttributeBundle\Repository\OrderRepository as AttributeOrderRepository;
@@ -144,6 +145,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $this->addAclPermission('batchProcess', 'update', 'Insufficient Permissions');
         $this->addAclPermission('delete', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('deleteDocument', 'deleteDocument', 'Insufficient Permissions');
+        $this->addAclPermission('openEInvoice', 'read', 'Insufficient Permissions');
     }
 
     /**
@@ -1121,6 +1123,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             if ($filesystem->has($file)) {
                 $filesystem->delete($file);
             }
+
+            // nuevo5: remove the e-invoice of the document as well
+            $this->container->get(EInvoiceService::class)->deleteForDocument((int) $documentId, (string) $documentHash);
         } catch (Exception $exception) {
             $this->View()->assign([
                 'success' => false,
@@ -1316,6 +1321,41 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 fwrite($downstream, $read);
             }
         }
+    }
+
+    /**
+     * nuevo5: download of the e-invoice (XML) of a document, by the hash of the document (Roadmap R3).
+     * If the e-invoice could not be created, the answer lists the reasons.
+     *
+     * @return void
+     */
+    public function openEInvoiceAction()
+    {
+        $hash = basename((string) $this->Request()->getParam('id'));
+        $service = $this->container->get(EInvoiceService::class);
+        $eInvoice = $hash === '' ? null : $service->findByHash($hash);
+
+        if ($eInvoice === null || $eInvoice['file'] === null) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $eInvoice === null
+                    ? 'Zu diesem Beleg gibt es keine E-Rechnung.'
+                    : 'Die E-Rechnung konnte nicht erstellt werden: ' . implode(' ', $eInvoice['messages']),
+            ]);
+
+            return;
+        }
+
+        $this->Front()->Plugins()->ViewRenderer()->setNoRender();
+        $this->Front()->Plugins()->Json()->setRenderer(false);
+
+        $fileName = preg_replace('/[^A-Za-z0-9._-]/', '_', sprintf('%s-%s.xml', $eInvoice['format'], $eInvoice['number']));
+        $response = $this->Response();
+        $response->headers->set('cache-control', 'private', true);
+        $response->headers->set('content-disposition', 'attachment; filename="' . $fileName . '"');
+        $response->headers->set('content-type', 'application/xml; charset=utf-8');
+        $response->headers->set('x-content-type-options', 'nosniff');
+        $response->setContent($this->container->get('shopware.filesystem.private')->read($eInvoice['file']));
     }
 
     /**
@@ -1828,6 +1868,13 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             }
 
             $mail->addAttachment($this->createAttachment($filePath, $fileName));
+
+            // nuevo5: attach the e-invoice (XML) of the document, if one was created
+            $eInvoice = $this->container->get(EInvoiceService::class)->findByHash((string) $attachment['hash']);
+            if ($eInvoice !== null && $eInvoice['file'] !== null) {
+                $xmlName = preg_replace('/\\.pdf$/i', '', $fileName) . '.xml';
+                $mail->addAttachment($this->createAttachment($eInvoice['file'], $xmlName, 'application/xml'));
+            }
         }
 
         return $mail;
@@ -1836,11 +1883,11 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
     /**
      * Creates an attachment by a file path.
      */
-    private function createAttachment(string $filePath, string $fileName): Zend_Mime_Part
+    private function createAttachment(string $filePath, string $fileName, string $type = 'application/pdf'): Zend_Mime_Part
     {
         $content = $this->container->get('shopware.filesystem.private')->read($filePath);
         $zendAttachment = new Zend_Mime_Part($content);
-        $zendAttachment->type = 'application/pdf';
+        $zendAttachment->type = $type;
         $zendAttachment->disposition = Zend_Mime::DISPOSITION_ATTACHMENT;
         $zendAttachment->encoding = Zend_Mime::ENCODING_BASE64;
         $zendAttachment->filename = $fileName;

@@ -221,6 +221,13 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\OrderEInvoiceController" class="Nuevo5\AdminApi\Controller\OrderEInvoiceController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\OrderPositionController" class="Nuevo5\AdminApi\Controller\OrderPositionController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
