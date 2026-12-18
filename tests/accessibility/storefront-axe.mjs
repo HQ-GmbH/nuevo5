@@ -102,6 +102,18 @@ async function guestFlow(browser) {
 
     await step(page, 'home', 'Startseite', async () => {
         await page.goto(url('/'));
+        await settle(page);
+        // Guard: the scan is only meaningful with the compiled theme (contrast, visibility, off-canvas).
+        const styled = await page.evaluate(() => [...document.styleSheets].some((sheet) => {
+            try {
+                return sheet.cssRules.length > 100;
+            } catch {
+                return false;
+            }
+        }));
+        if (!styled) {
+            throw new Error('theme CSS not loaded (check web/cache and the web server)');
+        }
         await scan(page, 'home', 'Startseite');
     });
     await step(page, 'category', 'Kategorie (Listing mit Filter)', async () => {

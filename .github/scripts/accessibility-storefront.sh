@@ -56,9 +56,10 @@ for name in A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STAT
 done
 
 echo "=== Webserver starten"
+# Router: static files (compiled theme, fonts, images) directly, everything else via shopware.php.
 # Several workers: the browser loads pages, assets and XHR requests in parallel.
 PHP_CLI_SERVER_WORKERS=4 php -d error_reporting=-1 -d log_errors=On -d "error_log=$work/php-errors.log" \
-    -S "$SW_HOST" shopware.php > "$work/server.log" 2>&1 &
+    -S "$SW_HOST" tests/accessibility/router.php > "$work/server.log" 2>&1 &
 server_pid=$!
 on_exit() {
     local status=$?
