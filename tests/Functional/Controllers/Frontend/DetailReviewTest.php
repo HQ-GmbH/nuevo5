@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\Review\ReviewVerification;
+use Shopware\Components\Captcha\DefaultCaptcha;
 use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
 
 /**
@@ -67,7 +68,6 @@ class DetailReviewTest extends ControllerTestCase
     public function testGuestIsRejectedWhenRestricted(): void
     {
         $this->setConfig(ReviewVerification::CONFIG_RESTRICTION, ReviewVerification::RESTRICTION_CUSTOMERS);
-        $this->setConfig('captchaMethod', 'nocaptcha');
         Shopware()->Session()->offsetUnset('sUserId');
 
         $this->postReview();
@@ -81,14 +81,14 @@ class DetailReviewTest extends ControllerTestCase
     public function testLoggedInBuyerIsVerified(): void
     {
         $this->setConfig(ReviewVerification::CONFIG_RESTRICTION, ReviewVerification::RESTRICTION_BUYERS);
-        $this->setConfig('captchaMethod', 'nocaptcha');
+        $this->setConfig('captchaMethod', 'default');
         $orderId = $this->createOrder(1);
         $this->loginCustomer();
 
         $this->postReview();
 
         $errors = $this->View()->getAssign('sErrorFlag');
-        static::assertEmpty($errors);
+        static::assertSame([], $errors, (string) json_encode($errors));
         $row = $this->connection->fetchAssociative('SELECT customer_id, order_id, verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]);
         static::assertIsArray($row);
         static::assertSame(1, (int) $row['customer_id']);
@@ -119,6 +119,10 @@ class DetailReviewTest extends ControllerTestCase
 
     private function postReview(): void
     {
+        // valid answer for the default captcha (see RegisterWithCaptchaTest::testDefault)
+        $random = md5(uniqid('', true));
+        Shopware()->Session()->offsetSet(DefaultCaptcha::SESSION_KEY, ['sCaptcha' => $random, $random => true]);
+
         $this->Request()->setMethod('POST');
         $this->Request()->setHeader('X-Requested-With', 'XMLHttpRequest');
         $this->Request()->setPost([
@@ -127,6 +131,7 @@ class DetailReviewTest extends ControllerTestCase
             'sVoteComment' => 'Gut',
             'sVoteStars' => '10',
             'sVoteMail' => 'test@example.com',
+            'sCaptcha' => $random,
         ]);
 
         $this->dispatch('/detail/rating/sArticle/' . self::ARTICLE);

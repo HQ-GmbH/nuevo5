@@ -11,7 +11,7 @@
     {if $authenticityMode == 'not_checked'}
         {s name="ReviewAuthenticityNotChecked" assign="authenticityText"}{/s}
     {elseif $authenticityMode == 'verified'}
-        {s name="AuthenticityVerified" namespace="frontend/detail/verified_review" assign="authenticityText"}{/s}
+        {s name="AuthenticityVerified" assign="authenticityText"}{/s}
     {elseif $authenticityMode == 'custom'}
         {$authenticityText = {config name="nuevo5ReviewAuthenticityText"}}
     {/if}
