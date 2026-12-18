@@ -70,6 +70,10 @@ jobs:
             -   name: Third-party notices complete
                 run: bash .github/scripts/check-third-party-notices.sh
 
+            # Release archive: top-level build/ out, nested build/ folders (admin-app/build/) in
+            -   name: Release archive (export-ignore)
+                run: bash .github/scripts/check-export-archive.sh
+
             # Updates remove deleted files only via update-assets/cleanup.txt (recovery/update)
             -   name: Cleanup list for updates complete
                 run: bash .github/scripts/check-cleanup-list.sh
