@@ -1,0 +1,34 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import 'vuetify/styles';
+import { createVuetify } from 'vuetify';
+import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+import {
+  VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
+  VContainer, VDialog, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+  VSpacer, VTextField,
+} from 'vuetify/components';
+
+/** Reads the CSP nonce the server put into the page, so Vuetify's theme styles are allowed. */
+function cspNonce(): string | undefined {
+  return document.querySelector<HTMLMetaElement>('meta[name="csp-nonce"]')?.content || undefined;
+}
+
+export const vuetify = createVuetify({
+  components: {
+    VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
+    VContainer, VDialog, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+    VSpacer, VTextField,
+  },
+  icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
+  theme: {
+    cspNonce: cspNonce(),
+    defaultTheme: 'nuevo5',
+    themes: {
+      nuevo5: {
+        dark: false,
+        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020' },
+      },
+    },
+  },
+});

@@ -32,6 +32,7 @@ use Enlight_Controller_Request_RequestHttp as EnlightRequest;
 use Exception;
 use LogicException;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
+use Nuevo5\AdminApi\Http\AdminPageHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
@@ -190,12 +191,17 @@ class Kernel extends SymfonyKernel
         /** @var Enlight_Controller_Front $front */
         $front = $this->getContainer()->get('front');
 
-        // nuevo5: requests below the Admin API path bypass Enlight (docs/BACKEND-ARCHITEKTUR.md)
-        if ($front->Request() === null && $type === HttpKernelInterface::MAIN_REQUEST
-            && $this->getContainer()->get(AdminPaths::class)->isApiRequest($request->getPathInfo())) {
-            $request->overrideGlobals();
+        // nuevo5: Admin API and page of the new backend bypass Enlight (docs/BACKEND-ARCHITEKTUR.md)
+        if ($front->Request() === null && $type === HttpKernelInterface::MAIN_REQUEST) {
+            $adminPaths = $this->getContainer()->get(AdminPaths::class);
+            if ($adminPaths->isApiRequest($request->getPathInfo())) {
+                $request->overrideGlobals();
 
-            return $this->getContainer()->get(AdminApiHandler::class)->handle($request);
+                return $this->getContainer()->get(AdminApiHandler::class)->handle($request);
+            }
+            if ($adminPaths->isAdminRequest($request->getPathInfo())) {
+                return $this->getContainer()->get(AdminPageHandler::class)->handle($request);
+            }
         }
 
         $enlightRequest = $this->transformSymfonyRequestToEnlightRequest($request);

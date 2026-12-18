@@ -1,0 +1,38 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { createPinia } from 'pinia';
+import { createApp } from 'vue';
+import { AdminApiClient } from './api/client';
+import App from './App.vue';
+import { readConfig } from './config';
+import { i18n, toLocale } from './i18n';
+import { vuetify } from './plugins/vuetify';
+import { createAdminRouter } from './router';
+import { useSessionStore } from './stores/session';
+
+const config = readConfig();
+const app = createApp(App);
+const pinia = createPinia();
+app.use(pinia);
+
+const router = createAdminRouter(config);
+const session = useSessionStore();
+session.use(new AdminApiClient(config, undefined, () => {
+  session.expired();
+  void router.replace({ name: 'login' });
+}));
+
+// Language of the signed-in user, once known.
+session.$subscribe((_mutation, state) => {
+  const userLocale = state.session?.user.locale;
+  if (userLocale) {
+    i18n.global.locale.value = toLocale(userLocale);
+    document.documentElement.lang = i18n.global.locale.value;
+  }
+});
+
+app.provide('config', config);
+app.use(i18n);
+app.use(vuetify);
+app.use(router);
+app.mount('#app');

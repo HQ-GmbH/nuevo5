@@ -1,0 +1,22 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { createI18n } from 'vue-i18n';
+import de from './de';
+import en from './en';
+
+export type Locale = 'de' | 'en';
+
+export const LOCALES: Locale[] = ['de', 'en'];
+
+/** "de_DE" from the backend user, or the browser language, to a supported locale. */
+export function toLocale(value: string | null | undefined): Locale {
+  const lang = (value ?? '').slice(0, 2).toLowerCase();
+  return lang === 'en' ? 'en' : 'de';
+}
+
+export const i18n = createI18n({
+  legacy: false,
+  locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
+  fallbackLocale: 'de',
+  messages: { de, en },
+});

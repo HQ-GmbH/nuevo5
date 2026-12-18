@@ -1,0 +1,33 @@
+{
+  "name": "@nuevo5/admin",
+  "private": true,
+  "version": "0.0.0",
+  "description": "nuevo5 – new backend (Vue 3, Vite, Vuetify). See docs/BACKEND-ARCHITEKTUR.md.",
+  "license": "LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mdi/js": "7.4.47",
+    "pinia": "4.1.1",
+    "vue": "3.5.47",
+    "vue-i18n": "11.5.2",
+    "vue-router": "5.7.2",
+    "vuetify": "4.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.3"
+  }
+}

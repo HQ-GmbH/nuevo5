@@ -28,6 +28,11 @@
             <argument type="service" id="corelogger"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Http\AdminPageHandler" class="Nuevo5\AdminApi\Http\AdminPageHandler" public="true">
+            <argument>%kernel.project_dir%/web/admin</argument>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\UserPresenter" class="Nuevo5\AdminApi\Controller\UserPresenter">
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
         </service>

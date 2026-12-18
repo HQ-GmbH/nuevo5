@@ -61,6 +61,27 @@ Das Theme ist ein eigenes Werk dieses Projekts (`AGPL-3.0-only` mit der nuevo5-P
 
 Entfernt: die Icon-Schrift `scc.woff` (Backend und `recovery/common/assets/fonts`, IcoMoon-Export mit Logos Dritter ohne Lizenzangabe); Installer, Updater und Einrichtungsassistent nutzen stattdessen Zeichen der Systemschriften. Außerdem die nicht verwendeten Bildschirmfotos `images/customer_stream/*.jpg` (Fotos unklarer Herkunft).
 
+## 1e. Neues Backend (`admin-app`, gebaut nach `web/admin`)
+
+Seit 2026-12-17 (Roadmap C1b). Der Quelltext in `admin-app/` ist eigener Code des Projekts. Der Build (`make admin-build`) bündelt die folgenden npm-Pakete in `web/admin/assets/`; `web/admin/` wird nicht eingecheckt. Die Liste entsteht beim Build aus den tatsächlich gebündelten Modulen (`admin-app/build/third-party-licenses.ts`): Der Build bricht ab, wenn eine Lizenz nicht in `.github/license-policy.json` steht oder ein Paket keine Lizenzdatei hat, und schreibt die Lizenztexte mit den Copyright-Hinweisen der Pakete nach `web/admin/THIRD-PARTY-LICENSES.txt`. Build-Werkzeuge (Vite, TypeScript, Vitest) sind nicht im Build enthalten und hier nicht aufgeführt. Die Tabelle ist bei Änderungen an `admin-app/package-lock.json` mit der Ausgabe des Builds abzugleichen (die CI zeigt sie im Job „Neues Backend (Vue)“).
+
+| Paket | Version | Lizenz (`package.json` des Pakets) | Bemerkung |
+|---|---|---|---|
+| `@intlify/core-base` | 11.5.2 | MIT |  |
+| `@intlify/message-compiler` | 11.5.2 | MIT |  |
+| `@intlify/shared` | 11.5.2 | MIT |  |
+| `@mdi/js` | 7.4.47 | Apache-2.0 | Symbole (SVG-Pfade) der Material Design Icons |
+| `@vitejs/plugin-vue` | 6.1.1 | MIT | nur eine Hilfsfunktion für Vue-Komponenten (`export-helper`); das Plugin selbst ist Build-Werkzeug |
+| `@vue/reactivity` | 3.5.47 | MIT |  |
+| `@vue/runtime-core` | 3.5.47 | MIT |  |
+| `@vue/runtime-dom` | 3.5.47 | MIT |  |
+| `@vue/shared` | 3.5.47 | MIT |  |
+| `@vuetify/v0` | 1.5.0 | MIT |  |
+| `pinia` | 4.1.1 | MIT |  |
+| `vue-i18n` | 11.5.2 | MIT |  |
+| `vue-router` | 5.7.2 | MIT |  |
+| `vuetify` | 4.4.1 | MIT |  |
+
 ## 2. Frontend-Bibliotheken im Theme `Responsive` (`themes/Frontend/Responsive/frontend/_public/vendors`)
 
 Die Dateien werden mit `grunt` aus den in `themes/Frontend/Responsive/package.json` genannten Paketen kopiert. Lizenzangaben, die nicht im Verzeichnis selbst stehen, stammen aus dem Original-Repository bzw. Paket der jeweiligen Version.

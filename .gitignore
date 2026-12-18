@@ -56,6 +56,9 @@ Thumbs.db
 !/var/cache/clear_cache.sh
 /web/cache/*
 /web/sitemap/*
+# nuevo5: built files of the new backend (make admin-build) and its npm packages
+/web/admin/
+/admin-app/node_modules/
 
 # Log files
 /var/log/*

@@ -82,6 +82,10 @@ class RoutingTest extends TestCase
         static::assertTrue($paths->isApiRequest('/admin-api'));
         static::assertFalse($paths->isApiRequest('/admin-apix/v1/me'));
         static::assertFalse($paths->isApiRequest('/admin/'));
+        static::assertTrue($paths->isAdminRequest('/admin'));
+        static::assertTrue($paths->isAdminRequest('/admin/orders/5'));
+        static::assertFalse($paths->isAdminRequest('/admin-api/v1/me'));
+        static::assertFalse($paths->isAdminRequest('/administration'));
         static::assertSame('/v1/me', $paths->stripApiPrefix('/admin-api/v1/me'));
         static::assertSame('/', $paths->stripApiPrefix('/admin-api'));
         static::assertSame('/shop/admin-api/', $paths->getApiCookiePath('/shop'));
@@ -95,6 +99,8 @@ class RoutingTest extends TestCase
 
         static::assertTrue($paths->isApiRequest('/verwaltung-api/v1/me'));
         static::assertFalse($paths->isApiRequest('/admin-api/v1/me'));
+        static::assertTrue($paths->isAdminRequest('/verwaltung/'));
+        static::assertFalse($paths->isAdminRequest('/admin/'));
     }
 
     /**
@@ -104,6 +110,7 @@ class RoutingTest extends TestCase
     {
         yield 'reserved backend' => [['api_path' => 'backend']];
         yield 'reserved api' => [['path' => 'api']];
+        yield 'reserved source directory' => [['path' => 'admin-app']];
         yield 'slash' => [['path' => 'a/b']];
         yield 'upper case' => [['path' => 'Admin']];
         yield 'dot' => [['api_path' => '..']];
