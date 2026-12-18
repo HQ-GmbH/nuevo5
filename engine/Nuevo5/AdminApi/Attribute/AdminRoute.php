@@ -39,7 +39,9 @@ final class AdminRoute
     public const ACL_AUTHENTICATED = 'authenticated';
 
     /**
-     * @param list<string> $methods
+     * @param list<string>          $methods
+     * @param array<string, string> $requirements regular expressions for path placeholders, e.g. ["id" => "[1-9][0-9]*"], so
+     *                                            that "/customers/{id}" does not match "/customers/schema"
      */
     public function __construct(
         public readonly string $path,
@@ -47,6 +49,7 @@ final class AdminRoute
         public readonly string $name,
         public readonly string $acl,
         public readonly int $version = 1,
+        public readonly array $requirements = [],
     ) {
         if ($path === '' || $path[0] !== '/') {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": the path must start with "/".', $name));

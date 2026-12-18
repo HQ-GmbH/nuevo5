@@ -9,6 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Kundendetail und Kunde anlegen (Vorschau)** (2026-12-17, Roadmap C3a2, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Detailseite mit Stammdaten, persönlichen Daten, Kommentar, Freitextfeldern, Kennzahlen (Bestellungen, Umsatz, Zahlungsausfälle), Customer Streams und Standardadressen; neues Passwort mit Generator; Schutz gegen gleichzeitiges Bearbeiten mit „Überschreiben“.
+  - „Kunde anlegen“ mit erster Adresse, die Rechnungs- und Lieferadresse wird.
+  - Neue Endpunkte: `GET`/`PUT /v1/customers/{id}`, `POST /v1/customers`, `GET /v1/customers/form-options`. Prüfung auf dem Server über die Kunden-Ressource der REST-API; Mindestlänge für Passwörter aus der Grundeinstellung.
+  - `AdminRoute` kennt Bedingungen für Platzhalter im Pfad (`requirements`). Neue Klasse `Nuevo5\AdminApi\Form\AttributeForm` für die Freitextfelder eines Datensatzes; `GET /v1/attributes/{table}` nutzt sie.
+  *New backend: customer detail and creating customers (preview), with server-side checks, conflict protection and free text fields.*
 - **Neues Backend: Kundenliste als Vorschau** (2026-12-17, Roadmap C3a1, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Seite „Kunden (Vorschau)“ mit Suche, Filtern (Text, Kundengruppe, Shop, Land, Datumsbereiche, aktiv, Gast, Newsletter), Sortierung, Seitengröße und Löschen auch mehrerer Kunden mit Bestätigung. Das Kundenmodul des klassischen Backends bleibt Standard, bis die Dev-Shops die neue Seite freigeben.
   - Neue Endpunkte der Admin-API: `GET /v1/customers`, `/v1/customers/schema`, `/v1/customers/filter-options`, `DELETE /v1/customers/{id}`, `POST /v1/customers/delete` (bis 100 Kunden). Rechte `customer` lesen bzw. löschen. Gelöscht wird über die REST-Ressource des Kerns; Stream-Zuordnungen und Suchindex des Kunden werden mit entfernt.

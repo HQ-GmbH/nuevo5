@@ -114,6 +114,7 @@ function salutation(value: string | null): string {
       </v-btn>
       <v-btn v-if="showFilters" variant="text" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
       <v-spacer />
+      <v-btn color="primary" variant="tonal" :to="{ name: 'customer-new' }">{{ t('customer.newHeading') }}</v-btn>
       <v-btn color="error" variant="tonal" :disabled="selected.length === 0" @click="confirmCount = selected.length; confirmDelete = true">
         {{ t('customers.deleteSelected', { count: selected.length }) }}
       </v-btn>
@@ -150,6 +151,8 @@ function salutation(value: string | null): string {
           {{ customer(item).active ? t('customers.yes') : t('customers.no') }}
         </v-chip>
       </template>
+      <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
+      <template #item.lastname="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" @click.stop>{{ customer(item).lastname }}</router-link></template>
       <template #item.email="{ item }"><a :href="`mailto:${customer(item).email}`" @click.stop>{{ customer(item).email }}</a></template>
       <template #item.salutation="{ item }">{{ salutation(customer(item).salutation) }}</template>
       <template #item.firstLogin="{ item }">{{ formatDate(customer(item).firstLogin, locale) }}</template>

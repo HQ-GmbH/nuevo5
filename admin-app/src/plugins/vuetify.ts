@@ -4,9 +4,9 @@ import 'vuetify/styles';
 import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import {
-  VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-  VCheckbox, VChip, VCombobox, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
-  VSelect, VSpacer, VTable, VTextarea, VTextField,
+  VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
+  VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+  VRow, VSelect, VSpacer, VSwitch, VTable, VTextarea, VTextField,
 } from 'vuetify/components';
 
 /** Reads the CSP nonce the server put into the page, so Vuetify's theme styles are allowed. */
@@ -16,9 +16,9 @@ function cspNonce(): string | undefined {
 
 export const vuetify = createVuetify({
   components: {
-    VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-    VCheckbox, VChip, VCombobox, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
-    VSelect, VSpacer, VTable, VTextarea, VTextField,
+    VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
+    VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+    VRow, VSelect, VSpacer, VSwitch, VTable, VTextarea, VTextField,
   },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
   theme: {

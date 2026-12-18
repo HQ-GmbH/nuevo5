@@ -199,6 +199,77 @@ export interface CustomerFilterOptions {
 }
 
 /** Finding of the plugin migration (report formatVersion 1, as nuevo5:plugin:migrate:check --json). */
+/** Address of a customer as GET /v1/customers/{id} returns it (schema CustomerAddress). */
+export interface CustomerAddress {
+  id: number;
+  company: string | null;
+  department: string | null;
+  salutation: string | null;
+  title: string | null;
+  firstname: string;
+  lastname: string;
+  street: string | null;
+  additionalAddressLine1: string | null;
+  additionalAddressLine2: string | null;
+  zipcode: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  phone: string | null;
+  vatId: string | null;
+}
+
+/** GET /v1/customers/{id} (schema Customer, C3a2). */
+export interface CustomerDetail {
+  id: number;
+  number: string;
+  email: string;
+  active: boolean;
+  guest: boolean;
+  customerGroupKey: string;
+  languageShopId: number;
+  languageShop: string | null;
+  shopId: number;
+  shop: string | null;
+  language: string | null;
+  salutation: string;
+  title: string | null;
+  firstname: string;
+  lastname: string;
+  birthday: string | null;
+  internalComment: string;
+  newsletter: boolean;
+  lockedUntil: string | null;
+  firstLogin: string | null;
+  lastLogin: string | null;
+  changed: string | null;
+  stats: { orderCount: number; amount: number; paymentFailureAmount: number };
+  streams: Array<{ id: number; name: string }>;
+  defaultBillingAddress: CustomerAddress | null;
+  defaultShippingAddress: CustomerAddress | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** GET /v1/customers/form-options. */
+export interface CustomerFormOptions {
+  customerGroups: Array<{ key: string; name: string }>;
+  shops: Array<{ id: number; name: string; active: boolean }>;
+  countries: Array<{ id: number; name: string; active: boolean; stateRequired: boolean; states: Array<{ id: number; name: string; active: boolean }> }>;
+  salutations: Array<{ value: string; label: string }>;
+  settings: {
+    salutationRequired: boolean;
+    managedNumbers: boolean;
+    minPasswordLength: number;
+    showPhone: boolean;
+    phoneRequired: boolean;
+    showAdditionalAddressLine1: boolean;
+    additionalAddressLine1Required: boolean;
+    showAdditionalAddressLine2: boolean;
+    additionalAddressLine2Required: boolean;
+  };
+  attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+}
+
 export interface MigrationFinding {
   rule: string;
   title: string;

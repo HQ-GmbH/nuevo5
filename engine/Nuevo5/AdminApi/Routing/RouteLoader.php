@@ -73,7 +73,7 @@ final class RouteLoader
                             self::ATTR_METHOD => $method->getName(),
                             self::ATTR_ACL => $definition->acl,
                         ],
-                        [],
+                        $definition->requirements,
                         [],
                         '',
                         [],
