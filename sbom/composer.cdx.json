@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:0cfe3459-c156-51f8-9e48-936b084cba57",
+    "serialNumber": "urn:uuid:39398db9-87b8-502a-bbb6-f641be01edfb",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "1de7421fa5074f36ffbc3989395dcd65"
+                "value": "49050754103fb362d78fce9a7a7b7c90"
             },
             {
                 "name": "scope",
@@ -627,10 +627,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/firebase/php-jwt@7.3.0",
+            "bom-ref": "pkg:composer/firebase/php-jwt@7.3.1",
             "name": "firebase/php-jwt",
-            "version": "7.3.0",
-            "purl": "pkg:composer/firebase/php-jwt@7.3.0",
+            "version": "7.3.1",
+            "purl": "pkg:composer/firebase/php-jwt@7.3.1",
             "licenses": [
                 {
                     "license": {
@@ -642,7 +642,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/php-jwt.git",
-                    "comment": "reference 80013d089d8de1b69c8cf4b495d44c11738d8ef3"
+                    "comment": "reference 3fa0862d301f0a84395ae359332315206ae64bf3"
                 },
                 {
                     "type": "website",
@@ -677,10 +677,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/auth@1.56.0",
+            "bom-ref": "pkg:composer/google/auth@1.56.1",
             "name": "google/auth",
-            "version": "1.56.0",
-            "purl": "pkg:composer/google/auth@1.56.0",
+            "version": "1.56.1",
+            "purl": "pkg:composer/google/auth@1.56.1",
             "licenses": [
                 {
                     "license": {
@@ -692,7 +692,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-auth-library-php.git",
-                    "comment": "reference 750eedc8877d66d2bfb26897b93852a21b597d55"
+                    "comment": "reference e69c613de20e26ac22ff5ebd45aedda35076c2e4"
                 },
                 {
                     "type": "website",
@@ -702,10 +702,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/cloud-core@1.53.1",
+            "bom-ref": "pkg:composer/google/cloud-core@1.75.1",
             "name": "google/cloud-core",
-            "version": "1.53.1",
-            "purl": "pkg:composer/google/cloud-core@1.53.1",
+            "version": "1.75.1",
+            "purl": "pkg:composer/google/cloud-core@1.75.1",
             "licenses": [
                 {
                     "license": {
@@ -717,16 +717,16 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-cloud-php-core.git",
-                    "comment": "reference 4bb40e0cc1839054ea5010321e1105107a3413ce"
+                    "comment": "reference 3e9eda4f0727c921b4aef80e35ac392e94162415"
                 }
             ]
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/google/cloud-storage@1.38.0",
+            "bom-ref": "pkg:composer/google/cloud-storage@1.51.0",
             "name": "google/cloud-storage",
-            "version": "1.38.0",
-            "purl": "pkg:composer/google/cloud-storage@1.38.0",
+            "version": "1.51.0",
+            "purl": "pkg:composer/google/cloud-storage@1.51.0",
             "licenses": [
                 {
                     "license": {
@@ -738,7 +738,149 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/googleapis/google-cloud-php-storage.git",
-                    "comment": "reference 0e77372b224d7d6dd2766bc0644da86b5d2b2de9"
+                    "comment": "reference 9ba3d5e8cbd53bf67fab644b5be310e719533def"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/common-protos@4.15.0",
+            "name": "google/common-protos",
+            "version": "4.15.0",
+            "purl": "pkg:composer/google/common-protos@4.15.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/common-protos-php.git",
+                    "comment": "reference 74893ae29540a7166dab074cee8b57e78c534702"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/googleapis/common-protos-php"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/gax@1.52.2",
+            "name": "google/gax",
+            "version": "1.52.2",
+            "purl": "pkg:composer/google/gax@1.52.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/gax-php.git",
+                    "comment": "reference 6a8e49afb97977ad76cfd9e0fe5ec2fb283459d7"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/googleapis/gax-php"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/grpc-gcp@0.5.0",
+            "name": "google/grpc-gcp",
+            "version": "0.5.0",
+            "purl": "pkg:composer/google/grpc-gcp@0.5.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/GoogleCloudPlatform/grpc-gcp-php.git",
+                    "comment": "reference cecdf5ebe76a7b4e6e133a0c081f7be8ab274cd7"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/longrunning@0.9.1",
+            "name": "google/longrunning",
+            "version": "0.9.1",
+            "purl": "pkg:composer/google/longrunning@0.9.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/googleapis/php-longrunning.git",
+                    "comment": "reference cd86d2c4bf939a74fc81cdf34a986159dcc832f7"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/google/protobuf@5.37.0",
+            "name": "google/protobuf",
+            "version": "5.37.0",
+            "purl": "pkg:composer/google/protobuf@5.37.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "BSD-3-Clause"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/protocolbuffers/protobuf-php.git",
+                    "comment": "reference c90b1e95d97591073661bdd7f0562fdc255a7ceb"
+                },
+                {
+                    "type": "website",
+                    "url": "https://developers.google.com/protocol-buffers/"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/grpc/grpc@1.86.1",
+            "name": "grpc/grpc",
+            "version": "1.86.1",
+            "purl": "pkg:composer/grpc/grpc@1.86.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "Apache-2.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/grpc/grpc-php.git",
+                    "comment": "reference a567ef7076dd10cbb88854df6ad82ad36806459d"
+                },
+                {
+                    "type": "website",
+                    "url": "https://grpc.io"
                 }
             ]
         },
@@ -1422,10 +1564,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/rize/uri-template@0.3.8",
+            "bom-ref": "pkg:composer/rize/uri-template@0.4.2",
             "name": "rize/uri-template",
-            "version": "0.3.8",
-            "purl": "pkg:composer/rize/uri-template@0.3.8",
+            "version": "0.4.2",
+            "purl": "pkg:composer/rize/uri-template@0.4.2",
             "licenses": [
                 {
                     "license": {
@@ -1437,7 +1579,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/rize/UriTemplate.git",
-                    "comment": "reference 34a5b96d0b65a5dddb7d20f09b6527a43faede24"
+                    "comment": "reference 7ad22944daede547b4542e1c977ec4a81aa20832"
                 }
             ]
         },

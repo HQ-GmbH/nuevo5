@@ -49,7 +49,7 @@
         "elasticsearch/elasticsearch": "^7",
         "fig/link-util": "1.2.0",
         "friendsofphp/proxy-manager-lts": "1.0.19",
-        "google/cloud-storage": "1.38.0",
+        "google/cloud-storage": "^1.51",
         "guzzlehttp/guzzle": "^7.18",
         "guzzlehttp/psr7": "^2.13.7",
         "handcraftedinthealps/elasticsearch-dsl": "7.5.0",

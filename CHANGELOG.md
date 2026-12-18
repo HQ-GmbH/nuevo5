@@ -9,6 +9,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-18
 
 ### Geändert
+- **Google-Pakete aktualisiert** (2026-12-18; `composer.json`, `composer.lock`, `sbom/`, `THIRD-PARTY-NOTICES.md`, `docs/handbuch/STICHPUNKTE.md`, `docs/ROADMAP.md`): `google/cloud-storage` 1.38.0 → 1.51.0 (`composer.json` jetzt `^1.51`), `google/cloud-core` 1.53.1 → 1.75.1, `google/auth` 1.56.0 → 1.56.1, `firebase/php-jwt` 7.3.0 → 7.3.1, `rize/uri-template` 0.3.8 → 0.4.2. Neu: `google/gax`, `google/protobuf`, `grpc/grpc`, `google/common-protos`, `google/longrunning`, `google/grpc-gcp` (Apache-2.0 bzw. BSD-3-Clause, Lizenzprüfung bestanden). Setzt `psr/http-message` 2.0 voraus. `composer audit --locked`: keine Hinweise vorher und nachher.
+  *Google Cloud Storage packages updated to the latest 1.x release; new dependencies google/gax, protobuf and grpc.*
 - **`psr/http-message` 2.0** (2026-12-18, Roadmap „erstes Release“; `composer.json`, `composer.lock`, `sbom/`, `engine/Nuevo5/PluginMigration/Resources/rules.php`, `docs/handbuch/STICHPUNKTE.md`, `FEATURELISTE.md`, `docs/ROADMAP.md`).
   - `composer.json` verlangt `psr/http-message` `^2.0` (bisher nur indirekt über andere Pakete, in der Sperrdatei 1.1). Der Kern und die Admin-API implementieren keines der PSR-7-Interfaces; alle Pakete in der Sperrdatei, die `psr/http-message` verlangen, erlauben 2.0.
   - Neue Regel `psr7-return-types` im Plugin-Migrationstool (nur melden): eigene Klassen für PSR-7-Interfaces ohne die Rückgabetypen von 2.0. Abschnitt „psr/http-message 2: Änderungen für Plugins“ in `docs/handbuch/STICHPUNKTE.md`.
