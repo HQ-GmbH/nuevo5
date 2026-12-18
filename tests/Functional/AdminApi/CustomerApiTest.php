@@ -350,7 +350,7 @@ class CustomerApiTest extends TestCase
         $cookies = $this->sessionCookie();
         $base = '/v1/customers/' . $id . '/orders';
 
-        // Cancelled (-1) and not completed (4) orders are left out, newest first
+        // Orders with status -1 (cancelled) and 4 (cancelled/rejected) are left out, newest first
         $response = $this->request('GET', $base, $cookies);
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $list = $this->decode($response);

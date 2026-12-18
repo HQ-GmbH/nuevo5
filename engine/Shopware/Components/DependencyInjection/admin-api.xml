@@ -140,6 +140,27 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\CustomerStreamController" class="Nuevo5\AdminApi\Controller\CustomerStreamController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer_stream"/>
+            <argument type="service" id="customer_search.dbal.number_search"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerPaymentInput"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerStreamIndexController" class="Nuevo5\AdminApi\Controller\CustomerStreamIndexController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer_stream"/>
+            <argument type="service" id="Shopware\Bundle\CustomerSearchBundleDBAL\Indexing\SearchIndexerInterface"/>
+            <argument type="service" id="Shopware\Components\CustomerStream\CustomerStreamCriteriaFactoryInterface"/>
+            <argument type="service" id="customer_search.dbal.number_search"/>
+            <argument type="service" id="models"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Form\CustomerPaymentInput" class="Nuevo5\AdminApi\Form\CustomerPaymentInput">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="config"/>

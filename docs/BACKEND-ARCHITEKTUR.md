@@ -142,7 +142,7 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 bis C3a4, ein Teil von C3a5 und C3a7 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen, Entsperren, Gast umwandeln, Zahlungsart mit Bankdaten und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 bis C3a4, C3a6, C3a7 und ein Teil von C3a5 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen, Bestellungen, Entsperren, Gast umwandeln, Zahlungsart mit Bankdaten und „Kunde anlegen“, Endpunkte `/v1/customers…`; Seite „Customer Streams (Vorschau)“, Endpunkte `/v1/customer-streams…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 
 C3a2 im Vergleich mit dem Ext-JS-Modul:
 - Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
@@ -159,7 +159,7 @@ C3a3 im Vergleich mit dem Ext-JS-Modul:
 - Die Prüfung der Felder liegt in `Nuevo5\AdminApi\Form\CustomerAddressInput` und gilt auch für die erste Adresse beim Anlegen eines Kunden.
 
 C3a4 im Vergleich mit dem Ext-JS-Modul:
-- Liste und Diagramm ohne stornierte (Status −1) und nicht abgeschlossene Bestellungen (Status 4), Beträge ohne Umrechnung der Währung, wie dort. Die Liste zeigt zusätzlich die Währung je Bestellung.
+- Liste und Diagramm ohne Bestellungen mit Status −1 („Abgebrochen“) und 4 („Storniert / Abgelehnt“), Beträge ohne Umrechnung der Währung, wie dort. Die Liste zeigt zusätzlich die Währung je Bestellung.
 - Diagramm: jeder Monat des Zeitraums, auch ohne Bestellung, mit Anzahl der Bestellungen; der Tag „Bis“ zählt ganz mit (im Ext-JS-Modul fehlten Bestellungen des letzten Tages nach Mitternacht). Höchstens 120 Monate. Säulen statt Linie, mit Tabellenansicht.
 - „Bestellung öffnen“ öffnet das Bestellmodul des klassischen Backends eingebettet mit der Bestellung (Kompatibilitätsmodus mit `nuevo5Record`).
 - Namen der Bestell- und Zahlungsstatus aus denselben Textbausteinen wie das Ext-JS-Modul; fehlende Textbausteine werden beim Lesen nicht angelegt.
@@ -169,6 +169,17 @@ C3a5 im Vergleich mit dem Ext-JS-Modul:
 - Entsperren über den Entsperrdienst des Shops wie dort; Recht `customer` / `update`.
 - „Kundenkonto erstellen“ für Gäste: wie dort über das Speichern des Kunden (Kundennummer, wenn der Shop sie vergibt). Zusätzlich lehnt die Admin-API ab, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt (409), statt die Prüfung allein dem Speichern zu überlassen. Nur ohne ungespeicherte Änderungen, weil das Formular danach neu geladen wird. Recht `customer` / `update`.
 - „Als Kunde einloggen“ ist noch nicht umgesetzt und bleibt im Ext-JS-Modul.
+
+C3a6 (Customer Streams), erster Teil: Admin-API für Liste, Detail, Anlegen, Ändern, Löschen, Vorschau und Zuordnung von Kunden zu statischen Streams. C3a6b ergänzt die Indexierung (Kunden analysieren und dynamische Streams indizieren, jeweils in Schritten zu 250) und die beiden Diagramme, C3a6c die Seiten „Customer Streams (Vorschau)“ (Liste) und Stream-Detail im neuen Backend. Im Vergleich mit dem Ext-JS-Modul:
+- Bedingungen: Das Ext-JS-Backend schickt Klassennamen mit Konstruktor-Argumenten. Die Admin-API nimmt nur die 35 Bedingungen des Kerns als Liste `{type, …}` an, prüft jeden Parameter (Operatoren, Wertebereiche, Datum, Auswahlwerte, Felder von `s_user_attributes`) und erzeugt die Objekte selbst (`Nuevo5\AdminApi\Form\CustomerStreamConditions`). Gespeichert wird im bisherigen Format; Bedingungen von Plugins bleiben beim Speichern unverändert und werden als `unsupportedConditions` gemeldet.
+- Lesen schreibt nicht: Die Liste des Ext-JS-Backends setzt beim Laden abgelaufene Einfrierzeitpunkte zurück. Die Admin-API meldet nur `frozen`; das Zurücksetzen bleibt bei Cronjob und Indexierung.
+- Name und Beschreibung ohne HTML-Tags auch auf dem Server (das Ext-JS-Formular entfernte sie nur im Browser).
+- Einfrierzeitpunkt nur bei statischen Streams und nur in der Zukunft, auch auf dem Server geprüft.
+- Kunden zuordnen und entfernen nur bei statischen Streams, wie in der Oberfläche des Ext-JS-Backends (dort prüfte der Server es nicht).
+- Kunden analysieren: Die Kunden werden ausdrücklich nach ID sortiert abgearbeitet (die Abfrage des Ext-JS-Backends nennt keine Reihenfolge); jeder Schritt gibt die ID für den nächsten zurück.
+- Diagramme: Zeitraum wählbar (1 bis 120 Monate, Standard 12 bis einschließlich des laufenden Monats). Werte wie dort: Rechnungsbeträge in der Standardwährung, ohne Bestellungen mit Status −1 („Abgebrochen“).
+- Oberfläche: Die Bedingungen werden als Formularfelder je Parameterart dargestellt (Auswahl aus den Listen der Form-Options, freie IDs bzw. Artikelnummern, Vergleich, Bereich, Datum); die Vorschau nutzt die ungespeicherten Bedingungen, Indizieren die gespeicherten. „Bestellungen je Monat“ als Säulendiagramm mit Tabellenansicht (alle Werte), „Umsatz je Stream“ als Tabelle (mehrere Streams in einem Diagramm wären nur über Farbe zu unterscheiden).
+- Rechte wie dort: `customerstream` `read`, `save`, `delete`, `search_index`, `charts`.
 
 C3a7 im Vergleich mit dem Ext-JS-Modul (Zahlungsdaten aus dem Kern-Plugin PaymentMethods):
 - Zahlungsart und Bankdaten werden mit dem Kunden gespeichert (`paymentId`, `paymentData` bei `PUT`/`POST /v1/customers`), über die Kunden-Ressource der REST-API. Eine geänderte Zahlungsart wird wie dort auch als Voreinstellung (`paymentPreset`) gespeichert; die Risikoverwaltung prüft sie nicht, darauf weist die Seite hin.

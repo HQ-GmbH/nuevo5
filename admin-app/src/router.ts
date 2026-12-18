@@ -31,6 +31,10 @@ export function createAdminRouter(config: AdminConfig): Router {
       // Customer detail and new customer (C3a2, preview)
       { path: '/customers/new', name: 'customer-new', component: () => import('./views/CustomerDetailView.vue') },
       { path: '/customers/:id(\\d+)', name: 'customer', component: () => import('./views/CustomerDetailView.vue'), props: true },
+      // Customer streams (C3a6, preview)
+      { path: '/customer-streams', name: 'customer-streams', component: () => import('./views/CustomerStreamsView.vue') },
+      { path: '/customer-streams/new', name: 'customer-stream-new', component: () => import('./views/CustomerStreamDetailView.vue') },
+      { path: '/customer-streams/:id(\\d+)', name: 'customer-stream', component: () => import('./views/CustomerStreamDetailView.vue'), props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

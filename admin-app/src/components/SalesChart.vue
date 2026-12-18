@@ -4,13 +4,14 @@
 -->
 <script setup lang="ts">
 // Sales per month as columns (C3a4): one series, so no legend; tooltip per column, table view for screen readers
-// and for reading exact values. Plain SVG, no chart library.
+// and for reading exact values. Plain SVG, no chart library. With measure "count" (C3a6) the columns show the number of
+// orders and the parent shows its own table view.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CustomerSalesChart } from '../api/types';
 import { axisTicks, formatAmount, formatMonth, formatTick } from '../customers';
 
-const props = defineProps<{ chart: CustomerSalesChart; table: boolean }>();
+const props = withDefaults(defineProps<{ chart: CustomerSalesChart; table: boolean; measure?: 'amount' | 'count' }>(), { measure: 'amount' });
 const { t, locale } = useI18n();
 
 const WIDTH = 640;
@@ -21,7 +22,19 @@ const plotHeight = HEIGHT - PAD.top - PAD.bottom;
 
 const hovered = ref<number | null>(null);
 
-const ticks = computed(() => axisTicks(Math.max(0, ...props.chart.months.map((month) => month.amount))));
+function value(month: { amount: number; count: number }): number {
+  return props.measure === 'count' ? month.count : month.amount;
+}
+
+function tick(value: number): string {
+  return props.measure === 'count' ? new Intl.NumberFormat(locale.value).format(value) : formatTick(value, top.value, locale.value);
+}
+
+const ticks = computed(() => {
+  const list = axisTicks(Math.max(0, ...props.chart.months.map(value)));
+  // counts are whole numbers: no ticks between them
+  return props.measure === 'count' ? list.filter((item) => Number.isInteger(item)) : list;
+});
 const top = computed(() => ticks.value[ticks.value.length - 1] || 1);
 const slot = computed(() => plotWidth / Math.max(1, props.chart.months.length));
 // at most 24px thick, the rest of the slot stays empty
@@ -57,7 +70,7 @@ const tooltip = computed(() => {
   const centre = PAD.left + (hovered.value + 0.5) * slot.value;
   return {
     month: formatMonth(month.month, locale.value, 'long'),
-    amount: formatAmount(month.amount, locale.value),
+    amount: props.measure === 'count' ? null : formatAmount(month.amount, locale.value),
     count: t('orders.count', { count: month.count }, month.count),
     // beside the column (right of it in the left half, left of it in the right half), so it never covers the column
     left: (centre / WIDTH) * 100,
@@ -65,22 +78,23 @@ const tooltip = computed(() => {
   };
 });
 
-const total = computed(() => props.chart.months.reduce((sum, month) => sum + month.amount, 0));
+const total = computed(() => props.chart.months.reduce((sum, month) => sum + value(month), 0));
+const label = computed(() => (props.measure === 'count' ? t('orders.countChartLabel', { total: total.value }) : t('orders.chartLabel', { total: formatAmount(total.value, locale.value) })));
 </script>
 
 <template>
   <div class="sales-chart">
     <div v-if="!table" class="sales-chart__plot" @mouseleave="hovered = null">
-      <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" role="img" :aria-label="t('orders.chartLabel', { total: formatAmount(total, locale) })">
+      <svg :viewBox="`0 0 ${WIDTH} ${HEIGHT}`" role="img" :aria-label="label">
         <g class="sales-chart__grid">
-          <template v-for="tick in ticks" :key="tick">
-            <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(tick)" :y2="y(tick)" />
-            <text :x="PAD.left - 6" :y="y(tick)" text-anchor="end" dominant-baseline="middle">{{ formatTick(tick, top, locale) }}</text>
+          <template v-for="item in ticks" :key="item">
+            <line :x1="PAD.left" :x2="WIDTH - PAD.right" :y1="y(item)" :y2="y(item)" />
+            <text :x="PAD.left - 6" :y="y(item)" text-anchor="end" dominant-baseline="middle">{{ tick(item) }}</text>
           </template>
         </g>
         <g>
           <template v-for="(month, index) in chart.months" :key="month.month">
-            <path class="sales-chart__bar" :class="{ 'sales-chart__bar--dim': hovered !== null && hovered !== index }" :d="columnPath(index, month.amount)" />
+            <path class="sales-chart__bar" :class="{ 'sales-chart__bar--dim': hovered !== null && hovered !== index }" :d="columnPath(index, value(month))" />
             <text
               v-if="index % labelEvery === 0"
               class="sales-chart__label"
@@ -102,8 +116,11 @@ const total = computed(() => props.chart.months.reduce((sum, month) => sum + mon
       </svg>
       <div v-if="tooltip" class="sales-chart__tooltip" :class="`sales-chart__tooltip--${tooltip.side}`" :style="{ left: `${tooltip.left}%` }">
         <strong>{{ tooltip.month }}</strong>
-        <div>{{ tooltip.amount }}</div>
-        <div class="text-medium-emphasis">{{ tooltip.count }}</div>
+        <template v-if="tooltip.amount !== null">
+          <div>{{ tooltip.amount }}</div>
+          <div class="text-medium-emphasis">{{ tooltip.count }}</div>
+        </template>
+        <div v-else>{{ tooltip.count }}</div>
       </div>
     </div>
     <v-table v-else density="compact">
