@@ -21,6 +21,7 @@ use Enlight_Event_Handler_Default;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Components\Captcha\DefaultCaptcha;
+use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
 
 /**
  * Server-side checks of the rating action (R8b): restriction for guests, verified purchase of a logged-in buyer,
@@ -28,6 +29,8 @@ use Shopware\Components\Captcha\DefaultCaptcha;
  */
 class DetailReviewTest extends ControllerTestCase
 {
+    use CustomerLoginTrait;
+
     private const ARTICLE = 2;
 
     private const HEADLINE = 'nuevo5-r8b-test';
@@ -81,8 +84,9 @@ class DetailReviewTest extends ControllerTestCase
         $orderId = $this->createOrder(1);
 
         // The dispatch of the test case starts a new session, so the customer is logged in within the dispatch.
-        $login = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PreDispatch_Frontend_Detail', static function (): void {
-            Shopware()->Container()->get('session')->offsetSet('sUserId', 1);
+        // A full login (session id stored at the customer), otherwise sAdmin::sCheckUser() logs the customer out.
+        $login = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PreDispatch_Frontend_Detail', function (): void {
+            $this->loginCustomer();
         });
         Shopware()->Events()->registerListener($login);
         try {
