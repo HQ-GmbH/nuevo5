@@ -33,6 +33,7 @@ parameters:
         - var/cache/production____REVISION___/doctrine
         - var/cache/production____REVISION___/proxies
         - engine/Library
+        - custom/project/HQGmbHEnterpriseSearch # plugin classes used by tests/Unit/Plugin/HQGmbHEnterpriseSearch
 
     stubFiles:
         - tests/PHPStan/Stub/Behat/Context.stub

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) HQ GmbH and contributors
+
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Licensed under the GNU Affero General Public License, version 3, with the
+    nuevo5 plugin exception; see
+    LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+    This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+
+    "Shopware" is a registered trademark of shopware AG. This project is
+    not an official product of shopware AG.
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <imports>
+        <import resource="services/category_search.xml" />
+        <import resource="services/supplier_search.xml" />
+        <import resource="services/emotion_search.xml" />
+        <import resource="services/blog_search.xml" />
+        <import resource="services/content_search.xml" />
+        <import resource="services/category_indexing.xml" />
+        <import resource="services/supplier_indexing.xml" />
+        <import resource="services/emotion_indexing.xml" />
+        <import resource="services/blog_indexing.xml" />
+        <import resource="services/content_indexing.xml" />
+        <import resource="services/admin_api.xml" />
+    </imports>
+    
+    <services>
+        <!-- Add doctrine event subscriber 'ORMBacklogSubscriber.php' -->
+        <service id="h_q_gmb_h_enterprise_search.backlog_subscriber" class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ORMBacklogSubscriber">
+            <argument type="service" id="service_container"/>
+            <!--/.../engine/Shopware/Components/DependencyInjection/Compiler/DoctrineEventSubscriberCompilerPass.php--> 
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.searchbundle_es.search_term_query_builder" class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\SearchTermQueryBuilder"
+                 decorates="shopware_search_es.search_term_query_builder" >
+            <argument type="service" id="h_q_gmb_h_enterprise_search.searchbundle_es.search_term_query_builder.inner" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.setting_provider" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.field_builder" />
+            <argument type="service" id="config"/>
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.searchbundle.storefront_criteria_factory" class="HQGmbHEnterpriseSearch\Bundle\SearchBundle\StoreFrontCriteriaFactoryDecorator"
+                 decorates="shopware_search.store_front_criteria_factory"
+        >
+            <argument type="service" id="h_q_gmb_h_enterprise_search.searchbundle.storefront_criteria_factory.inner" />
+        </service>
+        
+        <service id='h_q_gmb_h_enterprise_search.searchbundle.criteria_request_handler' class="HQGmbHEnterpriseSearch\Bundle\SearchBundle\CriteriaRequestHandler\CriteriaRequestHandler">
+            <tag name="criteria_request_handler"/>
+        </service>
+        
+        <service id='h_q_gmb_h_enterprise_search.searchbundle_es.suggestion_facet_handler' class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\SuggestionFacetHandler">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.setting_provider" />
+            <argument type="service" id="snippets" />
+            <tag name="shopware_search_es.search_handler"/>
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.searchbundle_dbal.suggestion_facet_handler" class="HQGmbHEnterpriseSearch\Bundle\SearchBundleDBAL\FacetHandler\SuggestionFacetHandler">
+            <tag name="facet_handler_dbal"/>
+        </service>
+        
+        <service id='h_q_gmb_h_enterprise_search.searchbundle_es.debug_facet_handler' class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\DebugFacetHandler">
+            <tag name="shopware_search_es.search_handler"/>
+        </service>
+        
+        <service id='h_q_gmb_h_enterprise_search.searchbundle_es.ajax_category_facet_handler' 
+                 class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\AjaxCategoryFacetHandler"
+                 decorates="shopware_search_es.category_facet_handler"        >
+            <argument type="service" id="h_q_gmb_h_enterprise_search.searchbundle_es.ajax_category_facet_handler.inner" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.setting_provider" />        
+        </service>
+        <service id='h_q_gmb_h_enterprise_search.searchbundle_es.ajax_manufacturer_facet_handler' 
+                 class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\AjaxManufacturerFacetHandler"
+                 decorates="shopware_search_es.manufacturer_facet_handler"        >
+            <argument type="service" id="h_q_gmb_h_enterprise_search.searchbundle_es.ajax_manufacturer_facet_handler.inner" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.setting_provider" />            
+        </service>
+        
+        <service id='h_q_gmb_h_enterprise_search.searchbundle_es.ajax_price_facet_handler' 
+                 class="HQGmbHEnterpriseSearch\Bundle\SearchBundleES\FacetHandler\AjaxPriceFacetHandler"
+                 decorates="shopware_search_es.price_facet_handler"        >
+            <argument type="service" id="h_q_gmb_h_enterprise_search.searchbundle_es.ajax_price_facet_handler.inner" />            
+            <argument type="service" id="shopware_search_es.price_field_mapper" />            
+        </service>
+        
+        <!-- Adds the category names to the indexed products -->
+        <service id="h_q_gmb_h_enterprise_search.es_indexing.product_provider"
+                 class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ProductProvider"
+                 decorates="shopware_elastic_search.product_provider"
+                 public="false">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.product_provider.inner" />
+            <argument type="service" id="dbal_connection" />
+        </service>
+
+        <service id="h_q_gmb_h_enterprise_search.field_builder" class="HQGmbHEnterpriseSearch\Components\FieldBuilder">
+            <argument type="service" id="models" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.mapping_analyzer" class="HQGmbHEnterpriseSearch\Components\MappingAnalyzer" public="true">
+            <argument type="service" id="shopware_elastic_search.product_mapping" />
+            <argument type="service" id="shop" on-invalid="ignore" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.synonym_service" class="HQGmbHEnterpriseSearch\Components\SynonymService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware_storefront.media_service"/>
+            <argument type="service" id="shopware_storefront.context_service"/>
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.check_elasticsearch" class="HQGmbHEnterpriseSearch\Components\CheckElasticsearch" public="true">
+            <argument type="service" id="service_container" />
+            <argument type="service" id="pluginlogger" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.settings.suffix_analyzer" class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\AnalyzerSettings" public="true">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.synonym_service" />
+            <argument type="service" id="shopware_elastic_search.client" />
+            <tag name="shopware_elastic_search.settings" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.es_indexing.product_mapping" 
+                 class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ProductMapping" 
+                 decorates="shopware_elastic_search.product_mapping"
+                 public="false">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.product_mapping.inner" />
+            <argument type="service" id="shopware_elastic_search.field_mapping" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.es_indexing.field_mapping" class="HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\FieldMapping"
+                 decorates="shopware_elastic_search.field_mapping">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.field_mapping.inner" />
+        </service>
+        
+        <service id="h_q_gmb_h_enterprise_search.setting_provider" class="HQGmbHEnterpriseSearch\Components\SettingProvider" public="true">
+            <argument type="service" id="models" />
+        </service>   
+        <service id="h_q_gmb_h_enterprise_search.search_term_logger" class="HQGmbHEnterpriseSearch\Bundle\SearchBundle\SearchTermLogger" 
+                 decorates="shopware_searchdbal.search_term_logger" public="true">
+            <argument type='service' id="h_q_gmb_h_enterprise_search.search_term_logger.inner" />
+            <argument type='service' id='dbal_connection' />
+        </service>
+        <service id="h_q_gmb_h_enterprise_search.subscriber.ajax_search" class="HQGmbHEnterpriseSearch\Subscriber\AjaxSearch">
+            <argument>%h_q_gmb_h_enterprise_search.plugin_dir%</argument>
+            <argument type="service" id="pluginlogger" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.synonym_service" />
+            <argument type="service" id="service_container" />
+            <argument type="service" id="h_q_gmb_h_enterprise_search.check_elasticsearch" />
+            <tag name="shopware.event_subscriber" />
+        </service>
+        <service id="h_q_gmb_h_enterprise_search.subscriber.backend" class="HQGmbHEnterpriseSearch\Subscriber\Backend">
+            <argument>%h_q_gmb_h_enterprise_search.plugin_dir%</argument>
+            <tag name="shopware.event_subscriber" />
+        </service>
+    </services>
+</container>

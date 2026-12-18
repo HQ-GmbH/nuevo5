@@ -41,6 +41,10 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/orders/:id(\\d+)', name: 'order', component: () => import('./views/OrderDetailView.vue'), props: true },
       // Articles with missing manufacturer details (GPSR, R4)
       { path: '/legal/gpsr', name: 'gpsr', component: () => import('./views/GpsrView.vue') },
+      // Pages of bundled plugins (modules.ts); the menu entry of the plugin links here
+      { path: '/hq-enterprise-search', name: 'hq-enterprise-search', component: () => import('./views/EnterpriseSearchView.vue') },
+      { path: '/hq-enterprise-search/synonym-groups/new', name: 'hq-synonym-group-new', component: () => import('./views/SynonymGroupDetailView.vue') },
+      { path: '/hq-enterprise-search/synonym-groups/:id(\\d+)', name: 'hq-synonym-group', component: () => import('./views/SynonymGroupDetailView.vue'), props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

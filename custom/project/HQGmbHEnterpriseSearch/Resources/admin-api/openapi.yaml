@@ -1,0 +1,805 @@
+# HQ Enterprise Search – Admin API endpoints of the plugin (OpenAPI description)
+# nuevo5 – modified version of Shopware 5. Copyright (c) HQ GmbH and contributors
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Every route of the plugin must be listed here; tests/Unit/Plugin/HQGmbHEnterpriseSearch/OpenApiDocumentationTest.php checks it.
+openapi: 3.1.0
+info:
+  title: HQ Enterprise Search – Admin API
+  version: '1'
+  description: >-
+    Endpoints of the bundled plugin HQGmbHEnterpriseSearch (custom/project) for the new nuevo5 backend. They exist only
+    while the plugin is installed and active; otherwise every path answers 404. Sign-in, CSRF token, privileges, errors
+    (application/problem+json) and the list schema are the same as for the core: docs/admin-api/README.md.
+    Privileges: ACL resource "hq_enterprise_search" with read, update, create, delete and index; the plugin creates it on
+    installation and update and removes it on uninstallation. Roles get the privileges in the user manager.
+  license:
+    name: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+servers:
+  - url: /admin-api
+    description: default path below the base URL of the installation
+security:
+  - backendSession: []
+  - integrationToken: []
+tags:
+  - name: hq-enterprise-search
+    description: Enterprise Search (Elasticsearch) – settings, synonyms, relevance, preview, statistics, index
+paths:
+  /v1/plugins/hq-enterprise-search/options:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.options
+      summary: Selections of the forms and privileges of the role
+      description: >-
+        Needs hq_enterprise_search/read. searchFields are the text fields of the product mapping; null if the mapping is
+        not available (Elasticsearch not reachable). privileges says which actions the role may use.
+      responses:
+        '200':
+          description: Options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shops: {type: array, items: {$ref: '#/components/schemas/ShopRef'}}
+                  emotions: {type: array, items: {type: object, properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}}
+                  productStreams: {type: array, items: {$ref: '#/components/schemas/ShopRef'}}
+                  queryTypes: {type: array, items: {type: string, enum: [fuzzy, prefix, match]}}
+                  phoneticTypes: {type: array, items: {type: string, enum: [koelnerphonetik, soundex, metaphone]}}
+                  searchOperations: {type: array, items: {type: string, enum: [or, and]}}
+                  searchFields: {type: [array, 'null'], items: {type: string}}
+                  indexTypes: {type: array, items: {type: string}}
+                  privileges:
+                    type: object
+                    properties:
+                      read: {type: boolean}
+                      update: {type: boolean}
+                      create: {type: boolean}
+                      delete: {type: boolean}
+                      index: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/settings:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.settings
+      summary: Settings of a shop
+      description: >-
+        Needs hq_enterprise_search/read. Field descriptions as in the generic form (ConfigField of the core API) with an
+        additional "group"; labels are the field names, the new backend translates them. stored is false if the shop has no
+        own settings yet (the values are the defaults). Note: as in version 1.6.2 the search uses the settings of shop 1
+        for all shops.
+      parameters:
+        - $ref: '#/components/parameters/ShopId'
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.settings_save
+      summary: Save settings of a shop
+      description: >-
+        Needs hq_enterprise_search/update. Body {"values": {...}} with the changed fields only; null is not allowed (there
+        is no inheritance). Limits as in the Ext JS module, e.g. fuzziness 0–2, fuzzyExpansions 1–500, suggestTermCount
+        1–10. If one value is invalid nothing is saved (422).
+      parameters:
+        - $ref: '#/components/parameters/ShopId'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: Saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Settings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/synonym-groups/schema:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_groups_schema
+      summary: Columns of the synonym group list
+      description: Needs hq_enterprise_search/read.
+      responses:
+        '200':
+          description: List schema (as in the core API)
+          content:
+            application/json:
+              schema: {type: object}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/synonym-groups:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_groups
+      summary: Synonym groups
+      description: >-
+        Needs hq_enterprise_search/read. List schema of the core API. Columns: id, groupName, shopId, active, validFrom,
+        validTo, redirect (has a redirect URL), synonymCount, synonym (filter/search in the synonyms). Default sort
+        groupName. Each row contains up to 20 synonyms as text.
+      parameters:
+        - $ref: '#/components/parameters/ListLimit'
+        - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListSort'
+        - $ref: '#/components/parameters/ListFilter'
+        - $ref: '#/components/parameters/ListSearch'
+      responses:
+        '200':
+          description: Page of synonym groups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        groupName: {type: string}
+                        shopId: {type: integer}
+                        shopName: {type: [string, 'null']}
+                        active: {type: boolean}
+                        validFrom: {type: [string, 'null'], format: date-time}
+                        validTo: {type: [string, 'null'], format: date-time}
+                        redirectUrl: {type: string}
+                        synonymCount: {type: integer}
+                        synonyms: {type: array, items: {type: string}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_group_create
+      summary: Create a synonym group
+      description: >-
+        Needs hq_enterprise_search/create. Changes reach the search index only after it is rebuilt.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SynonymGroupInput'}
+      responses:
+        '201':
+          description: Created group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/synonym-groups/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_group
+      summary: Synonym group with its synonyms
+      description: Needs hq_enterprise_search/read.
+      responses:
+        '200':
+          description: Group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_group_save
+      summary: Replace a synonym group and its synonyms
+      description: >-
+        Needs hq_enterprise_search/update. The whole group is sent; fields that are missing get their empty value, the
+        synonyms are replaced. id, shopName and synonymCount of a GET answer are ignored.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SynonymGroupInput'}
+      responses:
+        '200':
+          description: Saved group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_group_delete
+      summary: Delete a synonym group with its synonyms
+      description: Needs hq_enterprise_search/delete.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/synonym-groups/{id}/duplicate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.synonym_group_duplicate
+      summary: Copy a synonym group
+      description: >-
+        Needs hq_enterprise_search/create. Copies the group with its synonyms; the name gets "Clone" appended, as in the
+        Ext JS module.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/relevance/schema:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance_schema
+      summary: Columns of the relevance list
+      description: Needs hq_enterprise_search/read.
+      responses:
+        '200':
+          description: List schema (as in the core API)
+          content:
+            application/json:
+              schema: {type: object}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/relevance:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance
+      summary: Relevance entries
+      description: >-
+        Needs hq_enterprise_search/read. List schema of the core API; columns id, name, field, queryType, boost, shopId,
+        active. Default sort name.
+      parameters:
+        - $ref: '#/components/parameters/ListLimit'
+        - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListSort'
+        - $ref: '#/components/parameters/ListFilter'
+        - $ref: '#/components/parameters/ListSearch'
+      responses:
+        '200':
+          description: Page of relevance entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Relevance'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance_create
+      summary: Create a relevance entry
+      description: >-
+        Needs hq_enterprise_search/create. field must be a text field of the product mapping (see options.searchFields);
+        if the mapping is not available, only the form of the field path is checked.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RelevanceInput'}
+      responses:
+        '201':
+          description: Created entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Relevance'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/relevance/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance_entry
+      summary: Relevance entry
+      description: Needs hq_enterprise_search/read.
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Relevance'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance_save
+      summary: Change a relevance entry
+      description: Needs hq_enterprise_search/update. The stored field stays allowed even if the mapping no longer lists it.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RelevanceInput'}
+      responses:
+        '200':
+          description: Saved entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Relevance'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.relevance_delete
+      summary: Delete a relevance entry
+      description: Needs hq_enterprise_search/delete.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/preview:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.preview
+      summary: Search preview with score and explanation
+      description: >-
+        Needs hq_enterprise_search/read and a usable Elasticsearch server (503, code es_unavailable). Searches the products
+        of the shop like the storefront (customer group and category of the shop), ordered by relevance. explanation is
+        the score explanation of Elasticsearch, shortened to 8 levels and 25 details per level ("omitted" counts the rest).
+        502 with code search_failed if the search fails (details in the log of the shop).
+      parameters:
+        - $ref: '#/components/parameters/ShopId'
+        - name: q
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 100}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 1}
+      responses:
+        '200':
+          description: Products found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shopId: {type: integer}
+                  term: {type: string}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        variantId: {type: integer}
+                        number: {type: string}
+                        name: {type: [string, 'null']}
+                        score: {type: [number, 'null']}
+                        topSeller: {type: boolean}
+                        explanation: {oneOf: [{$ref: '#/components/schemas/Explanation'}, {type: 'null'}]}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+                  maxScore: {type: [number, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/statistics/schema:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.statistics_schema
+      summary: Columns of the search statistics
+      description: Needs hq_enterprise_search/read.
+      responses:
+        '200':
+          description: List schema (as in the core API)
+          content:
+            application/json:
+              schema: {type: object}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/statistics:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.statistics
+      summary: Search terms of the visitors
+      description: >-
+        Needs hq_enterprise_search/read. List schema of the core API. Sortable: searchTerm, shopId, firstSearchDate,
+        lastSearchDate, searchesCount, resultsCount, noResults, minScore, avgScore, maxScore, suggestions (only these;
+        anything else is 400). Shop filter: filter[shopId]=1 or filter[shopId][in]=1,2. Terms without results:
+        filter[noResults]=true. Default sort -searchesCount. Search terms are visitor input: show them as text only.
+      parameters:
+        - $ref: '#/components/parameters/ListLimit'
+        - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListSort'
+        - $ref: '#/components/parameters/ListFilter'
+        - $ref: '#/components/parameters/ListSearch'
+      responses:
+        '200':
+          description: Page of search terms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        searchTerm: {type: string}
+                        shopId: {type: integer}
+                        shopName: {type: [string, 'null']}
+                        firstSearchDate: {type: [string, 'null'], format: date-time}
+                        lastSearchDate: {type: [string, 'null'], format: date-time}
+                        searchesCount: {type: integer}
+                        resultsCount: {type: integer}
+                        minScore: {type: number}
+                        avgScore: {type: number}
+                        maxScore: {type: number}
+                        suggestions: {type: integer}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/status:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.status
+      summary: State of Elasticsearch and of the backlog
+      description: >-
+        Needs hq_enterprise_search/read. Never fails because of Elasticsearch: problems are reported as codes
+        (disabled, client_missing, unreachable, phonetic_missing, indices_missing), without server addresses or messages
+        of the client. backlog.pending counts changes not yet synchronised into the index.
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elasticsearch:
+                    type: object
+                    properties:
+                      enabled: {type: boolean}
+                      reachable: {type: [boolean, 'null']}
+                      phoneticPlugin: {type: [boolean, 'null']}
+                      missingIndices: {type: [array, 'null'], items: {type: string}}
+                      problem: {type: [string, 'null'], enum: [disabled, client_missing, unreachable, phonetic_missing, indices_missing, null]}
+                  backlog:
+                    type: object
+                    properties:
+                      lastId: {type: integer}
+                      pending: {type: integer}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/index/plan:
+    get:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.index_plan
+      summary: Steps of a full rebuild of the search index
+      description: >-
+        Needs hq_enterprise_search/index. One step per shop and index type (product, category, property, supplier,
+        emotion, content, blog). The client sends the steps one after another to POST …/index/rebuild and shows the
+        progress, then calls POST …/index/cleanup.
+      responses:
+        '200':
+          description: Steps
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        shopId: {type: integer}
+                        shop: {type: string}
+                        index: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/index/rebuild:
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.index_rebuild
+      summary: Rebuild one index (one step)
+      description: >-
+        Needs hq_enterprise_search/index. Creates a new index of the type for the shop, fills it, applies the backlog and
+        switches the alias, like sw:es:index:populate --shopId=… --index=…. Runs within the request: for large catalogues
+        the console command is the better choice (PHP time limit). 503 (es_unavailable) without a usable server, 502
+        (index_failed) if indexing fails (details in the log of the shop).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shopId, index]
+              properties:
+                shopId: {type: integer}
+                index: {type: string, enum: [product, category, property, supplier, emotion, content, blog]}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shopId: {type: integer}
+                  index: {type: string}
+                  documents: {type: integer, description: Documents reported by the indexers}
+                  durationMs: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/index/cleanup:
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.index_cleanup
+      summary: Remove old indices
+      description: >-
+        Needs hq_enterprise_search/index. Removes indices of the installation no alias points to (sw:es:index:cleanup).
+        503 (es_unavailable), 502 (cleanup_failed).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema: {type: object, properties: {cleaned: {type: boolean}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/hq-enterprise-search/backlog/sync:
+    post:
+      tags: [hq-enterprise-search]
+      operationId: plugin.hq_enterprise_search.backlog_sync
+      summary: Synchronise one batch of the backlog
+      description: >-
+        Needs hq_enterprise_search/index. Processes up to es.batchsize entries of the backlog into the live indices of all
+        shops (sw:es:backlog:sync). Repeat until finished is true. 503 (es_unavailable), 502 (backlog_failed).
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Batch done
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  processed: {type: integer}
+                  lastId: {type: integer}
+                  pending: {type: integer}
+                  finished: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    backendSession:
+      type: apiKey
+      in: cookie
+      name: SHOPWAREBACKEND
+      description: Session of the backend. Writing requests also need the header X-CSRF-Token.
+    integrationToken:
+      type: http
+      scheme: bearer
+      description: Access token of an integration, acts with the privileges of its role.
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for writing requests with a session (not with an access token)
+      schema: {type: string}
+    ShopId:
+      name: shopId
+      in: query
+      description: Shop (s_core_shops.id); default the default shop
+      schema: {type: integer, minimum: 1}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    ListLimit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 500, default: 25}
+    ListPage:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 1, default: 1}
+    ListSort:
+      name: sort
+      in: query
+      description: 'Up to 3 sortable columns, comma-separated; "-" for descending'
+      schema: {type: string}
+    ListFilter:
+      name: filter
+      in: query
+      style: deepObject
+      explode: true
+      description: filter[column]=value or filter[column][operator]=value (operators per column in the list schema)
+      schema: {type: object, additionalProperties: true}
+    ListSearch:
+      name: q
+      in: query
+      schema: {type: string, maxLength: 100}
+  responses:
+    Problem:
+      description: >-
+        Error as application/problem+json (RFC 9457). 422 lists the fields in "errors" with the codes of the core API
+        (unknown, type, required, length, min, max, option) and, for this plugin, url (only http(s) addresses or paths in
+        the shop), characters (synonym with a comma, "=>" or a line break) and duplicate (synonym twice in a group).
+        Synonyms are named "synonyms.<position>". Some errors carry a "code": es_unavailable, search_failed,
+        index_failed, cleanup_failed, backlog_failed.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              type: {type: string}
+              title: {type: string}
+              status: {type: integer}
+              detail: {type: string}
+              code: {type: string}
+              errors:
+                type: array
+                items: {type: object, properties: {field: {type: string}, code: {type: string}}}
+  schemas:
+    ShopRef:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+    ListMeta:
+      type: object
+      properties:
+        total: {type: integer}
+        page: {type: integer}
+        limit: {type: integer}
+    Settings:
+      type: object
+      properties:
+        shopId: {type: integer}
+        shops: {type: array, items: {$ref: '#/components/schemas/ShopRef'}}
+        stored: {type: boolean}
+        fields:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              group: {type: string, enum: [general, display, fuzzy, prefix, suggestion, additional]}
+              type: {type: string, enum: [boolean, integer, float, select]}
+              label: {type: string}
+              required: {type: boolean}
+              default: {}
+              value: {}
+              min: {type: number}
+              max: {type: number}
+              options: {type: array, items: {type: object, properties: {value: {type: string}, label: {type: string}}}}
+    SynonymGroupInput:
+      type: object
+      required: [shopId, groupName]
+      properties:
+        shopId: {type: integer}
+        groupName: {type: string, maxLength: 255}
+        active: {type: boolean, default: false}
+        normalSearchValidFrom: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss, null for no start'}
+        normalSearchValidTo: {type: [string, 'null'], description: 'YYYY-MM-DD hh:mm:ss after the start, null for no end'}
+        normalSearchRedirectUrl: {type: string, maxLength: 255, description: 'empty, https://… / http://… or a path "/…"'}
+        normalSearchEmotionId: {type: [integer, 'null']}
+        normalSearchProductStreamId: {type: [integer, 'null']}
+        normalSearchBanner: {type: string, maxLength: 255}
+        normalSearchLink: {type: string, maxLength: 255}
+        normalSearchHeader: {type: string, maxLength: 65535}
+        normalSearchDescription: {type: string, maxLength: 65535}
+        ajaxSearchBanner: {type: string, maxLength: 255}
+        ajaxSearchLink: {type: string, maxLength: 255}
+        ajaxSearchHeader: {type: string, maxLength: 65535}
+        ajaxSearchDescription: {type: string, maxLength: 65535}
+        synonyms:
+          type: array
+          maxItems: 1000
+          items:
+            oneOf:
+              - {type: string, maxLength: 255}
+              - {type: object, properties: {name: {type: string, maxLength: 255}}}
+    SynonymGroup:
+      allOf:
+        - $ref: '#/components/schemas/SynonymGroupInput'
+        - type: object
+          properties:
+            id: {type: integer}
+            shopName: {type: [string, 'null']}
+            synonyms: {type: array, items: {type: object, properties: {id: {type: integer}, name: {type: string}}}}
+    RelevanceInput:
+      type: object
+      required: [name, boost, field, queryType]
+      properties:
+        name: {type: string, maxLength: 255}
+        boost: {type: number, minimum: 0, maximum: 10000}
+        field: {type: string, description: 'Text field of the product mapping, e.g. name or keywords'}
+        queryType: {type: string, enum: [fuzzy, prefix, match]}
+        shopId: {type: integer, default: 1}
+        active: {type: boolean, default: true}
+    Relevance:
+      allOf:
+        - $ref: '#/components/schemas/RelevanceInput'
+        - type: object
+          properties:
+            id: {type: integer}
+    Explanation:
+      type: object
+      properties:
+        value: {type: number}
+        description: {type: string}
+        details: {type: array, items: {$ref: '#/components/schemas/Explanation'}}
+        omitted: {type: integer}

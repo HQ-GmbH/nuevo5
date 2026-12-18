@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) HQ GmbH and contributors
+
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Licensed under the GNU Affero General Public License, version 3, with the
+    nuevo5 plugin exception; see
+    LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+    This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+
+    "Shopware" is a registered trademark of shopware AG. This project is
+    not an official product of shopware AG.
+-->
+<menu xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/5.4/engine/Shopware/Components/Plugin/schema/menu.xsd">
+
+    <entries>
+        <entry>
+            <name>HQGmbHEnterpriseSearch</name>
+            <label lang="en">HQGmbH Enterprise Search</label>
+            <label lang="de">HQ Erweiterte Suche</label>
+            <controller>HQGmbHEnterpriseSearch</controller>
+            <action>index</action>
+            <class>sprite-document-search-result</class>
+            <parent identifiedBy="controller">ConfigurationMenu</parent>
+        </entry>
+    </entries>
+</menu>

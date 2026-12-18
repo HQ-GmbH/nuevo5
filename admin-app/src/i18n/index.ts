@@ -3,6 +3,8 @@
 import { createI18n } from 'vue-i18n';
 import de from './de';
 import en from './en';
+// Texts of the pages of bundled plugins live in their own files, so they do not collide with the core texts
+import enterpriseSearch from './enterpriseSearch';
 
 export type Locale = 'de' | 'en';
 
@@ -18,5 +20,8 @@ export const i18n = createI18n({
   legacy: false,
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
-  messages: { de, en },
+  messages: {
+    de: { ...de, hqSearch: enterpriseSearch.de },
+    en: { ...en, hqSearch: enterpriseSearch.en },
+  },
 });
