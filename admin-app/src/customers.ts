@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Customers (C3a1, C3a2): helpers for the customer list and the customer form.
 import type { FieldError } from './api/client';
-import type { AttributeField, ConfigField, CustomerDetail, FieldValue, PaymentKind } from './api/types';
+import type { AttributeField, ConfigField, CustomerDetail, CustomerLoginLink, FieldValue, PaymentKind } from './api/types';
 
 /** A date without time ("2026-01-15") in the language of the user; "–" if there is none. */
 export function formatDate(value: string | null, locale: string): string {
@@ -334,4 +334,41 @@ export function axisTicks(max: number): number[] {
 /** Tick label: in full under 10,000, compact above. */
 export function formatTick(value: number, max: number, locale: string): string {
   return new Intl.NumberFormat(locale, max >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
+}
+
+/** Only http(s) addresses are opened as shop links (C3a8). */
+export function isShopUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * "Log in as customer" (C3a8): opens the shop signed in as the customer in a new tab. The tab is opened before the
+ * request, while the click still counts for pop-up blockers, and loses its opener, so the shop cannot reach the
+ * backend window. Returns false without request if the browser blocked the tab; closes the tab if the request fails.
+ */
+export async function openShopAsCustomer(
+  request: () => Promise<CustomerLoginLink>,
+  open: (url: string, target: string) => Window | null,
+): Promise<boolean> {
+  const tab = open('about:blank', '_blank');
+  if (tab === null) {
+    return false;
+  }
+  tab.opener = null;
+  try {
+    const link = await request();
+    if (!isShopUrl(link.url)) {
+      throw new Error('The shop address is not valid.');
+    }
+    tab.location.replace(link.url);
+    return true;
+  } catch (error) {
+    tab.close();
+    throw error;
+  }
 }

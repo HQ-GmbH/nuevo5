@@ -5,17 +5,17 @@
 <script setup lang="ts">
 // Customer detail (C3a2, preview): master data, personal data, comment, free text fields, key figures and default
 // addresses, payment method and bank data (C3a7); creating a customer with the first address. Saves through
-// PUT/POST /v1/customers.
+// PUT/POST /v1/customers. "Log in as customer" (C3a8) opens the shop signed in as the customer in a new tab.
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
-import type { CustomerAddress, CustomerDetail, CustomerFormOptions, FieldValue } from '../api/types';
+import type { CustomerAddress, CustomerDetail, CustomerFormOptions, CustomerLoginLink, FieldValue } from '../api/types';
 import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
 import CustomerAddresses from '../components/CustomerAddresses.vue';
 import CustomerOrders from '../components/CustomerOrders.vue';
-import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from '../customers';
+import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, openShopAsCustomer, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
@@ -208,6 +208,28 @@ async function convertGuest(): Promise<void> {
   } catch (error) {
     const code = error instanceof ApiError ? error.problem.code : undefined;
     message.value = { type: 'error', text: code === 'email_taken' ? t('customer.convertEmailTaken') : code === 'not_guest' ? t('customer.notGuest') : problemText(error) };
+  } finally {
+    acting.value = false;
+  }
+}
+
+/** Opens the shop signed in as the customer in a new tab (C3a8), like "Perform order" in the Ext JS backend. */
+async function loginAsCustomer(): Promise<void> {
+  if (!customer.value) {
+    return;
+  }
+  const id = customer.value.id;
+  message.value = null;
+  acting.value = true;
+  try {
+    const opened = await openShopAsCustomer(
+      () => session.api().post<CustomerLoginLink>(`/customers/${id}/login-as`, {}),
+      (url, target) => window.open(url, target),
+    );
+    message.value = opened ? { type: 'success', text: t('customer.loginAsOpened') } : { type: 'warning', text: t('customer.loginAsBlocked') };
+  } catch (error) {
+    const code = error instanceof ApiError ? error.problem.code : undefined;
+    message.value = { type: 'error', text: code && te(`customer.loginAsError.${code}`) ? t(`customer.loginAsError.${code}`) : problemText(error) };
   } finally {
     acting.value = false;
   }
@@ -446,6 +468,10 @@ onMounted(load);
                 </v-card-actions>
               </v-card>
             </v-dialog>
+            <div v-if="customer.canLoginAs" class="mb-3">
+              <v-btn variant="tonal" size="small" :loading="acting" @click="loginAsCustomer">{{ t('customer.loginAs') }}</v-btn>
+              <div class="text-caption mt-1">{{ t('customer.loginAsHint') }}</div>
+            </div>
             <dl class="info-list">
               <dt>{{ t('customer.registered') }}</dt><dd>{{ dateTime(customer.firstLogin) }}</dd>
               <dt>{{ t('customers.lastLogin') }}</dt><dd>{{ dateTime(customer.lastLogin) }}</dd>

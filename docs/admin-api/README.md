@@ -304,7 +304,7 @@ Angemeldet, Recht `customer` / `read`. Kundengruppen (`key`, `name`), Shops, Lä
 
 ### `GET /v1/customers/{id}` – Kunde
 
-Angemeldet, Recht `customer` / `detail` (wie das Kundenfenster des Ext-JS-Backends). Stammdaten, Sprach-Shop (`languageShopId`) und Shop, `guest` (Schnellbesteller ohne Konto), `lockedUntil` (nur wenn noch gesperrt), Erst- und Letztlogin, `changed` (Zeitpunkt der letzten Änderung, für `PUT`), Kennzahlen `stats` (Bestellungen ohne Status −1 und 4, deren Umsatz, Betrag der Bestellungen mit Zahlungsstatus 16 „Zahlungsausfall“), zugeordnete Customer Streams, Standard-Rechnungs- und Lieferadresse, Zahlungsart (`paymentId`), gespeicherte Bankdaten je Zahlungsart (`paymentData`: SEPA und Lastschrift) und die Freitextfelder (`attributes`). Das Passwort wird nie ausgegeben. `404` bei unbekannter ID.
+Angemeldet, Recht `customer` / `detail` (wie das Kundenfenster des Ext-JS-Backends). Stammdaten, Sprach-Shop (`languageShopId`) und Shop, `guest` (Schnellbesteller ohne Konto), `lockedUntil` (nur wenn noch gesperrt), Erst- und Letztlogin, `changed` (Zeitpunkt der letzten Änderung, für `PUT`), Kennzahlen `stats` (Bestellungen ohne Status −1 und 4, deren Umsatz, Betrag der Bestellungen mit Zahlungsstatus 16 „Zahlungsausfall“), zugeordnete Customer Streams, Standard-Rechnungs- und Lieferadresse, Zahlungsart (`paymentId`), gespeicherte Bankdaten je Zahlungsart (`paymentData`: SEPA und Lastschrift) und die Freitextfelder (`attributes`), dazu `canLoginAs` (seit C3a8: Recht `customer` / `perform_order` und Anmeldung mit Sitzung). Das Passwort wird nie ausgegeben. `404` bei unbekannter ID.
 
 ### `PUT /v1/customers/{id}` – Kunde ändern
 
@@ -323,6 +323,10 @@ Angemeldet, Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`.
 ### `POST /v1/customers/{id}/convert-guest` – Gast in Kundenkonto umwandeln
 
 Recht `customer` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Wie „Konto erstellen“ im Ext-JS-Backend: Der Gast wird ein Kundenkonto und bekommt eine Kundennummer, wenn der Shop die Nummern vergibt. Es wird keine E-Mail versendet; das Passwort bleibt das zufällige des Gastes, der Kunde vergibt eins über „Passwort vergessen“ (oder ein neues Passwort mit `PUT`). Antwort wie `GET /v1/customers/{id}`. `409` mit `code: not_guest`, wenn der Kunde kein Gast ist, `code: email_taken`, wenn ein anderes Kundenkonto die E-Mail-Adresse nutzt.
+
+### `POST /v1/customers/{id}/login-as` – Als Kunde einloggen
+
+Angemeldet mit Sitzung, Recht `customer` / `perform_order`, `X-CSRF-Token`; nicht mit Zugangsschlüssel (`403`). Wie „Bestellung durchführen“ im Ext-JS-Backend: Antwort `200` mit `url` (einmaliger Link `{Shop-URL}/loginascustomer?customerId=…&token=…` in den Sprach-Shop des Kunden), `expiresIn` (Sekunden, 60) und `shop` (`id`, `name`). Der Link meldet den Browser im Shop als Kunde an und leitet auf die Startseite; er gilt nur einmal und verfällt nach 60 Sekunden, auch ein gescheiterter Versuch (anderer Kunde, anderer Shop) verbraucht ihn. Gespeichert wird nur der SHA-256-Hash des Tokens, gebunden an Backend-Benutzer, Kunde und Shop. Beim Einlösen prüft der Shop erneut Benutzer, Recht und Kundenkonto. Jeder Vorgang steht im Backend-Log (`s_core_log`, „Login as customer“), ohne Token. Das Passwort des Kunden wird nicht verwendet. Fehler: `404` bei unbekanntem Kunden, `409` mit `code: inactive` (Konto inaktiv), `locked` (nach Fehlversuchen gesperrt) oder `shop_inactive` (Shop des Kunden inaktiv). `GET /v1/customers/{id}` meldet mit `canLoginAs`, ob der Benutzer die Aktion nutzen darf.
 
 ### `GET /v1/customers/{id}/addresses` – Adressen eines Kunden
 

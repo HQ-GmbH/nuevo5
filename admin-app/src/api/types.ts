@@ -252,6 +252,16 @@ export interface CustomerDetail {
   /** Stored bank data, one entry per payment method with bank data (C3a7). */
   paymentData: CustomerPaymentData[];
   attributes: Record<string, FieldValue>;
+  /** The user may log in as the customer (C3a8, privilege customer/perform_order). */
+  canLoginAs: boolean;
+}
+
+/** Answer of POST /v1/customers/{id}/login-as (C3a8): one-time link into the shop of the customer. */
+export interface CustomerLoginLink {
+  url: string;
+  /** Seconds the link is valid. */
+  expiresIn: number;
+  shop: { id: number; name: string };
 }
 
 /** Kind of bank data a payment method takes (C3a7). */

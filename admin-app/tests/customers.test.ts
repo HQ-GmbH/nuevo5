@@ -1,6 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addressBody,
   addressState,
@@ -18,6 +18,8 @@ import {
   formatMoney,
   formatMonth,
   formatTick,
+  isShopUrl,
+  openShopAsCustomer,
 } from '../src/customers';
 import type { CustomerDetail } from '../src/api/types';
 
@@ -52,7 +54,7 @@ describe('customer form (C3a2)', () => {
     firstname: 'Max', lastname: 'Probe', birthday: null, internalComment: '', newsletter: false, lockedUntil: null,
     firstLogin: null, lastLogin: null, changed: '2026-12-17 10:00:00',
     stats: { orderCount: 0, amount: 0, paymentFailureAmount: 0 }, streams: [], defaultBillingAddress: null,
-    defaultShippingAddress: null, paymentId: 5, paymentData: [], attributes: {},
+    defaultShippingAddress: null, paymentId: 5, paymentData: [], attributes: {}, canLoginAs: false,
   });
 
   it('sends only changed fields, an empty birthday as null', () => {
@@ -153,5 +155,66 @@ describe('payment (C3a7)', () => {
     expect(paymentChanges(null, 7, 'debit', bankDataState(null, 7))).toEqual({ paymentId: 7 });
     const data = { ...bankDataState(null, 7), accountNumber: '123', bankCode: '370', bankName: 'B', accountHolder: 'A' };
     expect(paymentChanges(null, 7, 'debit', data)).toEqual({ paymentId: 7, paymentData: { accountNumber: '123', bankCode: '370', bankName: 'B', accountHolder: 'A' } });
+  });
+});
+
+describe('log in as customer (C3a8)', () => {
+  const link = { url: 'https://shop.example.org/en/loginascustomer?customerId=7&token=nv5cl_x', expiresIn: 60, shop: { id: 2, name: 'English' } };
+
+  interface FakeTab {
+    opener: unknown;
+    replaced: string[];
+    closed: boolean;
+    location: { replace: (url: string) => void };
+    close: () => void;
+  }
+
+  function fakeTab(): Window & FakeTab {
+    const tab: FakeTab = {
+      opener: {},
+      replaced: [],
+      closed: false,
+      location: { replace: (url: string) => { tab.replaced.push(url); } },
+      close: () => { tab.closed = true; },
+    };
+    return tab as unknown as Window & FakeTab;
+  }
+
+  it('accepts only http(s) addresses', () => {
+    expect(isShopUrl(link.url)).toBe(true);
+    expect(isShopUrl('http://localhost/loginascustomer')).toBe(true);
+    expect(isShopUrl('javascript:alert(1)')).toBe(false);
+    expect(isShopUrl('/relative')).toBe(false);
+  });
+
+  it('opens the tab first, without opener, then loads the link', async () => {
+    const tab = fakeTab();
+    const calls: string[] = [];
+    const open = vi.fn((url: string, target: string) => { calls.push(`open ${url} ${target}`); return tab; });
+    const request = vi.fn(async () => { calls.push('request'); return link; });
+
+    await expect(openShopAsCustomer(request, open)).resolves.toBe(true);
+    expect(calls).toEqual(['open about:blank _blank', 'request']);
+    expect(tab.opener).toBeNull();
+    expect(tab.replaced).toEqual([link.url]);
+    expect(tab.closed).toBe(false);
+  });
+
+  it('asks for no link when the tab is blocked', async () => {
+    const request = vi.fn(async () => link);
+    await expect(openShopAsCustomer(request, () => null)).resolves.toBe(false);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('closes the tab when the request fails or the address is not valid', async () => {
+    const failing = fakeTab();
+    await expect(openShopAsCustomer(async () => { throw new Error('403'); }, () => failing)).rejects.toThrow('403');
+    expect(failing.closed).toBe(true);
+    expect(failing.replaced).toEqual([]);
+
+    const invalid = fakeTab();
+    await expect(openShopAsCustomer(async () => ({ ...link, url: 'javascript:alert(1)' }), () => invalid)).rejects.toThrow();
+    expect(invalid.closed).toBe(true);
+    expect(invalid.replaced).toEqual([]);
   });
 });

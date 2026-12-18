@@ -145,6 +145,26 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Log in as customer (step C3a8): one-time link of the Admin API, redeemed by the shop -->
+        <service id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" class="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="acl"/>
+            <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerLoginController" class="Nuevo5\AdminApi\Controller\CustomerLoginController">
+            <argument type="service" id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService"/>
+            <argument type="service" id="models"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Frontend\LoginAsCustomerController" class="Nuevo5\Frontend\LoginAsCustomerController" public="true">
+            <argument type="service" id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService"/>
+            <tag name="shopware.controller" module="frontend" controller="loginascustomer"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\CustomerStreamController" class="Nuevo5\AdminApi\Controller\CustomerStreamController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service_closure" id="shopware.api.customer_stream"/>
