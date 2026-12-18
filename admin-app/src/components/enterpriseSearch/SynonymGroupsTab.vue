@@ -38,9 +38,14 @@ const booleanFilters = computed(() => [
   { key: 'redirect', title: t('hqSearch.synonyms.redirect') },
 ]);
 const shopItems = computed(() => [{ title: t('hqSearch.allShops'), value: null as number | null }, ...props.options.shops.map((shop) => ({ title: shop.name, value: shop.id as number | null }))]);
-const operatorFilters = computed<Record<string, Record<string, string | number | null>>>(() =>
-  shopId.value !== null ? { shopId: { eq: shopId.value } } : {},
-);
+type OperatorFilters = Record<string, Record<string, string | number | null>>;
+const operatorFilters = computed((): OperatorFilters => {
+  const result: OperatorFilters = {};
+  if (shopId.value !== null) {
+    result.shopId = { eq: shopId.value };
+  }
+  return result;
+});
 
 function group(row: Record<string, unknown>): SynonymGroupSummary {
   return row as unknown as SynonymGroupSummary;
