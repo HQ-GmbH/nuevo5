@@ -102,9 +102,9 @@ final class StatisticsController
                 'lastSearchDate' => self::date($row['lastSearchDate']),
                 'searchesCount' => (int) $row['searchesCount'],
                 'resultsCount' => (int) $row['resultsCount'],
-                'minScore' => round((float) $row['minScore'], 4),
-                'avgScore' => round((float) $row['avgScore'], 4),
-                'maxScore' => round((float) $row['maxScore'], 4),
+                'minScore' => \Nuevo5\Math\Rounding::round((float) $row['minScore'], 4),
+                'avgScore' => \Nuevo5\Math\Rounding::round((float) $row['avgScore'], 4),
+                'maxScore' => \Nuevo5\Math\Rounding::round((float) $row['maxScore'], 4),
                 'suggestions' => (int) $row['suggestions'],
             ];
         }

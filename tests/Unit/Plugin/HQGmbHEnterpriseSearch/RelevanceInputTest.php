@@ -14,7 +14,6 @@
  * not an official product of shopware AG.
  */
 
-
 declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch;
@@ -75,6 +74,9 @@ class RelevanceInputTest extends TestCase
      */
     public static function invalidBodies(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'unknown field' => [['weight' => 1], 'weight', 'unknown'];
         yield 'empty name' => [['name' => ' '], 'name', 'required'];
         yield 'boost as text' => [['boost' => '5'], 'boost', 'type'];
@@ -92,6 +94,9 @@ class RelevanceInputTest extends TestCase
      */
     public static function fieldNames(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'simple' => ['name', true];
         yield 'nested' => ['attributes.core.hq_keywords', true];
         yield 'empty segment' => ['attributes..x', false];

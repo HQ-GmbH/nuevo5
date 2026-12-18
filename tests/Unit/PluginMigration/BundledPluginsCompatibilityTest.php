@@ -14,7 +14,6 @@
  * not an official product of shopware AG.
  */
 
-
 declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\PluginMigration;

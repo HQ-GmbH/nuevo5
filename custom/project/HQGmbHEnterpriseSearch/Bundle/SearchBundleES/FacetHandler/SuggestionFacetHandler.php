@@ -97,7 +97,7 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
                 }
                 if ($break || $term === '')
                     break;
-                $suggest[] = ['encoded' => $term, 'highlighted' => $term];
+                $suggest[] = ['encoded' => $term, 'highlighted' => htmlspecialchars($term, ENT_QUOTES, 'UTF-8')];
                 $values[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($term, $term, false);
             }
         }
@@ -119,7 +119,7 @@ class SuggestionFacetHandler implements HandlerInterface, ResultHydratorInterfac
                 ->executeQuery();
 
         foreach ($resultSet->fetchAllAssociative() as $res) {
-            $suggest[] = ['encoded' => $res['searchTerm'], 'highlighted' => $res['searchTerm']];
+            $suggest[] = ['encoded' => $res['searchTerm'], 'highlighted' => htmlspecialchars((string) $res['searchTerm'], ENT_QUOTES, 'UTF-8')];
             $values[] = new \Shopware\Bundle\SearchBundle\FacetResult\ValueListItem($res['searchTerm'], $res['searchTerm'], false);
         }
         $label = $this->snippetManager->getNamespace('frontend/hq_enterprise_search/search/suggestion')

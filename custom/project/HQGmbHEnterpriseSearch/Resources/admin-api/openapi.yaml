@@ -786,7 +786,7 @@ components:
       properties:
         name: {type: string, maxLength: 255}
         boost: {type: number, minimum: 0, maximum: 10000}
-        field: {type: string, description: Text field of the product mapping, e.g. name or keywords}
+        field: {type: string, description: 'Text field of the product mapping, e.g. name or keywords'}
         queryType: {type: string, enum: [fuzzy, prefix, match]}
         shopId: {type: integer, default: 1}
         active: {type: boolean, default: true}

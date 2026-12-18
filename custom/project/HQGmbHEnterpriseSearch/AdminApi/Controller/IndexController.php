@@ -124,7 +124,7 @@ final class IndexController
             'shopId' => $step['shopId'],
             'index' => $step['index'],
             'documents' => $progress->getDone(),
-            'durationMs' => (int) round((microtime(true) - $started) * 1000),
+            'durationMs' => (int) \Nuevo5\Math\Rounding::round((microtime(true) - $started) * 1000),
         ];
     }
 

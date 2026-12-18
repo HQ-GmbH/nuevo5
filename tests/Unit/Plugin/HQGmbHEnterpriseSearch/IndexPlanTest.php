@@ -14,7 +14,6 @@
  * not an official product of shopware AG.
  */
 
-
 declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch;
@@ -72,6 +71,9 @@ class IndexPlanTest extends TestCase
      */
     public static function invalidSteps(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'empty' => [[], [['field' => 'shopId', 'code' => 'required'], ['field' => 'index', 'code' => 'required']]];
         yield 'unknown shop' => [['shopId' => 2, 'index' => 'product'], [['field' => 'shopId', 'code' => 'option']]];
         yield 'shop as text' => [['shopId' => '1', 'index' => 'product'], [['field' => 'shopId', 'code' => 'type']]];

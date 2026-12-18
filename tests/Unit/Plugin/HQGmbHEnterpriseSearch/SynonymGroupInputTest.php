@@ -95,6 +95,9 @@ class SynonymGroupInputTest extends TestCase
      */
     public static function invalidBodies(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'unknown field' => [['groupname' => 'x'], 'groupname', 'unknown'];
         yield 'unknown shop' => [['shopId' => 99], 'shopId', 'option'];
         yield 'shop as text' => [['shopId' => '1'], 'shopId', 'type'];
@@ -124,6 +127,9 @@ class SynonymGroupInputTest extends TestCase
      */
     public static function urls(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'empty' => ['', true];
         yield 'path' => ['/hosen/?p=2', true];
         yield 'https' => ['https://example.com/a', true];

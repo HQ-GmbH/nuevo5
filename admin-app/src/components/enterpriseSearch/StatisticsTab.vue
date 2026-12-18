@@ -27,7 +27,9 @@ const columns = computed(() => [
 ]);
 const booleanFilters = computed(() => [{ key: 'noResults', title: t('hqSearch.statistics.noResults') }]);
 const shopItems = computed(() => [{ title: t('hqSearch.allShops'), value: null as number | null }, ...props.options.shops.map((shop) => ({ title: shop.name, value: shop.id as number | null }))]);
-const operatorFilters = computed(() => (shopId.value !== null ? { shopId: { eq: shopId.value } } : {}));
+const operatorFilters = computed<Record<string, Record<string, string | number | null>>>(() =>
+  shopId.value !== null ? { shopId: { eq: shopId.value } } : {},
+);
 
 function row(item: Record<string, unknown>): SearchStatistic {
   return item as unknown as SearchStatistic;

@@ -94,6 +94,9 @@ class SettingsFieldsTest extends TestCase
      */
     public static function invalidValues(): iterable
     {
+        // Data providers run before setUpBeforeClass().
+        PluginAutoloader::register();
+
         yield 'unknown field' => [['shopId' => 2], 'shopId', 'unknown'];
         yield 'null' => [['fuzziness' => null], 'fuzziness', 'required'];
         yield 'above the Ext JS maximum' => [['fuzziness' => 3], 'fuzziness', 'max'];
