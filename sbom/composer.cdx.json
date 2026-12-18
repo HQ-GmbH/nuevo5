@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:60c6b625-5272-5ce8-9182-aa3fa7188338",
+    "serialNumber": "urn:uuid:0cfe3459-c156-51f8-9e48-936b084cba57",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "00bf5e49f0654d85e9aa801ad34943f9"
+                "value": "1de7421fa5074f36ffbc3989395dcd65"
             },
             {
                 "name": "scope",
@@ -1263,10 +1263,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/psr/http-message@1.1",
+            "bom-ref": "pkg:composer/psr/http-message@2.0",
             "name": "psr/http-message",
-            "version": "1.1",
-            "purl": "pkg:composer/psr/http-message@1.1",
+            "version": "2.0",
+            "purl": "pkg:composer/psr/http-message@2.0",
             "licenses": [
                 {
                     "license": {
@@ -1278,7 +1278,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/php-fig/http-message.git",
-                    "comment": "reference cb6ce4845ce34a8ad9e68117c10ee90a29919eba"
+                    "comment": "reference 402d35bcb92c70c026d1a6a9883f06b2ead23d71"
                 },
                 {
                     "type": "website",
