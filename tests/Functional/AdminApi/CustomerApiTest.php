@@ -29,8 +29,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2) through the Admin API
- * (docs/admin-api/README.md).
+ * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3)
+ * through the Admin API (docs/admin-api/README.md).
  */
 class CustomerApiTest extends TestCase
 {
@@ -266,6 +266,76 @@ class CustomerApiTest extends TestCase
         static::assertContains(['field' => 'billingAddress.street', 'code' => 'required'], $errors);
         static::assertContains(['field' => 'billingAddress.countryId', 'code' => 'option'], $errors);
         static::assertContains(['field' => 'billingAddress.fax', 'code' => 'unknown'], $errors);
+    }
+
+    public function testAddresses(): void
+    {
+        $id = $this->insertCustomer('Adresse', 'Dresden', false, null);
+        $other = $this->insertCustomer('Fremd', 'Erfurt', false, null);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $default = (int) $this->connection->fetchOne('SELECT default_billing_address_id FROM s_user WHERE id = ?', [$id]);
+        $foreign = (int) $this->connection->fetchOne('SELECT default_billing_address_id FROM s_user WHERE id = ?', [$other]);
+        $country = (int) $this->connection->fetchOne('SELECT id FROM s_core_countries WHERE force_state_in_registration = 0 AND active = 1 ORDER BY id LIMIT 1');
+        $salutation = explode(',', (string) $this->getContainer()->get('config')->get('shopsalutations'))[0];
+
+        $response = $this->request('GET', '/v1/customers/' . $id . '/addresses', $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $list = $this->decode($response);
+        static::assertCount(1, $list['items']);
+        static::assertSame($default, $list['items'][0]['id']);
+        static::assertTrue($list['items'][0]['defaultBilling']);
+        static::assertTrue($list['items'][0]['defaultShipping']);
+        static::assertArrayHasKey('fields', $list['attributes']);
+
+        $new = [
+            'company' => 'Lager GmbH', 'salutation' => $salutation, 'firstname' => 'Lea', 'lastname' => 'Lager',
+            'street' => 'Hafen 3', 'zipcode' => '20457', 'city' => 'Hamburg', 'countryId' => $country,
+            'phone' => '040 1', 'additionalAddressLine1' => 'Tor 2', 'additionalAddressLine2' => 'Rampe', 'defaultShipping' => true,
+        ];
+        static::assertSame(403, $this->request('POST', '/v1/customers/' . $id . '/addresses', $cookies, [], $new)->getStatusCode(), 'without CSRF token');
+        $response = $this->request('POST', '/v1/customers/' . $id . '/addresses', $cookies, $writing, $new);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $created = $this->decode($response);
+        static::assertSame('Hamburg', $created['city']);
+        static::assertFalse($created['defaultBilling']);
+        static::assertTrue($created['defaultShipping']);
+        static::assertSame($created['id'], (int) $this->connection->fetchOne('SELECT default_shipping_address_id FROM s_user WHERE id = ?', [$id]));
+
+        // Replacing: fields not sent are emptied
+        $changed = $new;
+        unset($changed['company'], $changed['defaultShipping']);
+        $changed['city'] = 'Altona';
+        $changed['defaultBilling'] = true;
+        $response = $this->request('PUT', '/v1/customers/' . $id . '/addresses/' . $created['id'], $cookies, $writing, $changed);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $updated = $this->decode($response);
+        static::assertSame('Altona', $updated['city']);
+        static::assertSame('', $updated['company']);
+        static::assertTrue($updated['defaultBilling']);
+        static::assertTrue($updated['defaultShipping']);
+
+        $invalid = $changed;
+        $invalid['street'] = ' ';
+        $invalid['countryId'] = 999999;
+        $invalid['fax'] = '1';
+        $response = $this->request('PUT', '/v1/customers/' . $id . '/addresses/' . $created['id'], $cookies, $writing, $invalid);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'street', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'countryId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'fax', 'code' => 'unknown'], $errors);
+
+        // Addresses of other customers are not reachable through this customer
+        static::assertSame(404, $this->request('PUT', '/v1/customers/' . $id . '/addresses/' . $foreign, $cookies, $writing, $changed)->getStatusCode());
+        static::assertSame(404, $this->request('DELETE', '/v1/customers/' . $id . '/addresses/' . $foreign, $cookies, $writing)->getStatusCode());
+
+        // The new address is now the default of both kinds; the first one can be deleted
+        $response = $this->request('DELETE', '/v1/customers/' . $id . '/addresses/' . $created['id'], $cookies, $writing);
+        static::assertSame(409, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame(204, $this->request('DELETE', '/v1/customers/' . $id . '/addresses/' . $default, $cookies, $writing)->getStatusCode());
+        static::assertFalse($this->connection->fetchOne('SELECT id FROM s_user_addresses WHERE id = ?', [$default]));
     }
 
     /**

@@ -159,3 +159,64 @@ export function generatePassword(length: number, random: (array: Uint32Array<Arr
 export function formatAmount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }
+
+// Addresses (C3a3)
+
+/** Edit state of an address; text fields are never null in the form. */
+export interface AddressEdit {
+  company: string;
+  department: string;
+  vatId: string;
+  salutation: string;
+  title: string;
+  firstname: string;
+  lastname: string;
+  street: string;
+  additionalAddressLine1: string;
+  additionalAddressLine2: string;
+  zipcode: string;
+  city: string;
+  countryId: number | null;
+  stateId: number | null;
+  phone: string;
+}
+
+export const ADDRESS_TEXT_FIELDS = ['company', 'department', 'vatId', 'salutation', 'title', 'firstname', 'lastname', 'street', 'additionalAddressLine1', 'additionalAddressLine2', 'zipcode', 'city', 'phone'] as const;
+
+export function addressState(address: Partial<Record<keyof AddressEdit, string | number | null>> | null, countryId: number | null = null): AddressEdit {
+  const text = (name: (typeof ADDRESS_TEXT_FIELDS)[number]): string => {
+    const value = address?.[name];
+    return typeof value === 'string' ? value : '';
+  };
+  const id = (value: unknown): number | null => (typeof value === 'number' ? value : null);
+
+  return {
+    company: text('company'), department: text('department'), vatId: text('vatId'), salutation: text('salutation'),
+    title: text('title'), firstname: text('firstname'), lastname: text('lastname'), street: text('street'),
+    additionalAddressLine1: text('additionalAddressLine1'), additionalAddressLine2: text('additionalAddressLine2'),
+    zipcode: text('zipcode'), city: text('city'), countryId: id(address?.countryId) ?? countryId, stateId: id(address?.stateId),
+    phone: text('phone'),
+  };
+}
+
+/**
+ * Body of an address for the Admin API: empty text fields are left out (PUT empties fields not sent); null ids too.
+ * Salutation, title and name default to the given person (new customer: its personal data).
+ */
+export function addressBody(address: AddressEdit, person: Partial<Pick<AddressEdit, 'salutation' | 'title' | 'firstname' | 'lastname'>> = {}): Record<string, string | number> {
+  const body: Record<string, string | number> = {};
+  for (const name of ADDRESS_TEXT_FIELDS) {
+    const value = address[name].trim() || (name in person ? (person[name as keyof typeof person] ?? '').trim() : '');
+    if (value !== '') {
+      body[name] = value;
+    }
+  }
+  if (address.countryId !== null) {
+    body.countryId = address.countryId;
+  }
+  if (address.stateId !== null) {
+    body.stateId = address.stateId;
+  }
+
+  return body;
+}

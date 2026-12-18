@@ -270,6 +270,36 @@ export interface CustomerFormOptions {
   attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
 }
 
+/** Address in GET /v1/customers/{id}/addresses (schema CustomerAddressItem, C3a3). */
+export interface CustomerAddressItem {
+  id: number;
+  defaultBilling: boolean;
+  defaultShipping: boolean;
+  company: string;
+  department: string;
+  vatId: string;
+  salutation: string;
+  title: string;
+  firstname: string;
+  lastname: string;
+  street: string;
+  additionalAddressLine1: string;
+  additionalAddressLine2: string;
+  zipcode: string;
+  city: string;
+  countryId: number | null;
+  country: string | null;
+  stateId: number | null;
+  state: string | null;
+  phone: string;
+  attributes: Record<string, FieldValue>;
+}
+
+export interface CustomerAddressList {
+  items: CustomerAddressItem[];
+  attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+}
+
 export interface MigrationFinding {
   rule: string;
   title: string;

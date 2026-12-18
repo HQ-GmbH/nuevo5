@@ -142,14 +142,21 @@ Teilschritte von C3a (Kunden), festgelegt am 17.12.2026 nach der Funktionsliste 
 | C3a6 | Customer Streams: Liste, alle Bedingungen, statisch und dynamisch, Kunden zuordnen, Index, Vorschau, Diagramme |
 | C3a7 | Zahlungsdaten und Lastschrift (aus dem Kern-Plugin PaymentMethods) |
 
-Stand: C3a1 und C3a2 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
+Stand: C3a1 bis C3a3 sind umgesetzt (Seite „Kunden (Vorschau)“ mit Detailseite, Adressen und „Kunde anlegen“, Endpunkte `/v1/customers…`), warten auf den Test in den Dev-Shops. Abweichungen vom Ext-JS-Modul: Die Liste nutzt nicht das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` (es erweitert eine DQL-Abfrage, die Admin-API arbeitet mit SQL) und nicht die Elasticsearch-Suche des Backends; gesucht wird in Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 
 C3a2 im Vergleich mit dem Ext-JS-Modul:
 - Prüfung auf dem Server: Das Ext-JS-Backend prüfte beim Speichern nur im Browser. Die Admin-API speichert über die Kunden-Ressource der REST-API (CustomerValidator für Name, Anrede, E-Mail-Adresse; AddressValidator für die Standardadressen) und prüft vorher Pflichtfelder, Längen, Auswahlwerte, E-Mail-Format und doppelte E-Mail-Adressen. Ungültige Altdaten einer Standardadresse verhindern deshalb das Speichern des Kunden, bis die Adresse korrigiert ist (C3a3).
 - Passwort: mindestens so lang wie in der Grundeinstellung „Minimale Passwortlänge“ (`minpassword`); das Ext-JS-Backend kannte keine Mindestlänge. Der Generator nutzt den kryptografischen Zufallsgenerator des Browsers.
 - Anlegen: Kunde und erste Adresse in einer Anfrage über den Registrierungsdienst des Shops (das Ext-JS-Backend speicherte beide nacheinander). Es wird keine E-Mail versendet. Einstellung „Aktiv“ wird übernommen.
 - Rechte: Lesen `customer` / `detail`, Ändern `update`, Anlegen `create`, Auswahllisten `read`. Die Freitextfelder nutzen die neue Klasse `Nuevo5\AdminApi\Form\AttributeForm` (auch für die Module C3b und C3c).
-- Noch nicht in C3a2: Adressen bearbeiten (C3a3), Bestellungen (C3a4), Entsperren, „Als Kunde einloggen“ und „Konto erstellen“ für Gäste (C3a5), Customer-Stream-Zuordnung bearbeiten (C3a6), Zahlart und Zahlungsdaten (C3a7).
+- Noch nicht in C3a2: Adressen bearbeiten (C3a3, siehe unten), Bestellungen (C3a4), Entsperren, „Als Kunde einloggen“ und „Konto erstellen“ für Gäste (C3a5), Customer-Stream-Zuordnung bearbeiten (C3a6), Zahlart und Zahlungsdaten (C3a7).
+
+C3a3 im Vergleich mit dem Ext-JS-Modul:
+- Speichern über die Adress-Ressource der REST-API (AddressService mit AddressValidator); vorher prüft die Admin-API Pflichtfelder nach den Grundeinstellungen, Längen, Anrede, Land und Bundesland (Pflicht, wenn das Land es verlangt).
+- `PUT /v1/customers/{id}/addresses/{addressId}` ersetzt alle Felder: ein fehlendes oder leeres Feld wird geleert. Die Ressource selbst übergeht leere Werte; die Admin-API setzt sie deshalb vorher am Datensatz.
+- Standardadressen lassen sich nicht löschen (409 mit `code: default_address`), wie im Ext-JS-Modul. Eine Adresse wird über die Optionen „Als Standard-Rechnungsadresse“ bzw. „Als Standard-Lieferadresse“ zum Standard.
+- Rechte: Liste `customer` / `detail`, Anlegen, Ändern und Löschen `customer` / `update`.
+- Die Prüfung der Felder liegt in `Nuevo5\AdminApi\Form\CustomerAddressInput` und gilt auch für die erste Adresse beim Anlegen eines Kunden.
 
 Rechte: Jede Aktion der Admin-API bekommt ein ausdrückliches Recht der Ressource `customer` bzw. `customerstream`; nichts ist allein mit „lesen“ erlaubt, was Daten ändert.
 

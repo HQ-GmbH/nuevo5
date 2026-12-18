@@ -71,8 +71,12 @@ class RoutingTest extends TestCase
         static::assertSame('customer:detail', $byName['customers.detail']);
         static::assertSame('customer:update', $byName['customers.update']);
         static::assertSame('customer:create', $byName['customers.create']);
+        static::assertSame('customer:detail', $byName['customers.addresses.list']);
+        static::assertSame('customer:update', $byName['customers.addresses.create']);
+        static::assertSame('customer:update', $byName['customers.addresses.update']);
+        static::assertSame('customer:update', $byName['customers.addresses.delete']);
         static::assertSame(
-            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/customers', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/form-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
+            ['/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/customers', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/form-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/addresses/{addressId}', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
             array_column($routes, 'path')
         );
     }

@@ -10,8 +10,10 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import type { CustomerAddress, CustomerDetail, CustomerFormOptions, FieldValue } from '../api/types';
+import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
-import { attributeFormFields, changedFields, editState, formatAmount, formatDate, generatePassword, splitErrors, type CustomerEdit } from '../customers';
+import CustomerAddresses from '../components/CustomerAddresses.vue';
+import { addressBody, addressState, attributeFormFields, changedFields, editState, formatAmount, formatDate, generatePassword, splitErrors, type AddressEdit, type CustomerEdit } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
@@ -28,7 +30,7 @@ const original = ref<CustomerEdit | null>(null);
 const password = ref('');
 const passwordRepeat = ref('');
 const attributeValues = ref<Record<string, FieldValue>>({});
-const address = ref<Record<string, string | number | null>>({ countryId: null, stateId: null });
+const address = ref<AddressEdit>(addressState(null));
 const errors = ref<{ customer: Record<string, string>; attributes: Record<string, string>; address: Record<string, string> }>({ customer: {}, attributes: {}, address: {} });
 const loading = ref(false);
 const saving = ref(false);
@@ -44,9 +46,6 @@ const settings = computed(() => options.value?.settings);
 const groupItems = computed(() => (options.value?.customerGroups ?? []).map((group) => ({ title: group.name, value: group.key })));
 const shopItems = computed(() => (options.value?.shops ?? []).map((shop) => ({ title: shop.active ? shop.name : `${shop.name} (${t('customer.inactive')})`, value: shop.id, props: { disabled: !shop.active } })));
 const salutationItems = computed(() => (options.value?.salutations ?? []).map((item) => ({ title: item.label, value: item.value })));
-const countryItems = computed(() => (options.value?.countries ?? []).map((country) => ({ title: country.active ? country.name : `${country.name} (${t('customer.inactive')})`, value: country.id })));
-const country = computed(() => options.value?.countries.find((item) => item.id === address.value.countryId) ?? null);
-const stateItems = computed(() => (country.value?.states ?? []).map((state) => ({ title: state.name, value: state.id })));
 const heading = computed(() => (customer.value ? t('customer.heading', { name: `${customer.value.firstname} ${customer.value.lastname}`.trim(), number: customer.value.number }) : t('customer.newHeading')));
 
 function errorText(code: string | undefined): string[] {
@@ -88,7 +87,7 @@ async function load(): Promise<void> {
       edit.value.languageShopId = options.value.shops.find((shop) => shop.active)?.id ?? null;
       original.value = null;
       attributeValues.value = initialValues(attributeFormFields(options.value.attributes.fields, {}));
-      address.value = { countryId: options.value.countries[0]?.id ?? null, stateId: null };
+      address.value = addressState(null, options.value.countries[0]?.id ?? null);
     } else {
       apply(await session.api().get<CustomerDetail>(`/customers/${props.id}`));
     }
@@ -97,27 +96,6 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false;
   }
-}
-
-/** Address of a new customer; salutation, title and name default to the personal data. */
-function addressBody(): Record<string, string | number | null> {
-  const body: Record<string, string | number | null> = {
-    salutation: edit.value.salutation || null,
-    title: edit.value.title || null,
-    firstname: edit.value.firstname || null,
-    lastname: edit.value.lastname || null,
-  };
-  for (const name of Object.keys(body)) {
-    if (body[name] === null) {
-      delete body[name];
-    }
-  }
-  for (const [name, value] of Object.entries(address.value)) {
-    if (value !== null && value !== '') {
-      body[name] = value;
-    }
-  }
-  return body;
 }
 
 async function save(force = false): Promise<void> {
@@ -137,7 +115,7 @@ async function save(force = false): Promise<void> {
   saving.value = true;
   try {
     if (creating.value) {
-      body.billingAddress = addressBody();
+      body.billingAddress = addressBody(address.value, edit.value);
       const created = await session.api().post<CustomerDetail>('/customers', body);
       message.value = { type: 'success', text: t('customer.created', { number: created.number }) };
       await router.replace({ name: 'customer', params: { id: String(created.id) } });
@@ -164,6 +142,20 @@ async function save(force = false): Promise<void> {
   }
 }
 
+/** After a change of the addresses: show the new default addresses, keep the edits of the form. */
+async function reloadAddresses(): Promise<void> {
+  if (!customer.value) {
+    return;
+  }
+  try {
+    const fresh = await session.api().get<CustomerDetail>(`/customers/${customer.value.id}`);
+    // Changing the default address saves the customer too; its new "changed" belongs to this user's own change
+    customer.value = { ...customer.value, defaultBillingAddress: fresh.defaultBillingAddress, defaultShippingAddress: fresh.defaultShippingAddress, changed: fresh.changed };
+  } catch (error) {
+    message.value = { type: 'warning', text: problemText(error) };
+  }
+}
+
 function newPassword(): void {
   password.value = generatePassword(settings.value?.minPasswordLength ?? 12);
   passwordRepeat.value = password.value;
@@ -185,9 +177,6 @@ function dateTime(value: string | null): string {
   return value ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '–';
 }
 
-watch(() => address.value.countryId, () => {
-  address.value.stateId = null;
-});
 watch(() => props.id, (id, previous) => {
   // after creating, the route changes to the new id while the data is already there
   if (id !== undefined && customer.value?.id === Number(id) && previous === undefined) {
@@ -293,25 +282,11 @@ onMounted(load);
 
         <v-card v-if="creating" :title="t('customer.address')" class="mb-4">
           <v-card-text>
-            <v-row density="compact">
-              <v-col cols="12" md="4"><v-text-field v-model="address.company" :label="t('customers.company')" :error-messages="errorText(errors.address.company)" /></v-col>
-              <v-col cols="12" md="4"><v-text-field v-model="address.department" :label="t('customer.department')" :error-messages="errorText(errors.address.department)" /></v-col>
-              <v-col cols="12" md="4"><v-text-field v-model="address.vatId" :label="t('customer.vatId')" :error-messages="errorText(errors.address.vatId)" /></v-col>
-              <v-col cols="12" md="4"><v-select v-model="address.salutation" :items="salutationItems" :label="t('customers.salutation')" :error-messages="errorText(errors.address.salutation)" /></v-col>
-              <v-col cols="12" md="8"><v-text-field v-model="address.title" :label="t('customers.title')" :error-messages="errorText(errors.address.title)" /></v-col>
-              <v-col cols="12" md="6"><v-text-field v-model="address.firstname" :label="t('customers.firstname')" :error-messages="errorText(errors.address.firstname)" /></v-col>
-              <v-col cols="12" md="6"><v-text-field v-model="address.lastname" :label="t('customers.lastname')" :error-messages="errorText(errors.address.lastname)" /></v-col>
-              <v-col cols="12"><v-text-field v-model="address.street" :label="t('customer.street')" :error-messages="errorText(errors.address.street)" /></v-col>
-              <v-col v-if="settings?.showAdditionalAddressLine1" cols="12" md="6"><v-text-field v-model="address.additionalAddressLine1" :label="t('customer.additionalAddressLine1')" :error-messages="errorText(errors.address.additionalAddressLine1)" /></v-col>
-              <v-col v-if="settings?.showAdditionalAddressLine2" cols="12" md="6"><v-text-field v-model="address.additionalAddressLine2" :label="t('customer.additionalAddressLine2')" :error-messages="errorText(errors.address.additionalAddressLine2)" /></v-col>
-              <v-col cols="12" md="4"><v-text-field v-model="address.zipcode" :label="t('customers.zipcode')" :error-messages="errorText(errors.address.zipcode)" /></v-col>
-              <v-col cols="12" md="8"><v-text-field v-model="address.city" :label="t('customers.city')" :error-messages="errorText(errors.address.city)" /></v-col>
-              <v-col cols="12" md="6"><v-autocomplete v-model="address.countryId" :items="countryItems" :label="t('customers.country')" :error-messages="errorText(errors.address.countryId)" /></v-col>
-              <v-col v-if="stateItems.length > 0" cols="12" md="6"><v-select v-model="address.stateId" :items="stateItems" :label="t('customer.state')" :clearable="!country?.stateRequired" :error-messages="errorText(errors.address.stateId)" /></v-col>
-              <v-col v-if="settings?.showPhone" cols="12" md="6"><v-text-field v-model="address.phone" :label="t('customer.phone')" :error-messages="errorText(errors.address.phone)" /></v-col>
-            </v-row>
+            <AddressFields v-model="address" :options="options" :errors="errors.address" />
           </v-card-text>
         </v-card>
+
+        <CustomerAddresses v-if="customer" :customer-id="customer.id" :options="options" class="mb-4" @changed="reloadAddresses" />
 
         <v-card :title="t('customer.comment')" class="mb-4">
           <v-card-text>

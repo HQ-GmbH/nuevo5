@@ -464,6 +464,110 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/addresses:
+    get:
+      tags: [customers]
+      operationId: customers.addresses.list
+      summary: Addresses of a customer
+      description: Needs the privilege customer/detail. At most 500 addresses, with the description of the free text fields.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Addresses
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, attributes]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CustomerAddressItem'}
+                  attributes:
+                    type: object
+                    required: [fields, unsupported]
+                    properties:
+                      fields:
+                        type: array
+                        items: {$ref: '#/components/schemas/AttributeField'}
+                      unsupported:
+                        type: array
+                        items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [customers]
+      operationId: customers.addresses.create
+      summary: Create an address of a customer
+      description: >-
+        Needs the privilege customer/update. Saves through the
+        address resource of the REST API.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerAddressWrite'}
+      responses:
+        '201':
+          description: The new address
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerAddressItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/addresses/{addressId}:
+    put:
+      tags: [customers]
+      operationId: customers.addresses.update
+      summary: Replace the fields of an address
+      description: >-
+        Needs the privilege customer/update. Text fields not sent are emptied. defaultBilling/defaultShipping true make
+        the address a default address; false does not remove it.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: addressId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerAddressWrite'}
+      responses:
+        '200':
+          description: The saved address
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerAddressItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [customers]
+      operationId: customers.addresses.delete
+      summary: Delete an address of a customer
+      description: Needs the privilege customer/update. Default addresses cannot be deleted (409, code default_address).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: addressId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/customers/delete:
     post:
       tags: [customers]
@@ -1095,6 +1199,39 @@ components:
         countryId: {type: integer}
         stateId: {type: [integer, 'null']}
         phone: {type: string, maxLength: 40}
+    CustomerAddressItem:
+      type: object
+      required: [id, defaultBilling, defaultShipping, firstname, lastname, attributes]
+      properties:
+        id: {type: integer}
+        defaultBilling: {type: boolean}
+        defaultShipping: {type: boolean}
+        company: {type: string}
+        department: {type: string}
+        vatId: {type: string}
+        salutation: {type: string}
+        title: {type: string}
+        firstname: {type: string}
+        lastname: {type: string}
+        street: {type: string}
+        additionalAddressLine1: {type: string}
+        additionalAddressLine2: {type: string}
+        zipcode: {type: string}
+        city: {type: string}
+        countryId: {type: [integer, 'null']}
+        country: {type: [string, 'null']}
+        stateId: {type: [integer, 'null']}
+        state: {type: [string, 'null']}
+        phone: {type: string}
+        attributes: {type: object, additionalProperties: true}
+    CustomerAddressWrite:
+      allOf:
+        - {$ref: '#/components/schemas/CustomerAddressInput'}
+        - type: object
+          properties:
+            defaultBilling: {type: boolean}
+            defaultShipping: {type: boolean}
+            attributes: {type: object, additionalProperties: true}
     CustomerListItem:
       type: object
       required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday]

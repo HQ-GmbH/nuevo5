@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { attributeFormFields, changedFields, editState, emptyFilters, formatDate, generatePassword, operatorFilters, splitErrors } from '../src/customers';
+import { addressBody, addressState, attributeFormFields, changedFields, editState, emptyFilters, formatDate, generatePassword, operatorFilters, splitErrors } from '../src/customers';
 
 describe('formatDate', () => {
   it('shows the date of the value, not of UTC', () => {
@@ -67,5 +67,22 @@ describe('customer form (C3a2)', () => {
     const password = generatePassword(8, (array) => { array.fill(0); });
     expect(password).toBe('aaaaaaaaaaaa');
     expect(generatePassword(16)).toMatch(/^[a-zA-Z2-9]{16}$/);
+  });
+});
+
+describe('addresses (C3a3)', () => {
+  it('starts with the default country and keeps text fields as strings', () => {
+    const state = addressState(null, 2);
+    expect(state.countryId).toBe(2);
+    expect(state.street).toBe('');
+    expect(addressState({ street: 'Weg 1', countryId: 5, stateId: 7, company: null }).company).toBe('');
+  });
+
+  it('leaves empty fields out and takes the name of the person if the address has none', () => {
+    const state = { ...addressState(null, 2), street: ' Weg 1 ', city: 'Leipzig', zipcode: '04109' };
+    expect(addressBody(state, { salutation: 'mr', firstname: 'Max', lastname: 'Probe', title: '' })).toEqual({
+      salutation: 'mr', firstname: 'Max', lastname: 'Probe', street: 'Weg 1', zipcode: '04109', city: 'Leipzig', countryId: 2,
+    });
+    expect(addressBody({ ...state, firstname: 'Lea' }, { firstname: 'Max' }).firstname).toBe('Lea');
   });
 });
