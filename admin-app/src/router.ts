@@ -8,6 +8,7 @@ import IntegrationTokensView from './views/IntegrationTokensView.vue';
 import LegacyModuleView from './views/LegacyModuleView.vue';
 import LoginView from './views/LoginView.vue';
 import PluginConfigView from './views/PluginConfigView.vue';
+import PluginMigrationView from './views/PluginMigrationView.vue';
 import PluginsView from './views/PluginsView.vue';
 
 export function createAdminRouter(config: AdminConfig): Router {
@@ -23,6 +24,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/plugins', name: 'plugins', component: PluginsView },
       // Generic form (C2a): configuration of plugins from config.xml
       { path: '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', name: 'plugin-config', component: PluginConfigView, props: true },
+      // Plugin migration (M1c2): upload, report, consent, changes, download
+      { path: '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', name: 'plugin-migration', component: PluginMigrationView, props: true },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

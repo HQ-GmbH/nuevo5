@@ -106,7 +106,7 @@ Ablauf für Betreiber: [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-an
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
 | M1c1 | Stand: in Arbeit seit 17.12.2026. Uploads, Zustimmung, Vergleich, angepasste Kopie und Download über die Admin-API (`/v1/plugin-migration/jobs`) | Unit-Tests für Uploads, Besitzer, Ablauf, Grenzen und ZIP-Datei; Funktionstests für die Endpunkte, Rechte und abgelehnte Dateien |
-| M1c2 | Vue-Modul im neuen Backend: Upload, Bericht mit den drei Ergebnissen, Zustimmung mit Vorlage zum Kopieren, Vergleich je Datei, Download | Durchlauf auf einem Testshop mit einem Open-Source-Plugin und einem ohne erkannte Lizenz |
+| M1c2 | Stand: in Arbeit seit 17.12.2026. Vue-Modul im neuen Backend (Seite „Plugin anpassen“): Upload, Bericht mit den drei Ergebnissen, Zustimmung mit Vorlage zum Kopieren, Vergleich je Datei, Download | Durchlauf auf einem Testshop mit einem Open-Source-Plugin und einem ohne erkannte Lizenz |
 | M1c3 | Angepasstes Plugin im Testshop installieren, Verarbeitung großer Plugins im Hintergrund mit Fortschritt, Auslieferung von `nikic/php-parser` im Release-Paket, Form der Auslieferung (Plugin oder Schalter) | wird mit dem Schritt festgelegt |
 
 ## Sicherheit

@@ -5,7 +5,7 @@ import { createVuetify } from 'vuetify';
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
 import {
   VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-  VCheckbox, VChip, VContainer, VDataTableServer, VDialog, VDivider, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+  VCheckbox, VChip, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
   VSelect, VSpacer, VTable, VTextarea, VTextField,
 } from 'vuetify/components';
 
@@ -17,7 +17,7 @@ function cspNonce(): string | undefined {
 export const vuetify = createVuetify({
   components: {
     VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VBtn, VCard, VCardActions, VCardText, VCardTitle,
-    VCheckbox, VChip, VContainer, VDataTableServer, VDialog, VDivider, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
+    VCheckbox, VChip, VContainer, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VList, VListGroup, VListItem, VMain, VMenu, VNavigationDrawer, VProgressLinear,
     VSelect, VSpacer, VTable, VTextarea, VTextField,
   },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
@@ -27,7 +27,8 @@ export const vuetify = createVuetify({
     themes: {
       nuevo5: {
         dark: false,
-        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020' },
+        // warning and success darker than Vuetify's defaults: text in tonal chips and alerts keeps a contrast of at least 4.5:1
+        colors: { primary: '#1F4E79', secondary: '#4A6572', error: '#B00020', warning: '#8A4F00', success: '#1B5E20' },
       },
     },
   },

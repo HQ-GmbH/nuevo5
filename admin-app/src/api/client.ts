@@ -67,7 +67,9 @@ export class AdminApiClient {
 
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) {
+    // Files go as multipart/form-data; the browser sets the Content-Type with the boundary itself.
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) {
       headers['Content-Type'] = 'application/json';
     }
     if (UNSAFE.has(method) && this.csrfToken !== null) {
@@ -79,7 +81,7 @@ export class AdminApiClient {
       response = await this.fetchImpl(apiUrl(this.config, path), {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
         credentials: 'same-origin',
         cache: 'no-store',
       });

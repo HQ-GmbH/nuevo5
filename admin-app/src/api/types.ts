@@ -161,3 +161,76 @@ export interface PluginListItem {
   updatedAt: string | null;
   hasConfig: boolean;
 }
+
+/** Finding of the plugin migration (report formatVersion 1, as nuevo5:plugin:migrate:check --json). */
+export interface MigrationFinding {
+  rule: string;
+  title: string;
+  step: string;
+  severity: string;
+  outcome: MigrationOutcome;
+  file: string;
+  line: number;
+  subject: string | null;
+  message: string;
+  hint: string | null;
+  documentation: string | null;
+  fixable: boolean;
+  code: string | null;
+}
+
+export type MigrationOutcome = 'works' | 'adaptable' | 'blocked';
+
+export interface MigrationReport {
+  formatVersion: number;
+  plugin: MigrationPlugin;
+  outcome: MigrationOutcome;
+  complete: boolean;
+  filesScanned: number;
+  counts: Record<MigrationOutcome, number>;
+  findings: MigrationFinding[];
+  skipped: Record<string, string>;
+}
+
+export interface MigrationPlugin {
+  name: string;
+  format: string;
+  version: string | null;
+  label: string | null;
+  author: string | null;
+  licenses: string[];
+  openSource: boolean;
+  requiresConsent: boolean;
+}
+
+/** Upload of GET /v1/plugin-migration/jobs/{id} (schema MigrationJob). */
+export interface MigrationJob {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+  plugin: MigrationPlugin | null;
+  consentRequired: boolean;
+  consentGivenAt: string | null;
+  consentRequest: string | null;
+  report: MigrationReport | null;
+  applied: { at: string; changedFiles: number; report: MigrationReport | null } | null;
+}
+
+/** Entry of GET /v1/plugin-migration/jobs. */
+export interface MigrationJobSummary {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+  plugin: { name: string | null; label: string | null; version: string | null };
+  consentRequired: boolean;
+  consentGiven: boolean;
+  outcome: MigrationOutcome | null;
+  applied: boolean;
+}
+
+/** Changed file of GET /v1/plugin-migration/jobs/{id}/changes. */
+export interface MigrationChange {
+  file: string;
+  rules: string[];
+  diff: string;
+}
