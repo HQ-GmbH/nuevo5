@@ -101,7 +101,7 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
                 me.createSortingItem('{s name="invoice_amount_sum"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\TotalAmountSorting'),
                 me.createSortingItem('{s name="average_amount"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\AverageAmountSorting'),
                 me.createSortingItem('{s name="average_product_amount"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\AverageProductAmountSorting'),
-                me.createSortingItem('{s name="count_orders"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\TotalOrderSorting'),
+                me.createSortingItem('{s name="count_orders"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\OrderCountSorting'),
                 me.createSortingItem('{s name="last_order_time"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\LastOrderSorting'),
                 me.createSortingItem('{s name="age"}{/s}', 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\AgeSorting')
             ]);
@@ -261,7 +261,7 @@ Ext.define('Shopware.apps.Customer.view.customer_stream.Preview', {
             dataIndex: 'count_orders',
             flex: 3,
             sortable: false,
-            sortingClass: 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\TotalOrderSorting',
+            sortingClass: 'Shopware\\Bundle\\CustomerSearchBundle\\Sorting\\OrderCountSorting',
             renderer: function(v, meta, record) {
                 return '<b>{s name="count_orders"}{/s}: ' + record.get('count_orders') * 1 + '</b>' +
                     '<br>{s name="last_order_time"}{/s}: ' + Ext.util.Format.date(record.get('last_order_time'));
