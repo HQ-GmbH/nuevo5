@@ -16,7 +16,7 @@
         {block name='frontend_index_search'}
             <li class="navigation--entry entry--search" data-search="true"{if $theme.focusSearch && {controllerName|lower} == 'index'} data-activeOnStart="true"{/if} data-minLength="{config name="MinSearchLenght"}">
                 {s namespace="frontend/index/search" name="IndexTitleSearchToggle" assign="snippetIndexTitleSearchToggle"}{/s}
-                <a class="btn entry--link entry--trigger" href="#show-hide--search" title="{$snippetIndexTitleSearchToggle|escape}" aria-label="{$snippetIndexTitleSearchToggle|escape}">
+                <a class="btn entry--link entry--trigger" href="#show-hide--search" title="{$snippetIndexTitleSearchToggle|escape}">
                     <i class="icon--search"></i>
 
                     {block name='frontend_index_search_display'}

@@ -81,13 +81,17 @@ async function scan(page, key, label, note = '') {
     console.log(`${label} (${page.url().replace(base, '')}): ${violations.length} rule(s) violated, ${counts}`);
 }
 
-async function step(key, label, fn) {
+async function step(page, key, label, fn) {
     try {
         await fn();
     } catch (error) {
         const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
-        problems.push({ key, label, message });
-        console.log(`::error::${label}: not checked (${message})`);
+        const at = page.url().replace(base, '');
+        problems.push({ key, label, message: `${message} (at ${at})` });
+        console.log(`::error::${label}: not checked (${message}, at ${at})`);
+        // Screenshot for the diagnosis, part of the report artifact.
+        mkdirSync(reportDir, { recursive: true });
+        await page.screenshot({ path: join(reportDir, `failed-${key}.png`), fullPage: true }).catch(() => {});
     }
 }
 
@@ -96,56 +100,57 @@ async function guestFlow(browser) {
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
 
-    await step('home', 'Startseite', async () => {
+    await step(page, 'home', 'Startseite', async () => {
         await page.goto(url('/'));
         await scan(page, 'home', 'Startseite');
     });
-    await step('category', 'Kategorie (Listing mit Filter)', async () => {
+    await step(page, 'category', 'Kategorie (Listing mit Filter)', async () => {
         await page.goto(url(`/shopware.php?sViewport=cat&sCategory=${env('A11Y_CATEGORY_ID')}`));
         await scan(page, 'category', 'Kategorie (Listing mit Filter)');
     });
-    await step('product', 'Produkt mit Varianten', async () => {
+    await step(page, 'product', 'Produkt mit Varianten', async () => {
         await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_VARIANT_ID')}`));
         await scan(page, 'product', 'Produkt mit Varianten');
     });
-    await step('search', 'Suche', async () => {
+    await step(page, 'search', 'Suche', async () => {
         await page.goto(url(`/search?sSearch=${encodeURIComponent(env('A11Y_SEARCH', 'a'))}`));
         await scan(page, 'search', 'Suche');
     });
-    await step('contact', 'Kontaktformular', async () => {
+    await step(page, 'contact', 'Kontaktformular', async () => {
         await page.goto(url(`/shopware.php?sViewport=forms&sFid=${env('A11Y_FORM_ID')}`));
         await scan(page, 'contact', 'Kontaktformular');
     });
-    await step('statement', 'Erklärung zur Barrierefreiheit', async () => {
+    await step(page, 'statement', 'Erklärung zur Barrierefreiheit', async () => {
         await page.goto(url(`/shopware.php?sViewport=custom&sCustom=${env('A11Y_STATEMENT_ID')}`));
         await scan(page, 'statement', 'Erklärung zur Barrierefreiheit');
     });
-    await step('login', 'Anmeldung und Registrierung', async () => {
+    await step(page, 'login', 'Anmeldung und Registrierung', async () => {
         await page.goto(url('/account'));
         await scan(page, 'login', 'Anmeldung und Registrierung');
     });
-    await step('offcanvas-cart', 'Warenkorb (Offcanvas)', async () => {
+    await step(page, 'offcanvas-cart', 'Warenkorb (Offcanvas)', async () => {
         await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
         await settle(page);
         await page.locator('.buybox--button').first().click();
-        await page.locator('.ajax--cart .cart--item, .ajax--cart .item--container, .container--ajax-cart .cart--item').first()
-            .waitFor({ state: 'visible', timeout: 15000 });
+        await page.locator('.ajax--cart >> visible=true').first().waitFor({ state: 'visible', timeout: 20000 });
+        // Let the slide-in animation finish before the scan.
+        await page.waitForTimeout(1000);
         await scan(page, 'offcanvas-cart', 'Warenkorb (Offcanvas)', 'nach „In den Warenkorb“ auf der Produktseite');
     });
-    await step('cart', 'Warenkorb', async () => {
+    await step(page, 'cart', 'Warenkorb', async () => {
         await page.goto(url('/checkout/cart'));
         await scan(page, 'cart', 'Warenkorb');
     });
-    await step('checkout-register', 'Checkout: Anmeldung oder Gastbestellung', async () => {
+    await step(page, 'checkout-register', 'Checkout: Anmeldung oder Gastbestellung', async () => {
         await page.goto(url('/checkout/confirm'));
         await scan(page, 'checkout-register', 'Checkout: Anmeldung oder Gastbestellung');
     });
-    await step('checkout-confirm', 'Checkout: Bestellung prüfen (Gast)', async () => {
+    await step(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)', async () => {
         await fillGuestRegistration(page);
         await page.waitForURL(/checkout\/confirm/, { timeout: 30000 });
         await scan(page, 'checkout-confirm', 'Checkout: Bestellung prüfen (Gast)');
     });
-    await step('checkout-shipping-payment', 'Checkout: Zahlung und Versand (Gast)', async () => {
+    await step(page, 'checkout-shipping-payment', 'Checkout: Zahlung und Versand (Gast)', async () => {
         await page.goto(url('/checkout/shippingPayment'));
         await scan(page, 'checkout-shipping-payment', 'Checkout: Zahlung und Versand (Gast)');
     });
@@ -191,14 +196,17 @@ async function customerFlow(browser) {
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
-    await step('account', 'Konto (Übersicht)', async () => {
+    await step(page, 'account', 'Konto (Übersicht)', async () => {
         await page.goto(url('/account'));
         await settle(page);
         const login = page.locator('form[name="sLogin"]').first();
         await login.locator('input[name="email"]').fill(env('A11Y_CUSTOMER_EMAIL'));
         await login.locator('input[name="password"]').fill(env('A11Y_CUSTOMER_PASSWORD'));
-        await login.locator('button[type="submit"]').click();
-        await page.waitForSelector('.account--welcome, .account--content', { timeout: 30000 });
+        await Promise.all([
+            page.waitForNavigation({ timeout: 30000 }),
+            login.locator('button[type="submit"]').click(),
+        ]);
+        await page.locator('.account--welcome').first().waitFor({ state: 'attached', timeout: 30000 });
         await scan(page, 'account', 'Konto (Übersicht)');
     });
     await context.close();
@@ -209,7 +217,7 @@ async function mobileFlow(browser) {
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
-    await step('home-mobile', 'Startseite (mobil, Menü geöffnet)', async () => {
+    await step(page, 'home-mobile', 'Startseite (mobil, Menü geöffnet)', async () => {
         await page.goto(url('/'));
         await settle(page);
         await page.locator('.entry--menu-left .entry--link, .navigation--entry.entry--menu-left a').first().click();

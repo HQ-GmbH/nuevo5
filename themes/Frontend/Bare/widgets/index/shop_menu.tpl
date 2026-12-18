@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {* Language switcher *}
 {block name='frontend_index_actions_active_shop'}
     {if $shop && $languages|count > 1}
@@ -12,7 +14,7 @@
                                 {/if}
                                 {block name="frontend_index_actions_active_shop_language_form_select"}
                                     <div class="select-field">
-                                        <select name="__shop" class="language--select" data-auto-submit="true">
+                                        <select name="__shop" class="language--select" aria-label="{s name="IndexLanguageSelectLabel" namespace="frontend/index/index"}{/s}" data-auto-submit="true">
                                             {foreach $languages as $language}
                                                 <option value="{$language->getId()}" {if $language->getId() === $shop->getId()}selected="selected"{/if}>
                                                     {$language->getName()}
@@ -42,7 +44,7 @@
                         <div class="field--select">
                             {block name="frontend_index_actions_currency_form_select"}
                                 <div class="select-field">
-                                    <select name="__currency" class="currency--select" data-auto-submit="true">
+                                    <select name="__currency" class="currency--select" aria-label="{s name="IndexCurrencySelectLabel" namespace="frontend/index/index"}{/s}" data-auto-submit="true">
                                         {foreach $currencies as $currency}
                                             <option value="{$currency->getId()}"{if $currency->getId() === $shop->getCurrency()->getId()} selected="selected"{/if}>
                                                 {if $currency->getSymbol() != $currency->getCurrency()}{$currency->getSymbol()} {/if}{$currency->getCurrency()}

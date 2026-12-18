@@ -73,7 +73,7 @@
 {block name="frontend_index_checkout_actions_cart"}
     <li class="navigation--entry entry--cart">
         {s namespace="frontend/index/checkout_actions" name="IndexLinkCart" assign="snippetIndexLinkCart"}{/s}
-        <a class="btn is--icon-left cart--link" href="{url controller='checkout' action='cart'}" title="{$snippetIndexLinkCart|escape}" aria-label="{$snippetIndexLinkCart|escape}">
+        <a class="btn is--icon-left cart--link" href="{url controller='checkout' action='cart'}" title="{$snippetIndexLinkCart|escape}">
             <span class="cart--display">
                 {if $sUserLoggedIn}
                     {s name='IndexLinkCheckout' namespace='frontend/index/checkout_actions'}{/s}

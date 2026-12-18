@@ -150,10 +150,23 @@ More precise designations are commented inside the document.
 
     .main-search--form,
     .account--display,
-    .cart--display,
     .cart--amount,
     .search--display {
         display: none;
+    }
+
+    // nuevo5 (R5, WCAG 2.5.3, 4.1.2): the text "Warenkorb" is not shown, but stays in the accessible name of the
+    // cart link (visually hidden instead of display: none), so that the name contains the visible amount.
+    .cart--display {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
 
     .entry--search {

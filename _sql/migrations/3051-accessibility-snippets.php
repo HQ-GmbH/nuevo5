@@ -32,6 +32,14 @@ class Migrations_Migration3051 extends AbstractMigration
                 'de_DE' => 'Zum Hauptinhalt springen',
                 'en_GB' => 'Skip to main content',
             ],
+            'IndexLanguageSelectLabel' => [
+                'de_DE' => 'Sprache',
+                'en_GB' => 'Language',
+            ],
+            'IndexCurrencySelectLabel' => [
+                'de_DE' => 'Währung',
+                'en_GB' => 'Currency',
+            ],
         ],
     ];
 

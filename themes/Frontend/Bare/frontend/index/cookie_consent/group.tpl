@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_index_cookie_consent_manager_group"}
     <div class='cookie-consent--group'>
         {block name="frontend_index_cookie_consent_manager_group_name_input"}
@@ -6,7 +8,7 @@
 
         {block name="frontend_index_cookie_consent_manager_group_state_input"}
             <label class="cookie-consent--group-state cookie-consent--state-input{if $cookieGroup['required']} cookie-consent--required{/if}">
-                <input type="checkbox" name="{$cookieGroup['name']}-state" class="cookie-consent--group-state-input"{if $cookieGroup['required']} disabled="disabled" checked="checked"{/if}/>
+                <input type="checkbox" name="{$cookieGroup['name']}-state" aria-label="{$cookieGroup['label']|strip_tags|trim|escape}" class="cookie-consent--group-state-input"{if $cookieGroup['required']} disabled="disabled" checked="checked"{/if}/>
                 <span class="cookie-consent--state-input-element"></span>
             </label>
         {/block}

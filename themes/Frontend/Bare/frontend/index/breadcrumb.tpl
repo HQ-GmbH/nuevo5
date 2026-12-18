@@ -26,7 +26,7 @@
                     {/if}
                 </li>
                 {if !$breadcrumb@last}
-                    <li role="none" class="breadcrumb--separator">
+                    <li class="breadcrumb--separator" aria-hidden="true">
                         <i class="icon--arrow-right"></i>
                     </li>
                 {/if}
