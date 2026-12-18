@@ -45,6 +45,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/hq-enterprise-search', name: 'hq-enterprise-search', component: () => import('./views/EnterpriseSearchView.vue') },
       { path: '/hq-enterprise-search/synonym-groups/new', name: 'hq-synonym-group-new', component: () => import('./views/SynonymGroupDetailView.vue') },
       { path: '/hq-enterprise-search/synonym-groups/:id(\\d+)', name: 'hq-synonym-group', component: () => import('./views/SynonymGroupDetailView.vue'), props: true },
+      // Cancelled orders (C3b7, preview)
+      { path: '/orders/cancelled', name: 'cancelled-orders', component: () => import('./views/CancelledOrdersView.vue') },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });

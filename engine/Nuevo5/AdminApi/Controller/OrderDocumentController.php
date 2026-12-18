@@ -137,7 +137,7 @@ final class OrderDocumentController
         [$type, $options] = $this->input($query, $id, true);
         $pdf = $this->documents->preview($id, $type['id'], $options, $context);
 
-        return $this->pdf($pdf, 'preview.pdf', false);
+        return self::pdf($pdf, 'preview.pdf', false);
     }
 
     /**
@@ -164,7 +164,7 @@ final class OrderDocumentController
         ]]);
         $name = \is_scalar($name) && (string) $name !== '' ? (string) $name : 'document';
 
-        return $this->pdf($this->privateFiles->read($file), $name . '.pdf', $request->query->getBoolean('download'));
+        return self::pdf($this->privateFiles->read($file), $name . '.pdf', $request->query->getBoolean('download'));
     }
 
     /**
@@ -187,6 +187,21 @@ final class OrderDocumentController
         }
 
         return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * PDF answer, inline or as attachment; also used for the merged PDF of the batch ({@see OrderBatchController}).
+     */
+    public static function pdf(string $content, string $name, bool $download): Response
+    {
+        $response = ResponseFactory::secure(new Response($content, Response::HTTP_OK, ['Content-Type' => 'application/pdf']));
+        $name = str_replace(['/', '\\', '%'], '_', $name);
+        $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $name) ?? 'document.pdf';
+        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition($download ? HeaderUtils::DISPOSITION_ATTACHMENT : HeaderUtils::DISPOSITION_INLINE, $name, $fallback));
+        // The PDF viewers of the browsers do not work with "default-src 'none'"; a PDF runs no scripts of the shop.
+        $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'");
+
+        return $response;
     }
 
     /**
@@ -297,18 +312,6 @@ final class OrderDocumentController
              ORDER BY doc.date DESC, doc.id DESC',
             [$orderId]
         ));
-    }
-
-    private function pdf(string $content, string $name, bool $download): Response
-    {
-        $response = ResponseFactory::secure(new Response($content, Response::HTTP_OK, ['Content-Type' => 'application/pdf']));
-        $name = str_replace(['/', '\\', '%'], '_', $name);
-        $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $name) ?? 'document.pdf';
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition($download ? HeaderUtils::DISPOSITION_ATTACHMENT : HeaderUtils::DISPOSITION_INLINE, $name, $fallback));
-        // The PDF viewers of the browsers do not work with "default-src 'none'"; a PDF runs no scripts of the shop.
-        $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'");
-
-        return $response;
     }
 
     /**

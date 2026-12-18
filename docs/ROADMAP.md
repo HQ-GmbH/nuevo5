@@ -152,6 +152,7 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
   4. **C3 Module in Wellen:**
      - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Kunden: C3a1 bis C3a8 umgesetzt, zuletzt C3a8 „Als Kunde einloggen“ am 18.12.2026 (entschieden am 18.12.2026), warten auf den Test in den Dev-Shops.
      - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b6 (Dokumente) in Arbeit seit 17.12.2026 bzw. 18.12.2026; C3b7 (Stapelverarbeitung) offen.
+     - Welle 1: Kunden, Bestellungen, Artikel (Reihenfolge entschieden am 17.12.2026; jedes Modul vollständig, Einzelheiten in [`BACKEND-ARCHITEKTUR.md`](./BACKEND-ARCHITEKTUR.md)). Stand Bestellungen (C3b): C3b1 bis C3b7 (Dokumente, Stapelverarbeitung, abgebrochene Bestellungen) in Arbeit seit 17.12.2026 bzw. 18.12.2026.
      - Welle 2: Stammdaten und Einstellungen
      - Welle 3: Marketing, Inhalte, Auswertungen
      - zuletzt: Einkaufswelten

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
 import type { Problem } from './api/client';
-import type { FieldValue, OrderAddress, OrderDetail, OrderPosition } from './api/types';
+import type { FieldValue, OrderAddress, OrderBatchResult, OrderDetail, OrderPosition } from './api/types';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from './customers';
 
 export interface OrderFilterState {
@@ -422,4 +422,95 @@ export function documentMailTemplate(typeKey: string | null, templates: Array<{ 
   const name = `document_${typeKey}`;
 
   return templates.some((template) => template.name === name) ? name : null;
+}
+
+// Batch processing and cancelled orders (C3b7)
+
+/** Form state of the batch dialog, as the batch window of the Ext JS order module. */
+export interface BatchForm {
+  orderStatusId: number | null;
+  paymentStatusId: number | null;
+  documentTypeId: number | null;
+  /** Create delivery notes again; accounting documents are always kept. */
+  overwrite: boolean;
+  /** Prepare the mail of each order (status mail, else the template of the document type). */
+  mail: boolean;
+  /** Send the prepared mails without showing them. */
+  autoSend: boolean;
+  attachDocument: boolean;
+  /** Offer one PDF of the documents of all processed orders at the end. */
+  merge: boolean;
+}
+
+export function emptyBatchForm(): BatchForm {
+  return { orderStatusId: null, paymentStatusId: null, documentTypeId: null, overwrite: false, mail: false, autoSend: false, attachDocument: false, merge: false };
+}
+
+/** Whether the form asks for anything; the API answers 400 otherwise. */
+export function batchHasWork(form: BatchForm): boolean {
+  return form.orderStatusId !== null || form.paymentStatusId !== null || form.documentTypeId !== null || form.mail;
+}
+
+/** Body of POST /orders/batch for some orders. */
+export function batchBody(form: BatchForm, orderIds: number[]): Record<string, unknown> {
+  const body: Record<string, unknown> = { orderIds };
+  if (form.orderStatusId !== null) {
+    body.orderStatusId = form.orderStatusId;
+  }
+  if (form.paymentStatusId !== null) {
+    body.paymentStatusId = form.paymentStatusId;
+  }
+  if (form.documentTypeId !== null) {
+    body.document = { typeId: form.documentTypeId, overwrite: form.overwrite };
+    body.attachDocument = form.mail && form.attachDocument;
+  }
+  if (form.mail) {
+    body.mail = true;
+  }
+
+  return body;
+}
+
+/** The ids in groups of the given size, one request each, so the dialog can show the progress and stop. */
+export function batchChunks(ids: number[], size = 1): number[][] {
+  const chunks: number[][] = [];
+  for (let start = 0; start < ids.length; start += size) {
+    chunks.push(ids.slice(start, start + size));
+  }
+  return chunks;
+}
+
+/** State of the mail of one order in the batch. */
+export type BatchMailState = 'none' | 'draft' | 'sent' | 'failed';
+
+/** Message key and parameters for the outcome of one order in the batch. */
+export function batchOutcome(item: OrderBatchResult): { key: string; params: Record<string, string> } {
+  if (item.error !== null) {
+    const known = ['not_found', 'invoice_missing'];
+    return { key: `orderBatch.error.${item.error.code !== null && known.includes(item.error.code) ? item.error.code : 'failed'}`, params: { detail: item.error.detail ?? '' } };
+  }
+  if (item.document !== null) {
+    return { key: 'orderBatch.documentCreated', params: { number: item.document.number } };
+  }
+  if (item.documentSkipped !== null) {
+    return { key: `orderBatch.skipped.${item.documentSkipped}`, params: {} };
+  }
+  return { key: 'orderBatch.done', params: {} };
+}
+
+/** Message key and parameters for a failed conversion of a cancelled order. */
+export function convertError(problem: Problem | null): { key: string; params: Record<string, string> } {
+  if (problem?.status === 409 && problem.code === 'not_enough_stock') {
+    return { key: 'cancelledOrders.notEnoughStock', params: { numbers: (problem.numbers ?? []).join(', ') } };
+  }
+  if (problem?.status === 409 && problem.code === 'customer_missing') {
+    return { key: 'cancelledOrders.customerMissing', params: {} };
+  }
+  if (problem?.status === 403) {
+    return { key: 'cancelledOrders.forbidden', params: {} };
+  }
+  if (problem?.status === 404) {
+    return { key: 'cancelledOrders.gone', params: {} };
+  }
+  return { key: 'cancelledOrders.convertFailed', params: {} };
 }

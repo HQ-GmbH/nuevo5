@@ -275,6 +275,16 @@ C3b6 (Dokumente) im Vergleich mit dem Ext-JS-Modul:
 - Dokumente werden immer über ihre Bestellung angesprochen (`/v1/orders/{id}/documents/{documentId}`); ein Dokument einer anderen Bestellung ergibt `404`. Das Ext-JS-Modul öffnete Dateien über den Hash und löschte über die ID ohne Bezug zur Bestellung.
 - Rechte wie dort: `order` `read` (Auswahl, öffnen), `update` (erzeugen, Vorschau), `deleteDocument` (löschen). Rechte in camelCase sind dafür jetzt in `AdminRoute` erlaubt.
 
+C3b7 (Stapelverarbeitung, abgebrochene Bestellungen) im Vergleich mit dem Ext-JS-Modul:
+- Bestellliste: Auswahlkästchen und „Stapelverarbeitung (n)“ öffnen den Dialog wie das Stapelfenster dort: Bestell- und Zahlungsstatus, Dokumentart (Lieferscheine optional neu erzeugen), Mail vorbereiten oder sofort senden, Dokument anhängen, am Ende ein PDF aller Dokumente. Eine Anfrage je Bestellung (`POST /v1/orders/batch`), mit Fortschrittsbalken, Anhalten und Ergebnis je Bestellung; vorbereitete, nicht gesendete Mails öffnen sich einzeln im Mail-Dialog aus C3b3.
+- Je Bestellung in dieser Reihenfolge: Status (über Doctrine mit Statusverlauf), Dokument mit den Standardwerten (Datum heute), Mail-Entwurf (Vorlage des neuen Status, sonst `document_<key>`, sonst `sORDERDOCUMENTS`). Gesendet wird mit `POST /v1/orders/{id}/mail`, also mit denselben Prüfungen und Ereignissen wie für eine einzelne Bestellung. Ein Fehler einer Bestellung hält die anderen nicht auf.
+- Buchungsbelege werden auch im Stapel nicht neu erzeugt (GoBD, wie C3b6); das Ergebnis nennt sie als „vorhanden“. Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen. Lieferscheine nur mit „neu erzeugen“.
+- Stornorechnung im Stapel mit der Nummer der neuesten Rechnung jeder Bestellung; ohne Rechnung Fehler für diese Bestellung. Das Ext-JS-Modul fragte eine Nummer für alle Bestellungen ab.
+- Zusammengefasstes PDF über `GET /v1/orders/documents/merged` (FPDI wie `mergeDocuments`), nur für Bestellungen der Liste.
+- Abgebrochene Bestellungen (Status −1): neue Seite „Abgebrochene Bestellungen (Vorschau)“ mit Liste (Recht `canceledorder` `read`) und „In Bestellung umwandeln“, wie `convertOrder` des Moduls „Abbruch-Analyse“, mit Rückfrage zum Lagerbestand. Abweichungen: nur Bestellungen, die noch abgebrochen sind (das Ext-JS-Modul vergab jeder Bestellung eine neue Nummer); Bestellnummer atomar über den `NumberRangeIncrementer` (dort gelesen und getrennt geschrieben); Adressen nur, wenn die Bestellung keine hat (dort erneut angelegt); Recht `order` `update` zusätzlich zu `canceledorder` `read`.
+- Noch im klassischen Modul „Abbruch-Analyse“: Auswertungen (Statistik, Warenkörbe, Ausstiegsseiten), Gutschein und Rückfrage per Mail an den Kunden, Löschen abgebrochener Bestellungen.
+- Rechte: `order` `update` für den Stapel (wie `batchProcess`), `order` `read` für das zusammengefasste PDF.
+
 ## Seiten von Plugins im neuen Backend
 
 - Plugins können noch keinen Vue-Code in das neue Backend bringen (der Build enthält nur `admin-app/src`). Seiten mitgelieferter Plugins liegen deshalb in `admin-app` und werden in `admin-app/src/modules.ts` dem Menüeintrag des Plugins zugeordnet: Ext-JS-Controller des Eintrags → Name der Vue-Route.
