@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) HQ GmbH and contributors
+
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Licensed under the GNU Affero General Public License, version 3, with the
+    nuevo5 plugin exception; see
+    LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+    This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+
+    "Shopware" is a registered trademark of shopware AG. This project is
+    not an official product of shopware AG.
+-->
+<plugin xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/5.3/engine/Shopware/Components/Plugin/schema/plugin.xsd">
+    <label lang="de">HQ Enterprise Suche</label>
+    <label lang="en">HQ Enterprise Search</label>
+	
+    <version>1.6.2</version>
+    <copyright>(c) by HQ GmbH</copyright>
+    <license>LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception</license>
+    <link>https://www.hqgmbh.de</link>
+    <author>HQ GmbH</author>
+    <compatibility minVersion="5.4.0" />
+	
+    <changelog version="1.0.0">
+        <changes lang="de">Erstveröffentlichung</changes>
+        <changes lang="en">First release</changes>
+    </changelog>
+    <changelog version="1.1.0">
+        <changes lang="de">Mehrerer Probleme bei der Anzeige von Suchergebnissen behoben. Kompatibilität Shopware 5.5</changes>
+        <changes lang="en">Solved Problems with Display of searchresults </changes>
+    </changelog>
+    <changelog version="1.2.0">
+        <changes lang="de">Kompatibilität Shopware 5.4</changes>
+        <changes lang="en">Compatibility for Shopware 5.4</changes>
+    </changelog>
+    <changelog version="1.3.0">
+        <changes lang="de">Einstellung für maximale Anzahl von Herstellern, Inhalten, etc. für Ajaxfilter hinzugefügt.</changes>
+        <changes lang="en">Added max Count fpr Manufacturer, Content, etc. for Ajaxfilter</changes>
+    </changelog>
+    <changelog version="1.3.1">
+        <changes lang="de">Bessere Fehlerbehandlung bei nicht richtig/falsch eingestellten Elastic-Einstellungen oder Indexen.</changes>
+        <changes lang="en">Added better Errorhandling for not found ElasticIndex and wrong Elasticsettings.</changes>
+    </changelog>
+    <changelog version="1.3.2">
+        <changes lang="de">kleine Bugs behoben</changes>
+        <changes lang="en">small Bug fixes</changes>
+    </changelog>
+    <changelog version="1.3.3">
+        <changes lang="de">bug beim suchen von Kategorien behoben</changes>
+        <changes lang="en">small Bug fixes on category search</changes>
+    </changelog>
+    <changelog version="1.3.4">
+        <changes lang="de">Bugfix beim migrieren vom alten Plugin zum neuen</changes>
+        <changes lang="en">bugfix migration from old plugin to new plugin</changes>
+    </changelog>
+    <changelog version="1.3.5">
+        <changes lang="de">Hinzufügen der Grundeinheit und Inhalt in den Suchergebnissen</changes>
+        <changes lang="en">Added Baseunit in Frontsearchseults</changes>
+    </changelog>
+    <changelog version="1.3.8">
+        <changes lang="de">mehrere Bugfixe</changes>
+        <changes lang="en">more Bugfixes</changes>
+    </changelog>
+    <changelog version="1.3.9">
+        <changes lang="de">Anpassung der maximalen Hersteller in der Suchergebniss-Seite</changes>
+        <changes lang="en">added max. Supplier for Searchresults site</changes>
+    </changelog>
+    <changelog version="1.4.0">
+        <changes lang="de">Problem bei Indexierung von Shopware Version 5.5 behoben</changes>
+        <changes lang="en">Problem fixed on indexing with Shopware Version 5.5</changes>
+    </changelog>
+    <changelog version="1.4.1">
+        <changes lang="de">Erstellung von Interfaces für SettingProvider, um leichter das Plugin zu erweitern</changes>
+        <changes lang="en">Added Interfaced, for easier Plugin extension</changes>
+    </changelog>
+    <changelog version="1.4.2">
+        <changes lang="de">Problem behoben, wo man inaktive Kategorien, Blogs, etc finden konnte.</changes>
+        <changes lang="en">Bug fixed, that enabled finding inactive blogs, categories, etc</changes>
+    </changelog>
+    <changelog version="1.4.3">
+        <changes lang="de">IE11 Fix: Problem im Javascript behoben, welches zum nicht Laden der Seite geführt hatte.</changes>
+        <changes lang="en">IE11 Fix: Fixed Problem with Javascript</changes>
+    </changelog>
+    <changelog version="1.5.0">
+        <changes lang="de">Hochkommas im HTML Templates angepasst</changes>
+        <changes lang="en">Changed HTML in templates</changes>
+    </changelog>
+    <changelog version="1.5.1">
+        <changes lang="de">Limitierung der Kategorienamen im 'hq_es_categories' Feld beim Indexieren</changes>
+        <changes lang="en">Limited category names in 'hq_es_categories' field when indexed</changes>
+    </changelog>
+    <changelog version="1.6.0">
+        <changes lang="de">Kompatibilität mit Shopware Version 5.7 erstellt</changes>
+        <changes lang="en">Created compatibiliy with shopware version 5.7</changes>
+    </changelog>
+    <changelog version="1.6.1">
+        <changes lang="de">Bugfix in 5.6 nach Kompatibilitätsupdate</changes>
+        <changes lang="en">Bugfix in 5.6 after compatibiliy update</changes>
+    </changelog>
+    <changelog version="1.6.2">
+        <changes lang="de">Highlighting der Suchbegriffe im Ajax-Overlay korrigiert</changes>
+        <changes lang="en">fixed highlighting of the search-terms in ajax results</changes>
+    </changelog>
+</plugin>

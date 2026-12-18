@@ -1,0 +1,86 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+namespace HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Supplier;
+
+use Doctrine\DBAL\Connection;
+use Shopware\Bundle\ESIndexingBundle\Struct\ShopIndex;
+use Shopware\Bundle\ESIndexingBundle\SynchronizerInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
+use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ORMBacklogSubscriber;
+use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\Supplier\SupplierDataIndexer;
+
+/**
+ * Description of SupplierSynchronizer
+ *
+ * @author christopher
+ */
+class SupplierSynchronizer implements SynchronizerInterface{
+    
+    /**
+     * @var SupplierDataIndexer
+     */
+    private $indexer;
+    
+    /**
+     * @var Connection
+     */
+    private $connection;
+    
+    public function __construct(SupplierDataIndexer $indexer, Connection $connection) {
+        $this->indexer = $indexer;
+        $this->connection = $connection;
+    }
+    
+    public function synchronize(ShopIndex $shopIndex, $backlogs)
+    {
+        $ids = [];
+        foreach ($backlogs as $backlog) {
+            switch ($backlog->getEvent()) {
+                case ORMBacklogSubscriber::EVENT_SUPPLIER_DELETED:
+                case ORMBacklogSubscriber::EVENT_SUPPLIER_INSERTED:
+                case ORMBacklogSubscriber::EVENT_SUPPLIER_UPDATE:
+                    $payload = $backlog->getPayload();
+                    $ids[] = $payload['id'];
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        $ids = $this->filterShopSupplier($shopIndex->getShop(), $ids);
+        if (empty($ids)) {
+            return;
+        }
+        $this->indexer->index($shopIndex, $ids);
+    }
+
+    private function filterShopSupplier(Shop $shop, $ids)
+    {
+        $query = $this->connection->createQueryBuilder();
+        $query->select('supplier.id')
+                ->from('s_articles_supplier','supplier')
+                ->where('supplier.id IN (:ids)')
+                ->setParameter(':ids', $ids, Connection::PARAM_INT_ARRAY);
+
+        return $query->execute()->fetchAll(\PDO::FETCH_COLUMN);
+    }
+    
+    public function supports(): string {
+        return SupplierMapping::TYPE;
+    }
+    
+}

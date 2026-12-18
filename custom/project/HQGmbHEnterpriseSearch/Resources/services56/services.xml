@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) HQ GmbH and contributors
+
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Licensed under the GNU Affero General Public License, version 3, with the
+    nuevo5 plugin exception; see
+    LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+    This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+
+    "Shopware" is a registered trademark of shopware AG. This project is
+    not an official product of shopware AG.
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <imports>
+        <import resource="category_search.xml" />
+        <import resource="supplier_search.xml" />
+        <import resource="emotion_search.xml" />
+        <import resource="blog_search.xml" />
+        <import resource="content_search.xml" />
+    </imports>
+    
+    <services>
+        <service id="h_q_gmb_h_enterprise_search.es_indexing.product_provider" 
+                 class="HQGmbHEnterpriseSearch\Bundle56\ESIndexingBundle\ProductProvider" 
+                 decorates="shopware_elastic_search.product_provider"
+                 public="false">
+            <argument type="service" id="h_q_gmb_h_enterprise_search.es_indexing.product_provider.inner" />
+            <argument type='service' id='dbal_connection' />
+        </service>
+    </services>
+</container>
