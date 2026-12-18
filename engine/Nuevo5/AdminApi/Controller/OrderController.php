@@ -44,7 +44,9 @@ final class OrderController
 {
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    /** Key of the document type "delivery note" (s_core_documents.key); the only type an order may be deleted with. */
+    /**
+     * Key of the document type "delivery note" (s_core_documents.key); the only type an order may be deleted with.
+     */
     private const DELIVERY_NOTE = 'delivery_note';
 
     public function __construct(
