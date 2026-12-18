@@ -51,7 +51,7 @@ class NotOrderedProductConditionHandler implements ConditionHandlerInterface
             $likes[] = 'ordered_products LIKE :product' . $i;
         }
 
-        $query->where('customernumber NOT IN
+        $query->andWhere('customernumber NOT IN
                 (
                     SELECT customernumber
                     FROM s_customer_search_index
