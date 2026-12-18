@@ -553,6 +553,20 @@ Antwort wie bei `GET …/{id}` mit `installed`. Nur für eine Testumgebung gedac
 
 Mit `X-CSRF-Token`. Installiert und aktiviert das kopierte Plugin über den Plugin-Manager. **Dabei läuft der Code des Plugins.** Eine eigene Anfrage nach `install`, weil der Shop ein neues Plugin erst ab der nächsten Anfrage kennt. Vorher `install`, sonst `409` mit `not_installed`; scheitert die Installation, `422` mit `install_failed` und der Meldung des Plugin-Managers (die Dateien bleiben im Shop; im Plugin-Manager prüfen oder entfernen). Antwort wie bei `GET …/{id}` mit `installed.activatedAt`.
 
+## Mitgelieferte Plugins
+
+Endpunkte mitgelieferter Plugins gibt es nur, solange das Plugin installiert und aktiv ist; sonst antwortet jeder Pfad mit 404. Jedes Plugin beschreibt seine Endpunkte in einer eigenen OpenAPI-Datei.
+
+### HQ Enterprise Suche (`HQGmbHEnterpriseSearch`)
+
+Pflege der Elasticsearch-Suche im neuen Backend: Einstellungen je Shop, Synonymgruppen, Relevanz der Felder, Vorschau mit Score und Erklärung, Suchstatistik, Status von Elasticsearch, Neuaufbau des Index und Abgleich des Backlogs in Schritten.
+
+- Pfade: `/v1/plugins/hq-enterprise-search/…`, Routennamen `plugin.hq_enterprise_search.…`
+- Rechte: Ressource `hq_enterprise_search` mit `read`, `update`, `create`, `delete` und `index` (Index neu aufbauen, Backlog abgleichen); das Plugin legt sie bei Installation und Update an und entfernt sie bei der Deinstallation.
+- Ohne erreichbaren Elasticsearch-Server antworten Vorschau und Index-Aktionen mit 503 und `"code": "es_unavailable"`; `GET …/status` meldet den Grund als Code.
+- Zusätzliche Fehlercodes bei 422: `url`, `characters`, `duplicate`.
+- Beschreibung aller Endpunkte: [`custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml`](../../custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml)
+
 ## Für Plugin-Hersteller
 
 Eigene Endpunkte: [`plugins.md`](./plugins.md).

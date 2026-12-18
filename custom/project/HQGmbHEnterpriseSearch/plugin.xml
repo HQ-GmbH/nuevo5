@@ -18,7 +18,7 @@
     <label lang="de">HQ Enterprise Suche</label>
     <label lang="en">HQ Enterprise Search</label>
 	
-    <version>1.6.2</version>
+    <version>1.7.0</version>
     <copyright>(c) by HQ GmbH</copyright>
     <license>LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception</license>
     <link>https://www.hqgmbh.de</link>
@@ -104,5 +104,9 @@
     <changelog version="1.6.2">
         <changes lang="de">Highlighting der Suchbegriffe im Ajax-Overlay korrigiert</changes>
         <changes lang="en">fixed highlighting of the search-terms in ajax results</changes>
+    </changelog>
+    <changelog version="1.7.0">
+        <changes lang="de">Pflege im neuen Backend über die Admin-API; neue Rechte-Ressource hq_enterprise_search</changes>
+        <changes lang="en">Maintenance in the new backend through the Admin API; new ACL resource hq_enterprise_search</changes>
     </changelog>
 </plugin>

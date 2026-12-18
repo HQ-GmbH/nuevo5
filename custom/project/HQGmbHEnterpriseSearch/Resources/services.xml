@@ -27,6 +27,7 @@
         <import resource="services/emotion_indexing.xml" />
         <import resource="services/blog_indexing.xml" />
         <import resource="services/content_indexing.xml" />
+        <import resource="services/admin_api.xml" />
     </imports>
     
     <services>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) HQ GmbH and contributors
+
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Licensed under the GNU Affero General Public License, version 3, with the
+    nuevo5 plugin exception; see
+    LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+    This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+
+    "Shopware" is a registered trademark of shopware AG. This project is
+    not an official product of shopware AG.
+-->
+<!--
+    Admin API endpoints of the Enterprise Search for the new backend (docs/admin-api/plugins.md).
+    Paths /admin-api/v1/plugins/hq-enterprise-search/…, documented in Resources/admin-api/openapi.yaml.
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Lookup" class="HQGmbHEnterpriseSearch\AdminApi\Lookup">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\ElasticsearchGate" class="HQGmbHEnterpriseSearch\AdminApi\ElasticsearchGate">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="h_q_gmb_h_enterprise_search.check_elasticsearch"/>
+            <argument type="service" id="pluginlogger"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\SearchFields" class="HQGmbHEnterpriseSearch\AdminApi\SearchFields">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="pluginlogger"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\OptionsController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\OptionsController">
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\SearchFields"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\SettingsController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\SettingsController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\SynonymGroupController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\SynonymGroupController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\RelevanceController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\RelevanceController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\SearchFields"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\PreviewController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\PreviewController">
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\ElasticsearchGate"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <argument type="service" id="pluginlogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\StatisticsController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\StatisticsController">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Controller\IndexController" class="HQGmbHEnterpriseSearch\AdminApi\Controller\IndexController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\ElasticsearchGate"/>
+            <argument type="service" id="HQGmbHEnterpriseSearch\AdminApi\Lookup"/>
+            <argument type="service" id="pluginlogger"/>
+            <argument type="tagged_iterator" tag="shopware_elastic_search.mapping"/>
+            <argument>%shopware.es.batchsize%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

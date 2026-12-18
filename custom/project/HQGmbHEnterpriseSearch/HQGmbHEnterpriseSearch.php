@@ -19,6 +19,7 @@ namespace HQGmbHEnterpriseSearch;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Tools\SchemaTool;
+use HQGmbHEnterpriseSearch\AdminApi\AclResource;
 use HQGmbHEnterpriseSearch\Components\CheckElasticsearch;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
@@ -47,6 +48,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
             $this->createDefaultRelevance();
             $this->createDefaultSettings();
         }
+        $this->installAclResource($context);
         parent::install($context);
     }
 
@@ -56,6 +58,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
         if (!$context->keepUserData()) {
             $this->removeCustomModels();
         }
+        AclResource::remove($this->container->get('acl'));
         if ($context->getPlugin()->getActive()) {
             $this->clearCache($context);
         }
@@ -64,6 +67,7 @@ class HQGmbHEnterpriseSearch extends Plugin {
     public function update(UpdateContext $context) {
         // Adds missing tables and columns of newer versions.
         $this->createCustomModels();
+        $this->installAclResource($context);
         $this->clearCache($context);
     }
 
@@ -95,6 +99,13 @@ class HQGmbHEnterpriseSearch extends Plugin {
             InstallContext::CACHE_TAG_TEMPLATE,
             InstallContext::CACHE_TAG_THEME,
         ]);
+    }
+
+    /**
+     * ACL resource of the Admin API endpoints (new backend), see AdminApi/AclResource.php.
+     */
+    private function installAclResource(InstallContext $context): void {
+        AclResource::ensure($this->container->get('acl'), $this->getConnection(), $context->getPlugin()->getId());
     }
 
     private function getConnection(): Connection {
