@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\Form;
 
 use Doctrine\DBAL\Connection;
 use Shopware_Components_Config;
+use Shopware_Components_Snippet_Manager;
 
 /**
  * Checks an address of a customer sent to the Admin API (steps C3a2, C3a3) with the rules of the AddressValidator
@@ -130,6 +131,65 @@ final class CustomerAddressInput
         }
 
         return $required;
+    }
+
+    /**
+     * Countries with their states for address forms (customer addresses C3a2/C3a3, order addresses C3b4).
+     *
+     * @return list<array{id: int, name: string, active: bool, stateRequired: bool, states: list<array{id: int, name: string, active: bool}>}>
+     */
+    public function countries(): array
+    {
+        $states = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, countryID, name, active FROM s_core_countries_states ORDER BY position, name, id') as $row) {
+            $states[(int) $row['countryID']][] = ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'active' => (int) $row['active'] === 1];
+        }
+
+        return array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'name' => (string) $row['name'],
+                'active' => (int) $row['active'] === 1,
+                'stateRequired' => (int) $row['force_state_in_registration'] === 1,
+                'states' => $states[(int) $row['id']] ?? [],
+            ],
+            $this->connection->fetchAllAssociative('SELECT id, countryname AS name, active, force_state_in_registration FROM s_core_countries ORDER BY active DESC, position, countryname, id')
+        );
+    }
+
+    /**
+     * Salutations with their labels from the snippet namespace "frontend/salutation" (locale set by the caller).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function salutations(Shopware_Components_Snippet_Manager $snippets): array
+    {
+        $namespace = $snippets->getNamespace('frontend/salutation');
+        $salutations = [];
+        foreach (self::salutationKeys($this->config) as $key) {
+            $label = $namespace->get($key);
+            $salutations[] = ['value' => $key, 'label' => \is_string($label) && $label !== '' ? $label : $key];
+        }
+
+        return $salutations;
+    }
+
+    /**
+     * Address settings of the basic settings, as the forms need them.
+     *
+     * @return array<string, bool>
+     */
+    public function settings(): array
+    {
+        return [
+            'salutationRequired' => (bool) $this->config->get('shopsalutationrequired'),
+            'showPhone' => (bool) $this->config->get('showphonenumberfield'),
+            'phoneRequired' => (bool) $this->config->get('showphonenumberfield') && (bool) $this->config->get('requirePhoneField'),
+            'showAdditionalAddressLine1' => (bool) $this->config->get('showAdditionAddressLine1'),
+            'additionalAddressLine1Required' => (bool) $this->config->get('showAdditionAddressLine1') && (bool) $this->config->get('requireAdditionAddressLine1'),
+            'showAdditionalAddressLine2' => (bool) $this->config->get('showAdditionAddressLine2'),
+            'additionalAddressLine2Required' => (bool) $this->config->get('showAdditionAddressLine2') && (bool) $this->config->get('requireAdditionAddressLine2'),
+        ];
     }
 
     /**

@@ -235,6 +235,14 @@ C3b3 (Status und Mails) im Vergleich mit dem Ext-JS-Modul:
 - Mails ohne Statuswechsel: Knopf „E-Mail senden“ auf der Bestellseite, wie das Mail-Fenster des Ext-JS-Moduls.
 - Rechte wie dort: `order` `update` für Status und Mails, `order` `read` für die Liste der Vorlagen.
 
+C3b4 (Details) im Vergleich mit dem Ext-JS-Modul:
+- Auf der Bestellseite änderbar: Shop, Zahlungsart, Versandart (auch inaktive, wie dort), Rechnungs- und Lieferadresse mit den Freitextfeldern von `s_order_billingaddress_attributes` und `s_order_shippingaddress_attributes`. Gespeichert wird über `PUT /v1/orders/{id}` zusammen mit den übrigen Feldern der Seite, mit demselben Schutz gegen gleichzeitiges Bearbeiten.
+- Wie dort werden Gesamtbetrag und Versandkosten beim Wechsel von Zahlungs- oder Versandart nicht neu berechnet, und die Adressen im Kundenkonto bleiben unverändert.
+- Adressen werden wie die Kundenadressen (C3a3) nach den Grundeinstellungen des Shops geprüft: Pflichtfelder, Längen, Anrede, Land und Bundesland. Das Ext-JS-Modul übernahm die Felder ohne diese Prüfung. Die Lieferadresse hat wie dort keine USt-IdNr.
+- Eine Adresse wird immer vollständig gesendet; nicht gesendete Textfelder werden geleert. Fehlt einer Bestellung eine Adresse (etwa aus einem Import), legt die Admin-API sie nicht an (`422`, `code: missing`).
+- Die Auswahl für die Adressformulare liefert `GET /v1/orders/form-options` (Recht `order` `read`); Anreden, Länder und Adresseinstellungen kommen aus demselben Baustein wie beim Kundenformular.
+- Noch im klassischen Modul: Bankdaten der Zahlungsart (im Ext-JS-Modul nur angezeigt), Positionen und Dokumente.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

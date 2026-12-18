@@ -309,6 +309,76 @@ class OrderApiTest extends TestCase
         static::assertSame(204, $response->getStatusCode(), (string) $response->getContent());
     }
 
+    public function testDetailsAndAddresses(): void
+    {
+        $customerId = (int) $this->connection->fetchOne('SELECT id FROM s_user ORDER BY id LIMIT 1');
+        $id = $this->insertOrder($customerId, 'H', '2025-07-01 08:00:00', 0.0, 0, 17);
+        $this->connection->update('s_order', ['changed' => '2025-07-01 08:05:00'], ['id' => $id]);
+        $country = (int) $this->connection->fetchOne('SELECT id FROM s_core_countries WHERE force_state_in_registration = 0 ORDER BY id LIMIT 1');
+        $otherCountry = (int) $this->connection->fetchOne('SELECT id FROM s_core_countries WHERE id <> ? ORDER BY id LIMIT 1', [$country]);
+        $foreignState = $this->connection->fetchOne('SELECT id FROM s_core_countries_states WHERE countryID <> ? ORDER BY id LIMIT 1', [$country]);
+        $shop = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops ORDER BY id DESC LIMIT 1');
+        $payment = (int) $this->connection->fetchOne('SELECT id FROM s_core_paymentmeans ORDER BY id DESC LIMIT 1');
+        $dispatch = (int) $this->connection->fetchOne('SELECT id FROM s_premium_dispatch ORDER BY id DESC LIMIT 1');
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $response = $this->request('GET', '/v1/orders/form-options', $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $options = $this->decode($response);
+        static::assertNotEmpty($options['countries']);
+        static::assertArrayHasKey('phoneRequired', $options['settings']);
+        static::assertArrayHasKey('fields', $options['attributes']['billingAddress']);
+        static::assertArrayHasKey('fields', $options['attributes']['shippingAddress']);
+
+        $order = $this->decode($this->request('GET', '/v1/orders/' . $id, $cookies));
+        static::assertIsInt($order['billingAddress']['countryId']);
+        static::assertIsArray($order['billingAddress']['attributes']);
+        $billing = array_intersect_key($order['billingAddress'], array_flip(['salutation', 'title', 'company', 'department', 'vatId', 'firstname', 'lastname', 'street', 'additionalAddressLine1', 'additionalAddressLine2', 'zipcode', 'city', 'phone']));
+        $path = '/v1/orders/' . $id;
+
+        $response = $this->request('PUT', $path, $cookies, $writing, [
+            'changed' => $order['changed'],
+            'shopId' => 999999,
+            'paymentId' => 'x',
+            'billingAddress' => ['firstname' => '', 'countryId' => $country, 'stateId' => $foreignState === false ? 999999 : (int) $foreignState, 'unknown' => 'x'],
+            'shippingAddress' => ['vatId' => 'DE1', 'countryId' => 999999],
+        ]);
+        static::assertSame(422, $response->getStatusCode());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'shopId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'paymentId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'billingAddress.firstname', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'billingAddress.stateId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'billingAddress.unknown', 'code' => 'unknown'], $errors);
+        static::assertContains(['field' => 'shippingAddress.vatId', 'code' => 'unknown'], $errors);
+        static::assertContains(['field' => 'shippingAddress.countryId', 'code' => 'option'], $errors);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, [
+            'changed' => $order['changed'],
+            'shopId' => $shop,
+            'paymentId' => $payment,
+            'dispatchId' => $dispatch,
+            'billingAddress' => array_merge($billing, ['firstname' => 'Erika', 'lastname' => 'Muster', 'street' => 'Weg 2', 'zipcode' => '04109', 'city' => 'Leipzig', 'vatId' => 'DE123456789', 'countryId' => $country, 'stateId' => null, 'attributes' => []]),
+            'shippingAddress' => array_merge(array_diff_key($billing, ['vatId' => true]), ['firstname' => 'Max', 'lastname' => 'Muster', 'street' => 'Weg 3', 'zipcode' => '04109', 'city' => 'Leipzig', 'company' => 'Probe GmbH', 'countryId' => $otherCountry, 'stateId' => null]),
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $saved = $this->decode($response);
+        static::assertSame($shop, $saved['shop']['id']);
+        static::assertSame('Erika', $saved['billingAddress']['firstname']);
+        static::assertSame('DE123456789', $saved['billingAddress']['vatId']);
+        static::assertSame($country, $saved['billingAddress']['countryId']);
+        static::assertSame('Probe GmbH', $saved['shippingAddress']['company']);
+        static::assertSame($otherCountry, $saved['shippingAddress']['countryId']);
+        static::assertNull($saved['shippingAddress']['vatId']);
+        static::assertSame($payment, (int) $this->connection->fetchOne('SELECT paymentID FROM s_order WHERE id = ?', [$id]));
+        static::assertSame($dispatch, (int) $this->connection->fetchOne('SELECT dispatchID FROM s_order WHERE id = ?', [$id]));
+        static::assertSame('Weg 2', $this->connection->fetchOne('SELECT street FROM s_order_billingaddress WHERE orderID = ?', [$id]));
+        // the address of the customer account stays as it was
+        static::assertNotSame('Erika', $this->connection->fetchOne('SELECT firstname FROM s_user_addresses WHERE user_id = ? ORDER BY id LIMIT 1', [$customerId]));
+    }
+
     public function testAddressesAreShortened(): void
     {
         static::assertSame('10.0.0.xxx', OrderDetailController::maskAddress('10.0.0.7'));

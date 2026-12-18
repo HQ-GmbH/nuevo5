@@ -5,13 +5,14 @@
 <script setup lang="ts">
 // Order page (C3b2, preview): the tab "Overview" of the order window of the Ext JS backend with details, addresses,
 // paid on, tracking code, shipping costs, comments and free text fields; positions, documents and status history.
-// Status with status mail and other mails since C3b3; addresses, payment, positions and documents are changed in the
-// classic module until C3b4 to C3b6.
+// Status with status mail and other mails since C3b3; shop, payment and dispatch method and both addresses with their
+// free text fields since C3b4 (tab "Details"). Positions and documents are changed in the classic module until C3b5/C3b6.
 import { mdiEmailOutline, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { AttributeFields, FieldValue, OrderDetail, OrderFilterOptions, OrderHistoryEntry, OrderStatusResult } from '../api/types';
+import type { AttributeFields, FieldValue, OrderDetail, OrderFilterOptions, OrderFormOptions, OrderHistoryEntry, OrderStatusResult } from '../api/types';
+import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
 import OrderItems from '../components/OrderItems.vue';
 import OrderMailDialog from '../components/OrderMailDialog.vue';
@@ -20,7 +21,10 @@ import { attributeFormFields, formatMoney } from '../customers';
 import { changedValues, errorsByField, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../legacy';
-import { addressLines, decimalSeparator, orderChanges, orderEditState, type OrderEdit } from '../orders';
+import type { AddressEdit } from '../customers';
+import {
+  addressChanged, addressErrors, decimalSeparator, orderAddressBody, orderAddressState, orderChanges, orderEditState, type OrderEdit,
+} from '../orders';
 import { useSessionStore } from '../stores/session';
 
 const props = defineProps<{ id: string }>();
@@ -38,16 +42,57 @@ const loading = ref(false);
 const saving = ref(false);
 const conflict = ref(false);
 const message = ref<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
-const states = ref<Pick<OrderFilterOptions, 'orderStates' | 'paymentStates'>>({ orderStates: [], paymentStates: [] });
+const states = ref<OrderFilterOptions>({ orderStates: [], paymentStates: [], payments: [], dispatches: [], shops: [], countries: [], customerGroups: [], suppliers: [], partners: [] });
+const formOptions = ref<OrderFormOptions | null>(null);
+
+// tab "Details" (C3b4): shop, payment, dispatch and both addresses
+type Details = { shopId: number | null; paymentId: number | null; dispatchId: number | null };
+type AddressName = 'billingAddress' | 'shippingAddress';
+const details = ref<Details>({ shopId: null, paymentId: null, dispatchId: null });
+const originalDetails = ref<Details>({ shopId: null, paymentId: null, dispatchId: null });
+const addresses = ref<Record<AddressName, AddressEdit | null>>({ billingAddress: null, shippingAddress: null });
+const originalAddresses = ref<Record<AddressName, AddressEdit | null>>({ billingAddress: null, shippingAddress: null });
+const addressAttributes = ref<Record<AddressName, Record<string, FieldValue>>>({ billingAddress: {}, shippingAddress: {} });
+const ADDRESS_NAMES: AddressName[] = ['billingAddress', 'shippingAddress'];
 const statusOpen = ref(false);
 const mailOpen = ref(false);
 
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Order'));
+/** Inactive shops, payment and dispatch methods stay selectable, as old orders use them, but are marked. */
+const marked = <T extends { name: string; active: boolean }>(items: T[]) => items.map((item) => ({ ...item, title: item.active ? item.name : t('orderList.inactive', { name: item.name }) }));
+const payments = computed(() => marked(states.value.payments));
+const dispatches = computed(() => marked(states.value.dispatches));
+const addressAttributeFields = computed(() => Object.fromEntries(ADDRESS_NAMES.map((name) => [
+  name,
+  attributeFormFields(formOptions.value?.attributes[name].fields ?? [], order.value?.[name]?.attributes ?? {}),
+])) as Record<AddressName, ReturnType<typeof attributeFormFields>>);
+const addressAttributeChanges = computed(() => Object.fromEntries(ADDRESS_NAMES.map((name) => [
+  name,
+  changedValues(addressAttributeFields.value[name], addressAttributes.value[name]),
+])) as Record<AddressName, Record<string, FieldValue>>);
+const detailChanges = computed(() => {
+  const body: Record<string, unknown> = {};
+  for (const name of ['shopId', 'paymentId', 'dispatchId'] as const) {
+    if (details.value[name] !== null && details.value[name] !== originalDetails.value[name]) {
+      body[name] = details.value[name];
+    }
+  }
+  for (const name of ADDRESS_NAMES) {
+    const address = addresses.value[name];
+    const before = originalAddresses.value[name];
+    const attributes = addressAttributeChanges.value[name];
+    if (address && before && (addressChanged(address, before) || Object.keys(attributes).length > 0)) {
+      body[name] = orderAddressBody(address, attributes, name === 'shippingAddress');
+    }
+  }
+  return body;
+});
+const addressErrorsOf = computed(() => Object.fromEntries(ADDRESS_NAMES.map((name) => [name, addressErrors(errors.value, name)])) as Record<AddressName, ReturnType<typeof addressErrors>>);
 const attributeFields = computed(() => attributeFormFields(attributeDescription.value?.fields ?? [], order.value?.attributes ?? {}));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const attributeErrors = computed(() => Object.fromEntries(Object.entries(errors.value).filter(([key]) => key.startsWith('attributes.')).map(([key, code]) => [key.slice(11), code])));
 const changes = computed(() => (edit.value && original.value ? orderChanges(original.value, edit.value) : {}));
-const dirty = computed(() => Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0);
+const dirty = computed(() => Object.keys(changes.value).length > 0 || Object.keys(attributeChanges.value).length > 0 || Object.keys(detailChanges.value).length > 0);
 
 function errorText(code: string | undefined): string[] {
   if (!code) {
@@ -72,6 +117,13 @@ function apply(data: OrderDetail): void {
   edit.value = orderEditState(data, decimal);
   original.value = orderEditState(data, decimal);
   attributeValues.value = initialValues(attributeFormFields(attributeDescription.value?.fields ?? [], data.attributes));
+  details.value = { shopId: data.shop?.id ?? null, paymentId: data.payment?.id ?? null, dispatchId: data.dispatch?.id ?? null };
+  originalDetails.value = { ...details.value };
+  for (const name of ADDRESS_NAMES) {
+    addresses.value[name] = data[name] ? orderAddressState(data[name]) : null;
+    originalAddresses.value[name] = data[name] ? orderAddressState(data[name]) : null;
+    addressAttributes.value[name] = initialValues(attributeFormFields(formOptions.value?.attributes[name].fields ?? [], data[name]?.attributes ?? {}));
+  }
   errors.value = {};
 }
 
@@ -92,6 +144,7 @@ async function load(): Promise<void> {
     if (states.value.orderStates.length === 0) {
       states.value = await session.api().get<OrderFilterOptions>('/orders/filter-options').catch(() => states.value);
     }
+    formOptions.value ??= await session.api().get<OrderFormOptions>('/orders/form-options').catch(() => null);
     apply(await session.api().get<OrderDetail>(`/orders/${props.id}`));
     void loadHistory();
   } catch (error) {
@@ -108,7 +161,7 @@ async function save(force = false): Promise<void> {
   }
   conflict.value = false;
   message.value = null;
-  const body: Record<string, unknown> = { ...changes.value, changed: order.value.changed };
+  const body: Record<string, unknown> = { ...changes.value, ...detailChanges.value, changed: order.value.changed };
   if (Object.keys(attributeChanges.value).length > 0) {
     body.attributes = attributeChanges.value;
   }
@@ -224,6 +277,38 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
           </v-card-text>
         </v-card>
 
+        <v-card :title="t('order.detailsTitle')" class="mb-4">
+          <v-card-text>
+            <div class="form-grid">
+              <v-select v-model="details.shopId" :items="states.shops" item-title="name" item-value="id" :label="t('orderList.shop')" :error-messages="errorText(errors.shopId)" />
+              <v-select v-model="details.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" :error-messages="errorText(errors.paymentId)" />
+              <v-select v-model="details.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" :error-messages="errorText(errors.dispatchId)" />
+            </div>
+            <p class="text-caption text-medium-emphasis mt-2">{{ t('order.detailsNote') }}</p>
+          </v-card-text>
+        </v-card>
+
+        <template v-for="name in ADDRESS_NAMES" :key="name">
+          <v-card :title="t(name === 'billingAddress' ? 'order.billingAddress' : 'order.shippingAddress')" class="mb-4">
+            <v-card-text>
+              <template v-if="addresses[name] && formOptions">
+                <v-alert v-if="errors[name]" type="warning" variant="tonal" density="compact" class="mb-2">{{ errorText(errors[name])[0] }}</v-alert>
+                <AddressFields v-model="addresses[name]!" :options="formOptions" :errors="addressErrorsOf[name].address" :with-vat-id="name === 'billingAddress'" />
+                <ConfigForm
+                  v-if="addressAttributeFields[name].length > 0"
+                  v-model="addressAttributes[name]"
+                  :fields="addressAttributeFields[name]"
+                  :errors="addressErrorsOf[name].attributes"
+                  :reset="new Set()"
+                  :resettable="false"
+                />
+              </template>
+              <p v-else-if="!addresses[name]">{{ t('order.noAddress') }}</p>
+              <p v-if="name === 'shippingAddress'" class="text-caption text-medium-emphasis mt-2">{{ t('order.addressNote') }}</p>
+            </v-card-text>
+          </v-card>
+        </template>
+
         <v-card :title="t('order.comments')" class="mb-4">
           <v-card-text>
             <v-textarea v-model="edit.customerComment" :label="t('orderList.customerComment')" auto-grow rows="2" :error-messages="errorText(errors.customerComment)" />
@@ -328,27 +413,6 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
           </v-card-text>
         </v-card>
 
-        <v-card :title="t('order.billingAddress')" class="mb-4">
-          <v-card-text>
-            <address v-if="order.billingAddress">
-              <span v-for="(line, index) in addressLines(order.billingAddress)" :key="index" class="d-block">{{ line }}</span>
-              <span v-if="order.billingAddress.phone" class="d-block mt-1">{{ t('order.phone', { phone: order.billingAddress.phone }) }}</span>
-              <span v-if="order.billingAddress.vatId" class="d-block">{{ t('order.vatId', { vatId: order.billingAddress.vatId }) }}</span>
-            </address>
-            <p v-else>–</p>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('order.shippingAddress')" class="mb-4">
-          <v-card-text>
-            <address v-if="order.shippingAddress">
-              <span v-for="(line, index) in addressLines(order.shippingAddress)" :key="index" class="d-block">{{ line }}</span>
-              <span v-if="order.shippingAddress.phone" class="d-block mt-1">{{ t('order.phone', { phone: order.shippingAddress.phone }) }}</span>
-            </address>
-            <p v-else>–</p>
-            <p class="text-caption text-medium-emphasis mt-2">{{ t('order.addressNote') }}</p>
-          </v-card-text>
-        </v-card>
       </v-col>
     </v-row>
     <template v-if="order">
@@ -381,8 +445,5 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
 }
 .break {
   overflow-wrap: anywhere;
-}
-address {
-  font-style: normal;
 }
 </style>

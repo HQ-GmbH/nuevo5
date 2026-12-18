@@ -1448,7 +1448,7 @@
 <a id="bestellungen-vorschau"></a>
 ### Bestellungen im neuen Backend (Vorschau)
 
-- Was: Bestellübersicht und Bestellseite im neuen Backend unter „Bestellungen (Vorschau)“ (Stand 17.12.2026, Schritte C3b1 bis C3b3). Standard bleibt das klassische Bestellmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
+- Was: Bestellübersicht und Bestellseite im neuen Backend unter „Bestellungen (Vorschau)“ (Stand 17.12.2026, Schritte C3b1 bis C3b4). Standard bleibt das klassische Bestellmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
 - Liste: Bestellzeit, Bestellnummer, Kunde (mit Firma), Betrag in der Währung der Bestellung, Bestell- und Zahlungsstatus, Zahlungs- und Versandart, Shop; Sortierung und Seiten. Abgebrochene Bestellungen (Modul „Abbruch-Analyse“) stehen nicht in der Liste.
 - Filter: Zeitraum (der Tag „bis“ zählt ganz mit), Bestell- und Zahlungsstatus, Zahlungs- und Versandart (inaktive sind gekennzeichnet), Shop, Kundengruppe, Land der Rechnungs- und der Lieferadresse, Hersteller und Artikelnummer der Positionen, Partner. Der Filter-Knopf zeigt, wie viele Filter gesetzt sind.
 - Suche: Bestellnummer, Transaktions-ID, Kommentare, Kundennummer, E-Mail-Adresse, Name und Firma, Rechnungs- und Lieferadresse, Dokumentnummern.
@@ -1459,7 +1459,8 @@
 - Hat jemand die Bestellung inzwischen gespeichert, fragt die Seite: neu laden oder überschreiben.
 - Status ändern (Schritt C3b3): „Status ändern“ auf der Bestellseite oder bei der gewählten Bestellung in der Liste; Bestell- und Zahlungsstatus wählen und speichern. Gibt es für den neuen Status eine E-Mail-Vorlage („Bestellstatus“ in den E-Mail-Vorlagen), öffnet sich danach der Entwurf der Statusmail. Der Statusverlauf hält fest, wer den Status geändert hat.
 - Statusmail und andere Mails: Vorlage wählen, Betreff, Text und HTML-Quelltext anpassen, HTML-Vorschau (ohne Skripte und externe Bilder), Dokumente der Bestellung anhängen; „Senden“ oder „Nicht senden“. Empfänger ist der Kunde der Bestellung, Absender der Shop, wie in der Vorlage. Mails ohne Statuswechsel über „E-Mail senden“ auf der Bestellseite. Ist in den Grundeinstellungen eine „Bestellstatus - Änderungen CC-Adresse“ gesetzt, erhält sie eine Blindkopie.
-- Noch im klassischen Modul: Adressen, Zahlungs- und Versandart, Positionen, Dokumente erzeugen.
+- Shop, Zahlungs- und Versandart, Adressen (Schritt C3b4): auf der Bestellseite änderbar, auch inaktive Zahlungs- und Versandarten. Gesamtbetrag und Versandkosten bleiben dabei unverändert; bei Bedarf die Versandkosten oben anpassen. Rechnungs- und Lieferadresse mit Freitextfeldern; geprüft wird wie bei Kundenadressen (Pflichtfelder laut Grundeinstellungen, Land, Bundesland). Die Änderung gilt nur für diese Bestellung, nicht für die Adressen im Kundenkonto. Gespeichert wird mit „Speichern“ zusammen mit den übrigen Feldern der Seite.
+- Noch im klassischen Modul: Positionen, Dokumente erzeugen.
 - Rechte: wie im klassischen Backend „order“: lesen (Liste, Bestellung, Positionen, Dokumente, Statusverlauf), bearbeiten, löschen.
 - Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Bestellungen“.
 

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderEditState, orderOperatorFilters, parseAmount, positionMode, statusChanges } from '../src/orders';
+import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionMode, statusChanges } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -73,7 +73,7 @@ describe('orders', () => {
   });
 
   it('formats addresses without empty lines', () => {
-    expect(addressLines({ company: null, department: '', salutation: 'mr', title: null, firstname: 'Max', lastname: 'Probe', street: 'Weg 1', additionalAddressLine1: null, additionalAddressLine2: null, zipcode: '04109', city: 'Leipzig', state: null, country: 'Deutschland', phone: null, vatId: null }))
+    expect(addressLines({ company: null, department: '', salutation: 'mr', title: null, firstname: 'Max', lastname: 'Probe', street: 'Weg 1', additionalAddressLine1: null, additionalAddressLine2: null, zipcode: '04109', city: 'Leipzig', state: null, country: 'Deutschland', phone: null, vatId: null, countryId: 2, stateId: null, attributes: {} }))
       .toEqual(['Max Probe', 'Weg 1', '04109 Leipzig', 'Deutschland']);
   });
 });
@@ -100,5 +100,41 @@ describe('mailBody', () => {
     expect(mailBody({ ...draft, isHtml: true }, [3, 4])).toEqual({
       template: 'sORDERSTATEMAIL5', subject: 'Status', isHtml: true, bodyText: 'Text', bodyHtml: '<p>HTML</p>', attachments: [3, 4],
     });
+  });
+});
+
+describe('order addresses', () => {
+  const address = {
+    company: 'Probe GmbH', department: null, salutation: 'mr', title: null, firstname: 'Max', lastname: 'Probe', street: 'Weg 1',
+    additionalAddressLine1: null, additionalAddressLine2: null, zipcode: '04109', city: 'Leipzig', state: null, country: 'Deutschland',
+    phone: null, vatId: 'DE1', countryId: 2, stateId: null, attributes: {},
+  };
+
+  it('turns an address of an order into the form state', () => {
+    const state = orderAddressState(address);
+    expect(state.company).toBe('Probe GmbH');
+    expect(state.department).toBe('');
+    expect(state.countryId).toBe(2);
+    expect(state.stateId).toBeNull();
+    expect(orderAddressState(null).countryId).toBeNull();
+  });
+
+  it('sends the shipping address without VAT id and free text fields only if changed', () => {
+    const state = orderAddressState(address);
+    expect(orderAddressBody(state, {}, false)).toMatchObject({ vatId: 'DE1', firstname: 'Max', countryId: 2 });
+    expect(orderAddressBody(state, {}, true)).not.toHaveProperty('vatId');
+    expect(orderAddressBody(state, {}, true)).not.toHaveProperty('attributes');
+    expect(orderAddressBody(state, { text1: 'x' }, true)).toHaveProperty('attributes', { text1: 'x' });
+  });
+
+  it('splits the errors per address', () => {
+    expect(addressErrors({ 'billingAddress.firstname': 'required', 'billingAddress.attributes.text1': 'length', 'shippingAddress.city': 'required', shopId: 'option' }, 'billingAddress'))
+      .toEqual({ address: { firstname: 'required' }, attributes: { text1: 'length' } });
+  });
+
+  it('notices changed addresses', () => {
+    const state = orderAddressState(address);
+    expect(addressChanged(state, orderAddressState(address))).toBe(false);
+    expect(addressChanged(state, { ...state, city: 'Halle' })).toBe(true);
   });
 });

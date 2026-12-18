@@ -3,13 +3,13 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Fields of a customer address (C3a2, C3a3), shown according to the basic settings of the shop.
+// Fields of an address of a customer (C3a2, C3a3) or an order (C3b4), shown according to the basic settings of the shop.
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { CustomerFormOptions } from '../api/types';
+import type { AddressFormOptions } from '../api/types';
 import type { AddressEdit } from '../customers';
 
-const props = defineProps<{ options: CustomerFormOptions; errors: Record<string, string> }>();
+const props = withDefaults(defineProps<{ options: AddressFormOptions; errors: Record<string, string>; withVatId?: boolean }>(), { withVatId: true });
 const address = defineModel<AddressEdit>({ required: true });
 const { t, te } = useI18n();
 
@@ -36,9 +36,9 @@ watch(() => address.value.countryId, (id, previous) => {
 
 <template>
   <v-row density="compact">
-    <v-col cols="12" md="4"><v-text-field v-model="address.company" :label="t('customers.company')" :error-messages="errorText('company')" /></v-col>
-    <v-col cols="12" md="4"><v-text-field v-model="address.department" :label="t('customer.department')" :error-messages="errorText('department')" /></v-col>
-    <v-col cols="12" md="4"><v-text-field v-model="address.vatId" :label="t('customer.vatId')" :error-messages="errorText('vatId')" /></v-col>
+    <v-col cols="12" :md="withVatId ? 4 : 6"><v-text-field v-model="address.company" :label="t('customers.company')" :error-messages="errorText('company')" /></v-col>
+    <v-col cols="12" :md="withVatId ? 4 : 6"><v-text-field v-model="address.department" :label="t('customer.department')" :error-messages="errorText('department')" /></v-col>
+    <v-col v-if="withVatId" cols="12" md="4"><v-text-field v-model="address.vatId" :label="t('customer.vatId')" :error-messages="errorText('vatId')" /></v-col>
     <v-col cols="12" md="4"><v-select v-model="address.salutation" :items="salutationItems" :label="t('customers.salutation')" :clearable="!settings.salutationRequired" :error-messages="errorText('salutation')" /></v-col>
     <v-col cols="12" md="8"><v-text-field v-model="address.title" :label="t('customers.title')" :error-messages="errorText('title')" /></v-col>
     <v-col cols="12" md="6"><v-text-field v-model="address.firstname" :label="t('customers.firstname')" :error-messages="errorText('firstname')" /></v-col>

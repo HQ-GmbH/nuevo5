@@ -21,13 +21,23 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\AttributeForm;
+use Nuevo5\AdminApi\Form\CustomerAddressInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Country\Country;
+use Shopware\Models\Country\State;
+use Shopware\Models\Dispatch\Dispatch;
+use Shopware\Models\Order\Billing;
 use Shopware\Models\Order\Order;
+use Shopware\Models\Order\Shipping;
+use Shopware\Models\Payment\Payment;
+use Shopware\Models\Shop\Locale;
+use Shopware\Models\Shop\Shop;
+use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
 use Throwable;
 
@@ -37,7 +47,8 @@ use Throwable;
  * fields of s_order_attributes, plus the status history.
  *
  * Changing sets only the fields sent: paid on, tracking code, shipping costs, the three comments and free text
- * fields. Order and payment status follow in C3b3 with the status mail, addresses, payment and dispatch in C3b4.
+ * fields; since C3b4 also shop, payment and dispatch method and both addresses with their free text fields (the tab
+ * "Details"). Order and payment status are changed with PUT /orders/{id}/status (C3b3).
  * Like the Ext JS backend: protection against overwriting changes of others (field "changed"), recalculation of the
  * order totals when the shipping costs change (CalculationService of the core).
  *
@@ -47,6 +58,10 @@ final class OrderDetailController
 {
     public const ATTRIBUTE_TABLE = 's_order_attributes';
 
+    public const BILLING_ATTRIBUTE_TABLE = 's_order_billingaddress_attributes';
+
+    public const SHIPPING_ATTRIBUTE_TABLE = 's_order_shippingaddress_attributes';
+
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
@@ -54,7 +69,19 @@ final class OrderDetailController
      */
     private const MAX_COMMENT = 65535;
 
-    private const FIELDS = ['clearedDate', 'trackingCode', 'invoiceShipping', 'invoiceShippingNet', 'invoiceShippingTaxRate', 'comment', 'customerComment', 'internalComment', 'attributes'];
+    private const FIELDS = [
+        'clearedDate', 'trackingCode', 'invoiceShipping', 'invoiceShippingNet', 'invoiceShippingTaxRate', 'comment',
+        'customerComment', 'internalComment', 'attributes', 'shopId', 'paymentId', 'dispatchId', 'billingAddress',
+        'shippingAddress',
+    ];
+
+    /**
+     * Table of the address, of its free text fields and the setters of the order model, per address of an order.
+     */
+    private const ADDRESSES = [
+        'billingAddress' => ['table' => 's_order_billingaddress', 'attributes' => self::BILLING_ATTRIBUTE_TABLE],
+        'shippingAddress' => ['table' => 's_order_shippingaddress', 'attributes' => self::SHIPPING_ATTRIBUTE_TABLE],
+    ];
 
     public function __construct(
         private readonly Connection $connection,
@@ -62,7 +89,35 @@ final class OrderDetailController
         private readonly CalculationServiceInterface $calculation,
         private readonly AttributeForm $attributeForm,
         private readonly OrderLabels $labels,
+        private readonly CustomerAddressInput $addressInput,
+        private readonly Shopware_Components_Snippet_Manager $snippets,
     ) {
+    }
+
+    /**
+     * Choices and settings for the address forms of an order (C3b4): salutations, countries with states, the address
+     * settings of the basic settings and the free text fields of both addresses. Shops, payment and dispatch methods
+     * come from GET /orders/filter-options.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/orders/form-options', methods: ['GET'], name: 'orders.form_options', acl: 'order:read')]
+    public function formOptions(Request $request, AdminApiContext $context): array
+    {
+        $locale = $context->getIdentity()->locale ?? null;
+        if ($locale instanceof Locale) {
+            $this->snippets->setLocale($locale);
+        }
+
+        return [
+            'salutations' => $this->addressInput->salutations($this->snippets),
+            'countries' => $this->addressInput->countries(),
+            'settings' => $this->addressInput->settings(),
+            'attributes' => [
+                'billingAddress' => $this->attributeForm->describe(self::BILLING_ATTRIBUTE_TABLE, $locale),
+                'shippingAddress' => $this->attributeForm->describe(self::SHIPPING_ATTRIBUTE_TABLE, $locale),
+            ],
+        ];
     }
 
     /**
@@ -135,9 +190,30 @@ final class OrderDetailController
         if (\array_key_exists('invoiceShippingTaxRate', $values)) {
             $order->setInvoiceShippingTaxRate($values['invoiceShippingTaxRate']);
         }
-        // As the Ext JS backend: new totals only when the shipping costs change
+        // As the Ext JS backend: new totals only when the shipping costs change (not when shop, payment or dispatch
+        // method change)
         if ($shippingBefore !== [$order->getInvoiceShipping(), $order->getInvoiceShippingNet()]) {
             $this->calculation->recalculateOrderTotals($order);
+        }
+        if (isset($values['shopId'])) {
+            $order->setShop($this->reference(Shop::class, $values['shopId']));
+        }
+        if (isset($values['paymentId'])) {
+            $order->setPayment($this->reference(Payment::class, $values['paymentId']));
+        }
+        if (isset($values['dispatchId'])) {
+            $order->setDispatch($this->reference(Dispatch::class, $values['dispatchId']));
+        }
+        $addressIds = [];
+        foreach ($checked['addresses'] as $name => $address) {
+            $entity = $name === 'billingAddress' ? $order->getBilling() : $order->getShipping();
+            if (!$entity instanceof Billing && !$entity instanceof Shipping) {
+                // orders without this address (e.g. from imports) are not completed here
+                $this->models->clear();
+                throw ProblemException::invalidFields([['field' => $name, 'code' => 'missing']]);
+            }
+            $this->applyAddress($entity, $address['address']);
+            $addressIds[$name] = (int) $entity->getId();
         }
 
         $this->connection->beginTransaction();
@@ -145,6 +221,11 @@ final class OrderDetailController
             $this->models->flush();
             if ($checked['attributes'] !== []) {
                 $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $checked['attributes']);
+            }
+            foreach ($checked['addresses'] as $name => $address) {
+                if ($address['attributes'] !== []) {
+                    $this->attributeForm->persist(self::ADDRESSES[$name]['attributes'], $addressIds[$name], $address['attributes']);
+                }
             }
             $this->connection->commit();
         } catch (Throwable $exception) {
@@ -214,7 +295,7 @@ final class OrderDetailController
     /**
      * @param array<string, mixed> $body
      *
-     * @return array{order: array<string, mixed>, attributes: array<string, mixed>}
+     * @return array{order: array<string, mixed>, attributes: array<string, mixed>, addresses: array<string, array{address: array<string, mixed>, attributes: array<string, mixed>}>}
      */
     private function check(array $body, bool $proportional): array
     {
@@ -267,6 +348,43 @@ final class OrderDetailController
             }
         }
 
+        // All shops, payment and dispatch methods, also inactive ones, as in the Ext JS backend
+        foreach (['shopId' => 's_core_shops', 'paymentId' => 's_core_paymentmeans', 'dispatchId' => 's_premium_dispatch'] as $name => $table) {
+            if (!\array_key_exists($name, $body)) {
+                continue;
+            }
+            $value = $body[$name];
+            // $table is one of the constants above, never input
+            if (!\is_int($value) || $this->connection->fetchOne('SELECT 1 FROM ' . $table . ' WHERE id = ?', [$value]) === false) {
+                $errors[] = ['field' => $name, 'code' => 'option'];
+            } else {
+                $order[$name] = $value;
+            }
+        }
+
+        $addresses = [];
+        foreach (self::ADDRESSES as $name => $definition) {
+            if (!\array_key_exists($name, $body)) {
+                continue;
+            }
+            $input = $body[$name];
+            if (\is_array($input) && $name === 'shippingAddress' && \array_key_exists('vatId', $input)) {
+                // only the billing address of an order has a VAT id
+                $errors[] = ['field' => $name . '.vatId', 'code' => 'unknown'];
+                unset($input['vatId']);
+            }
+            $result = $this->addressInput->check($input, $name . '.', ['attributes']);
+            array_push($errors, ...$result['errors']);
+            $addressAttributes = [];
+            if (\is_array($input) && \array_key_exists('attributes', $input)) {
+                $fields = $this->attributeForm->describe($definition['attributes'], null)['fields'];
+                $checked = $this->attributeForm->validate($fields, $input['attributes'], $name . '.attributes.');
+                $addressAttributes = $checked['values'];
+                array_push($errors, ...$checked['errors']);
+            }
+            $addresses[$name] = ['address' => $result['address'], 'attributes' => $addressAttributes];
+        }
+
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
@@ -279,7 +397,7 @@ final class OrderDetailController
             throw ProblemException::invalidFields($errors);
         }
 
-        return ['order' => $order, 'attributes' => $attributes];
+        return ['order' => $order, 'attributes' => $attributes, 'addresses' => $addresses];
     }
 
     /**
@@ -347,8 +465,8 @@ final class OrderDetailController
                 'email' => self::text($row['email']),
                 'customerGroup' => $row['customergroup'] !== null ? ['key' => (string) $row['customergroup'], 'name' => (string) ($row['customergroup_name'] ?? $row['customergroup'])] : null,
             ],
-            'billingAddress' => $this->address('s_order_billingaddress', $id),
-            'shippingAddress' => $this->address('s_order_shippingaddress', $id),
+            'billingAddress' => $this->address('billingAddress', $id, $context),
+            'shippingAddress' => $this->address('shippingAddress', $id, $context),
             'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributes),
         ];
     }
@@ -356,11 +474,12 @@ final class OrderDetailController
     /**
      * @return array<string, mixed>|null
      */
-    private function address(string $table, int $orderId): ?array
+    private function address(string $name, int $orderId, AdminApiContext $context): ?array
     {
-        // $table is one of two constants above, never input
+        $definition = self::ADDRESSES[$name];
+        // the table is one of the constants above, never input
         $row = $this->connection->fetchAssociative(
-            'SELECT a.*, c.countryname, st.name AS state_name FROM ' . $table . ' a
+            'SELECT a.*, c.countryname, st.name AS state_name FROM ' . $definition['table'] . ' a
              LEFT JOIN s_core_countries c ON c.id = a.countryID
              LEFT JOIN s_core_countries_states st ON st.id = a.stateID
              WHERE a.orderID = ?',
@@ -383,11 +502,65 @@ final class OrderDetailController
             'zipcode' => (string) $row['zipcode'],
             'city' => (string) $row['city'],
             'state' => self::text($row['state_name']),
+            'stateId' => $row['stateID'] !== null && (int) $row['stateID'] > 0 ? (int) $row['stateID'] : null,
             'country' => self::text($row['countryname']),
-            'phone' => self::text($row['phone'] ?? null),
+            'countryId' => (int) $row['countryID'] > 0 ? (int) $row['countryID'] : null,
+            'phone' => self::text($row['phone']),
             // only the billing address has a VAT id
             'vatId' => self::text($row['ustid'] ?? null),
+            'attributes' => $this->attributeForm->values(
+                $definition['attributes'],
+                (int) $row['id'],
+                $this->attributeForm->describe($definition['attributes'], $context->getIdentity()->locale ?? null)['fields']
+            ),
         ];
+    }
+
+    /**
+     * Sets a checked address (values of {@see CustomerAddressInput::check}) on the address of the order. Fields that
+     * were not sent are emptied: the address is always sent whole, as the forms of the Ext JS backend did.
+     *
+     * @param array<string, mixed> $address
+     */
+    private function applyAddress(Billing|Shipping $entity, array $address): void
+    {
+        $text = static fn (string $name): string => (string) ($address[$name] ?? '');
+        $entity->setSalutation($text('salutation'));
+        $entity->setTitle($text('title'));
+        $entity->setCompany($text('company'));
+        $entity->setDepartment($text('department'));
+        $entity->setFirstName($text('firstname'));
+        $entity->setLastName($text('lastname'));
+        $entity->setStreet($text('street'));
+        $entity->setAdditionalAddressLine1($text('additionalAddressLine1'));
+        $entity->setAdditionalAddressLine2($text('additionalAddressLine2'));
+        $entity->setZipCode($text('zipcode'));
+        $entity->setCity($text('city'));
+        $entity->setPhone($text('phone'));
+        if ($entity instanceof Billing) {
+            $entity->setVatId($text('vatId'));
+        }
+        $entity->setCountry($this->reference(Country::class, (int) $address['country']));
+        $entity->setState(\is_int($address['state'] ?? null) ? $this->reference(State::class, $address['state']) : null);
+    }
+
+    /**
+     * Reference to a record whose id was checked before.
+     *
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function reference(string $class, int $id): object
+    {
+        $entity = $this->models->getReference($class, $id);
+        if ($entity === null) {
+            throw ProblemException::notFound('Unknown record.');
+        }
+
+        return $entity;
     }
 
     /**
