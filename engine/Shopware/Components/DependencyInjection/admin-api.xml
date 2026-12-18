@@ -287,5 +287,11 @@
             <argument type="service" id="Nuevo5\AdminApi\PluginConfig\PluginConfigService"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderWithdrawalController" class="Nuevo5\AdminApi\Controller\OrderWithdrawalController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Withdrawal\WithdrawalService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
     </services>
 </container>

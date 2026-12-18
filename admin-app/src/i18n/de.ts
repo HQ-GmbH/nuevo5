@@ -904,6 +904,16 @@ export default {
     apply: 'Übernehmen',
     sourceOnly: 'Nur im Quelltext bearbeitbar, weil der visuelle Editor folgendes Markup entfernen würde: {markup}',
   },
+  withdrawal: {
+    title: 'Widerrufe',
+    receivedAt: 'Eingegangen am',
+    name: 'Name',
+    email: 'E-Mail-Adresse',
+    extent: 'Umfang',
+    wholeOrder: 'gesamte Bestellung',
+    receipt: 'Eingangsbestätigung',
+    receiptMissing: 'nicht versendet',
+  },
   about: { open: 'Über nuevo5', title: 'Über nuevo5', close: 'Schließen' },
   error: { generic: 'Es ist ein Fehler aufgetreten.' },
 };

@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_account_order_item_overview_row"}
     <div class="order--item panel--tr">
 
@@ -112,6 +114,16 @@
                    data-collapseTarget="#order{$offerPosition.ordernumber}">
                     {s name="OrderActionSlide"}{/s}
                 </a>
+                {block name="frontend_account_order_item_actions_withdrawal"}
+                    {if {config name=nuevo5WithdrawalFunction default=true}}
+                        {s name="WithdrawalButton" namespace="frontend/withdrawal/index" assign="snippetWithdrawalButton"}Vertrag widerrufen{/s}
+                        <a href="{url controller=withdrawal action=index order=$offerPosition.ordernumber}"
+                           aria-label="{$snippetWithdrawalButton|escape}: {$offerPosition.ordernumber|escape}"
+                           class="btn is--small withdrawal--order-button">
+                            {$snippetWithdrawalButton}
+                        </a>
+                    {/if}
+                {/block}
             </div>
         {/block}
     </div>

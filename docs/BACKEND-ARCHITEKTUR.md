@@ -294,6 +294,10 @@ C3b7 (Stapelverarbeitung, abgebrochene Bestellungen) im Vergleich mit dem Ext-JS
 - Erstes Beispiel: HQ Enterprise Suche (`HQGmbHEnterpriseSearch`), Route `hq-enterprise-search`, Endpunkte in `custom/project/HQGmbHEnterpriseSearch/Resources/admin-api/openapi.yaml`. Neuaufbau des Index und Abgleich des Backlogs laufen in Schritten (eine Anfrage je Schritt, Fortschritt in der Seite), wie die Kundenstreams; eine Warteschlange des Kerns gibt es noch nicht.
 - Später (offen): Vue-Code aus Plugins laden, ohne das neue Backend neu zu bauen.
 
+Widerrufe (Roadmap R1, § 356a BGB), neu gegenüber dem Ext-JS-Modul:
+- Die Bestellseite zeigt die über die Widerrufsfunktion der Storefront eingegangenen Erklärungen der Bestellung in einer eigenen Karte (nur wenn es welche gibt): Eingang mit Sekunden, Name, E-Mail-Adresse, Umfang, Versand der Eingangsbestätigung. Admin-API `GET /v1/orders/{id}/withdrawals`, Recht `order` `read`.
+- Im Ext-JS-Modul steht ein Vermerk mit Datum und Uhrzeit im internen Kommentar der Bestellung; `changed` der Bestellung wird dabei gesetzt, damit offene Bearbeitungen den Vermerk nicht unbemerkt überschreiben.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

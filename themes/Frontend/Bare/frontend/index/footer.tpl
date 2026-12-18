@@ -11,6 +11,11 @@
 {block name='frontend_index_footer_copyright'}
     <div class="footer--bottom">
 
+        {* Withdrawal function (§ 356a BGB) *}
+        {block name='frontend_index_footer_withdrawal'}
+            {include file="frontend/withdrawal/button.tpl"}
+        {/block}
+
         {* Vat info *}
         {block name='frontend_index_footer_vatinfo'}
             <div class="footer--vat-info">

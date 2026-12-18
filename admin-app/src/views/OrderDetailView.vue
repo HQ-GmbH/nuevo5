@@ -18,6 +18,7 @@ import OrderDocuments from '../components/OrderDocuments.vue';
 import OrderItems from '../components/OrderItems.vue';
 import OrderMailDialog from '../components/OrderMailDialog.vue';
 import OrderStatusDialog from '../components/OrderStatusDialog.vue';
+import OrderWithdrawals from '../components/OrderWithdrawals.vue';
 import { attributeFormFields, formatMoney } from '../customers';
 import { changedValues, errorsByField, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -427,6 +428,8 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
             <p v-if="order.customer.customerGroup">{{ order.customer.customerGroup.name }}</p>
           </v-card-text>
         </v-card>
+
+        <OrderWithdrawals :order-id="order.id" />
 
       </v-col>
     </v-row>

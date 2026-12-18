@@ -904,6 +904,16 @@ export default {
     apply: 'Apply',
     sourceOnly: 'Editable as source only, because the visual editor would remove this markup: {markup}',
   },
+  withdrawal: {
+    title: 'Withdrawals',
+    receivedAt: 'Received on',
+    name: 'Name',
+    email: 'Email address',
+    extent: 'Extent',
+    wholeOrder: 'entire order',
+    receipt: 'Acknowledgement of receipt',
+    receiptMissing: 'not sent',
+  },
   about: { open: 'About nuevo5', title: 'About nuevo5', close: 'Close' },
   error: { generic: 'An error occurred.' },
 };

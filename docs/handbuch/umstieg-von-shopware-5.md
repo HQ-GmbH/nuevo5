@@ -194,6 +194,7 @@ Bevor Du den Wartungsmodus ausschaltest (mit Deiner IP-Adresse als Ausnahme):
 - **Backend:** anmelden, Bestellungen, Kunden und Artikel öffnen.
 - **Belege:** eine Probe-Rechnung erzeugen und ansehen (Belege entstehen jetzt mit Dompdf).
 - **Plugins:** vorher deaktivierte Plugins nur einzeln wieder aktivieren, wenn es dafür eine passende Fassung gibt, und nach jedem Plugin Storefront und Bestellung prüfen.
+- **Widerrufsfunktion:** Unten auf jeder Seite steht jetzt die Schaltfläche „Vertrag widerrufen“ (gesetzlich vorgeschrieben seit 19.06.2026, § 356a BGB). Einen Testwiderruf mit Deiner eigenen E-Mail-Adresse absenden und prüfen, ob die Eingangsbestätigung ankommt. In der Widerrufsbelehrung den Satz „Sie können Ihr Widerrufsrecht auch online unter … ausüben …“ mit der Adresse `/withdrawal` Deines Shops ergänzen. Nur reine B2B-Shops schalten die Funktion ab (Grundeinstellungen > Storefront > Bestellabschluss). Einzelheiten: [`STICHPUNKTE.md`](./STICHPUNKTE.md#widerrufsfunktion).
 - **Protokolle:** `var/log/` auf neue Fehlermeldungen prüfen.
 - **Systeminfo:** Backend > Einstellungen > Systeminfo zeigt die Systemvoraussetzungen.
 - Wenn alles passt: **Wartungsmodus ausschalten.**

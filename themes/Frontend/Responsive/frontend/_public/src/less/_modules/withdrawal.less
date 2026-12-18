@@ -1,0 +1,113 @@
+/*
+nuevo5 – modified version of Shopware 5
+Copyright (c) 2026 HQ GmbH and contributors
+SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+Withdrawal function
+==========================================
+Button "Vertrag widerrufen" in the footer and the pages of the withdrawal function (section 356a BGB,
+docs/ROADMAP.md R1). Error texts use a darker shade of the error colour for a contrast of at least 4.5:1.
+*/
+
+.footer--withdrawal {
+    .unitize-padding(10, 0, 15, 0);
+    text-align: center;
+
+    .withdrawal--button {
+        .unitize(font-size, 15);
+    }
+}
+
+.withdrawal--order-button {
+    .unitize-margin(5, 0, 0, 0);
+}
+
+.withdrawal--content {
+    .unitize-padding(20, 20, 30, 20);
+    max-width: 760px;
+
+    .withdrawal--title {
+        .unitize(font-size, 26);
+        .unitize-margin(0, 0, 10, 0);
+    }
+
+    .withdrawal--intro,
+    .withdrawal--required-hint,
+    .withdrawal--privacy,
+    .withdrawal--note {
+        .unitize-margin(0, 0, 20, 0);
+    }
+
+    .withdrawal--errors {
+        .unitize-margin(0, 0, 20, 0);
+    }
+
+    .withdrawal--field {
+        .unitize-margin(0, 0, 20, 0);
+        border: 0;
+        padding: 0;
+
+        label,
+        legend {
+            display: block;
+            font-weight: @font-bold-weight;
+            .unitize-margin(0, 0, 5, 0);
+        }
+
+        .withdrawal--input,
+        .withdrawal--select,
+        .withdrawal--textarea {
+            width: 100%;
+        }
+    }
+
+    .withdrawal--checkbox {
+        .unitize-margin(0, 0, 8, 0);
+
+        label {
+            display: inline;
+            font-weight: @font-base-weight;
+            .unitize-margin(0, 0, 0, 5);
+        }
+    }
+
+    .withdrawal--hint {
+        .unitize(font-size, 14);
+        .unitize-margin(5, 0, 0, 0);
+    }
+
+    .withdrawal--field-error {
+        color: darken(@highlight-error, 15%);
+        font-weight: @font-bold-weight;
+        .unitize-margin(5, 0, 0, 0);
+    }
+
+    .withdrawal--statement {
+        font-weight: @font-bold-weight;
+    }
+
+    .withdrawal--facts {
+        margin: 0;
+
+        dt {
+            font-weight: @font-bold-weight;
+            .unitize-margin(10, 0, 0, 0);
+        }
+
+        dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .withdrawal--summary {
+        .unitize-margin(0, 0, 20, 0);
+    }
+
+    .withdrawal--actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+    }
+}
