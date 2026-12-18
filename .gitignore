@@ -111,6 +111,9 @@ Thumbs.db
 # nuevo5: generator for the PHP function data of the plugin migration rules
 !/build/plugin-migration/
 !/build/plugin-migration/**
+# nuevo5: checks of the test shops after an update (build/testshop/README.md)
+!/build/testshop/
+!/build/testshop/**
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules
