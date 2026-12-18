@@ -22,6 +22,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Exception;
+use Nuevo5\Components\Withdrawal\WithdrawalService;
 use Nuevo5\Controllers\Frontend\WithdrawalController;
 use Shopware\Tests\Functional\Components\Withdrawal\WithdrawalFixtureTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -66,7 +67,7 @@ class WithdrawalTest extends ControllerTestCase
         $this->dispatch('/withdrawal');
 
         static::assertSame(200, $this->Response()->getHttpResponseCode());
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertStringContainsString('Vertrag widerrufen', $body);
         static::assertStringContainsString('name="orderNumber"', $body);
         static::assertStringContainsString('name="email"', $body);
@@ -82,7 +83,7 @@ class WithdrawalTest extends ControllerTestCase
 
         // step 1: summary with the confirmation button, nothing stored yet
         $this->post('/withdrawal/confirm', $values);
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertStringContainsString('Widerruf bestätigen', $body);
         static::assertStringContainsString('Max Mustermann', $body);
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_nuevo5_withdrawal WHERE order_number = ?', [$this->number]));
@@ -105,7 +106,7 @@ class WithdrawalTest extends ControllerTestCase
         $this->reset();
         $this->Request()->setMethod(Request::METHOD_GET);
         $this->dispatch('/withdrawal/finish');
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertStringContainsString('Widerruf eingegangen', $body);
         static::assertStringContainsString((new DateTimeImmutable((string) $row['received_at']))->format('H:i:s'), $body);
     }
@@ -114,7 +115,7 @@ class WithdrawalTest extends ControllerTestCase
     {
         $this->post('/withdrawal/confirm', ['token' => $this->token(), 'name' => '', 'email' => 'no-address', 'orderNumber' => '']);
 
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertStringContainsString('role="alert"', $body);
         static::assertStringContainsString('aria-invalid="true"', $body);
         static::assertStringNotContainsString('withdrawal--confirm"', $body);
@@ -135,7 +136,7 @@ class WithdrawalTest extends ControllerTestCase
         $this->loginCustomer();
 
         $this->dispatch('/withdrawal?order=' . $this->number);
-        $body = (string) $this->Response()->getBody();
+        $body = $this->body();
         static::assertStringContainsString('value="test@example.com"', $body, 'filled in from the account');
         static::assertStringContainsString('<select id="withdrawal-order"', $body);
         foreach ($this->positionIds($this->connection, $orderId) as $positionId) {
@@ -145,13 +146,25 @@ class WithdrawalTest extends ControllerTestCase
 
     public function testDisabledFunctionIsNotFound(): void
     {
-        $this->getContainer()->get('config')->offsetSet('nuevo5WithdrawalFunction', false);
-        $this->expectException(Enlight_Controller_Exception::class);
+        $config = $this->getContainer()->get('config');
+        $service = $this->getContainer()->get(WithdrawalService::class);
+        $config->offsetSet('nuevo5WithdrawalFunction', false);
         try {
-            $this->dispatch('/withdrawal');
+            static::assertFalse($service->isActive());
+            $this->expectException(Enlight_Controller_Exception::class);
+            $this->expectExceptionCode(404);
+            (new WithdrawalController($service))->preDispatch();
         } finally {
-            $this->getContainer()->get('config')->offsetSet('nuevo5WithdrawalFunction', true);
+            $config->offsetSet('nuevo5WithdrawalFunction', true);
         }
+    }
+
+    private function body(): string
+    {
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+
+        return $body;
     }
 
     private function token(): string

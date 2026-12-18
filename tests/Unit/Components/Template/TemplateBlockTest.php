@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Template;
@@ -150,8 +153,8 @@ class TemplateBlockTest extends TestCase
             'frontend_index_breadcrumb' => 9,
             'frontend_index_breadcrumb_inner' => 2,
             'frontend_index_checkout_actions' => 2,
-            'frontend_index_content' => 42,
-            'frontend_index_content_left' => 17,
+            'frontend_index_content' => 45,
+            'frontend_index_content_left' => 20,
             'frontend_index_content_main_classes' => 3,
             'frontend_index_content_right' => 8,
             'frontend_index_content_top' => 5,
@@ -168,9 +171,9 @@ class TemplateBlockTest extends TestCase
             'frontend_index_header_meta_description_twitter' => 5,
             'frontend_index_header_meta_http_tags' => 2,
             'frontend_index_header_meta_keywords' => 9,
-            'frontend_index_header_meta_robots' => 4,
+            'frontend_index_header_meta_robots' => 7,
             'frontend_index_header_meta_tags_opengraph' => 8,
-            'frontend_index_header_title' => 11,
+            'frontend_index_header_title' => 14,
             'frontend_index_left_categories' => 3,
             'frontend_index_left_last_articles' => 3,
             'frontend_index_logo_container' => 2,
