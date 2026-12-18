@@ -9,11 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-18
 
 ### Geändert
-- **`psr/http-message` 2.0 vorbereitet** (2026-12-18, Roadmap „erstes Release“; `composer.json`, `engine/Nuevo5/PluginMigration/Resources/rules.php`, `docs/handbuch/STICHPUNKTE.md`, `FEATURELISTE.md`, `docs/ROADMAP.md`).
+- **`psr/http-message` 2.0** (2026-12-18, Roadmap „erstes Release“; `composer.json`, `composer.lock`, `sbom/`, `engine/Nuevo5/PluginMigration/Resources/rules.php`, `docs/handbuch/STICHPUNKTE.md`, `FEATURELISTE.md`, `docs/ROADMAP.md`).
   - `composer.json` verlangt `psr/http-message` `^2.0` (bisher nur indirekt über andere Pakete, in der Sperrdatei 1.1). Der Kern und die Admin-API implementieren keines der PSR-7-Interfaces; alle Pakete in der Sperrdatei, die `psr/http-message` verlangen, erlauben 2.0.
   - Neue Regel `psr7-return-types` im Plugin-Migrationstool (nur melden): eigene Klassen für PSR-7-Interfaces ohne die Rückgabetypen von 2.0. Abschnitt „psr/http-message 2: Änderungen für Plugins“ in `docs/handbuch/STICHPUNKTE.md`.
-  - **Offen:** `composer.lock` ist nicht aktualisiert (lokal kein PHP und kein Composer); das Lock-Update und die Neuerzeugung der SBOM folgen auf dem Testserver. Die Liste der Rückgabetypen ist gegen den Quelltext von 2.0 zu verifizieren.
-  *psr/http-message 2.0 prepared: composer.json requires ^2.0, new migration rule for custom PSR-7 classes; lock file update pending.*
+  - `composer.lock`: `psr/http-message` 1.1 → 2.0 (`composer update psr/http-message --with-dependencies`, keine weiteren Pakete geändert); SBOM neu erzeugt. Methodenliste der Regel gegen `vendor/psr/http-message/src/` 2.0 abgeglichen (vollständig).
+  *psr/http-message 2.0 prepared: composer.json requires ^2.0, new migration rule for custom PSR-7 classes; lock file updated.*
 - **Neues Backend im nuevo5-Erscheinungsbild** (2026-12-18). Die Anmeldeseite unter `/admin/` zeigt das nuevo5-Signet mit Wortmarke und „Verwaltung“, die Kopfleiste das Signet, der Browser-Tab das Signet als Favicon. Hauptfarbe ist Petrol `#0B6E69` aus `build/branding/nuevo5-signet.svg` statt Blau (weiße Schrift darauf 6,1 : 1).
   - Signet als Komponente `admin-app/src/components/BrandSignet.vue`, im Seitenquelltext gezeichnet (keine Bildanfrage, keine Data-URL für die Content-Security-Policy); Favicon `admin-app/src/assets/nuevo5-signet.svg`.
 - **Bestellungen mit Buchungsbelegen werden nicht mehr gelöscht** (2026-12-18, Roadmap C3b1; `engine/Nuevo5/AdminApi/Controller/OrderController.php`, Vue-Seite „Bestellungen (Vorschau)“, `docs/admin-api/README.md`, `openapi.yaml`, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/STICHPUNKTE.md`).

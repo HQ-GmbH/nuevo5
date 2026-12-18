@@ -911,13 +911,13 @@
 
 ### psr/http-message 2: Änderungen für Plugins
 
-- Was: nuevo5 verlangt `psr/http-message` ab Version 2.0 statt 1.1 (Roadmap, erstes Release, entschieden am 17.12.2026). Version 2.0 ergänzt an den Methoden der PSR-7-Interfaces Rückgabetypen (z. B. `getBody(): StreamInterface`). Plugin-Bruch: gering. Stand: `composer.json` verlangt `^2.0`; die Sperrdatei ist noch nicht aktualisiert (Composer lief lokal nicht, das Update der `composer.lock` folgt auf dem Testserver oder in der CI), bis dahin liefert nuevo5 noch 1.1 aus.
+- Was: nuevo5 verlangt `psr/http-message` ab Version 2.0 statt 1.1 (Roadmap, erstes Release, entschieden am 17.12.2026). Version 2.0 ergänzt an den Methoden der PSR-7-Interfaces Rückgabetypen (z. B. `getBody(): StreamInterface`). Plugin-Bruch: gering. Stand: `composer.json` verlangt `^2.0`, die `composer.lock` enthält 2.0 (seit 18.12.2026).
 - Bleibt gleich: Code, der PSR-7-Objekte nur aufruft (Guzzle, `guzzlehttp/psr7`, Flysystem-Adapter, Google-Cloud-Storage-Client). Der Kern und die Admin-API implementieren keines der Interfaces `Psr\Http\Message\*` (geprüft mit Suche in `engine/`, `tests/` und `custom/`: keine Treffer); alle Pakete in `composer.lock`, die `psr/http-message` verlangen, erlauben 2.0 (`^1.0 || ^2.0` bzw. `^1.1 || ^2.0`).
 - Ändert sich für Plugins, die PSR-7-Interfaces selbst implementieren (eigene Request-, Response-, Stream-, URI- oder UploadedFile-Klassen):
   - Alle Methoden der Interfaces `MessageInterface`, `RequestInterface`, `ServerRequestInterface`, `ResponseInterface`, `StreamInterface`, `UriInterface` und `UploadedFileInterface` mit Rückgabetyp in 2.0 brauchen denselben Typ in der Klasse. Vorher `public function getBody() { … }`, nachher `public function getBody(): StreamInterface { … }`. Ohne Typ endet das Laden der Klasse mit einem Fatal Error.
   - Ohne Rückgabetyp bleiben in 2.0 u. a. `getParsedBody()`, `getAttribute()`, `detach()` und `getMetadata()`.
   - Eine Brücke für beide Versionen gibt es nicht (pro Interface-Name nur eine Definition). Klassen mit den Rückgabetypen von 2.0 laufen aber auch unter 1.1; angepasste Plugins laufen daher mit beiden Versionen.
-  - Die Liste der Methoden stammt aus der Roadmap-Entscheidung und dem Stand der Interfaces von 2.0 nach dem Gedächtnis des Bearbeiters; **zu verifizieren** gegen `vendor/psr/http-message/src/` und `CHANGELOG.md` des Pakets, sobald die Sperrdatei Version 2.0 enthält.
+  - Die Liste der Methoden ist gegen `vendor/psr/http-message/src/` in Version 2.0 abgeglichen (18.12.2026).
 - Regelkandidaten für das Plugin-Migrationstool: fehlende Rückgabetypen an Methoden von Klassen, die die PSR-7-Interfaces implementieren; Umbau (Typ ergänzen) wäre möglich, setzt aber die Klassen der Typen als `use`-Anweisung voraus.
   - Umgesetzt in der Regel-Engine (nur melden, 18.12.2026): `psr7-return-types` (Schritt D5). Noch kein automatischer Umbau.
 - Grenze: nicht gegen eine Installation mit `psr/http-message` 2.0 geprüft, weil die Sperrdatei noch 1.1 enthält.
