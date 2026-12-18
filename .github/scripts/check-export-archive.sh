@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks the release archive (git archive, .gitattributes export-ignore): the top-level build/
-# folder stays out, while nested build/ folders that are source code (e.g. admin-app/build/) stay in.
+# folder stays out, while nested build/ folders that are source code (e.g. admin-app/build/) stay in,
+# and every script composer.json runs is included.
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
@@ -24,6 +25,15 @@ while IFS= read -r dir; do
         failed=1
     fi
 done < <(git ls-files | grep -E '^.+/build/' | grep -vE '^(vendor|tests)/|/tests/' | sed -E 's#^(.+/build)/.*#\1#' | sort -u)
+
+# Every script that composer.json runs (scripts section) must reach the archive, because
+# composer install runs in the unpacked archive too.
+while IFS= read -r script; do
+    if ! grep -qx "${script}" "$list"; then
+        echo "::error::${script} is run by composer.json but missing from the release archive."
+        failed=1
+    fi
+done < <(grep -oE '"\./[^" ]+\.sh' composer.json | sed 's#^"\./##' | sort -u)
 
 if [ "$failed" -ne 0 ]; then
     exit 1

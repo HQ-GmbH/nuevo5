@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-18
 
 ### Geändert
+- **Composer-Nachlaufskript liegt in `bin/` statt `build/`** (2026-12-18; `bin/composer-post-install.sh`, `composer.json`, `.github/scripts/check-export-archive.sh`)
+  - `composer install` im entpackten Release-Archiv brach ab (Exit 127), weil `build/` per `export-ignore` nicht im Archiv ist, `composer.json` das Skript aber von dort aufrief. Das Skript liegt jetzt in `bin/` und dient auch als `post-update-cmd`; `build/composer-post-update-cmd.sh` entfällt.
+  - Die CI prüft jetzt zusätzlich, dass jedes Skript aus dem `scripts`-Abschnitt von `composer.json` im Release-Archiv enthalten ist.
+  *Composer post-install script moved from build/ to bin/ so composer install works in the release archive; CI checks this.*
 - **Neues Backend: Mail-Dialog der Bestellungen bietet alle Vorlagen wie im klassischen Modul** (2026-12-18, Roadmap C3b3; `engine/Nuevo5/AdminApi/Controller/OrderStatusController.php`, `tests/Functional/AdminApi/OrderApiTest.php`, `docs/admin-api/README.md`, `docs/admin-api/openapi.yaml`, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/STICHPUNKTE.md`, `FEATURELISTE.md`).
   - `GET /v1/orders/mail-templates` liefert alle Vorlagen mit Mailtyp „Dokument“ (auch selbst angelegte oder von Plugins, unter beliebigem Namen) und „Status“ statt einer festen Namensliste; `GET` und `POST /v1/orders/{id}/mail` prüfen die Vorlage gegen dieselbe Auswahl. Zusätzlich, abweichend vom Ext-JS-Modul, die im Mail-Modul selbst angelegten Vorlagen (Mailtyp „Benutzer“; Entscheidung 18.12.2026), gerendert mit den Bestellvariablen. Systemvorlagen (Registrierung, Newsletter usw.) bleiben ausgeschlossen. Rendern, Variablen und Ereignisse unverändert über `sOrder::createStatusMail`.
   *New backend: the order mail dialog offers all templates of the classic module, including custom document templates.*
