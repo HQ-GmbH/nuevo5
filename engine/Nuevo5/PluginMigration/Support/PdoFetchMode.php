@@ -33,7 +33,7 @@ use PhpParser\Node\Scalar\Int_;
 final class PdoFetchMode
 {
     /**
-     * @param array<Node\Arg|Node\VariadicPlaceholder> $args
+     * @param array<Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $args
      * @param callable(Node\Name): string              $className resolves a class name node to its fully qualified name
      */
     public static function canonical(array $args, callable $className): ?string
