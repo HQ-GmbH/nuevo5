@@ -39,6 +39,8 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
     git config user.email "<ID>+<login>@users.noreply.github.com"
     ```
   - Keine fremden Identitäten und keine automatisch erzeugten Autorenangaben oder Trailer von Werkzeugen (z. B. zusätzliche `Co-Authored-By`-Zeilen oder „Generated with …“).
+  - **Pull Requests, Kommentare, Reviews und Issues nur mit dem eigenen GitHub-Konto** (Weboberfläche oder `gh` mit eigenem Token), nie über die GitHub-App eines Code-Assistenten oder KI-Werkzeugs. GitHub zeigt sonst dauerhaft „with <App>“ neben dem Namen, das lässt sich nachträglich nicht entfernen.
+  - Nirgends im Repository und auf GitHub Werbung oder Hinweise auf solche Werkzeuge: nicht in Commits, Commit-Texten, Branch-Namen, PR-Titeln und -Beschreibungen, Kommentaren, Dateien und Dateinamen. Geprüft vom Workflow „Herkunft“ (`.github/workflows/provenance.yml`, `.github/scripts/check-provenance.sh`).
 - **Nie direkt auf `main` arbeiten.** Jede Arbeit läuft auf einem Branch (`feature/…`, `fix/…`, `docs/…`, `ci/…`) mit **sofort geöffnetem Draft-PR**.
 - **Zwischenstände pushen**, damit jederzeit jemand anderes übernehmen kann.
 - **Mergen nur bei grüner CI** (`.github/workflows/ci.yml`). Befunde werden behoben, nicht unterdrückt. Gemergt wird per Merge-Commit `Merge PR #<n>: …`.

@@ -6,9 +6,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 *All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
 
-## [Unreleased] – Stand 2026-12-17
+## [Unreleased] – Stand 2026-12-18
 
 ### Hinzugefügt
+- **Herkunftsprüfung für Pull Requests** (2026-12-18; `.github/workflows/provenance.yml`, `.github/scripts/check-provenance.sh`, `CONTRIBUTING.md` Abschnitt 8, `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 10). Der Workflow „Herkunft“ schlägt fehl, wenn ein PR, Kommentar oder Review über die GitHub-App eines Werkzeugs angelegt wurde oder wenn PR-Texte, Branch-Name, Commits oder geänderte Dateien einen Code-Assistenten oder ein KI-Werkzeug nennen. Er läuft auch bei geänderten PR-Texten und neuen Kommentaren. Anlass: Mehrere PRs waren über eine solche App angelegt worden. PRs bis #97 sind nur von der App-Prüfung ausgenommen.
 - **Roadmap: `psr/http-message` 2.0 im ersten Release** (2026-12-17, Phase D): Wechsel von 1.1 auf 2.0 nach C1a, mit einer Regel samt Umbau im Plugin-Migrationstool, die in Plugins fehlende Rückgabetypen der PSR-7-Interfaces ergänzt. Nur Dokumentation. *Roadmap: psr/http-message 2.0 in the first release.*
 - **Admin-API, Schritt C1a: Kern mit Anmeldung, Rechten und Menü** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`). Grundlage des neuen Backends.
   - Neuer Namensraum `Nuevo5\AdminApi` (`engine/Nuevo5/AdminApi/`): Routen per PHP-Attribut `AdminRoute` (Pfad, Methoden, Name, Rechte, Version), Laden mit `symfony/routing` 7.4 (neue Abhängigkeit, MIT), Verarbeitung vor dem Enlight-Dispatch in `Shopware\Kernel::handle()` für Anfragen unter `/admin-api/`.
