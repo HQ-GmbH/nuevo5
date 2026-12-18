@@ -425,6 +425,65 @@ export interface CustomerSalesChart {
   months: { month: string; amount: number; count: number }[];
 }
 
+// Orders (C3b1)
+
+/** Row of the order list (GET /v1/orders). */
+export interface OrderListItem {
+  id: number;
+  number: string;
+  orderTime: string | null;
+  invoiceAmount: number;
+  currency: string;
+  transactionId: string | null;
+  payment: { id: number; name: string } | null;
+  dispatch: { id: number; name: string } | null;
+  shop: { id: number; name: string } | null;
+  /** Empty texts are null; name and company from the billing address of the order. */
+  customer: { id: number; deleted: boolean; number: string | null; email: string | null; company: string | null; firstname: string; lastname: string };
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  comment: string | null;
+  customerComment: string | null;
+  internalComment: string | null;
+}
+
+/** Choices of the filter panel (GET /v1/orders/filter-options). */
+export interface OrderFilterOptions {
+  orderStates: Array<{ id: number; name: string }>;
+  paymentStates: Array<{ id: number; name: string }>;
+  payments: Array<{ id: number; name: string; active: boolean }>;
+  dispatches: Array<{ id: number; name: string; active: boolean }>;
+  shops: Array<{ id: number; name: string }>;
+  countries: Array<{ id: number; name: string }>;
+  customerGroups: Array<{ key: string; name: string }>;
+  suppliers: Array<{ id: number; name: string }>;
+  partners: Array<{ id: string; name: string }>;
+}
+
+/** Position of an order (GET /v1/orders/{id}/positions). */
+export interface OrderPosition {
+  id: number;
+  articleId: number | null;
+  number: string;
+  name: string;
+  quantity: number;
+  price: number;
+  total: number;
+  taxRate: number;
+  mode: number;
+  status: { id: number; name: string };
+  inStock: number | null;
+}
+
+/** Document of an order (GET /v1/orders/{id}/documents). */
+export interface OrderDocument {
+  id: number;
+  date: string;
+  type: { id: number; name: string };
+  number: string;
+  amount: number;
+}
+
 // Customer streams (C3a6)
 
 /** One condition of a stream: type plus the parameters listed for it in the form options. */

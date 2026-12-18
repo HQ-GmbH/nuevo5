@@ -141,7 +141,7 @@ final class ListDefinition
         if ($query->search !== null) {
             $parameter = $builder->createNamedParameter('%' . self::escapeLike($query->search) . '%');
             $builder->andWhere($builder->expr()->or(...array_map(
-                static fn (ListColumn $column): string => $column->expression . ' LIKE ' . $parameter,
+                static fn (ListColumn $column): string => self::linked($column, $column->expression . ' LIKE ' . $parameter),
                 $this->searchColumns()
             )));
         }
@@ -272,6 +272,22 @@ final class ListDefinition
      * @param string|int|bool|list<string|int> $value
      */
     private static function condition(QueryBuilder $builder, ListColumn $column, string $operator, string|int|bool|array $value): string
+    {
+        return self::linked($column, self::comparison($builder, $column, $operator, $value));
+    }
+
+    /**
+     * The condition itself, or wrapped in EXISTS for a column of linked rows.
+     */
+    private static function linked(ListColumn $column, string $condition): string
+    {
+        return $column->exists === null ? $condition : 'EXISTS (SELECT 1 ' . $column->exists . ' AND ' . $condition . ')';
+    }
+
+    /**
+     * @param string|int|bool|list<string|int> $value
+     */
+    private static function comparison(QueryBuilder $builder, ListColumn $column, string $operator, string|int|bool|array $value): string
     {
         $expression = $column->expression;
         if (\is_array($value)) {

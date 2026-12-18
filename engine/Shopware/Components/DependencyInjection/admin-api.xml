@@ -182,6 +182,20 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderController" class="Nuevo5\AdminApi\Controller\OrderController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>

@@ -137,6 +137,31 @@ class ListDefinitionTest extends TestCase
         new ListColumn('na-me', 't.name');
     }
 
+    public function testColumnsOfLinkedRows(): void
+    {
+        $column = new ListColumn('articleNumber', 'd.articleordernumber', sortable: false, exists: 'FROM s_order_details d WHERE d.orderID = o.id', operators: ['contains']);
+        static::assertSame(['contains'], $column->operators());
+        $definition = new ListDefinition([new ListColumn('id', 'o.id', ListColumn::TYPE_INTEGER), $column], 'id', 'o.id');
+
+        $query = $definition->parse(Request::create('/x', 'GET', ['filter' => ['articleNumber' => ['contains' => 'SW1']]]));
+        static::assertSame('contains', $query->filters[0]['operator']);
+
+        $this->expectException(ProblemException::class);
+        $definition->parse(Request::create('/x', 'GET', ['filter' => ['articleNumber' => 'SW1']]));
+    }
+
+    public function testLinkedColumnsCannotBeSorted(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new ListColumn('documentNumber', 'doc.docID', exists: 'FROM s_order_documents doc WHERE doc.orderID = o.id');
+    }
+
+    public function testOperatorsMustBelongToTheType(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new ListColumn('flag', 't.flag', ListColumn::TYPE_BOOLEAN, operators: ['contains']);
+    }
+
     private static function definition(): ListDefinition
     {
         return new ListDefinition([

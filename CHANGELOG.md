@@ -9,6 +9,14 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Bestellungen (Vorschau)** (2026-12-17, Roadmap C3b1, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Seite „Bestellungen (Vorschau)“: Liste mit Filterbereich wie im Ext-JS-Bestellmodul, Suche und Sortierung; Kunde, Kommentare, Positionen und Dokumente der gewählten Bestellung; Löschen nach Bestätigung; Bearbeiten im klassischen Modul.
+  *New backend: orders (preview).*
+- **Admin-API: Bestellliste** (2026-12-17, Roadmap C3b1; `docs/admin-api/README.md`, Abschnitt „Bestellungen“).
+  - `GET /v1/orders` mit Schema und Filterauswahl, `GET /v1/orders/{id}/positions`, `GET /v1/orders/{id}/documents`, `DELETE /v1/orders/{id}`. Rechte `order` / `read` und `delete`.
+  - Beim Löschen werden anders als im Ext-JS-Backend auch die PDF-Dateien der Dokumente gelöscht.
+  - Listen: Spalten können über verknüpfte Zeilen filtern und suchen (`EXISTS`) und ihre Operatoren einschränken.
+  *Admin API: order list, positions, documents, deleting orders.*
 - **Neues Backend: Customer Streams (Vorschau)** (2026-12-17, Roadmap C3a6c, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Seite „Customer Streams (Vorschau)“: Liste mit Löschen, „Kunden analysieren“ mit Indizierung aller dynamischen Streams in Schritten, Tabelle „Umsatz je Stream“.
   - Stream-Detail: Stammdaten, Einfrieren, alle 35 Bedingungen mit Fehlern am Feld, Vorschau der passenden Kunden, zugeordnete Kunden (zuordnen und entfernen bei statischen Streams), „Stream indizieren“, Säulendiagramm „Bestellungen je Monat“ mit Tabellenansicht, Freitextfelder.
