@@ -22,7 +22,7 @@ use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 
-class Migrations_Migration3030Test extends TestCase
+class Migrations_Migration3090Test extends TestCase
 {
     use ContainerTrait;
 

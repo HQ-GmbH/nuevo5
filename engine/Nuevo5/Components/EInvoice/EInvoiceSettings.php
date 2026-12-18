@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\EInvoice;
 
 /**
- * Settings of the e-invoice (Basic settings > Shop settings > E-Rechnung, migration 3030), per shop.
+ * Settings of the e-invoice (Basic settings > Shop settings > E-Rechnung, migration 3090), per shop.
  */
 final class EInvoiceSettings
 {

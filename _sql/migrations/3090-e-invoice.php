@@ -22,7 +22,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * - customer attribute "nuevo5_buyer_reference" (Leitweg-ID of public buyers or another buyer reference, BT-10)
  * - table s_nuevo5_e_invoice with the result per document (format or reasons why it could not be created)
  */
-class Migrations_Migration3030 extends AbstractMigration
+class Migrations_Migration3090 extends AbstractMigration
 {
     // name, type, default value, German label, German description, English label, English description, options
     private const ELEMENTS = [
