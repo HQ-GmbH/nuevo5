@@ -8,6 +8,13 @@ export interface Problem {
   title: string;
   status: number;
   detail?: string;
+  /** Only with status 422: one entry per field (docs/admin-api/README.md, "Fehler"). */
+  errors?: FieldError[];
+}
+
+export interface FieldError {
+  field: string;
+  code: string;
 }
 
 export class ApiError extends Error {
@@ -48,6 +55,10 @@ export class AdminApiClient {
 
   post<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>('POST', path, body);
+  }
+
+  put<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', path, body);
   }
 
   delete<T>(path: string): Promise<T> {

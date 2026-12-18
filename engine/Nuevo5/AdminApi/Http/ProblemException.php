@@ -30,6 +30,7 @@ class ProblemException extends RuntimeException
 {
     /**
      * @param array<string, string> $headers
+     * @param array<string, mixed>  $extensions additional members of the problem object (RFC 9457, section 3.2)
      */
     public function __construct(
         private readonly int $status,
@@ -38,6 +39,7 @@ class ProblemException extends RuntimeException
         private readonly string $type = 'about:blank',
         private readonly array $headers = [],
         ?Throwable $previous = null,
+        private readonly array $extensions = [],
     ) {
         parent::__construct($title, $status, $previous);
     }
@@ -62,6 +64,16 @@ class ProblemException extends RuntimeException
         return new self(404, 'Not Found', $detail);
     }
 
+    /**
+     * Input that does not match the field descriptions: 422 with one entry per field.
+     *
+     * @param list<array{field: string, code: string}> $errors
+     */
+    public static function invalidFields(array $errors): self
+    {
+        return new self(422, 'Unprocessable Content', 'Some values are not valid.', 'about:blank', [], null, ['errors' => $errors]);
+    }
+
     public function getStatus(): int
     {
         return $this->status;
@@ -76,7 +88,7 @@ class ProblemException extends RuntimeException
     }
 
     /**
-     * @return array{type: string, title: string, status: int, detail?: string}
+     * @return array<string, mixed>
      */
     public function toArray(): array
     {
@@ -85,6 +97,6 @@ class ProblemException extends RuntimeException
             $problem['detail'] = $this->detail;
         }
 
-        return $problem;
+        return $problem + $this->extensions;
     }
 }

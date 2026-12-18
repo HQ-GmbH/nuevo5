@@ -1,0 +1,130 @@
+<!--
+  nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+  SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+-->
+<script setup lang="ts">
+// Generic form (C2a): renders fields from their description in the Admin API. Labels, help texts and
+// options are shown as text, never as HTML.
+import { useI18n } from 'vue-i18n';
+import type { ConfigField, FieldValue } from '../api/types';
+
+const props = defineProps<{
+  fields: ConfigField[];
+  errors: Record<string, string>;
+  reset: Set<string>;
+}>();
+const values = defineModel<Record<string, FieldValue>>({ required: true });
+const emit = defineEmits<{ toggleReset: [name: string] }>();
+const { t, te } = useI18n();
+
+function errorText(field: ConfigField): string[] {
+  const code = props.errors[field.name];
+  return code ? [te(`form.error.${code}`) ? t(`form.error.${code}`) : t('form.error.invalid')] : [];
+}
+
+function hint(field: ConfigField): string | undefined {
+  const parts: string[] = [];
+  if (field.help) {
+    parts.push(field.help);
+  }
+  if (field.readOnly) {
+    parts.push(t('form.globalOnly'));
+  } else if (field.inherited && !props.reset.has(field.name)) {
+    parts.push(t('form.inherited'));
+  }
+  if (props.reset.has(field.name)) {
+    parts.push(t('form.willReset'));
+  }
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+function label(field: ConfigField): string {
+  return field.required ? `${field.label} *` : field.label;
+}
+
+function update(name: string, value: FieldValue): void {
+  values.value = { ...values.value, [name]: value };
+}
+</script>
+
+<template>
+  <div v-for="field in fields" :key="field.name" class="config-field mb-2">
+    <div class="d-flex align-start ga-2">
+      <div class="flex-grow-1">
+        <v-checkbox
+          v-if="field.type === 'boolean'"
+          :model-value="values[field.name] === true"
+          :label="label(field)"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          persistent-hint
+          @update:model-value="update(field.name, $event === true)"
+        />
+        <v-select
+          v-else-if="field.type === 'select'"
+          :model-value="values[field.name]"
+          :items="field.options ?? []"
+          item-title="label"
+          item-value="value"
+          :multiple="field.multiple"
+          :chips="field.multiple"
+          :label="label(field)"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          persistent-hint
+          @update:model-value="update(field.name, $event)"
+        />
+        <v-textarea
+          v-else-if="field.type === 'textarea' || field.type === 'html'"
+          :model-value="values[field.name] ?? ''"
+          :label="label(field)"
+          :class="{ 'source-code': field.type === 'html' }"
+          :maxlength="field.maxLength"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="field.type === 'html' ? [t('form.htmlSource'), hint(field)].filter(Boolean).join(' · ') : hint(field)"
+          :error-messages="errorText(field)"
+          auto-grow
+          rows="3"
+          persistent-hint
+          @update:model-value="update(field.name, $event)"
+        />
+        <v-text-field
+          v-else
+          :model-value="values[field.name] ?? ''"
+          :type="field.type === 'password' ? 'password' : field.type === 'integer' || field.type === 'float' ? 'number' : field.type === 'color' ? 'color' : 'text'"
+          :step="field.type === 'integer' ? 1 : field.type === 'float' ? 'any' : undefined"
+          :min="field.min"
+          :max="field.max"
+          :maxlength="field.maxLength"
+          :label="label(field)"
+          :placeholder="field.type === 'password' && field.isSet ? t('form.passwordSet') : undefined"
+          :autocomplete="field.type === 'password' ? 'new-password' : 'off'"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          persistent-hint
+          persistent-placeholder
+          @update:model-value="update(field.name, $event)"
+        />
+      </div>
+      <v-btn
+        v-if="!field.readOnly && !field.inherited"
+        variant="text"
+        size="small"
+        class="mt-2"
+        :aria-pressed="reset.has(field.name)"
+        @click="emit('toggleReset', field.name)"
+      >
+        {{ reset.has(field.name) ? t('form.keep') : t('form.reset') }}
+      </v-btn>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.source-code :deep(textarea) {
+  font-family: monospace;
+}
+</style>

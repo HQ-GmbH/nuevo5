@@ -102,9 +102,17 @@ Fehler kommen als `application/problem+json` nach RFC 9457:
 | 405 | Methode nicht erlaubt (Kopfzeile `Allow` nennt die erlaubten) |
 | 413 | Inhalt zu groß (mehr als 1 MB JSON) |
 | 415 | Inhalt nicht als `application/json` gesendet |
+| 422 | Werte passen nicht zur Feldbeschreibung; `errors` nennt je Feld `field` und `code` |
 | 500 | interner Fehler; Einzelheiten stehen nur im Log des Shops |
 
 Fehlerantworten enthalten keine Pfade, SQL-Befehle oder Stacktraces.
+
+Bei `422` steht in `errors` je Feld ein Code: `unknown` (Feld gibt es nicht), `unsupported` (nur im Ext-JS-Backend bearbeitbar), `scope` (Feld gilt für alle Shops und ist nur mit Shop 1 schreibbar), `type` (falscher JSON-Typ), `required`, `length`, `min`, `max`, `option` (keine der Auswahlmöglichkeiten). Gespeichert wird dann nichts.
+
+```json
+{"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": "Some values are not valid.",
+ "errors": [{"field": "timeout", "code": "max"}]}
+```
 
 ## Anbindungen mit Zugangsschlüssel
 
@@ -187,6 +195,33 @@ Angemeldet mit Sitzung, Recht `usermanager` / `delete`, mit `X-CSRF-Token`. Antw
 ### `GET /v1/roles` – Rollen
 
 Angemeldet, Recht `usermanager` / `read`. Alle Rollen des Backends mit `id`, `name`, `description`, `enabled` und `admin` (alle Rechte), sortiert nach Name. Das neue Backend nutzt die Liste bei der Auswahl der Rolle eines Zugangsschlüssels.
+
+### `GET /v1/plugins/configurable` – Plugins mit Konfiguration
+
+Angemeldet, Recht `config` / `read` (wie das Laden der Plugin-Konfiguration im Ext-JS-Backend). Installierte Plugins mit einem Konfigurationsformular (`config.xml`): `name`, `label` in der Sprache des Benutzers, `active`. Sortiert nach `label`.
+
+### `GET /v1/plugins/{name}/config` – Konfiguration eines Plugins
+
+Angemeldet, Recht `config` / `read`. Optional `?shopId=` (Standard 1). Antwort:
+
+- `plugin` (`name`, `label`, `description` als reiner Text), `shopId`, `shops` (alle Shops mit `id`, `name`, `default`, `mainId`).
+- `fields`: Feldbeschreibungen mit `name`, `type` (`text`, `textarea`, `password`, `html`, `color`, `boolean`, `integer`, `float`, `select`), `label`, `help` (reiner Text), `required`, `scope` (`shop` oder `global`), `default`, `value` (der für diesen Shop geltende Wert), `inherited` (der Shop hat keinen eigenen Wert), `readOnly` (globales Feld bei einem anderen Shop als 1), je nach Typ `maxLength`, `min`, `max`, `options` (`value`, `label`) und `multiple`.
+- Passwortfelder: `value` ist immer `null`; `isSet` sagt, ob ein Passwort gespeichert ist. Gespeicherte Passwörter verlassen den Server nicht.
+- `unsupported`: Elemente, die nur das Ext-JS-Backend darstellen kann, mit `name`, `label` und `reason` (`type`: Datum, Uhrzeit, Intervall, Medienauswahl, Baum, Schaltfläche oder unbekannter Typ; `extjs`: eigener Ext-JS-Code oder eine in Ext JS definierte Auswahlliste). Werte dieser Elemente werden nicht ausgegeben. Bearbeiten im klassischen Backend (Kompatibilitätsmodus).
+
+### `PUT /v1/plugins/{name}/config` – Konfiguration speichern
+
+Angemeldet, Recht `config` / `update`, mit `X-CSRF-Token` (bei Sitzung). Optional `?shopId=` (Standard 1). Inhalt: `values` mit den Feldern, die sich ändern sollen; nicht genannte Felder bleiben unverändert. `null` entfernt den eigenen Wert des Shops, dann gilt wieder der geerbte Wert bzw. die Vorgabe. Pflichtfelder werden nur für Shop 1 geprüft. Der Server prüft alle Werte; ist einer ungültig, wird nichts gespeichert (`422`). Danach wird der zwischengespeicherte Konfigurationsstand des Plugins verworfen. Antwort wie bei `GET`.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -X PUT -H "Authorization: Bearer $NV5_TOKEN" -H "Content-Type: application/json" \
+  -d '{"values": {"apiUrl": "https://erp.example.org", "timeout": 30}}' \
+  "https://shop.example/admin-api/v1/plugins/MeinPlugin/config?shopId=1"
+```
+
+Unterschied zum Ext-JS-Backend: Die Ereignisse `Shopware_Controllers_Backend_Config_Before_Save_Config_Element` und `…_After_Save_Config_Element` des Ext-JS-Controllers werden hier nicht ausgelöst; gespeichert wird über den Konfigurations-Writer von Shopware (`Shopware\Components\Plugin\Configuration\WriterInterface`), wie bei Plugins, die ihre Konfiguration selbst schreiben.
 
 ## Für Plugin-Hersteller
 

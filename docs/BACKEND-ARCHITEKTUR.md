@@ -36,7 +36,7 @@ Stand: 17.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKE
 | C1c | Stand: in Arbeit seit 17.12.2026. Kompatibilitätsmodus: Ext-JS-Module im neuen Backend eingebettet, wenn kein Vue-Modul vorhanden ist (Kern-Module und Plugin-Module). Umsetzung siehe Abschnitt „Kompatibilitätsmodus“ | Plugin-Modul und Kern-Modul im eingebetteten Bereich nutzbar, von Hand auf den Testshops |
 | C1d | Stand: in Arbeit seit 17.12.2026, Umsetzung siehe Abschnitt „Zugangsschlüssel“. Zugangsschlüssel für Anbindungen (Bearer), Verwaltung im neuen Backend und über die API | Funktionstests: Ablauf, Widerruf, Rechte der Rolle |
 
-Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; Vorschlag im Abschnitt „Generische Bausteine“) und die Modulwellen C3. Das Plugin-Migrationstool bekommt seine Oberfläche (M1c) als erstes Vue-Modul, sobald C2 steht.
+Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; siehe Abschnitt „Generische Bausteine“) und die Modulwellen C3. Das Plugin-Migrationstool bekommt seine Oberfläche (M1c) als erstes Vue-Modul, sobald C2 steht.
 
 ## Kompatibilitätsmodus (C1c)
 
@@ -54,9 +54,9 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; V
 - Endpunkte `GET`/`POST /v1/integration-tokens`, `DELETE /v1/integration-tokens/{id}`, dazu `GET /v1/roles` für die Auswahl der Rolle; Seite „Zugangsschlüssel“ im neuen Backend.
 - Offen: Begrenzung fehlgeschlagener Anmeldeversuche mit Schlüsseln (Rate Limiting) folgt mit den Begrenzungen für öffentliche Endpunkte; erraten lässt sich ein Schlüssel mit 256 Bit Zufall nicht.
 
-## Generische Bausteine (C2): Vorschlag
+## Generische Bausteine (C2)
 
-Stand: Vorschlag vom 17.12.2026, noch nicht entschieden. Ziel: Listen, Formulare, Plugin-Konfiguration und Freitextfelder entstehen im neuen Backend aus Beschreibungen, die die Admin-API liefert. Die Module in C3 und Plugins mit `config.xml` brauchen dafür keinen eigenen Oberflächen-Code.
+Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration und Freitextfelder entstehen im neuen Backend aus Beschreibungen, die die Admin-API liefert. Die Module in C3 und Plugins mit `config.xml` brauchen dafür keinen eigenen Oberflächen-Code.
 
 ### Feldbeschreibung
 
@@ -65,7 +65,7 @@ Stand: Vorschlag vom 17.12.2026, noch nicht entschieden. Ziel: Listen, Formulare
 - Quellen:
   - Plugin-Konfiguration: Elemente aus `config.xml` (Typen laut `engine/Shopware/Components/Plugin/schema/config.xsd`: `text`, `password`, `textarea`, `boolean`, `color`, `date`, `datetime`, `time`, `interval`, `html`, `mediaselection`, `number`, `select`, `selecttree`, `combo`, `combotree`, `button`), gespeichert in `s_core_config_forms`, `s_core_config_elements` und `s_core_config_values`.
   - Freitextfelder: `s_attribute_configuration` (Spaltentypen laut `TypeMappingInterface`: `string`, `text`, `html`, `integer`, `float`, `boolean`, `date`, `datetime`, `combobox`, `single_selection`, `multi_selection`), nur Felder mit `display_in_backend`.
-- Nicht automatisch darstellbar sind Elemente, die Ext-JS-Code brauchen: Auswahllisten mit `store type="extjs"`, `button`, `selecttree` und `combotree` sowie eigene Ext-JS-Angaben in den Optionen eines Elements. Das neue Backend führt keinen Ext-JS- oder sonstigen Code aus der Konfiguration aus. Enthält ein Formular solche Elemente, zeigt es die darstellbaren Felder und einen Hinweis mit Link in den Kompatibilitätsmodus (C1c). Die genaue Zuordnung jedes Typs (etwa `interval`) wird bei der Umsetzung aus den Ext-JS-Komponenten übernommen und getestet.
+- Nicht automatisch darstellbar sind Elemente, die Ext-JS-Code brauchen: Auswahllisten mit `store type="extjs"`, `button`, `selecttree` und `combotree` sowie eigene Ext-JS-Angaben in den Optionen eines Elements. Das neue Backend führt keinen Ext-JS- oder sonstigen Code aus der Konfiguration aus. Enthält ein Formular solche Elemente, zeigt es die darstellbaren Felder und einen Hinweis mit Link in den Kompatibilitätsmodus (C1c). Datum, Uhrzeit, Datum mit Uhrzeit und Intervall rechnet das Ext-JS-Formular beim Laden und Speichern selbst um (`Shopware.form.PluginPanel`); diese Typen und die Medienauswahl bleiben in C2a ebenfalls beim Kompatibilitätsmodus, bis ihr Speicherformat geprüft und getestet ist. HTML-Felder bearbeitet das neue Backend vorerst als Quelltext.
 
 ### Prüfung und Speichern
 
@@ -82,13 +82,14 @@ Stand: Vorschlag vom 17.12.2026, noch nicht entschieden. Ziel: Listen, Formulare
 
 ### Rechte
 
-- Jeder Endpunkt nutzt dieselben ACL-Ressourcen und -Rechte wie die entsprechende Funktion des Ext-JS-Backends. Welche das für Plugin-Konfiguration und Freitextfelder genau sind, wird bei der Umsetzung aus den Ext-JS-Controllern ermittelt und in der API-Dokumentation genannt.
+- Jeder Endpunkt nutzt dieselben ACL-Ressourcen und -Rechte wie die entsprechende Funktion des Ext-JS-Backends. Plugin-Konfiguration: `config` / `read` und `update`, wie `Shopware_Controllers_Backend_Config`, über den der Plugin-Manager die Formulare lädt und speichert. Freitextfelder: wird mit C2c ermittelt.
+- Gespeichert wird über den Konfigurations-Writer von Shopware (`Shopware\Components\Plugin\Configuration\WriterInterface`), der die Vererbung zwischen Shops beachtet; danach wird der zwischengespeicherte Konfigurationsstand des Plugins verworfen. Die Ereignisse des Ext-JS-Controllers (`Shopware_Controllers_Backend_Config_Before_Save_Config_Element`, `…_After_Save_Config_Element`) werden dabei nicht ausgelöst.
 
 ### Teilschritte von C2
 
 | Schritt | Inhalt | Abnahme |
 |---|---|---|
-| C2a | Feldbeschreibung, Prüfung auf dem Server, Formular-Komponente in Vue; Plugin-Konfiguration aus `config.xml` lesen und speichern, je Shop | Funktionstests: alle darstellbaren Typen, Pflichtfelder, ungültige Werte, Passwortfelder, fehlende Rechte; Plugin-Konfiguration auf den Testshops von Hand geprüft |
+| C2a | Stand: in Arbeit seit 17.12.2026. Feldbeschreibung, Prüfung auf dem Server, Formular-Komponente in Vue; Plugin-Konfiguration aus `config.xml` lesen und speichern, je Shop | Funktionstests: alle darstellbaren Typen, Pflichtfelder, ungültige Werte, Passwortfelder, fehlende Rechte; Plugin-Konfiguration auf den Testshops von Hand geprüft |
 | C2b | Listen-Schema, Listen-Komponente in Vue (Sortierung, Filter, Seiten, Suche); erster Einsatz: Liste der installierten Plugins mit Zugang zur Konfiguration | Funktionstests für Sortierung, Filter, Grenzen und abgelehnte Felder |
 | C2c | Freitextfelder: Feldbeschreibung aus `s_attribute_configuration`, Formularteil für Freitextfelder zum Einbau in die Module von C3. Die Verwaltung der Freitextfelder bleibt vorerst im Kompatibilitätsmodus | Funktionstests: Typen, Auswahllisten, nur Felder mit `display_in_backend` |
 
