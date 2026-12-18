@@ -1743,7 +1743,9 @@ paths:
       tags: [orders]
       operationId: orders.documents
       summary: Documents of an order
-      description: Needs the privilege order/read. Newest first; type names in the language of the user.
+      description: >-
+        Needs the privilege order/read. Newest first; type names in the language of the user; "accounting" marks the
+        documents that are kept (all but delivery notes).
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
@@ -1761,6 +1763,153 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.documents.create
+      summary: Create a document
+      description: >-
+        Needs the privilege order/update. Created by the document component of the core with the options of the Ext JS
+        order module (events Shopware_Models_Order_Document_Filter_Config and Shopware_Components_Document_* as
+        before). 409 if the order has a document of this type already: always for accounting documents (code
+        "accounting_document_exists"; they are kept as created, GoBD), for delivery notes unless "overwrite" is true
+        (code "document_exists"); "documents" lists their numbers.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderDocumentInput'}
+      responses:
+        '201':
+          description: Created; the new document and all documents of the order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [document, items]
+                properties:
+                  document: {$ref: '#/components/schemas/OrderDocument'}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderDocument'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/document-options:
+    get:
+      tags: [orders]
+      operationId: orders.document_options
+      summary: Choices of the document form
+      description: >-
+        Needs the privilege order/read. Document types (names in the language of the user, "accounting" for all but
+        delivery notes) and individual vouchers with free codes, as the stores of the Ext JS order module.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [types, vouchers]
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, key, name, accounting]
+                      properties:
+                        id: {type: integer}
+                        key: {type: string}
+                        name: {type: string}
+                        accounting: {type: boolean}
+                  vouchers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, description, code, value, percental, minimumCharge]
+                      properties:
+                        id: {type: integer}
+                        description: {type: string}
+                        code: {type: string}
+                        value: {type: number}
+                        percental: {type: boolean}
+                        minimumCharge: {type: number}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/preview:
+    get:
+      tags: [orders]
+      operationId: orders.documents.preview
+      summary: Preview of a document
+      description: >-
+        Needs the privilege order/update, as creating. The options of OrderDocumentInput as query parameters, without
+        voucherId and overwrite. Rendered by the document component of the core as a preview: nothing is saved, no
+        number is taken.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: typeId, in: query, required: true, schema: {type: integer}}
+        - {name: taxFree, in: query, required: false, schema: {type: boolean}}
+        - {name: invoiceNumber, in: query, required: false, schema: {type: string, maxLength: 30}}
+        - {name: displayDate, in: query, required: false, schema: {type: string, format: date}}
+        - {name: deliveryDate, in: query, required: false, schema: {type: string, format: date}}
+        - {name: comment, in: query, required: false, schema: {type: string, maxLength: 5000}}
+      responses:
+        '200':
+          description: PDF, inline
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/file:
+    get:
+      tags: [orders]
+      operationId: orders.documents.file
+      summary: PDF file of a document
+      description: >-
+        Needs the privilege order/read. Inline, with download=1 as attachment. File name: the document number, filtered
+        by Shopware_Controllers_Order_OpenPdf_FilterName as in the Ext JS backend. 404 if the document does not belong
+        to the order or its file is missing.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: download, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}:
+    delete:
+      tags: [orders]
+      operationId: orders.documents.delete
+      summary: Delete a delivery note
+      description: >-
+        Needs the privilege order/deleteDocument. Deletes a delivery note and its file. Accounting documents (all other
+        types) are kept: 409 with code "accounting_document" (GoBD). The Ext JS backend deleted every type.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/status:
     put:
       tags: [orders]
@@ -2745,13 +2894,35 @@ components:
             invoiceShippingNet: {type: number}
     OrderDocument:
       type: object
-      required: [id, date, type, number, amount]
+      required: [id, date, type, number, amount, accounting]
       properties:
         id: {type: integer}
         date: {type: string, format: date}
-        type: {$ref: '#/components/schemas/IdName'}
+        type:
+          type: object
+          required: [id, key, name]
+          properties:
+            id: {type: integer}
+            key: {type: [string, 'null'], description: 'key of the document type (invoice, delivery_note, credit, cancellation or a custom key); null if the type was deleted'}
+            name: {type: string}
         number: {type: string}
         amount: {type: number}
+        accounting:
+          type: boolean
+          description: Accounting document (everything but delivery notes); kept as created, not deleted (GoBD).
+    OrderDocumentInput:
+      type: object
+      required: [typeId]
+      additionalProperties: false
+      properties:
+        typeId: {type: integer, description: 'id from GET /v1/orders/document-options'}
+        taxFree: {type: boolean, default: false, description: 'net document ("netto" of the core)'}
+        invoiceNumber: {type: string, maxLength: 30, description: 'number of the referenced invoice; for a cancellation it becomes its number (default the newest invoice of the order)'}
+        displayDate: {type: string, format: date, description: 'date printed on the document, default today'}
+        deliveryDate: {type: string, format: date}
+        comment: {type: string, maxLength: 5000, description: 'plain text; printed with line breaks, without markup'}
+        voucherId: {type: integer, description: 'individual voucher printed on the document (a code is assigned to the customer)'}
+        overwrite: {type: boolean, default: false, description: 'create a delivery note again over the existing one'}
     OrderDetail:
       type: object
       required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]

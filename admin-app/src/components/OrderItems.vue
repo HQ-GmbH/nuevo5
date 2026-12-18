@@ -4,24 +4,28 @@
 -->
 <script setup lang="ts">
 // Positions and documents of an order (C3b1); shown under the order list and on the order page. On the order page
-// positions can be added, changed and deleted (C3b5, "editable"); documents follow in C3b6.
-import { mdiDeleteOutline, mdiPencilOutline, mdiPlus } from '@mdi/js';
-import { computed, ref, watch } from 'vue';
+// positions can be added, changed and deleted (C3b5, "editable"); documents are opened here and managed on the order
+// page (C3b6, OrderDocuments), which hides them here ("showDocuments" false).
+import { mdiDeleteOutline, mdiOpenInNew, mdiPencilOutline, mdiPlus } from '@mdi/js';
+import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { OrderDocument, OrderPosition, OrderPositionOptions, OrderPositionsResult } from '../api/types';
+import { apiUrl, type AdminConfig } from '../config';
 import { formatDate, formatMoney } from '../customers';
 import { positionMode } from '../orders';
 import { useSessionStore } from '../stores/session';
 import OrderPositionDialog from './OrderPositionDialog.vue';
 
-const props = withDefaults(defineProps<{ orderId: number; currency: string; editable?: boolean; changed?: string | null }>(), {
+const props = withDefaults(defineProps<{ orderId: number; currency: string; editable?: boolean; changed?: string | null; showDocuments?: boolean }>(), {
   editable: false,
   changed: null,
+  showDocuments: true,
 });
 const emit = defineEmits<{ updated: [order: OrderPositionsResult['order']] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const config = inject<AdminConfig>('config')!;
 
 const options = ref<OrderPositionOptions | null>(null);
 const selected = ref<number[]>([]);
@@ -54,7 +58,7 @@ async function load(): Promise<void> {
   try {
     const [positionList, documentList] = await Promise.all([
       session.api().get<{ items: OrderPosition[] }>(`/orders/${props.orderId}/positions`),
-      session.api().get<{ items: OrderDocument[] }>(`/orders/${props.orderId}/documents`),
+      props.showDocuments ? session.api().get<{ items: OrderDocument[] }>(`/orders/${props.orderId}/documents`) : Promise.resolve({ items: [] }),
     ]);
     if (current === request) {
       positions.value = positionList.items;
@@ -139,6 +143,7 @@ const documentHeaders = computed(() => [
   { key: 'type', title: t('orderList.documentType'), sortable: false },
   { key: 'number', title: t('orderList.documentNumber'), sortable: false },
   { key: 'amount', title: t('orders.amount'), sortable: false, align: 'end' as const },
+  { key: 'open', title: t('orderDocument.actions'), sortable: false, align: 'end' as const },
 ]);
 
 function formatNumber(value: number): string {
@@ -193,6 +198,7 @@ function formatNumber(value: number): string {
     </v-data-table>
     <p v-if="editable" class="text-caption text-medium-emphasis mt-n3 mb-4">{{ t('orderPosition.listNote') }}</p>
 
+    <template v-if="showDocuments">
     <h3 class="text-subtitle-1 mb-1">{{ t('orderList.documents') }}</h3>
     <v-data-table
       :headers="documentHeaders"
@@ -206,8 +212,20 @@ function formatNumber(value: number): string {
       <template #[`item.date`]="{ item }">{{ formatDate(item.date, locale) }}</template>
       <template #[`item.type`]="{ item }">{{ item.type.name }}</template>
       <template #[`item.amount`]="{ item }">{{ formatMoney(item.amount, currency, locale) }}</template>
+      <template #[`item.open`]="{ item }">
+        <v-btn
+          :icon="mdiOpenInNew"
+          size="small"
+          variant="text"
+          :href="apiUrl(config, `/orders/${orderId}/documents/${item.id}/file`)"
+          target="_blank"
+          rel="noopener"
+          :aria-label="t('orderDocument.open', { number: item.number })"
+        />
+      </template>
     </v-data-table>
     <p class="text-caption text-medium-emphasis mt-1">{{ t('orderList.documentsNote') }}</p>
+    </template>
 
     <template v-if="editable && options">
       <OrderPositionDialog

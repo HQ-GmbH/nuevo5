@@ -272,6 +272,37 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         if (!empty($_renderer)) {
             $this->_renderer = $_renderer;
         }
+
+        $html = $this->renderHtml();
+
+        if ($this->_renderer === 'html' || !$this->_renderer) {
+            echo $html;
+        } elseif ($this->_renderer === 'pdf') {
+            $pdf = $this->renderPdf($html);
+
+            if ($this->_preview == true || !$this->_documentHash) {
+                header('Content-Type: application/pdf');
+                header('Content-Disposition: inline; filename="document.pdf"');
+                echo $pdf;
+                exit;
+            }
+
+            $path = sprintf('documents/%s.pdf', $this->_documentHash);
+
+            $filesystem = Shopware()->Container()->get('shopware.filesystem.private');
+            $filesystem->write($path, $pdf);
+        }
+    }
+
+    /**
+     * HTML of the document (assigns the values first, which saves the document unless it is a preview).
+     *
+     * nuevo5: split off render(), so that callers can get the document without output and exit (Admin API, C3b6).
+     *
+     * @throws Enlight_Event_Exception
+     */
+    public function renderHtml(): string
+    {
         if ($this->_valuesAssigend == false) {
             $this->assignValues();
         }
@@ -287,46 +318,44 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
 
         /** @var Enlight_Event_EventManager $eventManager */
         $eventManager = Shopware()->Container()->get('events');
-        $html = $eventManager->filter('Shopware_Components_Document_Render_FilterHtml', $html, [
+
+        return (string) $eventManager->filter('Shopware_Components_Document_Render_FilterHtml', $html, [
             'subject' => $this,
         ]);
+    }
 
-        if ($this->_renderer === 'html' || !$this->_renderer) {
-            echo $html;
-        } elseif ($this->_renderer === 'pdf') {
-            $defaultConfig = Shopware()->Container()->getParameter('shopware.mpdf.defaultConfig');
-            $defaultConfig = $eventManager->filter(
-                'Shopware_Components_Document_Render_FilterMpdfConfig',
-                $defaultConfig,
-                [
-                    'template' => $this->_document['template'],
-                    'document' => $this->_document,
-                ]
-            );
-            $mpdfConfig = array_replace_recursive(
-                $defaultConfig,
-                [
-                    'margin_left' => $this->_document['left'],
-                    'margin_right' => $this->_document['right'],
-                    'margin_top' => $this->_document['top'],
-                    'margin_bottom' => $this->_document['bottom'],
-                ]
-            );
-            // nuevo5: Dompdf instead of mPDF (licence); the mPDF configuration format is kept.
-            $pdf = Shopware()->Container()->get('shopware.pdf.html_renderer')->render($html, $mpdfConfig);
+    /**
+     * PDF of the given HTML of the document, with the margins of the document type.
+     *
+     * nuevo5: split off render(), see renderHtml().
+     *
+     * @throws Enlight_Event_Exception
+     */
+    public function renderPdf(string $html): string
+    {
+        /** @var Enlight_Event_EventManager $eventManager */
+        $eventManager = Shopware()->Container()->get('events');
+        $defaultConfig = Shopware()->Container()->getParameter('shopware.mpdf.defaultConfig');
+        $defaultConfig = $eventManager->filter(
+            'Shopware_Components_Document_Render_FilterMpdfConfig',
+            $defaultConfig,
+            [
+                'template' => $this->_document['template'],
+                'document' => $this->_document,
+            ]
+        );
+        $mpdfConfig = array_replace_recursive(
+            $defaultConfig,
+            [
+                'margin_left' => $this->_document['left'],
+                'margin_right' => $this->_document['right'],
+                'margin_top' => $this->_document['top'],
+                'margin_bottom' => $this->_document['bottom'],
+            ]
+        );
 
-            if ($this->_preview == true || !$this->_documentHash) {
-                header('Content-Type: application/pdf');
-                header('Content-Disposition: inline; filename="document.pdf"');
-                echo $pdf;
-                exit;
-            }
-
-            $path = sprintf('documents/%s.pdf', $this->_documentHash);
-
-            $filesystem = Shopware()->Container()->get('shopware.filesystem.private');
-            $filesystem->write($path, $pdf);
-        }
+        // nuevo5: Dompdf instead of mPDF (licence); the mPDF configuration format is kept.
+        return Shopware()->Container()->get('shopware.pdf.html_renderer')->render($html, $mpdfConfig);
     }
 
     /**

@@ -5,7 +5,8 @@
 <script setup lang="ts">
 // Mail for an order (C3b3): the mail window of the Ext JS order module, opened after a status change with the
 // draft of the status mail, or from the order page with a template of choice. Recipient and sender come from
-// the template; subject, text and HTML can be changed, documents of the order are attached by choice.
+// the template; subject, text and HTML can be changed, documents of the order are attached by choice. From the
+// document list (C3b6) it opens with the document attached and the template of its document type.
 import { computed, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
@@ -21,6 +22,10 @@ const props = defineProps<{
   draft?: OrderMailDraft | null;
   /** Shown above the form, e.g. that the status was saved. */
   notice?: string;
+  /** Documents attached from the start, e.g. when a document is sent from the document list (C3b6). */
+  attach?: number[];
+  /** Template to start with instead of the first of the list, if the shop has it. */
+  template?: string | null;
 }>();
 const open = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ sent: [] }>();
@@ -95,7 +100,7 @@ async function loadTemplate(name: string): Promise<void> {
 
 async function start(): Promise<void> {
   mail.value = null;
-  attachments.value = [];
+  attachments.value = [...(props.attach ?? [])];
   message.value = null;
   errors.value = {};
   loading.value = true;
@@ -106,10 +111,11 @@ async function start(): Promise<void> {
   templates.value = list.items;
   documents.value = docs.items;
   loading.value = false;
+  const first = (props.template ? list.items.find((item) => item.name === props.template) : undefined) ?? list.items[0];
   if (props.draft) {
     use(props.draft);
-  } else if (list.items[0]) {
-    await loadTemplate(list.items[0].name);
+  } else if (first) {
+    await loadTemplate(first.name);
   } else {
     message.value = t('orderMail.noTemplate');
   }

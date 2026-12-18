@@ -261,7 +261,19 @@ C3b5 (Positionen) im Vergleich mit dem Ext-JS-Modul:
 - Die Admin-API nimmt nur Nummer, Bezeichnung, Menge, Preis, Steuer, Positionsstatus und die Freitextfelder von `s_order_details_attributes` an und prüft sie; das Ext-JS-Modul übernahm alle gesendeten Felder über `fromArray`. Positionen werden immer über ihre Bestellung angesprochen; eine Position einer anderen Bestellung ergibt `404` bzw. beim Löschen `422`, und dann wird nichts gelöscht.
 - Schutz gegen gleichzeitiges Bearbeiten über `changed` wie beim Speichern der Bestellung, auch beim Löschen.
 - Rechte wie dort: `order` `read` für Positionen und Auswahl, `order` `update` für Artikelsuche, Hinzufügen, Ändern und Löschen.
-- Noch im klassischen Modul: Dokumente (C3b6).
+- Dokumente: seit C3b6 auf der Bestellseite (siehe unten).
+
+C3b6 (Dokumente) im Vergleich mit dem Ext-JS-Modul:
+- Bestellseite, Karte „Dokumente“: Liste mit öffnen, herunterladen, per Mail senden (Mail-Dialog aus C3b3 mit dem Dokument als Anhang und der Vorlage `document_<key>` der Dokumentart, falls vorhanden) und löschen; Formular zum Erzeugen mit den Optionen des Reiters „Dokumente“: Dokumentart, Rechnungsnummer, Datum, Lieferdatum, Gutschein, netto, Kommentar; Vorschau in einem neuen Tab. Die Dokumenttabelle unter der Bestellliste öffnet Dokumente.
+- Erzeugen und Vorschau über `Shopware_Components_Document::initDocument` mit derselben Konfiguration wie `createDocument` im Ext-JS-Controller (Versandkosten nicht auf dem Lieferschein, `forceTaxCheck` aus); die Ereignisse `Shopware_Models_Order_Document_Filter_Config`, `Shopware_Components_Document_Render_FilterHtml` und `…_FilterMpdfConfig` laufen wie bisher. Damit die Vorschau als Antwort zurückkommt, ist `render()` des Kerns in `renderHtml()` und `renderPdf()` aufgeteilt; die Komponente gab das PDF der Vorschau selbst aus und beendete den Prozess.
+- Buchungsbelege (alle Dokumentarten außer dem Lieferschein, `key` ungleich `delivery_note`, wie beim Löschen von Bestellungen, C3b1) bleiben unverändert erhalten (GoBD, Entscheidung vom 18.12.2026):
+  - Löschen nur für Lieferscheine (`409`, `code: accounting_document`). Das Ext-JS-Modul löschte jede Dokumentart mit dem Recht `deleteDocument`, ohne Prüfung der Bestellung.
+  - Kein erneutes Erzeugen über einen vorhandenen Beleg derselben Art (`409`, `code: accounting_document_exists`). Der Kern überschreibt dabei Datum, Betrag und PDF unter derselben Nummer; das Ext-JS-Modul fragte nur nach. Lieferscheine werden nach Rückfrage neu erzeugt (`overwrite`, sonst `409`, `code: document_exists`). Offen: mehrere Gutschriften je Bestellung (der Kern kann das mit `_allowMultipleDocuments`; zu entscheiden).
+- Stornorechnung: wie im Kern mit der Nummer der stornierten Rechnung als eigener Nummer; ohne Angabe die neueste Rechnung der Bestellung, ohne Rechnung `422`. Das Ext-JS-Modul speicherte ohne Angabe die Nummer 0.
+- Dokumentkommentar als reiner Text (HTML maskiert, Zeilenumbrüche als `<br>`); das Ext-JS-Modul gab ihn als HTML in die Vorlage.
+- Vorschau ohne Gutschein wie dort (der Kern ordnet beim Ausgeben einen Gutscheincode zu). PDF-Antworten haben statt der allgemeinen Content-Security-Policy nur `frame-ancestors 'none'`, weil die PDF-Anzeige der Browser mit `default-src 'none'` nicht zuverlässig arbeitet (im Dev-Shop zu prüfen).
+- Dokumente werden immer über ihre Bestellung angesprochen (`/v1/orders/{id}/documents/{documentId}`); ein Dokument einer anderen Bestellung ergibt `404`. Das Ext-JS-Modul öffnete Dateien über den Hash und löschte über die ID ohne Bezug zur Bestellung.
+- Rechte wie dort: `order` `read` (Auswahl, öffnen), `update` (erzeugen, Vorschau), `deleteDocument` (löschen). Rechte in camelCase sind dafür jetzt in `AdminRoute` erlaubt.
 
 ## Seiten von Plugins im neuen Backend
 

@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
+use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Components\Model\ModelManager;
@@ -244,9 +245,10 @@ final class OrderController
     }
 
     /**
-     * Documents of an order (invoice, delivery note, …), newest first. Opening and creating follow in C3b6.
+     * Documents of an order (invoice, delivery note, …), newest first. "accounting" marks the documents that are kept
+     * (everything but delivery notes, see OrderDocuments); opening, creating and deleting: OrderDocumentController.
      *
-     * @return array{items: list<array{id: int, date: string, type: array{id: int, name: string}, number: string, amount: float}>}
+     * @return array{items: list<array{id: int, date: string, type: array{id: int, key: string|null, name: string}, number: string, amount: float, accounting: bool}>}
      */
     #[AdminRoute(path: '/orders/{id}/documents', methods: ['GET'], name: 'orders.documents', acl: 'order:read', requirements: self::ID)]
     public function documents(Request $request, AdminApiContext $context): array
@@ -254,7 +256,7 @@ final class OrderController
         $id = $this->order($request);
         $labels = $this->labels->forUser($context);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT doc.id, doc.date, doc.type, t.name AS type_name, doc.docID, doc.amount
+            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount
              FROM s_order_documents doc
              LEFT JOIN s_core_documents t ON t.id = doc.type
              WHERE doc.orderID = ?
@@ -265,9 +267,14 @@ final class OrderController
         return ['items' => array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
             'date' => (string) $row['date'],
-            'type' => ['id' => (int) $row['type'], 'name' => $labels->name('documents', (int) $row['type'], (string) ($row['type_name'] ?? $row['type']))],
+            'type' => [
+                'id' => (int) $row['type'],
+                'key' => $row['type_key'] === null ? null : (string) $row['type_key'],
+                'name' => $labels->name('documents', (int) $row['type'], (string) ($row['type_name'] ?? $row['type'])),
+            ],
             'number' => (string) $row['docID'],
             'amount' => round((float) $row['amount'], 2),
+            'accounting' => OrderDocuments::isAccounting($row['type_key'] === null ? null : (string) $row['type_key']),
         ], $rows)];
     }
 

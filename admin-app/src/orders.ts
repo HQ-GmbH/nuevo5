@@ -333,3 +333,93 @@ export function orderDeleteError(problem: Problem | null): { key: string; params
   }
   return { key: 'orderList.deleteFailed', params: {} };
 }
+
+// Documents (C3b6)
+
+/** Form state of the document form of the order page, as the tab "Documents" of the Ext JS order module. */
+export interface DocumentForm {
+  typeId: number | null;
+  taxFree: boolean;
+  invoiceNumber: string;
+  displayDate: string;
+  deliveryDate: string;
+  comment: string;
+  voucherId: number | null;
+}
+
+/** Empty form; the date on the document defaults to today, as there. */
+export function emptyDocumentForm(today: string): DocumentForm {
+  return { typeId: null, taxFree: false, invoiceNumber: '', displayDate: today, deliveryDate: '', comment: '', voucherId: null };
+}
+
+/** Today as YYYY-MM-DD in the local time of the browser. */
+export function localDate(date: Date = new Date()): string {
+  const pad = (value: number): string => String(value).padStart(2, '0');
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Body of POST /orders/{id}/documents: empty fields are left out, so the server uses its defaults. */
+export function documentBody(form: DocumentForm, overwrite = false): Record<string, unknown> {
+  const body: Record<string, unknown> = { typeId: form.typeId, taxFree: form.taxFree };
+  const texts = { invoiceNumber: form.invoiceNumber.trim(), displayDate: form.displayDate, deliveryDate: form.deliveryDate, comment: form.comment };
+  for (const [name, value] of Object.entries(texts)) {
+    if (value.trim() !== '') {
+      body[name] = value;
+    }
+  }
+  if (form.voucherId !== null) {
+    body.voucherId = form.voucherId;
+  }
+  if (overwrite) {
+    body.overwrite = true;
+  }
+
+  return body;
+}
+
+/** Query of GET /orders/{id}/documents/preview: the options of the form without voucher. */
+export function documentPreviewQuery(form: DocumentForm): string {
+  const query = new URLSearchParams();
+  query.set('typeId', String(form.typeId ?? ''));
+  query.set('taxFree', form.taxFree ? '1' : '0');
+  const body = documentBody(form);
+  for (const name of ['invoiceNumber', 'displayDate', 'deliveryDate', 'comment']) {
+    if (typeof body[name] === 'string') {
+      query.set(name, body[name] as string);
+    }
+  }
+
+  return query.toString();
+}
+
+/**
+ * What to do with a failed creation: ask before overwriting a delivery note, explain that accounting documents are
+ * kept, or show a message.
+ */
+export function documentCreateError(problem: Problem | null): { kind: 'confirm' | 'message'; key: string; params: Record<string, string> } {
+  const documents = (problem?.documents ?? []).join(', ');
+  if (problem?.status === 409 && problem.code === 'document_exists') {
+    return { kind: 'confirm', key: 'orderDocument.overwriteText', params: { documents } };
+  }
+  if (problem?.status === 409 && problem.code === 'accounting_document_exists') {
+    return { kind: 'message', key: 'orderDocument.accountingExists', params: { documents } };
+  }
+  if (problem?.status === 403) {
+    return { kind: 'message', key: 'order.forbidden', params: {} };
+  }
+  if (problem?.status === 422) {
+    return { kind: 'message', key: 'order.invalid', params: {} };
+  }
+  return { kind: 'message', key: 'orderDocument.createFailed', params: {} };
+}
+
+/** Mail template for sending a document: the template of its type ("document_<key>") if the shop has it. */
+export function documentMailTemplate(typeKey: string | null, templates: Array<{ name: string }>): string | null {
+  if (typeKey === null) {
+    return null;
+  }
+  const name = `document_${typeKey}`;
+
+  return templates.some((template) => template.name === name) ? name : null;
+}

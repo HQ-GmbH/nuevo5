@@ -540,9 +540,18 @@ export interface OrderPositionsResult {
 export interface OrderDocument {
   id: number;
   date: string;
-  type: { id: number; name: string };
+  /** key: invoice, delivery_note, credit, cancellation or a custom key; null if the type was deleted. */
+  type: { id: number; key: string | null; name: string };
   number: string;
   amount: number;
+  /** Accounting document (all but delivery notes): kept as created, never deleted (C3b6). */
+  accounting: boolean;
+}
+
+/** Answer of GET /v1/orders/document-options (C3b6). */
+export interface OrderDocumentOptions {
+  types: Array<{ id: number; key: string; name: string; accounting: boolean }>;
+  vouchers: Array<{ id: number; description: string; code: string; value: number; percental: boolean; minimumCharge: number }>;
 }
 
 /** Address of an order (billing or shipping), as stored with the order. */
