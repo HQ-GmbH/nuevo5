@@ -22,13 +22,13 @@ use Enlight_Components_Session_Namespace;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use PDO;
 use Shopware\Components\DependencyInjection\Bridge\Db;
+use Shopware\Components\Session\PdoSessionHandler;
 use Shopware_Components_Config;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
-use Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorage;
 
@@ -157,6 +157,11 @@ final class BackendSessionManager
         return $options;
     }
 
+    /**
+     * Same handler as the backend auth plugin (Shopware\Components\Session\PdoSessionHandler): the table
+     * s_core_sessions_backend has the columns id, data, expiry and modified. The handler of Symfony expects a
+     * lifetime column (sess_lifetime) instead of expiry and failed with "Unknown column" (fixed 2026-12-18).
+     */
     private function createSaveHandler(): ?PdoSessionHandler
     {
         /** @var array<string, mixed> $options */
