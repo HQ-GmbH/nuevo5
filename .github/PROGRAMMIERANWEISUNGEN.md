@@ -152,6 +152,7 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 
 - Branch statt `main`, sofort Draft-PR.
 - Commit als die bei GitHub angemeldete Person, mit **`git commit -s`** (DCO-Sign-off). Keine automatisch erzeugten Autorenangaben oder Trailer von Werkzeugen.
+- Pull Requests, Kommentare, Reviews und Issues nur mit dem eigenen GitHub-Konto anlegen, nie über die GitHub-App eines Code-Assistenten oder KI-Werkzeugs; nirgends Hinweise auf solche Werkzeuge (Commits, Branch-Namen, PR-Texte, Kommentare, Dateien, Dateinamen). Prüfung: Workflow „Herkunft“.
 - Eintrag in `CHANGELOG.md` unter `[Unreleased]` mit Datum und betroffenen Dateien bzw. Bereichen (Teil der Kennzeichnung nach § 5 a).
 - **Featureliste und Handbuch-Stichpunkte im selben PR** (Abschnitt 11).
 - Lokal vor dem Push:
