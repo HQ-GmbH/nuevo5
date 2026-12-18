@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `1de7421fa5074f36ffbc3989395dcd65`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `49050754103fb362d78fce9a7a7b7c90`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -30,11 +30,17 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `ezimuel/guzzlestreams` | 3.1.0 | MIT |
 | `ezimuel/ringphp` | 1.4.1 | MIT |
 | `fig/link-util` | 1.2.0 | MIT |
-| `firebase/php-jwt` | 7.3.0 | BSD-3-Clause |
+| `firebase/php-jwt` | 7.3.1 | BSD-3-Clause |
 | `friendsofphp/proxy-manager-lts` | 1.0.19 | MIT |
-| `google/auth` | 1.56.0 | Apache-2.0 |
-| `google/cloud-core` | 1.53.1 | Apache-2.0 |
-| `google/cloud-storage` | 1.38.0 | Apache-2.0 |
+| `google/auth` | 1.56.1 | Apache-2.0 |
+| `google/cloud-core` | 1.75.1 | Apache-2.0 |
+| `google/cloud-storage` | 1.51.0 | Apache-2.0 |
+| `google/common-protos` | 4.15.0 | Apache-2.0 |
+| `google/gax` | 1.52.2 | BSD-3-Clause |
+| `google/grpc-gcp` | 0.5.0 | Apache-2.0 |
+| `google/longrunning` | 0.9.1 | Apache-2.0 |
+| `google/protobuf` | 5.37.0 | BSD-3-Clause |
+| `grpc/grpc` | 1.86.1 | Apache-2.0 |
 | `guzzlehttp/guzzle` | 7.19.1 | MIT |
 | `guzzlehttp/promises` | 2.6.2 | MIT |
 | `guzzlehttp/psr7` | 2.13.8 | MIT |
@@ -65,7 +71,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `ramsey/collection` | 1.3.0 | MIT |
 | `ramsey/uuid` | 4.10.0 | MIT |
 | `react/promise` | 3.3.0 | MIT |
-| `rize/uri-template` | 0.3.8 | MIT |
+| `rize/uri-template` | 0.4.2 | MIT |
 | `sabberworm/php-css-parser` | 9.5.0 | MIT |
 | `setasign/fpdf` | 1.9.0 | MIT |
 | `setasign/fpdi` | 2.6.11 | MIT |
