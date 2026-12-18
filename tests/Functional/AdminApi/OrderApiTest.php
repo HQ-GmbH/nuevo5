@@ -153,6 +153,19 @@ class OrderApiTest extends TestCase
         static::assertSame(404, $this->request('GET', '/v1/orders/999999999/documents', $cookies)->getStatusCode());
 
         static::assertSame(403, $this->request('DELETE', '/v1/orders/' . $id, $cookies)->getStatusCode(), 'without CSRF token');
+
+        // An invoice must be kept (GoBD): the order is not deleted
+        $kept = $this->request('DELETE', '/v1/orders/' . $id, $cookies, $writing);
+        static::assertSame(409, $kept->getStatusCode());
+        $problem = $this->decode($kept);
+        static::assertSame('accounting_documents', $problem['code']);
+        static::assertSame([$this->marker . 'DOC2'], $problem['documents']);
+        static::assertSame($id, (int) $this->connection->fetchOne('SELECT id FROM s_order WHERE id = ?', [$id]));
+        static::assertNotFalse($this->connection->fetchOne('SELECT id FROM s_order_documents WHERE orderID = ?', [$id]));
+
+        // Delivery notes do not keep an order
+        $deliveryNote = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'delivery_note'");
+        $this->connection->update('s_order_documents', ['type' => $deliveryNote], ['orderID' => $id]);
         static::assertSame(204, $this->request('DELETE', '/v1/orders/' . $id, $cookies, $writing)->getStatusCode());
         static::assertFalse($this->connection->fetchOne('SELECT id FROM s_order WHERE id = ?', [$id]));
         static::assertFalse($this->connection->fetchOne('SELECT id FROM s_order_details WHERE orderID = ?', [$id]));

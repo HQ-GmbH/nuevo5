@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
+import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -162,5 +162,14 @@ describe('positions (C3b5)', () => {
     const original = positionEditState(position);
     expect(positionBody(original, { ...original, quantity: '2,5', price: 'abc' }, {})).toEqual({ quantity: '2,5', price: 'abc' });
     expect(positionBody(null, { ...positionEditState(null), taxId: null }, {})).not.toHaveProperty('taxId');
+  });
+
+  it('explains why an order with accounting documents is kept', () => {
+    expect(orderDeleteError({ type: 'about:blank', title: 'Conflict', status: 409, code: 'accounting_documents', documents: ['20001', '20002'] }))
+      .toEqual({ key: 'orderList.keptForAccounting', params: { documents: '20001, 20002' } });
+    expect(orderDeleteError({ type: 'about:blank', title: 'Forbidden', status: 403 }).key).toBe('orderList.deleteForbidden');
+    expect(orderDeleteError({ type: 'about:blank', title: 'Not Found', status: 404 }).key).toBe('orderList.gone');
+    expect(orderDeleteError({ type: 'about:blank', title: 'Conflict', status: 409 }).key).toBe('orderList.deleteFailed');
+    expect(orderDeleteError(null).key).toBe('orderList.deleteFailed');
   });
 });

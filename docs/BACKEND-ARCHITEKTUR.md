@@ -214,7 +214,7 @@ C3b1 (Bestellliste) im Vergleich mit dem Ext-JS-Modul:
 - Suche in denselben Feldern wie dort (Bestellnummer, Transaktions-ID, Kommentare, Kunde, Rechnungs- und Lieferadresse, Dokumentnummern).
 - Namen von Zahlungsarten, Versandarten, Dokumentarten sowie Bestell- und Zahlungsstatus in der Sprache des Benutzers aus denselben Übersetzungen und Textbausteinen; fehlende Textbausteine werden beim Lesen nicht angelegt.
 - Positionen zeigen den aktuellen Lagerbestand der Variante.
-- Löschen über Doctrine wie dort (Lagerbestand wird über die Ereignisse der Positionen zurückgebucht). Anders als dort werden auch die PDF-Dateien der Dokumente gelöscht, damit keine Dokumente ohne Bestellung zurückbleiben.
+- Löschen über Doctrine wie dort (Lagerbestand wird über die Ereignisse der Positionen zurückgebucht). Anders als dort nur ohne Buchungsbelege: Bestellungen mit Rechnung, Gutschrift, Stornorechnung oder einer eigenen Dokumentart werden nicht gelöscht (409, `accounting_documents`; GoBD, Entscheidung vom 18.12.2026). Das Ext-JS-Modul löschte sie und ließ die PDF-Dateien ohne Zuordnung liegen. Die PDF-Dateien der Lieferscheine einer gelöschten Bestellung werden mit gelöscht.
 - Oberfläche: Liste mit Filterbereich; ein Klick auf eine Bestellung zeigt Kunde, Kommentare, Positionen und Dokumente darunter. Bearbeiten, Status ändern und Dokumente öffnen bleiben bis C3b2 bis C3b7 im klassischen Modul, das die Seite mit der Bestellung öffnet.
 - Rechte wie dort: `order` `read` für Liste, Filter, Positionen und Dokumente, `order` `delete` für Löschen.
 

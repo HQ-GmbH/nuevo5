@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
+import type { Problem } from './api/client';
 import type { FieldValue, OrderAddress, OrderDetail, OrderPosition } from './api/types';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from './customers';
 
@@ -314,4 +315,21 @@ export function positionBody(original: PositionEdit | null, edited: PositionEdit
   }
 
   return body;
+}
+
+/**
+ * Message key and parameters for a failed deletion of an order. Orders with invoices, credit notes, cancellations or
+ * other accounting documents are kept by the API (409, code "accounting_documents"; GoBD).
+ */
+export function orderDeleteError(problem: Problem | null): { key: string; params: Record<string, string> } {
+  if (problem?.status === 409 && problem.code === 'accounting_documents') {
+    return { key: 'orderList.keptForAccounting', params: { documents: (problem.documents ?? []).join(', ') } };
+  }
+  if (problem?.status === 403) {
+    return { key: 'orderList.deleteForbidden', params: {} };
+  }
+  if (problem?.status === 404) {
+    return { key: 'orderList.gone', params: {} };
+  }
+  return { key: 'orderList.deleteFailed', params: {} };
 }

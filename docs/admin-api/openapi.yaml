@@ -1427,8 +1427,11 @@ paths:
       summary: Delete an order
       description: >-
         Needs the privilege order/delete. Deletes through Doctrine like the Ext JS backend: positions, addresses,
-        documents and history go with the order, the stock of the positions is booked back. Unlike there, the PDF
-        files of the documents are deleted too. Only orders of the list (404 for orders with status -1).
+        delivery notes and history go with the order, the stock of the positions is booked back. Unlike there, the
+        PDF files of the delivery notes are deleted too. An order with any other document (invoice, credit note,
+        cancellation or a custom type) is kept for the accounting retention rules (GoBD): 409 with code
+        accounting_documents and the document numbers in documents. Only orders of the list (404 for orders with
+        status -1).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1438,6 +1441,7 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/history:
     get:
       tags: [orders]

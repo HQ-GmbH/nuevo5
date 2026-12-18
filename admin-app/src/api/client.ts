@@ -10,6 +10,8 @@ export interface Problem {
   detail?: string;
   /** Reason of some endpoints, e.g. "plugin_exists" in the plugin migration. */
   code?: string;
+  /** Only with code "accounting_documents" (deleting an order): numbers of the documents that keep it. */
+  documents?: string[];
   /** Only with status 422: one entry per field (docs/admin-api/README.md, "Fehler"). */
   errors?: FieldError[];
 }
