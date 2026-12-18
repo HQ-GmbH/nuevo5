@@ -19,9 +19,15 @@ const props = defineProps<{
   columns: Array<{ key: string; title: string; align?: 'start' | 'end' }>;
   /** Boolean columns offered as filters (yes / no / all) */
   booleanFilters?: Array<{ key: string; title: string }>;
+  /** Filters with an operator set by the parent, e.g. from a filter panel */
+  operatorFilters?: Record<string, Record<string, string | number | null>>;
+  /** Rows can be selected (checkboxes), e.g. for deleting several at once */
+  selectable?: boolean;
   itemKey: string;
 }>();
 const emit = defineEmits<{ select: [item: T] }>();
+/** Keys (itemKey) of the selected rows */
+const selected = defineModel<unknown[]>('selected', { default: () => [] });
 const { t } = useI18n();
 const session = useSessionStore();
 
@@ -51,7 +57,7 @@ async function load(): Promise<void> {
   loading.value = true;
   error.value = null;
   try {
-    const query = listQuery({ ...options.value, search: search.value, filters: filters.value }, schema.value?.maxLimit);
+    const query = listQuery({ ...options.value, search: search.value, filters: filters.value, operatorFilters: props.operatorFilters }, schema.value?.maxLimit);
     const page = await session.api().get<ListPage<T>>(`${props.resource}?${query}`);
     if (current === request) {
       items.value = page.data;
@@ -81,10 +87,17 @@ watch(search, () => {
     void load();
   }, 300);
 });
-watch(filters, () => {
+watch([filters, () => props.operatorFilters], () => {
   options.value = { ...options.value, page: 1 };
   void load();
 }, { deep: true });
+
+/** Loads the current page again, e.g. after deleting rows; the selection is cleared. */
+async function reload(): Promise<void> {
+  selected.value = [];
+  await load();
+}
+defineExpose({ reload });
 
 onMounted(async () => {
   try {
@@ -132,9 +145,12 @@ onMounted(async () => {
     :sort-by="options.sortBy"
     :items-per-page-options="[10, 25, 50, 100]"
     :item-value="itemKey"
+    :show-select="selectable"
+    :model-value="selected"
     multi-sort
     hover
     @update:options="update"
+    @update:model-value="selected = $event"
     @click:row="(_event: Event, row: { item: T }) => emit('select', row.item)"
   >
     <template v-for="column in columns" :key="column.key" #[`item.${column.key}`]="slotProps">

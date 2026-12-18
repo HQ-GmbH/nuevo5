@@ -9,6 +9,8 @@ export interface ListState {
   search?: string;
   /** Equality filters, e.g. { active: true }; undefined or null means "no filter". */
   filters?: Readonly<Record<string, string | number | boolean | null | undefined>>;
+  /** Filters with an operator, e.g. { city: { contains: 'ham' }, firstLogin: { gte: '2026-01-01' } }. */
+  operatorFilters?: Readonly<Record<string, Readonly<Record<string, string | number | null | undefined>>>>;
 }
 
 /** Query string for a list endpoint, at most 3 sort columns, as the Admin API accepts. */
@@ -29,6 +31,14 @@ export function listQuery(state: ListState, maxLimit = 500): string {
   for (const [name, value] of Object.entries(state.filters ?? {})) {
     if (value !== null && value !== undefined && value !== '') {
       params.set(`filter[${name}]`, String(value));
+    }
+  }
+  for (const [name, conditions] of Object.entries(state.operatorFilters ?? {})) {
+    for (const [operator, value] of Object.entries(conditions)) {
+      const text = typeof value === 'string' ? value.trim() : value;
+      if (text !== null && text !== undefined && text !== '') {
+        params.set(`filter[${name}][${operator}]`, String(text));
+      }
     }
   }
 

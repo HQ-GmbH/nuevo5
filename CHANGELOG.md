@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Kundenliste als Vorschau** (2026-12-17, Roadmap C3a1, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Seite „Kunden (Vorschau)“ mit Suche, Filtern (Text, Kundengruppe, Shop, Land, Datumsbereiche, aktiv, Gast, Newsletter), Sortierung, Seitengröße und Löschen auch mehrerer Kunden mit Bestätigung. Das Kundenmodul des klassischen Backends bleibt Standard, bis die Dev-Shops die neue Seite freigeben.
+  - Neue Endpunkte der Admin-API: `GET /v1/customers`, `/v1/customers/schema`, `/v1/customers/filter-options`, `DELETE /v1/customers/{id}`, `POST /v1/customers/delete` (bis 100 Kunden). Rechte `customer` lesen bzw. löschen. Gelöscht wird über die REST-Ressource des Kerns; Stream-Zuordnungen und Suchindex des Kunden werden mit entfernt.
+  - Nicht übernommen: Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` und Elasticsearch-Suche der Kundenliste.
+  *New backend: customer list (preview) with search, filters, sorting and deletion; new Admin API endpoints under /v1/customers.*
 - **Neues Backend: HTML-Editor für HTML-Felder** (2026-12-17, Roadmap C2e, `docs/BACKEND-ARCHITEKTUR.md`).
   - Visueller Editor mit Tiptap 3 (MIT) und Umschalter auf den HTML-Quelltext, zunächst in der Plugin-Konfiguration. Lokal gebündelt, kein CDN; wird nur bei HTML-Feldern nachgeladen.
   - Gespeichert wird wie bisher ungefiltert. Der Editor erzeugt nur einfaches Markup (keine Skripte, Styles oder Event-Attribute) und nur Links zu `http(s)`, `mailto:`, `tel:` und relativen Pfaden.

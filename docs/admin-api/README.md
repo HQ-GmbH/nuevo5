@@ -268,6 +268,26 @@ Angemeldet, ohne besonderes Recht: Wie im Ext-JS-Backend darf jeder Backend-Benu
 
 Die Werte der Freitextfelder lesen und schreiben die Endpunkte der Module mit ihren Datensätzen (C3).
 
+### `GET /v1/customers` – Kunden
+
+Angemeldet, Recht `customer` / `read` (wie die Kundenübersicht im Ext-JS-Backend). Liste nach dem Listen-Schema mit den Spalten der Kundenübersicht: `id`, `active`, `number`, `email`, `salutation`, `title`, `company`, `firstname`, `lastname`, `zipcode`, `city`, `countryId`, `country`, `customerGroupId`, `customerGroup`, `shopId`, `shop`, `firstLogin`, `lastLogin`, `guest`, `newsletter`, `lockedUntil`, `birthday`. Firma, Postleitzahl, Ort und Land stammen aus der Standard-Rechnungsadresse. `firstLogin` und `birthday` sind Daten (`YYYY-MM-DD`), die übrigen Zeitangaben ISO 8601; leere Daten sind `null`. Suche in Kundennummer, E-Mail-Adresse, Vor- und Nachname, Firma, Postleitzahl und Ort. Standardsortierung `-id` (neueste zuerst). Passwörter und Passwort-Hashes liefert die API nie.
+
+### `GET /v1/customers/schema` – Spalten der Kundenliste
+
+Angemeldet, Recht `customer` / `read`. Spalten mit Sortierung, Filtern und Suche (siehe „Listen“).
+
+### `GET /v1/customers/filter-options` – Auswahl für die Filter der Kundenliste
+
+Angemeldet, Recht `customer` / `read`. `customerGroups` und `shops` mit `id` und `name`, `countries` mit `id`, `name` und `active` (aktive Länder zuerst, dann nach Name), wie im Filterbereich der Kundenübersicht im Ext-JS-Backend. Gefiltert wird in der Liste mit `filter[customerGroupId]`, `filter[shopId]` und `filter[countryId]`.
+
+### `DELETE /v1/customers/{id}` – Kunde löschen
+
+Angemeldet, Recht `customer` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht über die Kunden-Ressource der REST-API (Doctrine-Ereignisse wie bisher) und entfernt wie das Ext-JS-Backend auch die Zuordnungen zu Kunden-Streams und den Eintrag im Kunden-Suchindex. Adressen werden mit dem Kunden gelöscht. Antwort `204`, `404` bei unbekannter ID.
+
+### `POST /v1/customers/delete` – mehrere Kunden löschen
+
+Wie `DELETE /v1/customers/{id}`, für bis zu 100 Kunden (`{"ids": [1, 2]}`). Antwort `{"deleted": [...], "notFound": [...]}`; unbekannte IDs sind kein Fehler.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:

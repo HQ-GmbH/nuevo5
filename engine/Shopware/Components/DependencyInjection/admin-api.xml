@@ -108,6 +108,13 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\CustomerController" class="Nuevo5\AdminApi\Controller\CustomerController">
+            <argument type="service" id="dbal_connection"/>
+            <!-- REST resource only when deleting; the list reads with DBAL -->
+            <argument type="service_closure" id="shopware.api.customer"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>

@@ -29,6 +29,8 @@ tags:
     description: Installed and available plugins
   - name: attributes
     description: Free text fields (s_attribute_configuration)
+  - name: customers
+    description: Customers (new backend, wave 1, step C3a)
   - name: plugin-migration
     description: >-
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
@@ -225,6 +227,125 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers:
+    get:
+      tags: [customers]
+      operationId: customers.list
+      summary: Customers as a list (list schema, see /v1/customers/schema)
+      description: >-
+        Needs the privilege customer/read. Columns of the customer overview of the Ext JS backend; company, zip code,
+        city and country come from the default billing address. Search (q) in number, email, first and last name,
+        company, zip code and city. Never returns passwords or password hashes.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of customers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CustomerListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customers/schema:
+    get:
+      tags: [customers]
+      operationId: customers.schema
+      summary: Columns of the customer list for sorting, filtering and search
+      description: Needs the privilege customer/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customers/filter-options:
+    get:
+      tags: [customers]
+      operationId: customers.filter_options
+      summary: Choices for the filters of the customer list
+      description: Needs the privilege customer/read. Countries are sorted active first, then by name.
+      responses:
+        '200':
+          description: Customer groups, shops and countries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customerGroups, shops, countries]
+                properties:
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+                  shops:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+                  countries:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}:
+    delete:
+      tags: [customers]
+      operationId: customers.delete
+      summary: Delete a customer
+      description: >-
+        Needs the privilege customer/delete. Deletes through the customer resource of the REST API and also removes the
+        assignments to customer streams and the entry of the customer search index, like the Ext JS backend.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers/delete:
+    post:
+      tags: [customers]
+      operationId: customers.delete_many
+      summary: Delete several customers
+      description: Needs the privilege customer/delete. Unknown ids are reported in notFound, not as an error.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs:
     get:
       tags: [plugin-migration]
@@ -731,6 +852,33 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
+    CustomerListItem:
+      type: object
+      required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday]
+      properties:
+        id: {type: integer}
+        active: {type: boolean}
+        number: {type: [string, 'null']}
+        email: {type: string}
+        salutation: {type: [string, 'null'], example: mr}
+        title: {type: [string, 'null']}
+        company: {type: [string, 'null']}
+        firstname: {type: string}
+        lastname: {type: string}
+        zipcode: {type: [string, 'null']}
+        city: {type: [string, 'null']}
+        countryId: {type: [integer, 'null']}
+        country: {type: [string, 'null']}
+        customerGroupId: {type: [integer, 'null']}
+        customerGroup: {type: [string, 'null']}
+        shopId: {type: integer}
+        shop: {type: [string, 'null']}
+        firstLogin: {type: [string, 'null'], format: date}
+        lastLogin: {type: [string, 'null'], format: date-time}
+        guest: {type: boolean, description: 'account without password (accountmode 1)'}
+        newsletter: {type: boolean}
+        lockedUntil: {type: [string, 'null'], format: date-time}
+        birthday: {type: [string, 'null'], format: date}
     ListMeta:
       type: object
       required: [total, page, limit]
