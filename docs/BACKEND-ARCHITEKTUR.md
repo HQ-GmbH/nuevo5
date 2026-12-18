@@ -227,6 +227,14 @@ C3b2 (Bestelldetail) im Vergleich mit dem Ext-JS-Modul:
 - Bestell- und Zahlungsstatus bleiben bis C3b3 (mit Statusmail) unverändert; Adressen, Zahlungs- und Versandart bis C3b4.
 - Rechte wie dort: `order` `read` zum Lesen, `order` `update` zum Ändern.
 
+C3b3 (Status und Mails) im Vergleich mit dem Ext-JS-Modul:
+- Bestell- und Zahlungsstatus ändern auf der Bestellseite und für die gewählte Bestellung in der Liste, jeweils in einem Dialog (das Ext-JS-Modul änderte den Status in der Liste per Zeilenbearbeitung). Status −1 („Abgebrochen“) ist wie dort nicht wählbar.
+- Speichern über Doctrine wie dort, damit der Statusverlauf mit dem Benutzer und die Ereignisse der Bestellung wie bisher entstehen; Schutz gegen gleichzeitiges Bearbeiten über `changed` wie beim Speichern der Bestellung. Die Bestellliste liefert dafür jetzt auch `changed`.
+- Statusmail wie dort: Nach dem Speichern liefert die Admin-API den Entwurf aus der Vorlage `sORDERSTATEMAIL` mit der Nummer des neuen Bestellstatus, sonst des neuen Zahlungsstatus, erzeugt über `sOrder::createStatusMail` (Ereignisse `Shopware_Controllers_Backend_OrderState_Notify` und `_Filter`). Gesendet wird nur auf Wunsch, über `sOrder::sendStatusMail` (Ereignis `Shopware_Controllers_Backend_OrderState_Send_BeforeSend`, Blindkopie an die Adresse der Einstellung „Bestellstatus - Änderungen CC-Adresse“) nach dem Filter `Shopware_Controllers_Order_SendMail_Prepare`.
+- Mail-Dialog: Vorlage wählen (Standardvorlage für Bestellmails, Bestellstatus- und Dokumentvorlagen; das Ext-JS-Modul bot alle Mail-Vorlagen des Shops an), Betreff, Text und HTML-Quelltext bearbeiten, Vorschau, Dokumente der Bestellung anhängen. Empfänger und Absender kommen aus der Vorlage und werden angezeigt, aber nicht geändert. Die Vorschau läuft in einem abgeschotteten Rahmen ohne Skripte und lädt keine externen Inhalte.
+- Mails ohne Statuswechsel: Knopf „E-Mail senden“ auf der Bestellseite, wie das Mail-Fenster des Ext-JS-Moduls.
+- Rechte wie dort: `order` `update` für Status und Mails, `order` `read` für die Liste der Vorlagen.
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

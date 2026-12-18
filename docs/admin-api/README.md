@@ -414,7 +414,7 @@ Schritt C3b (Bestellungen im neuen Backend). Rechte der Ressource `order` wie im
 
 ### `GET /v1/orders` – Bestellungen
 
-Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment`. Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
+Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment` und `changed` (für `PUT /v1/orders/{id}/status`). Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
 
 ### `GET /v1/orders/schema` – Spalten der Bestellliste
 
@@ -443,6 +443,22 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Ä
 ### `GET /v1/orders/{id}/history` – Statusverlauf
 
 Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `user` (Name des Backend-Benutzers; `null` bei Änderungen ohne Benutzer, etwa durch den Shop oder ein Plugin), `previousOrderStatus`, `orderStatus`, `previousPaymentStatus`, `paymentStatus` (je `id` und `name` oder `null`) und `comment`, neueste zuerst. `404` bei unbekannter Bestellung.
+
+### `PUT /v1/orders/{id}/status` – Bestell- und Zahlungsstatus ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `orderStatusId` und/oder `paymentStatusId` (IDs aus `GET /v1/orders/filter-options`), dazu `changed` und `force` wie bei `PUT /v1/orders/{id}`. Status −1 („Abgebrochen“) lässt sich hier nicht setzen (`422`, `code: option`). Gespeichert wird über Doctrine wie im Ext-JS-Modul, der Statusverlauf hält den angemeldeten Benutzer fest. Antwort: `changed`, `orderStatus`, `paymentStatus` und `mail`, der Entwurf der Statusmail (wie bei `GET /v1/orders/{id}/mail`) für den neuen Bestellstatus oder, wenn sich nur der Zahlungsstatus geändert hat, für den neuen Zahlungsstatus; `null`, wenn der Shop dafür keine Vorlage hat. `mailError` ist `true`, wenn die Vorlage nicht gefüllt werden konnte; der Status ist trotzdem gespeichert. Die Mail wird erst mit `POST /v1/orders/{id}/mail` gesendet.
+
+### `GET /v1/orders/mail-templates` – Mail-Vorlagen für Bestellungen
+
+Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann die Vorlagen der Bestell- und Zahlungsstatus (`sORDERSTATEMAIL<id>`) und der Dokumentarten (`document_<key>`), die es im Shop gibt. Das Ext-JS-Modul bot alle Mail-Vorlagen des Shops an; die Admin-API beschränkt die Auswahl auf diese Vorlagen für Bestellungen.
+
+### `GET /v1/orders/{id}/mail` – Mail-Entwurf
+
+Angemeldet, Recht `order` / `update`. Füllt die Vorlage aus dem Parameter `template` (Standard `sORDERDOCUMENTS`) für die Bestellung über `sOrder::createStatusMail`, wie das Mail-Fenster des Ext-JS-Moduls (die Ereignisse `Shopware_Controllers_Backend_OrderState_Notify` und `_Filter` werden ausgelöst). Antwort: `template`, `to`, `from`, `subject`, `bodyText`, `bodyHtml`, `isHtml`. `400` für eine Vorlage außerhalb der Liste, `404`, wenn sich aus ihr keine Mail erzeugen lässt.
+
+### `POST /v1/orders/{id}/mail` – Mail senden
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `template`, `subject` (eine Zeile, höchstens 255 Zeichen), `isHtml`, `bodyText` (Pflicht ohne `isHtml`), `bodyHtml` (Pflicht mit `isHtml`; ein `bodyText` wird dann als Textfassung mitgesendet) und `attachments` (IDs von Dokumenten dieser Bestellung, höchstens 20). Empfänger und Absender kommen aus der Vorlage: der Kunde der Bestellung und der Absender des Shops. Anders als im Ext-JS-Modul lassen sie sich nicht ändern, und Anhänge werden über die ID des Dokuments der Bestellung gewählt. Der Filter `Shopware_Controllers_Order_SendMail_Prepare` läuft wie dort (als `subject` erhalten Plugins den Controller der Admin-API), gesendet wird über `sOrder::sendStatusMail` mit Blindkopie (BCC) an die Adresse der Einstellung „Bestellstatus - Änderungen CC-Adresse“ (`orderstatemailack`), falls gesetzt. Antwort `204`.
 
 ### `DELETE /v1/orders/{id}` – Bestellung löschen
 

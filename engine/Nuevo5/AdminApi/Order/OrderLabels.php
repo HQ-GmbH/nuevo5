@@ -83,6 +83,14 @@ final class OrderLabels
     }
 
     /**
+     * Name of the default mail template (sORDERDOCUMENTS) in the mail window, as the Ext JS backend names it.
+     */
+    public function defaultMailTemplate(): string
+    {
+        return self::translated($this->snippets->getNamespace('backend/order/main')->get('default_mail_template'), 'sORDERDOCUMENTS');
+    }
+
+    /**
      * @param array<int, string> $names
      *
      * @return array{id: int, name: string}

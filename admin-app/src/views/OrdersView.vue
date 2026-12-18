@@ -4,14 +4,15 @@
 -->
 <script setup lang="ts">
 // Orders (C3b1, preview): order list of the Ext JS order module with filter panel, search and sorting; the
-// positions and documents of the chosen order below the list, and deleting it. Editing follows in C3b2 to C3b7,
-// until then an order opens in the classic module. The classic module stays the default.
-import { mdiFilterVariant, mdiOpenInApp } from '@mdi/js';
+// positions and documents of the chosen order below the list, changing its status (C3b3) and deleting it. The
+// order page (C3b2) edits the rest. The classic module stays the default.
+import { mdiFilterVariant, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { OrderFilterOptions, OrderListItem } from '../api/types';
+import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../api/types';
 import OrderItems from '../components/OrderItems.vue';
+import OrderStatusDialog from '../components/OrderStatusDialog.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { formatMoney } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -65,6 +66,21 @@ const message = ref<{ type: 'success' | 'warning'; text: string } | null>(null);
 
 function choose(order: OrderListItem): void {
   current.value = order;
+}
+
+// status
+const statusOpen = ref(false);
+
+async function statusUpdated(result: OrderStatusResult): Promise<void> {
+  if (current.value) {
+    current.value = { ...current.value, changed: result.changed, orderStatus: result.orderStatus, paymentStatus: result.paymentStatus };
+  }
+  message.value = { type: 'success', text: t('orderStatus.saved') };
+  await list.value?.reload();
+}
+
+function mailSent(): void {
+  message.value = { type: 'success', text: t('orderMail.sent') };
 }
 
 // delete
@@ -177,6 +193,7 @@ function formatTime(value: string | null): string {
         <h2 class="text-h6">{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
         <v-spacer />
         <v-btn color="primary" variant="tonal" :to="{ name: 'order', params: { id: String(current.id) } }">{{ t('orderList.openDetail') }}</v-btn>
+        <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="options.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
         <v-btn
           v-if="classicModule"
           :prepend-icon="mdiOpenInApp"
@@ -222,6 +239,16 @@ function formatTime(value: string | null): string {
         <OrderItems :order-id="current.id" :currency="current.currency" />
       </v-card-text>
     </v-card>
+
+    <OrderStatusDialog
+      v-if="current"
+      v-model="statusOpen"
+      :order="current"
+      :order-states="options.orderStates"
+      :payment-states="options.paymentStates"
+      @updated="statusUpdated"
+      @mail-sent="mailSent"
+    />
 
     <v-dialog v-model="confirmDelete" max-width="520">
       <v-card :title="t('orderList.confirmTitle')">

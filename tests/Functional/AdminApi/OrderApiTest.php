@@ -30,8 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Order list, positions, documents and deleting (step C3b1), detail, changing and status history (step C3b2)
- * through the Admin API (docs/admin-api/README.md).
+ * Order list, positions, documents and deleting (step C3b1), detail, changing and status history (step C3b2),
+ * status and status mail (step C3b3) through the Admin API (docs/admin-api/README.md).
  */
 class OrderApiTest extends TestCase
 {
@@ -96,6 +96,7 @@ class OrderApiTest extends TestCase
         static::assertSame(12, $order['paymentStatus']['id']);
         static::assertSame($customerId, $order['customer']['id']);
         static::assertFalse($order['customer']['deleted']);
+        static::assertArrayHasKey('changed', $order);
 
         $sorted = $this->decode($this->request('GET', '/v1/orders?sort=invoiceAmount' . $mine, $cookies));
         static::assertSame([20.0, 100.5], array_column($sorted['data'], 'invoiceAmount'));
@@ -243,6 +244,69 @@ class OrderApiTest extends TestCase
         static::assertSame(0, $history[0]['previousOrderStatus']['id']);
         static::assertSame(2, $history[0]['orderStatus']['id']);
         static::assertSame(12, $history[0]['paymentStatus']['id']);
+    }
+
+    public function testStatusAndMail(): void
+    {
+        $customerId = (int) $this->connection->fetchOne('SELECT id FROM s_user ORDER BY id LIMIT 1');
+        $id = $this->insertOrder($customerId, 'H', '2025-08-01 08:00:00', 30.0, 0, 17);
+        $other = $this->insertOrder($customerId, 'I', '2025-08-01 09:00:00', 30.0, 0, 17);
+        $this->connection->update('s_order', ['changed' => '2025-08-01 08:05:00'], ['id' => $id]);
+        $this->insertPosition($id, $this->marker . 'ART5', 1, 30.0);
+        $this->insertDocument($id, $this->marker . 'DOC3');
+        $this->insertDocument($other, $this->marker . 'DOC4');
+        $document = (int) $this->connection->fetchOne('SELECT id FROM s_order_documents WHERE docID = ?', [$this->marker . 'DOC3']);
+        $foreign = (int) $this->connection->fetchOne('SELECT id FROM s_order_documents WHERE docID = ?', [$this->marker . 'DOC4']);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/orders/' . $id;
+
+        static::assertSame(400, $this->request('PUT', $path . '/status', $cookies, $writing, ['orderStatusId' => 1])->getStatusCode(), 'without "changed"');
+        $response = $this->request('PUT', $path . '/status', $cookies, $writing, ['changed' => '2025-08-01 08:05:00', 'orderStatusId' => -1, 'paymentStatusId' => 1, 'comment' => 'x']);
+        static::assertSame(422, $response->getStatusCode());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'orderStatusId', 'code' => 'option'], $errors);
+        // 1 is an order status, not a payment status
+        static::assertContains(['field' => 'paymentStatusId', 'code' => 'option'], $errors);
+        static::assertContains(['field' => 'comment', 'code' => 'unknown'], $errors);
+
+        $response = $this->request('PUT', $path . '/status', $cookies, $writing, ['changed' => '2025-08-01 08:05:00', 'orderStatusId' => 1]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $result = $this->decode($response);
+        static::assertSame(1, $result['orderStatus']['id']);
+        static::assertSame(17, $result['paymentStatus']['id']);
+        static::assertNotSame('2025-08-01 08:05:00', $result['changed']);
+        static::assertFalse($result['mailError']);
+        static::assertIsArray($result['mail']);
+        static::assertSame('sORDERSTATEMAIL1', $result['mail']['template']);
+        static::assertStringContainsString('@', $result['mail']['to']);
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT status FROM s_order WHERE id = ?', [$id]));
+        // the history records the change with the backend user
+        $history = $this->decode($this->request('GET', $path . '/history', $cookies))['items'];
+        static::assertSame(1, $history[0]['orderStatus']['id']);
+        static::assertSame(0, $history[0]['previousOrderStatus']['id']);
+        static::assertNotNull($history[0]['user']);
+        static::assertSame(409, $this->request('PUT', $path . '/status', $cookies, $writing, ['changed' => '2025-08-01 08:05:00', 'orderStatusId' => 2])->getStatusCode());
+
+        $templates = $this->decode($this->request('GET', '/v1/orders/mail-templates', $cookies))['items'];
+        static::assertSame('sORDERDOCUMENTS', $templates[0]['name']);
+        static::assertContains('sORDERSTATEMAIL1', array_column($templates, 'name'));
+        static::assertSame(400, $this->request('GET', $path . '/mail?template=sREGISTERCONFIRMATION', $cookies)->getStatusCode());
+        $draft = $this->decode($this->request('GET', $path . '/mail?template=sORDERDOCUMENTS', $cookies));
+        static::assertNotSame('', $draft['subject']);
+
+        $mail = ['template' => 'sORDERDOCUMENTS', 'subject' => 'Ihre Bestellung', 'isHtml' => false, 'bodyText' => 'Hallo', 'attachments' => [$foreign]];
+        $response = $this->request('POST', $path . '/mail', $cookies, $writing, $mail);
+        static::assertSame(422, $response->getStatusCode());
+        static::assertSame([['field' => 'attachments', 'code' => 'option']], $this->decode($response)['errors'], 'documents of another order');
+        $response = $this->request('POST', $path . '/mail', $cookies, $writing, ['subject' => "a\r\nBcc: x@example.org", 'bodyText' => '', 'to' => 'x@example.org'] + $mail);
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'subject', 'code' => 'length'], $errors);
+        static::assertContains(['field' => 'bodyText', 'code' => 'required'], $errors);
+        static::assertContains(['field' => 'to', 'code' => 'unknown'], $errors);
+        $response = $this->request('POST', $path . '/mail', $cookies, $writing, ['attachments' => [$document]] + $mail);
+        static::assertSame(204, $response->getStatusCode(), (string) $response->getContent());
     }
 
     public function testAddressesAreShortened(): void
