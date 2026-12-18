@@ -103,6 +103,7 @@ export default {
   form: {
     inherited: 'geerbt',
     willReset: 'wird beim Speichern zurückgesetzt',
+    readOnly: 'nur lesbar',
     globalOnly: 'gilt für alle Shops, nur im Hauptshop änderbar',
     reset: 'Zurücksetzen',
     keep: 'Nicht zurücksetzen',

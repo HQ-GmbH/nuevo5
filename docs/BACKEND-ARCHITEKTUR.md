@@ -82,7 +82,7 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 
 ### Rechte
 
-- Jeder Endpunkt nutzt dieselben ACL-Ressourcen und -Rechte wie die entsprechende Funktion des Ext-JS-Backends. Plugin-Konfiguration: `config` / `read` und `update`, wie `Shopware_Controllers_Backend_Config`, über den der Plugin-Manager die Formulare lädt und speichert. Freitextfelder: wird mit C2c ermittelt.
+- Jeder Endpunkt nutzt dieselben ACL-Ressourcen und -Rechte wie die entsprechende Funktion des Ext-JS-Backends. Plugin-Konfiguration: `config` / `read` und `update`, wie `Shopware_Controllers_Backend_Config`, über den der Plugin-Manager die Formulare lädt und speichert. Freitextfelder: Die Feldbeschreibungen darf jeder angemeldete Backend-Benutzer lesen, wie bei `AttributeData::listAction` im Ext-JS-Backend (das Recht `attributes` / `read` wurde mit Migration 758 entfernt), weil jedes Modulformular sie zeigt. Die Werte lesen und schreiben die Module mit ihren Datensätzen und deren Rechten (C3).
 - Gespeichert wird über den Konfigurations-Writer von Shopware (`Shopware\Components\Plugin\Configuration\WriterInterface`), der die Vererbung zwischen Shops beachtet; danach wird der zwischengespeicherte Konfigurationsstand des Plugins verworfen. Die Ereignisse des Ext-JS-Controllers (`Shopware_Controllers_Backend_Config_Before_Save_Config_Element`, `…_After_Save_Config_Element`) werden dabei nicht ausgelöst.
 
 ### Teilschritte von C2
@@ -91,7 +91,7 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 |---|---|---|
 | C2a | Stand: in Arbeit seit 17.12.2026. Feldbeschreibung, Prüfung auf dem Server, Formular-Komponente in Vue; Plugin-Konfiguration aus `config.xml` lesen und speichern, je Shop | Funktionstests: alle darstellbaren Typen, Pflichtfelder, ungültige Werte, Passwortfelder, fehlende Rechte; Plugin-Konfiguration auf den Testshops von Hand geprüft |
 | C2b | Stand: in Arbeit seit 17.12.2026. Listen-Schema (`Nuevo5\AdminApi\Listing\ListDefinition`), Listen-Komponente in Vue (Sortierung, Filter, Seiten, Suche); erster Einsatz: Liste der installierten Plugins mit Zugang zur Konfiguration | Funktionstests für Sortierung, Filter, Grenzen und abgelehnte Felder |
-| C2c | Freitextfelder: Feldbeschreibung aus `s_attribute_configuration`, Formularteil für Freitextfelder zum Einbau in die Module von C3. Die Verwaltung der Freitextfelder bleibt vorerst im Kompatibilitätsmodus | Funktionstests: Typen, Auswahllisten, nur Felder mit `display_in_backend` |
+| C2c | Stand: in Arbeit seit 17.12.2026. Freitextfelder: Feldbeschreibung aus `s_attribute_configuration`, Formularteil für Freitextfelder zum Einbau in die Module von C3 (`GET /v1/attributes/{table}`; das Formular kann jetzt auch Datum und Datum mit Uhrzeit). Felder mit Datensatzauswahl (`single_selection`, `multi_selection`) folgen mit der Datensatzsuche in C3. Die Verwaltung der Freitextfelder bleibt vorerst im Kompatibilitätsmodus | Funktionstests: Typen, Auswahllisten, nur Felder mit `display_in_backend` |
 
 Danach folgt die Oberfläche des Plugin-Migrationstools (M1c) als erstes Vue-Modul.
 

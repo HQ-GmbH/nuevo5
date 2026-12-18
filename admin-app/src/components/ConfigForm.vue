@@ -7,6 +7,7 @@
 // options are shown as text, never as HTML.
 import { useI18n } from 'vue-i18n';
 import type { ConfigField, FieldValue } from '../api/types';
+import { fromDateTimeInput, toDateTimeInput } from '../forms';
 
 const props = defineProps<{
   fields: ConfigField[];
@@ -28,7 +29,7 @@ function hint(field: ConfigField): string | undefined {
     parts.push(field.help);
   }
   if (field.readOnly) {
-    parts.push(t('form.globalOnly'));
+    parts.push(field.scope === 'global' ? t('form.globalOnly') : t('form.readOnly'));
   } else if (field.inherited && !props.reset.has(field.name)) {
     parts.push(t('form.inherited'));
   }
@@ -89,6 +90,19 @@ function update(name: string, value: FieldValue): void {
           rows="3"
           persistent-hint
           @update:model-value="update(field.name, $event)"
+        />
+        <v-text-field
+          v-else-if="field.type === 'date' || field.type === 'datetime'"
+          :model-value="field.type === 'datetime' ? toDateTimeInput(values[field.name] ?? null) : (values[field.name] ?? '')"
+          :type="field.type === 'datetime' ? 'datetime-local' : 'date'"
+          :step="field.type === 'datetime' ? 1 : undefined"
+          :label="label(field)"
+          :disabled="field.readOnly || reset.has(field.name)"
+          :hint="hint(field)"
+          :error-messages="errorText(field)"
+          persistent-hint
+          persistent-placeholder
+          @update:model-value="update(field.name, field.type === 'datetime' ? fromDateTimeInput(String($event)) : $event === '' ? null : $event)"
         />
         <v-text-field
           v-else

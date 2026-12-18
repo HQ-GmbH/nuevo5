@@ -1395,6 +1395,16 @@
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/README.md`.
 
+<a id="freitextfelder"></a>
+### Freitextfelder im neuen Backend
+
+- Was: Die Admin-API beschreibt die Freitextfelder einer Tabelle, z. B. Artikel oder Bestellungen (Stand 17.12.2026, Schritt C2c). Die Formulare der Module im neuen Backend zeigen sie, sobald die Module umgestellt sind (C3).
+- Welche Felder: alle, die in der Freitextfeld-Verwaltung angelegt und „im Backend anzeigen“ markiert sind, in der dort eingestellten Reihenfolge. „Nur lesbar“ markierte Felder werden angezeigt, aber nicht bearbeitet.
+- Sprache: Bezeichnungen und Hilfetexte in der Sprache des Benutzers, wenn dafür Textbausteine gepflegt sind (Namespace `backend/attribute_columns`), sonst wie in der Freitextfeld-Verwaltung angegeben.
+- Noch nicht im neuen Backend: Felder, die Datensätze auswählen (Einfach- und Mehrfachauswahl von Artikeln, Kategorien usw.), und die Freitextfeld-Verwaltung selbst. Beides bleibt vorerst im klassischen Backend.
+- Rechte: wie im klassischen Backend darf jeder angemeldete Backend-Benutzer die Beschreibungen lesen; die Werte gehören zu den Datensätzen und deren Rechten.
+- Über die Admin-API: `GET /admin-api/v1/attributes/{tabelle}`, z. B. `s_articles_attributes`. Einzelheiten: `docs/admin-api/README.md`.
+
 <a id="admin-api"></a>
 ### Admin-API
 

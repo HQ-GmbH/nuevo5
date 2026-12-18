@@ -58,28 +58,56 @@ export interface BackendRole {
 }
 
 /** Field types of the generic form (docs/BACKEND-ARCHITEKTUR.md, C2). */
-export type FieldType = 'text' | 'textarea' | 'password' | 'html' | 'color' | 'boolean' | 'integer' | 'float' | 'select';
+export type FieldType =
+  | 'text'
+  | 'textarea'
+  | 'password'
+  | 'html'
+  | 'color'
+  | 'boolean'
+  | 'integer'
+  | 'float'
+  | 'select'
+  | 'date'
+  | 'datetime';
 
 export type FieldValue = string | number | boolean | Array<string | number | boolean> | null;
 
-/** Field description of the Admin API (schema ConfigField). */
+/**
+ * Field description of the Admin API (schema ConfigField). date values are 'YYYY-MM-DD', datetime values
+ * 'YYYY-MM-DD hh:mm:ss'.
+ */
 export interface ConfigField {
   name: string;
   type: FieldType;
   label: string;
   help: string | null;
   required: boolean;
-  scope: 'shop' | 'global';
+  scope: 'shop' | 'global' | 'record';
   default: FieldValue;
   value: FieldValue;
   inherited: boolean;
   readOnly: boolean;
   isSet?: boolean;
+  translatable?: boolean;
   maxLength?: number;
   min?: number;
   max?: number;
   multiple?: boolean;
   options?: Array<{ value: string | number | boolean; label: string }>;
+}
+
+/** Free text field of GET /v1/attributes/{table} (schema AttributeField); values come with the records (C3). */
+export type AttributeField = Omit<ConfigField, 'value' | 'inherited' | 'isSet' | 'min' | 'max' | 'scope'> & {
+  scope: 'record';
+  translatable: boolean;
+};
+
+/** Answer of GET /v1/attributes/{table}. */
+export interface AttributeFields {
+  table: string;
+  fields: AttributeField[];
+  unsupported: Array<{ name: string; label: string; reason: 'type' }>;
 }
 
 /** Answer of GET/PUT /v1/plugins/{name}/config (schema PluginConfig). */

@@ -27,7 +27,49 @@ tags:
     description: Configuration of plugins (config.xml)
   - name: plugins
     description: Installed and available plugins
+  - name: attributes
+    description: Free text fields (s_attribute_configuration)
 paths:
+  /v1/attributes/{table}:
+    get:
+      tags: [attributes]
+      operationId: attributes.fields
+      summary: Field descriptions of the free text fields of a table
+      description: >-
+        Every signed-in user may read the descriptions, as in the Ext JS backend, because every module form
+        shows them. Only fields that are configured and shown in the backend are listed, sorted by position.
+        Labels, help texts and option labels are in the language of the user if snippets exist
+        (namespace backend/attribute_columns). The values are read and written with the records (C3).
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema: {type: string, pattern: '^s_[a-z0-9_]{1,60}_attributes$', example: s_articles_attributes}
+      responses:
+        '200':
+          description: Field descriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [table, fields, unsupported]
+                properties:
+                  table: {type: string}
+                  fields:
+                    type: array
+                    items: {$ref: '#/components/schemas/AttributeField'}
+                  unsupported:
+                    type: array
+                    description: 'Fields that select records (single_selection, multi_selection); Ext JS backend only for now'
+                    items:
+                      type: object
+                      required: [name, label, reason]
+                      properties:
+                        name: {type: string}
+                        label: {type: string}
+                        reason: {type: string, enum: [type]}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/auth/login:
     post:
       tags: [auth]
@@ -499,7 +541,7 @@ components:
       required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
       properties:
         name: {type: string}
-        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select]}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime], description: 'date (Y-m-d) and datetime (Y-m-d H:i:s) are used by free text fields only'}
         label: {type: string}
         help: {type: [string, 'null'], description: plain text}
         required: {type: boolean, description: 'checked for shop 1 only'}
@@ -521,6 +563,31 @@ components:
             required: [value, label]
             properties:
               value: {type: [string, integer, number, boolean]}
+              label: {type: string}
+    AttributeField:
+      type: object
+      description: Field description of a free text field (docs/BACKEND-ARCHITEKTUR.md, C2c)
+      required: [name, type, label, help, required, scope, default, readOnly, translatable]
+      properties:
+        name: {type: string, description: column name, example: attr1}
+        type: {type: string, enum: [text, textarea, html, boolean, integer, float, select, date, datetime], description: 'date as Y-m-d, datetime as Y-m-d H:i:s'}
+        label: {type: string}
+        help: {type: [string, 'null'], description: 'plain text (help text and support text)'}
+        required: {type: boolean, enum: [false]}
+        scope: {type: string, enum: [record]}
+        default: {description: default value of the configuration}
+        readOnly: {type: boolean, description: 'the field is shown, but not edited in the backend'}
+        translatable: {type: boolean, description: 'the value can be translated per language shop'}
+        maxLength: {type: integer}
+        multiple: {type: boolean, enum: [false], description: 'only for select'}
+        options:
+          type: array
+          description: only for select
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: string}
               label: {type: string}
     Session:
       type: object

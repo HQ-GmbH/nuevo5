@@ -103,6 +103,7 @@ export default {
   form: {
     inherited: 'inherited',
     willReset: 'will be reset when saving',
+    readOnly: 'read only',
     globalOnly: 'applies to all shops, can only be changed in the main shop',
     reset: 'Reset',
     keep: 'Do not reset',

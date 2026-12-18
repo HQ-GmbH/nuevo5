@@ -17,11 +17,14 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
+use DateTimeImmutable;
+
 /**
  * Checks a value against a field description of ConfigFieldMapper. The server checks every value; the checks in
  * the new backend are only a convenience.
  *
- * Error codes: "type" (wrong JSON type), "required", "length", "min", "max", "option" (not one of the options).
+ * Error codes: "type" (wrong JSON type or format), "required", "length", "min", "max", "option" (not one of the
+ * options). Dates are "YYYY-MM-DD", dates with time "YYYY-MM-DD HH:MM:SS", as stored in the database.
  */
 final class FieldValidator
 {
@@ -50,6 +53,22 @@ final class FieldValidator
                 $maxLength = \is_int($field['maxLength'] ?? null) ? $field['maxLength'] : ConfigFieldMapper::MAX_TEXT_LENGTH;
                 if (mb_strlen($value) > $maxLength) {
                     return ['error' => 'length'];
+                }
+
+                return ['value' => $value];
+
+            case ConfigFieldMapper::TYPE_DATE:
+            case ConfigFieldMapper::TYPE_DATETIME:
+                if (!\is_string($value)) {
+                    return ['error' => 'type'];
+                }
+                if ($value === '') {
+                    return $required ? ['error' => 'required'] : ['value' => null];
+                }
+                $format = $type === ConfigFieldMapper::TYPE_DATE ? '!Y-m-d' : '!Y-m-d H:i:s';
+                $date = DateTimeImmutable::createFromFormat($format, $value);
+                if ($date === false || $date->format(ltrim($format, '!')) !== $value) {
+                    return ['error' => 'type'];
                 }
 
                 return ['value' => $value];

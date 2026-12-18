@@ -69,6 +69,9 @@ function normalize(field: ConfigField, value: FieldValue): FieldValue {
 
     return Number.isFinite(number) ? number : value;
   }
+  if ((field.type === 'date' || field.type === 'datetime') && value === '') {
+    return null;
+  }
 
   return value;
 }
@@ -79,4 +82,22 @@ function sameValue(a: FieldValue, b: FieldValue): boolean {
   }
 
   return a === b;
+}
+
+/** Value of a datetime field ('YYYY-MM-DD hh:mm:ss') for an input of type datetime-local. */
+export function toDateTimeInput(value: FieldValue): string {
+  if (typeof value !== 'string' || value === '') {
+    return '';
+  }
+  const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(:\d{2})?$/.exec(value);
+  return match ? `${match[1]}T${match[2]}${match[3] ?? ''}` : '';
+}
+
+/** Input of type datetime-local ('YYYY-MM-DDThh:mm' or with seconds) as value of a datetime field; '' is no value. */
+export function fromDateTimeInput(input: string): string | null {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?$/.exec(input);
+  if (!match) {
+    return input === '' ? null : input;
+  }
+  return `${match[1]} ${match[2]}${match[3] ?? ':00'}`;
 }

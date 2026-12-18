@@ -120,7 +120,17 @@ class ConfigFormTest extends TestCase
         yield 'multi unknown option' => [$multi, ['b', 'x'], true, ['error' => 'option']];
         yield 'multi not a list' => [$multi, 'b', true, ['error' => 'type']];
         yield 'multi required' => [$multi, [], true, ['error' => 'required']];
-        yield 'unknown type' => [['type' => 'date'], '2026-01-01', true, ['error' => 'type']];
+        yield 'date' => [['type' => 'date'], '2026-02-28', true, ['value' => '2026-02-28']];
+        yield 'date empty' => [['type' => 'date'], '', true, ['value' => null]];
+        yield 'date required' => [['type' => 'date', 'required' => true], '', true, ['error' => 'required']];
+        yield 'date not existing' => [['type' => 'date'], '2026-02-30', true, ['error' => 'type']];
+        yield 'date other format' => [['type' => 'date'], '28.02.2026', true, ['error' => 'type']];
+        yield 'date with time' => [['type' => 'date'], '2026-02-28 10:00:00', true, ['error' => 'type']];
+        yield 'date not a string' => [['type' => 'date'], 20260228, true, ['error' => 'type']];
+        yield 'datetime' => [['type' => 'datetime'], '2026-02-28 23:59:00', true, ['value' => '2026-02-28 23:59:00']];
+        yield 'datetime without seconds' => [['type' => 'datetime'], '2026-02-28 23:59', true, ['error' => 'type']];
+        yield 'datetime invalid hour' => [['type' => 'datetime'], '2026-02-28 24:10:00', true, ['error' => 'type']];
+        yield 'unknown type' => [['type' => 'interval'], 60, true, ['error' => 'type']];
     }
 
     /**

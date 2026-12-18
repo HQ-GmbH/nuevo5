@@ -81,6 +81,13 @@
             <argument type="service" id="cache"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
+            <argument type="service" id="shopware_attribute.table_mapping"/>
+            <argument type="service" id="shopware_attribute.crud_service"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>
