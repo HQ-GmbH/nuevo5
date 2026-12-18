@@ -1,0 +1,20 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+namespace N5FixtureLegacy\Components;
+
+use Psr\Http\Message\StreamInterface;
+
+class Psr7Stream implements StreamInterface
+{
+    public function getContents() // expect: psr7-return-types
+    {
+        return '';
+    }
+
+    public function getSize(): ?int
+    {
+        return null;
+    }
+}
