@@ -67,12 +67,13 @@ final class OrderStatusController
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
-     * Mail types that can be chosen, as in the Ext JS backend: document mails (Mail::MAILTYPE_DOCUMENT, the
-     * default template, the document types and templates of the operator or of plugins with this type; the Ext JS
-     * mail window filters for exactly this type) and the templates of the order and payment states
-     * (Mail::MAILTYPE_STATE, used there when the status changes).
+     * Mail types that can be chosen: document mails (Mail::MAILTYPE_DOCUMENT, the default template, the document
+     * types and templates of plugins with this type; the Ext JS mail window filters for exactly this type), the
+     * templates of the order and payment states (Mail::MAILTYPE_STATE, used there when the status changes) and,
+     * unlike the Ext JS backend, the templates the operator creates in the mail module (Mail::MAILTYPE_USER); they
+     * are rendered with the order context. System templates (registration, newsletter, ...) are not offered.
      */
-    private const MAIL_TYPES = [Mail::MAILTYPE_STATE, Mail::MAILTYPE_DOCUMENT];
+    private const MAIL_TYPES = [Mail::MAILTYPE_STATE, Mail::MAILTYPE_DOCUMENT, Mail::MAILTYPE_USER];
 
     private const MAX_BODY = 1048576;
 
