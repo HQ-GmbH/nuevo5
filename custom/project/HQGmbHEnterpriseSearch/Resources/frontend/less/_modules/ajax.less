@@ -12,14 +12,21 @@
  * "Shopware" is a registered trademark of shopware AG. This project is
  * not an official product of shopware AG.
  */
+// Colours come from the theme configuration; @panel-bg is the white surface of Responsive
+@hq-es-surface-bg: @panel-bg;
+@hq-es-shadow-color: fade(@text-color-dark, 60%);
+@hq-es-focus-bg: @text-color-dark;
+@hq-es-focus-color: @btn-secondary-text-color;
+
 /* Search Overlay */
 .main-search--results#es-suggest {
     width: auto;
     left: 0px;
     margin-bottom: 20px;
-    background: #fff;
+    background: @hq-es-surface-bg;
     z-index: 20000;
-    box-shadow: 0 10px 25px -15px #000;
+    box-shadow: 0 10px 25px -15px @hq-es-shadow-color;
+    max-width: 100vw;
     cursor: auto;
     white-space: normal;
 
@@ -129,19 +136,23 @@
 
                 a {
                     .unitize-padding(10, 20, 10, 20);
+                    .unitize(min-height, 44);
                     width: 100%;
                     display: block;
+                    // Theme link colours may fall below 4.5:1 on the light hover background
+                    color: @text-color-dark;
 
                     &:hover {
-                        background: #f8f8f8;
+                        background: @gray-light;
+                        text-decoration: underline;
                     }
                 }
 
                 &.has--focus {
                     a {
-                        background: @text-color-dark;
-                        color: @btn-secondary-text-color;
-                        outline: 2px solid @text-color-dark;
+                        background: @hq-es-focus-bg;
+                        color: @hq-es-focus-color;
+                        outline: 2px solid @hq-es-focus-bg;
                         outline-offset: -2px;
                         text-decoration: underline;
                     }
@@ -152,6 +163,8 @@
         .search--results-button{
             width: 70%;
             display: inline-block;
+            color: @text-color-dark;
+            text-decoration: underline;
 
             .icon--arrow-right{
                 .unitize(-1, 16, top);
@@ -166,7 +179,7 @@
             float: none;
             text-align: right;
             font-weight: @font-base-weight;
-            color: @link-color
+            color: @text-color-dark;
         }
 
         .list--products {
@@ -247,12 +260,12 @@
                 }
 
                 &.has--focus {
-                    background: @text-color-dark;
-                    outline: 2px solid @text-color-dark;
+                    background: @hq-es-focus-bg;
+                    outline: 2px solid @hq-es-focus-bg;
 
                     .description {
                         span {
-                            color: @btn-secondary-text-color;
+                            color: @hq-es-focus-color;
                         }
 
                         .description--name {
@@ -394,7 +407,7 @@
 
     &.hq--es-no-results-found{
         &:before{
-            background: #fff;
+            background: @hq-es-surface-bg;
         }
 
         .block-group{
@@ -561,7 +574,7 @@ div[data-group=searchResultsLink] i{
     color: @link-color;
 }
 .headtyp-3 .topbar #header--searchform .main-search--results{
-    box-shadow: 0 10px 25px -15px #000;
+    box-shadow: 0 10px 25px -15px @hq-es-shadow-color;
 }
 
 @media screen and(min-width: @phoneLandscapeViewportWidth) {
@@ -576,15 +589,14 @@ div[data-group=searchResultsLink] i{
             }
         }
     }
-    .main-search--results#es-suggest {
-        left: 0px;
-        margin-left: -20%;
-        width: 140%;
-    }
 }
 
 @media screen and(min-width: @tabletViewportWidth) {
     .main-search--results#es-suggest {
+        left: 0px;
+        margin-left: -20%;
+        width: 140%;
+
         .block-group {
             width: 100%;
 
@@ -620,7 +632,7 @@ div[data-group=searchResultsLink] i{
     .headtyp-3 .topbar #header--searchform{
         &.is--highlighted {
             top: 0px;
-            background: #fff;
+            background: @hq-es-surface-bg;
 
             form{
                 z-index: 20000 !important;     
@@ -653,5 +665,107 @@ div[data-group=searchResultsLink] i{
                 }
             }
         }
+    }
+}
+
+// Phones and small tablets: full width, no horizontal scrolling, touch targets of at least 44px
+@media screen and (max-width: 47.9375em) {
+    .main-search--results#es-suggest {
+        left: 0;
+        right: 0;
+        margin-left: 0;
+        width: 100%;
+        overflow-x: hidden;
+
+        &:before {
+            display: none;
+        }
+
+        img {
+            max-width: 100%;
+        }
+
+        .block-group {
+            .list--products li {
+                a.product-link {
+                    .unitize(min-height, 44);
+                    display: flex;
+                    align-items: center;
+                }
+
+                .image {
+                    flex: 0 0 15%;
+                    width: 15%;
+                }
+
+                .description {
+                    flex: 1 1 auto;
+                    width: auto;
+                    min-width: 0;
+
+                    .description--name {
+                        display: block;
+                        width: auto;
+                        white-space: normal;
+                    }
+                }
+
+                .product--price {
+                    display: block;
+                    width: auto;
+                    text-align: left;
+                }
+
+                .price--unit {
+                    float: none;
+                }
+            }
+
+            .list--supplier li.hq_es--has-image {
+                width: 47%;
+            }
+
+            .ajax--filter-list .filter--facet-container > .filter-panel {
+                width: 100%;
+            }
+
+            .filter-panel--title {
+                .unitize(min-height, 44);
+            }
+
+            div[data-group=searchResultsLink] {
+                .unitize-padding(10, 20, 10, 20);
+            }
+
+            .search--results-button,
+            .search--results-count {
+                display: block;
+                width: 100%;
+                text-align: left;
+            }
+
+            .search--results-button {
+                .unitize(min-height, 44);
+                display: flex;
+                align-items: center;
+            }
+        }
+    }
+}
+
+// No spinning or animated transitions for users who asked for reduced motion
+@media (prefers-reduced-motion: reduce) {
+    .main-search--results#es-suggest,
+    .main-search--results#es-suggest *,
+    .main-search--form .form--ajax-loader,
+    .main-search--form .form--ajax-loader:before {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    // A static, dotted ring plus the loading text still shows the state
+    .main-search--results#es-suggest .hq-es--spinner {
+        border-style: dotted;
     }
 }
