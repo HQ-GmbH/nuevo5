@@ -27,3 +27,32 @@ export interface MenuItem {
   hasLegacyHandler: boolean;
   children: MenuItem[];
 }
+
+/** Entry of GET /v1/integration-tokens (schema IntegrationToken). */
+export interface IntegrationToken {
+  id: number;
+  name: string;
+  prefix: string;
+  role: { id: number; name: string | null };
+  createdBy: number | null;
+  createdAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+}
+
+/** Answer of POST /v1/integration-tokens: the token is only in this answer. */
+export interface CreatedIntegrationToken {
+  id: number;
+  token: string;
+  expiresAt: string | null;
+}
+
+/** Entry of GET /v1/roles. */
+export interface BackendRole {
+  id: number;
+  name: string;
+  description: string;
+  enabled: boolean;
+  admin: boolean;
+}

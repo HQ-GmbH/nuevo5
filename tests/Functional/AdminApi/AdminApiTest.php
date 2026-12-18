@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
+use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -209,6 +210,126 @@ class AdminApiTest extends TestCase
 
         $anonymous = $handler->handle($this->createRequest('GET', '/v1/fixture/customer'));
         static::assertSame(401, $anonymous->getStatusCode());
+    }
+
+    public function testIntegrationTokenLifecycle(): void
+    {
+        $csrf = $this->decode($this->login('demo', 'demo'))['csrfToken'];
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $roles = $this->decode($this->request('GET', '/v1/roles', $cookies))['items'];
+        static::assertContains(1, array_column($roles, 'id'));
+
+        $created = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, ['name' => 'ERP test', 'roleId' => 1, 'expiresAt' => null]);
+        static::assertSame(201, $created->getStatusCode(), (string) $created->getContent());
+        $data = $this->decode($created);
+        $token = $data['token'];
+        static::assertIsString($token);
+        static::assertTrue(IntegrationTokenRepository::looksLikeToken($token));
+        static::assertNull($data['expiresAt']);
+
+        $stored = $this->getContainer()->get(Connection::class)->fetchAssociative('SELECT * FROM s_nuevo5_admin_api_token WHERE id = ?', [$data['id']]);
+        static::assertIsArray($stored);
+        static::assertSame(hash('sha256', $token), $stored['token_hash']);
+        static::assertNotContains($token, $stored, 'the token itself must not be stored');
+
+        $list = $this->decode($this->request('GET', '/v1/integration-tokens', $cookies))['items'];
+        $entry = array_values(array_filter($list, static fn (array $item): bool => $item['id'] === $data['id']))[0] ?? null;
+        static::assertIsArray($entry);
+        static::assertSame('ERP test', $entry['name']);
+        static::assertSame(substr($token, 0, 14), $entry['prefix']);
+        static::assertArrayNotHasKey('token', $entry);
+
+        $bearer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $token];
+        $me = $this->request('GET', '/v1/me', [], $bearer);
+        static::assertSame(200, $me->getStatusCode(), (string) $me->getContent());
+        static::assertSame('integration:ERP test', $this->decode($me)['user']['username']);
+        static::assertNull($this->decode($me)['csrfToken']);
+        static::assertSame(200, $this->request('GET', '/v1/menu', [], $bearer)->getStatusCode());
+        static::assertNotNull($this->getContainer()->get(Connection::class)->fetchOne('SELECT last_used_at FROM s_nuevo5_admin_api_token WHERE id = ?', [$data['id']]));
+
+        // A token can neither manage tokens nor end a session
+        static::assertSame(403, $this->request('GET', '/v1/integration-tokens', [], $bearer)->getStatusCode());
+        static::assertSame(403, $this->request('POST', '/v1/integration-tokens', [], $bearer, ['name' => 'x', 'roleId' => 1])->getStatusCode());
+        static::assertSame(403, $this->request('POST', '/v1/auth/logout', [], $bearer)->getStatusCode());
+
+        static::assertSame(403, $this->request('DELETE', '/v1/integration-tokens/' . $data['id'], $cookies)->getStatusCode(), 'CSRF token required');
+        static::assertSame(204, $this->request('DELETE', '/v1/integration-tokens/' . $data['id'], $cookies, $writing)->getStatusCode());
+        static::assertSame(404, $this->request('DELETE', '/v1/integration-tokens/' . $data['id'], $cookies, $writing)->getStatusCode());
+
+        $revoked = $this->request('GET', '/v1/me', [], $bearer);
+        static::assertSame(401, $revoked->getStatusCode());
+        static::assertSame('Bearer error="invalid_token"', $revoked->headers->get('WWW-Authenticate'));
+    }
+
+    public function testExpiredUnknownAndMalformedTokensAreRejected(): void
+    {
+        $tokens = $this->getContainer()->get(IntegrationTokenRepository::class);
+        $expired = $tokens->create('expired', 1, new DateTime('-1 day'), null)['token'];
+
+        foreach ([$expired, 'nv5at_' . str_repeat('A', 43), 'not-a-token', ''] as $token) {
+            $response = $this->request('GET', '/v1/me', [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+            static::assertSame(401, $response->getStatusCode(), $token);
+        }
+    }
+
+    public function testCreatingTokensValidatesInput(): void
+    {
+        $csrf = $this->decode($this->login('demo', 'demo'))['csrfToken'];
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        foreach ([
+            ['name' => '', 'roleId' => 1],
+            ['name' => 'x'],
+            ['name' => 'x', 'roleId' => 999999],
+            ['name' => 'x', 'roleId' => 1, 'expiresAt' => '2000-01-01'],
+            ['name' => 'x', 'roleId' => 1, 'expiresAt' => (new DateTime('+800 days'))->format('Y-m-d')],
+            ['name' => 'x', 'roleId' => 1, 'expiresAt' => '31.12.2030'],
+        ] as $body) {
+            $response = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, $body);
+            static::assertSame(400, $response->getStatusCode(), (string) json_encode($body));
+        }
+
+        $valid = $this->request('POST', '/v1/integration-tokens', $cookies, $writing, ['name' => 'x', 'roleId' => 1, 'expiresAt' => (new DateTime('+30 days'))->format('Y-m-d')]);
+        static::assertSame(201, $valid->getStatusCode(), (string) $valid->getContent());
+        static::assertStringContainsString('T23:59:59', (string) $this->decode($valid)['expiresAt']);
+    }
+
+    public function testTokenActsWithThePrivilegesOfItsRole(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_core_auth_roles', [
+            'name' => 'nuevo5_token_test_role',
+            'description' => 'test',
+            'source' => 'custom',
+            'enabled' => 1,
+            'admin' => 0,
+        ]);
+        $restrictedRole = (int) $connection->lastInsertId();
+        $tokens = $this->getContainer()->get(IntegrationTokenRepository::class);
+        $restricted = $tokens->create('restricted', $restrictedRole, null, null)['token'];
+        $admin = $tokens->create('admin', 1, null, null)['token'];
+
+        $container = $this->getContainer();
+        $handler = new AdminApiHandler(
+            [new AclFixtureController()],
+            $container,
+            $container->get(AdminPaths::class),
+            $container->get(BackendSessionManager::class),
+            new NullLogger()
+        );
+        $call = static fn (string $token): int => $handler->handle(
+            Request::create('/admin-api/v1/fixture/customer', 'GET', [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $token])
+        )->getStatusCode();
+
+        static::assertSame(200, $call($admin));
+        static::assertSame(403, $call($restricted));
+
+        $connection->update('s_core_auth_roles', ['enabled' => 0], ['id' => $restrictedRole]);
+        $container->get('models')->clear();
+        static::assertSame(401, $call($restricted), 'inactive role');
     }
 
     /**

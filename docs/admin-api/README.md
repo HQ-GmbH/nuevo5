@@ -106,6 +106,22 @@ Fehler kommen als `application/problem+json` nach RFC 9457:
 
 Fehlerantworten enthalten keine Pfade, SQL-Befehle oder Stacktraces.
 
+## Anbindungen mit Zugangsschlüssel
+
+Für Warenwirtschaft, Skripte oder Assistenten gibt es Zugangsschlüssel statt Benutzername und Passwort (seit C1d). Ein Schlüssel hat die Rechte einer Rolle des Backends, ein optionales Ablaufdatum und lässt sich jederzeit widerrufen.
+
+- Anlegen: im neuen Backend unter „Zugangsschlüssel“ oder mit `POST /v1/integration-tokens`. Der Schlüssel (`nv5at_…`) wird **nur einmal** angezeigt; gespeichert wird nur sein SHA-256-Hash.
+- Senden: Kopfzeile `Authorization: Bearer <schlüssel>`. Keine Sitzung, kein Cookie, kein CSRF-Token.
+- Unbekannte, abgelaufene oder widerrufene Schlüssel bekommen `401` mit `WWW-Authenticate: Bearer error="invalid_token"`. Ist die Rolle des Schlüssels deaktiviert, gilt dasselbe.
+- Mit einem Schlüssel lassen sich keine Schlüssel verwalten und keine Sitzung beenden (`403`). So kann ein verlorener Schlüssel sich nicht selbst verlängern.
+- Für Anbindungen eine eigene Rolle mit genau den nötigen Rechten anlegen, nicht die Administrator-Rolle. Schlüssel nicht in Repositories, Tickets oder Chats ablegen.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -H "Authorization: Bearer $NUEVO5_TOKEN" https://shop.example/admin-api/v1/menu
+```
+
 ## Endpunkte
 
 ### `POST /v1/auth/login` – anmelden
@@ -124,7 +140,7 @@ curl -b cookies.txt -X POST -H "X-CSRF-Token: $TOKEN" https://shop.example/admin
 
 ### `GET /v1/me` – angemeldeter Benutzer
 
-Angemeldet. Antwort wie bei der Anmeldung: Benutzer, Rolle, Sprache, CSRF-Token und die eingestellten Pfade.
+Angemeldet. Antwort wie bei der Anmeldung: Benutzer, Rolle, Sprache, CSRF-Token und die eingestellten Pfade. Mit einem Zugangsschlüssel beschreibt `user` den Schlüssel (`id` 0, `username` `integration:<name>`, Rolle des Schlüssels) und `csrfToken` ist `null`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
@@ -147,6 +163,30 @@ Angemeldet. Das Hauptmenü des Backends aus der Menüverwaltung, in der Sprache 
 ```
 
 `target` ist vorerst immer `legacy`: Der Eintrag öffnet das Ext-JS-Modul im Kompatibilitätsmodus. Das neue Backend bettet dazu `/backend/?nuevo5Embed=<id>` ein; das Ext-JS-Backend prüft den Eintrag dort mit denselben Regeln wie dieser Endpunkt. Sobald ein Modul im neuen Backend vorhanden ist, kommt ein weiterer Wert hinzu. `hasLegacyHandler` kennzeichnet Einträge, die im Ext-JS-Backend eigenen JavaScript-Code ausführen statt ein Modul zu öffnen.
+
+### `GET /v1/integration-tokens` – Zugangsschlüssel auflisten
+
+Angemeldet mit Sitzung, Recht `usermanager` / `read`. Liste ohne die Schlüssel selbst: Name, Anfang des Schlüssels (`prefix`), Rolle, angelegt von und am, Ablauf, Widerruf, letzte Nutzung (höchstens minütlich aktualisiert). Aktive Schlüssel zuerst.
+
+### `POST /v1/integration-tokens` – Zugangsschlüssel anlegen
+
+Angemeldet mit Sitzung, Recht `usermanager` / `create`, mit `X-CSRF-Token`. Inhalt: `name` (1–100 Zeichen), `roleId` (aktive Rolle), optional `expiresAt` als Datum `JJJJ-MM-TT` (nach heute, höchstens 731 Tage voraus; der Schlüssel gilt bis einschließlich dieses Tages) oder `null` für kein Ablaufdatum. Antwort `201` mit `id`, `token` und `expiresAt`. Der Schlüssel steht nur in dieser Antwort.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -b cookies.txt -X POST -H "X-CSRF-Token: $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "Warenwirtschaft", "roleId": 4, "expiresAt": "2027-12-31"}' \
+  https://shop.example/admin-api/v1/integration-tokens
+```
+
+### `DELETE /v1/integration-tokens/{id}` – Zugangsschlüssel widerrufen
+
+Angemeldet mit Sitzung, Recht `usermanager` / `delete`, mit `X-CSRF-Token`. Antwort `204`; ab der nächsten Anfrage gilt der Schlüssel nicht mehr. `404`, wenn es keinen aktiven Schlüssel mit dieser ID gibt.
+
+### `GET /v1/roles` – Rollen
+
+Angemeldet, Recht `usermanager` / `read`. Alle Rollen des Backends mit `id`, `name`, `description`, `enabled` und `admin` (alle Rechte), sortiert nach Name. Das neue Backend nutzt die Liste bei der Auswahl der Rolle eines Zugangsschlüssels.
 
 ## Für Plugin-Hersteller
 

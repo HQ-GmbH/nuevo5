@@ -91,6 +91,9 @@ final class AuthController
     #[AdminRoute(path: '/auth/logout', methods: ['POST'], name: 'auth.logout', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function logout(Request $request, AdminApiContext $context): Response
     {
+        if ($context->getIntegrationTokenId() !== null) {
+            throw ProblemException::forbidden('An access token has no session to end; revoke the token instead.');
+        }
         /** @var Shopware_Components_Auth $auth */
         $auth = $this->container->get('auth');
         $auth->clearIdentity();

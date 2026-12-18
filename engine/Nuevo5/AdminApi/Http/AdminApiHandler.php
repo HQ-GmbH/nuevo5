@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Http;
 
+use Doctrine\Persistence\ObjectManager;
 use Enlight_Components_Session_Namespace;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Routing\AdminPaths;
@@ -25,7 +26,9 @@ use Nuevo5\AdminApi\Routing\RouteLoader;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\CsrfToken;
+use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use Psr\Log\LoggerInterface;
+use Shopware\Models\User\Role;
 use Shopware_Components_Auth;
 use stdClass;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -88,14 +91,19 @@ final class AdminApiHandler
             }
 
             $identity = null;
-            if ($acl !== AdminRoute::ACL_PUBLIC) {
+            $tokenId = null;
+            $bearer = self::bearerToken($request);
+            if ($bearer !== null) {
+                // Integrations (C1d): access token instead of session; no cookie, so no CSRF check
+                [$identity, $tokenId] = $this->authenticateToken($bearer);
+            } elseif ($acl !== AdminRoute::ACL_PUBLIC) {
                 [$session, $identity] = $this->authenticate($request);
                 if ($unsafe) {
                     CsrfToken::check($session, $request);
                 }
             }
 
-            $context = new AdminApiContext($identity, $session, $this->container->get('acl'));
+            $context = new AdminApiContext($identity, $session, $this->container->get('acl'), $tokenId);
             if ($acl !== AdminRoute::ACL_PUBLIC && $acl !== AdminRoute::ACL_AUTHENTICATED) {
                 [$resource, $privilege] = explode(':', $acl, 2);
                 if (!$context->isAllowed($resource, $privilege)) {
@@ -156,6 +164,54 @@ final class AdminApiHandler
         if ($origin !== $request->getSchemeAndHttpHost()) {
             throw ProblemException::forbidden('Requests from other origins are not accepted.');
         }
+    }
+
+    /**
+     * Token from "Authorization: Bearer <token>", null without such a header.
+     */
+    private static function bearerToken(Request $request): ?string
+    {
+        $header = (string) $request->headers->get('Authorization', '');
+        if (stripos($header, 'Bearer ') !== 0) {
+            return null;
+        }
+
+        return trim(substr($header, 7));
+    }
+
+    /**
+     * @return array{0: stdClass, 1: int}
+     */
+    private function authenticateToken(string $token): array
+    {
+        $rejected = new ProblemException(401, 'Unauthorized', 'The access token is unknown, expired or revoked.', 'about:blank', [
+            'WWW-Authenticate' => 'Bearer error="invalid_token"',
+        ]);
+
+        /** @var IntegrationTokenRepository $tokens */
+        $tokens = $this->container->get(IntegrationTokenRepository::class);
+        $entry = $tokens->findUsable($token);
+        if ($entry === null) {
+            throw $rejected;
+        }
+
+        /** @var ObjectManager $models */
+        $models = $this->container->get('models');
+        $role = $models->find(Role::class, $entry['roleId']);
+        if (!$role instanceof Role || !$role->getEnabled()) {
+            throw $rejected;
+        }
+
+        $identity = new stdClass();
+        $identity->id = 0;
+        $identity->username = 'integration:' . $entry['name'];
+        $identity->name = $entry['name'];
+        $identity->email = '';
+        $identity->locale = null;
+        $identity->roleID = $role->getId();
+        $identity->role = $role;
+
+        return [$identity, $entry['id']];
     }
 
     /**

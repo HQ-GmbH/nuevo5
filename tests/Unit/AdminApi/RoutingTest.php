@@ -40,7 +40,14 @@ class RoutingTest extends TestCase
         static::assertSame('authenticated', $byName['auth.logout']);
         static::assertSame('authenticated', $byName['me']);
         static::assertSame('authenticated', $byName['menu']);
-        static::assertSame(['/v1/auth/login', '/v1/auth/logout', '/v1/me', '/v1/menu'], array_column($routes, 'path'));
+        static::assertSame('usermanager:read', $byName['integration_tokens.list']);
+        static::assertSame('usermanager:create', $byName['integration_tokens.create']);
+        static::assertSame('usermanager:delete', $byName['integration_tokens.revoke']);
+        static::assertSame('usermanager:read', $byName['roles.list']);
+        static::assertSame(
+            ['/v1/auth/login', '/v1/auth/logout', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/me', '/v1/menu', '/v1/roles'],
+            array_column($routes, 'path')
+        );
     }
 
     /**

@@ -49,6 +49,21 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Security\IntegrationTokenRepository" class="Nuevo5\AdminApi\Security\IntegrationTokenRepository" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\IntegrationTokenController" class="Nuevo5\AdminApi\Controller\IntegrationTokenController">
+            <argument type="service" id="Nuevo5\AdminApi\Security\IntegrationTokenRepository"/>
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\RoleController" class="Nuevo5\AdminApi\Controller\RoleController">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver" class="Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
