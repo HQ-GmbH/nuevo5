@@ -9,6 +9,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Plugin-Migrationstool, Schritt M1c1: Admin-API für die Oberfläche** (2026-12-17, Roadmap „Plugin-Migrationstool“, `docs/BACKEND-ARCHITEKTUR.md`).
+  - Endpunkte unter `/v1/plugin-migration/jobs`: Plugin als ZIP-Datei hochladen und prüfen, Bericht lesen, schriftliche Zustimmung des Herstellers bestätigen (Plugins ohne erkannte Open-Source-Lizenz), Änderungen als Vergleich ansehen, angepasste Kopie erstellen und als ZIP-Datei für den Plugin-Manager herunterladen, Upload löschen.
+  - Standardmäßig aus; einschalten in `config.php` mit `'plugin_migration' => ['enabled' => true]`, nur in Testumgebungen. Nur für Administratoren mit Sitzung, nicht mit Zugangsschlüssel. Fehlt `nikic/php-parser`, antworten die Endpunkte mit `503`.
+  - Uploads je Benutzer in eigenen Arbeitsverzeichnissen unter `var/plugin-migration/jobs/` (einstellbar mit `plugin_migration.directory`, darf nicht über das Web erreichbar sein), höchstens 10 je Benutzer, gelöscht nach 24 Stunden. Der hochgeladene Code wird nur gelesen, nie ausgeführt.
+  - Neue Klassen `Nuevo5\PluginMigration\Job\MigrationJobs` und `Nuevo5\PluginMigration\Migration\PluginArchiver`; geänderte Upstream-Datei: `engine/Shopware/Configs/Default.php` (neuer Abschnitt `plugin_migration`).
+  *Plugin migration tool: Admin API for upload, report, vendor consent, diff and download (off by default).*
 - **Neues Backend, Schritt C2c: Freitextfelder** (2026-12-17, Roadmap Phase C, `docs/BACKEND-ARCHITEKTUR.md`).
   - Endpunkt `GET /v1/attributes/{table}` (jeder angemeldete Backend-Benutzer, wie im Ext-JS-Backend): Feldbeschreibungen der Freitextfelder einer Attribut-Tabelle aus `s_attribute_configuration`, nur Felder mit „im Backend anzeigen“, sortiert nach Position, Bezeichnungen aus Textbausteinen (`backend/attribute_columns`) in der Sprache des Benutzers. Andere Tabellen ergeben `404`.
   - Feldtypen `date` (`JJJJ-MM-TT`) und `datetime` (`JJJJ-MM-TT hh:mm:ss`) in Feldbeschreibung, Prüfung auf dem Server und Formular-Komponente. In der Plugin-Konfiguration bleiben Datum und Uhrzeit im Kompatibilitätsmodus.

@@ -11,6 +11,9 @@ Stand: 14.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 > [!NOTE]
 > **Schon jetzt auf der Kommandozeile (Stand 14.12.2026, für Entwicklerinnen und Entwickler):** In einer nuevo5-Testinstallation mit Entwicklungsabhängigkeiten (`composer install` ohne `--no-dev`; im Release-Paket fehlen sie noch) prüft `bin/console nuevo5:plugin:migrate:check <Plugin-Ordner oder ZIP-Datei>` ein Plugin und zeigt die Funde mit den drei Ergebnissen aus Abschnitt 5. `bin/console nuevo5:plugin:migrate:apply <Plugin-Ordner oder ZIP-Datei>` zeigt die automatischen Änderungen als Vergleich; erst mit `--output=<neues Verzeichnis>` schreibt er eine angepasste Kopie, das Original bleibt unverändert. Ohne erkannte Open-Source-Lizenz brechen beide Befehle ab und zeigen eine Vorlage für die Anfrage an den Hersteller (Abschnitt 2); liegt die schriftliche Zustimmung vor, gibst Du zusätzlich `--vendor-consent` an. Einzelheiten: [Plugin-Migrationstool](STICHPUNKTE.md#plugin-migrationstool).
 
+> [!NOTE]
+> **Über die Admin-API (Stand 17.12.2026, Schritt M1c1):** Hochladen, Bericht, Zustimmung, Vergleich und Download der angepassten Kopie gibt es auch als Endpunkte der Admin-API (`docs/admin-api/README.md`, Abschnitt „Plugin-Migration“). Sie sind standardmäßig aus und werden in einer Testumgebung in `config.php` mit `'plugin_migration' => ['enabled' => true]` eingeschaltet, nur für Administratoren. Die Oberfläche im neuen Backend folgt.
+
 ## Inhalt
 
 1. [Worum es geht](#1-worum-es-geht)

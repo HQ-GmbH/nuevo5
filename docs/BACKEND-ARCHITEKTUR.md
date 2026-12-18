@@ -95,6 +95,20 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 
 Danach folgt die Oberfläche des Plugin-Migrationstools (M1c) als erstes Vue-Modul.
 
+## Oberfläche des Plugin-Migrationstools (M1c)
+
+Ablauf für Betreiber: [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-anpassen.md). Die Oberfläche nutzt dieselbe Regel-Engine und denselben Umbau wie die Befehle `nuevo5:plugin:migrate:check` und `…:apply` (M1a, M1b).
+
+- **Uploads:** Jeder Upload bekommt ein eigenes Arbeitsverzeichnis (`Nuevo5\PluginMigration\Job\MigrationJobs`) mit dem entpackten Plugin, dem Bericht, nach dem Umbau der angepassten Kopie, ihrem Bericht und einer ZIP-Datei für den Plugin-Manager. Entpackt wird mit denselben Grenzen wie bei den Befehlen. Ein Upload gehört dem Benutzer, der ihn hochgeladen hat, und wird nach 24 Stunden gelöscht; höchstens 10 je Benutzer. Der hochgeladene Code wird nur gelesen.
+- **Zustimmung:** Wie bei den Befehlen zeigt die Admin-API Bericht und Änderungen eines Plugins ohne erkannte Open-Source-Lizenz erst, wenn die schriftliche Zustimmung des Herstellers bestätigt ist. Die Bestätigung wird mit Zeitpunkt beim Upload vermerkt.
+- **Zugang:** nur Administratoren mit Sitzung, nicht mit Zugangsschlüssel. Vorläufig über einen Schalter in `config.php` (`'plugin_migration' => ['enabled' => true]`, Standard aus); ob daraus wie in der Roadmap vorgesehen ein Plugin „Plugin-Migration“ wird, das im Plugin-Manager aktiviert wird, entscheidet M1c3. Das Arbeitsverzeichnis (`var/plugin-migration/jobs/`, einstellbar) darf nicht über das Web erreichbar sein.
+
+| Schritt | Inhalt | Abnahme |
+|---|---|---|
+| M1c1 | Stand: in Arbeit seit 17.12.2026. Uploads, Zustimmung, Vergleich, angepasste Kopie und Download über die Admin-API (`/v1/plugin-migration/jobs`) | Unit-Tests für Uploads, Besitzer, Ablauf, Grenzen und ZIP-Datei; Funktionstests für die Endpunkte, Rechte und abgelehnte Dateien |
+| M1c2 | Vue-Modul im neuen Backend: Upload, Bericht mit den drei Ergebnissen, Zustimmung mit Vorlage zum Kopieren, Vergleich je Datei, Download | Durchlauf auf einem Testshop mit einem Open-Source-Plugin und einem ohne erkannte Lizenz |
+| M1c3 | Angepasstes Plugin im Testshop installieren, Verarbeitung großer Plugins im Hintergrund mit Fortschritt, Auslieferung von `nikic/php-parser` im Release-Paket, Form der Auslieferung (Plugin oder Schalter) | wird mit dem Schritt festgelegt |
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

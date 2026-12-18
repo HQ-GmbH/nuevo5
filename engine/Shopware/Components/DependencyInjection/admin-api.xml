@@ -81,6 +81,18 @@
             <argument type="service" id="cache"/>
         </service>
 
+        <service id="Nuevo5\PluginMigration\Job\MigrationJobs" class="Nuevo5\PluginMigration\Job\MigrationJobs">
+            <factory class="Nuevo5\PluginMigration\Job\MigrationJobs" method="fromConfig"/>
+            <argument>%shopware.plugin_migration%</argument>
+            <argument>%kernel.project_dir%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PluginMigrationController" class="Nuevo5\AdminApi\Controller\PluginMigrationController">
+            <argument type="service" id="Nuevo5\PluginMigration\Job\MigrationJobs"/>
+            <argument>%shopware.plugin_migration%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
             <argument type="service" id="shopware_attribute.table_mapping"/>
             <argument type="service" id="shopware_attribute.crud_service"/>

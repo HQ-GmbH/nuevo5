@@ -29,6 +29,11 @@ tags:
     description: Installed and available plugins
   - name: attributes
     description: Free text fields (s_attribute_configuration)
+  - name: plugin-migration
+    description: >-
+      Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
+      ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
+      an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
 paths:
   /v1/attributes/{table}:
     get:
@@ -220,6 +225,200 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs:
+    get:
+      tags: [plugin-migration]
+      operationId: plugin_migration.list
+      summary: Uploads of the signed-in administrator, newest first
+      responses:
+        '200':
+          description: Uploads
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, createdAt, expiresAt, plugin, consentRequired, consentGiven, outcome, applied]
+                      properties:
+                        id: {type: string}
+                        createdAt: {type: string, format: date-time}
+                        expiresAt: {type: string, format: date-time}
+                        plugin:
+                          type: object
+                          properties:
+                            name: {type: [string, 'null']}
+                            label: {type: [string, 'null']}
+                            version: {type: [string, 'null']}
+                        consentRequired: {type: boolean}
+                        consentGiven: {type: boolean}
+                        outcome: {type: [string, 'null'], enum: [works, adaptable, blocked, null], description: 'null while the consent of the vendor is missing'}
+                        applied: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [plugin-migration]
+      operationId: plugin_migration.create
+      summary: Upload a plugin as ZIP file and check it
+      description: >-
+        The archive is extracted into an own work directory with the limits of the console commands (no paths
+        outside, no links, at most 20,000 entries and 256 MB) and checked; the code is only read, never executed.
+        At most 10 uploads per user (409).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [plugin]
+              properties:
+                plugin: {type: string, format: binary, description: ZIP file of the plugin}
+      responses:
+        '201':
+          description: Checked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}:
+    get:
+      tags: [plugin-migration]
+      operationId: plugin_migration.read
+      summary: An upload with its report
+      parameters:
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: Upload
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [plugin-migration]
+      operationId: plugin_migration.delete
+      summary: Delete an upload with all its files
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/consent:
+    post:
+      tags: [plugin-migration]
+      operationId: plugin_migration.consent
+      summary: Confirm the written consent of the vendor
+      description: >-
+        For plugins without a recognised open-source licence. The user confirms that the vendor agreed in writing to
+        the adaptation to PHP 8.x and the use under nuevo5. Until then the report and the changes are not shown.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmed]
+              properties:
+                confirmed: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Consent recorded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/changes:
+    get:
+      tags: [plugin-migration]
+      operationId: plugin_migration.changes
+      summary: The automatic changes as unified diff, without writing anything
+      parameters:
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: Changed files
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [files]
+                properties:
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      required: [file, rules, diff]
+                      properties:
+                        file: {type: string, description: path relative to the plugin directory}
+                        rules: {type: array, items: {type: string}}
+                        diff: {type: string, description: unified diff}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/apply:
+    post:
+      tags: [plugin-migration]
+      operationId: plugin_migration.apply
+      summary: Create the adapted copy and check it again
+      description: The original upload stays unchanged; a copy created before is replaced.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: Adapted copy created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationJob'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/jobs/{id}/download:
+    get:
+      tags: [plugin-migration]
+      operationId: plugin_migration.download
+      summary: The adapted copy as ZIP file for the plugin manager
+      parameters:
+        - {$ref: '#/components/parameters/MigrationJobId'}
+      responses:
+        '200':
+          description: ZIP file
+          content:
+            application/zip:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/plugins:
     get:
       tags: [plugins]
@@ -403,6 +602,11 @@ components:
       scheme: bearer
       description: 'Access token of an integration ("Authorization: Bearer nv5at_…"), acts with the privileges of its role. No session and no CSRF token.'
   parameters:
+    MigrationJobId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
     CsrfToken:
       name: X-CSRF-Token
       in: header
@@ -564,6 +768,31 @@ components:
             properties:
               value: {type: [string, integer, number, boolean]}
               label: {type: string}
+    MigrationJob:
+      type: object
+      required: [id, createdAt, expiresAt, plugin, consentRequired, consentGivenAt, consentRequest, report, applied]
+      properties:
+        id: {type: string}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+        plugin:
+          type: object
+          description: 'name, format, version, label, author, licenses, openSource, requiresConsent'
+          additionalProperties: true
+        consentRequired: {type: boolean, description: 'no recognised open-source licence'}
+        consentGivenAt: {type: [string, 'null'], format: date-time}
+        consentRequest: {type: [string, 'null'], description: 'template of a request to the vendor, only to copy; nothing is sent'}
+        report:
+          type: [object, 'null']
+          description: 'report as with nuevo5:plugin:migrate:check --json (formatVersion 1); null while the consent is missing'
+          additionalProperties: true
+        applied:
+          type: [object, 'null']
+          required: [at, changedFiles, report]
+          properties:
+            at: {type: string, format: date-time}
+            changedFiles: {type: integer}
+            report: {type: [object, 'null'], description: report of the adapted copy, additionalProperties: true}
     AttributeField:
       type: object
       description: Field description of a free text field (docs/BACKEND-ARCHITEKTUR.md, C2c)
