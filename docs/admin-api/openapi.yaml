@@ -1722,6 +1722,32 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/withdrawals:
+    get:
+      tags: [orders]
+      operationId: orders.withdrawals
+      summary: Withdrawals of an order
+      description: >-
+        Needs the privilege order/read. Declarations received through the withdrawal function of the storefront
+        (section 356a BGB) that match this order, newest first. Declarations that match no order are not listed here;
+        the shop gets them by email (template sNUEVO5WITHDRAWALSHOP).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Withdrawals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderWithdrawal'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/status:
     put:
       tags: [orders]
@@ -2645,6 +2671,28 @@ components:
         type: {$ref: '#/components/schemas/IdName'}
         number: {type: string}
         amount: {type: number}
+    OrderWithdrawal:
+      type: object
+      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt]
+      properties:
+        id: {type: integer}
+        receivedAt: {type: string, description: 'YYYY-MM-DD HH:MM:SS, time of receipt'}
+        name: {type: string}
+        email: {type: string, description: Address given for the acknowledgement of receipt}
+        orderNumber: {type: string, description: As entered by the consumer}
+        scope: {type: string, description: 'Part of the contract withdrawn, free text; empty if none was given'}
+        positions:
+          type: array
+          description: Positions chosen in the customer account; empty if none were chosen
+          items:
+            type: object
+            required: [id, number, name, quantity]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              quantity: {type: integer}
+        receiptSentAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the acknowledgement could not be sent'}
     OrderDetail:
       type: object
       required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]

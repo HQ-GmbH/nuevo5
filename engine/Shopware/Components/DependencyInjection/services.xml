@@ -244,6 +244,14 @@
             <argument>%shopware.nuevo5_news%</argument>
         </service>
 
+        <service id="Nuevo5\Components\Withdrawal\WithdrawalService" class="Nuevo5\Components\Withdrawal\WithdrawalService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="validator.email"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="service_container"/>
+        </service>
+
         <service id="cache_factory" class="Shopware\Components\DependencyInjection\Bridge\Cache"/>
 
         <service id="cache" class="Zend_Cache_Core">

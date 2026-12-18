@@ -106,13 +106,15 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 
 | Nr. | Pflicht | gilt seit / ab | Stand |
 |---|---|---|---|
-| R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673) | 19.06.2026 | offen |
+| R1 | Widerrufsbutton (Art. 11a Verbraucherrechte-RL, RL (EU) 2023/2673; in Deutschland § 356a BGB) | 19.06.2026 | umgesetzt 18.12.2026 (Widerrufsfunktion, standardmäßig an, je Shop abschaltbar; offene Rechtsfragen in `docs/handbuch/STICHPUNKTE.md`, Abschnitt „Widerrufsfunktion“) |
 | R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 | offen |
 | R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
 | R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 | R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
+
+R1 weicht von „standardmäßig aus“ ab: Die Widerrufsfunktion ist für jeden Shop Pflicht, der Fernabsatzverträge mit Verbrauchern über eine Online-Benutzeroberfläche schließt; ausgeschaltet wäre ein solcher Shop ab Installation rechtswidrig. Abschalten ist deshalb nur für reine B2B-Shops oder Shops ohne Widerrufsrecht vorgesehen.
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 

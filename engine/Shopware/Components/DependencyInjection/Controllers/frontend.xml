@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-18; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -97,6 +101,11 @@
 
         <service id="shopware_controllers_frontend_robotstxt" class="Shopware_Controllers_Frontend_RobotsTxt">
             <tag name="shopware.controller" module="frontend" controller="robotstxt"/>
+        </service>
+
+        <service id="Nuevo5\Controllers\Frontend\WithdrawalController" class="Nuevo5\Controllers\Frontend\WithdrawalController">
+            <argument type="service" id="Nuevo5\Components\Withdrawal\WithdrawalService"/>
+            <tag name="shopware.controller" module="frontend" controller="withdrawal"/>
         </service>
 
         <service id="shopware_controllers_frontend_search" class="Shopware_Controllers_Frontend_Search">

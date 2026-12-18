@@ -731,3 +731,15 @@ export interface CustomerStreamAmountChart {
   streams: Array<{ id: number; name: string }>;
   months: Array<{ month: string; unassigned: number; streams: Record<string, number> }>;
 }
+
+/** Withdrawal received through the withdrawal function of the storefront (GET /v1/orders/{id}/withdrawals, R1). */
+export interface OrderWithdrawal {
+  id: number;
+  receivedAt: string;
+  name: string;
+  email: string;
+  orderNumber: string;
+  scope: string;
+  positions: Array<{ id: number; number: string; name: string; quantity: number }>;
+  receiptSentAt: string | null;
+}
