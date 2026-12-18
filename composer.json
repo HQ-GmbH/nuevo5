@@ -189,8 +189,8 @@
     "scripts": {
         "cs-check": "make check-php-cs-fixer",
         "cs-fix": "make fix-code-style",
-        "post-install-cmd": "./build/composer-post-install-cmd.sh",
-        "post-update-cmd": "./build/composer-post-update-cmd.sh",
+        "post-install-cmd": "./bin/composer-post-install.sh",
+        "post-update-cmd": "./bin/composer-post-install.sh",
         "test": "phpunit -c tests/ --colors=always",
         "test-unit": "phpunit -c tests/phpunit_unit.xml.dist --colors=always"
     }

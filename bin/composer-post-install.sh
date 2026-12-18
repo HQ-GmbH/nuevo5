@@ -4,6 +4,8 @@ set -eu
 
 # Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-11:
 # mPDF fonts are no longer removed (mPDF replaced by Dompdf); see CHANGELOG.md.
+# Moved from build/ to bin/ (2026-12-18): build/ is not part of the release archive, but
+# composer install runs this script there too. Also used for post-update-cmd.
 
 script_dir="$(cd -- "$(dirname "$0")" && pwd)"
 root_dir="$script_dir"/..
