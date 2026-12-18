@@ -69,13 +69,15 @@ export type FieldType =
   | 'float'
   | 'select'
   | 'date'
-  | 'datetime';
+  | 'datetime'
+  | 'time'
+  | 'interval';
 
 export type FieldValue = string | number | boolean | Array<string | number | boolean> | null;
 
 /**
  * Field description of the Admin API (schema ConfigField). date values are 'YYYY-MM-DD', datetime values
- * 'YYYY-MM-DD hh:mm:ss'.
+ * 'YYYY-MM-DD hh:mm:ss', time values 'hh:mm:ss', interval values whole seconds.
  */
 export interface ConfigField {
   name: string;

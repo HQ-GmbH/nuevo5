@@ -796,7 +796,7 @@ components:
       required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
       properties:
         name: {type: string}
-        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime], description: 'date (Y-m-d) and datetime (Y-m-d H:i:s) are used by free text fields only'}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime, time, interval], description: 'date as Y-m-d, datetime as Y-m-d H:i:s, time as H:i:s, interval in whole seconds; plugin configuration stores them in the format of the Ext JS backend'}
         label: {type: string}
         help: {type: [string, 'null'], description: plain text}
         required: {type: boolean, description: 'checked for shop 1 only'}

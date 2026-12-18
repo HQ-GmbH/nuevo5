@@ -85,7 +85,7 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(1, $data['shopId']);
 
         $fields = array_column($data['fields'], null, 'name');
-        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode'], array_keys($fields));
+        static::assertSame(['apiUrl', 'secret', 'timeout', 'debug', 'mode', 'startDate', 'sendAt', 'every'], array_keys($fields));
         static::assertSame('API-Adresse', $fields['apiUrl']['label']);
         static::assertSame('https://default.example', $fields['apiUrl']['value']);
         static::assertTrue($fields['apiUrl']['inherited']);
@@ -96,7 +96,12 @@ class PluginConfigApiTest extends TestCase
         static::assertSame('global', $fields['debug']['scope']);
         static::assertSame([['value' => 'a', 'label' => 'Alpha'], ['value' => 'b', 'label' => 'Beta']], $fields['mode']['options']);
 
-        static::assertSame([['name' => 'startDate', 'label' => 'Start', 'reason' => 'type']], $data['unsupported']);
+        static::assertSame('date', $fields['startDate']['type']);
+        static::assertSame('time', $fields['sendAt']['type']);
+        static::assertSame('07:30:00', $fields['sendAt']['value'], 'stored as in Ext JS, delivered as time');
+        static::assertSame('interval', $fields['every']['type']);
+        static::assertSame(3600, $fields['every']['value']);
+        static::assertSame([['name' => 'banner', 'label' => 'Banner', 'reason' => 'type']], $data['unsupported']);
 
         static::assertSame(404, $this->request('GET', '/v1/plugins/DoesNotExist/config', $cookies)->getStatusCode());
         static::assertSame(404, $this->request('GET', '/v1/plugins/..%2Fx/config', $cookies)->getStatusCode());
@@ -145,7 +150,7 @@ class PluginConfigApiTest extends TestCase
             'timeout' => 500,
             'mode' => 'c',
             'debug' => 'yes',
-            'startDate' => '2026-01-01',
+            'banner' => 'media/image/a.png',
             'nope' => 1,
         ]]);
         static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
@@ -153,7 +158,7 @@ class PluginConfigApiTest extends TestCase
             ['field' => 'timeout', 'code' => 'max'],
             ['field' => 'mode', 'code' => 'option'],
             ['field' => 'debug', 'code' => 'type'],
-            ['field' => 'startDate', 'code' => 'unsupported'],
+            ['field' => 'banner', 'code' => 'unsupported'],
             ['field' => 'nope', 'code' => 'unknown'],
         ], $this->decode($response)['errors']);
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE p.name = ?', [self::PLUGIN]));
@@ -209,6 +214,36 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(30, $mainFields['timeout']['value'], 'the main shop keeps its value');
     }
 
+    public function testDateTimeAndIntervalAreStoredAsInExtJs(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+
+        $saved = $this->request('PUT', $path, $cookies, $writing, ['values' => ['startDate' => '2026-12-17', 'sendAt' => '18:05:00', 'every' => 900]]);
+        static::assertSame(200, $saved->getStatusCode(), (string) $saved->getContent());
+        $fields = array_column($this->decode($saved)['fields'], null, 'name');
+        static::assertSame('2026-12-17', $fields['startDate']['value']);
+        static::assertSame('18:05:00', $fields['sendAt']['value']);
+        static::assertSame(900, $fields['every']['value']);
+
+        $stored = $this->connection->fetchAllKeyValue(
+            'SELECT e.name, v.value FROM s_core_config_values v
+             INNER JOIN s_core_config_elements e ON e.id = v.element_id
+             INNER JOIN s_core_config_forms f ON f.id = e.form_id
+             WHERE f.name = :form AND v.shop_id = 1',
+            ['form' => self::PLUGIN]
+        );
+        static::assertSame('2026-12-17T00:00:00', unserialize((string) $stored['startDate']));
+        static::assertSame('2008-01-01T18:05:00', unserialize((string) $stored['sendAt']));
+        static::assertSame(900, unserialize((string) $stored['every']));
+
+        $invalid = $this->request('PUT', $path, $cookies, $writing, ['values' => ['sendAt' => '25:00', 'every' => -1]]);
+        static::assertSame(422, $invalid->getStatusCode());
+        static::assertEqualsCanonicalizing(['sendAt', 'every'], array_column($this->decode($invalid)['errors'], 'field'));
+    }
+
     private function createPlugin(): void
     {
         $this->connection->insert('s_core_plugins', [
@@ -241,6 +276,9 @@ class PluginConfigApiTest extends TestCase
         $this->insertElement($formId, 'debug', 'boolean', 'Debug', 'b:0;', false, 0, []);
         $this->insertElement($formId, 'mode', 'select', 'Mode', 's:1:"a";', false, 1, ['store' => [['a', ['de' => 'Alpha', 'en' => 'Alpha']], ['b', ['de' => 'Beta', 'en' => 'Beta']]]]);
         $this->insertElement($formId, 'startDate', 'date', 'Start', null, false, 1, []);
+        $this->insertElement($formId, 'sendAt', 'time', 'Send at', 's:19:"2008-01-01T07:30:00";', false, 1, []);
+        $this->insertElement($formId, 'every', 'interval', 'Every', 'i:3600;', false, 1, []);
+        $this->insertElement($formId, 'banner', 'mediaselection', 'Banner', null, false, 1, []);
 
         $localeId = (int) $this->connection->fetchOne("SELECT localeID FROM s_core_auth WHERE username = 'demo'");
         $this->connection->insert('s_core_config_element_translations', ['element_id' => $apiUrl, 'locale_id' => $localeId, 'label' => 'API-Adresse', 'description' => null]);

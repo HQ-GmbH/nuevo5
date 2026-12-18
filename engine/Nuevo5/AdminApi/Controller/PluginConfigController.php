@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldValidator;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -122,7 +123,7 @@ final class PluginConfigController
                 $errors[] = ['field' => $name, 'code' => $result['error']];
                 continue;
             }
-            $write[$name] = $result['value'];
+            $write[$name] = ConfigValueFormat::toStorage($field['type'], $result['value']);
         }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
@@ -164,7 +165,7 @@ final class PluginConfigController
                 $field['isSet'] = \is_string($value) && $value !== '';
                 $value = null;
             }
-            $field['value'] = $value;
+            $field['value'] = ConfigValueFormat::toApi($field['type'], $value);
             $field['inherited'] = !isset($own[$element['name']]);
             $field['readOnly'] = $field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID;
             $fields[] = $field;

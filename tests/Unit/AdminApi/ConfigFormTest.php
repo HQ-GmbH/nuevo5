@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,14 +63,55 @@ class ConfigFormTest extends TestCase
         static::assertSame('First', ConfigFieldMapper::choices($store, 'en_GB')[0]['label'] ?? null);
     }
 
+    public function testDateTimeAndIntervalElements(): void
+    {
+        static::assertSame('date', self::map(['type' => 'date'])['type']);
+        static::assertSame('datetime', self::map(['type' => 'datetime'])['type']);
+        static::assertSame('time', self::map(['type' => 'time'])['type']);
+        $interval = self::map(['type' => 'interval', 'value' => '3600']);
+        static::assertSame('interval', $interval['type']);
+        static::assertSame(3600, $interval['default']);
+        static::assertSame('2026-12-17', self::map(['type' => 'date', 'value' => '2026-12-17'])['default']);
+        static::assertSame('10:30:00', self::map(['type' => 'time', 'value' => '10:30'])['default']);
+    }
+
+    /**
+     * Values as the Ext JS backend stores them (Ext.JSON.encodeDate, time fields on 1 January 2008).
+     *
+     * @return iterable<string, array{0: string, 1: mixed, 2: mixed, 3: mixed}>
+     */
+    public static function storedValues(): iterable
+    {
+        yield 'date' => ['date', '2026-12-17T00:00:00', '2026-12-17', '2026-12-17T00:00:00'];
+        yield 'date from config.xml' => ['date', '2026-12-17', '2026-12-17', '2026-12-17T00:00:00'];
+        yield 'datetime' => ['datetime', '2026-12-17T10:30:05', '2026-12-17 10:30:05', '2026-12-17T10:30:05'];
+        yield 'time' => ['time', '2008-01-01T07:05:00', '07:05:00', '2008-01-01T07:05:00'];
+        yield 'interval' => ['interval', 86400, 86400, 86400];
+        yield 'interval as text' => ['interval', '600', 600, 600];
+    }
+
+    #[DataProvider('storedValues')]
+    public function testStoredValuesAsInExtJs(string $type, mixed $stored, mixed $api, mixed $written): void
+    {
+        static::assertSame($api, ConfigValueFormat::toApi($type, $stored));
+        static::assertSame($written, ConfigValueFormat::toStorage($type, $api));
+    }
+
+    public function testUnreadableStoredValues(): void
+    {
+        static::assertNull(ConfigValueFormat::toApi('date', 'gestern'));
+        static::assertNull(ConfigValueFormat::toApi('time', '2008-01-01T25:00:00'));
+        static::assertNull(ConfigValueFormat::toApi('interval', 'oft'));
+        static::assertNull(ConfigValueFormat::toApi('interval', -5));
+        static::assertNull(ConfigValueFormat::toStorage('date', null));
+        static::assertSame('Text', ConfigValueFormat::toApi('text', 'Text'));
+    }
+
     /**
      * @return iterable<string, array{0: array<string, mixed>, 1: string}>
      */
     public static function unsupportedElements(): iterable
     {
-        yield 'date' => [['type' => 'date'], 'type'];
-        yield 'datetime' => [['type' => 'datetime'], 'type'];
-        yield 'interval' => [['type' => 'interval'], 'type'];
         yield 'media' => [['type' => 'mediaselection'], 'type'];
         yield 'tree' => [['type' => 'selecttree'], 'type'];
         yield 'button' => [['type' => 'button'], 'type'];
@@ -130,7 +172,13 @@ class ConfigFormTest extends TestCase
         yield 'datetime' => [['type' => 'datetime'], '2026-02-28 23:59:00', true, ['value' => '2026-02-28 23:59:00']];
         yield 'datetime without seconds' => [['type' => 'datetime'], '2026-02-28 23:59', true, ['error' => 'type']];
         yield 'datetime invalid hour' => [['type' => 'datetime'], '2026-02-28 24:10:00', true, ['error' => 'type']];
-        yield 'unknown type' => [['type' => 'interval'], 60, true, ['error' => 'type']];
+        yield 'time' => [['type' => 'time'], '07:05:00', true, ['value' => '07:05:00']];
+        yield 'time without seconds' => [['type' => 'time'], '07:05', true, ['error' => 'type']];
+        yield 'time invalid' => [['type' => 'time'], '25:00:00', true, ['error' => 'type']];
+        yield 'interval' => [['type' => 'interval'], 3600, true, ['value' => 3600]];
+        yield 'interval as text' => [['type' => 'interval'], '3600', true, ['error' => 'type']];
+        yield 'interval negative' => [['type' => 'interval'], -1, true, ['error' => 'min']];
+        yield 'unknown type' => [['type' => 'mediaselection'], 60, true, ['error' => 'type']];
     }
 
     /**

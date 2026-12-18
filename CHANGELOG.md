@@ -9,6 +9,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend, Plugin-Konfiguration: Datum, Uhrzeit und Intervall** (2026-12-17, Entscheidung der Projektleitung vom selben Tag, `docs/BACKEND-ARCHITEKTUR.md` C2a).
+  - Elemente vom Typ `date`, `datetime`, `time` und `interval` aus `config.xml` sind im neuen Backend und über `GET`/`PUT /v1/plugins/{name}/config` bearbeitbar; bisher nur im Kompatibilitätsmodus.
+  - Gespeichert wird im Format des klassischen Backends (`JJJJ-MM-TTThh:mm:ss` ohne Zeitzone, Uhrzeit auf den 1.1.2008, Intervall in Sekunden). Beide Backends und die Plugins lesen damit dieselben Werte. Neue Klasse `Nuevo5\AdminApi\Form\ConfigValueFormat`.
+  - Intervall: Auswahl wie im klassischen Backend (keins, 2 Minuten bis 1 Woche) oder eigene Sekundenzahl.
+  *New backend: date, time and interval fields in the plugin configuration, stored in the format of the classic backend.*
 - **Plugin-Migrationstool, Schritt M1c3: Installation im Testshop, Schalter, Menü nur für Administratoren** (2026-12-17, Entscheidungen der Projektleitung vom 17.12.2026, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/plugin-anpassen.md`).
   - Neue Endpunkte `POST /v1/plugin-migration/jobs/{id}/install` (angepasste Kopie nach `custom/plugins/<Name>` bzw. bei Plugins im alten Format nach `engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>` kopieren und im Plugin-Manager eintragen) und `…/{id}/activate` (installieren und aktivieren, eigene Anfrage, weil der Shop neue Plugins erst ab der nächsten Anfrage kennt). Ein vorhandenes Plugin gleichen Namens wird nie überschrieben (`409`, `plugin_exists`); nach dem Kopieren lässt sich die Kopie nicht mehr neu erstellen. Fehlt bei einem Plugin im alten Format der Ordner `Frontend/`, `Backend/` oder `Core/` im Archiv, wählt der Administrator ihn aus (Entscheidung vom 17.12.2026). Neue Klasse `Nuevo5\PluginMigration\Job\TestShopInstaller`.
   - Seite „Plugin anpassen“: Knopf „Im Testshop installieren“ mit Bestätigung und Warnung, dass dabei der Code des Plugins läuft; Anzeige von Zielverzeichnis und Zeitpunkt. Der Menüeintrag erscheint nur für Administratoren; `/v1/me` liefert dafür `role.admin`.

@@ -1398,7 +1398,8 @@
 - Was: Einstellungen installierter Plugins aus ihrer `config.xml` im neuen Backend unter „Plugin-Konfiguration“ (Stand 17.12.2026, Schritt C2a). Das Formular entsteht automatisch aus der Beschreibung des Plugins; Plugins brauchen dafür keinen eigenen Code.
 - Shops: Auswahl des Shops über dem Formular. Felder ohne eigenen Wert sind als „geerbt“ markiert; „Zurücksetzen“ entfernt den eigenen Wert des Shops. Einstellungen für alle Shops sind nur im Hauptshop änderbar.
 - Passwörter: werden nie angezeigt, auch nicht im Netzwerkverkehr. Leer lassen behält das gespeicherte Passwort.
-- Nicht im neuen Backend: Datum, Uhrzeit, Intervall, Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
+- Datum, Uhrzeit und Intervall (seit 17.12.2026): im neuen Backend bearbeitbar. Gespeichert wird genau wie im klassischen Backend: Datum als `2026-12-17T00:00:00`, Datum mit Uhrzeit als `2026-12-17T10:30:00` (Ortszeit des Browsers, ohne Zeitzone), Uhrzeit als `2008-01-01T10:30:00` (das Ext-JS-Zeitfeld rechnet vom 1.1.2008), Intervall in Sekunden. Plugins lesen also unverändert dieselben Werte. Intervall: Auswahl wie im klassischen Backend (2 Minuten bis 1 Woche) oder eigene Sekundenzahl. Fundstelle: `engine/Nuevo5/AdminApi/Form/ConfigValueFormat.php`.
+- Nicht im neuen Backend: Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/README.md`.
 

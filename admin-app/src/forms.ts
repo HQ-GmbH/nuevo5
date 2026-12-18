@@ -61,7 +61,7 @@ export function errorsByField(errors: readonly FieldError[] | undefined): Record
 
 /** Numbers come from text inputs; empty input means "no value". */
 function normalize(field: ConfigField, value: FieldValue): FieldValue {
-  if ((field.type === 'integer' || field.type === 'float') && typeof value === 'string') {
+  if ((field.type === 'integer' || field.type === 'float' || field.type === 'interval') && typeof value === 'string') {
     if (value.trim() === '') {
       return null;
     }
@@ -69,7 +69,7 @@ function normalize(field: ConfigField, value: FieldValue): FieldValue {
 
     return Number.isFinite(number) ? number : value;
   }
-  if ((field.type === 'date' || field.type === 'datetime') && value === '') {
+  if ((field.type === 'date' || field.type === 'datetime' || field.type === 'time') && value === '') {
     return null;
   }
 
@@ -100,4 +100,32 @@ export function fromDateTimeInput(input: string): string | null {
     return input === '' ? null : input;
   }
   return `${match[1]} ${match[2]}${match[3] ?? ':00'}`;
+}
+
+/** Input of type time ('hh:mm' or 'hh:mm:ss') as value of a time field ('hh:mm:ss'); '' is no value. */
+export function fromTimeInput(input: string): string | null {
+  const match = /^(\d{2}:\d{2})(:\d{2})?$/.exec(input);
+  if (!match) {
+    return input === '' ? null : input;
+  }
+  return `${match[1]}${match[2] ?? ':00'}`;
+}
+
+/** Choices of an interval field, as in the Ext JS backend (seconds). */
+export const INTERVAL_PRESETS = [0, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 604800] as const;
+
+/** Largest whole unit of an interval for its label, e.g. 7200 seconds = 2 hours. */
+export function intervalParts(seconds: number): { count: number; unit: 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' } {
+  const units = [
+    ['weeks', 604800],
+    ['days', 86400],
+    ['hours', 3600],
+    ['minutes', 60],
+  ] as const;
+  for (const [unit, size] of units) {
+    if (seconds > 0 && seconds % size === 0) {
+      return { count: seconds / size, unit };
+    }
+  }
+  return { count: seconds, unit: 'seconds' };
 }
