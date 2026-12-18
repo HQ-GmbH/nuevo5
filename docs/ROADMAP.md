@@ -113,6 +113,8 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 | R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 | R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | teilweise (18.12.2026: Hinweis über den Bewertungen; R8b: Kennzeichnung „Verifizierter Kauf“ für künftige Bewertungen von Käufern, Einstellung „Wer darf bewerten“, signierte Einmal-Links in der Erinnerungsmail; bestehende Bewertungen bleiben ohne Merkmal, kein Abgleich über die E-Mail-Adresse) |
+| R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | in Arbeit (Preisverlauf, Anzeige auf Produktseite, Listing und Vergleich; offen: verderbliche Waren, Mails und Exporte, siehe Handbuch-Stichpunkte) |
+| R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 
 Die Abschaltung der OS-Plattform (VO (EU) 2024/3228, seit 20.07.2025) betrifft nur Texte der Betreiber; der Kern enthält keinen Link darauf.
 

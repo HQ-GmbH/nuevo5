@@ -296,6 +296,11 @@ class LegacyStructConverter
      */
     public function convertListProductStructList(array $products)
     {
+        // nuevo5: lets subscribers load data for all products with one query (lowest price of 30 days, § 11 PAngV)
+        $this->eventManager->notify('Legacy_Struct_Converter_Convert_List_Product_List', [
+            'products' => $products,
+        ]);
+
         return array_map([$this, 'convertListProductStruct'], $products);
     }
 
@@ -521,6 +526,11 @@ class LegacyStructConverter
             'target' => '_parent',
             'link' => $this->getSupplierListingLink($product->getManufacturer()),
         ];
+
+        // nuevo5: one query for all related and similar products (lowest price of 30 days, § 11 PAngV)
+        $this->eventManager->notify('Legacy_Struct_Converter_Convert_List_Product_List', [
+            'products' => array_merge(array_values($product->getRelatedProducts()), array_values($product->getSimilarProducts())),
+        ]);
 
         $data['sRelatedArticles'] = [];
         foreach ($product->getRelatedProducts() as $relatedProduct) {

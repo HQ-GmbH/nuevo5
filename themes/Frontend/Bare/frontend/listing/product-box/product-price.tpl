@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/box_article"}
 
 <div class="product--price">
@@ -32,9 +34,19 @@
         {/if}
     {/block}
 
-    {* Regulation price *}
+    {* Lowest price of the last 30 days (§ 11 PAngV) *}
+    {block name='frontend_listing_box_article_price_lowest_30_days'}
+        {if $sArticle.has_pseudoprice && $sArticle.lowestPrice30Days}
+            <div class="price--lowest-30-days">
+                {s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s}
+                <span class="is--nowrap">{$sArticle.lowestPrice30Days.price|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
+            </div>
+        {/if}
+    {/block}
+
+    {* Regulation price (manual entry, only if no automatic value exists) *}
     {block name='frontend_listing_box_article_price_regulation'}
-        {if $sArticle.regulationPrice}
+        {if $sArticle.regulationPrice && !$sArticle.lowestPrice30Days}
             <div class="price--regulation">
 
                 {block name='frontend_listing_box_article_price_regulation_before'}

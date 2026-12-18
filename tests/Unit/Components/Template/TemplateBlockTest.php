@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Unit\Components\Template;
@@ -221,6 +224,7 @@ class TemplateBlockTest extends TestCase
             'frontend_listing_box_article_price_discount_after' => 2,
             'frontend_listing_box_article_price_discount_before' => 2,
             'frontend_listing_box_article_price_info' => 2,
+            'frontend_listing_box_article_price_lowest_30_days' => 2,
             'frontend_listing_box_article_price_regulation' => 2,
             'frontend_listing_box_article_price_regulation_after' => 2,
             'frontend_listing_box_article_price_regulation_before' => 2,

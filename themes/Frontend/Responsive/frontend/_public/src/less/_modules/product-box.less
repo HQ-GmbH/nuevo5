@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. */
 /*
 Product-box
 ===============================
@@ -460,6 +462,12 @@ Creates a corner product badge on a product-box.
         .price--regulation {
             .unitize-height(19);
             .unitize(font-size, 14);
+        }
+
+        // Lowest price of the last 30 days (§ 11 PAngV)
+        .price--lowest-30-days {
+            .unitize(font-size, 12);
+            .unitize-padding(2, 0);
         }
 
         .is--discount {
