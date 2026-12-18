@@ -21,7 +21,18 @@
     {if $sAction == "ratingAction"}
         {block name='frontend_detail_comment_error_messages'}
             {if $sErrorFlag}
-                {if $sErrorFlag['sCaptcha']}
+                {* nuevo5 (R8b): who may write reviews *}
+                {if $sErrorFlag['nuevo5ReviewLogin'] || $sErrorFlag['nuevo5ReviewPurchase']}
+                    {$file = 'frontend/_includes/messages.tpl'}
+                    {$type = 'error'}
+                    {if $sErrorFlag['nuevo5ReviewLogin']}
+                        {s name="ErrorLogin" namespace="frontend/detail/verified_review" assign="reviewError"}{/s}
+                    {else}
+                        {s name="ErrorPurchase" namespace="frontend/detail/verified_review" assign="reviewError"}{/s}
+                    {/if}
+                    {s name="LoginLink" namespace="frontend/detail/verified_review" assign="reviewLoginLink"}{/s}
+                    {capture assign="content"}{$reviewError|escape}{if $sErrorFlag['nuevo5ReviewLogin']} <a href="{url controller=detail action=reviewLogin sArticle=$sArticle.articleID}">{$reviewLoginLink|escape}</a>{/if}{/capture}
+                {elseif $sErrorFlag['sCaptcha']}
                     {$file = 'frontend/_includes/messages.tpl'}
                     {$type = 'error'}
                     {s name="DetailCommentInfoFillOutCaptcha" assign="content"}{/s}

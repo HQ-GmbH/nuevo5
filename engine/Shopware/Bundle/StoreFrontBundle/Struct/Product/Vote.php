@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Struct\Product;
@@ -73,6 +76,13 @@ class Vote extends Extendable
      * @var DateTimeInterface
      */
     protected $answeredAt;
+
+    /**
+     * nuevo5 (R8b): written by a buyer of the article
+     *
+     * @var bool
+     */
+    protected $verifiedPurchase = false;
 
     /**
      * @param int $id
@@ -216,5 +226,15 @@ class Vote extends Extendable
     public function getAnsweredAt()
     {
         return $this->answeredAt;
+    }
+
+    public function setVerifiedPurchase(bool $verifiedPurchase): void
+    {
+        $this->verifiedPurchase = $verifiedPurchase;
+    }
+
+    public function isVerifiedPurchase(): bool
+    {
+        return $this->verifiedPurchase;
     }
 }

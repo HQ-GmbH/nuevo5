@@ -27,6 +27,8 @@ declare(strict_types=1);
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Review\ReviewDecision;
+use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Components\Random;
 use Shopware\Components\Validator\EmailValidator;
 use Shopware\Models\Category\Category;
@@ -222,6 +224,12 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
 
         $voteConfirmed = false;
 
+        // nuevo5 (R8b): who may write reviews and whether the review is a verified purchase; decided on the server
+        // from the session (customer, token of the reminder mail), never from request parameters
+        $verification = $this->container->get(ReviewVerification::class);
+        $customerId = (int) $this->container->get('session')->get('sUserId');
+        $decision = $verification->decide($id, $customerId > 0 ? $customerId : null, $this->getReviewToken($id));
+
         $hash = $this->Request()->getParam('sConfirmation');
         if ($hash) {
             $getVote = $this->container->get('db')->fetchRow(
@@ -233,6 +241,12 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 $voteConfirmed = true;
                 $this->container->get('db')->query('DELETE FROM s_core_optin WHERE hash = ?', [$hash]);
             }
+        }
+
+        if ($decision->error === ReviewDecision::ERROR_LOGIN) {
+            $sErrorFlag['nuevo5ReviewLogin'] = true;
+        } elseif ($decision->error === ReviewDecision::ERROR_PURCHASE) {
+            $sErrorFlag['nuevo5ReviewPurchase'] = true;
         }
 
         if (empty($this->container->get('front')->ensureRequest()->getPost('sVoteSummary'))) {
@@ -258,8 +272,10 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
         $view = $this->View();
 
         if (empty($sErrorFlag)) {
+            // A token of the reminder mail already proves access to the order's email address: no double opt-in
             if (!empty($this->container->get(Config::class)->get('sOPTINVOTE'))
                 && !$voteConfirmed && empty($this->container->get('session')->get('sUserId'))
+                && $decision->token === null
             ) {
                 $hash = Random::getAlphanumericString(32);
                 $sql = "INSERT INTO s_core_optin (datum, hash, data, type)
@@ -285,7 +301,18 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 $mail->send();
             } else {
                 $this->container->get(Config::class)->offsetUnset('sOPTINVOTE');
+                if ($decision->token !== null) {
+                    // one-time use: a token used in the meantime saves the review without verification
+                    if (!$verification->consumeToken($decision->token)) {
+                        $decision = $decision->withoutVerification();
+                    }
+                    $this->forgetReviewToken($id);
+                }
                 $this->container->get('modules')->Articles()->sSaveComment($id);
+                $inserts = $this->container->get('session')->get('sArticleCommentInserts');
+                if (isset($inserts[$id])) {
+                    $verification->apply((int) $inserts[$id], $decision);
+                }
             }
         } else {
             $view->assign('sFormData', $this->container->get('front')->ensureRequest()->getPost());
@@ -298,6 +325,104 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
             $this->Request()->getParam('sTargetAction', 'index'),
             $this->Request()->getParam('sTarget', 'detail')
         );
+    }
+
+    /**
+     * nuevo5 (R8b): target of the link in the rating reminder mail. Stores a valid token in the session and
+     * redirects to the reviews of the product; the token is not part of the product page, so that the cached page
+     * stays the same for everybody. Redirects are not cached by the HTTP cache.
+     *
+     * @return void
+     */
+    public function reviewTokenAction()
+    {
+        $token = (string) $this->Request()->getParam('token');
+        $purchase = $token === '' ? null : $this->container->get(ReviewVerification::class)->checkToken($token);
+        if ($purchase === null) {
+            $this->redirect(['controller' => 'index']);
+
+            return;
+        }
+
+        $session = $this->container->get('session');
+        $tokens = $session->get(ReviewVerification::SESSION_TOKENS);
+        $tokens = \is_array($tokens) ? $tokens : [];
+        $tokens[$purchase['articleId']] = $token;
+        $session->set(ReviewVerification::SESSION_TOKENS, $tokens);
+
+        $this->redirectToReviews($purchase['articleId']);
+    }
+
+    /**
+     * nuevo5 (R8b): "please log in to write a review". Remembers the product and opens the login; after the login,
+     * reviewReturn leads back to the reviews of the product.
+     *
+     * @return void
+     */
+    public function reviewLoginAction()
+    {
+        $id = (int) $this->Request()->getParam('sArticle');
+        if ($id <= 0) {
+            $this->redirect(['controller' => 'index']);
+
+            return;
+        }
+        if (!empty($this->container->get('session')->get('sUserId'))) {
+            $this->redirectToReviews($id);
+
+            return;
+        }
+
+        $this->container->get('session')->set(ReviewVerification::SESSION_RETURN, $id);
+        $this->redirect(['controller' => 'account', 'action' => 'login', 'sTarget' => 'detail', 'sTargetAction' => 'reviewReturn']);
+    }
+
+    /**
+     * nuevo5 (R8b): return to the reviews of the product remembered by reviewLogin.
+     *
+     * @return void
+     */
+    public function reviewReturnAction()
+    {
+        $session = $this->container->get('session');
+        $id = (int) $session->get(ReviewVerification::SESSION_RETURN);
+        $session->offsetUnset(ReviewVerification::SESSION_RETURN);
+        if ($id <= 0) {
+            $this->redirect(['controller' => 'index']);
+
+            return;
+        }
+
+        $this->redirectToReviews($id);
+    }
+
+    private function redirectToReviews(int $articleId): void
+    {
+        $this->redirect($this->Front()->ensureRouter()->assemble([
+            'sViewport' => 'detail',
+            'sArticle' => $articleId,
+            'jumpTab' => 'rating',
+        ]) . '#detail--product-reviews');
+    }
+
+    /**
+     * Token of the reminder mail for the article, stored in the session by reviewToken.
+     */
+    private function getReviewToken(int $articleId): ?string
+    {
+        $tokens = $this->container->get('session')->get(ReviewVerification::SESSION_TOKENS);
+
+        return \is_array($tokens) && isset($tokens[$articleId]) && \is_string($tokens[$articleId]) ? $tokens[$articleId] : null;
+    }
+
+    private function forgetReviewToken(int $articleId): void
+    {
+        $session = $this->container->get('session');
+        $tokens = $session->get(ReviewVerification::SESSION_TOKENS);
+        if (\is_array($tokens)) {
+            unset($tokens[$articleId]);
+            $session->set(ReviewVerification::SESSION_TOKENS, $tokens);
+        }
     }
 
     /**

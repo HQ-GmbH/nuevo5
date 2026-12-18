@@ -25,6 +25,9 @@
  * @subpackage App
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/vote/main"}
@@ -78,6 +81,11 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Info', {
             '<b>{s name="active"}{/s}:</b> ',
             '<tpl if="active==1"><span style="color: green"><b>{s name="active"}{/s}</b></span></tpl>',
             '<tpl if="active==0"><span style="color: red"><b>{s name="not_accepted"}{/s}</b></span></tpl>',
+            '</p>',
+            '<p' + rowStyle + '>',
+            '<b>{s name="verified_purchase"}{/s}:</b> ',
+            '<tpl if="verifiedPurchase"><span>{s name="verified_purchase_yes"}{/s}</span></tpl>',
+            '<tpl if="!verifiedPurchase"><span>{s name="verified_purchase_no"}{/s}</span></tpl>',
             '</p>',
             '<p' + rowStyle + '>',
             '<b>{s name="points"}{/s}:</b> ',

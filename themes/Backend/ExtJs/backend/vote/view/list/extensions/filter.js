@@ -25,6 +25,9 @@
  * @subpackage App
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-18; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/vote/main"}
@@ -70,6 +73,19 @@ Ext.define('Shopware.apps.Vote.view.list.extensions.Filter', {
                     minValue: 0,
                     step: 0.5,
                     maxValue: 5
+                },
+                verifiedPurchase: {
+                    xtype: 'combobox',
+                    fieldLabel: '{s name="verified_purchase"}{/s}',
+                    valueField: 'value',
+                    displayField: 'label',
+                    store: new Ext.data.Store({
+                        fields: ['value', 'label'],
+                        data: [
+                            { value: 1, label: '{s name="verified_purchase_yes"}{/s}' },
+                            { value: 0, label: '{s name="verified_purchase_no"}{/s}' }
+                        ]
+                    })
                 }
             }
         };

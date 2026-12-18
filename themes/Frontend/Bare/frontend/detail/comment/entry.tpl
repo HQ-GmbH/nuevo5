@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/detail/comment"}
 
 <div class="review--entry{if $isLast} is--last{/if}{if $vote.answer} has--answer{/if}" itemprop="review" itemscope itemtype="https://schema.org/Review">
@@ -41,6 +43,16 @@
                         <meta itemprop="datePublished" content="{$vote.datum|date_format:'%Y-%m-%d'}">
                         <span class="content--field">{$vote.datum|date:"DATE_MEDIUM"}</span>
                     {/block}
+                {/block}
+
+                {* nuevo5 (R8b): written by a buyer of the article; text, not only an icon *}
+                {block name='frontend_detail_comment_verified_purchase'}
+                    {if $vote.verified_purchase}
+                        <span class="content--field review--verified is--bold">
+                            <i class="icon--check" aria-hidden="true"></i>
+                            {s name="VerifiedPurchase" namespace="frontend/detail/verified_review"}{/s}
+                        </span>
+                    {/if}
                 {/block}
             {/block}
         </div>
