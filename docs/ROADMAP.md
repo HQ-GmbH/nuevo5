@@ -110,7 +110,7 @@ Seit dem Supportende von Shopware 5 sind für Onlineshops neue Pflichten hinzuge
 | R2 | Hinweis auf die gesetzliche Gewährleistung, Label für Haltbarkeitsgarantien (RL (EU) 2024/825) | 27.09.2026 | offen |
 | R3 | E-Rechnung im B2B-Geschäft nach EN 16931 (§ 14 UStG) | Ausstellung ab 01.01.2027 bei mehr als 800.000 € Vorjahresumsatz, ab 01.01.2028 für alle (Übergangsregeln) | offen |
 | R4 | Herstellerangaben und Sicherheitshinweise (GPSR, VO (EU) 2023/988) | 13.12.2024 | offen |
-| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | offen |
+| R5 | Barrierefreiheit (BFSG, RL (EU) 2019/882) | 28.06.2025 | in Arbeit (Teilstand 18.12.2026) |
 | R7 | Niedrigster Preis der letzten 30 Tage bei Preisermäßigungen (§ 11 PAngV) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 | R8 | Angaben zur Echtheit von Kundenbewertungen (§ 5b Abs. 3 UWG) | gilt bereits (seit 2022, Datum zu verifizieren) | offen |
 
@@ -128,12 +128,12 @@ Maßstab ist WCAG 2.1 AA, wie sie die EN 301 549 aufgreift. Eine Prüfung des Te
 - **Alternativtexte und Namen:** Produktbilder mit beschreibenden Alternativtexten aus der Medienbeschreibung, Rückfall auf den Artikelnamen; Icon-Buttons und Auswahlfelder mit eindeutigen Namen.
 - **Formulare:** fest verknüpfte Beschriftungen in Registrierung, Anmeldung, Adressen und Checkout; Fehlermeldungen als Text am Feld und als Zusammenfassung, nicht nur farblich; Statusmeldungen (z. B. „in den Warenkorb gelegt“) für Screenreader.
 - **Dokumente:** Rechnungen, Lieferscheine und Gutschriften als barrierefreie PDFs (PDF/UA). Ob die eingesetzte PDF-Bibliothek das kann, ist zu verifizieren; sonst wird sie ersetzt oder ergänzt.
-- **Erklärung zur Barrierefreiheit:** Vorlage als Shopseite mit Link in der Fußzeile, die Betreiberinnen und Betreiber anpassen. Den Inhalt verantworten sie selbst.
-- **Automatischer Test der Storefront** (entschieden am 13.12.2026, Stand: offen): Die Storefront des Referenz-Testshops wird automatisch nach WCAG 2.1 A und AA geprüft, z. B. mit axe-core über einen Headless-Browser. Geprüft werden Startseite, Kategorie mit Filter, Produkt mit Varianten, Suche, Warenkorb, Checkout, Anmeldung und Registrierung sowie das Kontaktformular.
-  - Stufe 1: Bericht in der CI, ohne Einfluss auf das Ergebnis des Laufs.
+- **Erklärung zur Barrierefreiheit:** Vorlage als Shopseite mit Link in der Fußzeile, die Betreiberinnen und Betreiber anpassen. Den Inhalt verantworten sie selbst. Stand 18.12.2026: umgesetzt (`_sql/migrations/3050-accessibility-statement-page.php`), gegliedert nach § 14 Abs. 1 BFSG mit Anlage 3 Nr. 1 (Beschreibung der Dienstleistung, Erläuterungen zur Durchführung, Erfüllung der Anforderungen, Marktüberwachungsbehörde); bei Updates zunächst inaktiv.
+- **Automatischer Test der Storefront** (entschieden am 13.12.2026, Stand 18.12.2026: Stufe 1 umgesetzt, CI-Job „Barrierefreiheit Storefront (axe-core)“, siehe [`REFERENZ-TESTSET.md`](./REFERENZ-TESTSET.md)): Die Storefront des Referenz-Testshops wird automatisch nach WCAG 2.1 A und AA geprüft, z. B. mit axe-core über einen Headless-Browser. Geprüft werden Startseite, Kategorie mit Filter, Produkt mit Varianten, Suche, Warenkorb, Checkout, Anmeldung und Registrierung sowie das Kontaktformular.
+  - Stufe 1: Bericht in der CI, ohne Einfluss auf das Sammelergebnis „CI-Ergebnis“. Der Job selbst schlägt bei Befunden der Schwere „critical“ fehl (axe-core: Funktion für betroffene Nutzer ganz blockiert, z. B. Feld oder Schaltfläche ohne Namen), damit keine neuen Totalbarrieren hinzukommen; „serious“ und darunter sind Bericht, bis die Befunde aus dem Bestand abgearbeitet sind.
   - Stufe 2: nach Abschluss von R5 Pflicht im Sammel-Check „CI-Ergebnis“ und Punkt der [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
   - Der automatische Test ersetzt die manuelle Prüfung nicht. Vor jedem Release wird zusätzlich mit Tastatur, Screenreader und 200 % Zoom geprüft.
-  - Die Werkzeuge werden nur in Entwicklung und CI genutzt und nicht mit dem Shop ausgeliefert. Der Einbau in die CI ist ein eigener, späterer Schritt; die Werkzeuge werden dann festgelegt.
+  - Die Werkzeuge werden nur in Entwicklung und CI genutzt und nicht mit dem Shop ausgeliefert: axe-core und `@axe-core/playwright` (MPL-2.0), `playwright-core` (Apache-2.0) mit dem Chrome des CI-Runners, festgeschrieben in `tests/accessibility/package-lock.json`.
 - **Backend:** keine Pflicht nach dem BFSG. Es kann aber für Betriebe relevant werden, deren Beschäftigte damit arbeiten (zu verifizieren). Ziel ist ein barrierefreies neues Backend in Phase C; das Ext-JS-Backend wird nur bei einfachen Korrekturen nachgebessert. Die Umsetzung im Kern ersetzt keine Prüfung durch die Betreiberin bzw. den Betreiber. Das ist keine Rechtsberatung.
 
 ## Phase C – Lizenzen und neues Backend · L–XL

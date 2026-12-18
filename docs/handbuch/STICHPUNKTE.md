@@ -503,6 +503,25 @@
 - Grenzen: Darstellung in Shops mit Plugins, Einkaufswelten mit eigenen Farben nicht geprüft. Kein SVG-Logo (es bleiben die PNG-Logos von Responsive). Prüfung auf einem Entwicklungsserver zu verifizieren.
 - Fundstellen: `themes/Frontend/Nuevo5/Theme.php`, `themes/Frontend/Nuevo5/frontend/_public/src/less/`, `themes/Frontend/Nuevo5/frontend/index/`, `themes/Frontend/Nuevo5/_private/snippets/`, `engine/Shopware/Commands/ThemeInitializeCommand.php`, `recovery/install/src/Service/ThemeService.php`, `engine/Nuevo5/DemoData/DemoTheme.php`, Tests `tests/Functional/Components/Theme/Nuevo5ThemeTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
 
+<a id="barrierefreiheit-der-storefront"></a>
+
+### Barrierefreiheit der Storefront
+
+- Was (seit 2026-12-18, Roadmap R5, Teilstand): Korrekturen in den Templates von Bare und Responsive, damit die Storefront die Erfolgskriterien der WCAG 2.1, Stufen A und AA, erfüllt (Maßstab der EN 301 549 für Webinhalte). Rechtsgrundlage für Shops: Barrierefreiheitsstärkungsgesetz (BFSG, gilt seit 28.06.2025, Umsetzung der RL (EU) 2019/882) mit der Verordnung BFSGV (§ 19: zusätzliche Anforderungen an Dienstleistungen im elektronischen Geschäftsverkehr). Kleinstunternehmen, die Dienstleistungen erbringen, sind nach § 3 Abs. 3 BFSG ausgenommen (Begriff im BFSG, zu prüfen durch den Betreiber). Keine Rechtsberatung.
+- Nicht abschaltbar (Roadmap Phase R: Korrekturen der Barrierefreiheit sind keine Option).
+- Enthalten:
+  - Sprungmarke „Zum Hauptinhalt springen“: erstes Element jeder Seite, erscheint oben links, sobald es mit der Tab-Taste den Fokus bekommt, und springt zum Inhaltsbereich (`#content`). Text im Textbaustein `IndexSkipToContent` (Namespace `frontend/index/index`).
+  - Auswahlfelder (Menge, Varianten, Anrede, Land, Bundesland, Kundentyp, Geburtsdatum) haben einen für Screenreader lesbaren Namen; der Name kommt aus den bisherigen Textbausteinen der Platzhalter bzw. aus dem Namen der Variantengruppe.
+  - Navigationslisten (Hauptmenü, Top-Bar, Fußzeile, Brotkrumen, Kategorien in der Seitenleiste) werden als normale Linklisten ausgegeben, ohne Menürollen.
+  - Service-Menü der Top-Bar („Service/Hilfe“): öffnet mit Enter oder Leertaste, schließt mit Escape; Screenreader hören „erweitert“/„reduziert“.
+- Erklärung zur Barrierefreiheit (Pflicht nach § 14 Abs. 1 Nr. 2 BFSG mit Anlage 3 Nr. 1, „in barrierefreier Form“ öffentlich zugänglich zu machen):
+  - Vorlage als Shopseite „Erklärung zur Barrierefreiheit“ in der Gruppe „Informationen“ der Fußzeile (Inhalte > Shopseiten). Gliederung nach Anlage 3 Nr. 1 BFSG: a) allgemeine Beschreibung der Dienstleistung, b) Erläuterungen zur Durchführung, c) wie die Anforderungen erfüllt werden, d) zuständige Marktüberwachungsbehörde; dazu Kontakt für Rückmeldungen und bekannte Einschränkungen.
+  - Marktüberwachungsbehörde in der Vorlage: Marktüberwachungsstelle der Länder für die Barrierefreiheit von Produkten und Dienstleistungen (MLBF), Anstalt öffentlichen Rechts, Carl-Miller-Straße 6, 39112 Magdeburg (Stand 18.12.2026 laut Website der MLBF; vor der Veröffentlichung prüfen; bei Angeboten in anderen EU-Staaten sind dort weitere Behörden zuständig).
+  - Alle Angaben in eckigen Klammern anpassen, den Hinweis am Anfang löschen. Den Inhalt verantwortet der Betreiber.
+  - Neue Installationen: Seite aktiv. Bestehende Shops nach dem Update: Seite angelegt, aber inaktiv; nach dem Bearbeiten unter Inhalte > Shopseiten „Aktiv“ setzen. Die Seite wird nur einmal angelegt (erkannt am Titel); umbenannte oder gelöschte Seiten werden nicht neu angelegt.
+- Grenzen (Stand 18.12.2026): Formularfelder der Registrierung und Adressen haben weiterhin nur Platzhalter statt sichtbarer Beschriftungen; Fehlermeldungen stehen nicht am Feld; Offcanvas-Warenkorb und Dialoge ohne Fokusführung; PDF-Belege nicht barrierefrei (PDF/UA). Diese Punkte folgen mit R5 und den Vue-Komponenten der Phase F. Kontraste sind für das Theme „nuevo5“ geprüft (siehe „nuevo5-Theme“), nicht für die Standardfarben von „Responsive“. Ergebnis des automatischen Tests: CI-Job „Barrierefreiheit Storefront (axe-core)“ (siehe Entwicklung und Betrieb). Der automatische Test ersetzt keine manuelle Prüfung mit Tastatur, Screenreader und 200 % Zoom.
+- Fundstellen: `themes/Frontend/Bare/frontend/index/index.tpl`, `themes/Frontend/Bare/frontend/index/topbar-navigation.tpl`, `themes/Frontend/Responsive/frontend/_public/src/js/jquery.drop-down-menu.js`, `themes/Frontend/Responsive/frontend/_public/src/less/_modules/global.less`, `_sql/migrations/3050-accessibility-statement-page.php`, `_sql/migrations/3051-accessibility-snippets.php`, `docs/ROADMAP.md` (R5).
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -1488,6 +1507,16 @@
 - Für Plugin-Hersteller: eigene Endpunkte mit dem DI-Tag `nuevo5.admin_api.controller`; alle Routen zeigt `bin/console nuevo5:admin-api:routes`.
 - Einzelheiten: `docs/admin-api/README.md`, `docs/admin-api/plugins.md`, `docs/admin-api/openapi.yaml`.
 
+<a id="barrierefreiheit-aenderungen-fuer-themes-und-plugins"></a>
+
+### Barrierefreiheit: Änderungen für Themes und Plugins
+
+- Seit 2026-12-18 (Roadmap R5). Betrifft Themes und Plugins, die Templates von Bare überschreiben oder per CSS/JavaScript auf die Navigation zugreifen.
+- `role="menubar"`, `role="menu"` und `role="menuitem"` sind aus den Navigationslisten entfernt (Hauptmenü, Shop-Navigation, Top-Bar, Fußzeile, Brotkrumen, Seitenleiste, Vergleich, Service-Menü, Kategorie- und Shopseiten-Widgets), ebenso `aria-haspopup` an der Suche, am Vergleich und am Service-Menü. CSS-Selektoren auf `[role="menuitem"]` greifen nicht mehr; Klassen sind unverändert. Eigene Templates sollten Linklisten ebenfalls ohne Menürollen ausgeben.
+- Neuer Block `frontend_index_skip_link` in `frontend/index/index.tpl` (direkt nach `frontend_index_after_body`); der Inhaltsbereich `div.content--wrapper` hat jetzt `id="content"`. Themes, die `frontend_index_content_wrapper` überschreiben, sollten das Sprungziel `id="content"` beibehalten.
+- Service-Menü der Top-Bar: Text und Symbol stehen in `button.entry--service-toggle` (mit `aria-expanded`). Das jQuery-Plugin `swDropdownMenu` setzt `aria-expanded` am ersten Element mit diesem Attribut innerhalb des Menüs und schließt mit Escape; neue Methoden `updateExpanded()` und `onKeyDown()`.
+- Auswahlfelder haben `aria-label`; wer die Blöcke überschreibt, sollte das Attribut oder ein `<label for>` übernehmen.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -1541,6 +1570,19 @@
 - Wo: `bash .github/scripts/reference-smoke.sh` nach `make init`; erwartet die Umgebungsvariablen `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SW_HOST`, `SW_BASE_PATH`. Nutzt nur den Demo-Kunden, sendet nichts nach außen, läuft gegen `php -S`.
 - Diagnose bei Fehlschlag (seit 14.12.2026): Endet das Skript ab Abschnitt 3 mit einem Exit-Code ungleich 0 (auch beim Abbruch durch `set -e`, z. B. curl-Fehler 52 „Empty reply from server“), gibt es vor dem Aufräumen aus, ob der eingebaute Webserver (`php -S`) noch läuft bzw. mit welchem Exit-Code er beendet wurde (ab 128: durch ein Signal, z. B. 139 = Speicherzugriffsfehler), sowie die letzten 100 Zeilen von `server.log` und des eigenen PHP-Fehlerlogs. Anlass: seltene Abbrüche mit curl-Fehler 52 bei der ersten Storefront-Anfrage im Job „Referenz-Testset (PHP 8.3)“; Ursache noch offen (lokal nicht reproduziert, zu verifizieren beim nächsten Auftreten).
 - Fundstellen: `docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php` (`sw:theme:cache:generate`).
+
+<a id="barrierefreiheitstest-der-storefront"></a>
+
+### Barrierefreiheitstest der Storefront
+
+- Was (seit 2026-12-18, Roadmap R5, Stufe 1): CI-Job „Barrierefreiheit Storefront (axe-core)“ prüft den Referenz-Testshop (frische Installation mit Demodaten, Theme nuevo5) mit axe-core nach den Regeln `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` in einem Headless-Chrome.
+- Seiten: Startseite, Kategorie (Blattkategorie mit den meisten Artikeln, Listing mit Filter), Produkt mit Varianten (erster aktiver Artikel mit Standard-Konfigurator und Bestand), Suche („Sommer“), Kontaktformular, Erklärung zur Barrierefreiheit, Anmeldung und Registrierung, Offcanvas-Warenkorb nach „In den Warenkorb“ (Artikel SW10239 wie im Referenz-Testset), Warenkorb, Checkout als Gast (Anmeldung/Registrierung, Bestellung prüfen nach Gastregistrierung, Zahlung und Versand), Konto des Demo-Kunden, Startseite in 375 px Breite mit geöffnetem Menü.
+- Schwelle: Der Job schlägt fehl bei Befunden der Schwere „critical“ (Variable `A11Y_FAIL_ON`, Standard `critical`) und wenn eine Seite nicht geprüft werden kann. Begründung: „critical“ bedeutet bei axe-core, dass eine Funktion für betroffene Nutzer ganz blockiert ist (z. B. Feld oder Schaltfläche ohne Namen); solche Barrieren sollen nicht neu hinzukommen. „serious“ (u. a. Kontraste) und darunter sind zunächst Bericht, bis der Bestand abgearbeitet ist; danach wird die Schwelle angehoben. Der Job gehört noch nicht zu „CI-Ergebnis“ (Stufe 2 nach Abschluss von R5, dann auch Punkt der Release-Checkliste).
+- Bericht: Artefakt `accessibility-report` (30 Tage) mit `report.md` (Tabelle je Seite und Schwere, Befunde mit Regel, WCAG-Kriterium und den ersten fünf betroffenen Elementen) und `report.json` (vollständig); `report.md` auch in der Zusammenfassung des Laufs.
+- Lokal (mit PHP, MySQL, Node.js 24 und Google Chrome): Shop mit `make init` installieren, `npm ci --prefix tests/accessibility`, dann mit den Datenbank-Variablen des Referenz-Testsets `bash .github/scripts/accessibility-storefront.sh`. Bericht in `var/accessibility-report/` (oder `A11Y_REPORT_DIR`). Anderer Browser-Kanal: `A11Y_CHROME_CHANNEL`.
+- Werkzeuge (nur Entwicklung und CI, nicht im Release, `tests/` ist `export-ignore`): `playwright-core` (Apache-2.0; lädt keinen Browser herunter, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, `npm ci --ignore-scripts`), `@axe-core/playwright` und `axe-core` (MPL-2.0). Versionen in `tests/accessibility/package-lock.json`; der Job prüft alle Lizenzen gegen `.github/license-policy.json` (`tests/accessibility/check-licenses.mjs`); `npm audit` läuft wöchentlich mit (`.github/scripts/dependency-audit.sh`). Keine Verbindung nach außen zur Laufzeit des Shops; der Test ruft nur den lokalen Webserver auf.
+- Grenzen: axe-core findet nur einen Teil der Barrieren (keine Prüfung von Tastaturbedienung, Fokusreihenfolge, verständlichen Texten, 200 % Zoom). Manuelle Prüfung vor jedem Release bleibt Pflicht (Roadmap R5). Testdaten: nur Demodaten und der Demo-Kunde; die Gastbestellung legt einen Gastkunden mit `example.org`-Adresse an, eine Bestellung wird nicht abgeschickt.
+- Fundstellen: `.github/workflows/ci.yml` (Job `accessibility`), `.github/scripts/accessibility-storefront.sh`, `tests/accessibility/storefront-axe.mjs`, `tests/accessibility/check-licenses.mjs`, `tests/accessibility/package.json`, `docs/REFERENZ-TESTSET.md`.
 
 <a id="lizenz-dateikoepfe-pruefen"></a>
 

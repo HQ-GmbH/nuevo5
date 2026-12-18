@@ -16,6 +16,18 @@ Ausgeführt im CI-Job „Referenz-Testset“ über [`.github/scripts/reference-s
 
 Der Test nutzt nur den Demo-Kunden aus den Demodaten und läuft gegen den PHP-Entwicklungsserver (`php -S`). Er sendet nichts nach außen.
 
+### Barrierefreiheit der Storefront (seit 2026-12-18)
+
+Eigener CI-Job „Barrierefreiheit Storefront (axe-core)“ mit derselben Ausgangslage (`make init`, Theme `nuevo5`), ausgeführt über [`.github/scripts/accessibility-storefront.sh`](../.github/scripts/accessibility-storefront.sh) und [`tests/accessibility/storefront-axe.mjs`](../tests/accessibility/storefront-axe.mjs) (Roadmap R5, Stufe 1).
+
+| Bereich | Prüfung |
+|---|---|
+| Regeln | axe-core, Regeln mit den Tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` (WCAG 2.1, Stufen A und AA) |
+| Seiten | Startseite, Kategorie, Produkt mit Varianten, Suche, Kontaktformular, Erklärung zur Barrierefreiheit, Anmeldung und Registrierung, Offcanvas-Warenkorb, Warenkorb, Checkout als Gast (Anmeldung, Bestellung prüfen, Zahlung und Versand), Konto des Demo-Kunden, Startseite mobil mit geöffnetem Menü |
+| Ergebnis | Fehlschlag bei Befunden der Schwere „critical“ und wenn eine Seite nicht geprüft werden kann; übrige Befunde als Bericht (Artefakt `accessibility-report`, Zusammenfassung des Laufs). Noch nicht Teil von „CI-Ergebnis“. |
+
+Der Test nutzt den Demo-Kunden und legt einen Gastkunden mit einer `example.org`-Adresse an, schickt aber keine Bestellung ab. Er läuft gegen `php -S` und das Google Chrome des Runners und sendet nichts nach außen.
+
 ## Teil 2: Drittanbieter-Plugins und Kundenthemes (offen)
 
 Geplant ist eine Auswahl verbreiteter Drittanbieter-Plugins und Kundenthemes mit demselben Ablauf: Installation, Aktivierung, Bestellprozess. Dafür ist vorher zu klären:
