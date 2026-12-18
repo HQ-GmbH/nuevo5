@@ -1448,13 +1448,17 @@
 <a id="bestellungen-vorschau"></a>
 ### Bestellungen im neuen Backend (Vorschau)
 
-- Was: Bestellübersicht im neuen Backend unter „Bestellungen (Vorschau)“ (Stand 17.12.2026, Schritt C3b1). Standard bleibt das klassische Bestellmodul, bis die neue Seite in den Dev-Shops geprüft ist. Bearbeiten ist noch im klassischen Modul möglich.
+- Was: Bestellübersicht und Bestellseite im neuen Backend unter „Bestellungen (Vorschau)“ (Stand 17.12.2026, Schritte C3b1 und C3b2). Standard bleibt das klassische Bestellmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
 - Liste: Bestellzeit, Bestellnummer, Kunde (mit Firma), Betrag in der Währung der Bestellung, Bestell- und Zahlungsstatus, Zahlungs- und Versandart, Shop; Sortierung und Seiten. Abgebrochene Bestellungen (Modul „Abbruch-Analyse“) stehen nicht in der Liste.
 - Filter: Zeitraum (der Tag „bis“ zählt ganz mit), Bestell- und Zahlungsstatus, Zahlungs- und Versandart (inaktive sind gekennzeichnet), Shop, Kundengruppe, Land der Rechnungs- und der Lieferadresse, Hersteller und Artikelnummer der Positionen, Partner. Der Filter-Knopf zeigt, wie viele Filter gesetzt sind.
 - Suche: Bestellnummer, Transaktions-ID, Kommentare, Kundennummer, E-Mail-Adresse, Name und Firma, Rechnungs- und Lieferadresse, Dokumentnummern.
 - Klick auf eine Bestellung: Kunde (verlinkt, wenn das Kundenkonto noch besteht), E-Mail-Adresse, Transaktions-ID, Kommentare, Positionen mit Art, Menge, Preis, Steuersatz, Status und Lagerbestand, Dokumente mit Datum, Art, Nummer und Betrag. „Im klassischen Modul bearbeiten“ öffnet die Bestellung dort.
 - Löschen: nach Bestätigung mit Positionen, Adressen, Dokumenten und Statusverlauf. Der Lagerbestand der Positionen wird zurückgebucht. Anders als im klassischen Modul werden auch die PDF-Dateien der Dokumente gelöscht.
-- Rechte: wie im klassischen Backend „order“: lesen (Liste, Positionen, Dokumente), löschen.
+- Bestellung öffnen (Bestellnummer in der Liste oder „Bestellung öffnen“, Schritt C3b2): Angaben zur Bestellung (Bestellzeit, Betrag brutto und netto, Shop, Zahlungs- und Versandart, Transaktions-ID, Partner, Herkunft, gekürzte IP-Adresse, Gerät, zuletzt geändert), Kunde, Rechnungs- und Lieferadresse, Positionen und Dokumente, Statusverlauf.
+- Auf der Bestellseite änderbar: „Bezahlt am“, Tracking-Code, Versandkosten brutto und netto, Steuersatz der Versandkosten (nicht bei anteiliger Steuerberechnung), Kommentar des Kunden, Ihr Kommentar an den Kunden (erscheint im Kundenkonto bei der Bestellung), interner Kommentar, Freitextfelder. Geänderte Versandkosten berechnen den Gesamtbetrag neu; brutto und netto werden nicht gegenseitig umgerechnet.
+- Hat jemand die Bestellung inzwischen gespeichert, fragt die Seite: neu laden oder überschreiben.
+- Noch im klassischen Modul: Status ändern, Adressen, Zahlungs- und Versandart, Positionen, Dokumente.
+- Rechte: wie im klassischen Backend „order“: lesen (Liste, Bestellung, Positionen, Dokumente, Statusverlauf), bearbeiten, löschen.
 - Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Bestellungen“.
 
 <a id="freitextfelder"></a>

@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased] – Stand 2026-12-17
 
 ### Hinzugefügt
+- **Neues Backend: Bestellseite (Vorschau)** (2026-12-17, Roadmap C3b2, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
+  - Seite „Bestellung“: Angaben zur Bestellung, Kunde, Rechnungs- und Lieferadresse, Positionen und Dokumente, Statusverlauf; „bezahlt am“, Tracking-Code, Versandkosten, Kommentare und Freitextfelder bearbeiten, mit Rückfrage, wenn jemand anderes die Bestellung inzwischen gespeichert hat.
+  - Admin-API: `GET` und `PUT /v1/orders/{id}`, `GET /v1/orders/{id}/history`. Rechte `order` / `read` und `update`. Nur die genannten Felder werden angenommen und auf dem Server geprüft; die IP-Adresse wird nur gekürzt gesendet.
+  *New backend: order page (preview) with editing of paid date, tracking code, shipping costs, comments and free text fields.*
 - **Neues Backend: Bestellungen (Vorschau)** (2026-12-17, Roadmap C3b1, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
   - Seite „Bestellungen (Vorschau)“: Liste mit Filterbereich wie im Ext-JS-Bestellmodul, Suche und Sortierung; Kunde, Kommentare, Positionen und Dokumente der gewählten Bestellung; Löschen nach Bestätigung; Bearbeiten im klassischen Modul.
   *New backend: orders (preview).*

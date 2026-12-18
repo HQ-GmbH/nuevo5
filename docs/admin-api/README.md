@@ -432,6 +432,18 @@ Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `number`, `na
 
 Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `name` in der Sprache des Benutzers), `number` und `amount`, neueste zuerst. Öffnen und Erzeugen folgen in Schritt C3b6. `404` bei unbekannter Bestellung.
 
+### `GET /v1/orders/{id}` – Bestellung
+
+Angemeldet, Recht `order` / `read`. Die Angaben des Reiters „Übersicht“ im Ext-JS-Modul: `number`, `orderTime`, `changed` (beim Ändern zurückschicken), Beträge (`invoiceAmount`, `invoiceAmountNet`, `invoiceShipping`, `invoiceShippingNet`, `invoiceShippingTaxRate`), `proportionalTaxCalculation`, `currency`, `currencyFactor`, `net`, `taxFree`, `transactionId`, `clearedDate` („bezahlt am“, `YYYY-MM-DD`), `trackingCode`, die drei Kommentare, `referer`, `remoteAddress`, `deviceType`, `partnerId`, `shop`, `languageShop`, `payment`, `dispatch`, `orderStatus`, `paymentStatus`, `customer` (`id`, `deleted`, `number`, `email`, `customerGroup`), `billingAddress` und `shippingAddress` sowie `attributes` (Freitextfelder von `s_order_attributes`, beschrieben unter `GET /v1/attributes/s_order_attributes`). Die IP-Adresse wird wie im Ext-JS-Modul gekürzt: IPv4 ohne den letzten Teil, IPv6 auf die ersten 48 Bit. `404` bei unbekannter Bestellung.
+
+### `PUT /v1/orders/{id}` – Bestellung ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Ändert nur die gesendeten Felder: `clearedDate` (`YYYY-MM-DD` oder `null`), `trackingCode` (höchstens 255 Zeichen), `invoiceShipping`, `invoiceShippingNet` (0 bis 1.000.000), `invoiceShippingTaxRate` (0 bis 100), `comment`, `customerComment`, `internalComment` (je höchstens 65.535 Zeichen) und `attributes`. `changed` ist Pflicht: der Wert des letzten Lesens. Wurde die Bestellung inzwischen gespeichert, antwortet die API mit `409` (`code: changed`, dazu der aktuelle Wert), außer `force` ist `true`. Wie im Ext-JS-Modul werden die Gesamtbeträge neu berechnet, wenn sich die Versandkosten ändern; bei anteiliger Steuerberechnung ist der Steuersatz der Versandkosten nicht änderbar (`422`, `code: readOnly`). Unbekannte Felder werden abgelehnt (`422`, `code: unknown`); Bestell- und Zahlungsstatus folgen in Schritt C3b3, Adressen, Zahlungs- und Versandart in C3b4. Antwort: die gespeicherte Bestellung wie bei `GET`.
+
+### `GET /v1/orders/{id}/history` – Statusverlauf
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `user` (Name des Backend-Benutzers; `null` bei Änderungen ohne Benutzer, etwa durch den Shop oder ein Plugin), `previousOrderStatus`, `orderStatus`, `previousPaymentStatus`, `paymentStatus` (je `id` und `name` oder `null`) und `comment`, neueste zuerst. `404` bei unbekannter Bestellung.
+
 ### `DELETE /v1/orders/{id}` – Bestellung löschen
 
 Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Dokumente und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Dokumente gelöscht. Antwort `204`, `404` bei unbekannter Bestellung.

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Controller\OrderDetailController;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +30,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Order list, positions, documents and deleting (step C3b1) through the Admin API (docs/admin-api/README.md).
+ * Order list, positions, documents and deleting (step C3b1), detail, changing and status history (step C3b2)
+ * through the Admin API (docs/admin-api/README.md).
  */
 class OrderApiTest extends TestCase
 {
@@ -155,6 +157,100 @@ class OrderApiTest extends TestCase
         static::assertFalse($this->connection->fetchOne('SELECT id FROM s_order_details WHERE orderID = ?', [$id]));
         static::assertFalse($this->connection->fetchOne('SELECT id FROM s_order_documents WHERE orderID = ?', [$id]));
         static::assertSame(404, $this->request('DELETE', '/v1/orders/' . $id, $cookies, $writing)->getStatusCode());
+    }
+
+    public function testDetailUpdateAndHistory(): void
+    {
+        $customerId = (int) $this->connection->fetchOne('SELECT id FROM s_user ORDER BY id LIMIT 1');
+        $id = $this->insertOrder($customerId, 'F', '2025-07-01 08:00:00', 0.0, 0, 17);
+        $cancelled = $this->insertOrder($customerId, 'G', '2025-07-01 09:00:00', 0.0, -1, 17);
+        $this->connection->update('s_order', [
+            'changed' => '2025-07-01 08:05:00',
+            'remote_addr' => '192.168.10.25',
+            'net' => 0,
+            'taxfree' => 0,
+            'is_proportional_calculation' => 0,
+            'trackingcode' => '',
+            'cleareddate' => null,
+        ], ['id' => $id]);
+        $this->insertPosition($id, $this->marker . 'ART4', 3, 9.99);
+        $this->connection->insert('s_order_history', [
+            'orderID' => $id,
+            'userID' => null,
+            'previous_order_status_id' => 0,
+            'order_status_id' => 2,
+            'previous_payment_status_id' => 17,
+            'payment_status_id' => 12,
+            'comment' => '',
+            'change_date' => '2025-07-02 10:00:00',
+        ]);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $response = $this->request('GET', '/v1/orders/' . $id, $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $order = $this->decode($response);
+        static::assertSame($this->marker . 'F', $order['number']);
+        static::assertSame('2025-07-01 08:05:00', $order['changed']);
+        static::assertSame('192.168.10.xxx', $order['remoteAddress']);
+        static::assertNull($order['clearedDate']);
+        static::assertIsArray($order['billingAddress']);
+        static::assertSame($customerId, $order['customer']['id']);
+        static::assertSame(404, $this->request('GET', '/v1/orders/' . $cancelled, $cookies)->getStatusCode());
+
+        $path = '/v1/orders/' . $id;
+        static::assertSame(400, $this->request('PUT', $path, $cookies, $writing, ['trackingCode' => 'x'])->getStatusCode(), 'without "changed"');
+        $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => '2025-07-01 08:00:00', 'trackingCode' => 'x']);
+        static::assertSame(409, $response->getStatusCode());
+        static::assertSame('changed', $this->decode($response)['code']);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => $order['changed'], 'invoiceShipping' => -1, 'status' => 2, 'clearedDate' => '03.07.2025']);
+        static::assertSame(422, $response->getStatusCode());
+        $errors = $this->decode($response)['errors'];
+        static::assertContains(['field' => 'invoiceShipping', 'code' => 'range'], $errors);
+        static::assertContains(['field' => 'status', 'code' => 'unknown'], $errors);
+        static::assertContains(['field' => 'clearedDate', 'code' => 'type'], $errors);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, [
+            'changed' => $order['changed'],
+            'trackingCode' => ' TR-1 ',
+            'internalComment' => "Zeile 1\nZeile 2",
+            'clearedDate' => '2025-07-03',
+            'invoiceShipping' => 5.95,
+            'invoiceShippingNet' => 5.0,
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $saved = $this->decode($response);
+        static::assertSame('TR-1', $saved['trackingCode']);
+        static::assertSame("Zeile 1\nZeile 2", $saved['internalComment']);
+        static::assertSame('2025-07-03', $saved['clearedDate']);
+        // totals recalculated from the positions and the new shipping costs
+        static::assertSame(35.92, $saved['invoiceAmount']);
+        static::assertNotSame($order['changed'], $saved['changed']);
+        // the old value of "changed" no longer fits, unless overwriting is forced
+        static::assertSame(409, $this->request('PUT', $path, $cookies, $writing, ['changed' => $order['changed'], 'comment' => 'x'])->getStatusCode());
+        static::assertSame(200, $this->request('PUT', $path, $cookies, $writing, ['changed' => $order['changed'], 'force' => true, 'comment' => 'x'])->getStatusCode());
+
+        $this->connection->update('s_order', ['is_proportional_calculation' => 1], ['id' => $id]);
+        $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => null, 'force' => true, 'invoiceShippingTaxRate' => 7]);
+        static::assertSame([['field' => 'invoiceShippingTaxRate', 'code' => 'readOnly']], $this->decode($response)['errors']);
+
+        $history = $this->decode($this->request('GET', $path . '/history', $cookies))['items'];
+        static::assertCount(1, $history);
+        static::assertSame('2025-07-02 10:00:00', $history[0]['date']);
+        static::assertNull($history[0]['user']);
+        static::assertSame(0, $history[0]['previousOrderStatus']['id']);
+        static::assertSame(2, $history[0]['orderStatus']['id']);
+        static::assertSame(12, $history[0]['paymentStatus']['id']);
+    }
+
+    public function testAddressesAreShortened(): void
+    {
+        static::assertSame('10.0.0.xxx', OrderDetailController::maskAddress('10.0.0.7'));
+        static::assertSame('2001:db8:85a3::', OrderDetailController::maskAddress('2001:db8:85a3::8a2e:370:7334'));
+        static::assertSame('anonym', OrderDetailController::maskAddress('anonym'));
+        static::assertNull(OrderDetailController::maskAddress(null));
     }
 
     /**

@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Orders (C3b1): filter panel of the order list, as in the Ext JS order module.
+// Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
+import type { OrderAddress, OrderDetail } from './api/types';
 
 export interface OrderFilterState {
   from: string;
@@ -103,4 +104,85 @@ export function customerName(customer: { company: string | null; firstname: stri
   const company = customer.company?.trim() ?? '';
 
   return name !== '' ? name : company !== '' ? company : '–';
+}
+
+// Order page (C3b2)
+
+/** Fields of the order page that PUT /v1/orders/{id} changes. Amounts as text, as typed. */
+export interface OrderEdit {
+  clearedDate: string;
+  trackingCode: string;
+  invoiceShipping: string;
+  invoiceShippingNet: string;
+  invoiceShippingTaxRate: string;
+  comment: string;
+  customerComment: string;
+  internalComment: string;
+}
+
+/** Form state of an order; amounts with the decimal separator of the language of the user ("," or "."). */
+export function orderEditState(order: OrderDetail, decimal: ',' | '.' = '.'): OrderEdit {
+  const amount = (value: number): string => String(value).replace('.', decimal);
+
+  return {
+    clearedDate: order.clearedDate ?? '',
+    trackingCode: order.trackingCode,
+    invoiceShipping: amount(order.invoiceShipping),
+    invoiceShippingNet: amount(order.invoiceShippingNet),
+    invoiceShippingTaxRate: order.invoiceShippingTaxRate === null ? '' : amount(order.invoiceShippingTaxRate),
+    comment: order.comment,
+    customerComment: order.customerComment,
+    internalComment: order.internalComment,
+  };
+}
+
+/** "5,95" or "5.95" as number; null for empty or invalid input. */
+export function parseAmount(value: string): number | null {
+  const text = value.trim().replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(text)) {
+    return null;
+  }
+
+  return Number(text);
+}
+
+/**
+ * Changed fields for PUT /v1/orders/{id}; amounts that cannot be read are sent as they are typed, so the server
+ * names the field. Unchanged fields are not sent.
+ */
+export function orderChanges(original: OrderEdit, edited: OrderEdit): Record<string, string | number | null> {
+  const changes: Record<string, string | number | null> = {};
+  for (const name of Object.keys(original) as Array<keyof OrderEdit>) {
+    if (edited[name] === original[name]) {
+      continue;
+    }
+    if (name === 'invoiceShipping' || name === 'invoiceShippingNet' || name === 'invoiceShippingTaxRate') {
+      changes[name] = parseAmount(edited[name]) ?? edited[name];
+    } else if (name === 'clearedDate') {
+      changes[name] = edited[name] === '' ? null : edited[name];
+    } else {
+      changes[name] = edited[name];
+    }
+  }
+
+  return changes;
+}
+
+/** Lines of an address for display; empty parts are left out. */
+export function addressLines(address: OrderAddress): string[] {
+  return [
+    address.company,
+    address.department,
+    [address.title, address.firstname, address.lastname].filter((part) => part !== null && part.trim() !== '').join(' '),
+    address.street,
+    address.additionalAddressLine1,
+    address.additionalAddressLine2,
+    `${address.zipcode} ${address.city}`.trim(),
+    [address.state, address.country].filter((part) => part !== null && part !== '').join(', '),
+  ].filter((line): line is string => line !== null && line.trim() !== '');
+}
+
+/** Decimal separator of a language, e.g. "," for de-DE. */
+export function decimalSeparator(locale: string): ',' | '.' {
+  return new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value === ',' ? ',' : '.';
 }

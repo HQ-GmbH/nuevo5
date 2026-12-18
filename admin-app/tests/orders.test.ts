@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
-import { activeFilterCount, customerName, emptyOrderFilters, nextDay, orderOperatorFilters, positionMode } from '../src/orders';
+import type { OrderDetail } from '../src/api/types';
+import { activeFilterCount, addressLines, customerName, decimalSeparator, emptyOrderFilters, nextDay, orderChanges, orderEditState, orderOperatorFilters, parseAmount, positionMode } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -48,5 +49,31 @@ describe('orders', () => {
     expect(customerName({ company: '', firstname: '', lastname: '' })).toBe('–');
     // the API sends empty texts as null
     expect(customerName({ company: null, firstname: '', lastname: '' })).toBe('–');
+  });
+
+  it('sends only changed fields of the order page', () => {
+    const order = { clearedDate: null, trackingCode: '', invoiceShipping: 3.9, invoiceShippingNet: 3.28, invoiceShippingTaxRate: 19, comment: '', customerComment: 'Bitte klingeln', internalComment: '' } as unknown as OrderDetail;
+    const original = orderEditState(order);
+    expect(original.invoiceShipping).toBe('3.9');
+    expect(orderEditState(order, ',').invoiceShippingNet).toBe('3,28');
+    expect(decimalSeparator('de-DE')).toBe(',');
+    expect(decimalSeparator('en-GB')).toBe('.');
+    expect(orderChanges(original, { ...original })).toEqual({});
+    expect(orderChanges(original, { ...original, clearedDate: '2026-12-01', invoiceShipping: '5,95', trackingCode: 'TR1' })).toEqual({ clearedDate: '2026-12-01', invoiceShipping: 5.95, trackingCode: 'TR1' });
+    // clearing "paid on" sends null; an unreadable amount is sent as typed, so the server names the field
+    expect(orderChanges({ ...original, clearedDate: '2026-12-01' }, original)).toEqual({ clearedDate: null });
+    expect(orderChanges(original, { ...original, invoiceShippingNet: 'abc' })).toEqual({ invoiceShippingNet: 'abc' });
+  });
+
+  it('reads amounts with comma or point', () => {
+    expect(parseAmount('5,95')).toBe(5.95);
+    expect(parseAmount(' 7 ')).toBe(7);
+    expect(parseAmount('')).toBeNull();
+    expect(parseAmount('1.000,00')).toBeNull();
+  });
+
+  it('formats addresses without empty lines', () => {
+    expect(addressLines({ company: null, department: '', salutation: 'mr', title: null, firstname: 'Max', lastname: 'Probe', street: 'Weg 1', additionalAddressLine1: null, additionalAddressLine2: null, zipcode: '04109', city: 'Leipzig', state: null, country: 'Deutschland', phone: null, vatId: null }))
+      .toEqual(['Max Probe', 'Weg 1', '04109 Leipzig', 'Deutschland']);
   });
 });

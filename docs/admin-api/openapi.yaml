@@ -1234,6 +1234,70 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}:
+    get:
+      tags: [orders]
+      operationId: orders.detail
+      summary: An order with its details, addresses and free text fields
+      description: >-
+        Needs the privilege order/read. The details of the tab "Overview" of the Ext JS backend. The IP address is
+        shortened as there (IPv4 without the last part, IPv6 to the first 48 bits). Only orders of the list (404 for
+        orders with status -1).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [orders]
+      operationId: orders.update
+      summary: Change an order
+      description: >-
+        Needs the privilege order/update. Only the fields sent are changed. "changed" (value of the last read) is
+        required; if the order was saved in the meantime the answer is 409 (code "changed") unless "force" is true.
+        New shipping costs recalculate the order totals like the Ext JS backend. With proportional tax calculation the
+        tax rate of the shipping costs cannot be changed (422, code "readOnly").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              additionalProperties: false
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the order was changed in the meantime'}
+                clearedDate: {type: [string, 'null'], format: date, description: 'paid on'}
+                trackingCode: {type: [string, 'null'], maxLength: 255}
+                invoiceShipping: {type: number, minimum: 0, maximum: 1000000}
+                invoiceShippingNet: {type: number, minimum: 0, maximum: 1000000}
+                invoiceShippingTaxRate: {type: number, minimum: 0, maximum: 100}
+                comment: {type: [string, 'null'], maxLength: 65535}
+                customerComment: {type: [string, 'null'], maxLength: 65535}
+                internalComment: {type: [string, 'null'], maxLength: 65535}
+                attributes: {type: object, description: 'free text fields of s_order_attributes (GET /v1/attributes/s_order_attributes)'}
+      responses:
+        '200':
+          description: The saved order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
     delete:
       tags: [orders]
       operationId: orders.delete
@@ -1248,6 +1312,31 @@ paths:
       responses:
         '204': {description: Deleted}
         '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/history:
+    get:
+      tags: [orders]
+      operationId: orders.history
+      summary: Status history of an order
+      description: >-
+        Needs the privilege order/read. Changes of order and payment status, newest first, with the backend user who
+        made them (null for changes without user, e.g. by the shop or a plugin).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderHistoryEntry'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2140,6 +2229,90 @@ components:
         type: {$ref: '#/components/schemas/IdName'}
         number: {type: string}
         amount: {type: number}
+    OrderDetail:
+      type: object
+      required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        orderTime: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS'}
+        changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, send back when changing'}
+        invoiceAmount: {type: number}
+        invoiceAmountNet: {type: number}
+        invoiceShipping: {type: number}
+        invoiceShippingNet: {type: number}
+        invoiceShippingTaxRate: {type: [number, 'null']}
+        proportionalTaxCalculation: {type: boolean}
+        currency: {type: string}
+        currencyFactor: {type: number}
+        net: {type: boolean}
+        taxFree: {type: boolean}
+        transactionId: {type: [string, 'null']}
+        clearedDate: {type: [string, 'null'], format: date, description: 'paid on'}
+        trackingCode: {type: string}
+        comment: {type: string}
+        customerComment: {type: string}
+        internalComment: {type: string}
+        referer: {type: [string, 'null']}
+        remoteAddress: {type: [string, 'null'], description: 'shortened'}
+        deviceType: {type: [string, 'null']}
+        partnerId: {type: [string, 'null']}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        languageShop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        dispatch: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        orderStatus: {$ref: '#/components/schemas/IdName'}
+        paymentStatus: {$ref: '#/components/schemas/IdName'}
+        customer:
+          type: object
+          required: [id, deleted, number, email, customerGroup]
+          properties:
+            id: {type: integer}
+            deleted: {type: boolean}
+            number: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            customerGroup:
+              oneOf:
+                - type: object
+                  required: [key, name]
+                  properties:
+                    key: {type: string}
+                    name: {type: string}
+                - {type: 'null'}
+        billingAddress: {oneOf: [{$ref: '#/components/schemas/OrderAddress'}, {type: 'null'}]}
+        shippingAddress: {oneOf: [{$ref: '#/components/schemas/OrderAddress'}, {type: 'null'}]}
+        attributes: {type: object, description: 'values of the free text fields, by name'}
+    OrderAddress:
+      type: object
+      required: [company, department, salutation, title, firstname, lastname, street, additionalAddressLine1, additionalAddressLine2, zipcode, city, state, country, phone, vatId]
+      properties:
+        company: {type: [string, 'null']}
+        department: {type: [string, 'null']}
+        salutation: {type: [string, 'null']}
+        title: {type: [string, 'null']}
+        firstname: {type: string}
+        lastname: {type: string}
+        street: {type: string}
+        additionalAddressLine1: {type: [string, 'null']}
+        additionalAddressLine2: {type: [string, 'null']}
+        zipcode: {type: string}
+        city: {type: string}
+        state: {type: [string, 'null']}
+        country: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        vatId: {type: [string, 'null'], description: 'only in the billing address'}
+    OrderHistoryEntry:
+      type: object
+      required: [id, date, user, previousOrderStatus, orderStatus, previousPaymentStatus, paymentStatus, comment]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS'}
+        user: {type: [string, 'null'], description: 'name of the backend user'}
+        previousOrderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        orderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        previousPaymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        comment: {type: [string, 'null']}
     IdName:
       type: object
       required: [id, name]

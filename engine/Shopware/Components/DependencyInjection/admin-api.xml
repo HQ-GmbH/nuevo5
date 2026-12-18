@@ -196,6 +196,15 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Controller\OrderDetailController" class="Nuevo5\AdminApi\Controller\OrderDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginController" class="Nuevo5\AdminApi\Controller\PluginController">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.controller"/>
