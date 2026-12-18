@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_index_content_inner'}
     <div class="content product--details" itemscope itemtype="https://schema.org/Product"{if !{config name="disableArticleNavigation"}} data-product-navigation="{url module="widgets" controller="listing" action="productNavigation"}" data-category-id="{$sArticle.categoryID}" data-main-ordernumber="{$sArticle.mainVariantNumber}"{/if} data-ajax-wishlist="true" data-compare-ajax="true"{if $theme.ajaxVariantSwitch} data-ajax-variants-container="true"{/if}>
 
@@ -47,6 +49,11 @@
 
         {* Product bundle hook point *}
         {block name="frontend_detail_index_bundle"}{/block}
+
+        {* Legal product information: guarantee notice, manufacturer details, safety information *}
+        {block name="frontend_detail_index_legal_info"}
+            {include file="frontend/detail/legal_info.tpl"}
+        {/block}
 
         {block name="frontend_detail_index_detail"}
 

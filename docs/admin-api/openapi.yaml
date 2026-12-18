@@ -27,6 +27,8 @@ tags:
     description: Configuration of plugins (config.xml)
   - name: plugins
     description: Installed and available plugins
+  - name: legal
+    description: Legal product information (manufacturer details, GPSR)
   - name: attributes
     description: Free text fields (s_attribute_configuration)
   - name: customers
@@ -2066,6 +2068,73 @@ paths:
       operationId: plugins.schema
       summary: Columns of the plugin list for sorting, filtering and search
       description: Needs the privilege pluginmanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/legal/gpsr/status:
+    get:
+      tags: [legal]
+      operationId: legal.gpsr.status
+      summary: Number of active articles with missing manufacturer details (GPSR)
+      description: Needs the privilege article/read. Reports only, nothing is blocked.
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, articles, manufacturers]
+                properties:
+                  active: {type: boolean, description: 'the option to show manufacturer details is on in at least one shop'}
+                  articles: {type: integer}
+                  manufacturers: {type: integer}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/legal/gpsr/articles:
+    get:
+      tags: [legal]
+      operationId: legal.gpsr.articles.list
+      summary: Active articles with missing manufacturer details (list schema, see /v1/legal/gpsr/articles/schema)
+      description: Needs the privilege article/read.
+      responses:
+        '200':
+          description: Page of articles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, name, manufacturerId, manufacturer, missing]
+                      properties:
+                        id: {type: integer}
+                        number: {type: [string, 'null']}
+                        name: {type: string}
+                        manufacturerId: {type: [integer, 'null']}
+                        manufacturer: {type: [string, 'null']}
+                        missing:
+                          type: array
+                          items: {type: string, enum: [manufacturer, address, email, responsiblePerson]}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/legal/gpsr/articles/schema:
+    get:
+      tags: [legal]
+      operationId: legal.gpsr.articles.schema
+      summary: Columns of the GPSR overview for sorting, filtering and search
+      description: Needs the privilege article/read.
       responses:
         '200':
           description: List schema

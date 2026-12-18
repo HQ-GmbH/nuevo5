@@ -1,4 +1,6 @@
 {extends file="frontend/index/index.tpl"}
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 
 {* Back to the shop button *}
 {block name='frontend_index_logo_trusted_shops'}
@@ -640,6 +642,11 @@
         {if $sPremiums && {config name="premiumarticles"}}
             {include file='frontend/checkout/premiums.tpl'}
         {/if}
+    {/block}
+
+    {* Legal information on the last order page: guarantee notice and labels (R2) *}
+    {block name='frontend_checkout_confirm_legal_info'}
+        {include file="frontend/checkout/legal_info.tpl"}
     {/block}
 
     {block name='frontend_checkout_confirm_product_table'}
