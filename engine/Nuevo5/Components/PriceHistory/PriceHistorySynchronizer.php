@@ -33,7 +33,9 @@ class PriceHistorySynchronizer
 {
     private const CHUNK = 1000;
 
-    /** Rows are kept this long beyond the 30 days that are needed (safety margin). */
+    /**
+     * Rows are kept this long beyond the 30 days that are needed (safety margin).
+     */
     private const RETENTION_DAYS = 31;
 
     public function __construct(

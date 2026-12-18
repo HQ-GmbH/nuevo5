@@ -70,8 +70,12 @@ class LowestPriceSubscriber implements SubscriberInterface
             if ($price === null || !$this->hasReduction($price->getCalculatedPrice(), $price->getCalculatedPseudoPrice())) {
                 continue;
             }
+            $group = $this->groupKey($price);
+            if ($group === null) {
+                continue;
+            }
             $ids[] = $product->getId();
-            $groups[] = (string) $price->getCustomerGroup()->getKey();
+            $groups[] = $group;
         }
 
         if ($ids !== []) {
@@ -79,6 +83,9 @@ class LowestPriceSubscriber implements SubscriberInterface
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function onListProduct(Enlight_Event_EventArgs $args): array
     {
         $data = $args->getReturn();
@@ -90,6 +97,9 @@ class LowestPriceSubscriber implements SubscriberInterface
         return $this->enrich($data, $product, $product->getListingPrice());
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function onProduct(Enlight_Event_EventArgs $args): array
     {
         $data = $args->getReturn();
@@ -118,7 +128,12 @@ class LowestPriceSubscriber implements SubscriberInterface
             return $data;
         }
 
-        $entry = $this->provider->get($product->getId(), (string) $price->getCustomerGroup()->getKey(), (int) $price->getFrom());
+        $group = $this->groupKey($price);
+        if ($group === null) {
+            return $data;
+        }
+
+        $entry = $this->provider->get($product->getId(), $group, (int) $price->getFrom());
         // The history is outdated if it does not know the price that is valid now: show nothing.
         if ($entry === null || $entry['lowest'] === null || abs($entry['current'] - $netPrice) > 0.000001) {
             return $data;
@@ -138,6 +153,13 @@ class LowestPriceSubscriber implements SubscriberInterface
         }
 
         return $data;
+    }
+
+    private function groupKey(Price $price): ?string
+    {
+        $group = $price->getCustomerGroup();
+
+        return $group === null ? null : (string) $group->getKey();
     }
 
     private function isEnabled(): bool

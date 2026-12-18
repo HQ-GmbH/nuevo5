@@ -30,7 +30,9 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Product\PriceRule;
 
 class LowestPriceSubscriberTest extends TestCase
 {
-    /** @var LowestPriceProvider&MockObject */
+    /**
+     * @var LowestPriceProvider&MockObject
+     */
     private LowestPriceProvider $provider;
 
     private LowestPriceSubscriber $subscriber;

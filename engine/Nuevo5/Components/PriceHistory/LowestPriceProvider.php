@@ -37,7 +37,9 @@ class LowestPriceProvider
 {
     public const PERIOD_DAYS = 30;
 
-    /** @var array<string, array{current: float, lowest: float|null}|false> */
+    /**
+     * @var array<string, array{current: float, lowest: float|null}|false>
+     */
     private array $cache = [];
 
     public function __construct(private readonly Connection $connection)
