@@ -263,8 +263,8 @@ final class OrderDocumentController
         return [$type, [
             'taxFree' => ($body['taxFree'] ?? false) === true,
             'invoiceNumber' => $invoiceNumber,
-            'displayDate' => $dates['displayDate'] ?? null,
-            'deliveryDate' => $dates['deliveryDate'] ?? null,
+            'displayDate' => $dates['displayDate'],
+            'deliveryDate' => $dates['deliveryDate'],
             'comment' => \is_string($comment) && trim($comment) !== '' ? $comment : null,
             'voucherId' => \is_int($voucherId) ? $voucherId : null,
             'forceTaxCheck' => false,
