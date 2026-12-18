@@ -243,6 +243,16 @@ C3b4 (Details) im Vergleich mit dem Ext-JS-Modul:
 - Die Auswahl für die Adressformulare liefert `GET /v1/orders/form-options` (Recht `order` `read`); Anreden, Länder und Adresseinstellungen kommen aus demselben Baustein wie beim Kundenformular.
 - Noch im klassischen Modul: Bankdaten der Zahlungsart (im Ext-JS-Modul nur angezeigt), Positionen und Dokumente.
 
+C3b5 (Positionen) im Vergleich mit dem Ext-JS-Modul:
+- Auf der Bestellseite: Position hinzufügen (mit Artikelsuche nach Nummer, Name oder Hersteller), ändern (Dialog statt Zeilenbearbeitung) und löschen, auch mehrere auf einmal. Die Positionstabelle unter der Bestellliste bleibt eine Anzeige.
+- Speichern über das Doctrine-Modell der Position wie dort: Der Lagerbestand wird über die Ereignisse der Positionen angepasst, die Beträge der Bestellung werden über den `CalculationService` des Kerns neu berechnet. Die Antwort liefert die Positionen, die neuen Beträge und `changed`; die Bestellseite übernimmt sie, ohne ungesicherte Eingaben zu verwerfen.
+- Steuersatz aus der Steuerregel des Shops für die Lieferadresse, EAN, Einheit und Verpackungseinheit aus dem Artikel mit der Nummer, übersetzt in die Sprache der Bestellung, wie dort. Eine Nummer ohne Artikel ergibt eine freie Position.
+- Preis: Die Artikelsuche liefert den Preis der Kundengruppe für die eingetragene Menge (auch Staffelpreise), das Formular übernimmt ihn. Gespeichert wird der Preis wie gesendet. Das Ext-JS-Modul ersetzte beim Hinzufügen und bei geänderter Menge einen eingegebenen Preis durch den Staffelpreis, wenn der Artikel Staffelpreise hat.
+- Die Admin-API nimmt nur Nummer, Bezeichnung, Menge, Preis, Steuer, Positionsstatus und die Freitextfelder von `s_order_details_attributes` an und prüft sie; das Ext-JS-Modul übernahm alle gesendeten Felder über `fromArray`. Positionen werden immer über ihre Bestellung angesprochen; eine Position einer anderen Bestellung ergibt `404` bzw. beim Löschen `422`, und dann wird nichts gelöscht.
+- Schutz gegen gleichzeitiges Bearbeiten über `changed` wie beim Speichern der Bestellung, auch beim Löschen.
+- Rechte wie dort: `order` `read` für Positionen und Auswahl, `order` `update` für Artikelsuche, Hinzufügen, Ändern und Löschen.
+- Noch im klassischen Modul: Dokumente (C3b6).
+
 ## Sicherheit
 
 - Anmeldung mit Sperre nach Fehlversuchen wie im Ext-JS-Backend. Anders als dort gibt die Admin-API für unbekannten Benutzer, falsches Passwort und gesperrtes Konto dieselbe Antwort, ohne Sperrzeitpunkt.

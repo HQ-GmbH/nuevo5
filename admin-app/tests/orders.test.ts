@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionMode, statusChanges } from '../src/orders';
+import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -136,5 +136,31 @@ describe('order addresses', () => {
     const state = orderAddressState(address);
     expect(addressChanged(state, orderAddressState(address))).toBe(false);
     expect(addressChanged(state, { ...state, city: 'Halle' })).toBe(true);
+  });
+});
+
+describe('positions (C3b5)', () => {
+  const position = {
+    id: 7, articleId: 2, variantId: 3, number: 'SW1', name: 'Hut', quantity: 2, price: 9.5, total: 19, taxId: 1, taxRate: 19,
+    mode: 0, status: { id: 0, name: 'Offen' }, inStock: 5, attributes: {},
+  };
+
+  it('fills the form of a new and an existing position', () => {
+    expect(positionEditState(null)).toEqual({ articleNumber: '', articleName: '', quantity: '1', price: '', taxId: null, statusId: 0 });
+    expect(positionEditState(position, ',')).toEqual({ articleNumber: 'SW1', articleName: 'Hut', quantity: '2', price: '9,5', taxId: 1, statusId: 0 });
+  });
+
+  it('sends all fields when adding and only changes when changing', () => {
+    const edited = { articleNumber: ' SW2 ', articleName: 'Mütze', quantity: '3', price: '4,95', taxId: 1, statusId: 0 };
+    expect(positionBody(null, edited, {})).toEqual({ articleNumber: 'SW2', articleName: 'Mütze', quantity: 3, price: 4.95, taxId: 1, statusId: 0 });
+    const original = positionEditState(position, ',');
+    expect(positionBody(original, { ...original, quantity: '4' }, { note: 'x' })).toEqual({ quantity: 4, attributes: { note: 'x' } });
+    expect(positionBody(original, original, {})).toEqual({});
+  });
+
+  it('sends unreadable numbers as typed, so the server names the field', () => {
+    const original = positionEditState(position);
+    expect(positionBody(original, { ...original, quantity: '2,5', price: 'abc' }, {})).toEqual({ quantity: '2,5', price: 'abc' });
+    expect(positionBody(null, { ...positionEditState(null), taxId: null }, {})).not.toHaveProperty('taxId');
   });
 });

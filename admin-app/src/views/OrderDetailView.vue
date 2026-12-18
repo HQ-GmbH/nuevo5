@@ -6,12 +6,12 @@
 // Order page (C3b2, preview): the tab "Overview" of the order window of the Ext JS backend with details, addresses,
 // paid on, tracking code, shipping costs, comments and free text fields; positions, documents and status history.
 // Status with status mail and other mails since C3b3; shop, payment and dispatch method and both addresses with their
-// free text fields since C3b4 (tab "Details"). Positions and documents are changed in the classic module until C3b5/C3b6.
+// free text fields since C3b4 (tab "Details"); positions since C3b5. Documents are changed in the classic module until C3b6.
 import { mdiEmailOutline, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { AttributeFields, FieldValue, OrderDetail, OrderFilterOptions, OrderFormOptions, OrderHistoryEntry, OrderStatusResult } from '../api/types';
+import type { AttributeFields, FieldValue, OrderDetail, OrderFilterOptions, OrderFormOptions, OrderHistoryEntry, OrderPositionsResult, OrderStatusResult } from '../api/types';
 import AddressFields from '../components/AddressFields.vue';
 import ConfigForm from '../components/ConfigForm.vue';
 import OrderItems from '../components/OrderItems.vue';
@@ -195,6 +195,14 @@ function statusUpdated(result: OrderStatusResult): void {
   void loadHistory();
 }
 
+/** A change of the positions keeps the unsaved edits of the page; only totals and the "changed" mark are taken over. */
+function positionsUpdated(result: OrderPositionsResult['order']): void {
+  if (order.value) {
+    order.value = { ...order.value, ...result };
+  }
+  conflict.value = false;
+}
+
 function mailSent(): void {
   message.value = { type: 'success', text: t('orderMail.sent') };
 }
@@ -328,7 +336,7 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
 
         <v-card :title="t('order.items')" class="mb-4">
           <v-card-text>
-            <OrderItems :order-id="order.id" :currency="order.currency" />
+            <OrderItems :order-id="order.id" :currency="order.currency" editable :changed="order.changed" @updated="positionsUpdated" />
           </v-card-text>
         </v-card>
 
