@@ -276,10 +276,11 @@ export default {
     detailFailed: 'Positionen und Dokumente konnten nicht geladen werden.',
     gone: 'Diese Bestellung gibt es nicht mehr.',
     confirmTitle: 'Bestellung löschen?',
-    confirmText: 'Bestellung {number} wird mit Positionen, Adressen, Dokumenten und Statusverlauf gelöscht. Der Lagerbestand der Positionen wird zurückgebucht. Das kann nicht rückgängig gemacht werden.',
+    confirmText: 'Bestellung {number} wird mit Positionen, Adressen, Lieferscheinen und Statusverlauf gelöscht. Der Lagerbestand der Positionen wird zurückgebucht. Das kann nicht rückgängig gemacht werden. Bestellungen mit Rechnung, Gutschrift oder Stornorechnung werden nicht gelöscht.',
     deleted: 'Bestellung {number} wurde gelöscht.',
     deleteFailed: 'Die Bestellung konnte nicht gelöscht werden.',
     deleteForbidden: 'Ihre Rolle hat kein Recht, Bestellungen zu löschen (Recht „order“ löschen).',
+    keptForAccounting: 'Die Bestellung hat Belege, die aufbewahrt werden müssen ({documents}), und wird deshalb nicht gelöscht. Stornieren Sie sie stattdessen.',
   },
   order: {
     title: 'Bestellung',

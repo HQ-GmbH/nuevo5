@@ -17,7 +17,7 @@ import ResourceList from '../components/ResourceList.vue';
 import { formatMoney } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../legacy';
-import { activeFilterCount, customerName, emptyOrderFilters, orderOperatorFilters } from '../orders';
+import { activeFilterCount, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from '../orders';
 import { useSessionStore } from '../stores/session';
 
 const { t, locale } = useI18n();
@@ -102,11 +102,8 @@ async function deleteCurrent(): Promise<void> {
     current.value = null;
     await list.value?.reload();
   } catch (error) {
-    message.value = {
-      type: 'warning',
-      text: error instanceof ApiError && error.problem.status === 403 ? t('orderList.deleteForbidden')
-        : error instanceof ApiError && error.problem.status === 404 ? t('orderList.gone') : t('orderList.deleteFailed'),
-    };
+    const failure = orderDeleteError(error instanceof ApiError ? error.problem : null);
+    message.value = { type: 'warning', text: t(failure.key, failure.params) };
   } finally {
     deleting.value = false;
     confirmDelete.value = false;

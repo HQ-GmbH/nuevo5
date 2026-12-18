@@ -37,11 +37,15 @@ use Symfony\Component\HttpFoundation\Response;
  * As there, orders without number and cancelled orders (status -1, shown in the module "Abbruch-Analyse") are not
  * part of the list. Privileges of the resource "order": "read" for reading, "delete" for deleting. Deleting goes
  * through Doctrine like the Ext JS backend, so positions, addresses, documents and history go with the order and the
- * stock of the positions is booked back (ProductStockSubscriber).
+ * stock of the positions is booked back (ProductStockSubscriber). Orders with accounting documents are not deleted
+ * (see delete()).
  */
 final class OrderController
 {
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
+
+    /** Key of the document type "delivery note" (s_core_documents.key); the only type an order may be deleted with. */
+    private const DELIVERY_NOTE = 'delivery_note';
 
     public function __construct(
         private readonly Connection $connection,
@@ -266,8 +270,13 @@ final class OrderController
     }
 
     /**
-     * Deletes an order as the Ext JS backend does. Unlike there, the PDF files of its documents are deleted too, so
-     * that no document stays behind that no order refers to.
+     * Deletes an order as the Ext JS backend does, but only while it has no document other than delivery notes.
+     *
+     * Invoices, credit notes and cancellations are accounting records that must be kept (GoBD, § 147 AO, § 14b UStG);
+     * documents of custom types count as such too, because their purpose is unknown. An order with one of them is
+     * refused with 409 (`code: accounting_documents`); it has to be cancelled instead. Unlike the Ext JS backend, the
+     * PDF files of the delivery notes of a deleted order are deleted too, so that no file stays behind that no order
+     * refers to.
      */
     #[AdminRoute(path: '/orders/{id}', methods: ['DELETE'], name: 'orders.delete', acl: 'order:delete', requirements: self::ID)]
     public function delete(Request $request, AdminApiContext $context): Response
@@ -276,6 +285,20 @@ final class OrderController
         $order = $this->models->find(Order::class, $id);
         if (!$order instanceof Order) {
             throw ProblemException::notFound('Unknown order.');
+        }
+        $kept = $this->connection->fetchFirstColumn(
+            'SELECT doc.docID
+             FROM s_order_documents doc
+             LEFT JOIN s_core_documents t ON t.id = doc.type
+             WHERE doc.orderID = ? AND (t.`key` IS NULL OR t.`key` <> ?)
+             ORDER BY doc.date, doc.id',
+            [$id, self::DELIVERY_NOTE]
+        );
+        if ($kept !== []) {
+            throw new ProblemException(409, 'Conflict', 'An order with invoices, credit notes, cancellations or other accounting documents cannot be deleted. Cancel it instead.', extensions: [
+                'code' => 'accounting_documents',
+                'documents' => array_map(static fn ($number): string => (string) $number, $kept),
+            ]);
         }
         $hashes = $this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$id]);
         $this->models->remove($order);

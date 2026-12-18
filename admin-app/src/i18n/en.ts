@@ -276,10 +276,11 @@ export default {
     detailFailed: 'Positions and documents could not be loaded.',
     gone: 'This order no longer exists.',
     confirmTitle: 'Delete order?',
-    confirmText: 'Order {number} is deleted with its positions, addresses, documents and status history. The stock of its positions is booked back. This cannot be undone.',
+    confirmText: 'Order {number} is deleted with its positions, addresses, delivery notes and status history. The stock of its positions is booked back. This cannot be undone. Orders with an invoice, credit note or cancellation are not deleted.',
     deleted: 'Order {number} was deleted.',
     deleteFailed: 'The order could not be deleted.',
     deleteForbidden: 'Your role may not delete orders (permission “order” delete).',
+    keptForAccounting: 'The order has records that must be kept ({documents}), so it is not deleted. Cancel it instead.',
   },
   order: {
     title: 'Order',

@@ -6,7 +6,13 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 *All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
 
-## [Unreleased] – Stand 2026-12-17
+## [Unreleased] – Stand 2026-12-18
+
+### Geändert
+- **Bestellungen mit Buchungsbelegen werden nicht mehr gelöscht** (2026-12-18, Roadmap C3b1; `engine/Nuevo5/AdminApi/Controller/OrderController.php`, Vue-Seite „Bestellungen (Vorschau)“, `docs/admin-api/README.md`, `openapi.yaml`, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/STICHPUNKTE.md`).
+  - `DELETE /v1/orders/{id}` lehnt Bestellungen mit Rechnung, Gutschrift, Stornorechnung oder einer eigenen Dokumentart ab: `409` mit `code: accounting_documents` und den Dokumentnummern. Grund: Aufbewahrungspflicht für Buchungsbelege (GoBD, § 147 AO, § 14b UStG). Bestellungen nur mit Lieferscheinen werden wie bisher gelöscht, mit ihren PDF-Dateien.
+  - Die Vorschau-Seite nennt die Dokumentnummern und empfiehlt Stornieren.
+  *Orders with invoices, credit notes, cancellations or custom documents are no longer deleted (accounting retention, GoBD).*
 
 ### Hinzugefügt
 - **Neues Backend: Positionen einer Bestellung bearbeiten (Vorschau)** (2026-12-17, Roadmap C3b5, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
@@ -30,7 +36,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *New backend: orders (preview).*
 - **Admin-API: Bestellliste** (2026-12-17, Roadmap C3b1; `docs/admin-api/README.md`, Abschnitt „Bestellungen“).
   - `GET /v1/orders` mit Schema und Filterauswahl, `GET /v1/orders/{id}/positions`, `GET /v1/orders/{id}/documents`, `DELETE /v1/orders/{id}`. Rechte `order` / `read` und `delete`.
-  - Beim Löschen werden anders als im Ext-JS-Backend auch die PDF-Dateien der Dokumente gelöscht.
+  - Beim Löschen werden anders als im Ext-JS-Backend auch die PDF-Dateien der Lieferscheine gelöscht; Bestellungen mit Buchungsbelegen werden nicht gelöscht (siehe „Geändert“, 2026-12-18).
   - Listen: Spalten können über verknüpfte Zeilen filtern und suchen (`EXISTS`) und ihre Operatoren einschränken.
   *Admin API: order list, positions, documents, deleting orders.*
 - **Neues Backend: Customer Streams (Vorschau)** (2026-12-17, Roadmap C3a6c, `docs/BACKEND-ARCHITEKTUR.md`, Abschnitt „Module der Welle 1“).
