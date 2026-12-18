@@ -1,0 +1,55 @@
+/* nuevo5 – Copyright (c) 2026 HQ GmbH and contributors. SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception */
+/*
+Legal product information
+==============================================
+Guarantee notice and label (R2), manufacturer details and safety notes (R4, GPSR) and the authenticity
+notice for reviews (R8). All blocks are only rendered when the matching option is active.
+*/
+
+.legal-info {
+    .unitize-margin(20, 0);
+    .unitize-padding(15, 20);
+    border: 1px solid @border-color;
+    color: @text-color;
+}
+
+.legal-info--title {
+    .unitize-margin(0, 10);
+    font-weight: bold;
+    color: @text-color-dark;
+}
+
+.legal-info--list {
+    margin: 0;
+
+    dt {
+        font-weight: bold;
+    }
+
+    dd {
+        margin: 0 0 .5em 0;
+        white-space: pre-line;
+    }
+}
+
+.legal-info--warnings {
+    white-space: pre-line;
+}
+
+.legal-info--image {
+    max-width: 100%;
+    height: auto;
+}
+
+.guarantee--label {
+    .unitize-margin(10, 0);
+}
+
+.guarantee--label img {
+    max-width: 100%;
+    height: auto;
+}
+
+.review--authenticity {
+    .unitize-margin(0, 15);
+}

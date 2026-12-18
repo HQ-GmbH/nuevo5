@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_detail_image"}
 
     {* Product image - Thumbnails *}
@@ -112,5 +114,10 @@
                 {/foreach}
             </div>
         {/if}
+    {/block}
+
+    {* Harmonised label for durability guarantees (R2) *}
+    {block name='frontend_detail_image_guarantee_label'}
+        {include file="frontend/_includes/guarantee_label.tpl" guaranteeLabel=$sArticle.nuevo5_guarantee_label guaranteeYears=$sArticle.nuevo5_guarantee_years}
     {/block}
 {/block}

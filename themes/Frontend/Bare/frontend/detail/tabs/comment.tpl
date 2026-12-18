@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-18; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/detail/comment"}
 
 {* Offcanvas buttons *}
@@ -52,6 +54,11 @@
     {/block}
 
     {* Display review *}
+    {* Notice on the authenticity of reviews (section 5b (3) UWG) *}
+    {block name="frontend_detail_comment_authenticity"}
+        {include file="frontend/detail/comment/authenticity.tpl"}
+    {/block}
+
     {if $sArticle.sVoteComments}
         {foreach $sArticle.sVoteComments as $vote}
 
