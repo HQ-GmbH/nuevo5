@@ -519,6 +519,41 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/login-as:
+    post:
+      tags: [customers]
+      operationId: customers.login_as
+      summary: Log in as the customer (one-time link into the shop)
+      description: >-
+        Needs the privilege customer/perform_order and a backend session (not available with access tokens).
+        Returns a link into the language shop of the customer that signs the browser in as the customer. The link
+        works once and expires after 60 seconds; only the SHA-256 hash of its token is stored, bound to the backend
+        user, the customer and the shop. Every step is written to the backend log, without the token.
+        409 with code inactive, locked or shop_inactive.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: One-time link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expiresIn, shop]
+                properties:
+                  url: {type: string, format: uri, description: '{shop URL}/loginascustomer?customerId=…&token=…'}
+                  expiresIn: {type: integer, description: seconds the link is valid}
+                  shop:
+                    type: object
+                    required: [id, name]
+                    properties:
+                      id: {type: integer}
+                      name: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/customers/{id}/addresses:
     get:
       tags: [customers]
@@ -2278,9 +2313,10 @@ components:
               code: {type: string}
     Customer:
       type: object
-      required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, paymentId, paymentData, stats, streams, attributes]
+      required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, paymentId, paymentData, stats, streams, attributes, canLoginAs]
       properties:
         id: {type: integer}
+        canLoginAs: {type: boolean, description: 'the user may log in as the customer (privilege customer/perform_order, session)'}
         number: {type: string}
         email: {type: string}
         active: {type: boolean}

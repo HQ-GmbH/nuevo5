@@ -63,6 +63,7 @@ use Throwable;
  * customer account, as the buttons of the Ext JS backend.
  *
  * Payment method and bank data (step C3a7) are checked by {@see CustomerPaymentInput} and saved with the customer.
+ * "canLoginAs" tells whether the user may log in as the customer (step C3a8, {@see CustomerLoginController}).
  *
  * Privileges of the resource "customer": "detail" to read, "update" to change and for the actions, "create" to create.
  */
@@ -388,6 +389,9 @@ final class CustomerDetailController
             'defaultBillingAddress' => $this->address((int) $row['default_billing_address_id']),
             'defaultShippingAddress' => $this->address((int) $row['default_shipping_address_id']),
             'attributes' => $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $attributes),
+            // "Log in as customer" (C3a8) is shown only to signed-in backend users with the privilege
+            'canLoginAs' => $context->getIntegrationTokenId() === null && $context->getSession() !== null
+                && $context->isAllowed('customer', 'perform_order'),
         ];
     }
 
