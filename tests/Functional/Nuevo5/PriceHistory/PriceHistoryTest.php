@@ -212,13 +212,15 @@ class PriceHistoryTest extends TestCase
             static::markTestSkipped('No prices in the test database.');
         }
 
+        $group = $price->getCustomerGroup();
+        static::assertNotNull($group);
         $newPrice = $price->getPrice() + 1.25;
         $price->setPrice($newPrice);
         Shopware()->Models()->flush($price);
 
         $stored = $this->connection->fetchOne(
             'SELECT price FROM s_nuevo5_price_history WHERE article_detail_id = ? AND customer_group_key = ? AND price_from = ? AND valid_until IS NULL',
-            [$price->getDetail()->getId(), $price->getCustomerGroup()->getKey(), $price->getFrom()]
+            [$price->getDetail()->getId(), $group->getKey(), $price->getFrom()]
         );
         static::assertEqualsWithDelta($newPrice, (float) $stored, 0.00001);
     }
