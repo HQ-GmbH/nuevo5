@@ -68,27 +68,34 @@ HTML;
 
     public function up($modus)
     {
-        $exists = $this->connection->prepare('SELECT COUNT(*) FROM `s_cms_static` WHERE `description` = :title');
-        $exists->execute(['title' => self::TITLE]);
-        if ((int) $exists->fetchColumn() > 0) {
+        if ((int) $this->fetchValue('SELECT COUNT(*) FROM `s_cms_static` WHERE `description` = :title', ['title' => self::TITLE]) > 0) {
             return;
         }
 
-        $position = (int) $this->connection->query("SELECT COALESCE(MAX(position), 0) + 1 FROM `s_cms_static` WHERE `grouping` LIKE '%bottom2%'")->fetchColumn();
+        $position = (int) $this->fetchValue("SELECT COALESCE(MAX(`position`), 0) + 1 FROM `s_cms_static` WHERE `grouping` LIKE '%bottom2%'", []);
 
-        $statement = $this->connection->prepare(<<<'SQL'
-INSERT INTO `s_cms_static`
-    (`active`, `tpl1variable`, `tpl1path`, `tpl2variable`, `tpl2path`, `tpl3variable`, `tpl3path`, `description`, `html`,
-     `grouping`, `position`, `link`, `target`, `parentID`, `page_title`, `meta_keywords`, `meta_description`, `changed`, `shop_ids`)
-VALUES
-    (:active, '', '', '', '', '', '', :title, :html, 'left|bottom2',
-     :position, '', '', 0, '', '', '', NOW(), NULL)
-SQL);
-        $statement->execute([
-            'active' => $modus === self::MODUS_INSTALL ? 1 : 0,
-            'title' => self::TITLE,
-            'html' => self::HTML,
-            'position' => $position,
-        ]);
+        $this->addSql(sprintf(
+            'INSERT INTO `s_cms_static` (`active`, `tpl1variable`, `tpl1path`, `tpl2variable`, `tpl2path`, `tpl3variable`, `tpl3path`,'
+            . ' `description`, `html`, `grouping`, `position`, `link`, `target`, `parentID`, `page_title`, `meta_keywords`,'
+            . ' `meta_description`, `changed`, `shop_ids`)'
+            . " VALUES (%d, '', '', '', '', '', '', %s, %s, 'left|bottom2', %d, '', '', 0, '', '', '', NOW(), NULL)",
+            $modus === self::MODUS_INSTALL ? 1 : 0,
+            $this->connection->quote(self::TITLE),
+            $this->connection->quote(self::HTML),
+            $position
+        ));
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function fetchValue(string $sql, array $parameters): string
+    {
+        $statement = $this->connection->prepare($sql);
+        if ($statement === false || !$statement->execute($parameters)) {
+            throw new RuntimeException('Could not read the shop pages.');
+        }
+
+        return (string) $statement->fetchColumn();
     }
 }
