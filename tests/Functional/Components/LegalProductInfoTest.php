@@ -68,7 +68,7 @@ class LegalProductInfoTest extends TestCase
     public function testAttributesExistInConfigurationAndSchema(): void
     {
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT table_name, column_name FROM s_attribute_configuration WHERE column_name LIKE 'nuevo5\\_%'"
+            "SELECT table_name, column_name FROM s_attribute_configuration WHERE column_name LIKE 'nuevo5\\_gpsr\\_%' OR column_name LIKE 'nuevo5\\_guarantee\\_%'"
         );
         static::assertCount(11, $rows);
 
