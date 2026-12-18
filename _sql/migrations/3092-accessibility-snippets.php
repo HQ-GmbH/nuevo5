@@ -21,7 +21,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * main content (WCAG 2.4.1). Adds them in German and English for existing shops; existing snippets with the
  * same name are kept (INSERT IGNORE).
  */
-class Migrations_Migration3051 extends AbstractMigration
+class Migrations_Migration3092 extends AbstractMigration
 {
     /**
      * namespace => name => locale => value, identical to the snippet files under snippets/.

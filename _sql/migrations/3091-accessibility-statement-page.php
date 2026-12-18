@@ -27,7 +27,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  * show an unadapted template; the operator activates it after editing (Inhalte > Shopseiten).
  * The page is only created once (identified by its title); edited or deleted pages are not touched again.
  */
-class Migrations_Migration3050 extends AbstractMigration
+class Migrations_Migration3091 extends AbstractMigration
 {
     public const TITLE = 'Erklärung zur Barrierefreiheit';
 

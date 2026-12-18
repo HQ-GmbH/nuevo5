@@ -40,7 +40,7 @@ A11Y_VARIANT_ID="$("${sql[@]}" -e "
 # The article of the order test in reference-smoke.sh.
 A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE ordernumber = 'SW10239' LIMIT 1")"
 A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"
-# Shop page "Erklärung zur Barrierefreiheit" (_sql/migrations/3050-accessibility-statement-page.php).
+# Shop page "Erklärung zur Barrierefreiheit" (_sql/migrations/3091-accessibility-statement-page.php).
 A11Y_STATEMENT_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_static WHERE description = 'Erklärung zur Barrierefreiheit' ORDER BY id LIMIT 1")"
 export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT_ID
 export A11Y_SEARCH="${A11Y_SEARCH:-Sommer}"
