@@ -212,6 +212,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service_closure" id="shopware.api.article"/>
             <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -304,6 +305,37 @@
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Filter builder, filter templates and mass editing of the article overview (step C3c12): saving through the REST resources -->
+        <service id="Nuevo5\AdminApi\Article\ArticleFilterFields" class="Nuevo5\AdminApi\Article\ArticleFilterFields">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Article\ArticleMassEditor" class="Nuevo5\AdminApi\Article\ArticleMassEditor">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleFilterTemplateController" class="Nuevo5\AdminApi\Controller\ArticleFilterTemplateController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleMassEditController" class="Nuevo5\AdminApi\Controller\ArticleMassEditController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
+            <argument type="service" id="corelogger"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

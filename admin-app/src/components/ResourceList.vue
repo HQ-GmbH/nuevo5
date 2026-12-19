@@ -23,6 +23,8 @@ const props = defineProps<{
   operatorFilters?: Record<string, Record<string, string | number | null>>;
   /** Rows can be selected (checkboxes), e.g. for deleting several at once */
   selectable?: boolean;
+  /** Further query parameters, e.g. "conditions" of the filter builder of the article overview (C3c12) */
+  extraQuery?: Record<string, string>;
   itemKey: string;
 }>();
 const emit = defineEmits<{ select: [item: T] }>();
@@ -58,7 +60,8 @@ async function load(): Promise<void> {
   error.value = null;
   try {
     const query = listQuery({ ...options.value, search: search.value, filters: filters.value, operatorFilters: props.operatorFilters }, schema.value?.maxLimit);
-    const page = await session.api().get<ListPage<T>>(`${props.resource}?${query}`);
+    const extra = new URLSearchParams(props.extraQuery ?? {}).toString();
+    const page = await session.api().get<ListPage<T>>(`${props.resource}?${query}${extra !== '' ? `&${extra}` : ''}`);
     if (current === request) {
       items.value = page.data;
       total.value = page.meta.total;
@@ -87,7 +90,7 @@ watch(search, () => {
     void load();
   }, 300);
 });
-watch([filters, () => props.operatorFilters], () => {
+watch([filters, () => props.operatorFilters, () => props.extraQuery], () => {
   options.value = { ...options.value, page: 1 };
   void load();
 }, { deep: true });
@@ -97,7 +100,8 @@ async function reload(): Promise<void> {
   selected.value = [];
   await load();
 }
-defineExpose({ reload });
+// search and total: e.g. for editing all hits of the list (C3c12)
+defineExpose({ reload, search, total });
 
 onMounted(async () => {
   try {
