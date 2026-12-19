@@ -101,7 +101,9 @@ class ArticlePreviewControllerTest extends ControllerTestCase
 
         $this->resetWithoutTemplate();
         $this->dispatch('/search?sSearch=' . $this->marker);
-        static::assertSame(200, $this->Response()->getStatusCode());
+        // The marker is also the order number: the shop may redirect an exact number to the article page, which
+        // shows the error page (checked above)
+        static::assertContains($this->Response()->getStatusCode(), [200, 302]);
         static::assertStringNotContainsString('Vorschau ' . $this->marker, (string) $this->Response()->getContent());
 
         // The category holds an active article, too: it is listed, the inactive one is not
