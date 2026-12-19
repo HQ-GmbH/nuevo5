@@ -36,8 +36,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Replaces Shopware_Controllers_Backend_Article::previewDetailAction() of the Ext JS backend for the new backend. As
  * there, the session is marked as "Admin" (no HTTP cache, no statistics). An active article: redirect to its page,
  * as there. An inactive article (the Ext JS preview showed the error page): its page is shown in this request only,
- * the product query of the shop finds it through {@see ArticlePreviewScope}; the answer must never be cached
- * ("no-store"). Nobody is signed in, and no other inactive article or variant becomes visible.
+ * the queries of the article page find it and its main variant (usually inactive, too) through
+ * {@see ArticlePreviewScope}; the answer must never be cached ("no-store"). Nobody is signed in, and no other
+ * inactive article or variant becomes visible.
  */
 class ArticlePreviewController extends Enlight_Controller_Action
 {

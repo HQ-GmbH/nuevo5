@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ConfiguratorGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ConfiguratorHydrator;
 use Shopware\Bundle\StoreFrontBundle\Gateway\MediaGatewayInterface;
@@ -56,16 +57,23 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
 
     private Connection $connection;
 
+    /**
+     * nuevo5 (C3c10): the inactive article of a preview link; its main variant is shown also if it is inactive
+     */
+    private ArticlePreviewScope $previewScope;
+
     public function __construct(
         Connection $connection,
         FieldHelper $fieldHelper,
         ConfiguratorHydrator $configuratorHydrator,
-        MediaGatewayInterface $mediaGateway
+        MediaGatewayInterface $mediaGateway,
+        ?ArticlePreviewScope $previewScope = null
     ) {
         $this->connection = $connection;
         $this->configuratorHydrator = $configuratorHydrator;
         $this->fieldHelper = $fieldHelper;
         $this->mediaGateway = $mediaGateway;
+        $this->previewScope = $previewScope ?? new ArticlePreviewScope();
     }
 
     /**
@@ -149,7 +157,7 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
         );
 
         $query->from('s_article_configurator_option_relations', 'relations')
-            ->innerJoin('relations', 's_articles_details', 'variant', 'variant.id = relations.article_id AND variant.articleID = :articleId AND variant.active = 1')
+            ->innerJoin('relations', 's_articles_details', 'variant', 'variant.id = relations.article_id AND variant.articleID = :articleId AND ' . $this->previewScope->activeVariantCondition('variant'))
             ->innerJoin(
                 'variant',
                 's_articles',
@@ -189,7 +197,7 @@ class ConfiguratorGateway implements ConfiguratorGatewayInterface
                 )'
             )
             ->leftJoin('variant', 's_article_configurator_option_relations', 'relations', 'variant.id = relations.article_id')
-            ->where('variant.active = 1')
+            ->where($this->previewScope->activeVariantCondition('variant'))
             ->groupBy('variant.id')
             ->setParameter('productId', $product->getId());
 
