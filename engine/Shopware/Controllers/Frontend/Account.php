@@ -674,10 +674,11 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
         if ($this->Request()->getParam('errors')) {
             foreach ($this->Request()->getParam('errors') as $error) {
                 $message = $this->View()->fetch('string:' . $error->getMessage());
-                $errorFlags[$error->getOrigin()->getName()] = true;
+                $fieldName = $error->getOrigin()->getName();
+                $errorFlags[$fieldName] = true;
                 // nuevo5 (R5, WCAG 3.3.1): message per field, shown at the field (frontend/account/profile.tpl)
                 if ($message !== '') {
-                    $errorFieldMessages[$error->getOrigin()->getName()] = $message;
+                    $errorFieldMessages[$fieldName] = $message;
                 }
                 $errorMessages[] = $message;
             }

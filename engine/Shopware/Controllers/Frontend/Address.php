@@ -407,10 +407,11 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         $viewData = [];
 
         foreach ($form->getErrors(true) as $error) {
-            $errorFlags[$error->getOrigin()->getName()] = true;
+            $fieldName = $error->getOrigin()->getName();
+            $errorFlags[$fieldName] = true;
             // nuevo5 (R5, WCAG 3.3.1): message per field, shown at the field (frontend/address/form.tpl)
             if ($error->getMessage() !== '') {
-                $errorFieldMessages[$error->getOrigin()->getName()] = $error->getMessage();
+                $errorFieldMessages[$fieldName] = $error->getMessage();
             }
             if ($error->getMessage()) {
                 $errorMessages[] = $error->getMessage();

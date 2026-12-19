@@ -158,8 +158,11 @@ async function tabTo(page, predicate, max = 60) {
 
 // Off-canvas dialog: role, focus inside, focus trap, Escape, focus back to the trigger (WCAG 2.1.2, 2.4.3, 4.1.2).
 async function checkDialog(page, dialogSelector, returnSelector) {
-    const dialog = page.locator(dialogSelector).first();
-    await dialog.waitFor({ state: 'visible', timeout: 10000 });
+    const locator = page.locator(dialogSelector).first();
+    await locator.waitFor({ state: 'visible', timeout: 10000 });
+    // Fixed handle: the selector contains ".is--open" and no longer matches after closing.
+    const dialog = await locator.elementHandle({ timeout: 5000 });
+    expect(dialog, 'dialog element not found');
     await page.waitForTimeout(700);
     const info = await dialog.evaluate((el) => ({
         role: el.getAttribute('role'),
@@ -180,6 +183,7 @@ async function checkDialog(page, dialogSelector, returnSelector) {
     await page.waitForTimeout(800);
     const open = await dialog.evaluate((el) => el.classList.contains('is--open'));
     expect(!open, 'Escape does not close the dialog');
+    await dialog.dispose();
     const back = await page.evaluate((sel) => {
         const el = document.activeElement;
         return !!el && el !== document.body && !!el.closest(sel);
