@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-19; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Themes\Responsive;
@@ -94,6 +97,7 @@ class Theme extends BaseTheme
         'src/js/jquery.plugin-base.js',
         'src/js/jquery.state-manager.js',
         'src/js/jquery.storage-manager.js',
+        'src/js/jquery.accessibility.js',
         'src/js/jquery.off-canvas-menu.js',
         'src/js/jquery.search.js',
         'src/js/jquery.tab-menu.js',

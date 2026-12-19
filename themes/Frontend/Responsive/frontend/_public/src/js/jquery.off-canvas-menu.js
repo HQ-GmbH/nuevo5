@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     'use strict';
 
@@ -20,6 +22,12 @@
      * ```
      *
      * @ToDo: Implement swipe gesture control. The old swipe gesture was removed due to a scrolling bug.
+     *
+     * nuevo5 (Roadmap R5, WCAG 2.1.1, 2.1.2, 2.4.3, 4.1.2): the off-canvas element is a modal dialog
+     * (role="dialog", aria-modal="true", named after the trigger or the option "dialogLabel"). Opening moves the
+     * focus into the dialog, Tab and Shift+Tab stay inside, Escape closes it and the focus returns to the element
+     * that opened it. The trigger carries aria-expanded and aria-controls. Used by the mobile menu, the off-canvas
+     * cart, the filter on small screens and the account menu.
      */
     $.plugin('swOffcanvasMenu', {
 
@@ -175,7 +183,14 @@
              *
              * @type {String}
              */
-            autoOpenSelector: ''
+            autoOpenSelector: '',
+
+            /**
+             * nuevo5 (R5): accessible name of the dialog. Empty: the name of the trigger (aria-label, title or text).
+             *
+             * @type {String}
+             */
+            dialogLabel: ''
         },
 
         /**
@@ -225,7 +240,47 @@
                 $offCanvas.addClass(opts.activeMenuCls);
             }, 0);
 
+            me.initDialog();
+
             me.registerEventListeners();
+        },
+
+        /**
+         * nuevo5 (R5): dialog semantics for the off-canvas element and its trigger.
+         *
+         * @public
+         * @method initDialog
+         */
+        initDialog: function () {
+            var me = this,
+                opts = me.opts,
+                $offCanvas = me.$offCanvas,
+                id = $offCanvas.attr('id');
+
+            // The focusable trigger: the element itself or the first link/button inside (e.g. the cart entry <li>).
+            me.$control = me.$el.is('a, button, [tabindex]') ? me.$el : me.$el.find('a, button').first();
+            if (!me.$control.length) {
+                me.$control = me.$el;
+            }
+
+            if (!id) {
+                id = 'off-canvas--' + me.getEventName('dialog').replace(/[^A-Za-z0-9_-]/g, '-');
+                $offCanvas.attr('id', id);
+                me.generatedId = true;
+            }
+
+            $offCanvas.attr({
+                'role': 'dialog',
+                'aria-modal': 'true',
+                'tabindex': '-1',
+                'aria-label': opts.dialogLabel || ($.a11y ? $.a11y.getName(me.$control) : $.trim(me.$control.text()))
+            });
+
+            me.$control.attr({
+                'aria-haspopup': 'dialog',
+                'aria-expanded': 'false',
+                'aria-controls': id
+            });
         },
 
         /**
@@ -341,6 +396,11 @@
 
             $html.addClass('no--scroll');
 
+            // nuevo5 (R5): remember the element that opened the dialog, to return the focus there on closing.
+            me.$returnFocus = $(document.activeElement);
+            me.$control.attr('aria-expanded', 'true');
+            $(document).on(me.getEventName('keydown'), $.proxy(me.onKeyDown, me));
+
             $.overlay.open({
                 onClose: $.proxy(me.closeMenu, me)
             });
@@ -354,6 +414,13 @@
             }
 
             me.$offCanvas.addClass(opts.openClass);
+
+            // nuevo5 (R5): move the focus into the dialog; the dialog itself is focusable and named.
+            window.setTimeout(function () {
+                if (me.isOpened && !$.contains(me.$offCanvas[0], document.activeElement)) {
+                    me.$offCanvas.trigger('focus');
+                }
+            }, 50);
 
             window.history.pushState('offcanvas-open', '');
 
@@ -396,7 +463,64 @@
 
             me.$offCanvas.removeClass(opts.openClass);
 
+            // nuevo5 (R5): leave the dialog and return the focus to the element that opened it.
+            $(document).off(me.getEventName('keydown'));
+            me.$control.attr('aria-expanded', 'false');
+            me.restoreFocus();
+
             $.publish('plugin/swOffcanvasMenu/onCloseMenu', [me]);
+        },
+
+        /**
+         * nuevo5 (R5): Escape closes the dialog (like the close button, via the browser history), Tab stays inside.
+         *
+         * @public
+         * @method onKeyDown
+         * @param {jQuery.Event} event
+         */
+        onKeyDown: function (event) {
+            var me = this;
+
+            if (!me.isOpened) {
+                return;
+            }
+
+            if (event.key === 'Escape' || event.key === 'Esc' || event.keyCode === 27) {
+                event.preventDefault();
+                window.history.back();
+
+                $.publish('plugin/swOffcanvasMenu/onEscape', [me, event]);
+                return;
+            }
+
+            if ($.a11y) {
+                $.a11y.trapFocus(me.$offCanvas, event);
+            }
+        },
+
+        /**
+         * nuevo5 (R5): returns the focus to the element that opened the dialog (or the trigger), but only if the
+         * focus is still in the dialog or was lost (body), not if the user has moved on.
+         *
+         * @public
+         * @method restoreFocus
+         */
+        restoreFocus: function () {
+            var me = this,
+                active = document.activeElement,
+                $target = me.$returnFocus;
+
+            if (active && active !== document.body && active !== me.$offCanvas[0] && !$.contains(me.$offCanvas[0], active)) {
+                return;
+            }
+
+            if (!$target || !$target.length || !$.contains(document.documentElement, $target[0]) || !$target.is(':visible') || $.contains(me.$offCanvas[0], $target[0])) {
+                $target = me.$control;
+            }
+
+            if ($target && $target.length) {
+                $target.trigger('focus');
+            }
         },
 
         /**
@@ -430,7 +554,15 @@
             me.$offCanvas.removeClass(opts.offCanvasElementCls)
                 .removeClass(opts.activeMenuCls)
                 .removeClass(opts.openClass)
+                .removeAttr('role aria-modal tabindex aria-label')
                 .prop('style', '');
+
+            if (me.generatedId) {
+                me.$offCanvas.removeAttr('id');
+            }
+
+            me.$control.removeAttr('aria-haspopup aria-expanded aria-controls');
+            $(document).off(me.getEventName('keydown'));
 
             if (opts.moveWrapper) {
                 me.$pageWrap.prop('style', '');

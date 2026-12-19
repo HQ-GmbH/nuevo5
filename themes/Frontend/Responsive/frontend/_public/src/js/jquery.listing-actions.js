@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 (function ($, window, StateManager, undefined) {
     'use strict';
 
@@ -445,6 +447,11 @@
             this._on(this.$filterComponents, 'onChange', $.proxy(this.onComponentChange, this));
             this._on(this.$filterTrigger, 'click', $.proxy(this.onFilterTriggerClick, this));
 
+            // nuevo5 (R5, WCAG 2.1.1, 4.1.2): filter button and active filters with the keyboard
+            this.initFilterTriggerAccessibility();
+            this._on(this.$filterTrigger, 'keydown', $.proxy(this.onButtonKeyDown, this));
+            this.$activeFilterCont.on(this.getEventName('keydown'), '.' + this.opts.activeFilterCls, $.proxy(this.onActiveFilterKeyDown, this));
+
             this._on($body, 'click', $.proxy(this.onBodyClick, this));
 
             this.$activeFilterCont.on(this.getEventName('click'), '.' + this.opts.activeFilterCls, $.proxy(this.onActiveFilterClick, this));
@@ -616,6 +623,102 @@
             }
 
             $.publish('plugin/swListingActions/onFilterTriggerClick', [this, event]);
+        },
+
+        /**
+         * nuevo5 (R5): the filter button (a link) acts as a button that opens and closes the filter panel.
+         */
+        initFilterTriggerAccessibility: function () {
+            var me = this,
+                id = me.$filterCont.attr('id');
+
+            if (!me.$filterTrigger.length) {
+                return;
+            }
+
+            if (me.$filterCont.length && !id) {
+                id = 'listing--filter-options';
+                me.$filterCont.first().attr('id', id);
+            }
+
+            me.$filterTrigger.attr('role', 'button');
+            if (id) {
+                me.$filterTrigger.attr('aria-controls', id);
+            }
+            me.updateFilterTriggerState();
+        },
+
+        /**
+         * nuevo5 (R5): aria-expanded of the filter button follows the filter panel.
+         */
+        updateFilterTriggerState: function () {
+            this.$filterTrigger.attr('aria-expanded', this.$filterCont.hasClass(this.opts.collapsedCls) ? 'true' : 'false');
+        },
+
+        /**
+         * nuevo5 (R5): Space activates a link with role="button" (Enter does this already).
+         *
+         * @param {jQuery.Event} event
+         */
+        onButtonKeyDown: function (event) {
+            if (event.key !== ' ' && event.key !== 'Spacebar' && event.keyCode !== 32) {
+                return;
+            }
+
+            event.preventDefault();
+            $(event.currentTarget).trigger('click');
+        },
+
+        /**
+         * nuevo5 (R5): an active filter is removed with Enter or Space; the focus moves to the next active filter
+         * or, if there is none, to the filter button.
+         *
+         * @param {jQuery.Event} event
+         */
+        onActiveFilterKeyDown: function (event) {
+            var me = this,
+                $activeFilter = $(event.currentTarget),
+                $next;
+
+            if (!$.a11y || !$.a11y.isActivationKey(event)) {
+                return;
+            }
+
+            event.preventDefault();
+
+            $next = $activeFilter.next('.' + me.opts.activeFilterCls);
+            if (!$next.length) {
+                $next = $activeFilter.prev('.' + me.opts.activeFilterCls);
+            }
+
+            $activeFilter.trigger('click');
+
+            window.setTimeout(function () {
+                if ($next.length && $.contains(document.documentElement, $next[0]) && $next.is(':visible')) {
+                    $next.trigger('focus');
+                } else if (me.$filterTrigger.is(':visible')) {
+                    me.$filterTrigger.trigger('focus');
+                } else {
+                    me.$filterForm.find('.filter-panel--title').filter(':visible').first().trigger('focus');
+                }
+            }, 50);
+        },
+
+        /**
+         * nuevo5 (R5): accessible name of an active filter: "Remove filter: {label}".
+         *
+         * @param {jQuery} $element
+         * @param {string} label
+         */
+        setActiveFilterName: function ($element, label) {
+            var text = $.trim($('<div>').html(label).text()),
+                prefix = $.a11y ? $.a11y.snippet('filterRemove', '') : '';
+
+            $element.attr({
+                'role': 'button',
+                'tabindex': '0',
+                'aria-label': $.trim(prefix + ' ' + text)
+            });
         },
 
         /**
@@ -1379,6 +1482,13 @@
                 'data-filter-param': param
             }).appendTo(this.$activeFilterCont);
 
+            // nuevo5 (R5): the reset entry keeps its own text as name
+            if (param === 'reset') {
+                this.activeFilterElements[param].attr({ 'role': 'button', 'tabindex': '0' });
+            } else {
+                this.setActiveFilterName(this.activeFilterElements[param], label);
+            }
+
             $.publish('plugin/swListingActions/onCreateActiveFilterElement', [this, param, label]);
         },
 
@@ -1390,6 +1500,9 @@
          */
         updateActiveFilterElement: function (param, label) {
             this.activeFilterElements[param].html(this.getLabelIcon() + label);
+            if (param !== 'reset') {
+                this.setActiveFilterName(this.activeFilterElements[param], label);
+            }
 
             $.publish('plugin/swListingActions/onUpdateActiveFilterElement', [this, param, label]);
         },
@@ -1533,6 +1646,7 @@
             this.disableActiveFilterContainer(false);
             this.$filterCont.addClass(this.opts.collapsedCls);
             this.$filterTrigger.addClass(this.opts.activeCls);
+            this.updateFilterTriggerState();
 
             $.publish('plugin/swListingActions/onOpenFilterPanel', [this]);
         },
@@ -1551,6 +1665,7 @@
             this.disableActiveFilterContainer(true);
             this.$filterCont.removeClass(this.opts.collapsedCls);
             this.$filterTrigger.removeClass(this.opts.activeCls);
+            this.updateFilterTriggerState();
 
             $.publish('plugin/swListingActions/onCloseFilterPanel', [this]);
         },
@@ -1560,6 +1675,7 @@
          */
         destroy: function () {
             this.$el.off(this.getEventName('click'), '.' + this.opts.activeFilterCls);
+            this.$activeFilterCont.off(this.getEventName('keydown'), '.' + this.opts.activeFilterCls);
             this.$listingWrapper.off(this.getEventName('submit'), this.opts.actionFormSelector);
             this.$listingWrapper.off(this.getEventName('click'), this.opts.actionLinkSelector);
 

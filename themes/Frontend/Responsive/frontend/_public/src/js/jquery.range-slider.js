@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 (function($, window, document) {
     'use strict';
 
@@ -192,8 +194,130 @@
             me.createSliderTemplate();
             me.validateStepCurve();
 
+            // nuevo5 (R5): names of the handles before the first update of their values
+            me.initHandleAccessibility();
+
             me.computeBaseValues();
             me.registerEvents();
+        },
+
+        /**
+         * nuevo5 (Roadmap R5, WCAG 2.1.1, 4.1.2): both handles are sliders (role="slider") that can be focused and
+         * moved with the arrow keys, Page Up/Down, Home and End. The name is the title of the filter and the text
+         * before the value ("from", "to"); the value text is the formatted value of the label.
+         */
+        initHandleAccessibility: function() {
+            var me = this,
+                title = $.trim(me.$el.closest('.filter-panel').find('.filter-panel--title').first().text()),
+                minText = $.trim(me.$el.find('.range-info--min').first().text()),
+                maxText = $.trim(me.$el.find('.range-info--max').first().text());
+
+            me.$minHandle.attr({
+                'role': 'slider',
+                'tabindex': '0',
+                'aria-orientation': 'horizontal',
+                'aria-label': $.trim(title + ' ' + (minText || 'min'))
+            });
+
+            me.$maxHandle.attr({
+                'role': 'slider',
+                'tabindex': '0',
+                'aria-orientation': 'horizontal',
+                'aria-label': $.trim(title + ' ' + (maxText || 'max'))
+            });
+        },
+
+        /**
+         * nuevo5 (R5): current values of the sliders for assistive technology.
+         */
+        updateHandleAccessibility: function() {
+            var me = this;
+
+            if (!me.$minHandle || !me.$maxHandle) {
+                return;
+            }
+
+            me.$minHandle.attr({
+                'aria-valuemin': me.minRange,
+                'aria-valuemax': me.maxValue,
+                'aria-valuenow': me.minValue,
+                'aria-valuetext': $.trim(String(me.formatValue(me.minValue)))
+            });
+
+            me.$maxHandle.attr({
+                'aria-valuemin': me.minValue,
+                'aria-valuemax': me.maxRange,
+                'aria-valuenow': me.maxValue,
+                'aria-valuetext': $.trim(String(me.formatValue(me.maxValue)))
+            });
+        },
+
+        /**
+         * nuevo5 (R5): keyboard control of a handle. The value is shown at once; the filter is applied after a
+         * short pause, so that holding an arrow key does not reload the listing for every step.
+         *
+         * @param {String} type "min" or "max"
+         * @param {jQuery.Event} event
+         */
+        onHandleKeyDown: function(type, event) {
+            var me = this,
+                key = event.key,
+                code = event.keyCode,
+                steps = 0,
+                isMax = (type === 'max'),
+                current = isMax ? me.maxValue : me.minValue,
+                position,
+                value,
+                limit;
+
+            if (key === 'ArrowLeft' || key === 'Left' || key === 'ArrowDown' || key === 'Down' || code === 37 || code === 40) {
+                steps = -1;
+            } else if (key === 'ArrowRight' || key === 'Right' || key === 'ArrowUp' || key === 'Up' || code === 39 || code === 38) {
+                steps = 1;
+            } else if (key === 'PageDown' || code === 34) {
+                steps = -10;
+            } else if (key === 'PageUp' || code === 33) {
+                steps = 10;
+            } else if (key === 'Home' || code === 36) {
+                steps = -Infinity;
+            } else if (key === 'End' || code === 35) {
+                steps = Infinity;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+
+            if (steps === -Infinity) {
+                position = 0;
+            } else if (steps === Infinity) {
+                position = 100;
+            } else {
+                position = clamp(me.getPositionByValue(current) + steps * me.stepWidth, 0, 100);
+            }
+
+            value = me.getValueByPosition(position);
+
+            if (isMax) {
+                limit = me.getValueByPosition(me.getPositionByValue(me.minValue) + me.stepWidth);
+                me.setMax(clamp(value, limit, me.maxRange));
+            } else {
+                limit = me.getValueByPosition(me.getPositionByValue(me.maxValue) - me.stepWidth);
+                me.setMin(clamp(value, me.minRange, limit));
+            }
+
+            window.clearTimeout(me.keyboardTimer);
+            me.keyboardTimer = window.setTimeout(function() {
+                if (isMax) {
+                    me.updateMaxInput(me.maxValue);
+                } else {
+                    me.updateMinInput(me.minValue);
+                }
+
+                $(me).trigger('rangeChange', me);
+            }, 600);
+
+            $.publish('plugin/swRangeSlider/onHandleKeyDown', [me, type, event]);
         },
 
         validateStepCurve: function() {
@@ -212,6 +336,10 @@
 
             me._on(me.$minHandle, 'mousedown touchstart', $.proxy(me.onStartDrag, me, 'min', me.$minHandle));
             me._on(me.$maxHandle, 'mousedown touchstart', $.proxy(me.onStartDrag, me, 'max', me.$maxHandle));
+
+            // nuevo5 (R5): keyboard control
+            me._on(me.$minHandle, 'keydown', $.proxy(me.onHandleKeyDown, me, 'min'));
+            me._on(me.$maxHandle, 'keydown', $.proxy(me.onHandleKeyDown, me, 'max'));
 
             me._on($document, 'mouseup touchend', $.proxy(me.onEndDrag, me));
             me._on($document, 'mousemove touchmove', $.proxy(me.slide, me));
@@ -494,6 +622,7 @@
 
             me.updateMinLabel(min);
             me.updateMaxLabel(max);
+            me.updateHandleAccessibility();
 
             $.publish('plugin/swRangeSlider/onUpdateLayout', [me, minValue, maxValue]);
         },
@@ -647,6 +776,7 @@
         destroy: function() {
             var me = this;
 
+            window.clearTimeout(me.keyboardTimer);
             me._destroy();
         }
     });
