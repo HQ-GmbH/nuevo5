@@ -5,7 +5,8 @@
 <script setup lang="ts">
 // Articles (C3c1, preview): article overview of the Ext JS backend (module "ArticleList") with filters instead of the
 // query language, search, sorting, page size, chosen columns and deleting. Editing opens the classic article module.
-import { mdiFilterVariant, mdiPencil, mdiPlus, mdiTableColumn } from '@mdi/js';
+// C3c12: filter builder with templates and mass editing of the chosen rows or all hits.
+import { mdiFilterCogOutline, mdiFilterVariant, mdiHistory, mdiPencil, mdiPlus, mdiTableColumn, mdiTableEdit } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -25,7 +26,12 @@ import {
   parseColumns,
   type OptionalColumn,
 } from '../articles';
+import { listConditions, type MassEditRun, type MassEditSource } from '../articleMassEdit';
+import ArticleAdvancedFilter from '../components/article/ArticleAdvancedFilter.vue';
+import MassEditDialog from '../components/article/MassEditDialog.vue';
+import MassEditRunsDialog from '../components/article/MassEditRunsDialog.vue';
 import ResourceList from '../components/ResourceList.vue';
+import { allOf, countConditions, type ApiGroup } from '../filterBuilder';
 import { formatDate } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../legacy';
@@ -145,7 +151,7 @@ function resetFilters(): void {
 }
 
 const showFilters = ref(false);
-const list = ref<{ reload: () => Promise<void> } | null>(null);
+const list = ref<{ reload: () => Promise<void>; search: string; total: number } | null>(null);
 const selected = ref<unknown[]>([]);
 const confirmDelete = ref(false);
 // Kept while the dialog closes, so its text does not jump to 0 after the list reloads.
@@ -171,6 +177,41 @@ async function deleteSelected(): Promise<void> {
   }
 }
 
+// Filter builder (C3c12): conditions in addition to the filter panel and the search, as query parameter "conditions"
+const showAdvanced = ref(false);
+const advancedConditions = ref<ApiGroup | null>(null);
+const advancedCount = computed(() => (advancedConditions.value === null ? 0 : countConditions(advancedConditions.value)));
+const extraQuery = computed(() => (advancedConditions.value === null ? undefined : { conditions: JSON.stringify(advancedConditions.value) }));
+
+// Mass editing (C3c12): the chosen rows, or all hits of filter panel, search and filter builder
+const massOpen = ref(false);
+const runsOpen = ref(false);
+const massSource = ref<MassEditSource | null>(null);
+const massLabel = ref('');
+const resumeRun = ref<MassEditRun | null>(null);
+function editSelected(): void {
+  massSource.value = { variantIds: selected.value.filter((id): id is number => typeof id === 'number') };
+  massLabel.value = t('massEdit.selection', selected.value.length);
+  resumeRun.value = null;
+  massOpen.value = true;
+}
+function editAll(): void {
+  const listed = listConditions(filterState.value, list.value?.search ?? '');
+  massSource.value = {
+    conditions: allOf(listed.conditions, advancedConditions.value) ?? { match: 'all', conditions: [] },
+    mainVariantsOnly: listed.mainVariantsOnly,
+  };
+  massLabel.value = t('massEdit.allHits', { count: list.value?.total ?? 0 });
+  resumeRun.value = null;
+  massOpen.value = true;
+}
+function resume(run: MassEditRun): void {
+  massSource.value = null;
+  massLabel.value = '';
+  resumeRun.value = run;
+  massOpen.value = true;
+}
+
 /** Opens the article page of the row's article (variants open their article, as in the Ext JS list). */
 function openArticle(row: Record<string, unknown>): void {
   void router.push({ name: 'article', params: { id: String(article(row).articleId) } });
@@ -194,6 +235,9 @@ function article(row: Record<string, unknown>): ArticleListItem {
         <v-btn :prepend-icon="mdiFilterVariant" variant="tonal" :aria-expanded="showFilters" aria-controls="article-filters" @click="showFilters = !showFilters">
           {{ filterCount > 0 ? t('articles.filtersActive', { count: filterCount }) : t('articles.filters') }}
         </v-btn>
+        <v-btn :prepend-icon="mdiFilterCogOutline" variant="tonal" :aria-expanded="showAdvanced" aria-controls="article-advanced-filter" @click="showAdvanced = !showAdvanced">
+          {{ advancedCount > 0 ? t('massEdit.advancedActive', { count: advancedCount }) : t('massEdit.advanced') }}
+        </v-btn>
         <v-btn v-if="showFilters || filterCount > 0" variant="text" @click="resetFilters">{{ t('articles.resetFilters') }}</v-btn>
         <v-switch v-model="filterState.showVariants" :label="t('articles.showVariants')" color="primary" density="compact" hide-details class="flex-grow-0 ml-2" />
         <v-spacer />
@@ -208,6 +252,16 @@ function article(row: Record<string, unknown>): ArticleListItem {
           </v-list>
         </v-menu>
         <v-btn color="primary" variant="tonal" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
+        <v-menu>
+          <template #activator="{ props }">
+            <v-btn v-bind="props" :prepend-icon="mdiTableEdit" variant="tonal">{{ t('massEdit.title') }}</v-btn>
+          </template>
+          <v-list density="compact">
+            <v-list-item :disabled="selected.length === 0" :title="t('massEdit.editSelected', { count: selected.length })" @click="editSelected" />
+            <v-list-item :title="t('massEdit.editAll')" @click="editAll" />
+            <v-list-item :prepend-icon="mdiHistory" :title="t('massEdit.runsButton')" @click="runsOpen = true" />
+          </v-list>
+        </v-menu>
         <v-btn color="error" variant="tonal" :disabled="selected.length === 0" @click="confirmCount = selected.length; confirmDelete = true">
           {{ t('articles.deleteSelected', { count: selected.length }) }}
         </v-btn>
@@ -254,6 +308,10 @@ function article(row: Record<string, unknown>): ArticleListItem {
         </div>
       </v-card>
 
+      <div v-show="showAdvanced" id="article-advanced-filter">
+        <ArticleAdvancedFilter :options="options" @apply="advancedConditions = $event" />
+      </div>
+
       <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
       <ResourceList
@@ -263,6 +321,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
         item-key="id"
         :columns="columns"
         :operator-filters="applied"
+        :extra-query="extraQuery"
         selectable
         @select="openArticle"
       >
@@ -306,6 +365,9 @@ function article(row: Record<string, unknown>): ArticleListItem {
         </template>
       </ResourceList>
     </div>
+
+    <MassEditDialog v-model="massOpen" :source="massSource" :source-label="massLabel" :options="options" :resume="resumeRun" @changed="list?.reload()" />
+    <MassEditRunsDialog v-model="runsOpen" @resume="resume" />
 
     <v-dialog v-model="confirmDelete" max-width="520">
       <v-card :title="t('articles.confirmTitle')">
