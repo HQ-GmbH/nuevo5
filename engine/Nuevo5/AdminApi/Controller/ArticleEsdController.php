@@ -197,7 +197,7 @@ final class ArticleEsdController
     public function delete(Request $request, AdminApiContext $context): array
     {
         [$id, $esd] = $this->esd($request);
-        $orders = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_esd WHERE esdID = ?', [$esd->getId()]);
+        $orders = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_esd WHERE esdID = ?', [(int) $esd->getId()]);
         if ($orders > 0 && $request->query->get('force') !== '1') {
             throw new ProblemException(409, 'Conflict', 'Customers bought this download; they lose it in their account.', extensions: ['code' => 'has_orders', 'orders' => $orders]);
         }
