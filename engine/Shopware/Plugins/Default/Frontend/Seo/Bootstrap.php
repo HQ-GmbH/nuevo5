@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\QueryAliasMapper;
 
@@ -128,7 +132,11 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             }
         }
 
-        if (\in_array($controller, $controllerBlacklist, true)) {
+        $previewScope = $this->get(ArticlePreviewScope::class);
+        if ($previewScope instanceof ArticlePreviewScope && $previewScope->articleId() !== null) {
+            // nuevo5 (C3c10): the one-time preview of an inactive article from the backend is never indexed
+            $metaRobots = 'noindex,nofollow';
+        } elseif (\in_array($controller, $controllerBlacklist, true)) {
             $metaRobots = 'noindex,follow';
         } elseif (!empty($queryBlacklist)) {
             foreach ($queryBlacklist as $queryKey) {

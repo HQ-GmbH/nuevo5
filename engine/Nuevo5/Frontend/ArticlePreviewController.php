@@ -19,14 +19,12 @@ namespace Nuevo5\Frontend;
 
 use Enlight_Components_Session_Namespace;
 use Enlight_Controller_Action;
-use Enlight_Controller_ActionEventArgs;
 use Enlight_Event_EventManager;
 use Enlight_Event_Handler_Default;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewException;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewService;
 use Shopware\Models\Shop\DetachedShop;
-use Shopware_Controllers_Frontend_Detail;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -102,24 +100,10 @@ class ArticlePreviewController extends Enlight_Controller_Action
         $this->scope->allow($grant['articleId']);
         $events = $this->get('events');
         if ($events instanceof Enlight_Event_EventManager) {
-            // The page also tells search engines not to index it (meta tag next to the X-Robots-Tag header); after
-            // the SEO plugin (default position), which sets the default of the shop, and before the template is rendered (400)
-            $robots = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PostDispatch', static function (Enlight_Controller_ActionEventArgs $args) use (&$robots, $events): void {
-                // Not the preview action itself: its post-dispatch already sees the forwarded request
-                if (!$args->getSubject() instanceof Shopware_Controllers_Frontend_Detail) {
-                    return;
-                }
-                $args->getSubject()->View()->assign('SeoMetaRobots', 'noindex,nofollow');
-                if ($robots instanceof Enlight_Event_Handler_Default) {
-                    $events->removeListener($robots);
-                }
-            }, 390);
-            $events->registerListener($robots);
             $scope = $this->scope;
-            $handler = new Enlight_Event_Handler_Default('Enlight_Controller_Front_DispatchLoopShutdown', static function () use (&$handler, $robots, $events, $scope, $response): void {
+            $handler = new Enlight_Event_Handler_Default('Enlight_Controller_Front_DispatchLoopShutdown', static function () use (&$handler, $events, $scope, $response): void {
                 self::privateHeaders($response);
                 $scope->clear();
-                $events->removeListener($robots);
                 if ($handler instanceof Enlight_Event_Handler_Default) {
                     $events->removeListener($handler);
                 }
