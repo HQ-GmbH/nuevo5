@@ -136,7 +136,11 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
         $embedId = (int) $this->Request()->getParam('nuevo5Embed', 0);
         $embed = null;
         if ($embedId > 0 && $app === 'Index' && $identity instanceof stdClass) {
-            $embed = $this->get(EmbeddedModuleResolver::class)->resolve($embedId, new AdminApiContext($identity, null, $this->get('acl')));
+            $embed = $this->get(EmbeddedModuleResolver::class)->resolve(
+                $embedId,
+                new AdminApiContext($identity, null, $this->get('acl')),
+                (int) $this->Request()->getParam('nuevo5Record', 0) > 0
+            );
             if ($embed !== null && $embed['controller'] !== null) {
                 $snippetName = $embed['action'] !== 'Index' ? $embed['controller'] . '/' . $embed['action'] : $embed['controller'];
                 $embed['label'] = (string) $this->get('snippets')->getNamespace('backend/index/view/main')->get($snippetName, $embed['name']);

@@ -37,6 +37,8 @@ tags:
     description: Customer streams (new backend, wave 1, step C3a6)
   - name: orders
     description: Orders (new backend, wave 1, step C3b)
+  - name: articles
+    description: Articles (new backend, wave 1, step C3c)
   - name: plugin-migration
     description: >-
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
@@ -1184,6 +1186,166 @@ paths:
                 properties:
                   deleted: {type: array, items: {type: integer}}
                   notFound: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles:
+    get:
+      tags: [articles]
+      operationId: articles.list
+      summary: Articles as a list of variants (list schema, see /v1/articles/schema)
+      description: >-
+        Needs the privilege articlelist/read (module "Artikel > Übersicht" of the Ext JS backend). As there, each row
+        is a variant; filter[mainVariant]=true lists only main variants. price and pseudoPrice are the gross prices of
+        the customer group EK from quantity 1. additionalText is the text of the variant, or for variants of a
+        configurator article without own text the names of their options. Search (q) in article name, article number
+        and manufacturer. Filters: categoryId (eq, in; the category with its subcategories), priceGroup (eq, in;
+        variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, configurator and the
+        columns of the schema.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of variants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ArticleListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/schema:
+    get:
+      tags: [articles]
+      operationId: articles.schema
+      summary: Columns of the article list for sorting, filtering and search
+      description: Needs the privilege articlelist/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/filter-options:
+    get:
+      tags: [articles]
+      operationId: articles.filter_options
+      summary: Choices for the filters of the article list
+      description: Needs the privilege articlelist/read. Manufacturers by name, tax rates by rate, customer groups by name.
+      responses:
+        '200':
+          description: Manufacturers, tax rates and customer groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suppliers, taxes, customerGroups]
+                properties:
+                  suppliers:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+                  taxes:
+                    type: array
+                    items: {type: object, required: [id, name, rate], properties: {id: {type: integer}, name: {type: string}, rate: {type: number}}}
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/category-options:
+    get:
+      tags: [articles]
+      operationId: articles.category_options
+      summary: Categories for the category filter, found by name
+      description: >-
+        Needs the privilege articlelist/read. At most 50 categories whose name contains q, sorted by name, with the
+        names of their parent categories (path, from the top, without the root category).
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 100}}
+      responses:
+        '200':
+          description: Matching categories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, path, active]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        path: {type: array, items: {type: string}}
+                        active: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}:
+    delete:
+      tags: [articles]
+      operationId: articles.delete
+      summary: Delete an article with all its variants
+      description: >-
+        Needs the privilege article/delete. Deletes through the article resource of the REST API (prices, variants,
+        translations and the other data of the article go with it), as deleting a main variant in the article
+        overview of the Ext JS backend.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, description: Article id (s_articles.id), schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/delete:
+    post:
+      tags: [articles]
+      operationId: articles.delete_many
+      summary: Delete rows of the article list
+      description: >-
+        Needs the privilege article/delete. Like "Delete selected" in the article overview of the Ext JS backend: a
+        main variant deletes its article with all variants (article resource of the REST API), any other variant only
+        itself (variant resource). Variants whose article is deleted in the same request are not listed again;
+        unknown ids are reported in notFound, not as an error.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variantIds]
+              properties:
+                variantIds: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deletedArticles, deletedVariants, notFound]
+                properties:
+                  deletedArticles: {type: array, items: {type: integer}, description: Article ids}
+                  deletedVariants: {type: array, items: {type: integer}, description: Variant ids}
+                  notFound: {type: array, items: {type: integer}, description: Variant ids}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -2755,6 +2917,41 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    ArticleListItem:
+      type: object
+      description: Row of the article list (one variant)
+      required: [id, articleId, number, name, additionalText, supplier, active, variantActive, mainVariant, price, pseudoPrice, tax, inStock, stockMin, lastStock, highlight, ean, supplierNumber, added, changed, releaseDate, configurator, hasImage, hasCategory]
+      properties:
+        id: {type: integer, description: Variant id (s_articles_details.id)}
+        articleId: {type: integer}
+        number: {type: string}
+        name: {type: string}
+        additionalText: {type: [string, 'null']}
+        supplier:
+          oneOf:
+            - type: 'null'
+            - {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        active: {type: boolean, description: Article active}
+        variantActive: {type: boolean}
+        mainVariant: {type: boolean}
+        price: {type: [number, 'null'], description: Gross price of the customer group EK from quantity 1}
+        pseudoPrice: {type: [number, 'null'], description: Gross pseudo price of the customer group EK from quantity 1}
+        tax:
+          oneOf:
+            - type: 'null'
+            - {type: object, required: [id, name, rate], properties: {id: {type: integer}, name: {type: string}, rate: {type: number}}}
+        inStock: {type: integer}
+        stockMin: {type: integer}
+        lastStock: {type: boolean, description: Clearance sale of the variant}
+        highlight: {type: boolean}
+        ean: {type: [string, 'null']}
+        supplierNumber: {type: [string, 'null']}
+        added: {type: [string, 'null'], format: date}
+        changed: {type: [string, 'null'], format: date-time}
+        releaseDate: {type: [string, 'null'], format: date}
+        configurator: {type: boolean, description: Article with variants (configurator)}
+        hasImage: {type: boolean}
+        hasCategory: {type: boolean}
     Problem:
       type: object
       required: [type, title, status]

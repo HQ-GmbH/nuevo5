@@ -39,6 +39,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/orders', name: 'orders', component: () => import('./views/OrdersView.vue') },
       // Order page (C3b2, preview)
       { path: '/orders/:id(\\d+)', name: 'order', component: () => import('./views/OrderDetailView.vue'), props: true },
+      // Articles (C3c1, preview): article overview
+      { path: '/articles', name: 'articles', component: () => import('./views/ArticlesView.vue') },
       // Articles with missing manufacturer details (GPSR, R4)
       { path: '/legal/gpsr', name: 'gpsr', component: () => import('./views/GpsrView.vue') },
       // Pages of bundled plugins (modules.ts); the menu entry of the plugin links here

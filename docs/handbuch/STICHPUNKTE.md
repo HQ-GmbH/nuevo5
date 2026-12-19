@@ -1706,6 +1706,23 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/OrderDocumentController.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchController.php`, `engine/Nuevo5/AdminApi/Order/OrderDocuments.php`, `admin-app/src/components/OrderDocuments.vue`, `admin-app/src/components/OrderBatchDialog.vue`, `admin-app/src/views/CancelledOrdersView.vue`; erzeugt wird über `engine/Shopware/Components/Document.php`.
 - Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Bestellungen“.
 
+<a id="artikel-vorschau"></a>
+### Artikel im neuen Backend (Vorschau)
+
+- Was: Artikelübersicht im neuen Backend unter „Artikel (Vorschau)“ (Stand 19.12.2026, Schritt C3c1), wie „Artikel > Übersicht“ im klassischen Backend. Bearbeiten, Massenbearbeitung und gespeicherte Filter folgen (C3c2 bis C3c12); bis dahin über das Stiftsymbol bzw. den Link auf der Seite im klassischen Backend. Standard bleibt das klassische Artikelmodul, bis die neue Seite in den Dev-Shops geprüft ist.
+- Zeilen: eine Zeile je Variante. Ohne „Varianten anzeigen“ nur Hauptvarianten (einfache Artikel und Standardvarianten); mit dem Schalter alle Varianten und die Spalte „Variante aktiv“.
+- Spalten: Artikelnummer, Artikelname mit Variantentext (bei Varianten ohne eigenen Text die Namen der Optionen), Hersteller, aktiv, Preis (brutto, Kundengruppe „EK“ ab Menge 1, ohne Währung), Steuer, Lagerbestand (grün über null, sonst rot und fett), Info (ohne Bild, hat Varianten, ohne Kategorie). Über „Spalten“ zusätzlich ID, Pseudopreis, Mindestbestand, EAN, Herstellernummer, Abverkauf, hervorheben, angelegt am, Erscheinungsdatum; die Auswahl merkt sich der Browser.
+- Suche: Artikelname, Artikelnummer, Hersteller.
+- Filter: Hersteller, Kategorie (Namen eintippen, mindestens 2 Zeichen; Unterkategorien zählen mit), Steuer, „Mit Preisen der Kundengruppe“ (z. B. Händlerpreise), Lagerbestand höchstens (0 = nicht auf Lager), EAN, Herstellernummer, angelegt ab/bis, dazu Ja/Nein für aktiv, Variante aktiv, Abverkauf, hervorheben, Konfigurator-Artikel, mit Bild, mit Kategorie, mit Staffelpreisen. Der Filter-Knopf zeigt, wie viele Filter gesetzt sind.
+- Die mitgelieferten Filter des klassischen Moduls nachbilden: „Abverkauf, nicht auf Lager“ = Abverkauf Ja und Lagerbestand höchstens 0; „Hauptartikel“ = Schalter aus; „Mit Staffelpreisen“, „Highlight“, „Konfigurator-Artikel“, „Ohne Kategorie“, „Artikel ohne Bilder“ über die Ja/Nein-Filter; „Artikel mit Händlerpreisen“ über die Kundengruppe. Filter auf Bewertungen, Eigenschaften, Konfiguratoroptionen und reguläre Ausdrücke gibt es nur im klassischen Modul.
+- Abverkauf: geprüft wird die Einstellung der Variante, wie der Shop rechnet. Der mitgelieferte Filter des klassischen Moduls prüfte das Feld am Artikel; die Ergebnisse können bei Altdaten abweichen.
+- Bearbeiten: Das Stiftsymbol öffnet den Artikel im klassischen Artikelmodul im neuen Backend. Es erscheint für jede Rolle, die Artikel lesen darf (Recht `article` / `read`, Entscheidung vom 19.12.2026); speichern kann im klassischen Modul nur, wer das Recht `article` / `save` hat. Die Liste braucht `articlelist` / `read`, Löschen `article` / `delete`.
+- Löschen: Zeilen markieren, „Markierte löschen“, bestätigen (bis 100 auf einmal). Eine Hauptvariante löscht den ganzen Artikel mit allen Varianten, Preisen und Übersetzungen, eine andere Variante nur sich selbst, wie im klassischen Modul. Nicht rückgängig zu machen. Bestellungen bleiben unverändert (sie enthalten Nummer und Bezeichnung als Text).
+- Rechte: Liste wie das Modul „Artikel > Übersicht“: „articlelist“ lesen. Löschen braucht „article“ löschen; anders als im klassischen Modul prüft das der Server.
+- Nicht übernommen: Abfragesprache und gespeicherte Filter, Zeilen- und Massenbearbeitung, Sicherungen, geteilte Ansicht; Plugins, die Spalten über `SwagMultiEdit_Product_DqlHelper_getColumnsForProductListing_filterColumns` ergänzen, wirken in der neuen Liste nicht; keine Elasticsearch-Suche.
+- Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleController.php`, `admin-app/src/views/ArticlesView.vue`, `admin-app/src/articles.ts`.
+- Über die Admin-API: `GET /admin-api/v1/articles` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
+
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend
 

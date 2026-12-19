@@ -60,6 +60,8 @@ class EmbeddedModuleResolverTest extends TestCase
     public function testRecordParameterOnlyForKnownModules(): void
     {
         static::assertSame('orderId', EmbeddedModuleResolver::recordParameter('Order', 'Index'));
+        static::assertSame('articleId', EmbeddedModuleResolver::recordParameter('Article', 'Detail'));
+        static::assertNull(EmbeddedModuleResolver::recordParameter('ArticleList', 'Index'));
         static::assertNull(EmbeddedModuleResolver::recordParameter('Order', 'Detail'));
         static::assertNull(EmbeddedModuleResolver::recordParameter('Customer', 'Index'));
         static::assertNull(EmbeddedModuleResolver::recordParameter(null, null));
@@ -87,6 +89,20 @@ class EmbeddedModuleResolverTest extends TestCase
         static::assertNull($this->resolver->resolve($badName, $context));
         static::assertNull($this->resolver->resolve(0, $context));
         static::assertNull($this->resolver->resolve(PHP_INT_MAX, $context));
+    }
+
+    public function testDetailEntryOpensARecordWithTheReadPrivilege(): void
+    {
+        $id = $this->insertMenu('nuevo5 test article detail', 'Article', 'Detail');
+        $entry = $this->resolver->resolve($id, $this->adminContext(), true);
+        static::assertNotNull($entry);
+        static::assertSame('articleId', EmbeddedModuleResolver::recordParameter($entry['controller'], $entry['action']));
+
+        $role = new Role();
+        $role->setName('nuevo5_role_unknown_to_the_acl_2');
+        $identity = new stdClass();
+        $identity->role = $role;
+        static::assertNull($this->resolver->resolve($id, new AdminApiContext($identity, null, $this->getContainer()->get('acl')), true), 'still no access without any privilege');
     }
 
     public function testRoleWithoutAclEntryGetsNothing(): void

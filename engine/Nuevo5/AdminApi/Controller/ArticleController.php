@@ -1,0 +1,474 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Nuevo5\AdminApi\Controller;
+
+use Closure;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Http\JsonBody;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
+use Nuevo5\AdminApi\Listing\ListColumn;
+use Nuevo5\AdminApi\Listing\ListDefinition;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Shopware\Components\Api\Exception\NotFoundException;
+use Shopware\Components\Api\Resource\Article as ArticleResource;
+use Shopware\Components\Api\Resource\Variant as VariantResource;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * Articles (step C3c1, docs/BACKEND-ARCHITEKTUR.md): list of the article overview of the Ext JS backend
+ * (Shopware_Controllers_Backend_ArticleList, multi edit resource "product"), and deleting.
+ *
+ * As there, a row is a variant (s_articles_details); "only main variants" is a filter (mainVariant). Price and
+ * pseudo price are the gross prices of the customer group "EK" from quantity 1, as in DqlHelper::getProductsForListing.
+ * The query language and the saved filters of the Ext JS module are replaced by the fixed filters of the list schema;
+ * multi edit, backups and inline editing stay in the classic module (later steps of C3c).
+ *
+ * Privileges as in the Ext JS backend: the list is the module "articlelist" (menu entry "Übersicht", privilege
+ * "read"); deleting needs "article" / "delete", which the Ext JS list asks for before it shows the delete buttons
+ * (the server action there checked no privilege). Deleting goes through the REST resources: a main variant deletes
+ * the whole article (Article resource, as ArticleList::deleteProductAction), any other variant only itself
+ * (Variant resource, the same Doctrine removal as there).
+ */
+final class ArticleController
+{
+    public const MAX_DELETE = 100;
+
+    private const ID = ['id' => '[1-9][0-9]{0,9}'];
+
+    /**
+     * Gross price of the customer group "EK" from quantity 1, as the Ext JS list (Price_price, Price_pseudoPrice).
+     */
+    private const PRICE = 'ROUND(p.price * (100 + t.tax) / 100, 2)';
+    private const PSEUDO_PRICE = 'ROUND(p.pseudoprice * (100 + t.tax) / 100, 2)';
+
+    /**
+     * Any image of the article (token HASIMAGE / HASNOIMAGE of the Ext JS module), any category assignment
+     * ("Ohne Kategorie": CATEGORY.ID ISNULL), any block price (HASBLOCKPRICE: price.from > 1).
+     */
+    private const HAS_IMAGE = '(EXISTS (SELECT 1 FROM s_articles_img img WHERE img.articleID = a.id))';
+    private const HAS_CATEGORY = '(EXISTS (SELECT 1 FROM s_articles_categories ac WHERE ac.articleID = a.id))';
+    private const HAS_BLOCK_PRICES = '(EXISTS (SELECT 1 FROM s_articles_prices bp WHERE bp.articledetailsID = d.id AND bp.`from` > 1))';
+
+    /**
+     * @param Closure(): ArticleResource $articles
+     * @param Closure(): VariantResource $variants
+     */
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly Closure $articles,
+        private readonly Closure $variants,
+    ) {
+    }
+
+    public static function definition(): ListDefinition
+    {
+        return new ListDefinition([
+            new ListColumn('id', 'd.id', ListColumn::TYPE_INTEGER),
+            new ListColumn('articleId', 'a.id', ListColumn::TYPE_INTEGER),
+            new ListColumn('number', 'd.ordernumber', searchable: true),
+            new ListColumn('name', 'a.name', searchable: true),
+            new ListColumn('additionalText', 'd.additionaltext', sortable: false),
+            new ListColumn('supplierId', 'a.supplierID', ListColumn::TYPE_INTEGER, sortable: false),
+            new ListColumn('supplier', 's.name', searchable: true),
+            new ListColumn('active', 'a.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('variantActive', 'd.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('mainVariant', '(d.kind = 1)', ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('price', self::PRICE, filterable: false),
+            new ListColumn('pseudoPrice', self::PSEUDO_PRICE, filterable: false),
+            new ListColumn('taxId', 'a.taxID', ListColumn::TYPE_INTEGER, sortable: false),
+            new ListColumn('tax', 't.tax', filterable: false),
+            new ListColumn('inStock', 'd.instock', ListColumn::TYPE_INTEGER),
+            new ListColumn('stockMin', 'd.stockmin', ListColumn::TYPE_INTEGER),
+            new ListColumn('lastStock', 'd.laststock', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('highlight', 'a.topseller', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('ean', 'd.ean', operators: ['eq', 'contains']),
+            new ListColumn('supplierNumber', 'd.suppliernumber', operators: ['eq', 'contains']),
+            new ListColumn('added', 'a.datum', ListColumn::TYPE_DATETIME),
+            new ListColumn('changed', 'a.changetime', ListColumn::TYPE_DATETIME),
+            new ListColumn('releaseDate', 'd.releasedate', ListColumn::TYPE_DATETIME),
+            new ListColumn('configurator', '(IFNULL(a.configurator_set_id, 0) > 0)', ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('hasImage', self::HAS_IMAGE, ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('hasCategory', self::HAS_CATEGORY, ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('hasBlockPrices', self::HAS_BLOCK_PRICES, ListColumn::TYPE_BOOLEAN, sortable: false),
+            // Category with its subcategories, as the category tree of the Ext JS module (CATEGORY.PATH / CATEGORY.ID)
+            new ListColumn('categoryId', 'cro.categoryID', ListColumn::TYPE_INTEGER, sortable: false, exists: 'FROM s_articles_categories_ro cro WHERE cro.articleID = a.id', operators: ['eq', 'in']),
+            // Prices of a customer group ("Artikel mit Händlerpreisen": PRICE.CUSTOMERGROUPKEY IN (…))
+            new ListColumn('priceGroup', 'pg.pricegroup', sortable: false, exists: 'FROM s_articles_prices pg WHERE pg.articledetailsID = d.id', operators: ['eq', 'in']),
+        ], 'number', 'd.id');
+    }
+
+    /**
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     */
+    #[AdminRoute(path: '/articles/schema', methods: ['GET'], name: 'articles.schema', acl: 'articlelist:read')]
+    public function schema(Request $request, AdminApiContext $context): array
+    {
+        return self::definition()->describe();
+    }
+
+    /**
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     */
+    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read')]
+    public function list(Request $request, AdminApiContext $context): array
+    {
+        $definition = self::definition();
+        $query = $definition->parse($request);
+        $builder = $this->connection->createQueryBuilder()
+            ->select(
+                'd.id',
+                'a.id AS article_id',
+                'd.ordernumber',
+                'a.name',
+                'd.additionaltext',
+                'a.supplierID',
+                's.name AS supplier_name',
+                'a.active',
+                'd.active AS variant_active',
+                'd.kind',
+                self::PRICE . ' AS price',
+                self::PSEUDO_PRICE . ' AS pseudo_price',
+                'a.taxID',
+                't.tax',
+                't.description AS tax_name',
+                'd.instock',
+                'd.stockmin',
+                'd.laststock',
+                'a.topseller',
+                'd.ean',
+                'd.suppliernumber',
+                'a.datum',
+                'a.changetime',
+                'd.releasedate',
+                'a.configurator_set_id',
+                self::HAS_IMAGE . ' AS has_image',
+                self::HAS_CATEGORY . ' AS has_category'
+            )
+            ->from('s_articles_details', 'd')
+            ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID')
+            ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')
+            ->leftJoin('a', 's_core_tax', 't', 't.id = a.taxID')
+            ->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'");
+        $total = $definition->apply($builder, $query);
+
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        $optionTexts = $this->optionTexts(array_values(array_map(
+            static fn (array $row): int => (int) $row['id'],
+            array_filter($rows, static fn (array $row): bool => (int) $row['configurator_set_id'] > 0 && (string) $row['additionaltext'] === '')
+        )));
+
+        $data = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $data[] = [
+                'id' => $id,
+                'articleId' => (int) $row['article_id'],
+                'number' => (string) $row['ordernumber'],
+                'name' => (string) $row['name'],
+                'additionalText' => self::text($row['additionaltext']) ?? $optionTexts[$id] ?? null,
+                'supplier' => $row['supplier_name'] !== null ? ['id' => (int) $row['supplierID'], 'name' => (string) $row['supplier_name']] : null,
+                'active' => (int) $row['active'] === 1,
+                'variantActive' => (int) $row['variant_active'] === 1,
+                'mainVariant' => (int) $row['kind'] === 1,
+                'price' => $row['price'] !== null ? (float) $row['price'] : null,
+                'pseudoPrice' => $row['pseudo_price'] !== null && (float) $row['pseudo_price'] > 0 ? (float) $row['pseudo_price'] : null,
+                'tax' => $row['tax'] !== null ? ['id' => (int) $row['taxID'], 'name' => (string) $row['tax_name'], 'rate' => (float) $row['tax']] : null,
+                'inStock' => (int) $row['instock'],
+                'stockMin' => (int) $row['stockmin'],
+                'lastStock' => (int) $row['laststock'] === 1,
+                'highlight' => (int) $row['topseller'] === 1,
+                'ean' => self::text($row['ean']),
+                'supplierNumber' => self::text($row['suppliernumber']),
+                'added' => self::date($row['datum']),
+                'changed' => self::dateTime($row['changetime']),
+                'releaseDate' => self::date($row['releasedate']),
+                // Info column of the Ext JS list
+                'configurator' => (int) $row['configurator_set_id'] > 0,
+                'hasImage' => (int) $row['has_image'] === 1,
+                'hasCategory' => (int) $row['has_category'] === 1,
+            ];
+        }
+
+        return ListDefinition::result($data, $total, $query);
+    }
+
+    /**
+     * Choices for the filters of the list: manufacturers, tax rates and customer groups (for prices).
+     *
+     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null}
+     */
+    #[AdminRoute(path: '/articles/filter-options', methods: ['GET'], name: 'articles.filter_options', acl: 'articlelist:read')]
+    public function filterOptions(Request $request, AdminApiContext $context): array
+    {
+        return [
+            'suppliers' => array_map(
+                static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name']],
+                $this->connection->fetchAllAssociative('SELECT id, name FROM s_articles_supplier ORDER BY name, id')
+            ),
+            'taxes' => array_map(
+                static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['description'], 'rate' => (float) $row['tax']],
+                $this->connection->fetchAllAssociative('SELECT id, description, tax FROM s_core_tax ORDER BY tax, id')
+            ),
+            'customerGroups' => array_map(
+                static fn (array $row): array => ['key' => (string) $row['groupkey'], 'name' => (string) $row['description']],
+                $this->connection->fetchAllAssociative('SELECT groupkey, description FROM s_core_customergroups ORDER BY description, id')
+            ),
+            'editModuleId' => $this->editModuleId($context),
+        ];
+    }
+
+    /**
+     * Categories for the category filter, found by name (at most 50), with the names of their parents.
+     * Replaces the category tree of the Ext JS module, which could not be searched.
+     *
+     * @return array{items: list<array{id: int, name: string, path: list<string>, active: bool}>}
+     */
+    #[AdminRoute(path: '/articles/category-options', methods: ['GET'], name: 'articles.category_options', acl: 'articlelist:read')]
+    public function categoryOptions(Request $request, AdminApiContext $context): array
+    {
+        $search = $request->query->get('q');
+        if (!\is_string($search) || trim($search) === '' || mb_strlen($search) > 100) {
+            throw ProblemException::badRequest('"q" must be text of 1 to 100 characters.');
+        }
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, description, path, active FROM s_categories
+             WHERE parent IS NOT NULL AND description LIKE ?
+             ORDER BY description, id
+             LIMIT 50',
+            ['%' . addcslashes(trim($search), '%_\\') . '%']
+        );
+
+        // Names of all parents in one query; the path is "|parent|grandparent|…|1|", nearest parent first
+        $paths = [];
+        foreach ($rows as $row) {
+            $paths[(int) $row['id']] = array_reverse(array_map('intval', array_filter(explode('|', (string) $row['path']), static fn (string $id): bool => ctype_digit($id))));
+        }
+        $parentIds = array_values(array_unique(array_merge([], ...array_values($paths))));
+        $names = $parentIds === [] ? [] : $this->connection->fetchAllKeyValue(
+            'SELECT id, description FROM s_categories WHERE id IN (?) AND parent IS NOT NULL',
+            [$parentIds],
+            [ArrayParameterType::INTEGER]
+        );
+
+        return ['items' => array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'name' => (string) $row['description'],
+            // without the root category, which has no parent
+            'path' => array_values(array_map('strval', array_filter(array_map(static fn (int $id) => $names[$id] ?? null, $paths[(int) $row['id']]), static fn ($name): bool => $name !== null))),
+            'active' => (int) $row['active'] === 1,
+        ], $rows)];
+    }
+
+    /**
+     * Deletes an article with all its variants, as deleting a main variant in the Ext JS list.
+     */
+    #[AdminRoute(path: '/articles/{id}', methods: ['DELETE'], name: 'articles.delete', acl: 'article:delete', requirements: self::ID)]
+    public function delete(Request $request, AdminApiContext $context): Response
+    {
+        $id = (int) $request->attributes->get('id');
+        if (!$this->deleteArticle($id)) {
+            throw ProblemException::notFound('Unknown article.');
+        }
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Deletes the selected rows of the list (variant ids), as "Delete selected" in the Ext JS list: a main variant
+     * deletes its article with all variants, any other variant only itself. Variants whose article is deleted in
+     * the same request are reported with the article; unknown ids are reported, not an error.
+     *
+     * @return array{deletedArticles: list<int>, deletedVariants: list<int>, notFound: list<int>}
+     */
+    #[AdminRoute(path: '/articles/delete', methods: ['POST'], name: 'articles.delete_many', acl: 'article:delete')]
+    public function deleteMany(Request $request, AdminApiContext $context): array
+    {
+        $ids = JsonBody::decode($request)['variantIds'] ?? null;
+        if (!\is_array($ids) || $ids === [] || \count($ids) > self::MAX_DELETE || !array_is_list($ids)) {
+            throw ProblemException::badRequest(sprintf('"variantIds" must be a list of 1 to %d variant ids.', self::MAX_DELETE));
+        }
+        $ids = array_values(array_unique(array_map(self::id(...), $ids)));
+
+        /** @var array<int, array{articleID: int|string, kind: int|string}> $variants */
+        $variants = $this->connection->fetchAllAssociativeIndexed(
+            'SELECT id, articleID, kind FROM s_articles_details WHERE id IN (?)',
+            [$ids],
+            [ArrayParameterType::INTEGER]
+        );
+        $articles = [];
+        foreach ($variants as $variant) {
+            if ((int) $variant['kind'] === 1) {
+                $articles[(int) $variant['articleID']] = true;
+            }
+        }
+
+        $result = ['deletedArticles' => [], 'deletedVariants' => [], 'notFound' => []];
+        $deleted = [];
+        foreach (array_keys($articles) as $articleId) {
+            if ($this->deleteArticle($articleId)) {
+                $deleted[$articleId] = true;
+                $result['deletedArticles'][] = $articleId;
+            }
+        }
+        foreach ($ids as $id) {
+            $variant = $variants[$id] ?? null;
+            $articleId = $variant !== null ? (int) $variant['articleID'] : 0;
+            if (isset($deleted[$articleId])) {
+                // deleted with its article
+                continue;
+            }
+            if ($variant !== null && !isset($articles[$articleId]) && $this->deleteVariant($id)) {
+                $result['deletedVariants'][] = $id;
+            } else {
+                // unknown, or deleted by someone else in the meantime
+                $result['notFound'][] = $id;
+            }
+        }
+
+        return $result;
+    }
+
+    private function deleteArticle(int $id): bool
+    {
+        return $this->inTransaction(fn () => ($this->articles)()->delete($id));
+    }
+
+    /**
+     * Only variants that are not the main variant: the main variant goes with its article.
+     */
+    private function deleteVariant(int $id): bool
+    {
+        $kind = $this->connection->fetchOne('SELECT kind FROM s_articles_details WHERE id = ?', [$id]);
+        if ($kind === false || (int) $kind === 1) {
+            return false;
+        }
+
+        return $this->inTransaction(fn () => ($this->variants)()->delete($id));
+    }
+
+    /**
+     * Runs a deletion of a REST resource in a transaction; false if the record does not exist.
+     *
+     * @param Closure(): mixed $delete
+     */
+    private function inTransaction(Closure $delete): bool
+    {
+        $this->connection->beginTransaction();
+        try {
+            $delete();
+            $this->connection->commit();
+
+            return true;
+        } catch (NotFoundException) {
+            $this->connection->rollBack();
+
+            return false;
+        } catch (Throwable $exception) {
+            $this->connection->rollBack();
+            throw $exception;
+        }
+    }
+
+    /**
+     * Text of the configurator options of variants without own additional text, as the Ext JS list shows them
+     * (AdditionalTextService: option names in the order of their groups, separated by spaces). Names as stored,
+     * without translation.
+     *
+     * @param list<int> $variantIds
+     *
+     * @return array<int, string>
+     */
+    private function optionTexts(array $variantIds): array
+    {
+        if ($variantIds === []) {
+            return [];
+        }
+        $texts = [];
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT r.article_id, o.name
+             FROM s_article_configurator_option_relations r
+             INNER JOIN s_article_configurator_options o ON o.id = r.option_id
+             INNER JOIN s_article_configurator_groups g ON g.id = o.group_id
+             WHERE r.article_id IN (?)
+             ORDER BY r.article_id, g.position, g.id',
+            [array_values($variantIds)],
+            [ArrayParameterType::INTEGER]
+        );
+        foreach ($rows as $row) {
+            $id = (int) $row['article_id'];
+            $texts[$id] = isset($texts[$id]) ? $texts[$id] . ' ' . $row['name'] : (string) $row['name'];
+        }
+
+        return $texts;
+    }
+
+    private static function id(mixed $value): int
+    {
+        if (\is_int($value) ? $value > 0 && $value < 10000000000 : (\is_string($value) && preg_match('/^[1-9]\d{0,9}$/', $value) === 1)) {
+            return (int) $value;
+        }
+        throw ProblemException::badRequest('A variant id must be a positive whole number.');
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return \is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private static function date(mixed $value): ?string
+    {
+        if (!\is_string($value) || $value === '' || str_starts_with($value, '0000-00-00')) {
+            return null;
+        }
+
+        return substr($value, 0, 10);
+    }
+
+    private static function dateTime(mixed $value): ?string
+    {
+        if (!\is_string($value) || $value === '' || str_starts_with($value, '0000-00-00')) {
+            return null;
+        }
+        $date = date_create_immutable($value);
+
+        return $date === false ? null : $date->format(DATE_ATOM);
+    }
+
+    /**
+     * Menu entry of the classic article module (Article/Detail) that opens one article for editing, for roles that
+     * may read articles (decided 19.12.2026), or null. The embedding checks the same ({@see EmbeddedModuleResolver}).
+     */
+    private function editModuleId(AdminApiContext $context): ?int
+    {
+        if (!$context->isVisible('article', 'read')) {
+            return null;
+        }
+        $id = $this->connection->fetchOne(
+            "SELECT m.id FROM s_core_menu m LEFT JOIN s_core_plugins p ON p.id = m.pluginID
+             WHERE m.controller = 'Article' AND m.action = 'Detail' AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
+             ORDER BY m.id LIMIT 1"
+        );
+
+        return $id === false ? null : (int) $id;
+    }
+}
