@@ -52,3 +52,21 @@ export function findMenuItemByController(items: readonly MenuItem[], controller:
 
   return null;
 }
+
+/**
+ * First menu entry that opens the given Ext JS controller and action, e.g. "Article" / "Detail" (the entry "Anlegen",
+ * which opens an existing article with a record id) rather than the parent entry "Artikel" of the same controller.
+ */
+export function findMenuItemByModule(items: readonly MenuItem[], controller: string, action: string): MenuItem | null {
+  for (const item of items) {
+    if (item.controller === controller && item.action?.toLowerCase() === action.toLowerCase()) {
+      return item;
+    }
+    const child = findMenuItemByModule(item.children, controller, action);
+    if (child !== null) {
+      return child;
+    }
+  }
+
+  return null;
+}

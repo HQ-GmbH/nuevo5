@@ -207,6 +207,14 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Articles (step C3c1): list reads with DBAL; REST resources only when deleting -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleController" class="Nuevo5\AdminApi\Controller\ArticleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>

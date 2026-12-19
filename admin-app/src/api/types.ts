@@ -198,6 +198,49 @@ export interface CustomerFilterOptions {
   countries: Array<{ id: number; name: string; active: boolean }>;
 }
 
+/** Row of GET /v1/articles (schema ArticleListItem): one variant, as in the article overview of the Ext JS backend. */
+export interface ArticleListItem {
+  id: number;
+  articleId: number;
+  number: string;
+  name: string;
+  additionalText: string | null;
+  supplier: { id: number; name: string } | null;
+  active: boolean;
+  variantActive: boolean;
+  mainVariant: boolean;
+  price: number | null;
+  pseudoPrice: number | null;
+  tax: { id: number; name: string; rate: number } | null;
+  inStock: number;
+  stockMin: number;
+  lastStock: boolean;
+  highlight: boolean;
+  ean: string | null;
+  supplierNumber: string | null;
+  added: string | null;
+  changed: string | null;
+  releaseDate: string | null;
+  configurator: boolean;
+  hasImage: boolean;
+  hasCategory: boolean;
+}
+
+/** Answer of GET /v1/articles/filter-options. */
+export interface ArticleFilterOptions {
+  suppliers: Array<{ id: number; name: string }>;
+  taxes: Array<{ id: number; name: string; rate: number }>;
+  customerGroups: Array<{ key: string; name: string }>;
+}
+
+/** Entry of GET /v1/articles/category-options. */
+export interface CategoryOption {
+  id: number;
+  name: string;
+  path: string[];
+  active: boolean;
+}
+
 /** Finding of the plugin migration (report formatVersion 1, as nuevo5:plugin:migrate:check --json). */
 /** Address of a customer as GET /v1/customers/{id} returns it (schema CustomerAddress). */
 export interface CustomerAddress {

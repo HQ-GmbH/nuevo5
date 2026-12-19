@@ -60,6 +60,8 @@ class EmbeddedModuleResolverTest extends TestCase
     public function testRecordParameterOnlyForKnownModules(): void
     {
         static::assertSame('orderId', EmbeddedModuleResolver::recordParameter('Order', 'Index'));
+        static::assertSame('articleId', EmbeddedModuleResolver::recordParameter('Article', 'Detail'));
+        static::assertNull(EmbeddedModuleResolver::recordParameter('ArticleList', 'Index'));
         static::assertNull(EmbeddedModuleResolver::recordParameter('Order', 'Detail'));
         static::assertNull(EmbeddedModuleResolver::recordParameter('Customer', 'Index'));
         static::assertNull(EmbeddedModuleResolver::recordParameter(null, null));

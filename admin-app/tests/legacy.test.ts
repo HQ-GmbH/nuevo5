@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuItem } from '../src/api/types';
 import { parseConfig } from '../src/config';
-import { embeddedModuleUrl, findMenuItem, opensLegacyModule, recordFromQuery } from '../src/legacy';
+import { embeddedModuleUrl, findMenuItem, findMenuItemByModule, opensLegacyModule, recordFromQuery } from '../src/legacy';
 
 function item(id: number, overrides: Partial<MenuItem> = {}): MenuItem {
   return {
@@ -33,6 +33,14 @@ describe('compatibility mode', () => {
     expect(findMenuItem(menu, 4)?.label).toBe('Entry 4');
     expect(findMenuItem(menu, 5)?.id).toBe(5);
     expect(findMenuItem(menu, 9)).toBeNull();
+  });
+
+  it('finds an entry by controller and action', () => {
+    const menu = [item(1, { controller: 'Article', children: [item(2, { controller: 'Article', action: 'Detail' }), item(66, { controller: 'ArticleList', action: 'Index' })] })];
+    expect(findMenuItemByModule(menu, 'Article', 'Detail')?.id).toBe(2);
+    expect(findMenuItemByModule(menu, 'Article', 'detail')?.id).toBe(2);
+    expect(findMenuItemByModule(menu, 'ArticleList', 'Index')?.id).toBe(66);
+    expect(findMenuItemByModule(menu, 'Article', 'Index')).toBeNull();
   });
 
   it('builds the frame URL below the base URL', () => {

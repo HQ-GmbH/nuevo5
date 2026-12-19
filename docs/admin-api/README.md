@@ -571,6 +571,38 @@ Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung 
 - `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land; `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`).
 - Recht: Die Ext-JS-Aktion verlangte nur `canceledorder` / `read`; hier zusätzlich `order` / `update`, weil eine Bestellung entsteht.
 
+### Artikel
+
+Schritt C3c (Artikel im neuen Backend), erster Teil C3c1: Artikelübersicht und Löschen. Rechte wie im Ext-JS-Backend: Die Liste ist dort das Modul „Artikel > Übersicht“ mit der ACL-Ressource `articlelist`, Löschen verlangt `article` / `delete` (das Ext-JS-Modul blendete die Schaltflächen ohne dieses Recht aus; der Server prüfte dort nichts). Artikel-IDs sind `s_articles.id`, Varianten-IDs `s_articles_details.id`.
+
+### `GET /v1/articles` – Artikel (Varianten)
+
+Angemeldet, Recht `articlelist` / `read`. Liste nach dem Listen-Schema; wie in der Artikelübersicht des Ext-JS-Backends ist jede Zeile eine Variante, `filter[mainVariant]=true` zeigt nur Hauptvarianten (einfache Artikel und Standardvarianten). Felder: `id` (Variante), `articleId`, `number`, `name`, `additionalText` (Variantentext; bei Varianten eines Konfigurator-Artikels ohne eigenen Text die Namen ihrer Optionen in der Reihenfolge der Gruppen, ohne Übersetzung), `supplier` (`id`, `name`), `active` (Artikel), `variantActive`, `mainVariant`, `price` und `pseudoPrice` (Brutto der Kundengruppe `EK` ab Menge 1, wie die Spalte „Preis“ dort; ohne Preis `null`), `tax` (`id`, `name`, `rate`), `inStock`, `stockMin`, `lastStock` (Abverkauf der Variante), `highlight`, `ean`, `supplierNumber`, `added` und `releaseDate` (`YYYY-MM-DD`), `changed` (ISO 8601) sowie für die Info-Spalte `configurator`, `hasImage`, `hasCategory`. Standardsortierung `number`.
+
+- Suche (`q`) in Artikelname, Artikelnummer und Hersteller, wie die Schnellsuche dort.
+- Filter: die Spalten des Schemas, dazu `categoryId` (`eq`, `in`; Kategorie mit Unterkategorien, über `s_articles_categories_ro`), `priceGroup` (`eq`, `in`; Varianten mit Preisen dieser Kundengruppen, z. B. Händlerpreise), `hasImage`, `hasCategory`, `hasBlockPrices` (Staffelpreise) und `configurator`. Damit lassen sich die mitgelieferten Filter des Ext-JS-Moduls nachbilden, z. B. „Abverkauf, nicht auf Lager“ mit `filter[lastStock]=true&filter[inStock][lte]=0`, „Ohne Kategorie“ mit `filter[hasCategory]=false&filter[mainVariant]=true`.
+- Die Abfragesprache und die gespeicherten Filter des Ext-JS-Moduls gibt es in der Admin-API nicht; Preise lassen sich nicht filtern.
+
+### `GET /v1/articles/schema` – Spalten der Artikelliste
+
+Angemeldet, Recht `articlelist` / `read`. Spalten mit Sortierung, Filtern und Suche (siehe „Listen“).
+
+### `GET /v1/articles/filter-options` – Auswahl für die Filter der Artikelliste
+
+Angemeldet, Recht `articlelist` / `read`. `suppliers` (`id`, `name`), `taxes` (`id`, `name`, `rate`) und `customerGroups` (`key`, `name`). Gefiltert wird mit `filter[supplierId]`, `filter[taxId]` und `filter[priceGroup]`.
+
+### `GET /v1/articles/category-options` – Kategorien für den Filter suchen
+
+Angemeldet, Recht `articlelist` / `read`. Pflicht `q` (1 bis 100 Zeichen). Bis zu 50 Kategorien, deren Name `q` enthält, nach Name sortiert, je mit `id`, `name`, `active` und `path` (Namen der übergeordneten Kategorien von oben, ohne die Wurzel). Ersetzt den Kategoriebaum des Ext-JS-Moduls.
+
+### `DELETE /v1/articles/{id}` – Artikel löschen
+
+Angemeldet, Recht `article` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht den Artikel mit allen Varianten über die Artikel-Ressource der REST-API (Preise, Übersetzungen und die übrigen Daten des Artikels mit), wie das Löschen einer Hauptvariante in der Artikelübersicht. Antwort `204`, `404` bei unbekannter ID.
+
+### `POST /v1/articles/delete` – Zeilen der Artikelliste löschen
+
+Angemeldet, Recht `article` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `{"variantIds": [1, 2]}`, bis zu 100 Varianten-IDs. Wie „Markierte löschen“ in der Artikelübersicht: Eine Hauptvariante löscht ihren Artikel mit allen Varianten, jede andere Variante nur sich selbst (Varianten-Ressource der REST-API). Antwort `{"deletedArticles": [...], "deletedVariants": [...], "notFound": [...]}`; Varianten, deren Artikel in derselben Anfrage gelöscht wird, erscheinen nicht noch einmal. Unbekannte IDs sind kein Fehler.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:

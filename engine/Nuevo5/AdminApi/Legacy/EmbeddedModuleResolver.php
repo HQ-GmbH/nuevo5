@@ -35,9 +35,10 @@ final class EmbeddedModuleResolver
 
     /**
      * Modules that open one record directly ("?nuevo5Embed=<menu entry id>&nuevo5Record=<id>"), with the name of
-     * the parameter their Ext JS application reads, e.g. the order module opens the detail window of "orderId".
+     * the parameter their Ext JS application reads, e.g. the order module opens the detail window of "orderId", the
+     * article module (menu entry "Anlegen") the article "articleId" instead of a new one (since C3c1).
      */
-    private const RECORD_PARAMETERS = ['Order/Index' => 'orderId'];
+    private const RECORD_PARAMETERS = ['Order/Index' => 'orderId', 'Article/Detail' => 'articleId'];
 
     public function __construct(private readonly Connection $connection)
     {

@@ -6,7 +6,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 *All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
 
-## [Unreleased] – Stand 2026-12-18
+## [Unreleased] – Stand 2026-12-19
 
 ### Geändert
 - **Composer-Nachlaufskript liegt in `bin/` statt `build/`** (2026-12-18; `bin/composer-post-install.sh`, `composer.json`, `.github/scripts/check-export-archive.sh`)
@@ -45,6 +45,13 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *Orders with invoices, credit notes, cancellations or custom documents are no longer deleted (accounting retention, GoBD).*
 
 ### Hinzugefügt
+- **Neues Backend: Artikelübersicht als Vorschau** (2026-12-19, Roadmap C3c1; `engine/Nuevo5/AdminApi/Controller/ArticleController.php`, `engine/Nuevo5/AdminApi/Legacy/EmbeddedModuleResolver.php`, `engine/Shopware/Components/DependencyInjection/admin-api.xml`, `admin-app/src/views/ArticlesView.vue`, `admin-app/src/articles.ts`, `admin-app/src/legacy.ts`, `admin-app/src/api/types.ts`, `admin-app/src/router.ts`, `admin-app/src/layouts/ShellLayout.vue`, `admin-app/src/i18n/de.ts`, `en.ts`, Tests `tests/Functional/AdminApi/ArticleApiTest.php`, `tests/Functional/AdminApi/EmbeddedModuleResolverTest.php`, `admin-app/tests/articles.test.ts`, `admin-app/tests/legacy.test.ts`; Doku `docs/admin-api/README.md`, `docs/admin-api/openapi.yaml`, `docs/BACKEND-ARCHITEKTUR.md`, `docs/handbuch/STICHPUNKTE.md`, `docs/ROADMAP.md`, `FEATURELISTE.md`).
+  - Seite „Artikel (Vorschau)“ wie „Artikel > Übersicht“ im klassischen Backend: eine Zeile je Variante, „Varianten anzeigen“ (sonst nur Hauptvarianten), Standardspalten mit Info-Spalte (ohne Bild, Konfigurator, ohne Kategorie), neun wählbare weitere Spalten, Suche in Name, Nummer und Hersteller, Filter (Hersteller, Kategorie mit Unterkategorien, Steuer, Kundengruppe mit eigenen Preisen, Lagerbestand höchstens, EAN, Herstellernummer, angelegt von/bis, Ja/Nein-Filter), Sortierung, Seitengröße, Löschen einzeln und mehrerer Zeilen. Das Stiftsymbol öffnet den Artikel im klassischen Artikelmodul.
+  - Neue Endpunkte der Admin-API: `GET /v1/articles`, `/v1/articles/schema`, `/v1/articles/filter-options`, `/v1/articles/category-options`, `DELETE /v1/articles/{id}`, `POST /v1/articles/delete` (bis 100 Zeilen; Hauptvariante löscht den Artikel, andere Varianten nur sich). Rechte: Liste `articlelist` lesen, Löschen `article` löschen (im Ext-JS-Modul prüfte der Server beim Löschen kein Recht). Gelöscht wird über die Artikel- bzw. Varianten-Ressource der REST-API.
+  - Kompatibilitätsmodus: Der Menüeintrag „Artikel > Anlegen“ öffnet mit `nuevo5Record` einen vorhandenen Artikel (`articleId`).
+  - Nicht übernommen: Abfragesprache und gespeicherte Filter, Zeilen- und Massenbearbeitung, Sicherungen und geteilte Ansicht der Ext-JS-Übersicht (bleiben im klassischen Modul, geplant als C3c12); Elasticsearch-Suche des Backends.
+  - Teilschritte C3c1 bis C3c12 für das Artikelmodul in `docs/BACKEND-ARCHITEKTUR.md` festgelegt.
+  *New backend: article overview (preview) with variants, filters, search, sorting, column choice and deletion; new Admin API endpoints under /v1/articles; plan of steps C3c1 to C3c12.*
 - **Prüfskripte für die Testshops nach einem Update** (2026-12-18; `build/testshop/`, nicht im Release-Archiv)
   - `storefront.py`: Startseite, Suche, Artikelseite, Warenkorb, Registrierung eines Testkunden und eine echte Bestellung mit Vorkasse.
   - `admin.py`: Anmeldung (Admin-API und Ext-JS-Backend in einer Sitzung), Artikel anlegen, bearbeiten und löschen, Theme-Einstellung ändern und speichern, Cache leeren und Theme kompilieren (der vorherige Wert wird danach wiederhergestellt), Bestellung im neuen Backend bearbeiten (Status, Kommentar, Sendungsnummer, Rechnung, PDF), Kunden, abgebrochene Bestellungen und GPSR-Status.
