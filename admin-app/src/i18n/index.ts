@@ -11,6 +11,8 @@ import articleCategoriesImages from './articleCategoriesImages';
 import articleVariants from './articleVariants';
 // Tabs of the article page with their own endpoints (C3c7 to C3c9)
 import articleTabs from './articleTabs';
+// Translations, SEO and preview of the article page (C3c10)
+import articleTranslations from './articleTranslations';
 // ESD and statistic of the article page (C3c11)
 import articleEsdStatistic from './articleEsdStatistic';
 
@@ -29,7 +31,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic },
   },
 });

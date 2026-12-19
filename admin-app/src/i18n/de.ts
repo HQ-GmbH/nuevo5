@@ -800,7 +800,7 @@ export default {
     back: 'Zur Übersicht',
     classic: 'Im klassischen Modul öffnen',
     classicTitle: 'Weitere Bereiche',
-    classicHint: 'SEO, Übersetzungen und die übrigen Reiter bearbeiten Sie vorerst im klassischen Artikelmodul.',
+    classicHint: 'Was hier noch fehlt, etwa Reiter von Plugins oder einzelne Angaben je Variante, bearbeiten Sie vorerst im klassischen Artikelmodul.',
     duplicate: 'Duplizieren',
     duplicated: 'Kopie mit der Artikelnummer {number} angelegt.',
     duplicatedConfigurator: 'Kopie mit der Artikelnummer {number} angelegt. Sie hat den Konfigurator, aber noch keine Varianten: Erzeugen Sie sie im Bereich „Varianten“.',
