@@ -39,19 +39,25 @@
 
         {* Review author name *}
         {block name='frontend_detail_comment_input_name'}
-            <input name="sVoteName" type="text" value="{$sFormData.sVoteName|escape}" class="review--field{if $sErrorFlag.sVoteName} has--error{/if}" aria-label="{s name="DetailCommentLabelName"}{/s}" placeholder="{s name="DetailCommentLabelName"}{/s}" />
+            <label for="comment_sVoteName" class="field--label">{s name="DetailCommentLabelName"}{/s}</label>
+            <input id="comment_sVoteName"{if $sErrorFlag.sVoteName} aria-invalid="true" aria-describedby="comment_sVoteName--error"{/if} name="sVoteName" type="text" value="{$sFormData.sVoteName|escape}" class="review--field{if $sErrorFlag.sVoteName} has--error{/if}" />
+            {if $sErrorFlag.sVoteName}{include file="frontend/_includes/form_field_error.tpl" fieldId="comment_sVoteName" message=$sErrorFlag.sVoteName}{/if}
         {/block}
 
         {* Reviewer email address *}
         {block name='frontend_detail_comment_input_mail'}
             {if {config name="OptinVote"} == true}
-                <input name="sVoteMail" type="email" value="{$sFormData.sVoteMail|escape}" class="review--field{if $sErrorFlag.sVoteMail} has--error{/if}" aria-label="{s name="DetailCommentLabelMail"}{/s}" placeholder="{s name="DetailCommentLabelMail"}{/s}*" required="required" aria-required="true" />
+                <label for="comment_sVoteMail" class="field--label">{s name="DetailCommentLabelMail"}{/s}*</label>
+                <input id="comment_sVoteMail"{if $sErrorFlag.sVoteMail} aria-invalid="true" aria-describedby="comment_sVoteMail--error"{/if} name="sVoteMail" type="email" value="{$sFormData.sVoteMail|escape}" class="review--field{if $sErrorFlag.sVoteMail} has--error{/if}" required="required" aria-required="true" />
+                {if $sErrorFlag.sVoteMail}{include file="frontend/_includes/form_field_error.tpl" fieldId="comment_sVoteMail" message=$sErrorFlag.sVoteMail}{/if}
             {/if}
         {/block}
 
         {* Review summary *}
         {block name='frontend_detail_comment_input_summary'}
-            <input name="sVoteSummary" type="text" value="{$sFormData.sVoteSummary|escape}" id="sVoteSummary" class="review--field{if $sErrorFlag.sVoteSummary} has--error{/if}" aria-label="{s name="DetailCommentLabelSummary"}{/s}" placeholder="{s name="DetailCommentLabelSummary"}{/s}*" required="required" aria-required="true" />
+            <label for="sVoteSummary" class="field--label">{s name="DetailCommentLabelSummary"}{/s}*</label>
+            <input{if $sErrorFlag.sVoteSummary} aria-invalid="true" aria-describedby="sVoteSummary--error"{/if} name="sVoteSummary" type="text" value="{$sFormData.sVoteSummary|escape}" id="sVoteSummary" class="review--field{if $sErrorFlag.sVoteSummary} has--error{/if}" required="required" aria-required="true" />
+            {if $sErrorFlag.sVoteSummary}{include file="frontend/_includes/form_field_error.tpl" fieldId="sVoteSummary" message=$sErrorFlag.sVoteSummary}{/if}
         {/block}
 
         {* Review Rating *}
@@ -74,7 +80,9 @@
 
         {* Review text *}
         {block name='frontend_detail_comment_input_text'}
-            <textarea name="sVoteComment" placeholder="{s name="DetailCommentPlaceholderText"}{/s}" cols="3" rows="2" class="review--field{if $sErrorFlag.sVoteComment} has--error{/if}" aria-label="{s name="DetailCommentPlaceholderText"}{/s}">{$sFormData.sVoteComment|escape}</textarea>
+            <label for="comment_sVoteComment" class="field--label">{s name="DetailCommentPlaceholderText"}{/s}</label>
+            <textarea id="comment_sVoteComment"{if $sErrorFlag.sVoteComment} aria-invalid="true" aria-describedby="comment_sVoteComment--error"{/if} name="sVoteComment" cols="3" rows="2" class="review--field{if $sErrorFlag.sVoteComment} has--error{/if}">{$sFormData.sVoteComment|escape}</textarea>
+            {if $sErrorFlag.sVoteComment}{include file="frontend/_includes/form_field_error.tpl" fieldId="comment_sVoteComment" message=$sErrorFlag.sVoteComment}{/if}
         {/block}
 
         {* Captcha *}

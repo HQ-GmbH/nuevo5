@@ -6,8 +6,8 @@
           class="table--add-product add-product--form block-group">
 
         {block name='frontend_checkout_cart_footer_add_product_field'}
-            <input name="sAdd" class="add-product--field block" type="text"
-                   placeholder="{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}"/>
+            <label for="add-product--field" class="field--label add-product--label">{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}</label>
+            <input name="sAdd" id="add-product--field" class="add-product--field block" type="text"/>
         {/block}
 
         {block name='frontend_checkout_cart_footer_add_product_button'}
@@ -39,9 +39,8 @@
 
                         <div class="add-voucher--panel {if {config name="showVoucherModeForCart"} == 1}is--hidden {/if}block-group">
                             {block name='frontend_checkout_cart_footer_add_voucher_field'}
-                                {s name="CheckoutFooterAddVoucherLabelInline" assign="snippetCheckoutFooterAddVoucherLabelInline"}{/s}
-                                <input type="text" class="add-voucher--field is--medium block" name="sVoucher"
-                                       placeholder="{$snippetCheckoutFooterAddVoucherLabelInline|escape}"/>
+                                <label for="add-voucher--field" class="field--label add-voucher--label">{s name="CheckoutFooterAddVoucherLabelInline"}{/s}</label>
+                                <input type="text" id="add-voucher--field" class="add-voucher--field is--medium block" name="sVoucher"/>
                             {/block}
 
                             {block name='frontend_checkout_cart_footer_add_voucher_button'}

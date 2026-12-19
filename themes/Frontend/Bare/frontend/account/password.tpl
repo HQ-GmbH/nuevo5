@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Main content *}
@@ -41,12 +43,13 @@
                             {block name="frontend_account_password_reset_content"}
                                 <div class="password-reset--form-content panel--body is--wide is--align-center">
                                     <p>
-                                        <input name="email"
+                                        <label for="password_email" class="field--label">{s name='PasswordPlaceholderMail'}{/s}</label>
+                                        <input id="password_email"{if $sErrorFlag.email} aria-invalid="true" aria-describedby="password_email--error"{/if} name="email"
                                                type="email"
                                                required="required"
                                                aria-required="true"
-                                               class="password-reset--input{if $sErrorFlag.email} has--error{/if}"
-                                               placeholder="{s name='PasswordPlaceholderMail'}{/s}"/>
+                                               class="password-reset--input{if $sErrorFlag.email} has--error{/if}"/>
+                                        {if $sErrorFlag.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="password_email" message=$sErrorFlag.email}{/if}
                                     </p>
                                     <p>{s name="PasswordText"}{/s}</p>
                                 </div>

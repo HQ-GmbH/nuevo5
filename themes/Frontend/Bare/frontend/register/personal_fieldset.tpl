@@ -21,8 +21,9 @@
                     {else}
                         <div class="register--customertype">
                             {if {config name="showCompanySelectField"} == 0}
+                                <label for="register_personal_customer_type" class="field--label">{s name='RegisterPersonalLabelType'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                                 <div class="select-field">
-                                    <select aria-label="{s name='RegisterPersonalLabelType'}{/s}" id="register_personal_customer_type"
+                                    <select{if isset($error_flags.customer_type)} aria-invalid="true" aria-describedby="register_personal_customer_type--error"{/if} id="register_personal_customer_type"
                                             name="register[personal][customer_type]"
                                             required="required"
                                             aria-required="true"
@@ -41,6 +42,7 @@
                                         </option>
                                     </select>
                                 </div>
+                                {if isset($error_flags.customer_type)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_personal_customer_type" message=$error_flags.customer_type}{/if}
                             {elseif {config name="showCompanySelectField"} == 2}
                                 {* Register as a business customer*}
                                 <div class="select-field is--hidden">
@@ -65,8 +67,9 @@
                     {if {config name="shopSalutationRequired"}}
                         {getSalutations variable="salutations"}
 
+                        <label for="salutation" class="field--label">{s name='RegisterPlaceholderSalutation'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                         <div class="register--salutation field--select select-field">
-                            <select aria-label="{s name='RegisterPlaceholderSalutation'}{/s}" name="register[personal][salutation]"
+                            <select{if isset($error_flags.salutation)} aria-invalid="true" aria-describedby="salutation--error"{/if} name="register[personal][salutation]"
                                     id="salutation"
                                     required="required"
                                     aria-required="true"
@@ -83,6 +86,7 @@
                                 {/foreach}
                             </select>
                         </div>
+                        {if isset($error_flags.salutation)}{include file="frontend/_includes/form_field_error.tpl" fieldId="salutation" message=$error_flags.salutation}{/if}
                     {/if}
                 {/block}
 
@@ -90,13 +94,14 @@
                 {block name='frontend_register_personal_fieldset_input_title'}
                     {if {config name="displayprofiletitle"}}
                         <div class="register--title">
-                            <input autocomplete="section-personal title"
+                            <label for="title" class="field--label">{s name='RegisterPlaceholderTitle'}{/s}</label>
+                            <input{if isset($error_flags.title)} aria-invalid="true" aria-describedby="title--error"{/if} autocomplete="section-personal title"
                                    name="register[personal][title]"
                                    type="text"
-                                   placeholder="{s name='RegisterPlaceholderTitle'}{/s}"
                                    id="title"
                                    value="{$form_data.title|escape}"
                                    class="register--field{if isset($error_flags.title)} has--error{/if}" />
+                            {if isset($error_flags.title)}{include file="frontend/_includes/form_field_error.tpl" fieldId="title" message=$error_flags.title}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -104,29 +109,31 @@
                 {* Firstname *}
                 {block name='frontend_register_personal_fieldset_input_firstname'}
                     <div class="register--firstname">
-                        <input autocomplete="section-personal given-name"
+                        <label for="firstname" class="field--label">{s name='RegisterPlaceholderFirstname'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <input{if isset($error_flags.firstname)} aria-invalid="true" aria-describedby="firstname--error"{/if} autocomplete="section-personal given-name"
                                name="register[personal][firstname]"
                                type="text"
                                required="required"
                                aria-required="true"
-                               placeholder="{s name='RegisterPlaceholderFirstname'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                id="firstname"
                                value="{$form_data.firstname|escape}"
                                class="register--field is--required{if isset($error_flags.firstname)} has--error{/if}" />
+                        {if isset($error_flags.firstname)}{include file="frontend/_includes/form_field_error.tpl" fieldId="firstname" message=$error_flags.firstname}{/if}
                     </div>
                 {/block}
 
                 {* Lastname *}
                 {block name='frontend_register_personal_fieldset_input_lastname'}
                     <div class="register--lastname">
-                        <input autocomplete="section-personal family-name"
+                        <label for="lastname" class="field--label">{s name='RegisterPlaceholderLastname'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <input{if isset($error_flags.lastname)} aria-invalid="true" aria-describedby="lastname--error"{/if} autocomplete="section-personal family-name"
                                name="register[personal][lastname]"
                                type="text"
                                required="required"
                                aria-required="true"
-                               placeholder="{s name='RegisterPlaceholderLastname'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                id="lastname" value="{$form_data.lastname|escape}"
                                class="register--field is--required{if isset($error_flags.lastname)} has--error{/if}" />
+                        {if isset($error_flags.lastname)}{include file="frontend/_includes/form_field_error.tpl" fieldId="lastname" message=$error_flags.lastname}{/if}
                     </div>
                 {/block}
 
@@ -157,28 +164,30 @@
                     {* E-Mail *}
                     {block name='frontend_register_personal_fieldset_input_mail'}
                         <div class="register--email">
-                            <input autocomplete="section-personal email"
+                            <label for="register_personal_email" class="field--label">{s name='RegisterPlaceholderMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                            <input{if isset($error_flags.email)} aria-invalid="true" aria-describedby="register_personal_email--error"{/if} autocomplete="section-personal email"
                                    name="register[personal][email]"
                                    type="email"
                                    required="required"
                                    aria-required="true"
-                                   placeholder="{s name='RegisterPlaceholderMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                    id="register_personal_email"
                                    value="{$form_data.email|escape}"
                                    class="register--field email is--required{if isset($error_flags.email)} has--error{/if}" />
+                            {if isset($error_flags.email)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_personal_email" message=$error_flags.email}{/if}
                         </div>
 
                         {if {config name="doubleEmailValidation"}}
                             <div class="register--emailconfirm">
-                                <input autocomplete="section-personal email"
+                                <label for="register_personal_emailConfirmation" class="field--label">{s name='RegisterPlaceholderMailConfirmation'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.emailConfirmation)} aria-invalid="true" aria-describedby="register_personal_emailConfirmation--error"{/if} autocomplete="section-personal email"
                                        name="register[personal][emailConfirmation]"
                                        type="email"
                                        required="required"
                                        aria-required="true"
-                                       placeholder="{s name='RegisterPlaceholderMailConfirmation'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                        id="register_personal_emailConfirmation"
                                        value="{$form_data.emailConfirmation|escape}"
                                        class="register--field emailConfirmation is--required{if isset($error_flags.emailConfirmation)} has--error{/if}" />
+                                {if isset($error_flags.emailConfirmation)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_personal_emailConfirmation" message=$error_flags.emailConfirmation}{/if}
                             </div>
                         {/if}
                     {/block}
@@ -189,14 +198,15 @@
                         {* Password *}
                         {block name='frontend_register_personal_fieldset_input_password'}
                             <div class="register--password">
-                                <input name="register[personal][password]"
+                                <label for="register_personal_password" class="field--label">{s name='RegisterPlaceholderPassword'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.password)} aria-invalid="true" aria-describedby="register_personal_password--error"{/if} name="register[personal][password]"
                                        type="password"
                                        autocomplete="new-password"
                                        required="required"
                                        aria-required="true"
-                                       placeholder="{s name='RegisterPlaceholderPassword'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                        id="register_personal_password"
                                        class="register--field password is--required{if isset($error_flags.password)} has--error{/if}" />
+                                {if isset($error_flags.password)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_personal_password" message=$error_flags.password}{/if}
                             </div>
                         {/block}
 
@@ -204,13 +214,14 @@
                         {block name='frontend_register_personal_fieldset_input_password_confirm'}
                             {if {config name="doublePasswordValidation"}}
                                 <div class="register--passwordconfirm">
-                                    <input name="register[personal][passwordConfirmation]"
+                                    <label for="register_personal_passwordConfirmation" class="field--label">{s name='RegisterPlaceholderPasswordRepeat'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                    <input{if isset($error_flags.passwordConfirmation)} aria-invalid="true" aria-describedby="register_personal_passwordConfirmation--error"{/if} name="register[personal][passwordConfirmation]"
                                            type="password"
                                            autocomplete="new-password"
                                            aria-required="true"
-                                           placeholder="{s name='RegisterPlaceholderPasswordRepeat'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                            id="register_personal_passwordConfirmation"
                                            class="register--field passwordConfirmation is--required{if isset($error_flags.passwordConfirmation)} has--error{/if}" />
+                                    {if isset($error_flags.passwordConfirmation)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_personal_passwordConfirmation" message=$error_flags.passwordConfirmation}{/if}
                                 </div>
                             {/if}
                         {/block}
@@ -228,13 +239,14 @@
                 {block name='frontend_register_personal_fieldset_input_phone'}
                     {if {config name="showPhoneNumberField"}}
                         <div class="register--phone">
-                            <input autocomplete="section-personal tel"
+                            <label for="phone" class="field--label">{s name='RegisterPlaceholderPhone'}{/s}{if {config name="requirePhoneField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                            <input{if isset($error_flags.phone) && {config name="requirePhoneField"}} aria-invalid="true" aria-describedby="phone--error"{/if} autocomplete="section-personal tel"
                                    name="register[personal][phone]"
                                    type="tel"{if {config name="requirePhoneField"}} required="required" aria-required="true"{/if}
-                                   placeholder="{s name='RegisterPlaceholderPhone'}{/s}{if {config name="requirePhoneField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}"
                                    id="phone"
                                    value="{$form_data.phone|escape}"
                                    class="register--field{if {config name="requirePhoneField"}} is--required{/if}{if isset($error_flags.phone) && {config name="requirePhoneField"}} has--error{/if}" />
+                            {if isset($error_flags.phone) && {config name="requirePhoneField"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="phone" message=$error_flags.phone}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -245,7 +257,7 @@
                         <div class="register--birthdate">
                             <label for="register_personal_birthdate" class="birthday--label">{s name='RegisterPlaceholderBirthday'}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
                             {if {config name="birthdaySingleField"}}
-                                <input type="text" name="register[personal][birthday]"
+                                <input type="text" id="register_personal_birthdate" name="register[personal][birthday]"
                                     {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
                                        data-datepicker="true"
                                        class="datepicker text profile--field {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"

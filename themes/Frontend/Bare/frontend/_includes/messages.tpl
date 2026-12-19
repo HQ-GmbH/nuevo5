@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. *}
 {**
  *  Global messages template
  *
@@ -90,7 +92,8 @@
 
 {* Messages container *}
 {block name="frontend_global_messages_container"}
-    <div class="alert is--{$type}{if $hasBorderRadius && $hasBorderRadius === true} is--rounded{/if}{if $isVisible === false} is--hidden{/if}">
+    {* nuevo5 (R5, WCAG 4.1.3): errors are announced as alert, success messages as status *}
+    <div class="alert is--{$type}{if $hasBorderRadius && $hasBorderRadius === true} is--rounded{/if}{if $isVisible === false} is--hidden{/if}"{if $type == 'error'} role="alert"{elseif $type == 'success'} role="status"{/if}>
 
         {* Icon to remove the message *}
         {block name="frontend_global_messages_icon_remove"}
@@ -101,7 +104,7 @@
 
         {* Icon column *}
         {block name="frontend_global_messages_icon"}
-            <div class="alert--icon">
+            <div class="alert--icon" aria-hidden="true">
                 <i class="icon--element {$iconCls}"></i>
             </div>
         {/block}

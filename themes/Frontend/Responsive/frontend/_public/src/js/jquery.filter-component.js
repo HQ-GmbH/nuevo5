@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 (function($, window, document, undefined) {
     'use strict';
 
@@ -615,9 +617,88 @@
 
             if (me.type != 'value') {
                 me._on(me.$title, 'click', $.proxy(me.toggleCollapse, me, true));
+
+                // nuevo5 (R5, WCAG 2.1.1, 4.1.2): the title opens and closes the panel with the keyboard.
+                me.initTitleAccessibility();
+                me._on(me.$title, 'keydown', $.proxy(me.onTitleKeyDown, me));
+                me._on(me.$el, 'keydown', $.proxy(me.onPanelKeyDown, me));
             }
 
             $.publish('plugin/swFilterComponent/onRegisterEvents', [me]);
+        },
+
+        /**
+         * nuevo5 (R5): the panel title is a button (<button> in the templates; role="button" for titles of other
+         * templates) with aria-expanded and aria-controls pointing to the panel content.
+         */
+        initTitleAccessibility: function() {
+            var me = this,
+                $content = me.$el.find('.filter-panel--content').first(),
+                id = $content.attr('id');
+
+            if (!me.$title.length) {
+                return;
+            }
+
+            if (!me.$title.is('button')) {
+                me.$title.attr({
+                    'role': 'button',
+                    'tabindex': '0'
+                });
+            }
+
+            if ($content.length) {
+                if (!id) {
+                    id = 'filter-panel--content-' + String(me.facetName || me.$el.attr('data-field-name') || $.guid++).replace(/[^A-Za-z0-9_-]/g, '-');
+                    $content.attr('id', id);
+                }
+                me.$title.attr('aria-controls', id);
+            }
+
+            me.updateTitleState();
+        },
+
+        /**
+         * nuevo5 (R5): aria-expanded of the title follows the open state of the panel.
+         */
+        updateTitleState: function() {
+            var me = this;
+
+            me.$title.attr('aria-expanded', me.$el.hasClass(me.opts.collapseCls) ? 'true' : 'false');
+        },
+
+        /**
+         * nuevo5 (R5): Enter and Space on a title with role="button" (a <button> does this itself).
+         *
+         * @param {jQuery.Event} event
+         */
+        onTitleKeyDown: function(event) {
+            var me = this;
+
+            if (me.$title.is('button') || !$.a11y || !$.a11y.isActivationKey(event)) {
+                return;
+            }
+
+            event.preventDefault();
+            me.toggleCollapse();
+        },
+
+        /**
+         * nuevo5 (R5): Escape closes an open panel and returns the focus to its title.
+         *
+         * @param {jQuery.Event} event
+         */
+        onPanelKeyDown: function(event) {
+            var me = this;
+
+            if ((event.key !== 'Escape' && event.key !== 'Esc' && event.keyCode !== 27) || !me.$el.hasClass(me.opts.collapseCls)) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            me.close();
+            me.$title.trigger('focus');
         },
 
         /**
@@ -668,9 +749,11 @@
 
             if (closeSiblings) {
                 me.$siblings.removeClass(me.opts.collapseCls);
+                me.$siblings.find(me.opts.titleSelector).filter('[aria-expanded]').attr('aria-expanded', 'false');
             }
 
             me.$el.addClass(me.opts.collapseCls);
+            me.updateTitleState();
 
             $.publish('plugin/swFilterComponent/onOpen', [me]);
         },
@@ -682,6 +765,7 @@
             var me = this;
 
             me.$el.removeClass(me.opts.collapseCls);
+            me.updateTitleState();
 
             $.publish('plugin/swFilterComponent/onClose', [me]);
         },

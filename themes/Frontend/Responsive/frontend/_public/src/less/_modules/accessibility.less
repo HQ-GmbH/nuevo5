@@ -1,0 +1,270 @@
+/*
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+/*
+Accessibility
+==========================================
+Roadmap R5 (WCAG 2.1 AA): visible keyboard focus, visible labels and error texts at form fields, dialogs of the
+off-canvas menus, keyboard operation of the product filter, reflow up to 320 px. Imported last in modules.less,
+so that it wins against older rules that remove the focus outline. Not configurable (docs/ROADMAP.md, R5).
+*/
+
+// Colour of the focus indicator: the dark text colour reaches at least 3:1 against white and the light greys of
+// the theme (WCAG 1.4.11, 2.4.7).
+@a11y-focus-color: @text-color-dark;
+@a11y-focus-width: 3px;
+
+// Visually hidden, but read by screen readers (live region, texts only for assistive technology).
+.a11y--live-region,
+.is--visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/*
+Focus (WCAG 2.4.7)
+------------------------------------------
+Every element focused with the keyboard gets a clearly visible outline. Older rules with "outline: none" on :focus
+stay effective for mouse clicks, because :focus-visible only applies to keyboard focus (and text fields).
+*/
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[tabindex],
+[role="button"],
+[role="slider"],
+[contenteditable="true"] {
+    &:focus-visible {
+        outline: @a11y-focus-width solid @a11y-focus-color !important;
+        outline-offset: 2px !important;
+    }
+}
+
+// Containers that only receive the focus programmatically (dialog, error summary) do not need an outline.
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+    outline: none !important;
+}
+
+// Custom checkboxes and radio buttons: the native input is transparent, so the visible box shows the focus.
+.checkbox input[type="checkbox"]:focus-visible ~ .checkbox--state,
+.filter-panel--checkbox input:focus-visible ~ .input--state,
+.filter-panel--radio input:focus-visible ~ .input--state,
+.input-type--media input:focus-visible ~ .filter-panel--label {
+    outline: @a11y-focus-width solid @a11y-focus-color;
+    outline-offset: 2px;
+}
+
+/*
+Forms (WCAG 1.3.1, 3.3.1, 3.3.2)
+------------------------------------------
+Visible labels above the fields, error texts at the field (not only red), error summary above the form.
+*/
+.field--label {
+    .unitize(margin-bottom, 4);
+    .unitize(font-size, 14);
+    display: block;
+    font-weight: @font-bold-weight;
+    color: @label-color;
+    line-height: 1.4;
+}
+
+.field--error {
+    .unitize-margin(-4, 0, 12, 0);
+    .unitize(font-size, 13);
+    display: block;
+    font-weight: @font-bold-weight;
+    color: darken(@highlight-error, 8%);
+    line-height: 1.4;
+
+    [class^="icon--"] {
+        .unitize(font-size, 10);
+        .unitize(margin-right, 4);
+    }
+}
+
+// The prefix "Fehler:" is for screen readers and makes the message recognisable without colour.
+.field--error-prefix {
+    .unitize(margin-right, 2);
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+    border-width: 2px;
+}
+
+.error-summary {
+    display: block;
+}
+
+// Zip code and city side by side, each with its own label.
+.register--zip-city,
+.address--zip-city,
+.newsletter--zip-city,
+.profile--zip-city {
+    .clearfix();
+
+    .field--group {
+        width: 70%;
+        float: left;
+
+        &.is--zipcode {
+            width: 28%;
+        }
+
+        &:first-child {
+            margin-right: 2%;
+        }
+
+        > input {
+            width: 100% !important;
+            float: none !important;
+            margin-right: 0 !important;
+        }
+    }
+}
+
+// Labels of the inline forms in the cart (voucher, add product) and the comment on the confirm page.
+.add-voucher--label,
+.add-product--label,
+.user-comment--label {
+    font-weight: @font-bold-weight;
+}
+
+.newsletter--form .newsletter--label {
+    .unitize(margin-bottom, 6);
+}
+
+/*
+Off-canvas dialogs (WCAG 2.1.2, 2.4.3)
+------------------------------------------
+A closed off-canvas menu (mobile menu, off-canvas cart, filter on small screens) is hidden from keyboard and
+screen readers. "visibility" switches at the end of the slide-out transition and at the start of the slide-in.
+*/
+.off-canvas.is--active:not(.is--open) {
+    visibility: hidden;
+}
+
+.off-canvas.is--active.is--open {
+    visibility: visible;
+}
+
+/*
+Product filter (WCAG 2.1.1, 4.1.2)
+------------------------------------------
+The panel titles are buttons; the content of a closed panel cannot be reached with Tab.
+*/
+button.filter-panel--title {
+    width: 100%;
+    border: 0 none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+}
+
+.filter-panel:not(.is--collapsed) .filter-panel--content {
+    visibility: hidden;
+}
+
+// The flyout clips its content (overflow: hidden), so the outline of the title lies inside.
+.filter-panel--title:focus-visible {
+    outline-offset: -3px !important;
+}
+
+.filter--active[role="button"] {
+    cursor: pointer;
+}
+
+.range-slider--handle[role="slider"]:focus-visible {
+    outline-offset: 1px !important;
+}
+
+/*
+Reflow and zoom (WCAG 1.4.4, 1.4.10)
+------------------------------------------
+Up to 320 CSS pixels width (400 % zoom of 1280 px) long words, e-mail addresses and product names wrap instead of
+being cut off or causing horizontal scrolling.
+*/
+.content-main,
+.panel--body,
+.product--title,
+.product--name,
+.alert--content,
+.field--error {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+img,
+video,
+iframe {
+    max-width: 100%;
+}
+
+@media screen and (max-width: 400px) {
+    .field--group,
+    .field--group.is--zipcode {
+        width: 100%;
+        float: none;
+    }
+
+    .register--zip-city,
+    .address--zip-city,
+    .newsletter--zip-city,
+    .profile--zip-city {
+        .field--group:first-child {
+            margin-right: 0;
+        }
+    }
+}
+
+/*
+Alerts (WCAG 1.4.3)
+------------------------------------------
+Light background mixed from the highlight colour and dark text, independent of how light the highlight colour is.
+*/
+.alert {
+    &.is--success {
+        color: darken(@highlight-success, 12%);
+        background: mix(@highlight-success, #FFFFFF, 12%);
+    }
+
+    &.is--info {
+        color: darken(@highlight-info, 12%);
+        background: mix(@highlight-info, #FFFFFF, 12%);
+    }
+
+    &.is--warning {
+        color: darken(@highlight-notice, 8%);
+        background: mix(@highlight-notice, #FFFFFF, 12%);
+    }
+
+    &.is--error {
+        color: darken(@highlight-error, 8%);
+        background: mix(@highlight-error, #FFFFFF, 12%);
+    }
+}

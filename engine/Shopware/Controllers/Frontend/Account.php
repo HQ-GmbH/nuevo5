@@ -644,6 +644,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
     public function profileAction()
     {
         $errorFlags = [];
+        $errorFieldMessages = [];
         $errorMessages = [];
         $postData = $this->Request()->getPost() ?: [];
 
@@ -673,7 +674,12 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
         if ($this->Request()->getParam('errors')) {
             foreach ($this->Request()->getParam('errors') as $error) {
                 $message = $this->View()->fetch('string:' . $error->getMessage());
-                $errorFlags[$error->getOrigin()->getName()] = true;
+                $fieldName = $error->getOrigin()->getName();
+                $errorFlags[$fieldName] = true;
+                // nuevo5 (R5, WCAG 3.3.1): message per field, shown at the field (frontend/account/profile.tpl)
+                if ($message !== '') {
+                    $errorFieldMessages[$fieldName] = $message;
+                }
                 $errorMessages[] = $message;
             }
 
@@ -682,6 +688,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
 
         $this->View()->assign('form_data', $formData);
         $this->View()->assign('errorFlags', $errorFlags);
+        $this->View()->assign('errorFieldMessages', $errorFieldMessages);
         $this->View()->assign('errorMessages', $errorMessages);
         $this->View()->assign('success', $this->Request()->getParam('success'));
         $this->View()->assign('section', $this->Request()->getParam('section'));

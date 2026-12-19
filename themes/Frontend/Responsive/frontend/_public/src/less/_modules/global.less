@@ -162,7 +162,8 @@ blockquote {
 
 .is--dark { color: @text-color-dark !important; }
 .is--light { color: darken(@gray-dark, 20%) !important; }
-.is--soft { color: @gray-dark !important; }
+// nuevo5 (R5, WCAG 1.4.3): readable text colour (before: @gray-dark, 1.4:1 on white)
+.is--soft { color: @text-color !important; }
 
 .is--fluid { width: 100% !important; }
 

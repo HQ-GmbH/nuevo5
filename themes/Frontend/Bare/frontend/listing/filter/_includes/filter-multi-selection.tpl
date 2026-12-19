@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/listing/listing_actions"}
 
 {block name="frontend_listing_filter_facet_multi_selection"}
@@ -10,9 +12,10 @@
             <div class="filter-panel--flyout">
 
                 {block name="frontend_listing_filter_facet_multi_selection_title"}
-                    <label class="filter-panel--title" for="{$facet->getFieldName()|escape:'htmlall'}" title="{$facet->getLabel()|escape:'htmlall'}">
+                    {* nuevo5 (R5, WCAG 2.1.1): the title is a button that opens and closes the panel *}
+                    <button type="button" class="filter-panel--title" title="{$facet->getLabel()|escape:'htmlall'}">
                         {$facet->getLabel()|escape}
-                    </label>
+                    </button>
                 {/block}
 
                 {block name="frontend_listing_filter_facet_multi_selection_icon"}

@@ -29,6 +29,12 @@
         <a class="skip-link" href="#content">{s name="IndexSkipToContent"}{/s}</a>
     {/block}
 
+    {* nuevo5 (R5, WCAG 4.1.3): region for status messages, e.g. "added to the cart" or the number of products
+       after filtering; filled by jquery.accessibility.js ($.a11y.announce) *}
+    {block name='frontend_index_live_region'}
+        <div class="a11y--live-region" id="a11y--status" role="status" aria-live="polite" aria-atomic="true"></div>
+    {/block}
+
     {block name="frontend_index_page_wrap"}
         <div class="page-wrap">
 
@@ -250,6 +256,12 @@
                 };
                 var controller = controller || {$controllerData|json_encode};
                 var snippets = snippets || { "noCookiesNotice": {s json="true" name='IndexNoCookiesNotice'}{/s} };
+                {* nuevo5 (R5): texts for screen readers, used by jquery.accessibility.js *}
+                var a11ySnippets = a11ySnippets || {
+                    "cartAdded": {s json="true" name='A11yCartAdded' namespace='frontend/index/accessibility'}{/s},
+                    "filterResults": {s json="true" name='A11yFilterResults' namespace='frontend/index/accessibility'}{/s},
+                    "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s}
+                };
                 var themeConfig = themeConfig || {$themeConfig|json_encode};
                 var lastSeenProductsConfig = lastSeenProductsConfig || {$lastSeenProductsConfig|json_encode};
                 var csrfConfig = csrfConfig || {$csrfConfig|json_encode};

@@ -615,7 +615,8 @@
                                         <form method="post" action="{url action='addArticle' sTargetAction=$sTargetAction}" class="table--add-product add-product--form block-group">
 
                                             {block name='frontend_checkout_confirm_add_product_field'}
-                                                <input name="sAdd" class="add-product--field block" type="text" placeholder="{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}" />
+                                                <label for="confirm--add-product-field" class="field--label add-product--label">{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}</label>
+                                                <input name="sAdd" id="confirm--add-product-field" class="add-product--field block" type="text" />
                                             {/block}
 
                                             {block name='frontend_checkout_confirm_add_product_button'}
@@ -630,7 +631,8 @@
                         {* Additional customer comment for the order *}
                         {block name='frontend_checkout_confirm_comment'}
                             <div class="feature--user-comment block">
-                                <textarea class="user-comment--field" data-storage-field="true" data-storageKeyName="sComment" rows="5" cols="20" placeholder="{s name="ConfirmPlaceholderComment" namespace="frontend/checkout/confirm"}{/s}" data-pseudo-text="true" data-selector=".user-comment--hidden">{$sComment|escape}</textarea>
+                                <label for="confirm--user-comment" class="field--label user-comment--label">{s name="ConfirmPlaceholderComment" namespace="frontend/checkout/confirm"}{/s}</label>
+                                <textarea id="confirm--user-comment" class="user-comment--field" data-storage-field="true" data-storageKeyName="sComment" rows="5" cols="20" data-pseudo-text="true" data-selector=".user-comment--hidden">{$sComment|escape}</textarea>
                             </div>
                         {/block}
                     </div>

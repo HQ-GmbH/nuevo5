@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/forms/elements"}
 
 {block name='frontend_forms_form_elements'}
@@ -9,10 +11,18 @@
             <div class="forms--inner-form panel--body">
                 {foreach $sSupport.sElements as $sKey => $sElement}
                     {if $sSupport.sFields[$sKey]||$sElement.note}
+                        {* nuevo5 (R5, WCAG 3.3.2): visible label for every field, not only a placeholder *}
+                        {block name='frontend_forms_form_elements_form_label'}
+                            {if $sSupport.sFields[$sKey] && $sSupport.sElements[$sKey].typ neq 'checkbox' && $sSupport.sElements[$sKey].typ neq 'hidden'}
+                                {$sSupport.sLabels.$sKey|replace:'<label ':'<label class="field--label" '|replace:':</label>':'</label>'}
+                            {/if}
+                        {/block}
+
                         {block name='frontend_forms_form_elements_form_builder'}
                             <div {if $sSupport.sElements[$sKey].typ eq 'textarea'}class="textarea"{elseif $sSupport.sElements[$sKey].typ eq 'checkbox'}class="forms--checkbox"{elseif $sSupport.sElements[$sKey].typ eq 'select'}class="field--select select-field"{/if}>
 
                                 {s name="RequiredField" namespace="frontend/register/index" assign="snippetRequiredField"}{/s}
+
                                 {$sSupport.sFields[$sKey]|replace:'%*%':$snippetRequiredField}
 
                                 {if $sSupport.sElements[$sKey].typ eq 'checkbox'}
@@ -20,6 +30,17 @@
                                 {/if}
 
                             </div>
+                        {/block}
+
+                        {* nuevo5 (R5, WCAG 3.3.1): error text at the field *}
+                        {block name='frontend_forms_form_elements_form_field_error'}
+                            {if $sSupport.sFieldErrors[$sKey]}
+                                <span class="field--error" id="support--error-{$sKey|escape:'htmlall'}">
+                                    <i class="icon--cross" aria-hidden="true"></i>
+                                    <span class="field--error-prefix">{s name="FormFieldErrorPrefix" namespace="frontend/_includes/form_field_error"}{/s}</span>
+                                    {$sSupport.sFieldErrors[$sKey]|escape:'html':'UTF-8':false}
+                                </span>
+                            {/if}
                         {/block}
 
                         {block name='frontend_forms_form_elements_form_description'}
