@@ -47,7 +47,7 @@ class LowestPriceSubscriberTest extends TestCase
     public function testReferencePriceIsConvertedWithTaxFactorAndPercentIsBasedOnIt(): void
     {
         // Net 10.00 = gross 11.90; lowest net price of the last 30 days 12.00 = gross 14.28.
-        $this->provider->method('get')->with(5, 'EK', 1)->willReturn(['current' => 10.0, 'lowest' => 12.0]);
+        $this->provider->method('get')->with(15, 'EK', 1)->willReturn(['current' => 10.0, 'lowest' => 12.0]);
 
         $data = $this->convert(10.0, 11.9, 20.0, ['pseudopricePercent' => ['int' => 41, 'float' => 40.5]]);
 
@@ -119,13 +119,14 @@ class LowestPriceSubscriberTest extends TestCase
 
     public function testPreloadCollectsAllProductsWithReduction(): void
     {
-        $this->provider->expects(static::once())->method('preload')->with([5, 6], ['EK', 'EK']);
+        $this->provider->expects(static::once())->method('preload')->with([15, 16], ['EK', 'EK']);
 
         $noReduction = new ListProduct(7, 7, 'C');
         $noReduction->setListingPrice($this->price(10.0, 10.0));
-        $a = new ListProduct(5, 5, 'A');
+        // Article and variant ids differ: the history is kept per variant.
+        $a = new ListProduct(5, 15, 'A');
         $a->setListingPrice($this->price(10.0, 20.0));
-        $b = new ListProduct(6, 6, 'B');
+        $b = new ListProduct(6, 16, 'B');
         $b->setListingPrice($this->price(10.0, 20.0));
 
         $this->subscriber->preloadList(new Enlight_Event_EventArgs(['products' => [$a, $noReduction, $b]]));
@@ -146,7 +147,7 @@ class LowestPriceSubscriberTest extends TestCase
 
     private function product(float $net, float $pseudo): ListProduct
     {
-        $product = new ListProduct(5, 5, 'A');
+        $product = new ListProduct(5, 15, 'A');
         $product->setListingPrice($this->price($net, $pseudo));
 
         return $product;
