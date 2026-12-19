@@ -60,7 +60,7 @@
                                                 {/foreach}
                                             </select>
                                         </div>
-                                        {if $errorFlags.salutation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_salutation" message=$errorFlags.salutation}{/if}
+                                        {if $errorFlags.salutation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_salutation" message=$errorFieldMessages.salutation}{/if}
                                     {/if}
                                 {/block}
 
@@ -74,7 +74,7 @@
                                                    type="text"
                                                    value="{$form_data.profile.title|escape}"
                                                    class="profile--field{if $errorFlags.title} has--error{/if}" />
-                                            {if $errorFlags.title}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_title" message=$errorFlags.title}{/if}
+                                            {if $errorFlags.title}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_title" message=$errorFieldMessages.title}{/if}
                                         </div>
                                     {/if}
                                 {/block}
@@ -90,7 +90,7 @@
                                                aria-required="true"
                                                value="{$form_data.profile.firstname|escape}" class="profile--field is--required{if $errorFlags.firstname} has--error{/if}"
                                         />
-                                        {if $errorFlags.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_firstname" message=$errorFlags.firstname}{/if}
+                                        {if $errorFlags.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_firstname" message=$errorFieldMessages.firstname}{/if}
                                     </div>
                                 {/block}
 
@@ -106,7 +106,7 @@
                                                value="{$form_data.profile.lastname|escape}"
                                                class="profile--field is--required{if $errorFlags.lastname} has--error{/if}"
                                         />
-                                        {if $errorFlags.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_lastname" message=$errorFlags.lastname}{/if}
+                                        {if $errorFlags.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_lastname" message=$errorFieldMessages.lastname}{/if}
                                     </div>
                                 {/block}
 
@@ -253,7 +253,7 @@
                                                        type="email"
                                                        value="{$form_data.email.email}"
                                                        class="profile--field is--required {if $errorFlags.email}has--error{/if}" />
-                                                {if $errorFlags.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_email" message=$errorFlags.email}{/if}
+                                                {if $errorFlags.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_email" message=$errorFieldMessages.email}{/if}
                                             </div>
                                         {/block}
 
@@ -268,7 +268,7 @@
                                                        value="{$form_data.email.emailConfirmation}"
                                                        class="profile--field is--required {if $errorFlags.emailConfirmation}has--error{/if}"
                                                 />
-                                                {if $errorFlags.emailConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_emailConfirmation" message=$errorFlags.emailConfirmation}{/if}
+                                                {if $errorFlags.emailConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_emailConfirmation" message=$errorFieldMessages.emailConfirmation}{/if}
                                             </div>
                                         {/block}
 
@@ -283,7 +283,7 @@
                                                            aria-required="true"
                                                            class="profile--field is--required {if $section == 'email' && $errorFlags.currentPassword}has--error{/if}"
                                                     />
-                                                    {if $section == 'email' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_currentPassword" message=$errorFlags.currentPassword}{/if}
+                                                    {if $section == 'email' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_currentPassword" message=$errorFieldMessages.currentPassword}{/if}
                                                 </div>
                                             {/if}
                                         {/block}
@@ -352,7 +352,7 @@
                                                        aria-required="true"
                                                        class="profile--field is--required {if $errorFlags.password}has--error{/if}"
                                                 />
-                                                {if $errorFlags.password}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_password" message=$errorFlags.password}{/if}
+                                                {if $errorFlags.password}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_password" message=$errorFieldMessages.password}{/if}
                                             </div>
                                         {/block}
 
@@ -367,7 +367,7 @@
                                                        aria-required="true"
                                                        class="profile--field is--required {if $errorFlags.passwordConfirmation}has--error{/if}"
                                                 />
-                                                {if $errorFlags.passwordConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_passwordConfirmation" message=$errorFlags.passwordConfirmation}{/if}
+                                                {if $errorFlags.passwordConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_passwordConfirmation" message=$errorFieldMessages.passwordConfirmation}{/if}
                                             </div>
                                         {/block}
 
@@ -382,7 +382,7 @@
                                                            aria-required="true"
                                                            class="profile--field is--required {if $section == 'password' && $errorFlags.currentPassword}has--error{/if}"
                                                     />
-                                                    {if $section == 'password' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_currentPassword" message=$errorFlags.currentPassword}{/if}
+                                                    {if $section == 'password' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_currentPassword" message=$errorFieldMessages.currentPassword}{/if}
                                                 </div>
                                             {/if}
                                         {/block}

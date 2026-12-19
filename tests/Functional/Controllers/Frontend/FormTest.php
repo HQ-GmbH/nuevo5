@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-19; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
@@ -123,7 +126,7 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertIsString($body);
 
         static::assertStringContainsString(
-            '<input type="hidden" class="normal " value="Aperitif-Glas Demi Sec (sw10010)" id="sordernumber" placeholder="Artikelnummer" name="sordernumber"/>',
+            '<input type="hidden" class="normal " value="Aperitif-Glas Demi Sec (sw10010)" id="sordernumber" name="sordernumber"/>',
             $body
         );
 
@@ -142,7 +145,7 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertIsString($body);
 
         static::assertStringContainsString(
-            '<input type="hidden" class="normal " value="" id="sordernumber" placeholder="Artikelnummer" name="sordernumber"/>',
+            '<input type="hidden" class="normal " value="" id="sordernumber" name="sordernumber"/>',
             $body
         );
 

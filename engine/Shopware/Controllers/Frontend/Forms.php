@@ -588,7 +588,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
      * nuevo5 (Roadmap R5, WCAG 3.3.1 and 3.3.3): error text per field id. Fields with a failed validation get the
      * error message of the field if the shop owner has entered one, all others the general text.
      *
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     protected function getFieldErrors(): array
     {

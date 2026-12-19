@@ -112,9 +112,9 @@ class Nuevo5ThemeTest extends TestCase
         static::assertTrue($defaults['offcanvasCart']);
         static::assertSame('frontend/_public/src/img/logos/logo--tablet.png', $defaults['desktopLogo']);
 
-        // The theme Responsive itself is unchanged
+        // The theme Responsive keeps its own defaults (accessible colours since R5, 2026-12-19; Shopware: #D9400B)
         $responsive = $this->getDefaults($this->getTemplate('Responsive'));
-        static::assertSame('#D9400B', $responsive['brand-primary']);
+        static::assertSame('#B93709', $responsive['brand-primary']);
         static::assertSame(14, $responsive['font-size-base']);
         static::assertArrayNotHasKey('n5UspActive', $responsive);
     }

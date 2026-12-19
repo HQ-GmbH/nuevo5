@@ -34,7 +34,7 @@
                                 {block name="frontend_address_form_fieldset_customer_type_options"}{/block}
                             </select>
                         </div>
-                        {if $error_flags.customer_type}{include file="frontend/_includes/form_field_error.tpl" fieldId="address_additional_customer_type" message=$error_flags.customer_type}{/if}
+                        {if $error_flags.customer_type}{include file="frontend/_includes/form_field_error.tpl" fieldId="address_additional_customer_type" message=$error_field_messages.customer_type}{/if}
                     {/block}
                 </div>
             {/block}
@@ -53,7 +53,7 @@
                                    id="register_billing_company"
                                    value="{$formData.company|escape}"
                                    class="address--field {if $error_flags.company} has--error{/if} is--required"/>
-                            {if $error_flags.company}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_company" message=$error_flags.company}{/if}
+                            {if $error_flags.company}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_company" message=$error_field_messages.company}{/if}
                         </div>
                     {/block}
 
@@ -67,7 +67,7 @@
                                    id="register_billing_department"
                                    value="{$formData.department|escape}"
                                    class="address--field{if $error_flags.department} has--error{/if}"/>
-                            {if $error_flags.department}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_department" message=$error_flags.department}{/if}
+                            {if $error_flags.department}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_department" message=$error_field_messages.department}{/if}
                         </div>
                     {/block}
 
@@ -81,7 +81,7 @@
                                    value="{$formData.vatId|escape}"
                                    {if {config name="vatcheckrequired"}} required="required" aria-required="true"{/if}
                                    class="address--field{if $error_flags.vatId} has--error{/if}{if {config name="vatcheckrequired"}} is--required{/if}"/>
-                            {if $error_flags.vatId}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_vatid" message=$error_flags.vatId}{/if}
+                            {if $error_flags.vatId}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_vatid" message=$error_field_messages.vatId}{/if}
                         </div>
                     {/block}
                 </div>
@@ -108,7 +108,7 @@
                                 {/foreach}
                             </select>
                         </div>
-                        {if $error_flags.salutation}{include file="frontend/_includes/form_field_error.tpl" fieldId="salutation" message=$error_flags.salutation}{/if}
+                        {if $error_flags.salutation}{include file="frontend/_includes/form_field_error.tpl" fieldId="salutation" message=$error_field_messages.salutation}{/if}
                     {/if}
                 {/block}
 
@@ -123,7 +123,7 @@
                                    id="title"
                                    value="{$formData.title|escape}"
                                    class="address--field{if $error_flags.title} has--error{/if}" />
-                            {if $error_flags.title}{include file="frontend/_includes/form_field_error.tpl" fieldId="title" message=$error_flags.title}{/if}
+                            {if $error_flags.title}{include file="frontend/_includes/form_field_error.tpl" fieldId="title" message=$error_field_messages.title}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -140,7 +140,7 @@
                                id="firstname2"
                                value="{$formData.firstname|escape}"
                                class="address--field is--required{if $error_flags.firstname} has--error{/if}"/>
-                        {if $error_flags.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="firstname2" message=$error_flags.firstname}{/if}
+                        {if $error_flags.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="firstname2" message=$error_field_messages.firstname}{/if}
                     </div>
                 {/block}
 
@@ -156,7 +156,7 @@
                                id="lastname2"
                                value="{$formData.lastname|escape}"
                                class="address--field is--required{if $error_flags.lastname} has--error{/if}"/>
-                        {if $error_flags.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="lastname2" message=$error_flags.lastname}{/if}
+                        {if $error_flags.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="lastname2" message=$error_field_messages.lastname}{/if}
                     </div>
                 {/block}
 
@@ -172,7 +172,7 @@
                                id="street"
                                value="{$formData.street|escape}"
                                class="address--field address--field-street is--required{if $error_flags.street} has--error{/if}"/>
-                        {if $error_flags.street}{include file="frontend/_includes/form_field_error.tpl" fieldId="street" message=$error_flags.street}{/if}
+                        {if $error_flags.street}{include file="frontend/_includes/form_field_error.tpl" fieldId="street" message=$error_field_messages.street}{/if}
                     </div>
                 {/block}
 
@@ -188,7 +188,7 @@
                                    id="additionalAddressLine1"
                                    value="{$formData.additionalAddressLine1|escape}"
                                    class="address--field{if {config name="requireAdditionAddressLine1"}} is--required{/if}{if $error_flags.additionalAddressLine1 && {config name="requireAdditionAddressLine1"}} has--error{/if}"/>
-                            {if $error_flags.additionalAddressLine1 && {config name="requireAdditionAddressLine1"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine1" message=$error_flags.additionalAddressLine1}{/if}
+                            {if $error_flags.additionalAddressLine1 && {config name="requireAdditionAddressLine1"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine1" message=$error_field_messages.additionalAddressLine1}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -205,7 +205,7 @@
                                    id="additionalAddressLine2"
                                    value="{$formData.additionalAddressLine2|escape}"
                                    class="address--field{if {config name="requireAdditionAddressLine2"}} is--required{/if}{if $error_flags.additionalAddressLine2 && {config name="requireAdditionAddressLine2"}} has--error{/if}"/>
-                            {if $error_flags.additionalAddressLine2 && {config name="requireAdditionAddressLine2"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine2" message=$error_flags.additionalAddressLine2}{/if}
+                            {if $error_flags.additionalAddressLine2 && {config name="requireAdditionAddressLine2"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine2" message=$error_field_messages.additionalAddressLine2}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -224,7 +224,7 @@
                                        id="zipcode"
                                        value="{$formData.zipcode|escape}"
                                        class="address--field address--spacer address--field-zipcode is--required{if $error_flags.zipcode} has--error{/if}"/>
-                                {if $error_flags.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_flags.zipcode}{/if}
+                                {if $error_flags.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_field_messages.zipcode}{/if}
                             </div>
                             <div class="field--group is--city">
                                 <label for="city" class="field--label">{s name='RegisterBillingPlaceholderCity' namespace="frontend/register/billing_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
@@ -237,7 +237,7 @@
                                        value="{$formData.city|escape}"
                                        size="25"
                                        class="address--field address--field-city is--required{if $error_flags.city} has--error{/if}"/>
-                                {if $error_flags.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_flags.city}{/if}
+                                {if $error_flags.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_field_messages.city}{/if}
                             </div>
                         {else}
                             <div class="field--group is--city">
@@ -251,7 +251,7 @@
                                        value="{$formData.city|escape}"
                                        size="25"
                                        class="address--field address--spacer address--field-city is--required{if $error_flags.city} has--error{/if}"/>
-                                {if $error_flags.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_flags.city}{/if}
+                                {if $error_flags.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_field_messages.city}{/if}
                             </div>
                             <div class="field--group is--zipcode">
                                 <label for="zipcode" class="field--label">{s name='RegisterBillingPlaceholderZipcode' namespace="frontend/register/billing_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
@@ -263,7 +263,7 @@
                                        id="zipcode"
                                        value="{$formData.zipcode|escape}"
                                        class="address--field address--field-zipcode is--required{if $error_flags.zipcode} has--error{/if}"/>
-                                {if $error_flags.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_flags.zipcode}{/if}
+                                {if $error_flags.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_field_messages.zipcode}{/if}
                             </div>
                         {/if}
                     </div>
@@ -291,7 +291,7 @@
                             {/foreach}
                         </select>
                     </div>
-                    {if $error_flags.country}{include file="frontend/_includes/form_field_error.tpl" fieldId="country" message=$error_flags.country}{/if}
+                    {if $error_flags.country}{include file="frontend/_includes/form_field_error.tpl" fieldId="country" message=$error_field_messages.country}{/if}
                 {/block}
 
                 {* Country state *}
@@ -320,7 +320,7 @@
                                                 {/foreach}
                                             </select>
                                         </div>
-                                        {if $error_flags.state}{include file="frontend/_includes/form_field_error.tpl" fieldId="{$inputPrefix}_state_{$country.id}" message=$error_flags.state}{/if}
+                                        {if $error_flags.state}{include file="frontend/_includes/form_field_error.tpl" fieldId="{$inputPrefix}_state_{$country.id}" message=$error_field_messages.state}{/if}
                                     </div>
                                 {/if}
                             {/block}
@@ -340,7 +340,7 @@
                                    id="phone"
                                    value="{$formData.phone|escape}"
                                    class="address--field{if {config name="requirePhoneField"}} is--required{/if}{if $error_flags.phone && {config name="requirePhoneField"}} has--error{/if}"/>
-                            {if $error_flags.phone && {config name="requirePhoneField"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="phone" message=$error_flags.phone}{/if}
+                            {if $error_flags.phone && {config name="requirePhoneField"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="phone" message=$error_field_messages.phone}{/if}
                         </div>
                     {/if}
                 {/block}
