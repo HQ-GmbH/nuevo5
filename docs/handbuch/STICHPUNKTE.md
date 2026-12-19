@@ -1709,7 +1709,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 <a id="artikel-vorschau"></a>
 ### Artikel im neuen Backend (Vorschau)
 
-- Was: Artikelübersicht im neuen Backend unter „Artikel (Vorschau)“ (Stand 19.12.2026, Schritt C3c1), wie „Artikel > Übersicht“ im klassischen Backend, und Artikelseite mit Stammdaten und Preisen (Schritte C3c2 und C3c3, siehe unten). Varianten, Bilder, Kategorien, Massenbearbeitung und gespeicherte Filter folgen (C3c4 bis C3c12); bis dahin über das Stiftsymbol bzw. den Link auf der Seite im klassischen Backend. Standard bleibt das klassische Artikelmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
+- Was: Artikelübersicht im neuen Backend unter „Artikel (Vorschau)“ (Stand 19.12.2026, Schritt C3c1), wie „Artikel > Übersicht“ im klassischen Backend, und Artikelseite mit Stammdaten, Preisen, Kategorien und Bildern (Schritte C3c2 bis C3c5, siehe unten). Varianten, Massenbearbeitung und gespeicherte Filter folgen (C3c6 bis C3c12); bis dahin über das Stiftsymbol bzw. den Link auf der Seite im klassischen Backend. Standard bleibt das klassische Artikelmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
 - Zeilen: eine Zeile je Variante. Ohne „Varianten anzeigen“ nur Hauptvarianten (einfache Artikel und Standardvarianten); mit dem Schalter alle Varianten und die Spalte „Variante aktiv“.
 - Spalten: Artikelnummer, Artikelname mit Variantentext (bei Varianten ohne eigenen Text die Namen der Optionen), Hersteller, aktiv, Preis (brutto, Kundengruppe „EK“ ab Menge 1, ohne Währung), Steuer, Lagerbestand (grün über null, sonst rot und fett), Info (ohne Bild, hat Varianten, ohne Kategorie). Über „Spalten“ zusätzlich ID, Pseudopreis, Mindestbestand, EAN, Herstellernummer, Abverkauf, hervorheben, angelegt am, Erscheinungsdatum; die Auswahl merkt sich der Browser.
 - Suche: Artikelname, Artikelnummer, Hersteller.
@@ -1741,10 +1741,30 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Duplizieren: kopiert den Artikel mit Hauptvariante, Preisen, Freitextfeldern, Kategorien, Bildern, Eigenschaften, Zubehör, ähnlichen Artikeln, Links, Downloads und Übersetzungen; Name mit „-Copy“, nächste Artikelnummer. Vorher speichern. Artikel mit Varianten nur im klassischen Modul.
 - Gleichzeitiges Bearbeiten: Hat jemand anderes den Artikel inzwischen gespeichert, erscheint ein Hinweis mit „Neu laden“ und „Überschreiben“.
 - Rechte: Lesen `article` / `read`, Speichern, Anlegen und Duplizieren `article` / `save` (wie im klassischen Modul). Ohne Speicherrecht ist die Seite nur lesbar.
-- Nicht übernommen: verfügbar von/bis (wird vom Shop nicht ausgewertet), Varianten, Bilder, Kategorien, Eigenschaften, Cross-Selling, SEO, Übersetzungen, ESD, Statistik, Vorschau im Shop (folgen mit C3c4 bis C3c11).
+- Nicht übernommen: verfügbar von/bis (wird vom Shop nicht ausgewertet), Varianten, Eigenschaften, Cross-Selling, SEO, Übersetzungen, ESD, Statistik, Vorschau im Shop (folgen mit C3c6 bis C3c11). Kategorien und Bilder: siehe unten.
 - Für Plugin-Anbieter: Gespeichert wird über die Artikel-Ressource der REST-API; Doctrine-Ereignisse der Modelle (`Shopware\Models\Article\Article::postUpdate` usw.) laufen wie im klassischen Backend. Hooks auf `Shopware_Controllers_Backend_Article::saveAction` greifen auf der neuen Seite nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleDetailController.php`, `engine/Nuevo5/AdminApi/Form/ArticleInput.php`, `engine/Nuevo5/AdminApi/Form/ArticlePriceInput.php`, `admin-app/src/views/ArticleDetailView.vue`, `admin-app/src/articleDetail.ts`.
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}`, `POST /admin-api/v1/articles`, `POST /admin-api/v1/articles/{id}/duplicate`, `GET /admin-api/v1/articles/{id}/price-history` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
+
+<a id="artikel-kategorien-bilder"></a>
+### Artikelseite: Kategorien und Bilder (Vorschau)
+
+- Was: Karten „Kategorien“ und „Bilder“ auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritte C3c4 und C3c5), nur bei gespeicherten Artikeln. Jede Karte hat ihr eigenes „Speichern“ und „Verwerfen“; Änderungen an Stammdaten oder Preisen werden damit nicht gespeichert und umgekehrt.
+- Kategorien: Liste der zugeordneten Kategorien mit Pfad und „Entfernen“. Zuordnen über die Suche (ab 2 Zeichen, Treffer mit Pfad) oder über den Kategoriebaum: Ebenen klappen per Pfeil auf und laden erst dann nach, große Ebenen mit „Weitere laden“.
+- SEO-Kategorie je Shop: bestimmt den Pfad der Artikel-URL in diesem Shop. Wählbar sind nur zugeordnete Kategorien aus dem Kategoriebaum des Shops (Sprachshops: des Hauptshops). Wird eine Kategorie entfernt, entfällt auch ihre SEO-Zuordnung. Ohne Auswahl nimmt der Shop eine der Kategorien.
+- Bilder hochladen: „Bilder hochladen“ oder Dateien auf die Karte ziehen. Die Dateien landen im Album „Artikel“ der Medienverwaltung mit deren Prüfungen (erlaubte Dateiarten, Upload-Limit des Servers); Vorschaubilder erzeugt der Shop. Als Artikelbild gehen nur Bilddateien, keine SVG oder PDF. Zugeordnet werden sie erst mit „Bilder speichern“.
+- Aus der Medienverwaltung wählen: Dialog mit Suche und Album, mehrere Bilder ankreuzen, „Ausgewählte hinzufügen“.
+- Reihenfolge: Bild ziehen oder „Nach oben“/„Nach unten“ (auch per Tastatur; die neue Position wird Screenreadern angesagt). Die Reihenfolge ändert das Hauptbild nicht; „Als Hauptbild“ legt es fest (das erste Bild eines Artikels wird es von selbst).
+- Alternativtext: Das Feld „Alternativtext (Beschreibung)“ ist der Text, den Screenreader im Shop vorlesen. Fehlt er, steht „Hinweis: Alternativtext fehlt“ am Bild und die Anzahl („2 ohne Alternativtext“) neben der Überschrift. Speichern geht trotzdem.
+- Entfernen: nimmt das Bild nur vom Artikel; die Datei bleibt in der Medienverwaltung.
+- Varianten: Bei Artikeln mit Varianten legt „Varianten“ fest, bei welchen Varianten das Bild erscheint: je Regel eine Option je Gruppe (z. B. „Farbe: Rot und Größe: L“); mehrere Regeln gelten mit „oder“. Ohne Regel gilt das Bild für alle Varianten.
+- Vorschauen erscheinen nur bei Medienablage auf dem eigenen Server; bei externer Ablage (z. B. S3) steht „Keine Vorschau“.
+- Gleichzeitiges Bearbeiten: wie bei den Stammdaten Hinweis mit „Neu laden“ und „Überschreiben“.
+- Rechte: Lesen `article` / `read`, Speichern `article` / `save`. Bilder aus der Medienverwaltung wählen zusätzlich `mediamanager` / `read`, hochladen `mediamanager` / `upload`; fehlt das Recht, fehlt die Schaltfläche.
+- Nicht übernommen: Bildbearbeitung und Freitextfelder der Bilder (klassisches Modul bzw. Medienverwaltung).
+- Für Plugin-Anbieter: Gespeichert wird über die Artikel-Ressource der REST-API und die Doctrine-Modelle; die Tabelle `s_articles_categories_ro` pflegt der Kern. Hooks auf `Shopware_Controllers_Backend_Article::saveAction`, `saveMediaMappingAction` und `Shopware_Controllers_Backend_MediaManager::uploadAction` greifen auf der neuen Seite nicht; die Doctrine-Ereignisse der Modelle (Artikel, Bild, Medium) laufen wie dort.
+- Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleCategoryController.php`, `engine/Nuevo5/AdminApi/Controller/ArticleImageController.php`, `engine/Nuevo5/AdminApi/Form/ArticleCategoryInput.php`, `engine/Nuevo5/AdminApi/Form/ArticleImageInput.php`, `admin-app/src/components/article/`.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/categories`, `GET`/`PUT /admin-api/v1/articles/{id}/images`, `GET`/`POST /admin-api/v1/articles/media`, `GET /admin-api/v1/articles/category-tree`, `GET /admin-api/v1/articles/category-search`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
 
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend

@@ -18,6 +18,9 @@ import {
   priceState, pricesBody, removeRow, rowTo, splitErrors, type ArticleEdit, type PriceEdit, type PriceRowEdit,
 } from '../articleDetail';
 import ConfigForm from '../components/ConfigForm.vue';
+// C3c4 categories and C3c5 images: own cards with their own save
+import ArticleCategoriesTab from '../components/article/ArticleCategoriesTab.vue';
+import ArticleImagesTab from '../components/article/ArticleImagesTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -32,6 +35,13 @@ const router = useRouter();
 const session = useSessionStore();
 
 const options = ref<ArticleFormOptions | null>(null);
+
+// C3c4/C3c5: the cards save on their own and return the new change time of the article
+function partSaved(changed: string | null): void {
+  if (article.value) {
+    article.value.changed = changed;
+  }
+}
 const article = ref<ArticleDetail | null>(null);
 const edit = ref<ArticleEdit>(editState(null, locale.value));
 const original = ref<Record<string, unknown> | null>(null);
@@ -628,6 +638,10 @@ onMounted(load);
             </v-card-text>
           </v-card>
         </v-form>
+        <template v-if="article && !creating">
+          <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        </template>
       </v-col>
 
       <v-col cols="12" lg="4">

@@ -5,6 +5,8 @@ import de from './de';
 import en from './en';
 // Texts of the pages of bundled plugins live in their own files, so they do not collide with the core texts
 import enterpriseSearch from './enterpriseSearch';
+// Tabs of the article page with their own files (C3c4 categories, C3c5 images)
+import articleCategoriesImages from './articleCategoriesImages';
 
 export type Locale = 'de' | 'en';
 
@@ -21,7 +23,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, hqSearch: enterpriseSearch.de },
-    en: { ...en, hqSearch: enterpriseSearch.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en },
   },
 });
