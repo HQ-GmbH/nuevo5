@@ -74,7 +74,7 @@ class ArticlePreviewController extends Enlight_Controller_Action
                 throw new ArticlePreviewException(ArticlePreviewException::ARTICLE_UNAVAILABLE, $grant);
             }
         } catch (ArticlePreviewException $exception) {
-            $this->service->log('rejected (' . $exception->getReason() . ')', $exception->getGrant(), $shopId);
+            $this->service->log('rejected (' . $exception->getReason() . ')', $exception->getGrant(), $shopId, $request);
             $this->Front()->Plugins()->ViewRenderer()->setNoRender(true);
             $response->setStatusCode(Response::HTTP_FORBIDDEN);
             $response->headers->set('Content-Type', 'text/plain; charset=utf-8');
@@ -88,7 +88,7 @@ class ArticlePreviewController extends Enlight_Controller_Action
         /** @var Enlight_Components_Session_Namespace $session */
         $session = $this->get('session');
         $session->set('Admin', true);
-        $this->service->log($active ? 'shown' : 'shown (inactive)', $grant, $shopId);
+        $this->service->log($active ? 'shown' : 'shown (inactive)', $grant, $shopId, $request);
 
         if ($active) {
             $this->redirect(['controller' => 'detail', 'sArticle' => $grant['articleId']]);

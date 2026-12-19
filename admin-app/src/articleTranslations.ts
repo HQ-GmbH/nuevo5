@@ -41,6 +41,12 @@ export interface NameTranslation {
   value: string | null;
 }
 
+/** Title of an image of the article ("articleimage"); file for the label, since the title may be empty. */
+export interface ImageTranslation extends NameTranslation {
+  file: string;
+  main: boolean;
+}
+
 /** Answer of GET/PUT /v1/articles/{id}/translations/{shopId}. */
 export interface ArticleTranslation {
   changed: string | null;
@@ -49,6 +55,7 @@ export interface ArticleTranslation {
   attributes: Record<string, TranslationField>;
   links: NameTranslation[];
   downloads: NameTranslation[];
+  images: ImageTranslation[];
   canSave: boolean;
 }
 
@@ -58,6 +65,29 @@ export interface VariantTranslation {
   number: string;
   optionText: string;
   fields: Record<VariantTranslationKey, TranslationField>;
+  /** Translatable free text fields of the variant ("variant" translation, as in the Ext JS variant window). */
+  attributes: Record<string, TranslationField>;
+}
+
+export interface ConfiguratorOptionTranslation {
+  id: number;
+  fields: { name: TranslationField };
+}
+
+export interface ConfiguratorGroupTranslation {
+  id: number;
+  /** Number of articles using the group: the translation applies to all of them. */
+  articles: number;
+  fields: { name: TranslationField; description: TranslationField };
+  options: ConfiguratorOptionTranslation[];
+}
+
+/** Answer of GET/PUT /v1/articles/{id}/translations/{shopId}/configurator. */
+export interface ConfiguratorTranslation {
+  changed: string | null;
+  shopId: number;
+  groups: ConfiguratorGroupTranslation[];
+  canSave: boolean;
 }
 
 export interface SeoText {
@@ -121,6 +151,7 @@ export interface TranslationEdit {
   attributes: Record<string, string>;
   links: Record<number, string>;
   downloads: Record<number, string>;
+  images: Record<number, string>;
 }
 
 export function translationState(data: ArticleTranslation): TranslationEdit {
@@ -130,6 +161,7 @@ export function translationState(data: ArticleTranslation): TranslationEdit {
     attributes: map(data.attributes),
     links: Object.fromEntries(data.links.map((link) => [link.id, link.value ?? ''])),
     downloads: Object.fromEntries(data.downloads.map((download) => [download.id, download.value ?? ''])),
+    images: Object.fromEntries(data.images.map((image) => [image.id, image.value ?? ''])),
   };
 }
 
@@ -159,10 +191,12 @@ export function translationBody(edit: TranslationEdit, data: ArticleTranslation)
   const attributes = changedMap(edit.attributes, data.attributes);
   const links = changedNames(edit.links, data.links);
   const downloads = changedNames(edit.downloads, data.downloads);
+  const images = changedNames(edit.images, data.images);
   if (Object.keys(values).length > 0) body.values = values;
   if (Object.keys(attributes).length > 0) body.attributes = attributes;
   if (links.length > 0) body.links = links;
   if (downloads.length > 0) body.downloads = downloads;
+  if (images.length > 0) body.images = images;
   return body;
 }
 
@@ -176,9 +210,22 @@ export function variantState(rows: VariantTranslation[]): VariantEdit {
   }]));
 }
 
-/** "variants" of PUT …/variants: only rows with changes, each with only its changed fields. */
-export function variantsBody(edit: VariantEdit, rows: VariantTranslation[]): { id: number; values: Partial<Record<VariantTranslationKey, string | null>> }[] {
-  const result: { id: number; values: Partial<Record<VariantTranslationKey, string | null>> }[] = [];
+/** Free text fields of the variants in the form, by variant: texts, "" for not translated. */
+export type VariantAttributeEdit = Record<number, Record<string, string>>;
+
+export function variantAttributeState(rows: VariantTranslation[]): VariantAttributeEdit {
+  return Object.fromEntries(rows.map((row) => [row.id, Object.fromEntries(Object.entries(row.attributes ?? {}).map(([name, field]) => [name, field.value ?? '']))]));
+}
+
+export interface VariantChange {
+  id: number;
+  values?: Partial<Record<VariantTranslationKey, string | null>>;
+  attributes?: Record<string, string | null>;
+}
+
+/** "variants" of PUT …/variants: only rows with changes, each with only its changed fields and free text fields. */
+export function variantsBody(edit: VariantEdit, rows: VariantTranslation[], attributeEdit: VariantAttributeEdit = {}): VariantChange[] {
+  const result: VariantChange[] = [];
   for (const row of rows) {
     const values: Partial<Record<VariantTranslationKey, string | null>> = {};
     for (const name of VARIANT_FIELDS) {
@@ -187,11 +234,57 @@ export function variantsBody(edit: VariantEdit, rows: VariantTranslation[]): { i
         values[name] = value;
       }
     }
-    if (Object.keys(values).length > 0) {
-      result.push({ id: row.id, values });
+    const attributes = attributeEdit[row.id] ? changedMap(attributeEdit[row.id]!, row.attributes ?? {}) : {};
+    const change: VariantChange = { id: row.id };
+    if (Object.keys(values).length > 0) change.values = values;
+    if (Object.keys(attributes).length > 0) change.attributes = attributes;
+    if (change.values || change.attributes) {
+      result.push(change);
     }
   }
   return result;
+}
+
+/** Configurator names in the form: "" for not translated. */
+export interface ConfiguratorEdit {
+  groups: Record<number, { name: string; description: string }>;
+  options: Record<number, string>;
+}
+
+export function configuratorState(data: ConfiguratorTranslation): ConfiguratorEdit {
+  const edit: ConfiguratorEdit = { groups: {}, options: {} };
+  for (const group of data.groups) {
+    edit.groups[group.id] = { name: group.fields.name.value ?? '', description: group.fields.description.value ?? '' };
+    for (const option of group.options) {
+      edit.options[option.id] = option.fields.name.value ?? '';
+    }
+  }
+  return edit;
+}
+
+/** Body of PUT …/configurator (without "changed"): only changed groups and options, each with its changed fields. */
+export function configuratorBody(edit: ConfiguratorEdit, data: ConfiguratorTranslation): {
+  groups?: { id: number; values: Partial<Record<'name' | 'description', string | null>> }[];
+  options?: { id: number; values: { name: string | null } }[];
+} {
+  const groups: { id: number; values: Partial<Record<'name' | 'description', string | null>> }[] = [];
+  const options: { id: number; values: { name: string | null } }[] = [];
+  for (const group of data.groups) {
+    const values = changedMap(edit.groups[group.id] ?? { name: '', description: '' }, group.fields);
+    if (Object.keys(values).length > 0) {
+      groups.push({ id: group.id, values });
+    }
+    for (const option of group.options) {
+      const value = stored(edit.options[option.id] ?? '');
+      if (value !== option.fields.name.value) {
+        options.push({ id: option.id, values: { name: value } });
+      }
+    }
+  }
+  return {
+    ...(groups.length > 0 ? { groups } : {}),
+    ...(options.length > 0 ? { options } : {}),
+  };
 }
 
 /** Shop name with language, e.g. "English (en_GB)". */

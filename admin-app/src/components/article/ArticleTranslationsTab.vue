@@ -5,17 +5,19 @@
 <script setup lang="ts">
 // Translations of an article per shop (C3c10), as the translation windows of the Ext JS article module: name,
 // descriptions, keywords, meta title, texts of the main variant, translatable free text fields, link and download
-// names, and the texts of the other variants. Each field shows the original below it. Saved through the translation
-// component of the core; fields this card does not show stay in the stored translation.
+// names, image titles, the texts and free text fields of the other variants, and the names of the configurator groups
+// and options (shared by all articles, ConfiguratorTranslations.vue). Each field shows the original below it. Saved
+// through the translation component of the core; fields this card does not show stay in the stored translation.
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ListPage } from '../../api/types';
 import {
-  META_FIELDS, TEXT_FIELDS, VARIANT_FIELDS, plainText, shopLabel, translationBody, translationState, variantState, variantsBody,
+  META_FIELDS, TEXT_FIELDS, VARIANT_FIELDS, plainText, shopLabel, translationBody, translationState, variantAttributeState, variantState, variantsBody,
   type ArticleTranslation, type ArticleTranslationOverview, type TranslationEdit, type TranslationField, type TranslationFieldSpec,
-  type VariantEdit, type VariantTranslation,
+  type VariantAttributeEdit, type VariantEdit, type VariantTranslation,
 } from '../../articleTranslations';
 import { useSessionStore } from '../../stores/session';
+import ConfiguratorTranslations from './ConfiguratorTranslations.vue';
 import { useTabSave } from './useTabSave';
 
 const HtmlEditor = defineAsyncComponent(() => import('../HtmlEditor.vue'));
@@ -31,12 +33,14 @@ const overview = ref<ArticleTranslationOverview | null>(null);
 const shopId = ref<number | null>(null);
 const pendingShop = ref<number | null>(null);
 const data = ref<ArticleTranslation | null>(null);
-const edit = ref<TranslationEdit>({ values: {}, attributes: {}, links: {}, downloads: {} });
+const edit = ref<TranslationEdit>({ values: {}, attributes: {}, links: {}, downloads: {}, images: {} });
 const loadError = ref<string | null>(null);
 const loading = ref(false);
 
 const variants = ref<VariantTranslation[]>([]);
 const variantEdit = ref<VariantEdit>({});
+const variantAttributeEdit = ref<VariantAttributeEdit>({});
+const configuratorDirty = ref(false);
 const variantTotal = ref(0);
 const variantPage = ref(1);
 const variantSearch = ref('');
@@ -55,7 +59,7 @@ const shopItems = computed(() => (overview.value?.shops ?? []).map((item) => ({
 const textFields = computed(() => TEXT_FIELDS.filter((field) => !field.configuratorOnly || overview.value?.configurator));
 const body = computed(() => (data.value ? translationBody(edit.value, data.value) : {}));
 const dirty = computed(() => Object.keys(body.value).length > 0);
-const variantChanges = computed(() => variantsBody(variantEdit.value, variants.value));
+const variantChanges = computed(() => variantsBody(variantEdit.value, variants.value, variantAttributeEdit.value));
 const variantsDirty = computed(() => variantChanges.value.length > 0);
 const variantPages = computed(() => Math.max(1, Math.ceil(variantTotal.value / VARIANT_LIMIT)));
 
@@ -96,6 +100,7 @@ async function loadOverview(selectFirst: boolean): Promise<void> {
 async function selectShop(id: number): Promise<void> {
   shopId.value = id;
   pendingShop.value = null;
+  configuratorDirty.value = false;
   message.value = null;
   variantSave.message.value = null;
   loading.value = true;
@@ -124,7 +129,7 @@ function requestShop(id: number | null): void {
   if (id === null || id === shopId.value) {
     return;
   }
-  if (dirty.value || variantsDirty.value) {
+  if (dirty.value || variantsDirty.value || configuratorDirty.value) {
     pendingShop.value = id;
     return;
   }
@@ -144,6 +149,7 @@ async function loadVariants(): Promise<void> {
     const result = await session.api().get<ListPage<VariantTranslation>>(`/articles/${props.articleId}/translations/${shopId.value}/variants?${query}`);
     variants.value = result.data;
     variantEdit.value = variantState(result.data);
+    variantAttributeEdit.value = variantAttributeState(result.data);
     variantTotal.value = result.meta.total;
   } catch (error) {
     variantError.value = problemText(error);
@@ -166,6 +172,17 @@ function submit(force = false): void {
   void save(body.value, force);
 }
 
+/** Index of a link, download or image in the request body (only changed rows are sent), for field errors. */
+function nameIndex(part: 'links' | 'downloads' | 'images', id: number): number {
+  const rows = (body.value[part] ?? []) as { id: number }[];
+  return rows.findIndex((row) => row.id === id);
+}
+
+/** Index of a variant in the request body, for the field errors of a 422 answer. */
+function variantIndex(id: number): number {
+  return variantChanges.value.findIndex((change) => change.id === id);
+}
+
 function submitVariants(force = false): void {
   void variantSave.save({ variants: variantChanges.value }, force);
 }
@@ -175,6 +192,7 @@ function reset(): void {
     apply(data.value);
   }
   variantEdit.value = variantState(variants.value);
+  variantAttributeEdit.value = variantAttributeState(variants.value);
   message.value = null;
 }
 
@@ -323,7 +341,7 @@ onMounted(() => loadOverview(true));
               <section v-for="part in NAME_PARTS" v-show="data[part].length > 0" :key="part" class="mb-4">
                 <h3 class="text-subtitle-1 mb-2">{{ t(`articleTranslations.translations.${part}`) }}</h3>
                 <v-text-field
-                  v-for="(row, index) in data[part]"
+                  v-for="row in data[part]"
                   :key="row.id"
                   v-model="edit[part][row.id]"
                   :label="row.original"
@@ -331,7 +349,22 @@ onMounted(() => loadOverview(true));
                   persistent-hint
                   maxlength="255"
                   class="mb-3"
-                  :error-messages="fieldError(`${part}.${index}.value`, 'translations')"
+                  :error-messages="fieldError(`${part}.${nameIndex(part, row.id)}.value`, 'translations')"
+                />
+              </section>
+
+              <section v-if="data.images.length > 0" class="mb-4">
+                <h3 class="text-subtitle-1 mb-2">{{ t('articleTranslations.translations.images') }}</h3>
+                <v-text-field
+                  v-for="image in data.images"
+                  :key="image.id"
+                  v-model="edit.images[image.id]"
+                  :label="t(image.main ? 'articleTranslations.translations.imageMain' : 'articleTranslations.translations.image', { file: image.file })"
+                  :hint="original({ original: image.original, value: image.value })"
+                  persistent-hint
+                  maxlength="255"
+                  class="mb-3"
+                  :error-messages="fieldError(`images.${nameIndex('images', image.id)}.value`, 'translations')"
                 />
               </section>
             </v-form>
@@ -364,10 +397,11 @@ onMounted(() => loadOverview(true));
                   <tr>
                     <th scope="col">{{ t('articleTranslations.translations.number') }}</th>
                     <th v-for="name in VARIANT_FIELDS" :key="name" scope="col">{{ t(`articleTranslations.translations.variantField.${name}`) }}</th>
+                    <th v-for="field in overview.attributes" :key="`attribute-${field.name}`" scope="col">{{ field.label }}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(row, index) in variants" :key="row.id">
+                  <tr v-for="row in variants" :key="row.id">
                     <th scope="row" class="font-weight-regular">
                       {{ row.number }}
                       <div v-if="row.optionText" class="text-caption">{{ row.optionText }}</div>
@@ -381,7 +415,33 @@ onMounted(() => loadOverview(true));
                         persistent-hint
                         density="compact"
                         maxlength="255"
-                        :error-messages="variantSave.fieldError(`variants.${index}.values.${name}`, 'translations')"
+                        :error-messages="variantSave.fieldError(`variants.${variantIndex(row.id)}.values.${name}`, 'translations')"
+                      />
+                    </td>
+                    <td v-for="field in overview.attributes" :key="`attribute-${field.name}`">
+                      <v-text-field
+                        v-if="field.type === 'text'"
+                        v-model="variantAttributeEdit[row.id]![field.name]"
+                        :readonly="!canSave"
+                        :aria-label="`${field.label} ${row.number}`"
+                        :hint="original(row.attributes[field.name])"
+                        persistent-hint
+                        density="compact"
+                        :maxlength="field.maxLength"
+                        :error-messages="variantSave.fieldError(`variants.${variantIndex(row.id)}.attributes.${field.name}`, 'translations')"
+                      />
+                      <v-textarea
+                        v-else
+                        v-model="variantAttributeEdit[row.id]![field.name]"
+                        :readonly="!canSave"
+                        :aria-label="`${field.label} ${row.number}`"
+                        :hint="original(row.attributes[field.name], field.type === 'html')"
+                        persistent-hint
+                        density="compact"
+                        rows="1"
+                        auto-grow
+                        :maxlength="field.maxLength"
+                        :error-messages="variantSave.fieldError(`variants.${variantIndex(row.id)}.attributes.${field.name}`, 'translations')"
                       />
                     </td>
                   </tr>
@@ -393,6 +453,19 @@ onMounted(() => loadOverview(true));
                 <span v-if="variantsDirty" class="text-caption">{{ t('articleTabs.common.unsaved') }}</span>
               </div>
             </section>
+
+            <ConfiguratorTranslations
+              v-if="overview.configurator && shopId !== null"
+              :article-id="articleId"
+              :shop-id="shopId"
+              :changed="changed"
+              :shop-name="shop ? shopLabel(shop) : ''"
+              :can-save="overview.canSave"
+              class="mt-6"
+              @saved="(value) => emit('saved', value)"
+              @reload="emit('reload')"
+              @dirty="(value) => (configuratorDirty = value)"
+            />
           </template>
         </template>
       </template>
