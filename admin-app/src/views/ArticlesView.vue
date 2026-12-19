@@ -5,9 +5,10 @@
 <script setup lang="ts">
 // Articles (C3c1, preview): article overview of the Ext JS backend (module "ArticleList") with filters instead of the
 // query language, search, sorting, page size, chosen columns and deleting. Editing opens the classic article module.
-import { mdiFilterVariant, mdiPencil, mdiTableColumn } from '@mdi/js';
+import { mdiFilterVariant, mdiPencil, mdiPlus, mdiTableColumn } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import type { ArticleFilterOptions, ArticleListItem, CategoryOption } from '../api/types';
 import {
@@ -31,10 +32,12 @@ import { findMenuItemByController } from '../legacy';
 import { useSessionStore } from '../stores/session';
 
 const { t, locale } = useI18n();
+const router = useRouter();
 const session = useSessionStore();
 
 // "Übersicht" (ArticleList) for the link above the list; the entry "Anlegen" (Article/Detail) opens one article for
-// editing, its id comes from the API for every role that may read articles (editModuleId, decided 19.12.2026)
+// editing, its id comes from the API for every role that may read articles (editModuleId, decided 19.12.2026). A
+// click on a row opens the new article page (C3c2); the pencil stays as fallback for variants, images, categories.
 const classicModule = computed(() => findMenuItemByController(session.menu, 'ArticleList'));
 
 const chosenColumns = ref<OptionalColumn[]>(parseColumns(readStorage()));
@@ -168,6 +171,11 @@ async function deleteSelected(): Promise<void> {
   }
 }
 
+/** Opens the article page of the row's article (variants open their article, as in the Ext JS list). */
+function openArticle(row: Record<string, unknown>): void {
+  void router.push({ name: 'article', params: { id: String(article(row).articleId) } });
+}
+
 function article(row: Record<string, unknown>): ArticleListItem {
   return row as unknown as ArticleListItem;
 }
@@ -199,6 +207,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
             </v-list-item>
           </v-list>
         </v-menu>
+        <v-btn color="primary" variant="tonal" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
         <v-btn color="error" variant="tonal" :disabled="selected.length === 0" @click="confirmCount = selected.length; confirmDelete = true">
           {{ t('articles.deleteSelected', { count: selected.length }) }}
         </v-btn>
@@ -255,8 +264,11 @@ function article(row: Record<string, unknown>): ArticleListItem {
         :columns="columns"
         :operator-filters="applied"
         selectable
+        @select="openArticle"
       >
-        <template #item.name="{ item }"><strong>{{ displayName(article(item)) }}</strong></template>
+        <template #item.name="{ item }">
+          <router-link :to="{ name: 'article', params: { id: String(article(item).articleId) } }" class="font-weight-bold" @click.stop>{{ displayName(article(item)) }}</router-link>
+        </template>
         <template #item.supplier="{ item }">{{ article(item).supplier?.name ?? '' }}</template>
         <template #item.active="{ item }">
           <v-chip size="small" :color="article(item).active ? 'success' : undefined" variant="tonal">{{ article(item).active ? t('articles.yes') : t('articles.no') }}</v-chip>

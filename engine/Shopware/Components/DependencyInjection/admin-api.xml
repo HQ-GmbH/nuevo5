@@ -215,6 +215,25 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Article detail and prices (steps C3c2, C3c3): saving through the article resource of the REST API -->
+        <service id="Nuevo5\AdminApi\Form\ArticleInput" class="Nuevo5\AdminApi\Form\ArticleInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Components\OrderNumberValidator\OrderNumberValidatorInterface"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleDetailController" class="Nuevo5\AdminApi\Controller\ArticleDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>
