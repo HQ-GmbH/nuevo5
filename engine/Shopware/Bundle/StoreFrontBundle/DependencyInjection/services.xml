@@ -27,6 +27,8 @@
         <service id="shopware_storefront.product_number_service" class="Shopware\Bundle\StoreFrontBundle\Service\Core\ProductNumberService">
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="Shopware_Components_Config" />
+            <!-- nuevo5 (C3c10): preview of an inactive article through a one-time link -->
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" on-invalid="null"/>
         </service>
 
         <service id="shopware_storefront.list_product_service" class="Shopware\Bundle\StoreFrontBundle\Service\Core\ListProductService">
@@ -213,6 +215,8 @@
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper"/>
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\ConfiguratorHydrator"/>
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\MediaGatewayInterface" />
+            <!-- nuevo5 (C3c10): preview of an inactive article through a one-time link -->
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" on-invalid="null"/>
         </service>
 
         <service id="shopware_storefront.configurator_options_gateway" class="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\ConfiguratorOptionsGateway">
@@ -232,6 +236,8 @@
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper"/>
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator"/>
             <argument type="service" id="Shopware_Components_Config" />
+            <!-- nuevo5 (C3c10): preview of an inactive article through a one-time link -->
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" on-invalid="null"/>
         </service>
 
         <service id="shopware_storefront.cheapest_price_es_gateway" class="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\CheapestPriceESGateway">

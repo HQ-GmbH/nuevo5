@@ -136,4 +136,17 @@ class ArticleTranslationInputTest extends TestCase
         $scope->clear();
         static::assertNull($scope->articleId());
     }
+
+    public function testThePreviewScopeAllowsOnlyTheMainVariantOfItsArticle(): void
+    {
+        $scope = new ArticlePreviewScope();
+        static::assertSame('variant.active = 1', $scope->activeVariantCondition('variant'), 'without a preview as in Shopware');
+        $scope->allow(12);
+        static::assertSame(
+            '(priceVariant.active = 1 OR priceVariant.id = (SELECT nuevo5Preview.main_detail_id FROM s_articles nuevo5Preview WHERE nuevo5Preview.id = 12))',
+            $scope->activeVariantCondition('priceVariant')
+        );
+        $scope->clear();
+        static::assertSame('variant.active = 1', $scope->activeVariantCondition('variant'));
+    }
 }

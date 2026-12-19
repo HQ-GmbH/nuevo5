@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CheapestPriceGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\Hydrator\PriceHydrator;
 use Shopware\Bundle\StoreFrontBundle\Struct\BaseProduct;
@@ -57,16 +58,23 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
 
     private Connection $connection;
 
+    /**
+     * nuevo5 (C3c10): the inactive article of a preview link; its main variant is shown also if it is inactive
+     */
+    private ArticlePreviewScope $previewScope;
+
     public function __construct(
         Connection $connection,
         FieldHelper $fieldHelper,
         PriceHydrator $priceHydrator,
-        Shopware_Components_Config $config
+        Shopware_Components_Config $config,
+        ?ArticlePreviewScope $previewScope = null
     ) {
         $this->connection = $connection;
         $this->priceHydrator = $priceHydrator;
         $this->fieldHelper = $fieldHelper;
         $this->config = $config;
+        $this->previewScope = $previewScope ?? new ArticlePreviewScope();
     }
 
     /**
@@ -183,7 +191,7 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
 
         $subQuery->where('prices.pricegroup = :customerGroup')
             ->andWhere($graduation)
-            ->andWhere('variant.active = 1')
+            ->andWhere($this->previewScope->activeVariantCondition('variant'))
             ->andWhere('prices.articleID = outerPrices.articleID');
 
         /*

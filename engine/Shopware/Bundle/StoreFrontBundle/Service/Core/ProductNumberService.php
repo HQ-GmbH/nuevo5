@@ -29,6 +29,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use RuntimeException;
 use Shopware\Bundle\StoreFrontBundle\Service\ProductNumberServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop;
@@ -41,12 +42,19 @@ class ProductNumberService implements ProductNumberServiceInterface
 
     private Shopware_Components_Config $config;
 
+    /**
+     * nuevo5 (C3c10): the inactive article of a preview link; its main variant is shown also if it is inactive
+     */
+    private ArticlePreviewScope $previewScope;
+
     public function __construct(
         Connection $connection,
-        Shopware_Components_Config $config
+        Shopware_Components_Config $config,
+        ?ArticlePreviewScope $previewScope = null
     ) {
         $this->connection = $connection;
         $this->config = $config;
+        $this->previewScope = $previewScope ?? new ArticlePreviewScope();
     }
 
     /**
@@ -158,7 +166,7 @@ class ProductNumberService implements ProductNumberServiceInterface
         $query->select('variant.ordernumber')
             ->from('s_articles_details', 'variant')
             ->where('variant.articleID = :productId')
-            ->andWhere('variant.active = 1')
+            ->andWhere($this->previewScope->activeVariantCondition('variant'))
             ->setFirstResult(0)
             ->setMaxResults(1)
             ->setParameter('productId', $productId);
@@ -243,7 +251,7 @@ class ProductNumberService implements ProductNumberServiceInterface
         $query = $this->connection->createQueryBuilder();
         $query->select('variant.ordernumber');
         $query->from('s_articles_details', 'variant');
-        $query->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID AND variant.active = 1');
+        $query->innerJoin('variant', 's_articles', 'product', 'product.id = variant.articleID AND ' . $this->previewScope->activeVariantCondition('variant'));
         $query->setMaxResults(1);
 
         return $query;

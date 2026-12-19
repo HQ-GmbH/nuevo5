@@ -55,7 +55,8 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
     protected Connection $connection;
 
     /**
-     * nuevo5 (C3c10): the inactive article of a preview link, only in the request that redeems the link
+     * nuevo5 (C3c10): the inactive article of a preview link (with its main variant, also if that is inactive), only
+     * in the request that redeems the link
      */
     protected ?ArticlePreviewScope $previewScope;
 
@@ -110,7 +111,7 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
             ->leftJoin('esd', 's_articles_esd_attributes', 'esdAttribute', 'esdAttribute.esdID = esd.id')
             ->leftJoin('manufacturer', 's_media', 'manufacturerMedia', 'manufacturerMedia.path = manufacturer.img')
             ->where('variant.ordernumber IN (:numbers)')
-            ->andWhere('variant.active = 1')
+            ->andWhere($this->activeVariantCondition('variant'))
             ->setParameter('numbers', $numbers, ArrayParameterType::STRING);
         $previewId = $this->previewScope?->articleId();
         if ($previewId !== null) {
@@ -145,7 +146,7 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
                 'prices',
                 's_articles_details',
                 'priceVariant',
-                'priceVariant.id = prices.articledetailsID and priceVariant.active = 1'
+                'priceVariant.id = prices.articledetailsID and ' . $this->activeVariantCondition('priceVariant')
             )
             ->andWhere('prices.from = 1')
             ->andWhere('prices.pricegroup = ' . $key)
@@ -155,6 +156,14 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
         }
 
         return $query;
+    }
+
+    /**
+     * nuevo5 (C3c10): "<alias>.active = 1", in a preview also the main variant of the preview article
+     */
+    private function activeVariantCondition(string $alias): string
+    {
+        return $this->previewScope?->activeVariantCondition($alias) ?? $alias . '.active = 1';
     }
 
     private function getEsdQuery(): QueryBuilder
@@ -184,7 +193,7 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
         $query->select('COUNT(availableVariant.id)')
             ->from('s_articles_details', 'availableVariant')
             ->where('availableVariant.articleID = product.id')
-            ->andWhere('availableVariant.active = 1')
+            ->andWhere($this->activeVariantCondition('availableVariant'))
             ->andWhere('(availableVariant.laststock * availableVariant.instock) >= (availableVariant.laststock * availableVariant.minpurchase)');
 
         return $query;
