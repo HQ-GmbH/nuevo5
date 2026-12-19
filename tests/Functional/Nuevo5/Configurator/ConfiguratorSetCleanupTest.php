@@ -63,7 +63,7 @@ class ConfiguratorSetCleanupTest extends TestCase
         $setId = $this->setIdOf($articleId);
         $groupIds = $this->connection->fetchFirstColumn('SELECT group_id FROM s_article_configurator_set_group_relations WHERE set_id = ?', [$setId]);
         static::assertCount(2, $groupIds);
-        static::assertSame(4, $this->countRelations($setId));
+        static::assertSame(6, $this->countRelations($setId));
 
         $this->resource->delete($articleId);
 
@@ -103,7 +103,7 @@ class ConfiguratorSetCleanupTest extends TestCase
         $this->resource->delete($articleId);
 
         static::assertTrue($this->setExists($setId));
-        static::assertSame(4, $this->countRelations($setId));
+        static::assertSame(6, $this->countRelations($setId));
     }
 
     public function testSharedSetStaysUntilLastArticleIsDeleted(): void
@@ -116,7 +116,7 @@ class ConfiguratorSetCleanupTest extends TestCase
 
         $this->resource->delete($first);
         static::assertTrue($this->setExists($setId));
-        static::assertSame(4, $this->countRelations($setId));
+        static::assertSame(6, $this->countRelations($setId));
 
         $this->models->clear();
         $this->resource->delete($second);
@@ -202,6 +202,9 @@ class ConfiguratorSetCleanupTest extends TestCase
         return $this->connection->fetchOne('SELECT 1 FROM s_article_configurator_sets WHERE id = ?', [$setId]) !== false;
     }
 
+    /**
+     * Group plus option relations of a set (the test article: 2 groups with 2 options each = 6).
+     */
     private function countRelations(int $setId): int
     {
         return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_article_configurator_set_group_relations WHERE set_id = ?', [$setId])
