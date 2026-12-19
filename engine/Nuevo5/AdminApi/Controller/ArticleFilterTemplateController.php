@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use stdClass;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -84,9 +85,10 @@ final class ArticleFilterTemplateController
     }
 
     /**
-     * Templates of the user and public templates, by name; with the names of the categories they use.
+     * Templates of the user and public templates, by name; with the names of the categories they use (a JSON object
+     * keyed by category id, also when empty).
      *
-     * @return array{items: list<array<string, mixed>>, categoryNames: array<string, string>}
+     * @return array{items: list<array<string, mixed>>, categoryNames: stdClass}
      */
     #[AdminRoute(path: '/articles/filter-templates', methods: ['GET'], name: 'articles.filter_templates', acl: 'articlelist:read')]
     public function list(Request $request, AdminApiContext $context): array
@@ -110,10 +112,10 @@ final class ArticleFilterTemplateController
                 }
             }
         }
-        $names = [];
+        $names = new stdClass();
         if ($categoryIds !== []) {
             foreach ($this->connection->fetchAllKeyValue('SELECT id, description FROM s_categories WHERE id IN (?)', [array_keys($categoryIds)], [ArrayParameterType::INTEGER]) as $id => $name) {
-                $names[(string) $id] = (string) $name;
+                $names->{(string) $id} = (string) $name;
             }
         }
 
