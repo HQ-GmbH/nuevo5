@@ -19,6 +19,9 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use Enlight_Event_EventArgs;
+use Enlight_Event_EventManager;
+use Nuevo5\AdminApi\Controller\ArticleVariantController;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use PHPUnit\Framework\TestCase;
@@ -192,28 +195,155 @@ class ArticleVariantApiTest extends TestCase
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_details WHERE articleID = ?', [$id]));
     }
 
-    public function testDuplicateCopiesTheConfigurator(): void
+    public function testDuplicateCopiesTheConfiguratorAndAllVariants(): void
     {
         $id = $this->createArticle('Kopie');
         $csrf = $this->login();
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
-        $group = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups', $cookies, $writing, ['name' => $this->marker . ' Farbe'])));
-        $option = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups/' . $group['id'] . '/options', $cookies, $writing, ['name' => 'Grün'])));
+        $colour = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups', $cookies, $writing, ['name' => $this->marker . ' Farbe'])));
+        $size = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups', $cookies, $writing, ['name' => $this->marker . ' Größe'])));
+        $options = [];
+        foreach (['Grün', 'Gelb'] as $name) {
+            $options[$name] = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups/' . $colour['id'] . '/options', $cookies, $writing, ['name' => $name])))['id'];
+        }
+        foreach (['S', 'M'] as $name) {
+            $options[$name] = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups/' . $size['id'] . '/options', $cookies, $writing, ['name' => $name])))['id'];
+        }
         $this->expect(200, $this->request('PUT', '/v1/articles/' . $id . '/configurator', $cookies, $writing, [
-            'groups' => [['id' => $group['id'], 'options' => [$option['id']]]],
-            'priceVariations' => [['options' => [$option['id']], 'variation' => 2.5, 'isGross' => true]],
+            'groups' => [
+                ['id' => $colour['id'], 'options' => [$options['Grün'], $options['Gelb']]],
+                ['id' => $size['id'], 'options' => [$options['S'], $options['M']]],
+            ],
+            'priceVariations' => [['options' => [$options['Grün']], 'variation' => 2.5, 'isGross' => true]],
         ]));
         $this->expect(200, $this->request('POST', '/v1/articles/' . $id . '/variants/generate', $cookies, $writing, ['mode' => 'merge']));
+        static::assertSame(4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_details WHERE articleID = ?', [$id]));
+
+        // Data of one variant that the copy must keep
+        $list = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $id . '/variants?limit=50', $cookies)));
+        $sourceRows = [];
+        foreach ($list['data'] as $row) {
+            $sourceRows[$row['optionText']] = $row;
+        }
+        $special = $sourceRows['Gelb M']['id'];
+        $this->expect(200, $this->request('PUT', '/v1/articles/' . $id . '/variants/' . $special, $cookies, $writing, [
+            'inStock' => 11,
+            'active' => false,
+            'prices' => [
+                ['customerGroupKey' => 'EK', 'from' => 1, 'to' => 4, 'price' => 119],
+                ['customerGroupKey' => 'EK', 'from' => 5, 'price' => 95.2],
+            ],
+        ]));
+        $this->connection->executeStatement('UPDATE s_articles_attributes SET attr1 = ? WHERE articledetailsID = ?', ['Freitext ' . $this->marker, $special]);
+
+        // An image with a rule for "Gelb", if the demo data has an image
+        $mediaId = (int) $this->connection->fetchOne("SELECT id FROM s_media WHERE type = 'IMAGE' AND albumID <> -13 ORDER BY id LIMIT 1");
+        if ($mediaId > 0) {
+            $images = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $id . '/images', $cookies)));
+            $this->expect(200, $this->request('PUT', '/v1/articles/' . $id . '/images', $cookies, $writing, [
+                'changed' => $images['changed'] ?? null,
+                'images' => [['mediaId' => $mediaId, 'main' => true, 'mappings' => [[$options['Gelb']]]]],
+            ]));
+        }
 
         $copy = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/' . $id . '/duplicate', $cookies, $writing, ['number' => $this->marker . '-Kopie2'])));
         static::assertTrue($copy['configurator']);
         $source = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $id . '/configurator', $cookies)));
         $target = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $copy['id'] . '/configurator', $cookies)));
         static::assertNotSame($source['set']['id'], $target['set']['id'], 'own set for the copy');
+        static::assertFalse((bool) $this->connection->fetchOne('SELECT public FROM s_article_configurator_sets WHERE id = ?', [$target['set']['id']]));
         static::assertSame($source['groups'], $target['groups']);
         static::assertCount(1, $target['priceVariations']);
-        static::assertSame(1, $target['variantCount'], 'variants are generated again for the copy');
+        static::assertSame(4, $target['variantCount'], 'all variants are copied (decided 19.12.2026)');
+
+        $copied = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $copy['id'] . '/variants?limit=50', $cookies)));
+        $targetRows = [];
+        foreach ($copied['data'] as $row) {
+            $targetRows[$row['optionText']] = $row;
+        }
+        static::assertEqualsCanonicalizing(array_keys($sourceRows), array_keys($targetRows), 'same combinations');
+        static::assertTrue($targetRows[array_key_first(array_filter($sourceRows, static fn (array $row): bool => $row['mainVariant']))]['mainVariant'], 'same main variant');
+        foreach ($targetRows as $text => $row) {
+            static::assertStringStartsWith($this->marker . '-Kopie2', $row['number'], $text);
+        }
+        $copiedSpecial = $targetRows['Gelb M']['id'];
+        static::assertSame($this->marker . '-Kopie2' . substr($sourceRows['Gelb M']['number'], \strlen($this->marker . '-Kopie')), $targetRows['Gelb M']['number'], 'number with the suffix of the source');
+        $detail = $this->decode($this->expect(200, $this->request('GET', '/v1/articles/' . $copy['id'] . '/variants/' . $copiedSpecial, $cookies)));
+        static::assertSame(11, $detail['inStock']);
+        static::assertFalse($detail['active']);
+        static::assertCount(2, $detail['prices']);
+        static::assertSame(
+            'Freitext ' . $this->marker,
+            $this->connection->fetchOne('SELECT attr1 FROM s_articles_attributes WHERE articledetailsID = ?', [$copiedSpecial]),
+            'free text fields of the variant'
+        );
+        static::assertSame(
+            (float) $this->connection->fetchOne("SELECT price FROM s_articles_prices WHERE articledetailsID = ? AND pricegroup = 'EK' AND `from` = 1", [$sourceRows['Grün S']['id']]),
+            (float) $this->connection->fetchOne("SELECT price FROM s_articles_prices WHERE articledetailsID = ? AND pricegroup = 'EK' AND `from` = 1", [$targetRows['Grün S']['id']]),
+            'prices with the surcharge of the source'
+        );
+        if ($mediaId > 0) {
+            static::assertSame(1, (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM s_article_img_mappings mp INNER JOIN s_articles_img i ON i.id = mp.image_id WHERE i.articleID = ?',
+                [$copy['id']]
+            ), 'rule of the image copied');
+            static::assertSame(2, (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM s_articles_img WHERE parent_id IS NOT NULL AND article_detail_id IN (SELECT id FROM s_articles_details WHERE articleID = ?)',
+                [$copy['id']]
+            ), 'variant images of "Gelb S" and "Gelb M"');
+        }
+        static::assertSame(4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_details WHERE articleID = ?', [$id]), 'the source keeps its variants');
+    }
+
+    public function testGeneratingFiresTheFilterEventOfTheExtJsModule(): void
+    {
+        $id = $this->createArticle('Ereignis');
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $group = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups', $cookies, $writing, ['name' => $this->marker . ' Farbe'])));
+        $optionIds = [];
+        foreach (['Rot', 'Blau', 'Weiß'] as $name) {
+            $optionIds[] = $this->decode($this->expect(201, $this->request('POST', '/v1/articles/configurator/groups/' . $group['id'] . '/options', $cookies, $writing, ['name' => $name])))['id'];
+        }
+        $this->expect(200, $this->request('PUT', '/v1/articles/' . $id . '/configurator', $cookies, $writing, [
+            'groups' => [['id' => $group['id'], 'options' => $optionIds]],
+        ]));
+
+        $calls = [];
+        $listener = static function (Enlight_Event_EventArgs $args) use (&$calls): array {
+            $data = $args->getReturn();
+            static::assertIsArray($data);
+            $calls[] = ['existentDetailModel' => $args->get('existentDetailModel'), 'subject' => $args->get('subject')];
+            if (!$args->get('existentDetailModel')) {
+                $data['ean'] = 'plugin';
+            }
+
+            return $data;
+        };
+        $events = $this->getContainer()->get('events');
+        static::assertInstanceOf(Enlight_Event_EventManager::class, $events);
+        $events->addListener(ArticleVariantController::FILTER_EVENT, $listener);
+        try {
+            $result = $this->decode($this->expect(200, $this->request('POST', '/v1/articles/' . $id . '/variants/generate', $cookies, $writing, ['mode' => 'merge'])));
+        } finally {
+            foreach ($events->getListeners(ArticleVariantController::FILTER_EVENT) as $handler) {
+                if ($handler->getListener() === $listener) {
+                    $events->removeListener($handler);
+                }
+            }
+        }
+
+        static::assertCount(3, $calls, 'once per variant, also for the main variant');
+        static::assertSame([true, false, false], array_column($calls, 'existentDetailModel'));
+        static::assertInstanceOf(ArticleVariantController::class, $calls[0]['subject']);
+        static::assertCount(2, $result['created']);
+        static::assertSame(
+            ['plugin', 'plugin'],
+            array_map('strval', $this->connection->fetchFirstColumn('SELECT ean FROM s_articles_details WHERE id IN (?, ?) ORDER BY id', $result['created'])),
+            'the returned data is saved'
+        );
     }
 
     public function testPrivileges(): void

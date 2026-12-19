@@ -233,7 +233,18 @@
             <argument type="service" id="shopware_attribute.data_persister"/>
             <argument type="service" id="translation"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\VariantCopier"/>
             <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Duplicating copies all variants (decided 19.12.2026) -->
+        <service id="Nuevo5\AdminApi\Article\VariantCopier" class="Nuevo5\AdminApi\Article\VariantCopier">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
         </service>
 
         <!-- Variants of an article (step C3c6): configurator through the models, variants through the REST resources -->
@@ -260,6 +271,7 @@
             <argument type="service" id="shopware_attribute.data_loader"/>
             <argument type="service" id="shopware_attribute.data_persister"/>
             <argument type="service" id="translation"/>
+            <argument type="service" id="events"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
