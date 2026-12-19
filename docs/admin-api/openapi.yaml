@@ -4476,121 +4476,6 @@ components:
       description: Shop whose values are read or written; default 1
       schema: {type: integer}
   responses:
-    ArticlePrice:
-      type: object
-      description: >-
-        Price row of a customer group. Amounts as the customer group enters them: gross if the group has tax input,
-        otherwise net. The rows of a group start at quantity 1 and rise; "to" follows from the next row (null for
-        "beliebig") and is ignored when saving.
-      required: [customerGroupKey, from, price]
-      properties:
-        customerGroupKey: {type: string}
-        from: {type: integer, minimum: 1}
-        to: {type: [integer, 'null'], readOnly: true}
-        price: {type: number, exclusiveMinimum: 0}
-        pseudoPrice: {type: [number, 'null'], minimum: 0, description: crossed-out price}
-        percent: {type: [number, 'null'], minimum: 0, maximum: 100, description: discount in percent (shown in the shop)}
-        regulationPrice: {type: [number, 'null'], minimum: 0, description: 'price "before" (Streichpreis-Regelung)'}
-    ArticleVariantFields:
-      type: object
-      description: Fields of the main variant
-      properties:
-        number: {type: string, maxLength: 255}
-        additionalText: {type: [string, 'null'], maxLength: 255}
-        inStock: {type: integer}
-        stockMin: {type: [integer, 'null'], minimum: 0}
-        lastStock: {type: boolean, description: clearance sale (also set on the article)}
-        shippingTime: {type: [string, 'null'], maxLength: 11}
-        releaseDate: {type: [string, 'null'], format: date}
-        weight: {type: [number, 'null'], minimum: 0}
-        width: {type: [number, 'null'], minimum: 0}
-        height: {type: [number, 'null'], minimum: 0}
-        length: {type: [number, 'null'], minimum: 0}
-        ean: {type: [string, 'null'], maxLength: 255}
-        supplierNumber: {type: [string, 'null'], maxLength: 255}
-        purchasePrice: {type: number, minimum: 0}
-        unitId: {type: [integer, 'null']}
-        purchaseUnit: {type: [number, 'null'], minimum: 0}
-        referenceUnit: {type: [number, 'null'], minimum: 0}
-        packUnit: {type: [string, 'null'], maxLength: 255}
-        minPurchase: {type: integer, minimum: 1}
-        purchaseSteps: {type: [integer, 'null'], minimum: 0}
-        maxPurchase: {type: [integer, 'null'], minimum: 0}
-        shippingFree: {type: boolean}
-    ArticleInput:
-      type: object
-      description: >-
-        Fields of an article to save. Error codes of 422 answers per field (errors[].field, for the main variant
-        "mainVariant.<name>", for prices "prices.<index>.<name>" or "prices.<customer group key>"): required, type,
-        length, min, max, option, format, taken (article number used by another variant), first (price rows must
-        start at quantity 1), order (quantities must rise), unknown.
-      properties:
-        name: {type: string, maxLength: 100}
-        supplierId: {type: integer}
-        supplierName: {type: string, maxLength: 100, description: 'creates the manufacturer if no manufacturer has this name'}
-        taxId: {type: integer}
-        active: {type: boolean, description: also sets the main variant active or inactive}
-        highlight: {type: boolean}
-        description: {type: [string, 'null'], description: short description}
-        descriptionLong: {type: [string, 'null'], description: 'description as HTML, stored as sent'}
-        keywords: {type: [string, 'null'], maxLength: 255}
-        metaTitle: {type: [string, 'null'], maxLength: 255}
-        added: {type: string, format: date}
-        pseudoSales: {type: integer, minimum: 0}
-        notification: {type: boolean, description: e-mail notification when in stock again}
-        template: {type: string, description: 'value of form-options templates; "" for the standard template'}
-        priceGroupId: {type: [integer, 'null']}
-        priceGroupActive: {type: boolean}
-        hiddenForCustomerGroups: {type: array, items: {type: string}, description: customer group keys that do not see the article}
-        mainVariant: {$ref: '#/components/schemas/ArticleVariantFields'}
-        prices: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ArticlePrice'}}
-        attributes: {type: object, additionalProperties: true, description: 'free text fields of s_articles_attributes'}
-    ArticleDetail:
-      type: object
-      required: [id, changed, name, supplierId, supplierName, taxId, taxRate, active, highlight, description, descriptionLong, keywords, metaTitle, added, pseudoSales, notification, template, priceGroupId, priceGroupActive, hiddenForCustomerGroups, configurator, variantCount, mainVariant, prices, priceWarnings, attributes, canSave]
-      properties:
-        id: {type: integer}
-        changed: {type: [string, 'null'], description: 'time of the last change, "YYYY-MM-DD HH:MM:SS"'}
-        name: {type: string}
-        supplierId: {type: [integer, 'null']}
-        supplierName: {type: [string, 'null']}
-        taxId: {type: [integer, 'null']}
-        taxRate: {type: number}
-        active: {type: boolean}
-        highlight: {type: boolean}
-        description: {type: [string, 'null']}
-        descriptionLong: {type: string}
-        keywords: {type: [string, 'null']}
-        metaTitle: {type: [string, 'null']}
-        added: {type: [string, 'null'], format: date}
-        pseudoSales: {type: integer}
-        notification: {type: boolean}
-        template: {type: string}
-        priceGroupId: {type: [integer, 'null']}
-        priceGroupActive: {type: boolean}
-        hiddenForCustomerGroups: {type: array, items: {type: string}}
-        configurator: {type: boolean, description: article with variants; variants are edited in the classic module}
-        variantCount: {type: integer}
-        mainVariant:
-          oneOf:
-            - type: 'null'
-            - allOf:
-                - {$ref: '#/components/schemas/ArticleVariantFields'}
-                - {type: object, required: [id], properties: {id: {type: integer}}}
-        prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
-        priceWarnings:
-          type: array
-          description: 'hints, not errors: graduated prices not lower than the step before (code not_lower); saving stays possible'
-          items:
-            type: object
-            required: [customerGroupKey, from, previousFrom, code]
-            properties:
-              customerGroupKey: {type: string}
-              from: {type: integer}
-              previousFrom: {type: integer}
-              code: {type: string, enum: [not_lower]}
-        attributes: {type: object, additionalProperties: true}
-        canSave: {type: boolean, description: the user has the privilege article/save}
     Problem:
       description: Error (RFC 9457)
       content:
@@ -5784,3 +5669,118 @@ components:
         children:
           type: array
           items: {$ref: '#/components/schemas/MenuItem'}
+    ArticlePrice:
+      type: object
+      description: >-
+        Price row of a customer group. Amounts as the customer group enters them: gross if the group has tax input,
+        otherwise net. The rows of a group start at quantity 1 and rise; "to" follows from the next row (null for
+        "beliebig") and is ignored when saving.
+      required: [customerGroupKey, from, price]
+      properties:
+        customerGroupKey: {type: string}
+        from: {type: integer, minimum: 1}
+        to: {type: [integer, 'null'], readOnly: true}
+        price: {type: number, exclusiveMinimum: 0}
+        pseudoPrice: {type: [number, 'null'], minimum: 0, description: crossed-out price}
+        percent: {type: [number, 'null'], minimum: 0, maximum: 100, description: discount in percent (shown in the shop)}
+        regulationPrice: {type: [number, 'null'], minimum: 0, description: 'price "before" (Streichpreis-Regelung)'}
+    ArticleVariantFields:
+      type: object
+      description: Fields of the main variant
+      properties:
+        number: {type: string, maxLength: 255}
+        additionalText: {type: [string, 'null'], maxLength: 255}
+        inStock: {type: integer}
+        stockMin: {type: [integer, 'null'], minimum: 0}
+        lastStock: {type: boolean, description: clearance sale (also set on the article)}
+        shippingTime: {type: [string, 'null'], maxLength: 11}
+        releaseDate: {type: [string, 'null'], format: date}
+        weight: {type: [number, 'null'], minimum: 0}
+        width: {type: [number, 'null'], minimum: 0}
+        height: {type: [number, 'null'], minimum: 0}
+        length: {type: [number, 'null'], minimum: 0}
+        ean: {type: [string, 'null'], maxLength: 255}
+        supplierNumber: {type: [string, 'null'], maxLength: 255}
+        purchasePrice: {type: number, minimum: 0}
+        unitId: {type: [integer, 'null']}
+        purchaseUnit: {type: [number, 'null'], minimum: 0}
+        referenceUnit: {type: [number, 'null'], minimum: 0}
+        packUnit: {type: [string, 'null'], maxLength: 255}
+        minPurchase: {type: integer, minimum: 1}
+        purchaseSteps: {type: [integer, 'null'], minimum: 0}
+        maxPurchase: {type: [integer, 'null'], minimum: 0}
+        shippingFree: {type: boolean}
+    ArticleInput:
+      type: object
+      description: >-
+        Fields of an article to save. Error codes of 422 answers per field (errors[].field, for the main variant
+        "mainVariant.<name>", for prices "prices.<index>.<name>" or "prices.<customer group key>"): required, type,
+        length, min, max, option, format, taken (article number used by another variant), first (price rows must
+        start at quantity 1), order (quantities must rise), unknown.
+      properties:
+        name: {type: string, maxLength: 100}
+        supplierId: {type: integer}
+        supplierName: {type: string, maxLength: 100, description: 'creates the manufacturer if no manufacturer has this name'}
+        taxId: {type: integer}
+        active: {type: boolean, description: also sets the main variant active or inactive}
+        highlight: {type: boolean}
+        description: {type: [string, 'null'], description: short description}
+        descriptionLong: {type: [string, 'null'], description: 'description as HTML, stored as sent'}
+        keywords: {type: [string, 'null'], maxLength: 255}
+        metaTitle: {type: [string, 'null'], maxLength: 255}
+        added: {type: string, format: date}
+        pseudoSales: {type: integer, minimum: 0}
+        notification: {type: boolean, description: e-mail notification when in stock again}
+        template: {type: string, description: 'value of form-options templates; "" for the standard template'}
+        priceGroupId: {type: [integer, 'null']}
+        priceGroupActive: {type: boolean}
+        hiddenForCustomerGroups: {type: array, items: {type: string}, description: customer group keys that do not see the article}
+        mainVariant: {$ref: '#/components/schemas/ArticleVariantFields'}
+        prices: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ArticlePrice'}}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields of s_articles_attributes'}
+    ArticleDetail:
+      type: object
+      required: [id, changed, name, supplierId, supplierName, taxId, taxRate, active, highlight, description, descriptionLong, keywords, metaTitle, added, pseudoSales, notification, template, priceGroupId, priceGroupActive, hiddenForCustomerGroups, configurator, variantCount, mainVariant, prices, priceWarnings, attributes, canSave]
+      properties:
+        id: {type: integer}
+        changed: {type: [string, 'null'], description: 'time of the last change, "YYYY-MM-DD HH:MM:SS"'}
+        name: {type: string}
+        supplierId: {type: [integer, 'null']}
+        supplierName: {type: [string, 'null']}
+        taxId: {type: [integer, 'null']}
+        taxRate: {type: number}
+        active: {type: boolean}
+        highlight: {type: boolean}
+        description: {type: [string, 'null']}
+        descriptionLong: {type: string}
+        keywords: {type: [string, 'null']}
+        metaTitle: {type: [string, 'null']}
+        added: {type: [string, 'null'], format: date}
+        pseudoSales: {type: integer}
+        notification: {type: boolean}
+        template: {type: string}
+        priceGroupId: {type: [integer, 'null']}
+        priceGroupActive: {type: boolean}
+        hiddenForCustomerGroups: {type: array, items: {type: string}}
+        configurator: {type: boolean, description: article with variants; variants are edited in the classic module}
+        variantCount: {type: integer}
+        mainVariant:
+          oneOf:
+            - type: 'null'
+            - allOf:
+                - {$ref: '#/components/schemas/ArticleVariantFields'}
+                - {type: object, required: [id], properties: {id: {type: integer}}}
+        prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+        priceWarnings:
+          type: array
+          description: 'hints, not errors: graduated prices not lower than the step before (code not_lower); saving stays possible'
+          items:
+            type: object
+            required: [customerGroupKey, from, previousFrom, code]
+            properties:
+              customerGroupKey: {type: string}
+              from: {type: integer}
+              previousFrom: {type: integer}
+              code: {type: string, enum: [not_lower]}
+        attributes: {type: object, additionalProperties: true}
+        canSave: {type: boolean, description: the user has the privilege article/save}
