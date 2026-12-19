@@ -234,6 +234,39 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
   - **Aufteilung:** Der Kern liefert die Schnittstellen (Anforderungen bei C4), Dokumentation und den Plugin-Importer; der Anbieter liefert Port, Odoo-Modul und Vertrieb.
 - **Verhältnis zu Phase E:** Das ERP-Plugin aus Phase E bildet Shop-ERP-Funktionen im Shop selbst ab (Open Source); Anbindungen verbinden den Shop mit einem bestehenden externen System. Beide nutzen dieselben Kern-Schnittstellen.
 
+## Regel-Engine – Konzept
+
+**Entschieden am 19.12.2026:** als Konzept aufgenommen; Umsetzung und Zeitpunkt werden gesondert entschieden. Stand: offen.
+
+**Ziel:** ein gemeinsamer Baustein für Bedingungen („gilt, wenn …“), der im Kern und von Plugins wiederverwendet wird, statt mehrerer getrennter Systeme mit eigenen Editoren. Regelbasierte Bedingungen, wie sie in aktuellen Shopsystemen verbreitet sind; eigene Umsetzung.
+
+**Heute im Kern (aus Shopware 5), jeweils mit eigener Logik und eigenem Editor:**
+
+- Risikomanagement der Zahlungsarten (`s_core_rulesets`)
+- Versandarten und Versandkosten mit festen Bedingungen und freiem SQL (`s_premium_dispatch`, Spalten `bind_sql` und `calculation_sql`)
+- Customer Streams und Product Streams (`s_customer_streams`, `s_product_streams`)
+- Gutscheine und Rabatte (`s_emarketing_vouchers`, Kundengruppenrabatte, Preisgruppen)
+
+**Bausteine:**
+
+- **Bedingungen** mit Typ und Parametern, kombinierbar mit UND/ODER und Gruppen: Kundengruppe, Customer Stream, Shop, Währung, Sprache, Land der Rechnungs- und Lieferadresse, Firmenkunde, Warenkorbwert, Menge, Gewicht, Artikel/Hersteller/Kategorie/Product Stream im Warenkorb, Zahlungs- und Versandart, Datum und Uhrzeit, Wochentag, Erstbestellung.
+- **Regeln** mit Namen und Beschreibung, im neuen Backend gepflegt, mit Anzeige, wo sie verwendet werden, und Test gegen einen Beispielwarenkorb bzw. Kunden.
+- **Admin-API und Plugin-SDK:** Regeln lesen, anlegen und prüfen; Plugins registrieren eigene Bedingungstypen (C4).
+- **Kein freies SQL** in Regeln; neue Bedingungen nur als Code (Sicherheit, Prüfbarkeit).
+
+**Einsatz in Stufen** (jeweils ohne Umbau der bestehenden Daten; der Umstieg von Shopware 5 bleibt selbst durchführbar):
+
+1. Verfügbarkeit von Zahlungs- und Versandarten, als Alternative zum Risikomanagement und zu `bind_sql`; die bisherigen Einstellungen bleiben gültig.
+2. Aktionen und Gutscheine (Bedingungen für Rabatte, Versandkostenfrei).
+3. Weitere Stellen: Sichtbarkeit von Einkaufswelten und Inhalten, Bedingungen in Abläufen (Mails, Statuswechsel).
+4. **Preise** als „Preislisten mit Regel“ (Staffeln, Zeitraum, Währung, Verkaufskanal) zusätzlich zu den Preisen je Kundengruppe. Erst in einer Major-Version (D6), weil Preisberechnung, Elasticsearch-Index, Exporte, REST-API und Plugins, die `s_articles_prices` lesen, betroffen sind. Vorher wird die Leistung in Listing und Suche mit realistischen Datenmengen gemessen; regelabhängige Preise müssen dort vorab berechnet werden.
+
+**Abgrenzung:** C3c3 (Preise im neuen Backend) bleibt beim bisherigen Modell (Preise je Kundengruppe mit Staffeln, Preisgruppen). Die Oberfläche der Regeln entsteht im neuen Backend, frühestens nach Welle 1 (C3).
+
+**Zeitpunkt** (entschieden am 19.12.2026): Stufen 1 und 2 nach dem ersten Release, in einem späteren Release; Stufe 4 in einer Major-Version.
+
+**Offen:** Datenmodell und Auswertung (im Kern zur Laufzeit oder vorab berechnet); Übernahme bestehender Risikoregeln in Regeln.
+
 ## Phase D – Modernisierung des Stacks
 
 | Stufe | Inhalt | Größe | Plugin-Bruch | Stand |
