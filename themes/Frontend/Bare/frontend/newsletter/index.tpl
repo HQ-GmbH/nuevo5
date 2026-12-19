@@ -90,8 +90,9 @@
 
                             {* Subscription option *}
                             {block name="frontend_newsletter_form_input_subscription"}
+                                <label for="newsletter_subscribeToNewsletter" class="field--label">{s name="sNewsletterLabelSelect"}{/s}</label>
                                 <div class="newsletter--subscription select-field">
-                                    <select name="subscribeToNewsletter" required="required" class="field--select newsletter--checkmail">
+                                    <select id="newsletter_subscribeToNewsletter" name="subscribeToNewsletter" required="required" class="field--select newsletter--checkmail">
                                         <option value="1">{s name="sNewsletterOptionSubscribe"}{/s}</option>
                                         <option value="-1"{if $smarty.post.subscribeToNewsletter eq -1 || (!$smarty.post.subscribeToNewsletter && $sUnsubscribe == true)} selected="selected"{/if}>{s name="sNewsletterOptionUnsubscribe"}{/s}</option>
                                     </select>
@@ -101,7 +102,9 @@
                             {* Email *}
                             {block name="frontend_newsletter_form_input_email"}
                                 <div class="newsletter--email">
-                                    <input name="newsletter" type="email" placeholder="{s name="sNewsletterPlaceholderMail"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" required="required" aria-required="true" value="{if $smarty.post.newsletter}{$smarty.post.newsletter|escape}{elseif $smarty.get.sNewsletter}{$smarty.get.sNewsletter|escape}{/if}" class="input--field is--required{if $sStatus.sErrorFlag.newsletter} has--error{/if}"/>
+                                    <label for="newsletter_newsletter" class="field--label">{s name="sNewsletterPlaceholderMail"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                    <input id="newsletter_newsletter"{if $sStatus.sErrorFlag.newsletter} aria-invalid="true" aria-describedby="newsletter_newsletter--error"{/if} name="newsletter" type="email" required="required" aria-required="true" value="{if $smarty.post.newsletter}{$smarty.post.newsletter|escape}{elseif $smarty.get.sNewsletter}{$smarty.get.sNewsletter|escape}{/if}" class="input--field is--required{if $sStatus.sErrorFlag.newsletter} has--error{/if}"/>
+                                    {if $sStatus.sErrorFlag.newsletter}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_newsletter" message=$sStatus.sErrorFlag.newsletter}{/if}
                                 </div>
                             {/block}
 
@@ -115,8 +118,9 @@
 
                                             {* Salutation *}
                                             {block name="frontend_newsletter_form_input_salutation"}
+                                                <label for="newsletter_salutation" class="field--label">{s name='NewsletterRegisterPlaceholderSalutation'}{/s}</label>
                                                 <div class="newsletter--salutation select-field">
-                                                    <select aria-label="{s name='NewsletterRegisterPlaceholderSalutation'}{/s}" name="salutation" class="field--select">
+                                                    <select id="newsletter_salutation" name="salutation" class="field--select">
                                                         <option value=""{if $smarty.post.salutation eq ""} selected="selected"{/if}>{s name='NewsletterRegisterPlaceholderSalutation'}{/s}</option>
                                                         {foreach $salutations as $key => $label}
                                                             <option value="{$key}"{if $smarty.post.salutation eq $key} selected="selected"{/if}>{$label}</option>
@@ -129,21 +133,27 @@
                                         {* Firstname *}
                                         {block name="frontend_newsletter_form_input_firstname"}
                                             <div class="newsletter--firstname">
-                                                <input name="firstname" type="text" placeholder="{s name="NewsletterRegisterPlaceholderFirstname"}{/s}" value="{$smarty.post.firstname|escape}" class="input--field{if $sStatus.sErrorFlag.firstname} has--error{/if}"/>
+                                                <label for="newsletter_firstname" class="field--label">{s name="NewsletterRegisterPlaceholderFirstname"}{/s}</label>
+                                                <input id="newsletter_firstname"{if $sStatus.sErrorFlag.firstname} aria-invalid="true" aria-describedby="newsletter_firstname--error"{/if} name="firstname" type="text" value="{$smarty.post.firstname|escape}" class="input--field{if $sStatus.sErrorFlag.firstname} has--error{/if}"/>
+                                                {if $sStatus.sErrorFlag.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_firstname" message=$sStatus.sErrorFlag.firstname}{/if}
                                             </div>
                                         {/block}
 
                                         {* Lastname *}
                                         {block name="frontend_newsletter_form_input_lastname"}
                                             <div class="newsletter--lastname">
-                                                <input name="lastname" type="text" placeholder="{s name="NewsletterRegisterPlaceholderLastname"}{/s}" value="{$smarty.post.lastname|escape}" class="input--field{if $sStatus.sErrorFlag.lastname} has--error{/if}"/>
+                                                <label for="newsletter_lastname" class="field--label">{s name="NewsletterRegisterPlaceholderLastname"}{/s}</label>
+                                                <input id="newsletter_lastname"{if $sStatus.sErrorFlag.lastname} aria-invalid="true" aria-describedby="newsletter_lastname--error"{/if} name="lastname" type="text" value="{$smarty.post.lastname|escape}" class="input--field{if $sStatus.sErrorFlag.lastname} has--error{/if}"/>
+                                                {if $sStatus.sErrorFlag.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_lastname" message=$sStatus.sErrorFlag.lastname}{/if}
                                             </div>
                                         {/block}
 
                                         {* Street *}
                                         {block name="frontend_newsletter_form_input_street"}
                                             <div class="newsletter--street">
-                                                <input name="street" type="text" placeholder="{s name="NewsletterRegisterBillingPlaceholderStreet"}{/s}" value="{$smarty.post.street|escape}" class="input--field input--field-street{if $sStatus.sErrorFlag.street} has--error{/if}"/>
+                                                <label for="newsletter_street" class="field--label">{s name="NewsletterRegisterBillingPlaceholderStreet"}{/s}</label>
+                                                <input id="newsletter_street"{if $sStatus.sErrorFlag.street} aria-invalid="true" aria-describedby="newsletter_street--error"{/if} name="street" type="text" value="{$smarty.post.street|escape}" class="input--field input--field-street{if $sStatus.sErrorFlag.street} has--error{/if}"/>
+                                                {if $sStatus.sErrorFlag.street}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_street" message=$sStatus.sErrorFlag.street}{/if}
                                             </div>
                                         {/block}
 
@@ -151,11 +161,27 @@
                                         {block name="frontend_newsletter_form_input_zip_and_city"}
                                             <div class="newsletter--zip-city">
                                                 {if {config name="showZipBeforeCity"}}
-                                                    <input name="zipcode" type="text" placeholder="{s name="NewsletterRegisterBillingPlaceholderZipcode"}{/s}" value="{$smarty.post.zipcode|escape}" class="input--field input--field-zipcode input--spacer{if $sStatus.sErrorFlag.zipcode} has--error{/if}"/>
-                                                    <input name="city" type="text" placeholder="{s name="NewsletterRegisterBillingPlaceholderCityname"}{/s}" value="{$smarty.post.city|escape}" size="25" class="input--field input--field-city{if $sStatus.sErrorFlag.city} has--error{/if}"/>
+                                                    <div class="field--group is--zipcode">
+                                                        <label for="newsletter_zipcode" class="field--label">{s name="NewsletterRegisterBillingPlaceholderZipcode"}{/s}</label>
+                                                        <input id="newsletter_zipcode"{if $sStatus.sErrorFlag.zipcode} aria-invalid="true" aria-describedby="newsletter_zipcode--error"{/if} name="zipcode" type="text" value="{$smarty.post.zipcode|escape}" class="input--field input--field-zipcode input--spacer{if $sStatus.sErrorFlag.zipcode} has--error{/if}"/>
+                                                        {if $sStatus.sErrorFlag.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_zipcode" message=$sStatus.sErrorFlag.zipcode}{/if}
+                                                    </div>
+                                                    <div class="field--group is--city">
+                                                        <label for="newsletter_city" class="field--label">{s name="NewsletterRegisterBillingPlaceholderCityname"}{/s}</label>
+                                                        <input id="newsletter_city"{if $sStatus.sErrorFlag.city} aria-invalid="true" aria-describedby="newsletter_city--error"{/if} name="city" type="text" value="{$smarty.post.city|escape}" size="25" class="input--field input--field-city{if $sStatus.sErrorFlag.city} has--error{/if}"/>
+                                                        {if $sStatus.sErrorFlag.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_city" message=$sStatus.sErrorFlag.city}{/if}
+                                                    </div>
                                                 {else}
-                                                    <input name="city" type="text" placeholder="{s name="NewsletterRegisterBillingPlaceholderCityname"}{/s}" value="{$smarty.post.city|escape}" size="25" class="input--field input--field-city input--spacer{if $sStatus.sErrorFlag.city} has--error{/if}"/>
-                                                    <input name="zipcode" type="text" placeholder="{s name="NewsletterRegisterBillingPlaceholderZipcode"}{/s}" value="{$smarty.post.zipcode|escape}" class="input--field input--field-zipcode{if $sStatus.sErrorFlag.zipcode} has--error{/if}"/>
+                                                    <div class="field--group is--city">
+                                                        <label for="newsletter_city" class="field--label">{s name="NewsletterRegisterBillingPlaceholderCityname"}{/s}</label>
+                                                        <input id="newsletter_city"{if $sStatus.sErrorFlag.city} aria-invalid="true" aria-describedby="newsletter_city--error"{/if} name="city" type="text" value="{$smarty.post.city|escape}" size="25" class="input--field input--field-city input--spacer{if $sStatus.sErrorFlag.city} has--error{/if}"/>
+                                                        {if $sStatus.sErrorFlag.city}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_city" message=$sStatus.sErrorFlag.city}{/if}
+                                                    </div>
+                                                    <div class="field--group is--zipcode">
+                                                        <label for="newsletter_zipcode" class="field--label">{s name="NewsletterRegisterBillingPlaceholderZipcode"}{/s}</label>
+                                                        <input id="newsletter_zipcode"{if $sStatus.sErrorFlag.zipcode} aria-invalid="true" aria-describedby="newsletter_zipcode--error"{/if} name="zipcode" type="text" value="{$smarty.post.zipcode|escape}" class="input--field input--field-zipcode{if $sStatus.sErrorFlag.zipcode} has--error{/if}"/>
+                                                        {if $sStatus.sErrorFlag.zipcode}{include file="frontend/_includes/form_field_error.tpl" fieldId="newsletter_zipcode" message=$sStatus.sErrorFlag.zipcode}{/if}
+                                                    </div>
                                                 {/if}
                                             </div>
                                         {/block}

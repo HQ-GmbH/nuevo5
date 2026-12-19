@@ -46,8 +46,9 @@
                                     {if {config name="shopSalutationRequired"}}
                                         {getSalutations variable="salutations"}
 
+                                        <label for="profile_profile_salutation" class="field--label">{s name='RegisterPlaceholderSalutation' namespace="frontend/register/personal_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                                         <div class="profile--salutation field--select select-field">
-                                            <select aria-label="{s name='RegisterPlaceholderSalutation' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[salutation]"
+                                            <select id="profile_profile_salutation"{if $errorFlags.salutation} aria-invalid="true" aria-describedby="profile_profile_salutation--error"{/if} name="profile[salutation]"
                                                     required="required"
                                                     aria-required="true"
                                                     class="is--required{if $errorFlags.salutation} has--error{/if}">
@@ -59,6 +60,7 @@
                                                 {/foreach}
                                             </select>
                                         </div>
+                                        {if $errorFlags.salutation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_salutation" message=$errorFlags.salutation}{/if}
                                     {/if}
                                 {/block}
 
@@ -66,12 +68,13 @@
                                 {block name='frontend_account_profile_profile_input_title'}
                                     {if {config name="displayprofiletitle"}}
                                         <div class="profile--title">
-                                            <input autocomplete="section-personal title"
+                                            <label for="profile_profile_title" class="field--label">{s name='RegisterPlaceholderTitle' namespace="frontend/register/personal_fieldset"}{/s}</label>
+                                            <input id="profile_profile_title"{if $errorFlags.title} aria-invalid="true" aria-describedby="profile_profile_title--error"{/if} autocomplete="section-personal title"
                                                    name="profile[title]"
                                                    type="text"
-                                                   placeholder="{s name='RegisterPlaceholderTitle' namespace="frontend/register/personal_fieldset"}{/s}"
                                                    value="{$form_data.profile.title|escape}"
                                                    class="profile--field{if $errorFlags.title} has--error{/if}" />
+                                            {if $errorFlags.title}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_title" message=$errorFlags.title}{/if}
                                         </div>
                                     {/if}
                                 {/block}
@@ -79,29 +82,31 @@
                                 {* Firstname *}
                                 {block name='frontend_account_profile_profile_input_firstname'}
                                     <div class="profile--firstname">
-                                        <input autocomplete="section-personal given-name"
+                                        <label for="profile_profile_firstname" class="field--label">{s name='RegisterPlaceholderFirstname' namespace="frontend/register/personal_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                        <input id="profile_profile_firstname"{if $errorFlags.firstname} aria-invalid="true" aria-describedby="profile_profile_firstname--error"{/if} autocomplete="section-personal given-name"
                                                name="profile[firstname]"
                                                type="text"
                                                required="required"
                                                aria-required="true"
-                                               placeholder="{s name='RegisterPlaceholderFirstname' namespace="frontend/register/personal_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                                value="{$form_data.profile.firstname|escape}" class="profile--field is--required{if $errorFlags.firstname} has--error{/if}"
                                         />
+                                        {if $errorFlags.firstname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_firstname" message=$errorFlags.firstname}{/if}
                                     </div>
                                 {/block}
 
                                 {* Lastname *}
                                 {block name="frontend_account_profile_profile_input_lastname"}
                                     <div class="profile--lastname">
-                                        <input autocomplete="section-personal family-name"
+                                        <label for="profile_profile_lastname" class="field--label">{s name='RegisterPlaceholderLastname' namespace="frontend/register/personal_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                        <input id="profile_profile_lastname"{if $errorFlags.lastname} aria-invalid="true" aria-describedby="profile_profile_lastname--error"{/if} autocomplete="section-personal family-name"
                                                name="profile[lastname]"
                                                type="text"
                                                required="required"
                                                aria-required="true"
-                                               placeholder="{s name='RegisterPlaceholderLastname' namespace="frontend/register/personal_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                                value="{$form_data.profile.lastname|escape}"
                                                class="profile--field is--required{if $errorFlags.lastname} has--error{/if}"
                                         />
+                                        {if $errorFlags.lastname}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_profile_lastname" message=$errorFlags.lastname}{/if}
                                     </div>
                                 {/block}
 
@@ -110,12 +115,12 @@
                                     {if {config name="showBirthdayField"}}
                                         <div class="profile--birthdate">
                                             {block name="frontend_account_profile_profile_input_birthday_label"}
-                                                <strong class="birthday--label">{s name='RegisterPlaceholderBirthday' namespace="frontend/register/personal_fieldset"}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</strong>
+                                                <strong class="birthday--label" id="profile_birthdate_label">{s name='RegisterPlaceholderBirthday' namespace="frontend/register/personal_fieldset"}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</strong>
                                             {/block}
 
                                             {if {config name="birthdaySingleField"}}
                                                 {block name="frontend_account_profile_profile_input_birthday_datepicker"}
-                                                    <input type="text" name="profile[birthday]"
+                                                    <input type="text" name="profile[birthday]" aria-labelledby="profile_birthdate_label"
                                                         {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
                                                         data-datepicker="true"
                                                         class="datepicker text {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
@@ -240,42 +245,45 @@
                                         {* Email *}
                                         {block name='frontend_account_profile_email_input_email'}
                                             <div class="profile--email">
-                                                <input autocomplete="section-personal email"
+                                                <label for="profile_email_email" class="field--label">{s name="AccountLabelNewMail" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                <input id="profile_email_email"{if $errorFlags.email} aria-invalid="true" aria-describedby="profile_email_email--error"{/if} autocomplete="section-personal email"
                                                        required="required"
                                                        aria-required="true"
                                                        name="email[email]"
                                                        type="email"
                                                        value="{$form_data.email.email}"
-                                                       placeholder="{s name="AccountLabelNewMail" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                        class="profile--field is--required {if $errorFlags.email}has--error{/if}" />
+                                                {if $errorFlags.email}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_email" message=$errorFlags.email}{/if}
                                             </div>
                                         {/block}
 
                                         {* Email confirmation *}
                                         {block name='frontend_account_profile_email_input_email_confirmation'}
                                             <div class="profile--email-confirmation">
-                                                <input name="email[emailConfirmation]"
+                                                <label for="profile_email_emailConfirmation" class="field--label">{s name="AccountLabelMail" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                <input id="profile_email_emailConfirmation"{if $errorFlags.emailConfirmation} aria-invalid="true" aria-describedby="profile_email_emailConfirmation--error"{/if} name="email[emailConfirmation]"
                                                        type="email"
                                                        required="required"
                                                        aria-required="true"
                                                        value="{$form_data.email.emailConfirmation}"
-                                                       placeholder="{s name="AccountLabelMail" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                        class="profile--field is--required {if $errorFlags.emailConfirmation}has--error{/if}"
                                                 />
+                                                {if $errorFlags.emailConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_emailConfirmation" message=$errorFlags.emailConfirmation}{/if}
                                             </div>
                                         {/block}
 
                                         {block name='frontend_account_profile_email_input_current_password'}
                                             {if {config name="accountPasswordCheck"}}
                                                 <div class="profile--current-password">
-                                                    <input name="email[currentPassword]"
+                                                    <label for="profile_email_currentPassword" class="field--label">{s name="AccountLabelCurrentPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                    <input id="profile_email_currentPassword"{if $section == 'email' && $errorFlags.currentPassword} aria-invalid="true" aria-describedby="profile_email_currentPassword--error"{/if} name="email[currentPassword]"
                                                            type="password"
                                                            autocomplete="current-password"
                                                            required="required"
                                                            aria-required="true"
-                                                           placeholder="{s name="AccountLabelCurrentPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                            class="profile--field is--required {if $section == 'email' && $errorFlags.currentPassword}has--error{/if}"
                                                     />
+                                                    {if $section == 'email' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_email_currentPassword" message=$errorFlags.currentPassword}{/if}
                                                 </div>
                                             {/if}
                                         {/block}
@@ -336,42 +344,45 @@
                                         {* Password *}
                                         {block name='frontend_account_profile_password_input_password'}
                                             <div class="profile--password">
-                                                <input name="password[password]"
+                                                <label for="profile_password_password" class="field--label">{s name="AccountLabelNewPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                <input id="profile_password_password"{if $errorFlags.password} aria-invalid="true" aria-describedby="profile_password_password--error"{/if} name="password[password]"
                                                        type="password"
                                                        autocomplete="new-password"
                                                        required="required"
                                                        aria-required="true"
-                                                       placeholder="{s name="AccountLabelNewPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                        class="profile--field is--required {if $errorFlags.password}has--error{/if}"
                                                 />
+                                                {if $errorFlags.password}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_password" message=$errorFlags.password}{/if}
                                             </div>
                                         {/block}
 
                                         {* Password confirmation *}
                                         {block name='frontend_account_profile_password_input_password_confirmation'}
                                             <div class="profile--password-confirmation">
-                                                <input name="password[passwordConfirmation]"
+                                                <label for="profile_password_passwordConfirmation" class="field--label">{s name="AccountLabelRepeatPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                <input id="profile_password_passwordConfirmation"{if $errorFlags.passwordConfirmation} aria-invalid="true" aria-describedby="profile_password_passwordConfirmation--error"{/if} name="password[passwordConfirmation]"
                                                        type="password"
                                                        autocomplete="new-password"
                                                        required="required"
                                                        aria-required="true"
-                                                       placeholder="{s name="AccountLabelRepeatPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                        class="profile--field is--required {if $errorFlags.passwordConfirmation}has--error{/if}"
                                                 />
+                                                {if $errorFlags.passwordConfirmation}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_passwordConfirmation" message=$errorFlags.passwordConfirmation}{/if}
                                             </div>
                                         {/block}
 
                                         {block name='frontend_account_profile_password_input_current_password'}
                                             {if {config name="accountPasswordCheck"}}
                                                 <div class="profile--current-password">
-                                                    <input name="password[currentPassword]"
+                                                    <label for="profile_password_currentPassword" class="field--label">{s name="AccountLabelCurrentPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
+                                                    <input id="profile_password_currentPassword"{if $section == 'password' && $errorFlags.currentPassword} aria-invalid="true" aria-describedby="profile_password_currentPassword--error"{/if} name="password[currentPassword]"
                                                            type="password"
                                                            autocomplete="current-password"
                                                            required="required"
                                                            aria-required="true"
-                                                           placeholder="{s name="AccountLabelCurrentPassword2" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}"
                                                            class="profile--field is--required {if $section == 'password' && $errorFlags.currentPassword}has--error{/if}"
                                                     />
+                                                    {if $section == 'password' && $errorFlags.currentPassword}{include file="frontend/_includes/form_field_error.tpl" fieldId="profile_password_currentPassword" message=$errorFlags.currentPassword}{/if}
                                                 </div>
                                             {/if}
                                         {/block}

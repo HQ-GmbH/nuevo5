@@ -282,6 +282,8 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
 
         return array_merge($formData, [
             'sErrors' => $this->_errors,
+            // nuevo5 (R5, WCAG 3.3.1): error text per field, shown at the field (frontend/forms/form-elements.tpl)
+            'sFieldErrors' => $this->getFieldErrors(),
             'sElements' => $this->_elements,
             'sFields' => $fields,
             'sLabels' => $labels,
@@ -297,7 +299,9 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
      */
     protected function _createLabelElement($element)
     {
-        $output = "<label for=\"{$element['name']}\">";
+        // nuevo5 (R5): the label of a field with two inputs (text2) belongs to the first input
+        $for = $element['typ'] === 'text2' ? explode(';', (string) $element['name'])[0] : $element['name'];
+        $output = "<label for=\"{$for}\">";
         if ($element['typ'] === 'text2') {
             $output .= str_replace(';', '/', (string) $element['label']);
         } else {
@@ -330,7 +334,10 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             $requiredFieldAria = '';
         }
 
-        $placeholder = "placeholder=\"{$element['label']}$requiredFieldSnippet\"";
+        // nuevo5 (R5, WCAG 3.3.2): every field has a visible <label> (frontend/forms/form-elements.tpl), so the
+        // label is no longer repeated as placeholder. Fields with an error reference the error text at the field
+        // and are marked invalid (WCAG 3.3.1, 4.1.2).
+        $errorAria = $this->getErrorAria($element);
         // nuevo5 (R5, WCAG 1.3.1/4.1.2): accessible name for fields whose label is not a placeholder or <label>
         $ariaLabel = sprintf('aria-label="%s"', htmlspecialchars(trim(strip_tags((string) $element['label'])), ENT_QUOTES));
 
@@ -390,7 +397,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $requiredFieldAria,
                     $post,
                     $element['name'],
-                    $placeholder,
+                    $errorAria,
                     $element['name']
                 );
                 break;
@@ -404,7 +411,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $requiredFieldAria,
                     $post,
                     $element['name'],
-                    $placeholder,
+                    $errorAria,
                     $element['name']
                 );
                 break;
@@ -416,12 +423,13 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $checked = '';
                 }
                 $output .= sprintf(
-                    "<input type=\"%s\" class=\"%s %s\" %s %s value=\"%s\" id=\"%s\" name=\"%s\"%s/>\r\n",
+                    "<input type=\"%s\" class=\"%s %s\" %s %s %s value=\"%s\" id=\"%s\" name=\"%s\"%s/>\r\n",
                     $element['typ'],
                     $element['class'],
                     $requiredField,
                     $requiredFieldAria,
                     $ariaLabel,
+                    $errorAria,
                     $element['value'],
                     $element['name'],
                     $element['name'],
@@ -437,7 +445,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $requiredField,
                     $requiredFieldAria,
                     $element['name'],
-                    $placeholder,
+                    $errorAria,
                     $element['name'],
                     $element['value']
                 );
@@ -447,14 +455,20 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                 $element['class'] = explode(';', $element['class']);
                 $element['name'] = explode(';', $element['name']);
 
-                if (strpos($element['label'], ';') !== false) {
-                    $placeholders = explode(';', $element['label']);
-                    $placeholder0 = sprintf('placeholder="%s%s"', $placeholders[0], $requiredFieldSnippet);
-                    $placeholder1 = sprintf('placeholder="%s%s"', $placeholders[1], $requiredFieldSnippet);
-                } else {
-                    $placeholder0 = $placeholder;
-                    $placeholder1 = $placeholder;
-                }
+                // nuevo5 (R5, WCAG 3.3.2): no placeholders; both inputs get their own name (part of the label before
+                // and after ";"). The visible label names both parts and belongs to the first input.
+                $placeholders = explode(';', (string) $element['label']);
+                $placeholders[1] = $placeholders[1] ?? $placeholders[0];
+                $placeholder0 = sprintf(
+                    'aria-label="%s" %s',
+                    htmlspecialchars(trim(strip_tags($placeholders[0])), ENT_QUOTES),
+                    $errorAria
+                );
+                $placeholder1 = sprintf(
+                    'aria-label="%s" %s',
+                    htmlspecialchars(trim(strip_tags($placeholders[1])), ENT_QUOTES),
+                    $errorAria
+                );
 
                 $output .= sprintf(
                     "<input type=\"text\" class=\"%s %s\" %s value=\"%s\" %s id=\"%s\" name=\"%s\"/>\r\n",
@@ -488,7 +502,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $requiredField,
                     $requiredFieldAria,
                     $element['name'],
-                    $placeholder,
+                    $errorAria,
                     $element['name'],
                     $post
                 );
@@ -497,10 +511,11 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             case 'select':
                 $values = explode(';', $element['value']);
                 $output .= sprintf(
-                    "<select class=\"%s %s\" %s %s id=\"%s\" name=\"%s\">\r\n\t", $element['class'],
+                    "<select class=\"%s %s\" %s %s %s id=\"%s\" name=\"%s\">\r\n\t", $element['class'],
                     $requiredField,
                     $requiredFieldAria,
                     $ariaLabel,
+                    $errorAria,
                     $element['name'],
                     $element['name']
                 );
@@ -552,6 +567,47 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
         }
 
         return $output;
+    }
+
+    /**
+     * nuevo5 (Roadmap R5, WCAG 3.3.1): attributes of a field with an error, empty otherwise. The error text is
+     * rendered by frontend/forms/form-elements.tpl with the id "support--error-{field id}".
+     *
+     * @param array<string, mixed> $element
+     */
+    protected function getErrorAria(array $element): string
+    {
+        if (!isset($this->_errors['e'][$element['id']])) {
+            return '';
+        }
+
+        return sprintf('aria-invalid="true" aria-describedby="support--error-%s"', htmlspecialchars((string) $element['id'], ENT_QUOTES));
+    }
+
+    /**
+     * nuevo5 (Roadmap R5, WCAG 3.3.1 and 3.3.3): error text per field id. Fields with a failed validation get the
+     * error message of the field if the shop owner has entered one, all others the general text.
+     *
+     * @return array<string, string>
+     */
+    protected function getFieldErrors(): array
+    {
+        $fieldErrors = [];
+        $snippets = $this->get('snippets')->getNamespace('frontend/forms/elements');
+        $invalid = $this->_errors['v'] ?? [];
+
+        foreach (array_keys($this->_errors['e'] ?? []) as $id) {
+            if ($id === 'sCaptcha' || !isset($this->_elements[$id])) {
+                continue;
+            }
+            $message = (string) ($this->_elements[$id]['error_msg'] ?? '');
+            if (!\in_array($id, $invalid) || trim($message) === '') {
+                $message = (string) $snippets->get('SupportInfoFillField', 'Please fill in this required field.');
+            }
+            $fieldErrors[$id] = $message;
+        }
+
+        return $fieldErrors;
     }
 
     /**

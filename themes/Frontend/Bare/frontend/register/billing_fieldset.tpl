@@ -14,41 +14,44 @@
                 {* Company *}
                 {block name='frontend_register_billing_fieldset_input_company'}
                     <div class="register--companyname">
-                        <input autocomplete="section-billing billing organization"
+                        <label for="register_billing_company" class="field--label">{s name='RegisterPlaceholderCompany'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <input{if isset($error_flags.company)} aria-invalid="true" aria-describedby="register_billing_company--error"{/if} autocomplete="section-billing billing organization"
                                name="register[billing][company]"
                                type="text"
                                required="required"
                                aria-required="true"
-                               placeholder="{s name='RegisterPlaceholderCompany'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                id="register_billing_company"
                                value="{$form_data.company|escape}"
                                class="register--field is--required{if isset($error_flags.company)} has--error{/if}" />
+                        {if isset($error_flags.company)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_company" message=$error_flags.company}{/if}
                     </div>
                 {/block}
 
                 {* Department *}
                 {block name='frontend_register_billing_fieldset_input_department'}
                     <div class="register--department">
-                        <input autocomplete="section-billing billing organization-title"
+                        <label for="register_billing_department" class="field--label">{s name='RegisterLabelDepartment'}{/s}</label>
+                        <input{if isset($error_flags.department)} aria-invalid="true" aria-describedby="register_billing_department--error"{/if} autocomplete="section-billing billing organization-title"
                                name="register[billing][department]"
                                type="text"
-                               placeholder="{s name='RegisterLabelDepartment'}{/s}"
                                id="register_billing_department"
                                value="{$form_data.department|escape}"
                                class="register--field{if isset($error_flags.department)} has--error{/if}" />
+                        {if isset($error_flags.department)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_department" message=$error_flags.department}{/if}
                     </div>
                 {/block}
 
                 {* VAT Id *}
                 {block name='frontend_register_billing_fieldset_input_vatId'}
                     <div class="register--vatId">
-                        <input name="register[billing][vatId]"
+                        <label for="register_billing_vatid" class="field--label">{s name='RegisterLabelTaxId'}{/s}{if {config name="vatcheckrequired"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                        <input{if isset($error_flags.vatId)} aria-invalid="true" aria-describedby="register_billing_vatid--error"{/if} name="register[billing][vatId]"
                                type="text" {if {config name="vatCheckRequired"}} required="required" aria-required="true"{/if}
-                               placeholder="{s name='RegisterLabelTaxId'}{/s}{if {config name="vatcheckrequired"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}"
                                id="register_billing_vatid"
                                value="{$form_data.vatId|escape}"
                                 {if {config name="vatcheckrequired"}} required="required" aria-required="true"{/if}
                                class="register--field{if isset($error_flags.vatId)} has--error{/if}{if {config name="vatcheckrequired"}} is--required{/if}"/>
+                        {if isset($error_flags.vatId)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_vatid" message=$error_flags.vatId}{/if}
                     </div>
                 {/block}
 
@@ -70,15 +73,16 @@
                 {* Street *}
                 {block name='frontend_register_billing_fieldset_input_street'}
                     <div class="register--street">
-                        <input autocomplete="section-billing billing street-address"
+                        <label for="street" class="field--label">{s name='RegisterBillingPlaceholderStreet'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                        <input{if isset($error_flags.street)} aria-invalid="true" aria-describedby="street--error"{/if} autocomplete="section-billing billing street-address"
                                name="register[billing][street]"
                                type="text"
                                required="required"
                                aria-required="true"
-                               placeholder="{s name='RegisterBillingPlaceholderStreet'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                id="street"
                                value="{$form_data.street|escape}"
                                class="register--field register--field-street is--required{if isset($error_flags.street)} has--error{/if}" />
+                        {if isset($error_flags.street)}{include file="frontend/_includes/form_field_error.tpl" fieldId="street" message=$error_flags.street}{/if}
                     </div>
                 {/block}
 
@@ -86,13 +90,14 @@
                 {block name='frontend_register_billing_fieldset_input_addition_address_line1'}
                     {if {config name="showAdditionAddressLine1"}}
                         <div class="register--additional-line1">
-                            <input autocomplete="section-billing billing address-line2"
+                            <label for="additionalAddressLine1" class="field--label">{s name='RegisterLabelAdditionalAddressLine1'}{/s}{if {config name="requireAdditionAddressLine1"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                            <input{if isset($error_flags.additionalAddressLine1) && {config name="requireAdditionAddressLine1"}} aria-invalid="true" aria-describedby="additionalAddressLine1--error"{/if} autocomplete="section-billing billing address-line2"
                                    name="register[billing][additionalAddressLine1]"
                                    type="text"{if {config name="requireAdditionAddressLine1"}} required="required" aria-required="true"{/if}
-                                   placeholder="{s name='RegisterLabelAdditionalAddressLine1'}{/s}{if {config name="requireAdditionAddressLine1"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}"
                                    id="additionalAddressLine1"
                                    value="{$form_data.additionalAddressLine1|escape}"
                                    class="register--field{if {config name="requireAdditionAddressLine1"}} is--required{/if}{if isset($error_flags.additionalAddressLine1) && {config name="requireAdditionAddressLine1"}} has--error{/if}" />
+                            {if isset($error_flags.additionalAddressLine1) && {config name="requireAdditionAddressLine1"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine1" message=$error_flags.additionalAddressLine1}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -101,13 +106,14 @@
                 {block name='frontend_register_billing_fieldset_input_addition_address_line2'}
                     {if {config name="showAdditionAddressLine2"}}
                         <div class="register--additional-field2">
-                            <input autocomplete="section-billing billing address-line3"
+                            <label for="additionalAddressLine2" class="field--label">{s name='RegisterLabelAdditionalAddressLine2'}{/s}{if {config name="requireAdditionAddressLine2"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                            <input{if isset($error_flags.additionalAddressLine2) && {config name="requireAdditionAddressLine2"}} aria-invalid="true" aria-describedby="additionalAddressLine2--error"{/if} autocomplete="section-billing billing address-line3"
                                    name="register[billing][additionalAddressLine2]"
                                    type="text"{if {config name="requireAdditionAddressLine2"}} required="required" aria-required="true"{/if}
-                                   placeholder="{s name='RegisterLabelAdditionalAddressLine2'}{/s}{if {config name="requireAdditionAddressLine2"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}"
                                    id="additionalAddressLine2"
                                    value="{$form_data.additionalAddressLine2|escape}"
                                    class="register--field{if {config name="requireAdditionAddressLine2"}} is--required{/if}{if isset($error_flags.additionalAddressLine2) && {config name="requireAdditionAddressLine2"}} has--error{/if}" />
+                            {if isset($error_flags.additionalAddressLine2) && {config name="requireAdditionAddressLine2"}}{include file="frontend/_includes/form_field_error.tpl" fieldId="additionalAddressLine2" message=$error_flags.additionalAddressLine2}{/if}
                         </div>
                     {/if}
                 {/block}
@@ -116,55 +122,68 @@
                 {block name='frontend_register_billing_fieldset_input_zip_and_city'}
                     <div class="register--zip-city">
                         {if {config name="showZipBeforeCity"}}
-                            <input autocomplete="section-billing billing postal-code"
-                                   name="register[billing][zipcode]"
-                                   type="text"
-                                   required="required"
-                                   aria-required="true"
-                                   placeholder="{s name='RegisterBillingPlaceholderZipcode'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
-                                   id="zipcode"
-                                   value="{$form_data.zipcode|escape}"
-                                   class="register--field register--spacer register--field-zipcode is--required{if isset($error_flags.zipcode)} has--error{/if}" />
+                            <div class="field--group is--zipcode">
+                                <label for="zipcode" class="field--label">{s name='RegisterBillingPlaceholderZipcode'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.zipcode)} aria-invalid="true" aria-describedby="zipcode--error"{/if} autocomplete="section-billing billing postal-code"
+                                       name="register[billing][zipcode]"
+                                       type="text"
+                                       required="required"
+                                       aria-required="true"
+                                       id="zipcode"
+                                       value="{$form_data.zipcode|escape}"
+                                       class="register--field register--spacer register--field-zipcode is--required{if isset($error_flags.zipcode)} has--error{/if}" />
+                                {if isset($error_flags.zipcode)}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_flags.zipcode}{/if}
+                            </div>
 
-                            <input autocomplete="section-billing billing address-level2"
-                                   name="register[billing][city]"
-                                   type="text"
-                                   required="required"
-                                   aria-required="true"
-                                   placeholder="{s name='RegisterBillingPlaceholderCity'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
-                                   id="city"
-                                   value="{$form_data.city|escape}"
-                                   size="25"
-                                   class="register--field register--field-city is--required{if isset($error_flags.city)} has--error{/if}" />
+                            <div class="field--group is--city">
+                                <label for="city" class="field--label">{s name='RegisterBillingPlaceholderCity'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.city)} aria-invalid="true" aria-describedby="city--error"{/if} autocomplete="section-billing billing address-level2"
+                                       name="register[billing][city]"
+                                       type="text"
+                                       required="required"
+                                       aria-required="true"
+                                       id="city"
+                                       value="{$form_data.city|escape}"
+                                       size="25"
+                                       class="register--field register--field-city is--required{if isset($error_flags.city)} has--error{/if}" />
+                                {if isset($error_flags.city)}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_flags.city}{/if}
+                            </div>
                         {else}
-                            <input autocomplete="section-billing billing address-level2"
-                                   name="register[billing][city]"
-                                   type="text"
-                                   required="required"
-                                   aria-required="true"
-                                   placeholder="{s name='RegisterBillingPlaceholderCity'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
-                                   id="city"
-                                   value="{$form_data.city|escape}"
-                                   size="25"
-                                   class="register--field register--spacer register--field-city is--required{if isset($error_flags.city)} has--error{/if}" />
+                            <div class="field--group is--city">
+                                <label for="city" class="field--label">{s name='RegisterBillingPlaceholderCity'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.city)} aria-invalid="true" aria-describedby="city--error"{/if} autocomplete="section-billing billing address-level2"
+                                       name="register[billing][city]"
+                                       type="text"
+                                       required="required"
+                                       aria-required="true"
+                                       id="city"
+                                       value="{$form_data.city|escape}"
+                                       size="25"
+                                       class="register--field register--spacer register--field-city is--required{if isset($error_flags.city)} has--error{/if}" />
+                                {if isset($error_flags.city)}{include file="frontend/_includes/form_field_error.tpl" fieldId="city" message=$error_flags.city}{/if}
+                            </div>
 
-                            <input autocomplete="section-billing billing postal-code"
-                                   name="register[billing][zipcode]"
-                                   type="text"
-                                   required="required"
-                                   aria-required="true"
-                                   placeholder="{s name='RegisterBillingPlaceholderZipcode'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
-                                   id="zipcode"
-                                   value="{$form_data.zipcode|escape}"
-                                   class="register--field register--field-zipcode is--required{if isset($error_flags.zipcode)} has--error{/if}" />
+                            <div class="field--group is--zipcode">
+                                <label for="zipcode" class="field--label">{s name='RegisterBillingPlaceholderZipcode'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
+                                <input{if isset($error_flags.zipcode)} aria-invalid="true" aria-describedby="zipcode--error"{/if} autocomplete="section-billing billing postal-code"
+                                       name="register[billing][zipcode]"
+                                       type="text"
+                                       required="required"
+                                       aria-required="true"
+                                       id="zipcode"
+                                       value="{$form_data.zipcode|escape}"
+                                       class="register--field register--field-zipcode is--required{if isset($error_flags.zipcode)} has--error{/if}" />
+                                {if isset($error_flags.zipcode)}{include file="frontend/_includes/form_field_error.tpl" fieldId="zipcode" message=$error_flags.zipcode}{/if}
+                            </div>
                         {/if}
                     </div>
                 {/block}
 
                 {* Country *}
                 {block name='frontend_register_billing_fieldset_input_country'}
+                    <label for="country" class="field--label">{s name='RegisterBillingPlaceholderCountry'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                     <div class="register--country field--select select-field">
-                        <select aria-label="{s name='RegisterBillingPlaceholderCountry'}{/s}" name="register[billing][country]"
+                        <select{if isset($error_flags.country)} aria-invalid="true" aria-describedby="country--error"{/if} name="register[billing][country]"
                                 data-address-type="billing"
                                 id="country"
                                 required="required"
@@ -187,6 +206,7 @@
                             {/foreach}
                         </select>
                     </div>
+                    {if isset($error_flags.country)}{include file="frontend/_includes/form_field_error.tpl" fieldId="country" message=$error_flags.country}{/if}
                 {/block}
 
                 {block name='frontend_register_billing_fieldset_input_country_shipping_info'}
@@ -204,16 +224,20 @@
                     <div class="country-area-state-selection">
                         {foreach $country_list as $country}
                             {if $country.states}
-                                <div data-country-id="{$country.id}" data-address-type="billing" class="register--state-selection field--select select-field{if $country.id != $form_data.country} is--hidden{/if}">
-                                    <select aria-label="{s name='RegisterBillingLabelState'}{/s}" {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
-                                        <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
-                                        {assign var="stateID" value="country_state_`$country.id`"}
-                                        {foreach $country.states as $state}
-                                            <option value="{$state.id}" {if $state.id eq $form_data['state']}selected="selected"{/if}>
-                                                {$state.name}
-                                            </option>
-                                        {/foreach}
-                                    </select>
+                                <div data-country-id="{$country.id}" data-address-type="billing" class="register--state-selection{if $country.id != $form_data.country} is--hidden{/if}">
+                                    <label for="register_billing_state_{$country.id}" class="field--label">{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                                    <div class="field--select select-field">
+                                        <select id="register_billing_state_{$country.id}"{if isset($error_flags.state)} aria-invalid="true" aria-describedby="register_billing_state_{$country.id}--error"{/if} {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
+                                            <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
+                                            {assign var="stateID" value="country_state_`$country.id`"}
+                                            {foreach $country.states as $state}
+                                                <option value="{$state.id}" {if $state.id eq $form_data['state']}selected="selected"{/if}>
+                                                    {$state.name}
+                                                </option>
+                                            {/foreach}
+                                        </select>
+                                    </div>
+                                    {if isset($error_flags.state)}{include file="frontend/_includes/form_field_error.tpl" fieldId="register_billing_state_{$country.id}" message=$error_flags.state}{/if}
                                 </div>
                             {/if}
                         {/foreach}

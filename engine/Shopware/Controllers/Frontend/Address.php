@@ -406,7 +406,8 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         $viewData = [];
 
         foreach ($form->getErrors(true) as $error) {
-            $errorFlags[$error->getOrigin()->getName()] = true;
+            // nuevo5 (R5, WCAG 3.3.1): the flag carries the message, so that the template shows it at the field
+            $errorFlags[$error->getOrigin()->getName()] = $error->getMessage() !== '' ? $error->getMessage() : true;
             if ($error->getMessage()) {
                 $errorMessages[] = $error->getMessage();
             }

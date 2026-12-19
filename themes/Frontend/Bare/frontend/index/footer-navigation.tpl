@@ -114,10 +114,14 @@
                     <form class="newsletter--form" action="{url controller='newsletter'}" method="post">
                         <input type="hidden" value="1" name="subscribeToNewsletter" />
 
+                        {block name="frontend_index_footer_column_newsletter_form_label"}
+                            <label for="newsletter--footer-field" class="field--label newsletter--label">{s name="IndexFooterNewsletterValue"}{/s}</label>
+                        {/block}
+
                         {block name="frontend_index_footer_column_newsletter_form_field_wrapper"}
                             <div class="content">
                                 {block name="frontend_index_footer_column_newsletter_form_field"}
-                                    <input type="email" aria-label="{s name="IndexFooterNewsletterValue"}{/s}" name="newsletter" class="newsletter--field" placeholder="{s name="IndexFooterNewsletterValue"}{/s}" />
+                                    <input type="email" id="newsletter--footer-field" name="newsletter" class="newsletter--field" autocomplete="email" />
                                     {if {config name="newsletterCaptcha"} !== "nocaptcha"}
                                         <input type="hidden" name="redirect">
                                     {/if}
