@@ -26,6 +26,7 @@ use Nuevo5\Components\ArticlePreview\ArticlePreviewException;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewService;
 use Shopware\Models\Shop\DetachedShop;
+use Shopware_Controllers_Frontend_Detail;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -104,7 +105,8 @@ class ArticlePreviewController extends Enlight_Controller_Action
             // The page also tells search engines not to index it (meta tag next to the X-Robots-Tag header); after
             // the SEO plugin (default position), which sets the default of the shop, and before the template is rendered (400)
             $robots = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PostDispatch', static function (Enlight_Controller_ActionEventArgs $args) use (&$robots, $events): void {
-                if ($args->getRequest()->getControllerName() !== 'detail') {
+                // Not the preview action itself: its post-dispatch already sees the forwarded request
+                if (!$args->getSubject() instanceof Shopware_Controllers_Frontend_Detail) {
                     return;
                 }
                 $args->getSubject()->View()->assign('SeoMetaRobots', 'noindex,nofollow');
