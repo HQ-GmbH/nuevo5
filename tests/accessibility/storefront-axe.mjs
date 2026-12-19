@@ -20,6 +20,14 @@
 // (report.json, report.md) to A11Y_REPORT_DIR. Exits with 1 if a violation has an impact listed in
 // A11Y_FAIL_ON (default "critical") or if a page cannot be checked.
 //
+// Keyboard and form checks (R5, part 2; axe-core cannot test them): the product filter with Tab, Enter, Space
+// and Escape, the price slider with the arrow keys, the off-canvas cart and the mobile menu as modal dialogs
+// (focus inside, focus trap, Escape closes, focus returns to the trigger), visible labels of the form fields,
+// error texts at the fields after an empty submit (aria-invalid, aria-describedby, error summary with focus), the
+// status message "in den Warenkorb gelegt", a visible focus indicator and reflow at 320 px width (no horizontal
+// scrolling). A failed check fails the run; a check without the needed shop data (e.g. no price filter) is
+// reported as skipped.
+//
 // Environment (set by .github/scripts/accessibility-storefront.sh):
 //   A11Y_BASE_URL          base URL of the shop, e.g. http://localhost:8000
 //   A11Y_CATEGORY_ID       category with products (listing with filter)
@@ -50,6 +58,10 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const pages = [];
 const problems = [];
+// Results of the keyboard and form checks: { key, label, status: 'ok' | 'fail' | 'skipped', detail }
+const checks = [];
+
+class Skip extends Error {}
 
 function url(path) {
     return `${base}${path}`;
@@ -93,6 +105,323 @@ async function step(page, key, label, fn) {
         mkdirSync(reportDir, { recursive: true });
         await page.screenshot({ path: join(reportDir, `failed-${key}.png`), fullPage: true }).catch(() => {});
     }
+}
+
+async function check(page, key, label, fn) {
+    try {
+        const detail = await fn();
+        checks.push({ key, label, status: 'ok', detail: detail ?? '' });
+        console.log(`${label}: ok${detail ? ` (${detail})` : ''}`);
+    } catch (error) {
+        const message = error instanceof Error ? error.message.split('\n')[0] : String(error);
+        if (error instanceof Skip) {
+            checks.push({ key, label, status: 'skipped', detail: message });
+            console.log(`${label}: skipped (${message})`);
+            return;
+        }
+        const at = page.url().replace(base, '');
+        checks.push({ key, label, status: 'fail', detail: `${message} (at ${at})` });
+        console.log(`::error::${label}: ${message} (at ${at})`);
+        mkdirSync(reportDir, { recursive: true });
+        await page.screenshot({ path: join(reportDir, `failed-${key}.png`), fullPage: true }).catch(() => {});
+    }
+}
+
+function expect(condition, message) {
+    if (!condition) {
+        throw new Error(message);
+    }
+}
+
+// Description of the focused element for messages.
+async function focused(page) {
+    return page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) {
+            return 'body';
+        }
+        const cls = typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).join('.')}` : '';
+        return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`;
+    });
+}
+
+// Presses Tab until the predicate (evaluated in the page with the focused element) is true.
+async function tabTo(page, predicate, max = 60) {
+    for (let i = 0; i < max; i++) {
+        await page.keyboard.press('Tab');
+        if (await page.evaluate(predicate)) {
+            return i + 1;
+        }
+    }
+    throw new Error(`not reachable with Tab within ${max} steps (focus on ${await focused(page)})`);
+}
+
+// Off-canvas dialog: role, focus inside, focus trap, Escape, focus back to the trigger (WCAG 2.1.2, 2.4.3, 4.1.2).
+async function checkDialog(page, dialogSelector, returnSelector) {
+    const dialog = page.locator(dialogSelector).first();
+    await dialog.waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(700);
+    const info = await dialog.evaluate((el) => ({
+        role: el.getAttribute('role'),
+        modal: el.getAttribute('aria-modal'),
+        name: el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || '',
+        focusInside: el.contains(document.activeElement),
+    }));
+    expect(info.role === 'dialog', `role="dialog" missing (role=${info.role})`);
+    expect(info.modal === 'true', 'aria-modal="true" missing');
+    expect(info.name.trim() !== '', 'dialog without accessible name');
+    expect(info.focusInside, `focus not moved into the dialog (focus on ${await focused(page)})`);
+    for (let i = 0; i < 40; i++) {
+        await page.keyboard.press(i % 7 === 6 ? 'Shift+Tab' : 'Tab');
+        const inside = await dialog.evaluate((el) => el.contains(document.activeElement));
+        expect(inside, `Tab leaves the dialog after ${i + 1} step(s) (focus on ${await focused(page)})`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    const open = await dialog.evaluate((el) => el.classList.contains('is--open'));
+    expect(!open, 'Escape does not close the dialog');
+    const back = await page.evaluate((sel) => {
+        const el = document.activeElement;
+        return !!el && el !== document.body && !!el.closest(sel);
+    }, returnSelector);
+    expect(back, `focus not returned to the trigger ${returnSelector} (focus on ${await focused(page)})`);
+    return 'role=dialog, focus inside, Tab stays inside, Escape closes, focus back';
+}
+
+// Visible, explicitly linked labels instead of placeholders (WCAG 1.3.1, 3.3.2).
+async function checkLabels(page, formSelector) {
+    const missing = await page.evaluate((sel) => {
+        const result = [];
+        for (const form of document.querySelectorAll(sel)) {
+            for (const el of form.querySelectorAll('input, select, textarea')) {
+                const type = (el.getAttribute('type') || '').toLowerCase();
+                if (['hidden', 'submit', 'button', 'reset', 'image'].includes(type)) {
+                    continue;
+                }
+                const style = window.getComputedStyle(el);
+                const hidden = !el.getClientRects().length || style.visibility === 'hidden';
+                // Custom checkboxes and radios are transparent; their box is visible.
+                if (hidden && !['checkbox', 'radio'].includes(type)) {
+                    continue;
+                }
+                if (el.closest('[aria-hidden="true"], .is--hidden') || el.name === 'sCaptcha' && !el.labels?.length) {
+                    continue;
+                }
+                const visibleLabel = [...(el.labels || [])].some((l) => l.getClientRects().length && window.getComputedStyle(l).visibility !== 'hidden' && l.textContent.trim() !== '');
+                // Accepted without own visible label: parts of a group with a visible label that carry an
+                // aria-label (birthday month/year, second part of street/number) and custom checkboxes with a
+                // linked label. Not accepted: a placeholder as the only label.
+                const otherName = !!(el.labels?.length || el.getAttribute('aria-labelledby') || el.getAttribute('aria-label'));
+                if (!visibleLabel && (!otherName || el.getAttribute('placeholder'))) {
+                    result.push(el.name || el.id || el.outerHTML.slice(0, 60));
+                }
+            }
+        }
+        return result;
+    }, formSelector);
+    expect(missing.length === 0, `fields without visible label: ${missing.slice(0, 8).join(', ')}`);
+}
+
+// Empty submit (browser validation off): error texts at the fields and error summary (WCAG 3.3.1, 1.4.1).
+async function checkServerErrors(page, formSelector, submitSelector, summaryRequired) {
+    const form = page.locator(formSelector).first();
+    await form.waitFor({ state: 'visible' });
+    await form.evaluate((el) => {
+        el.noValidate = true;
+    });
+    await Promise.all([
+        page.waitForNavigation({ timeout: 30000 }),
+        form.locator(submitSelector).first().click(),
+    ]);
+    await settle(page);
+    const result = await page.evaluate(() => {
+        const invalid = [...document.querySelectorAll('[aria-invalid="true"]')];
+        const broken = invalid.filter((el) => {
+            const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            return ids.length === 0 || ids.some((id) => {
+                const target = document.getElementById(id);
+                return !target || target.textContent.trim() === '';
+            });
+        }).map((el) => el.name || el.id);
+        const summary = document.querySelector('[data-error-summary="true"], .alert.is--error');
+        const focusInSummary = !!summary && (summary === document.activeElement || summary.contains(document.activeElement));
+        return { invalid: invalid.length, broken, summary: !!summary, focusInSummary, role: summary?.querySelector('[role="alert"]') ? 'alert' : summary?.getAttribute('role') ?? '' };
+    });
+    expect(result.invalid > 0, 'no field with aria-invalid="true" after an empty submit');
+    expect(result.broken.length === 0, `aria-describedby without error text: ${result.broken.slice(0, 8).join(', ')}`);
+    expect(result.summary, 'no error summary above the form');
+    if (summaryRequired) {
+        expect(result.focusInSummary, `error summary does not get the focus (focus on ${await focused(page)})`);
+    }
+    return `${result.invalid} field(s) marked with error text${result.focusInSummary ? ', focus on the summary' : ''}`;
+}
+
+async function keyboardChecks(browser) {
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+
+    await check(page, 'kb-focus-visible', 'Sichtbarer Fokus (Startseite, Tab)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const without = [];
+        for (let i = 0; i < 20; i++) {
+            await page.keyboard.press('Tab');
+            const info = await page.evaluate(() => {
+                const el = document.activeElement;
+                if (!el || el === document.body) {
+                    return null;
+                }
+                const style = window.getComputedStyle(el);
+                const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+                const shadow = style.boxShadow && style.boxShadow !== 'none';
+                return { ok: outline || shadow, name: `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''}` };
+            });
+            if (info && !info.ok) {
+                without.push(info.name);
+            }
+        }
+        expect(without.length === 0, `focus without visible indicator: ${[...new Set(without)].slice(0, 8).join(', ')}`);
+        return '20 Tab steps';
+    });
+
+    await check(page, 'kb-filter', 'Produktfilter per Tastatur (Tab, Enter, Leertaste, Escape)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=cat&sCategory=${env('A11Y_CATEGORY_ID')}`));
+        await settle(page);
+        const trigger = page.locator('[data-filter-trigger="true"]:visible').first();
+        if (await trigger.count()) {
+            await tabTo(page, () => !!document.activeElement?.matches('[data-filter-trigger="true"]'), 120);
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(400);
+            expect(await trigger.getAttribute('aria-expanded') === 'true', 'filter button: aria-expanded not "true" after Enter');
+        }
+        const titleSelector = '.filter-panel:not(.filter--value):not(.is--disabled) .filter-panel--title';
+        if (!(await page.locator(`${titleSelector}:visible`).count())) {
+            throw new Skip('no filter panel in this category');
+        }
+        await tabTo(page, () => !!document.activeElement?.matches('.filter-panel:not(.filter--value):not(.is--disabled) .filter-panel--title'), 120);
+        const panel = page.locator('.filter-panel', { has: page.locator(':focus') }).first();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(300);
+        expect(await panel.evaluate((el) => el.classList.contains('is--collapsed')), 'Enter does not open the filter panel');
+        expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')) === 'true', 'panel title: aria-expanded not "true"');
+        await page.keyboard.press('Tab');
+        const inPanel = await panel.evaluate((el) => el.contains(document.activeElement) && !document.activeElement.classList.contains('filter-panel--title'));
+        expect(inPanel, `Tab does not move into the open panel (focus on ${await focused(page)})`);
+        const option = await page.evaluate(() => {
+            const el = document.activeElement;
+            return el.matches('input[type="checkbox"], input[type="radio"]') ? 'choice' : (el.getAttribute('role') === 'slider' ? 'slider' : 'other');
+        });
+        if (option === 'choice') {
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(300);
+            expect(await page.evaluate(() => document.activeElement.checked === true), 'Space does not select the filter option');
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        expect(!(await panel.evaluate((el) => el.classList.contains('is--collapsed'))), 'Escape does not close the filter panel');
+        expect(await page.evaluate(() => !!document.activeElement?.classList.contains('filter-panel--title')), `focus not back on the panel title after Escape (focus on ${await focused(page)})`);
+        if (option === 'choice') {
+            const chip = page.locator('.filter--active[role="button"]:not([data-filter-param="reset"])').first();
+            await chip.waitFor({ state: 'visible', timeout: 10000 });
+            expect(((await chip.getAttribute('aria-label')) ?? '').trim() !== '', 'active filter without accessible name');
+        }
+        return `panel opened with Enter, option ${option === 'choice' ? 'selected with Space' : 'reached with Tab'}, closed with Escape`;
+    });
+
+    await check(page, 'kb-range', 'Preisfilter (Schieberegler) per Pfeiltasten', async () => {
+        const handle = page.locator('.range-slider--handle[role="slider"]').first();
+        if (!(await handle.count())) {
+            throw new Skip('no range filter in this category');
+        }
+        const panel = page.locator('.filter-panel', { has: handle }).first();
+        if (!(await panel.evaluate((el) => el.classList.contains('is--collapsed')))) {
+            await panel.locator('.filter-panel--title').first().focus();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(300);
+        }
+        await handle.focus();
+        const before = Number(await handle.getAttribute('aria-valuenow'));
+        expect(!Number.isNaN(before), 'aria-valuenow missing');
+        expect(((await handle.getAttribute('aria-label')) ?? '').trim() !== '', 'slider without accessible name');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(200);
+        const after = Number(await handle.getAttribute('aria-valuenow'));
+        expect(after > before, `ArrowRight does not change the value (${before} -> ${after})`);
+        return `${before} -> ${after}`;
+    });
+
+    await check(page, 'kb-offcanvas-cart', 'Warenkorb (Offcanvas) als Dialog, Statusmeldung', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        await page.locator('.buybox--button').first().focus();
+        await page.keyboard.press('Enter');
+        await page.locator('.ajax--cart >> visible=true').first().waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForFunction(() => (document.getElementById('a11y--status')?.textContent ?? '').trim() !== '', null, { timeout: 5000 })
+            .catch(() => {
+                throw new Error('no status message in the live region #a11y--status after adding to the cart');
+            });
+        return checkDialog(page, '[role="dialog"].is--open, .container--ajax-cart.is--open', '.buybox--button');
+    });
+
+    await check(page, 'kb-labels-register', 'Sichtbare Labels (Anmeldung und Registrierung)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        await checkLabels(page, '#register--form, form[name="sLogin"]');
+    });
+
+    await check(page, 'kb-errors-register', 'Fehlertexte am Feld (Registrierung, leer abgeschickt)', async () => {
+        await page.goto(url('/account'));
+        await settle(page);
+        return checkServerErrors(page, '#register--form', '.register--submit', true);
+    });
+
+    await check(page, 'kb-labels-contact', 'Sichtbare Labels (Kontaktformular)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=forms&sFid=${env('A11Y_FORM_ID')}`));
+        await settle(page);
+        await checkLabels(page, '#support');
+    });
+
+    await check(page, 'kb-errors-contact', 'Fehlertexte am Feld (Kontaktformular, leer abgeschickt)', async () => {
+        return checkServerErrors(page, '#support', 'button[type="submit"], input[type="submit"]', false);
+    });
+
+    await context.close();
+}
+
+async function reflowChecks(browser) {
+    // WCAG 1.4.10: 320 CSS px width (400 % zoom of 1280 px) without horizontal scrolling.
+    const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const targets = [
+        ['home', '/'],
+        ['category', `/shopware.php?sViewport=cat&sCategory=${env('A11Y_CATEGORY_ID')}`],
+        ['product', `/shopware.php?sViewport=detail&sArticle=${env('A11Y_VARIANT_ID')}`],
+        ['account', '/account'],
+        ['contact', `/shopware.php?sViewport=forms&sFid=${env('A11Y_FORM_ID')}`],
+    ];
+    for (const [key, path] of targets) {
+        await check(page, `reflow-${key}`, `Reflow 320 px: ${path}`, async () => {
+            await page.goto(url(path));
+            await settle(page);
+            const result = await page.evaluate(() => {
+                const width = document.documentElement.clientWidth;
+                const scroll = document.documentElement.scrollWidth;
+                const wide = [...document.querySelectorAll('body *')].filter((el) => {
+                    const r = el.getBoundingClientRect();
+                    const style = window.getComputedStyle(el);
+                    return r.width > 0 && r.right > width + 1 && style.position !== 'fixed' && style.visibility !== 'hidden'
+                        && !el.closest('.off-canvas, [aria-hidden="true"], .is--hidden');
+                }).slice(0, 5).map((el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/)[0]}` : ''}`);
+                return { width, scroll, wide };
+            });
+            expect(result.scroll <= result.width + 1, `horizontal scrolling: ${result.scroll}px content at ${result.width}px (${result.wide.join(', ') || 'element not found'})`);
+            return `${result.scroll}px <= ${result.width}px`;
+        });
+    }
+    await context.close();
 }
 
 async function guestFlow(browser) {
@@ -225,7 +554,7 @@ async function customerFlow(browser) {
 }
 
 async function mobileFlow(browser) {
-    // Small viewport: off-canvas navigation instead of the main menu (WCAG 1.4.10 reflow is checked manually).
+    // Small viewport: off-canvas navigation instead of the main menu (reflow at 320 px: reflowChecks).
     const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
@@ -237,6 +566,13 @@ async function mobileFlow(browser) {
         // Let the slide-in animation finish before the scan (contrast checks need the final position).
         await page.waitForTimeout(1000);
         await scan(page, 'home-mobile', 'Startseite (mobil, Menü geöffnet)');
+    });
+    await check(page, 'kb-mobile-menu', 'Mobiles Menü als Dialog (Tastatur)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        await page.locator('.entry--menu-left .entry--link, .navigation--entry.entry--menu-left a').first().focus();
+        await page.keyboard.press('Enter');
+        return checkDialog(page, '.sidebar-main.is--open', '.entry--menu-left');
     });
     await context.close();
 }
@@ -250,7 +586,7 @@ function writeReport() {
         }
     }
     const failing = pages.flatMap((p) => p.violations.filter((v) => failOn.includes(v.impact)).map((v) => ({ page: p, v })));
-    writeFileSync(join(reportDir, 'report.json'), JSON.stringify({ base, tags, failOn, totals, problems, pages }, null, 2));
+    writeFileSync(join(reportDir, 'report.json'), JSON.stringify({ base, tags, failOn, totals, problems, checks, pages }, null, 2));
 
     const lines = [];
     lines.push('## Barrierefreiheit der Storefront (axe-core, WCAG 2.1 A/AA)');
@@ -269,6 +605,15 @@ function writeReport() {
     }
     lines.push('');
     lines.push('Werte je Seite: Zahl der verletzten Regeln (nicht der betroffenen Elemente).');
+    lines.push('');
+    lines.push('### Tastatur, Formulare und Reflow');
+    lines.push('');
+    lines.push('| Prüfung | Ergebnis | Details |');
+    lines.push('|---|---|---|');
+    for (const c of checks) {
+        const status = { ok: 'ok', fail: '**fehlgeschlagen**', skipped: 'übersprungen' }[c.status];
+        lines.push(`| ${c.label} | ${status} | ${String(c.detail).replace(/\|/g, '/')} |`);
+    }
     lines.push('');
     lines.push('### Befunde');
     for (const p of pages) {
@@ -297,6 +642,8 @@ try {
     await guestFlow(browser);
     await customerFlow(browser);
     await mobileFlow(browser);
+    await keyboardChecks(browser);
+    await reflowChecks(browser);
 } finally {
     await browser.close();
 }
@@ -306,7 +653,9 @@ console.log(`Totals (rules violated per page, summed): ${JSON.stringify(totals)}
 for (const { page, v } of failing) {
     console.log(`::error::${page.label}: ${v.impact} ${v.id} – ${v.help} (${v.nodes.length} element(s), first: ${v.nodes[0]?.target ?? '-'})`);
 }
-if (failing.length > 0 || problems.length > 0) {
+const failedChecks = checks.filter((c) => c.status === 'fail');
+console.log(`Keyboard, form and reflow checks: ${checks.filter((c) => c.status === 'ok').length} ok, ${failedChecks.length} failed, ${checks.filter((c) => c.status === 'skipped').length} skipped`);
+if (failing.length > 0 || problems.length > 0 || failedChecks.length > 0) {
     process.exit(1);
 }
 console.log('No violations with impact ' + failOn.join(', ') + '.');
