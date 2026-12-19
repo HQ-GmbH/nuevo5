@@ -274,5 +274,10 @@
         <service id="Nuevo5\Commands\GpsrCheckCommand" class="Nuevo5\Commands\GpsrCheckCommand" public="true">
             <tag name="console.command" command="nuevo5:legal:gpsr-check"/>
         </service>
+
+        <!-- nuevo5: deleting old runs of the article mass editing (C3c12) -->
+        <service id="Nuevo5\Commands\MassEditCleanupCommand" class="Nuevo5\Commands\MassEditCleanupCommand" public="true">
+            <tag name="console.command" command="nuevo5:mass-edit:cleanup"/>
+        </service>
     </services>
 </container>

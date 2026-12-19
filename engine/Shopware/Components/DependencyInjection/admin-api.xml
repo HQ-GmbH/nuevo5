@@ -388,6 +388,18 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Deleting old runs of the mass editing (C3c12): cron job "Nuevo5MassEditCleanup" and nuevo5:mass-edit:cleanup -->
+        <service id="Nuevo5\AdminApi\Article\MassEditRunCleaner" class="Nuevo5\AdminApi\Article\MassEditRunCleaner" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Article\MassEditCleanupCronSubscriber" class="Nuevo5\AdminApi\Article\MassEditCleanupCronSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Article\MassEditRunCleaner"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>
