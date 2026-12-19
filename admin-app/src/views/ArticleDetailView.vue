@@ -26,6 +26,9 @@ import { withoutLegalAttributes } from '../articleTabs';
 import ArticleCrossSellingTab from '../components/article/ArticleCrossSellingTab.vue';
 import ArticleLegalTab from '../components/article/ArticleLegalTab.vue';
 import ArticlePropertiesTab from '../components/article/ArticlePropertiesTab.vue';
+// C3c11: downloads (ESD) and statistic
+import ArticleEsdTab from '../components/article/ArticleEsdTab.vue';
+import ArticleStatisticTab from '../components/article/ArticleStatisticTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -508,6 +511,9 @@ onMounted(load);
           <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
           <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
           <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <!-- C3c11 -->
+          <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />
+          <ArticleStatisticTab :key="`statistic-${article.id}`" :article-id="article.id" />
         </template>
       </v-col>
 

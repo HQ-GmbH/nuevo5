@@ -336,6 +336,14 @@ export function formatTick(value: number, max: number, locale: string): string {
   return new Intl.NumberFormat(locale, max >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
 }
 
+/** Texts of the sales chart instead of those of the customer orders (article statistic, C3c11); already translated. */
+export interface SalesChartTexts {
+  amount: string;
+  count: string;
+  countText: (count: number) => string;
+  chartLabel: (total: string) => string;
+}
+
 /** Only http(s) addresses are opened as shop links (C3a8). */
 export function isShopUrl(url: string): boolean {
   try {

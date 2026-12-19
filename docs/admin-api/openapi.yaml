@@ -2914,6 +2914,391 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/esd:
+    get:
+      tags: [articles]
+      operationId: articles.esd
+      summary: Downloads (ESD) of an article (C3c11)
+      description: >-
+        Needs the privilege article/read. One ESD per variant with its file in the ESD folder of the core (private file
+        system, setting esdKey), serial number counts, sales and lowSerials (at most esdMinSerials free serial numbers,
+        then the shop sends the mail sNOSERIALS with every purchase). candidates are variants without ESD (at most 50,
+        search q in number and additional text).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: Downloads of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEsd'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.esd.create
+      summary: Make a variant a download
+      description: >-
+        Needs the privilege article/save. The variant must belong to the article (422, not_found); one ESD per variant
+        (409, code esd_exists). Saved through the ESD model of the core, as createEsdAction of the Ext JS module.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variantId]
+              properties:
+                variantId: {type: integer, minimum: 1}
+      responses:
+        '201':
+          description: Downloads of the article and the id of the new ESD
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/ArticleEsd'}
+                  - type: object
+                    required: [esdId]
+                    properties:
+                      esdId: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/esd/{esdId}:
+    put:
+      tags: [articles]
+      operationId: articles.esd.update
+      summary: Change file and serial numbers of a download
+      description: >-
+        Needs the privilege article/save. file is the name of a file in the ESD folder (codes not_found, invalid), null
+        or "" for none. With serial numbers the stock of the variant becomes the number of free serial numbers, as in
+        the Ext JS module.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: esdId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file: {type: [string, 'null'], maxLength: 255}
+                hasSerials: {type: boolean}
+      responses:
+        '200':
+          description: Downloads of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEsd'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.esd.delete
+      summary: Remove a download
+      description: >-
+        Needs the privilege article/save. Removes the ESD and its free serial numbers; assigned ones stay with their
+        orders. If customers bought the download they lose it in their account: only with force=1, otherwise 409 with
+        code has_orders and orders.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: esdId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, required: false, schema: {type: string, enum: ['1']}}
+      responses:
+        '200':
+          description: Downloads of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEsd'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/esd/{esdId}/serials:
+    get:
+      tags: [articles]
+      operationId: articles.esd.serials
+      summary: Serial numbers of a download
+      description: >-
+        Needs the privilege article/read; serial numbers are confidential and only part of this answer. Newest first;
+        state free or used, search q in serial number and order number. Assigned serial numbers show the order, not
+        the customer.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: esdId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: state, in: query, required: false, schema: {type: string, enum: [free, used]}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 100}}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      responses:
+        '200':
+          description: One page of serial numbers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit, counts, canSave, canOpenOrders]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, serialNumber, used, assignedAt, order]
+                      properties:
+                        id: {type: integer}
+                        serialNumber: {type: string}
+                        used: {type: boolean}
+                        assignedAt: {type: [string, 'null']}
+                        order:
+                          type: [object, 'null']
+                          required: [id, number]
+                          properties:
+                            id: {type: integer}
+                            number: {type: string}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+                  counts: {$ref: '#/components/schemas/EsdSerialCounts'}
+                  canSave: {type: boolean}
+                  canOpenOrders: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.esd.serials.add
+      summary: Add serial numbers
+      description: >-
+        Needs the privilege article/save. At most 5000; each is trimmed, empty ones and duplicates (ignoring case) are
+        left out, serial numbers that exist for any download are skipped (as in the Ext JS module). Errors per entry
+        (serials.N with too_long, type, invalid) never contain the serial number. Serial numbers are not logged.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: esdId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [serials]
+              properties:
+                serials: {type: array, maxItems: 5000, items: {type: string, maxLength: 255}}
+      responses:
+        '200':
+          description: Numbers added and skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [added, skipped, counts]
+                properties:
+                  added: {type: integer}
+                  skipped: {type: integer}
+                  counts: {$ref: '#/components/schemas/EsdSerialCounts'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/esd/{esdId}/serials/delete:
+    post:
+      tags: [articles]
+      operationId: articles.esd.serials.delete
+      summary: Delete free serial numbers
+      description: >-
+        Needs the privilege article/save. ids (at most 500; assigned ones are refused with code used, others with
+        not_found) or unused=true for all free ones.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: esdId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}
+                unused: {type: boolean, enum: [true]}
+      responses:
+        '200':
+          description: Number removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed, counts]
+                properties:
+                  removed: {type: integer}
+                  counts: {$ref: '#/components/schemas/EsdSerialCounts'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/esd-files:
+    get:
+      tags: [articles]
+      operationId: articles.esd_files
+      summary: Files in the ESD folder
+      description: Needs the privilege article/read. Files of the ESD folder in the private file system of the core.
+      responses:
+        '200':
+          description: Files by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [files]
+                properties:
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, size, modified]
+                      properties:
+                        name: {type: string}
+                        size: {type: [integer, 'null']}
+                        modified: {type: [string, 'null']}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.esd_files.upload
+      summary: Upload a file into the ESD folder
+      description: >-
+        Needs the privilege article/save. multipart/form-data with file and mode: fail (409 with code exists), rename
+        (name-1.ext) or overwrite. Refused as in the Ext JS module: executable extensions and files without extension
+        (code extension), extended by plugins through the event
+        Shopware_Controllers_Backend_Article_UploadEsdFile_Filter_EsdFileUploadBlacklist; invalid names (code name);
+        upload limit of PHP (413).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                mode: {type: string, enum: [fail, rename, overwrite], default: fail}
+      responses:
+        '201':
+          description: Stored name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, renamed]
+                properties:
+                  name: {type: string}
+                  renamed: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/esd-files/download:
+    get:
+      tags: [articles]
+      operationId: articles.esd_files.download
+      summary: Download a file of the ESD folder
+      description: Needs the privilege article/read. Always as attachment.
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string, maxLength: 255}}
+      responses:
+        '200':
+          description: The file
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/statistic:
+    get:
+      tags: [articles]
+      operationId: articles.statistic
+      summary: Sales of an article per month (C3c11)
+      description: >-
+        Needs the privilege article/read. Order positions of the article (modus 0) without orders with status -1 and
+        4, as the Ext JS module. Every month of the range (at most 120, otherwise 400). gross and net are calculated
+        with the tax rate of the position (net and tax-free orders store net prices) and converted to the default
+        currency with the factor of the order.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: from, in: query, required: false, schema: {type: string, format: date}}
+        - {name: to, in: query, required: false, schema: {type: string, format: date}}
+        - {name: variantId, in: query, required: false, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Sales per month
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, currency, months, total]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  currency:
+                    type: object
+                    required: [name, symbol]
+                    properties:
+                      name: {type: string}
+                      symbol: {type: string}
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, gross, net, quantity, orders]
+                      properties:
+                        month: {type: string, description: YYYY-MM}
+                        gross: {type: number}
+                        net: {type: number}
+                        quantity: {type: integer}
+                        orders: {type: integer}
+                  total:
+                    type: object
+                    required: [gross, net, quantity, orders]
+                    properties:
+                      gross: {type: number}
+                      net: {type: number}
+                      quantity: {type: integer}
+                      orders: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -4823,6 +5208,48 @@ components:
         canSave: {type: boolean}
         canSearchMedia: {type: boolean}
         canUploadMedia: {type: boolean}
+    ArticleEsd:
+      type: object
+      required: [esds, candidates, candidatesTotal, settings, canSave]
+      properties:
+        esds:
+          type: array
+          items:
+            type: object
+            required: [id, variant, file, fileExists, hasSerials, added, serials, orders, lowSerials]
+            properties:
+              id: {type: integer}
+              variant: {$ref: '#/components/schemas/EsdVariant'}
+              file: {type: [string, 'null'], description: name of the file in the ESD folder}
+              fileExists: {type: boolean}
+              hasSerials: {type: boolean}
+              added: {type: [string, 'null']}
+              serials: {$ref: '#/components/schemas/EsdSerialCounts'}
+              orders: {type: integer, description: order positions with this download}
+              lowSerials: {type: boolean, description: at most settings.minSerials free serial numbers}
+        candidates: {type: array, items: {$ref: '#/components/schemas/EsdVariant'}}
+        candidatesTotal: {type: integer}
+        settings:
+          type: object
+          required: [minSerials]
+          properties:
+            minSerials: {type: integer, description: basic setting esdMinSerials}
+        canSave: {type: boolean}
+    EsdVariant:
+      type: object
+      required: [id, number, text, main]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        text: {type: string, description: additional text or the options of the variant}
+        main: {type: boolean}
+    EsdSerialCounts:
+      type: object
+      required: [total, used, free]
+      properties:
+        total: {type: integer}
+        used: {type: integer}
+        free: {type: integer}
     ArticleListItem:
       type: object
       description: Row of the article list (one variant)

@@ -5,14 +5,19 @@
 <script setup lang="ts">
 // Sales per month as columns (C3a4): one series, so no legend; tooltip per column, table view for screen readers
 // and for reading exact values. Plain SVG, no chart library. With measure "count" (C3a6) the columns show the number of
-// orders and the parent shows its own table view.
+// orders and the parent shows its own table view. The article statistic (C3c11) passes its own texts: amount gross or
+// net, count = quantity sold.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CustomerSalesChart } from '../api/types';
-import { axisTicks, formatAmount, formatMonth, formatTick } from '../customers';
+import { axisTicks, formatAmount, formatMonth, formatTick, type SalesChartTexts } from '../customers';
 
-const props = withDefaults(defineProps<{ chart: CustomerSalesChart; table: boolean; measure?: 'amount' | 'count' }>(), { measure: 'amount' });
+const props = withDefaults(defineProps<{ chart: CustomerSalesChart; table: boolean; measure?: 'amount' | 'count'; texts?: SalesChartTexts }>(), { measure: 'amount', texts: undefined });
 const { t, locale } = useI18n();
+
+function countText(count: number): string {
+  return props.texts ? props.texts.countText(count) : t('orders.count', { count }, count);
+}
 
 const WIDTH = 640;
 const HEIGHT = 220;
@@ -71,7 +76,7 @@ const tooltip = computed(() => {
   return {
     month: formatMonth(month.month, locale.value, 'long'),
     amount: props.measure === 'count' ? null : formatAmount(month.amount, locale.value),
-    count: t('orders.count', { count: month.count }, month.count),
+    count: countText(month.count),
     // beside the column (right of it in the left half, left of it in the right half), so it never covers the column
     left: (centre / WIDTH) * 100,
     side: centre < WIDTH / 2 ? 'right' : 'left',
@@ -79,7 +84,13 @@ const tooltip = computed(() => {
 });
 
 const total = computed(() => props.chart.months.reduce((sum, month) => sum + value(month), 0));
-const label = computed(() => (props.measure === 'count' ? t('orders.countChartLabel', { total: total.value }) : t('orders.chartLabel', { total: formatAmount(total.value, locale.value) })));
+const label = computed(() => {
+  if (props.measure === 'count') {
+    return t('orders.countChartLabel', { total: total.value });
+  }
+  const amount = formatAmount(total.value, locale.value);
+  return props.texts ? props.texts.chartLabel(amount) : t('orders.chartLabel', { total: amount });
+});
 </script>
 
 <template>
@@ -127,8 +138,8 @@ const label = computed(() => (props.measure === 'count' ? t('orders.countChartLa
       <thead>
         <tr>
           <th>{{ t('orders.month') }}</th>
-          <th class="text-end">{{ t('orders.amount') }}</th>
-          <th class="text-end">{{ t('orders.orders') }}</th>
+          <th class="text-end">{{ texts ? texts.amount : t('orders.amount') }}</th>
+          <th class="text-end">{{ texts ? texts.count : t('orders.orders') }}</th>
         </tr>
       </thead>
       <tbody>

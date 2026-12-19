@@ -800,7 +800,7 @@ export default {
     back: 'Back to the overview',
     classic: 'Open in the classic module',
     classicTitle: 'More areas',
-    classicHint: 'SEO, translations, ESD, statistics and the other tabs are edited in the classic article module for now.',
+    classicHint: 'SEO, translations and the other tabs are edited in the classic article module for now.',
     duplicate: 'Duplicate',
     duplicated: 'Copy created with the article number {number}.',
     duplicatedConfigurator: 'Copy created with the article number {number}. It has the configurator but no variants yet: generate them in the "Variants" section.',
