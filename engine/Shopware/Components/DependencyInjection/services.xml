@@ -255,6 +255,15 @@
             <tag name="doctrine.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: configurator sets are removed with the last article using them -->
+        <service id="Nuevo5\Components\Configurator\ConfiguratorSetSubscriber" class="Nuevo5\Components\Configurator\ConfiguratorSetSubscriber">
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+        <service id="Nuevo5\Components\Configurator\ConfiguratorSetCleanup" class="Nuevo5\Components\Configurator\ConfiguratorSetCleanup" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
         <service id="Nuevo5\Components\PriceHistory\LowestPriceSubscriber" class="Nuevo5\Components\PriceHistory\LowestPriceSubscriber">
             <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
             <argument>%shopware.nuevo5_price_history%</argument>
