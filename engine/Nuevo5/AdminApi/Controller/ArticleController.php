@@ -215,7 +215,7 @@ final class ArticleController
     /**
      * Choices for the filters of the list: manufacturers, tax rates and customer groups (for prices).
      *
-     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>}
+     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null}
      */
     #[AdminRoute(path: '/articles/filter-options', methods: ['GET'], name: 'articles.filter_options', acl: 'articlelist:read')]
     public function filterOptions(Request $request, AdminApiContext $context): array
@@ -235,24 +235,6 @@ final class ArticleController
             ),
             'editModuleId' => $this->editModuleId($context),
         ];
-    }
-
-    /**
-     * Menu entry of the classic article module (Article/Detail) that opens one article for editing, for roles that
-     * may read articles (decided 19.12.2026), or null. The embedding checks the same ({@see EmbeddedModuleResolver}).
-     */
-    private function editModuleId(AdminApiContext $context): ?int
-    {
-        if (!$context->isVisible('article', 'read')) {
-            return null;
-        }
-        $id = $this->connection->fetchOne(
-            "SELECT m.id FROM s_core_menu m LEFT JOIN s_core_plugins p ON p.id = m.pluginID
-             WHERE m.controller = 'Article' AND m.action = 'Detail' AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
-             ORDER BY m.id LIMIT 1"
-        );
-
-        return $id === false ? null : (int) $id;
     }
 
     /**
@@ -470,5 +452,23 @@ final class ArticleController
         $date = date_create_immutable($value);
 
         return $date === false ? null : $date->format(DATE_ATOM);
+    }
+
+    /**
+     * Menu entry of the classic article module (Article/Detail) that opens one article for editing, for roles that
+     * may read articles (decided 19.12.2026), or null. The embedding checks the same ({@see EmbeddedModuleResolver}).
+     */
+    private function editModuleId(AdminApiContext $context): ?int
+    {
+        if (!$context->isVisible('article', 'read')) {
+            return null;
+        }
+        $id = $this->connection->fetchOne(
+            "SELECT m.id FROM s_core_menu m LEFT JOIN s_core_plugins p ON p.id = m.pluginID
+             WHERE m.controller = 'Article' AND m.action = 'Detail' AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
+             ORDER BY m.id LIMIT 1"
+        );
+
+        return $id === false ? null : (int) $id;
     }
 }
