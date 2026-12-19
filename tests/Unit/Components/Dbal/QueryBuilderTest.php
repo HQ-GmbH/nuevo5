@@ -24,6 +24,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\Deprecations\Deprecation;
 use Nuevo5\Components\BridgeDeprecation;
 use Nuevo5\Components\Dbal\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class QueryBuilderTest extends TestCase
@@ -66,6 +67,51 @@ class QueryBuilderTest extends TestCase
     public function testDeleteWithEmptyAliasKeepsSingleTableForm(): void
     {
         static::assertSame('DELETE FROM s_test', $this->createQueryBuilder()->delete('s_test', '')->getSQL());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function tableWithAliasProvider(): iterable
+    {
+        yield 'table alias' => ['s_test test', 'DELETE test FROM s_test test WHERE test.id = :id'];
+        yield 'table AS alias' => ['s_test AS test', 'DELETE test FROM s_test test WHERE test.id = :id'];
+        yield 'lower case as' => ['s_test as test', 'DELETE test FROM s_test test WHERE test.id = :id'];
+        yield 'surrounding whitespace' => ['  s_test   test ', 'DELETE test FROM s_test test WHERE test.id = :id'];
+        yield 'database and table' => ['shop.s_test test', 'DELETE test FROM shop.s_test test WHERE test.id = :id'];
+    }
+
+    #[DataProvider('tableWithAliasProvider')]
+    public function testDeleteWithAliasInTableUsesMultipleTableFormWithoutDeprecation(string $table, string $expected): void
+    {
+        Deprecation::enableTrackingDeprecations();
+        $before = Deprecation::getTriggeredDeprecations()[self::DELETE_ALIAS_LINK] ?? 0;
+
+        $query = $this->createQueryBuilder()
+            ->delete($table)
+            ->where('test.id = :id')
+            ->setParameter('id', 3, ParameterType::INTEGER);
+
+        static::assertSame($expected, $query->getSQL());
+        static::assertSame(['id' => 3], $query->getParameters());
+        static::assertSame($before, Deprecation::getTriggeredDeprecations()[self::DELETE_ALIAS_LINK] ?? 0);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function otherTableExpressionProvider(): iterable
+    {
+        yield 'alias AS only' => ['s_test AS'];
+        yield 'three words' => ['s_test test other'];
+        yield 'quoted table' => ['`s_test` test'];
+        yield 'alias starting with digit' => ['s_test 1test'];
+    }
+
+    #[DataProvider('otherTableExpressionProvider')]
+    public function testDeleteWithOtherTableExpressionIsPassedThrough(string $table): void
+    {
+        static::assertSame('DELETE FROM ' . $table, $this->createQueryBuilder()->delete($table)->getSQL());
     }
 
     public function testDeleteWithAliasKeepsComments(): void
