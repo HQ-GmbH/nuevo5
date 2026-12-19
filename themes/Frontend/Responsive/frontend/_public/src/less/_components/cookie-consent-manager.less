@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 #cookie-consent:extend(.sidebar-main.off-canvas) {
     .unitize-width(280);
     .transition(transform 0.45s cubic-bezier(.3,0,.15,1));
@@ -57,7 +59,8 @@
         .cookie-consent--group-description {
             .unitize(margin-left, 42);
 
-            color: lighten(@text-color, 15%);
+            // nuevo5 (R5, WCAG 1.4.3): text colour instead of lighten(@text-color, 15%)
+            color: @text-color;
         }
     }
 

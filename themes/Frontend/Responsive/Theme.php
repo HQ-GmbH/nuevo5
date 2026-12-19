@@ -167,21 +167,27 @@ class Theme extends BaseTheme
     /**
      * Holds default theme colors.
      *
+     * nuevo5 (Roadmap R5, WCAG 1.4.3 and 1.4.11): brand-primary, brand-primary-light, brand-secondary, the four
+     * highlight colours, input-placeholder-color and input-border were changed on 2026-12-19, so that text, prices,
+     * delivery status, badges, buttons and field borders reach 4.5:1 (borders 3:1) on white and the light greys.
+     * Shopware 5 defaults: #D9400B, saturate(lighten(@brand-primary,12%), 5%), #5F7285, #2ECC71, #E74C3C, #F1C40F,
+     * #4AA3DF, lighten(@text-color, 15%), @border-color. Existing shops: _sql/migrations/3093-accessible-theme-colors.php.
+     *
      * @var array<string, string>
      */
     private $themeColorDefaults = [
-        'brand-primary' => '#D9400B',
-        'brand-primary-light' => 'saturate(lighten(@brand-primary,12%), 5%)',
-        'brand-secondary' => '#5F7285',
+        'brand-primary' => '#B93709',
+        'brand-primary-light' => 'saturate(lighten(@brand-primary, 5%), 5%)',
+        'brand-secondary' => '#526477',
         'brand-secondary-dark' => 'darken(@brand-secondary, 15%)',
         'gray' => '#F5F5F8',
         'gray-light' => 'lighten(@gray, 1%)',
         'gray-dark' => 'darken(@gray-light, 10%)',
         'border-color' => '@gray-dark',
-        'highlight-success' => '#2ECC71',
-        'highlight-error' => '#E74C3C',
-        'highlight-notice' => '#F1C40F',
-        'highlight-info' => '#4AA3DF',
+        'highlight-success' => '#1A7F43',
+        'highlight-error' => '#C0392B',
+        'highlight-notice' => '#8C6A00',
+        'highlight-info' => '#1D6FA5',
         'body-bg' => 'darken(@gray-light, 5%)',
         'overlay-bg' => '#000000',
         'overlay-dark-bg' => '@overlay-bg',
@@ -216,8 +222,8 @@ class Theme extends BaseTheme
         'label-color' => '@text-color',
         'input-bg' => '@gray-light',
         'input-color' => '@brand-secondary',
-        'input-placeholder-color' => 'lighten(@text-color, 15%)',
-        'input-border' => '@border-color',
+        'input-placeholder-color' => '@text-color',
+        'input-border' => '#7E8799',
         'input-focus-bg' => '#FFFFFF',
         'input-focus-border' => '@brand-primary',
         'input-focus-color' => '@brand-secondary',

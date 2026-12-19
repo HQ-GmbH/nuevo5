@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-19; see CHANGELOG.md and the Git history for details. */
 /*
 Input Types
 ==========================================
@@ -37,7 +39,8 @@ input[type="tel"] {
     background: @input-bg;
     border: 1px solid @input-border;
     border-top-color: darken(@input-border, 5%);
-    color: lighten(@text-color, 15%);
+    // nuevo5 (R5, WCAG 1.4.3): entered text in the input colour of the theme (before: lighten(@text-color, 15%))
+    color: @input-color;
     text-align: left;
 
     &:focus {
