@@ -39,8 +39,9 @@ class Migrations_Migration3121 extends AbstractMigration
 SET @parentFormId = (SELECT `id` FROM `s_core_config_forms` WHERE `name` = 'Other' AND `parent_id` IS NULL LIMIT 1)
 SQL);
         $this->addSql(<<<'SQL'
-INSERT IGNORE INTO `s_core_config_forms` (`parent_id`, `name`, `label`, `description`, `position`, `scope`, `plugin_id`)
-VALUES (@parentFormId, 'MultiEdit', 'Mehrfachänderung', NULL, 0, 0, NULL)
+INSERT INTO `s_core_config_forms` (`parent_id`, `name`, `label`, `description`, `position`, `plugin_id`)
+SELECT @parentFormId, 'MultiEdit', 'Mehrfachänderung', NULL, 0, NULL
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `s_core_config_forms` WHERE `name` = 'MultiEdit')
 SQL);
         $this->addSql(<<<'SQL'
 SET @formId = (SELECT `id` FROM `s_core_config_forms` WHERE `name` = 'MultiEdit' LIMIT 1)
