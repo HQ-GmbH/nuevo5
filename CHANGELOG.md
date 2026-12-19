@@ -6,7 +6,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 *All changes of nuevo5 compared with the upstream release Shopware 5.7.20 are documented in this file with their date (modification notice pursuant to GNU AGPLv3 section 5 a).*
 
-## [Unreleased] – Stand 2026-12-18
+## [Unreleased] – Stand 2026-12-19
 
 ### Geändert
 - **Composer-Nachlaufskript liegt in `bin/` statt `build/`** (2026-12-18; `bin/composer-post-install.sh`, `composer.json`, `.github/scripts/check-export-archive.sh`)
@@ -45,6 +45,17 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *Orders with invoices, credit notes, cancellations or custom documents are no longer deleted (accounting retention, GoBD).*
 
 ### Hinzugefügt
+- **E-Rechnung: ZUGFeRD-PDF, Stornorechnungen, Reverse Charge, Fremdwährung, bezahlte Bestellungen** (2026-12-19, Roadmap R3; `docs/handbuch/STICHPUNKTE.md`, Abschnitt „E-Rechnung nach EN 16931“).
+  - **ZUGFeRD/Factur-X:** Neue Einstellung „E-Rechnung als ZUGFeRD-PDF“ (Standard an; wirkt nur, wenn „E-Rechnung erstellen“ an ist, das standardmäßig aus bleibt). Die XML wird dann im Profil EN 16931 erstellt und als `factur-x.xml` in die PDF des Belegs eingebettet (PDF/A-3, Bibliothek `atgp/factur-x` 3.5.1, MIT, mit `smalot/pdfparser` 2.15.0, LGPL-3.0). Kunden mit Leitweg-ID erhalten weiterhin eine XRechnung als reine XML. Schlägt das Einbetten fehl, bleibt die normale PDF mit separater XML; der Grund steht in `s_nuevo5_e_invoice` (neue Spalte `pdf`) und in der Admin-API (Feld `pdf`). Die Belegmail hängt die XML nur noch an, wenn sie nicht schon in der PDF steckt.
+  - **Stornorechnung:** Zu Stornorechnungen (Belegart `cancellation`) entsteht eine E-Rechnung als Gutschrift (Typ 381) mit Bezug auf die stornierte Rechnung (BT-25, BT-26). Weil Shopware 5 Stornorechnungen keine eigene Nummer gibt, erhalten sie bei eingeschalteter E-Rechnung eine Nummer aus dem neuen Nummernkreis „Stornorechnungen“ (`doc_3`, ab 40001); die PDF zeigt sie zusätzlich („Stornorechnung Nr. …“, Textbaustein `DocumentIndexCancelationOwnNumber`, `themes/Frontend/Bare/documents/index_sr.tpl`). Ohne E-Rechnung bleibt das Verhalten von Shopware 5.
+  - **Reverse Charge (Kategorie AE, § 13b UStG):** Neue Einstellungen „Reverse Charge: Steuersätze“ (Positionen mit diesen Steuersätzen, 0 %) und „Reverse Charge für steuerfreie Bestellungen“ (statt E im Land des Verkäufers und/oder statt K in andere EU-Länder) mit Befreiungsgrund „Steuerschuldnerschaft des Leistungsempfängers“ (§ 14a Abs. 1 und 5 UStG); standardmäßig aus, ohne Einstellung ändert sich nichts.
+  - **Fremdwährung:** Bei Bestellungen in anderer Währung als EUR zusätzlich Steuerbetrag in Euro (BT-6 `TaxCurrencyCode`, BT-111 zweites `TaxTotalAmount`) mit dem Währungsfaktor der Bestellung (`s_order.currencyFactor`); der amtliche Umrechnungskurs kann abweichen.
+  - **Bezahlte Bestellungen:** Rechnungen zu Bestellungen mit Zahlstatus „Komplett bezahlt“ enthalten den gezahlten Betrag (BT-113, `TotalPrepaidAmount`), der Zahlbetrag ist 0.
+  - Prüfungen vor dem Schreiben: Steuersatz 0 % bei AE (BR-AE-05), Stornorechnung ohne Rechnung bzw. ohne eigene Nummer, fehlender Währungsfaktor.
+  - CI: neue Beispielrechnungen (Stornorechnung, Reverse Charge, Fremdwährung, bezahlt) und E-Rechnungen aus Demobestellungen (Stornorechnung, ZUGFeRD-XML, Fremdwährung, bezahlt) laufen durch den KoSIT-Validator.
+  - Neu: `engine/Nuevo5/Components/EInvoice/ZugferdPdfWriter.php`, `_sql/migrations/3095-e-invoice-zugferd-reverse-charge.php`, `tests/Unit/Components/EInvoice/ZugferdPdfWriterTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3095Test.php`. Geändert: `engine/Nuevo5/Components/EInvoice/*`, `engine/Shopware/Components/Document.php` (Nummer der Stornorechnung), `engine/Shopware/Controllers/Backend/Order.php` (Mailanhang), `engine/Shopware/Components/DependencyInjection/services.xml`, `engine/Nuevo5/AdminApi/Controller/OrderEInvoiceController.php`, `themes/Backend/ExtJs/backend/order/view/list/document.js` (XML-Download auch bei Stornorechnungen), `themes/Frontend/Bare/documents/index_sr.tpl` (MIT-Theme, Änderung von nuevo5), `snippets/documents/index_sr.ini`, `docs/admin-api/openapi.yaml`, `composer.json`, `composer.lock`, `sbom/`, `THIRD-PARTY-NOTICES.md`, Tests.
+  - Noch offen: Lastschrift, PayPal und andere Zahlungsarten in der XML (BT-81), Teilzahlungen, ZUGFeRD-Profil XRECHNUNG.
+  *E-invoices: ZUGFeRD/Factur-X PDF (PDF/A-3), cancellation invoices as credit notes (381) with own number, optional reverse charge (AE), VAT total in EUR for other currencies, paid amount for paid orders.*
 - **Prüfskripte für die Testshops nach einem Update** (2026-12-18; `build/testshop/`, nicht im Release-Archiv)
   - `storefront.py`: Startseite, Suche, Artikelseite, Warenkorb, Registrierung eines Testkunden und eine echte Bestellung mit Vorkasse.
   - `admin.py`: Anmeldung (Admin-API und Ext-JS-Backend in einer Sitzung), Artikel anlegen, bearbeiten und löschen, Theme-Einstellung ändern und speichern, Cache leeren und Theme kompilieren (der vorherige Wert wird danach wiederhergestellt), Bestellung im neuen Backend bearbeiten (Status, Kommentar, Sendungsnummer, Rechnung, PDF), Kunden, abgebrochene Bestellungen und GPSR-Status.

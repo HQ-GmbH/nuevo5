@@ -494,7 +494,7 @@ Angemeldet, Recht `order` / `deleteDocument` (wie im Ext-JS-Modul); mit Sitzung 
 
 ### `GET /v1/orders/{id}/documents/{documentId}/e-invoice` – Status der E-Rechnung eines Belegs
 
-Angemeldet, Recht `order` / `read`. E-Rechnungen (XRechnung 3.0 oder EN 16931, CII) entstehen zusammen mit der PDF von Rechnungen und Gutschriften, wenn die Einstellung „E-Rechnung erstellen“ an ist (Roadmap R3). Antwort: `status` (`created` oder `failed`), `format` (`xrechnung`, `en16931`), `number`, `messages` (Gründe, warum keine E-Rechnung erstellt werden konnte, z. B. fehlende Einstellungen) und `downloadable`. `404`, wenn der Beleg nicht zur Bestellung gehört oder keine E-Rechnung hat.
+Angemeldet, Recht `order` / `read`. E-Rechnungen (XRechnung 3.0 oder EN 16931, CII) entstehen zusammen mit der PDF von Rechnungen, Gutschriften und Stornorechnungen, wenn die Einstellung „E-Rechnung erstellen“ an ist (Roadmap R3). Antwort: `status` (`created` oder `failed`), `format` (`xrechnung`, `en16931`), `number`, `messages` (Gründe, warum keine E-Rechnung erstellt werden konnte, z. B. fehlende Einstellungen, oder warum die ZUGFeRD-PDF nicht erstellt werden konnte), `downloadable` und `pdf` (`zugferd`: XML in die PDF eingebettet; `failed`: Einbetten fehlgeschlagen, PDF ohne XML; leer: ZUGFeRD aus oder XRechnung). `404`, wenn der Beleg nicht zur Bestellung gehört oder keine E-Rechnung hat.
 
 ### `GET /v1/orders/{id}/documents/{documentId}/e-invoice/xml` – E-Rechnung herunterladen
 
