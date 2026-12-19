@@ -58,11 +58,21 @@ final class GpsrCheck
      */
     public function isActive(): bool
     {
+        return $this->isSwitchedOn('nuevo5GpsrActive');
+    }
+
+    /**
+     * True if a switch of the form "Rechtliche Produktinformationen" (e.g. "nuevo5GuaranteeLabelActive") is on in any
+     * shop (or by default).
+     */
+    public function isSwitchedOn(string $element): bool
+    {
         /** @var list<array{value: string|null, shop_value: string|null}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT e.value, v.value AS shop_value FROM s_core_config_elements e
+            'SELECT e.value, v.value AS shop_value FROM s_core_config_elements e
              LEFT JOIN s_core_config_values v ON v.element_id = e.id
-             WHERE e.name = 'nuevo5GpsrActive'"
+             WHERE e.name = ?',
+            [$element]
         );
         foreach ($rows as $row) {
             $value = $row['shop_value'] ?? $row['value'];
@@ -112,6 +122,25 @@ final class GpsrCheck
         }
 
         return $result;
+    }
+
+    /**
+     * Missing details of one article with the same conditions as the overview, also for inactive articles (the
+     * article page shows the hint before the article goes online). Null for an unknown article.
+     *
+     * @return list<string>|null some of "manufacturer", "address", "email", "responsiblePerson"
+     */
+    public function missingForArticle(int $articleId): ?array
+    {
+        /** @var array<string, mixed>|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT ' . self::NO_MANUFACTURER . ' AS no_manufacturer, ' . self::NO_ADDRESS . ' AS no_address,
+                ' . self::NO_EMAIL . ' AS no_email, ' . self::NO_RESPONSIBLE_PERSON . ' AS no_rp
+             FROM ' . self::FROM . ' WHERE a.id = ?',
+            [$articleId]
+        );
+
+        return $row === false ? null : self::missing($row);
     }
 
     /**

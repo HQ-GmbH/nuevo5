@@ -665,11 +665,11 @@ Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. `{
 
 ### `GET /v1/articles/media` – Bilder der Medienverwaltung zur Auswahl
 
-Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zuerst, mit `q` (Suche im Namen), `albumId` (ein Album; `-1` ist das Album „Artikel“), `limit` (bis 100, Standard 50) und `page`. Antwort `{"data": [...], "meta": {...}, "albums": [...]}`; jedes Medium mit `mediaId`, `name`, `extension`, `width`, `height`, `albumId`, `album`, `created`, `url`, `path` und `previewPath` wie bei den Bildern des Artikels.
+Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zuerst, mit `q` (Suche im Namen), `albumId` (ein Album; `-1` ist das Album „Artikel“), `limit` (bis 100, Standard 50) und `page`. Antwort `{"data": [...], "meta": {...}, "albums": [...]}`; jedes Medium mit `mediaId`, `name`, `extension`, `width`, `height`, `albumId`, `album`, `created`, `url`, `path` und `previewPath` wie bei den Bildern des Artikels, dazu `type` (Art der Medienverwaltung, z. B. `IMAGE`, `PDF`) und `file` (gespeicherter Pfad wie `media/pdf/anleitung.pdf`; diesen Wert erwarten Downloads und Garantie-Label, C3c8/C3c9). Mit `type=any` (C3c8) Dateien jeder Art außer dem Papierkorb (Album `-13`), für die Downloads eines Artikels.
 
 ### `POST /v1/articles/media` – Bild in das Album „Artikel“ hochladen
 
-Angemeldet, Recht `mediamanager` / `upload`; mit Sitzung zusätzlich `X-CSRF-Token`. Die Datei als `multipart/form-data` im Feld `file`. Es gelten die Prüfungen der Medienverwaltung des Kerns: erlaubte Dateiarten und gesperrte Endungen (`422` mit Feldfehler `extension`) und das Upload-Limit von PHP (`413`). Angenommen werden nur Bilder (`not_image`, z. B. für SVG oder PDF). Die Vorschaubilder erzeugt der Kern mit den Größen des Albums. Antwort `201` mit dem Medium wie bei `GET /v1/articles/media`; dem Artikel zugeordnet wird es erst mit `PUT /v1/articles/{id}/images`.
+Angemeldet, Recht `mediamanager` / `upload`; mit Sitzung zusätzlich `X-CSRF-Token`. Die Datei als `multipart/form-data` im Feld `file`. Es gelten die Prüfungen der Medienverwaltung des Kerns: erlaubte Dateiarten und gesperrte Endungen (`422` mit Feldfehler `extension`) und das Upload-Limit von PHP (`413`). Angenommen werden nur Bilder (`not_image`, z. B. für SVG oder PDF). Die Vorschaubilder erzeugt der Kern mit den Größen des Albums. Antwort `201` mit dem Medium wie bei `GET /v1/articles/media`; dem Artikel zugeordnet wird es erst mit `PUT /v1/articles/{id}/images`. Mit dem Feld `purpose=download` (C3c8) landet die Datei im Album „Dateien“ (`-6`) und darf jede vom Kern erlaubte Art haben; zugeordnet wird sie über `file` mit `PUT /v1/articles/{id}/cross-selling`. Ohne `purpose` oder mit `image` wie oben.
 
 ### `DELETE /v1/articles/{id}` – Artikel löschen
 
@@ -770,6 +770,55 @@ Angemeldet, Recht `article` / `save`. `{"pattern": "{mainDetail.number}.{n}", "o
 ### `POST /v1/articles/{id}/variants/apply-main-data` – Stammdaten übernehmen (ein Schritt)
 
 Angemeldet, Recht `article` / `save`. `{"fields": ["settings", "stock", "prices", "basePrice", "purchasePrice", "attributes"], "translations": false, "variantIds": null, "offset": 0}`. Die Varianten erhalten die gewählten Daten der Hauptvariante wie „Stammdaten übernehmen“ im Ext-JS-Modul; Preise werden je Kundengruppe und Staffel abgeglichen, damit die Preishistorie (R7) nur Änderungen sieht. Mit `translations` ersetzen die Übersetzungen des Artikels die der Varianten (ohne Name, Beschreibungen, Keywords und Meta-Titel). Antwort `{"offset", "total", "processed", "finished"}`.
+
+#### Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben (C3c7 bis C3c9)
+
+Gemeinsam für die schreibenden Endpunkte dieses Abschnitts: Recht `article` / `save`, mit Sitzung zusätzlich `X-CSRF-Token`; Pflicht ist `changed` wie bei `PUT /v1/articles/{id}` (`409` mit `code: changed`, außer bei `"force": true`). Jedes Speichern setzt den Änderungszeitpunkt des Artikels; die Antwort enthält das neue `changed`. Gespeichert wird über die Artikel-Ressource der REST-API. `422` mit `errors` je Feld.
+
+### `GET /v1/articles/property-groups` – Eigenschaftengruppen
+
+Angemeldet, Recht `article` / `read`. `groups` (Eigenschaftengruppen, im Ext-JS-Modul „Set“) nach Position mit `id`, `name`, `sortMode` (`0` alphanumerisch, `1` numerisch, `3` nach Position, wie der Shop die Werte sortiert) und `options` (Eigenschaften der Gruppe in der Reihenfolge der Gruppe: `id`, `name`, `filterable`).
+
+### `GET /v1/articles/property-values` – Werte einer Eigenschaft
+
+Angemeldet, Recht `article` / `read`. `?optionId=4&groupId=1&q=rot&limit=50`. Werte der Eigenschaft `optionId`, deren Text `q` enthält, sortiert wie im Shop nach dem `sortMode` der Gruppe `groupId`. Antwort `{"data": [{"id": 12, "value": "rot"}], "total": 1}`; `limit` 1 bis 200, Standard 50.
+
+### `GET /v1/articles/{id}/properties` – Eigenschaften eines Artikels
+
+Angemeldet, Recht `article` / `read`. `groupId` (zugeordnete Gruppe oder `null`), `values` (zugeordnete Werte mit `id`, `optionId`, `value`, je Eigenschaft sortiert wie im Shop), `canSave`, `changed`.
+
+### `PUT /v1/articles/{id}/properties` – Eigenschaften ändern
+
+`{"changed": "…", "groupId": 1, "values": [{"optionId": 4, "id": 12}, {"optionId": 5, "value": "Baumwolle"}]}`. `values` ersetzt alle Werte; ein Eintrag mit `value` statt `id` nimmt den vorhandenen Wert der Eigenschaft mit diesem Text oder legt ihn an (wie „Neuen Wert anlegen“ im Ext-JS-Modul, hier erst beim Speichern). `groupId: null` entfernt Gruppe und Werte. Codes: `required`, `type`, `too_long` (über 255 Zeichen), `not_found` (Gruppe oder Wert), `not_in_group` (Eigenschaft gehört nicht zur Gruppe), `no_group` (Werte ohne Gruppe), `too_many` (über 1000 Werte), `unknown`. Antwort wie `GET`.
+
+### `GET /v1/articles/{id}/cross-selling` – Cross-Selling, Links und Downloads
+
+Angemeldet, Recht `article` / `read`. `accessories` (Zubehör) und `similar` (ähnliche Artikel) mit `id`, `number`, `name`, `active` und `mutual` (der andere Artikel hat diesen Artikel ebenfalls zugeordnet), `streams` (Product Streams mit `id`, `name`, `description`), `links` (`id`, `name`, `link`, `newWindow`, `webLink`: `false` bei älteren Links mit anderem Schema als `http`/`https`), `downloads` (`id`, `name`, `file`, `url`), `canSave`, `canSearchMedia` (Recht `mediamanager` / `read`), `canUploadMedia` (`mediamanager` / `upload`), `changed`.
+
+### `PUT /v1/articles/{id}/cross-selling` – Cross-Selling, Links und Downloads ändern
+
+Jeder gesendete Teil ersetzt seine Liste: `accessories` und `similar` (`[{"id": 7, "mutual": true}]`), `streams` (`[{"id": 3}]`), `links` (`[{"id": 1, "name": "Hersteller", "link": "https://…", "newWindow": true}]`, ohne `id` neu) und `downloads` (`[{"id": 2, "name": "Anleitung", "file": "media/pdf/anleitung.pdf"}]`, ohne `id` neu).
+
+- `mutual: true` ordnet den anderen Artikel ebenfalls zu (wie „Gegenseitig zuordnen“ im Ext-JS-Modul); `mutual: false` bei einem Eintrag, der bleibt, entfernt diese Zuordnung beim anderen Artikel. Ein entfernter Eintrag lässt die Zuordnung des anderen Artikels unverändert (wie dort).
+- Links nur mit `http` oder `https` (Code `web_link`; Entscheidung vom 19.12.2026). `javascript:`, `data:` und relative Pfade werden abgelehnt.
+- Downloads: Ein neuer oder geänderter Download muss eine Datei der Medienverwaltung nennen (Suche mit `GET /v1/articles/media?type=any`, Upload mit `POST /v1/articles/media` und `purpose=download`, siehe C3c5; dort zählt `file`); unveränderte Downloads bleiben, wie sie sind. Ohne Namen gilt der Name der Datei.
+- Codes: `required`, `type`, `too_long`, `too_many` (über 500), `not_found`, `self` (der Artikel selbst), `web_link`, `unknown`.
+
+### `GET /v1/articles/{id}/cross-selling/article-options` – Artikel für Zubehör und ähnliche Artikel suchen
+
+Angemeldet, Recht `article` / `read`. `?q=SW100&limit=20`. Artikel, deren Nummer (Hauptvariante) oder Name `q` enthält, ohne den Artikel selbst; genaue Nummer zuerst. `data` mit `id`, `number`, `name`, `active`; ohne `q` leer. `limit` 1 bis 50.
+
+### `GET /v1/articles/cross-selling/stream-options` – Product Streams suchen
+
+Angemeldet, Recht `article` / `read`. `?q=Sommer&limit=20`. Product Streams nach Name, `data` mit `id`, `name`, `description`.
+
+### `GET /v1/articles/{id}/legal` – Rechtliche Angaben
+
+Angemeldet, Recht `article` / `read`. `values` der Hauptvariante: `identifier` (Produktkennung, GPSR Art. 19 Buchst. c), `warnings` (Warn- und Sicherheitshinweise, Buchst. d), `guaranteeYears` (Haltbarkeitsgarantie in Jahren), `guaranteeLabel` (Bildpfad des Garantie-Labels), dazu `guaranteeLabelUrl`, `hints` (`label_without_years`, `years_without_label`), `manufacturer` (`id`, `name` und die Angaben am Hersteller: `tradeName` (Name, Handelsname oder Handelsmarke; leer = `name`), `address`, `email`, `outsideEu`, `responsibleName`, `responsibleAddress`, `responsibleEmail`; `null` ohne Hersteller), `missing` (fehlende Pflichtangaben wie bei `GET /v1/legal/gpsr/articles`, hier auch für inaktive Artikel), `settings` (`gpsrActive`, `guaranteeLabelActive`: Anzeige im Shop eingeschaltet), `manufacturerModuleId` (Menüeintrag des Herstellermoduls im klassischen Backend), `canSave`, `canSearchMedia`, `canUploadMedia` (wie beim Cross-Selling), `changed`.
+
+### `PUT /v1/articles/{id}/legal` – Rechtliche Angaben ändern
+
+Gesendete Felder von `values` ändern sich, `null` oder `""` leert ein Feld. `guaranteeYears` wie `5`, `3,5` oder `3.5`, größer als 2 (Codes `years_format`, `years_min`); `guaranteeLabel` muss ein Bild der Medienverwaltung sein (`not_found`, `image`); Längen `too_long`. Fehlende Herstellerangaben verhindern das Speichern nicht. Die Herstellerangaben selbst werden am Hersteller gepflegt (klassisches Herstellermodul). Antwort wie `GET`.
 
 ### Plugin-Migration
 

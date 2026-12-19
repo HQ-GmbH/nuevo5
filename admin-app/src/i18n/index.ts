@@ -9,6 +9,8 @@ import enterpriseSearch from './enterpriseSearch';
 import articleCategoriesImages from './articleCategoriesImages';
 // Variants of the article page (C3c6)
 import articleVariants from './articleVariants';
+// Tabs of the article page with their own endpoints (C3c7 to C3c9)
+import articleTabs from './articleTabs';
 
 export type Locale = 'de' | 'en';
 
@@ -25,7 +27,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en },
   },
 });

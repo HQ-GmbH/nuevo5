@@ -73,7 +73,7 @@ function image(id: number, description = '', main = false): ArticleImage {
 }
 
 function media(id: number): ArticleMedia {
-  return { mediaId: id, name: `neu${id}`, extension: 'png', width: 10, height: 10, albumId: -1, album: 'Artikel', created: null, url: null, path: null, previewPath: null };
+  return { mediaId: id, name: `neu${id}`, extension: 'png', width: 10, height: 10, albumId: -1, album: 'Artikel', created: null, url: null, path: null, previewPath: null, type: 'IMAGE', file: null };
 }
 
 const groups: ConfiguratorGroup[] = [

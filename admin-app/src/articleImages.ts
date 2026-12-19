@@ -61,6 +61,10 @@ export interface ArticleMedia {
   url: string | null;
   path: string | null;
   previewPath: string | null;
+  /** Type of the media manager, e.g. IMAGE, PDF. */
+  type: string;
+  /** Stored path, e.g. media/pdf/manual.pdf; downloads and the guarantee label refer to it (C3c8, C3c9). */
+  file: string | null;
 }
 
 /** An image while editing; new images have no id yet. */

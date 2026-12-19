@@ -79,6 +79,16 @@ final class ArticleImageController
      */
     public const ARTICLE_ALBUM_ID = -1;
 
+    /**
+     * Album "Dateien" of the media manager, for downloads of an article (C3c8).
+     */
+    public const FILES_ALBUM_ID = -6;
+
+    /**
+     * Album "Papierkorb" (trash) of the media manager; its files are not offered for downloads.
+     */
+    public const TRASH_ALBUM_ID = -13;
+
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
@@ -191,7 +201,8 @@ final class ArticleImageController
 
     /**
      * Image media of the media manager to choose from, newest first; "q" searches the name, "albumId" limits to one
-     * album (-1 is the album "Artikel"). "albums" lists the albums for the choice.
+     * album (-1 is the album "Artikel"). "albums" lists the albums for the choice. "type=any" lists files of every
+     * type without the trash, for the downloads of an article (C3c8).
      *
      * @return array<string, mixed>
      */
@@ -209,8 +220,18 @@ final class ArticleImageController
             throw ProblemException::badRequest('"albumId" must be a whole number.');
         }
 
-        $where = 'm.type = :type';
-        $params = ['type' => Media::TYPE_IMAGE];
+        $type = $request->query->get('type', 'image');
+        if ($type !== 'image' && $type !== 'any') {
+            throw ProblemException::badRequest('"type" must be "image" or "any".');
+        }
+
+        if ($type === 'image') {
+            $where = 'm.type = :type';
+            $params = ['type' => Media::TYPE_IMAGE];
+        } else {
+            $where = 'm.albumID <> :trash';
+            $params = ['trash' => self::TRASH_ALBUM_ID];
+        }
         if (\is_string($search) && trim($search) !== '') {
             $where .= ' AND m.name LIKE :search';
             $params['search'] = '%' . addcslashes(trim($search), '%_\\') . '%';
@@ -242,7 +263,9 @@ final class ArticleImageController
     /**
      * Uploads an image into the album "Artikel" of the media manager (multipart/form-data, field "file"), with the
      * checks of the media model of the core; the thumbnails are created by the core. The image is not yet assigned:
-     * the client adds the returned "mediaId" with PUT /v1/articles/{id}/images.
+     * the client adds the returned "mediaId" with PUT /v1/articles/{id}/images. With "purpose=download" (C3c8) the
+     * file goes into the album "Dateien" and may be of every type the core allows; the article gets it with
+     * PUT /v1/articles/{id}/cross-selling.
      */
     #[AdminRoute(path: '/articles/media', methods: ['POST'], name: 'articles.media.upload', acl: 'mediamanager:upload')]
     public function upload(Request $request, AdminApiContext $context): Response
@@ -250,6 +273,10 @@ final class ArticleImageController
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             throw ProblemException::badRequest('Send the image as multipart/form-data in the field "file".');
+        }
+        $purpose = $request->request->get('purpose', 'image');
+        if ($purpose !== 'image' && $purpose !== 'download') {
+            throw ProblemException::invalidFields([['field' => 'purpose', 'code' => 'invalid']]);
         }
         if (!$file->isValid()) {
             if (\in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
@@ -259,9 +286,9 @@ final class ArticleImageController
         }
 
         $manager = ($this->articles)()->getManager();
-        $album = $manager->find(Album::class, self::ARTICLE_ALBUM_ID);
+        $album = $manager->find(Album::class, $purpose === 'download' ? self::FILES_ALBUM_ID : self::ARTICLE_ALBUM_ID);
         if (!$album instanceof Album) {
-            throw new ProblemException(409, 'Conflict', 'The album "Artikel" of the media manager is missing.', 'about:blank', [], null, ['code' => 'album_missing']);
+            throw new ProblemException(409, 'Conflict', 'The album of the media manager is missing.', 'about:blank', [], null, ['code' => 'album_missing']);
         }
 
         $media = new Media();
@@ -276,7 +303,7 @@ final class ArticleImageController
         } catch (MediaFileExtensionNotAllowedException|MediaFileExtensionIsBlacklistedException) {
             throw ProblemException::invalidFields([['field' => 'file', 'code' => 'extension']]);
         }
-        if ($media->getType() !== Media::TYPE_IMAGE) {
+        if ($purpose === 'image' && $media->getType() !== Media::TYPE_IMAGE) {
             throw ProblemException::invalidFields([['field' => 'file', 'code' => 'not_image']]);
         }
 
@@ -293,7 +320,7 @@ final class ArticleImageController
         }
 
         // As the media manager: GD cannot read TIFF; the media exists also if a thumbnail fails
-        if (!\in_array($media->getExtension(), ['tif', 'tiff'], true)) {
+        if ($media->getType() === Media::TYPE_IMAGE && !\in_array($media->getExtension(), ['tif', 'tiff'], true)) {
             try {
                 ($this->thumbnails)()->createMediaThumbnail($media, [], true);
             } catch (Throwable $exception) {
@@ -579,7 +606,7 @@ final class ArticleImageController
      *
      * @param array<string, mixed> $row
      *
-     * @return array{mediaId: int, name: string, extension: string, width: int|null, height: int|null, albumId: int|null, album: string|null, created: string|null, url: string|null, path: string|null, previewPath: string|null}
+     * @return array{mediaId: int, name: string, extension: string, width: int|null, height: int|null, albumId: int|null, album: string|null, created: string|null, url: string|null, path: string|null, previewPath: string|null, type: string, file: string|null}
      */
     private function presentMedia(array $row): array
     {
@@ -601,6 +628,9 @@ final class ArticleImageController
             'url' => $path !== '' ? $service->getUrl($path) : null,
             'path' => $local && $path !== '' ? $service->encode($path) : null,
             'previewPath' => $local && $preview !== null ? $service->encode($preview) : null,
+            // Type of the media manager and the stored path, as downloads and the guarantee label refer to the file
+            'type' => (string) ($row['type'] ?? ''),
+            'file' => $path !== '' ? $path : null,
         ];
     }
 

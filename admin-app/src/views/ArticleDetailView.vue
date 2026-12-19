@@ -6,7 +6,8 @@
 // Article page (C3c2 master data, C3c3 prices, preview): master data of the article and its main variant, prices
 // per customer group with graduated prices, free text fields; price history and lowest price of the last 30 days
 // (R7) read only. Creating and duplicating. Categories and images in their own cards (C3c4, C3c5), variants and
-// configurator in VariantsTab (C3c6). The other tabs of the Ext JS module stay in the classic module (link in the
+// configurator in VariantsTab (C3c6), properties, cross-selling and legal information in their own cards (C3c7 to
+// C3c9). The other tabs of the Ext JS module stay in the classic module (link in the
 // header). Saves through PUT/POST /v1/articles.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -20,6 +21,11 @@ import VariantsTab from '../components/article/VariantsTab.vue';
 // C3c4 categories and C3c5 images: own cards with their own save
 import ArticleCategoriesTab from '../components/article/ArticleCategoriesTab.vue';
 import ArticleImagesTab from '../components/article/ArticleImagesTab.vue';
+// C3c7 to C3c9 properties, cross-selling, legal information: own cards with their own save
+import { withoutLegalAttributes } from '../articleTabs';
+import ArticleCrossSellingTab from '../components/article/ArticleCrossSellingTab.vue';
+import ArticleLegalTab from '../components/article/ArticleLegalTab.vue';
+import ArticlePropertiesTab from '../components/article/ArticlePropertiesTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -69,7 +75,9 @@ const sentPrices = computed(() => pricesBody(prices.value, groupOrder.value));
 // Prices are sent when changed, and when the tax rate changes: the shown (gross) prices stay, the stored net
 // prices follow the new rate, as in the Ext JS backend
 const pricesChanged = computed(() => creating.value || JSON.stringify(sentPrices.value) !== originalPrices.value || 'taxId' in changes.value);
-const attributeFields = computed(() => (options.value ? attributeFormFields(options.value.attributes.fields, article.value?.attributes ?? {}) : []));
+// The fields of the legal information (C3c9) are edited in their own card
+const attributeFields = computed(() => (options.value ? attributeFormFields(withoutLegalAttributes(options.value.attributes.fields), article.value?.attributes ?? {}) : []));
+const unsupportedAttributes = computed(() => withoutLegalAttributes(options.value?.attributes.unsupported ?? []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
@@ -484,11 +492,11 @@ onMounted(load);
             </v-card-text>
           </v-card>
 
-          <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('article.attributes')" class="mb-4">
+          <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" :title="t('article.attributes')" class="mb-4">
             <v-card-text>
               <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
-              <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
-                {{ t('article.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
+              <v-alert v-if="unsupportedAttributes.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
+                {{ t('article.unsupportedAttributes', { fields: unsupportedAttributes.map((field) => field.label).join(', ') }) }}
               </v-alert>
             </v-card-text>
           </v-card>
@@ -496,6 +504,10 @@ onMounted(load);
         <template v-if="article && !creating">
           <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
           <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <!-- C3c7 to C3c9 -->
+          <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
         </template>
       </v-col>
 
