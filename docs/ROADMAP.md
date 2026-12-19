@@ -238,7 +238,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 **Entschieden am 19.12.2026:** als Konzept aufgenommen; Umsetzung und Zeitpunkt werden gesondert entschieden. Stand: offen.
 
-**Ziel:** ein gemeinsamer Baustein für Bedingungen („gilt, wenn …“), der im Kern und von Plugins wiederverwendet wird, statt mehrerer getrennter Systeme mit eigenen Editoren. Vorbild ist der Rule Builder von Shopware 6; übernommen wird die Idee, kein Code.
+**Ziel:** ein gemeinsamer Baustein für Bedingungen („gilt, wenn …“), der im Kern und von Plugins wiederverwendet wird, statt mehrerer getrennter Systeme mit eigenen Editoren. Regelbasierte Bedingungen, wie sie in aktuellen Shopsystemen verbreitet sind; eigene Umsetzung.
 
 **Heute im Kern (aus Shopware 5), jeweils mit eigener Logik und eigenem Editor:**
 
