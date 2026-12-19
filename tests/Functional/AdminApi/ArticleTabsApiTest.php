@@ -277,6 +277,13 @@ class ArticleTabsApiTest extends TestCase
         static::assertSame([['field' => 'file', 'code' => 'extension']], $this->decode($response)['errors']);
 
         static::assertSame(422, $this->upload($pdfAgain, 'x.pdf', 'other', $cookies, $csrf)->getStatusCode());
+
+        // The content must fit the extension (decided 19.12.2026)
+        $fake = sys_get_temp_dir() . '/' . $this->marker . '-fake.pdf';
+        file_put_contents($fake, '<html><body>keine PDF</body></html>');
+        $response = $this->upload($fake, $this->marker . '-fake.pdf', 'download', $cookies, $csrf);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([['field' => 'file', 'code' => 'content_type']], $this->decode($response)['errors']);
     }
 
     public function testLegalInformation(): void
@@ -298,13 +305,21 @@ class ArticleTabsApiTest extends TestCase
 
         $invalid = $this->request('PUT', '/v1/articles/' . $id . '/legal', $cookies, $writing, [
             'changed' => $legal['changed'],
-            'guaranteeYears' => '2',
+            'guaranteeYears' => '5 Jahre',
             'guaranteeLabel' => 'media/image/gibt-es-nicht.png',
         ]);
         static::assertSame(422, $invalid->getStatusCode(), (string) $invalid->getContent());
         $errors = $this->decode($invalid)['errors'];
-        static::assertContains(['field' => 'guaranteeYears', 'code' => 'years_min'], $errors);
+        static::assertContains(['field' => 'guaranteeYears', 'code' => 'years_format'], $errors);
         static::assertContains(['field' => 'guaranteeLabel', 'code' => 'not_found'], $errors);
+
+        // Decided 19.12.2026: a guarantee of two years or less is saved, with a warning
+        $warned = $this->request('PUT', '/v1/articles/' . $id . '/legal', $cookies, $writing, ['changed' => $legal['changed'], 'guaranteeYears' => '2']);
+        static::assertSame(200, $warned->getStatusCode(), (string) $warned->getContent());
+        $warnedData = $this->decode($warned);
+        static::assertSame('2', $warnedData['values']['guaranteeYears']);
+        static::assertSame([['field' => 'guaranteeYears', 'code' => 'years_min']], $warnedData['warnings']);
+        $legal['changed'] = $warnedData['changed'];
 
         $response = $this->request('PUT', '/v1/articles/' . $id . '/legal', $cookies, $writing, [
             'changed' => $legal['changed'],
@@ -318,6 +333,7 @@ class ArticleTabsApiTest extends TestCase
         static::assertSame('Typ ' . $this->marker, $saved['values']['identifier']);
         static::assertSame('5', $saved['values']['guaranteeYears']);
         static::assertSame([], $saved['hints']);
+        static::assertSame([], $saved['warnings']);
         static::assertSame(['address', 'email'], $saved['missing'], 'missing details do not block saving');
         $variantId = (int) $this->connection->fetchOne('SELECT main_detail_id FROM s_articles WHERE id = ?', [$id]);
         static::assertSame(
