@@ -134,8 +134,11 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
 
         $previewScope = $this->get(ArticlePreviewScope::class);
         if ($previewScope instanceof ArticlePreviewScope && $previewScope->articleId() !== null) {
-            // nuevo5 (C3c10): the one-time preview of an inactive article from the backend is never indexed
-            $metaRobots = 'noindex,nofollow';
+            // nuevo5 (C3c10): the one-time preview of an inactive article from the backend is not indexed. A value
+            // another plugin assigned before is kept; plugins and themes after this one can still change it.
+            if (empty($view->getAssign('SeoMetaRobots'))) {
+                $metaRobots = 'noindex,nofollow';
+            }
         } elseif (\in_array($controller, $controllerBlacklist, true)) {
             $metaRobots = 'noindex,follow';
         } elseif (!empty($queryBlacklist)) {
