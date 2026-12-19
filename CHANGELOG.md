@@ -53,7 +53,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *Orders with invoices, credit notes, cancellations or custom documents are no longer deleted (accounting retention, GoBD).*
 
 ### Hinzugefügt
-- **Roadmap: Regel-Engine als Konzept** (2026-12-19; `docs/ROADMAP.md`, Abschnitt „Regel-Engine – Konzept“). Gemeinsamer Baustein für Bedingungen statt getrennter Systeme (Risikomanagement, Versandregeln mit SQL, Streams, Gutscheine); Einsatz in Stufen: Zahlungs- und Versandarten, Aktionen, weitere Stellen, Preise mit Regel erst in einer Major-Version.
+- **Roadmap: Regel-Engine als Konzept** (2026-12-19; `docs/ROADMAP.md`, Abschnitt „Regel-Engine – Konzept“). Gemeinsamer Baustein für Bedingungen statt getrennter Systeme (Risikomanagement, Versandregeln mit SQL, Streams, Gutscheine); Einsatz in Stufen nach dem ersten Release: Zahlungs- und Versandarten, Aktionen, weitere Stellen, Preise mit Regel erst in einer Major-Version.
   *Roadmap: concept for a shared rule engine (payment and shipping availability, promotions, later rule-based prices).*
 - **CI: PDF/A-3-Prüfung der ZUGFeRD-PDFs mit veraPDF** (2026-12-19, Roadmap R3; `.github/scripts/check-pdfa.sh`, nicht im Release-Archiv)
   - Der Testjob prüft die ZUGFeRD-PDFs aus den Demobestellungen (Rechnung und Stornorechnung, `tests/Functional/Components/EInvoice/EInvoiceServiceTest.php`) mit veraPDF greenfield 1.30.4 (GPL-3.0/MPL-2.0); Stufe aus den XMP-Metadaten, erwartet PDF/A-3. Verletzte Regeln erscheinen als Fehler mit Abschnitt der Norm.

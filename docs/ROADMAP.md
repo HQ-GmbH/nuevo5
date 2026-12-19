@@ -263,7 +263,9 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 **Abgrenzung:** C3c3 (Preise im neuen Backend) bleibt beim bisherigen Modell (Preise je Kundengruppe mit Staffeln, Preisgruppen). Die Oberfläche der Regeln entsteht im neuen Backend, frühestens nach Welle 1 (C3).
 
-**Offen:** Zeitpunkt der Stufen 1 und 2 (vor oder nach dem ersten Release); Datenmodell und Auswertung (im Kern zur Laufzeit oder vorab berechnet); Übernahme bestehender Risikoregeln in Regeln.
+**Zeitpunkt** (entschieden am 19.12.2026): Stufen 1 und 2 nach dem ersten Release, in einem späteren Release; Stufe 4 in einer Major-Version.
+
+**Offen:** Datenmodell und Auswertung (im Kern zur Laufzeit oder vorab berechnet); Übernahme bestehender Risikoregeln in Regeln.
 
 ## Phase D – Modernisierung des Stacks
 
