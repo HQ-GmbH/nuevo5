@@ -100,7 +100,7 @@ class ArticleEsdStatisticApiTest extends TestCase
         $response = $this->request('POST', '/v1/articles/' . $id . '/esd', $cookies, $writing, ['variantId' => $variantId]);
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
         $created = $this->decode($response);
-        $esdId = $created['esdId'];
+        $esdId = (int) $created['esdId'];
         static::assertSame([], $created['candidates']);
         static::assertSame(409, $this->request('POST', '/v1/articles/' . $id . '/esd', $cookies, $writing, ['variantId' => $variantId])->getStatusCode());
         $other = (int) $this->connection->fetchOne('SELECT id FROM s_articles_details WHERE articleID <> ? ORDER BY id LIMIT 1', [$id]);
