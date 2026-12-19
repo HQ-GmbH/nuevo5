@@ -171,10 +171,10 @@ final class ArticleController
         $total = $definition->apply($builder, $query);
 
         $rows = $builder->executeQuery()->fetchAllAssociative();
-        $optionTexts = $this->optionTexts(array_map(
+        $optionTexts = $this->optionTexts(array_values(array_map(
             static fn (array $row): int => (int) $row['id'],
             array_filter($rows, static fn (array $row): bool => (int) $row['configurator_set_id'] > 0 && (string) $row['additionaltext'] === '')
-        ));
+        )));
 
         $data = [];
         foreach ($rows as $row) {
