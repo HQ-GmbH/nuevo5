@@ -311,6 +311,10 @@ jobs:
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: bash .github/scripts/check-e-invoices.sh "${{ runner.temp }}/e-invoices"
 
+            -   name: ZUGFeRD PDFs of demo orders (veraPDF, PDF/A-3)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: bash .github/scripts/check-pdfa.sh "${{ runner.temp }}/e-invoices"
+
             -   name: PHPUnit (recovery)
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: php tests/phpunit.php --config recovery/common/phpunit.xml.dist

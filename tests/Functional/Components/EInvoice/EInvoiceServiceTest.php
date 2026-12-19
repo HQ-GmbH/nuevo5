@@ -38,7 +38,8 @@ use Shopware_Components_Document;
  * invoice; as separate XML or embedded into the PDF (ZUGFeRD).
  *
  * If the environment variable NUEVO5_E_INVOICE_SAMPLES names a directory, the created XML is copied there; the CI
- * validates it with the KoSIT validator (.github/scripts/check-e-invoices.sh).
+ * validates it with the KoSIT validator (.github/scripts/check-e-invoices.sh). ZUGFeRD PDFs are copied there as well
+ * and checked with veraPDF for PDF/A conformance (.github/scripts/check-pdfa.sh).
  */
 class EInvoiceServiceTest extends TestCase
 {
@@ -151,6 +152,26 @@ class EInvoiceServiceTest extends TestCase
         static::assertStringContainsString('<pdfaid:part>3</pdfaid:part>', $pdf);
 
         $this->exportSample('order-' . self::ORDER_ID . '-zugferd-en16931.xml', $xml);
+        $this->exportSample('order-' . self::ORDER_ID . '-zugferd-invoice.pdf', $pdf);
+    }
+
+    public function testZugferdPdfOfACancellationInvoice(): void
+    {
+        $this->configure(['nuevo5EInvoiceZugferdPdf' => true]);
+        $this->prepareOrder('Muster GmbH');
+        $invoice = $this->service()->findByHash($this->createInvoice());
+        static::assertNotNull($invoice);
+
+        $hash = $this->createDocument(4, ['bid' => $invoice['number']]);
+        $eInvoice = $this->service()->findByHash($hash);
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertSame(EInvoiceService::PDF_ZUGFERD, $eInvoice['pdf'], implode(' ', $eInvoice['messages']));
+        $pdf = $this->privateFiles()->read(EInvoiceService::pdfPath($hash));
+        static::assertStringContainsString('factur-x.xml', $pdf);
+
+        $this->exportSample('order-' . self::ORDER_ID . '-zugferd-cancellation.pdf', $pdf);
     }
 
     public function testWithoutZugferdThePdfStaysAsItIs(): void
