@@ -1613,6 +1613,388 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  # Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9)
+  /v1/articles/property-groups:
+    get:
+      tags: [articles]
+      operationId: articles.property_groups
+      summary: Property groups with their properties
+      description: >-
+        Needs the privilege article/read. Property groups (s_filter) by position with their properties
+        (s_filter_options) in the order of the group. sortMode is how the shop sorts the values: 0 alphanumeric,
+        1 numeric, 3 by position.
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, sortMode, options]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        sortMode: {type: integer, enum: [0, 1, 3]}
+                        options:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, name, filterable]
+                            properties:
+                              id: {type: integer}
+                              name: {type: string}
+                              filterable: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/property-values:
+    get:
+      tags: [articles]
+      operationId: articles.property_values
+      summary: Values of a property
+      description: >-
+        Needs the privilege article/read. Values of the property optionId containing q, sorted as in the shop by the
+        sort mode of the group groupId.
+      parameters:
+        - {name: optionId, in: query, required: true, schema: {type: integer, minimum: 1}}
+        - {name: groupId, in: query, schema: {type: integer, minimum: 1}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      responses:
+        '200':
+          description: Values
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, value]
+                      properties:
+                        id: {type: integer}
+                        value: {type: string}
+                  total: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/properties:
+    get:
+      tags: [articles]
+      operationId: articles.properties
+      summary: Property group and values of an article
+      description: Needs the privilege article/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Properties
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleProperties'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.properties.update
+      summary: Change property group and values of an article
+      description: >-
+        Needs the privilege article/save. "values" replaces all values; an entry with "value" instead of "id" takes the
+        existing value of the property with this text or creates it. groupId null removes group and values. Saves
+        through the article resource of the REST API. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, groupId]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                groupId: {type: [integer, 'null'], minimum: 1}
+                values:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [optionId]
+                    properties:
+                      optionId: {type: integer, minimum: 1}
+                      id: {type: [integer, 'null'], minimum: 1, description: existing value}
+                      value: {type: string, maxLength: 255, description: new value (or existing value with this text)}
+      responses:
+        '200':
+          description: Saved properties
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleProperties'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/cross-selling:
+    get:
+      tags: [articles]
+      operationId: articles.cross_selling
+      summary: Accessories, similar articles, product streams, links and downloads of an article
+      description: >-
+        Needs the privilege article/read. "mutual" tells whether the other article has this article assigned as well.
+        "webLink" is false for older links with a scheme other than http or https; they must be corrected before the
+        links can be saved.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Cross-selling
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCrossSelling'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.cross_selling.update
+      summary: Change cross-selling, links and downloads of an article
+      description: >-
+        Needs the privilege article/save. Each part sent replaces its list. mutual true assigns the other article back,
+        mutual false for an entry that stays removes that assignment. Links only with http or https (code web_link).
+        A new or changed download must name a file of the media manager. Saves through the article resource of the
+        REST API. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                accessories: {$ref: '#/components/schemas/ArticleReferenceInput'}
+                similar: {$ref: '#/components/schemas/ArticleReferenceInput'}
+                streams:
+                  type: array
+                  maxItems: 500
+                  items: {type: object, required: [id], properties: {id: {type: integer, minimum: 1}}}
+                links:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [link]
+                    properties:
+                      id: {type: [integer, 'null'], minimum: 1}
+                      name: {type: string, maxLength: 255}
+                      link: {type: string, maxLength: 255, description: absolute http or https URL}
+                      newWindow: {type: boolean, default: true}
+                downloads:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [file]
+                    properties:
+                      id: {type: [integer, 'null'], minimum: 1}
+                      name: {type: string, maxLength: 255}
+                      file: {type: string, maxLength: 255, description: path of a file of the media manager}
+      responses:
+        '200':
+          description: Saved cross-selling
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCrossSelling'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/cross-selling/article-options:
+    get:
+      tags: [articles]
+      operationId: articles.cross_selling.article_options
+      summary: Search articles to assign as accessory or similar article
+      description: >-
+        Needs the privilege article/read. Articles whose main variant number or name contains q, without the article
+        itself; the exact number first. Empty without q.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Articles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleReference'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/cross-selling/stream-options:
+    get:
+      tags: [articles]
+      operationId: articles.cross_selling.stream_options
+      summary: Search product streams
+      description: Needs the privilege article/read. Product streams by name.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Product streams
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleStream'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/media-search:
+    get:
+      tags: [articles]
+      operationId: articles.media_search
+      summary: Search files of the media manager
+      description: >-
+        Needs the privileges article/read and mediamanager/read. Newest first, without the trash; type=image only
+        images. "path" is the value to save as download or label.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: type, in: query, schema: {type: string, enum: [any, image], default: any}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      responses:
+        '200':
+          description: Files
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleMediaFile'}}
+                  total: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/media-upload:
+    post:
+      tags: [articles]
+      operationId: articles.media_upload
+      summary: Upload a file into the media manager
+      description: >-
+        Needs the privileges article/save and mediamanager/upload. As the media manager of the Ext JS backend: the
+        file extension is checked against the blacklist of the core (422, code extension), images get thumbnails.
+        purpose download stores into the album "Dateien", label into the album "Artikel" (images only, code image).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, purpose]
+              properties:
+                file: {type: string, format: binary}
+                purpose: {type: string, enum: [download, label]}
+      responses:
+        '201':
+          description: Stored file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMediaFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/legal:
+    get:
+      tags: [articles]
+      operationId: articles.legal
+      summary: Legal information of an article (GPSR, durability guarantee)
+      description: >-
+        Needs the privilege article/read. Fields of the main variant (attributes of migration 3030), the GPSR details
+        of the manufacturer (read only, maintained at the manufacturer) and the missing mandatory details with the
+        same check as GET /v1/legal/gpsr/articles, here also for inactive articles. Only a hint; saving is never
+        refused because of missing details.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Legal information
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleLegal'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.legal.update
+      summary: Change legal information of an article
+      description: >-
+        Needs the privilege article/save. Fields sent are changed, null or "" empties a field. guaranteeYears like 5,
+        3,5 or 3.5 and more than 2 (codes years_format, years_min); guaranteeLabel must be an image of the media manager
+        (codes not_found, image). "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                identifier: {type: [string, 'null'], maxLength: 255}
+                warnings: {type: [string, 'null'], maxLength: 10000}
+                guaranteeYears: {type: [string, 'null'], maxLength: 20}
+                guaranteeLabel: {type: [string, 'null'], maxLength: 255}
+      responses:
+        '200':
+          description: Saved legal information
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleLegal'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -3296,6 +3678,140 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    # Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9)
+    ArticleProperties:
+      type: object
+      required: [changed, groupId, values, canSave]
+      properties:
+        changed: {type: [string, 'null']}
+        groupId: {type: [integer, 'null']}
+        values:
+          type: array
+          items:
+            type: object
+            required: [id, optionId, value]
+            properties:
+              id: {type: integer}
+              optionId: {type: integer}
+              value: {type: string}
+        canSave: {type: boolean}
+    ArticleReference:
+      type: object
+      required: [id, number, name, active]
+      properties:
+        id: {type: integer}
+        number: {type: [string, 'null']}
+        name: {type: string}
+        active: {type: boolean}
+    ArticleReferenceInput:
+      type: array
+      maxItems: 500
+      items:
+        type: object
+        required: [id]
+        properties:
+          id: {type: integer, minimum: 1}
+          mutual: {type: boolean, default: false}
+    ArticleStream:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: [string, 'null']}
+    ArticleCrossSelling:
+      type: object
+      required: [changed, accessories, similar, streams, links, downloads, canSave, canSearchMedia, canUploadMedia]
+      properties:
+        changed: {type: [string, 'null']}
+        accessories:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/ArticleReference'}
+              - {type: object, required: [mutual], properties: {mutual: {type: boolean}}}
+        similar:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/ArticleReference'}
+              - {type: object, required: [mutual], properties: {mutual: {type: boolean}}}
+        streams: {type: array, items: {$ref: '#/components/schemas/ArticleStream'}}
+        links:
+          type: array
+          items:
+            type: object
+            required: [id, name, link, newWindow, webLink]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              link: {type: string}
+              newWindow: {type: boolean}
+              webLink: {type: boolean}
+        downloads:
+          type: array
+          items:
+            type: object
+            required: [id, name, file, url]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              file: {type: string}
+              url: {type: [string, 'null']}
+        canSave: {type: boolean}
+        canSearchMedia: {type: boolean}
+        canUploadMedia: {type: boolean}
+    ArticleMediaFile:
+      type: object
+      required: [id, name, path, url, type, extension, size, album]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        path: {type: string, description: 'normalized path, e.g. media/pdf/manual.pdf'}
+        url: {type: [string, 'null']}
+        type: {type: string, description: 'type of the media manager, e.g. IMAGE, PDF'}
+        extension: {type: string}
+        size: {type: integer, description: bytes}
+        album: {type: [string, 'null']}
+    ArticleLegal:
+      type: object
+      required: [changed, values, guaranteeLabelUrl, hints, manufacturer, missing, settings, manufacturerModuleId, canSave, canSearchMedia, canUploadMedia]
+      properties:
+        changed: {type: [string, 'null']}
+        values:
+          type: object
+          required: [identifier, warnings, guaranteeYears, guaranteeLabel]
+          properties:
+            identifier: {type: [string, 'null'], description: 'product identifier (GPSR Art. 19 c)'}
+            warnings: {type: [string, 'null'], description: 'warnings and safety information (GPSR Art. 19 d), plain text'}
+            guaranteeYears: {type: [string, 'null'], description: durability guarantee of the manufacturer in years}
+            guaranteeLabel: {type: [string, 'null'], description: path of the label image}
+        guaranteeLabelUrl: {type: [string, 'null']}
+        hints: {type: array, items: {type: string, enum: [label_without_years, years_without_label]}}
+        manufacturer:
+          type: [object, 'null']
+          required: [id, name, tradeName, address, email, outsideEu, responsibleName, responsibleAddress, responsibleEmail]
+          properties:
+            id: {type: integer}
+            name: {type: string, description: name of the manufacturer}
+            tradeName: {type: [string, 'null'], description: 'registered name, trade name or trade mark (GPSR Art. 19 a); empty = name'}
+            address: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            outsideEu: {type: boolean}
+            responsibleName: {type: [string, 'null']}
+            responsibleAddress: {type: [string, 'null']}
+            responsibleEmail: {type: [string, 'null']}
+        missing: {type: array, items: {type: string, enum: [manufacturer, address, email, responsiblePerson]}}
+        settings:
+          type: object
+          required: [gpsrActive, guaranteeLabelActive]
+          properties:
+            gpsrActive: {type: boolean}
+            guaranteeLabelActive: {type: boolean}
+        manufacturerModuleId: {type: [integer, 'null'], description: menu entry of the manufacturer module of the classic backend}
+        canSave: {type: boolean}
+        canSearchMedia: {type: boolean}
+        canUploadMedia: {type: boolean}
     ArticleListItem:
       type: object
       description: Row of the article list (one variant)

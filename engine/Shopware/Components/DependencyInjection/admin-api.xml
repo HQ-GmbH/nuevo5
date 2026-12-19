@@ -234,6 +234,41 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9) -->
+        <service id="Nuevo5\AdminApi\Article\ArticleTabWriter" class="Nuevo5\AdminApi\Article\ArticleTabWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticlePropertyController" class="Nuevo5\AdminApi\Controller\ArticlePropertyController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleCrossSellingController" class="Nuevo5\AdminApi\Controller\ArticleCrossSellingController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleMediaController" class="Nuevo5\AdminApi\Controller\ArticleMediaController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service" id="thumbnail_manager"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleLegalController" class="Nuevo5\AdminApi\Controller\ArticleLegalController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>

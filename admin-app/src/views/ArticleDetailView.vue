@@ -18,6 +18,11 @@ import {
   priceState, pricesBody, removeRow, rowTo, splitErrors, type ArticleEdit, type PriceEdit, type PriceRowEdit,
 } from '../articleDetail';
 import ConfigForm from '../components/ConfigForm.vue';
+// Tabs with their own endpoints and save buttons (C3c7 to C3c9)
+import { withoutLegalAttributes } from '../articleTabs';
+import ArticleCrossSellingTab from '../components/article/ArticleCrossSellingTab.vue';
+import ArticleLegalTab from '../components/article/ArticleLegalTab.vue';
+import ArticlePropertiesTab from '../components/article/ArticlePropertiesTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -62,7 +67,9 @@ const sentPrices = computed(() => pricesBody(prices.value, groupOrder.value));
 // Prices are sent when changed, and when the tax rate changes: the shown (gross) prices stay, the stored net
 // prices follow the new rate, as in the Ext JS backend
 const pricesChanged = computed(() => creating.value || JSON.stringify(sentPrices.value) !== originalPrices.value || 'taxId' in changes.value);
-const attributeFields = computed(() => (options.value ? attributeFormFields(options.value.attributes.fields, article.value?.attributes ?? {}) : []));
+// The fields of the legal information (C3c9) are edited in their own card
+const attributeFields = computed(() => (options.value ? attributeFormFields(withoutLegalAttributes(options.value.attributes.fields), article.value?.attributes ?? {}) : []));
+const unsupportedAttributes = computed(() => withoutLegalAttributes(options.value?.attributes.unsupported ?? []));
 const attributeChanges = computed(() => changedValues(attributeFields.value, attributeValues.value));
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
@@ -149,12 +156,23 @@ async function loadHistory(): Promise<void> {
   }
 }
 
+// Tabs C3c7 to C3c9: a new key loads them again after reloading the page
+const tabKey = ref(0);
+
+/** A tab saved: the article has a new time of the change, the main form must send it. */
+function tabSaved(changed: string | null): void {
+  if (article.value) {
+    article.value = { ...article.value, changed: changed ?? article.value.changed };
+  }
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   message.value = null;
   conflict.value = false;
   article.value = null;
   history.value = null;
+  tabKey.value += 1;
   try {
     options.value ??= await session.api().get<ArticleFormOptions>('/articles/form-options');
     if (creating.value) {
@@ -619,15 +637,22 @@ onMounted(load);
             </v-card-text>
           </v-card>
 
-          <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('article.attributes')" class="mb-4">
+          <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" :title="t('article.attributes')" class="mb-4">
             <v-card-text>
               <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
-              <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
-                {{ t('article.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
+              <v-alert v-if="unsupportedAttributes.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
+                {{ t('article.unsupportedAttributes', { fields: unsupportedAttributes.map((field) => field.label).join(', ') }) }}
               </v-alert>
             </v-card-text>
           </v-card>
         </v-form>
+
+        <!-- Tabs with their own endpoints and save buttons (C3c7 to C3c9); "changed" stays in step with the article -->
+        <template v-if="article && !creating">
+          <ArticlePropertiesTab :key="`properties-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
+          <ArticleCrossSellingTab :key="`cross-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
+          <ArticleLegalTab :key="`legal-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
+        </template>
       </v-col>
 
       <v-col cols="12" lg="4">
