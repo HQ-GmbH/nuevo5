@@ -820,6 +820,42 @@ Angemeldet, Recht `article` / `read`. `values` der Hauptvariante: `identifier` (
 
 Gesendete Felder von `values` ändern sich, `null` oder `""` leert ein Feld. `guaranteeYears` wie `5`, `3,5` oder `3.5`, größer als 2 (Codes `years_format`, `years_min`); `guaranteeLabel` muss ein Bild der Medienverwaltung sein (`not_found`, `image`); Längen `too_long`. Fehlende Herstellerangaben verhindern das Speichern nicht. Die Herstellerangaben selbst werden am Hersteller gepflegt (klassisches Herstellermodul). Antwort wie `GET`.
 
+### `GET /v1/articles/{id}/translations` – Übersetzungen: Shops und Felder
+
+Angemeldet, Recht `article` / `read` (C3c10). `shops`: alle Shops außer dem Standard-Shop (dessen Texte sind das Original), Hauptshops zuerst, danach ihre Sprachshops, je mit `id`, `name`, `locale`, `mainId`, `fallbackId` und `fallbackName` (Ersatz-Shop für fehlende Übersetzungen), `active` und `translated` (es gibt eine Übersetzung des Artikels). `attributes`: die Freitextfelder von `s_articles_attributes`, die als übersetzbar markiert sind und Text enthalten (Feldbeschreibung wie `GET /v1/attributes/{table}`). Dazu `configurator` (Artikel mit Varianten), `variants` (Zahl der Varianten ohne Hauptvariante), `canSave`, `changed`.
+
+### `GET /v1/articles/{id}/translations/{shopId}` – Übersetzung für einen Shop
+
+`values` mit den Feldern `name`, `description` (Kurzbeschreibung, im Shop Meta-Beschreibung), `descriptionLong` (HTML), `keywords`, `metaTitle`, `additionalText`, `packUnit`, `shippingTime` (die letzten drei für die Hauptvariante), `attributes` (je übersetzbarem Freitextfeld), `links` und `downloads` (`id` und Bezeichnung); jedes Feld mit `original` und `value` (`null` = nicht übersetzt, der Shop zeigt das Original oder die Übersetzung des Ersatz-Shops). Unbekannter Shop oder Standard-Shop: `404`.
+
+### `PUT /v1/articles/{id}/translations/{shopId}` – Übersetzung ändern
+
+Recht `article` / `save`, mit `changed` wie `PUT /v1/articles/{id}` (`409` mit `code` `changed`, außer mit `force`). `values` und `attributes` als Objekt (Feldname → Text), `links` und `downloads` als Liste `[{"id": …, "value": …}]`. Nur gesendete Felder ändern sich; `null` oder `""` entfernt die Übersetzung eines Felds. Andere Inhalte der gespeicherten Übersetzung (zum Beispiel von Plugins) bleiben erhalten. Gespeichert über die Übersetzungskomponente des Kerns (wie das Übersetzungsfenster des klassischen Moduls, mit der Suchtabelle `s_articles_translations`); die Zeit der Änderung des Artikels wird gesetzt. Fehlercodes `unknown`, `type`, `too_long`, `not_found`. Antwort wie `GET`.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -b cookies.txt -X PUT -H "X-CSRF-Token: $CSRF" -H "Origin: https://shop.example" -H "Content-Type: application/json" \
+  -d '{"changed":"2026-12-19 10:00:00","values":{"name":"Sun hat","metaTitle":null}}' \
+  https://shop.example/admin-api/v1/articles/42/translations/2
+```
+
+### `GET /v1/articles/{id}/translations/{shopId}/variants` – Variantentexte eines Shops
+
+Listen-Schema (`limit`, `page`, `sort` nach `id`, `number`, `additionalText`, Suche `q` in Nummer und Zusatztext), ohne Hauptvariante (ihre Texte stehen in der Übersetzung des Artikels). Je Variante `id`, `number`, `optionText` und `fields` (`additionalText`, `packUnit`, `shippingTime`, je mit `original` und `value`).
+
+### `PUT /v1/articles/{id}/translations/{shopId}/variants` – Variantentexte ändern
+
+Recht `article` / `save`, mit `changed`. `variants`: höchstens 100 Einträge `{"id": …, "values": {…}}` mit Varianten des Artikels außer der Hauptvariante (sonst `not_found`); Regeln wie beim Artikel. Antwort `changed` und `saved` (Zahl der Varianten).
+
+### `GET /v1/articles/{id}/seo` – SEO-Adressen und Meta-Angaben je Shop
+
+Recht `article` / `read`. Je aktivem Shop (Standard-Shop zuerst): `id`, `name`, `default`, `mainId`, `locale`, `fallbackName`, `inShop` (der Artikel ist einer Kategorie des Shops zugeordnet; sonst zeigt der Shop die Fehlerseite), `urls` (höchstens 10 SEO-Adressen aus `s_core_rewrite_urls`, die gültige mit `main` zuerst, je mit `path` und vollständiger `url`; nur lesen, erzeugt werden sie wie bisher von der SEO-Aktualisierung des Kerns) und `texts` (`name`, `metaTitle`, `description`, `keywords`, je mit `value` und `source`: `translation`, `fallback` oder `original`). Dazu `active` (Artikel aktiv) und `canPreview`.
+
+### `POST /v1/articles/{id}/preview` – Vorschau im Shop
+
+Recht `article` / `read`, nur mit Sitzung und `X-CSRF-Token` (mit Zugangsschlüssel `403`). Body `{"shopId": …}` (aktiver Shop, sonst `422` mit `not_found`) oder `{}` für den Standard-Shop. Antwort `url` (`{Shop-URL}/articlepreview?articleId=…&token=…&__shop=…`), `expiresIn` (60 Sekunden), `shop` (`id`, `name`), `active`, `inShop`. Der Link gilt einmal und nur für diesen Artikel und Shop; gespeichert wird nur der SHA-256-Hash des Tokens mit Backend-Benutzer, Artikel und Shop. Beim Einlösen prüft der Shop erneut, ob der Benutzer aktiv ist und das Recht hat. Aktive Artikel: Weiterleitung auf die Artikelseite. Inaktive Artikel: Der Shop zeigt die Seite nur in dieser einen Antwort (nicht zwischengespeichert, `noindex`); andere inaktive Artikel oder Varianten bleiben verborgen. Niemand wird angemeldet. Ungültiger Link: `403`.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:
