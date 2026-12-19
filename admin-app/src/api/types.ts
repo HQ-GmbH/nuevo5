@@ -243,6 +243,103 @@ export interface CategoryOption {
   active: boolean;
 }
 
+/** Answer of GET /v1/articles/form-options (article page, C3c2). */
+export interface ArticleFormOptions {
+  suppliers: Array<{ id: number; name: string }>;
+  taxes: Array<{ id: number; name: string; rate: number }>;
+  /** In the order of the price tabs of the Ext JS module; taxInput: prices entered gross. */
+  customerGroups: Array<{ key: string; name: string; taxInput: boolean; requiresPrices: boolean }>;
+  priceGroups: Array<{ id: number; name: string }>;
+  units: Array<{ id: number; unit: string; name: string }>;
+  templates: Array<{ value: string; label: string }>;
+  numberSuggestion: string | null;
+  attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+  /** Menu entry of the classic article module for variants, images, categories and the other tabs. */
+  classicModuleId: number | null;
+}
+
+/** Price row (schema ArticlePrice); amounts as the customer group enters them (gross with taxInput). */
+export interface ArticlePrice {
+  customerGroupKey: string;
+  from: number;
+  /** null for "beliebig"; computed from the next row */
+  to: number | null;
+  price: number;
+  pseudoPrice: number | null;
+  percent: number | null;
+  regulationPrice: number | null;
+}
+
+/** Fields of the main variant (schema ArticleVariantFields). */
+export interface ArticleVariant {
+  id: number;
+  number: string;
+  additionalText: string | null;
+  inStock: number;
+  stockMin: number | null;
+  lastStock: boolean;
+  shippingTime: string | null;
+  releaseDate: string | null;
+  weight: number | null;
+  width: number | null;
+  height: number | null;
+  length: number | null;
+  ean: string | null;
+  supplierNumber: string | null;
+  purchasePrice: number;
+  unitId: number | null;
+  purchaseUnit: number | null;
+  referenceUnit: number | null;
+  packUnit: string | null;
+  minPurchase: number;
+  purchaseSteps: number | null;
+  maxPurchase: number | null;
+  shippingFree: boolean;
+}
+
+/** Answer of GET /v1/articles/{id} (schema ArticleDetail). */
+export interface ArticleDetail {
+  id: number;
+  changed: string | null;
+  name: string;
+  supplierId: number | null;
+  supplierName: string | null;
+  taxId: number | null;
+  taxRate: number;
+  active: boolean;
+  highlight: boolean;
+  description: string | null;
+  descriptionLong: string;
+  keywords: string | null;
+  metaTitle: string | null;
+  added: string | null;
+  pseudoSales: number;
+  notification: boolean;
+  template: string;
+  priceGroupId: number | null;
+  priceGroupActive: boolean;
+  hiddenForCustomerGroups: string[];
+  configurator: boolean;
+  variantCount: number;
+  mainVariant: ArticleVariant | null;
+  prices: ArticlePrice[];
+  attributes: Record<string, FieldValue>;
+  canSave: boolean;
+}
+
+/** Answer of GET /v1/articles/{id}/price-history (R7, read only). */
+export interface ArticlePriceHistory {
+  taxRate: number;
+  periodDays: number;
+  groups: Array<{
+    customerGroupKey: string;
+    name: string;
+    taxInput: boolean;
+    steps: Array<{ from: number; current: number | null; lowest: number | null }>;
+    history: Array<{ from: number; price: number | null; pseudoPrice: number | null; validFrom: string | null; validUntil: string | null; reduction: boolean; seed: boolean }>;
+  }>;
+}
+
 /** Finding of the plugin migration (report formatVersion 1, as nuevo5:plugin:migrate:check --json). */
 /** Address of a customer as GET /v1/customers/{id} returns it (schema CustomerAddress). */
 export interface CustomerAddress {
