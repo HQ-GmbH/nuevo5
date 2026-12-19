@@ -61,8 +61,9 @@ async function send(): Promise<void> {
     open.value = false;
   } catch (error) {
     const code = error instanceof ApiError ? error.problem.errors?.[0]?.code : undefined;
-    if (code === 'extension' || code === 'not_image') {
-      message.value = { type: 'error', text: t(code === 'extension' ? 'articleTabs.media.error.extension' : 'articleTabs.media.error.image') };
+    if (code === 'extension' || code === 'not_image' || code === 'content_type') {
+      const key = { extension: 'extension', not_image: 'image', content_type: 'contentType' }[code];
+      message.value = { type: 'error', text: t(`articleTabs.media.error.${key}`) };
     } else if (error instanceof ApiError && error.problem.status === 413) {
       message.value = { type: 'error', text: t('articleTabs.media.error.tooLarge') };
     } else {
