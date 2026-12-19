@@ -58,6 +58,23 @@ final class InvoiceChecker
         if ($invoice->lines === []) {
             $errors[] = 'Die Rechnung hat keine Positionen (BG-25, BR-16).';
         }
+        if ($invoice->taxCurrency !== '') {
+            if (!preg_match('/^[A-Z]{3}$/', $invoice->taxCurrency) || $invoice->taxCurrency === $invoice->currency) {
+                $errors[] = sprintf('Steuerwährung „%s“ ist ungültig (BT-6).', $invoice->taxCurrency);
+            } elseif ($invoice->taxCurrencyFactor <= 0) {
+                $errors[] = sprintf(
+                    'Der Steuerbetrag in %s (BT-111) kann nicht berechnet werden: Währungsfaktor der Bestellung fehlt oder die Standardwährung des Shops ist nicht %s.',
+                    $invoice->taxCurrency,
+                    $invoice->taxCurrency
+                );
+            }
+        }
+        if ($invoice->cancellation && $invoice->precedingInvoiceNumber === '') {
+            $errors[] = 'Zur Stornorechnung gibt es keine Rechnung der Bestellung (BT-25); bitte zuerst die Rechnung erstellen.';
+        }
+        if ($invoice->cancellation && \in_array($invoice->number, ['0', $invoice->precedingInvoiceNumber], true)) {
+            $errors[] = 'Die Stornorechnung hat keine eigene Nummer (BT-1): Nummernkreis „doc_3“ (Stornorechnungen) fehlt.';
+        }
 
         // Seller
         if ($seller->name === '') {
@@ -130,8 +147,10 @@ final class InvoiceChecker
 
         // VAT
         $categories = [];
+        $rates = [];
         foreach ($invoice->lines as $line) {
             $categories[$line->taxCategory] = true;
+            $rates[$line->taxCategory][] = $line->taxRate;
             if ($line->netUnitPrice < 0) {
                 $errors[] = sprintf('Position „%s“ hat einen negativen Preis (BR-27).', $line->name);
             }
@@ -141,6 +160,7 @@ final class InvoiceChecker
         }
         foreach ($invoice->allowances as $allowance) {
             $categories[$allowance->taxCategory] = true;
+            $rates[$allowance->taxCategory][] = $allowance->taxRate;
         }
         foreach (array_keys($categories) as $category) {
             if (!\in_array($category, TaxCategory::ALL, true)) {
@@ -152,6 +172,9 @@ final class InvoiceChecker
             }
             if (\in_array($category, [TaxCategory::INTRA_COMMUNITY, TaxCategory::REVERSE_CHARGE], true) && $buyer->vatId === '') {
                 $errors[] = sprintf('USt-IdNr. des Käufers fehlt, Pflicht bei Steuerkategorie %s (BT-48, BR-IC-02, BR-AE-02).', $category);
+            }
+            if (!TaxCategory::hasTax($category) && array_filter($rates[$category] ?? [], static fn (float $rate): bool => $rate !== 0.0) !== []) {
+                $errors[] = sprintf('Steuerkategorie %s verlangt den Steuersatz 0 %% (BR-%s-05); bitte den Steuersatz im Shop prüfen.', $category, self::ruleCode($category));
             }
             if ($category === TaxCategory::INTRA_COMMUNITY) {
                 if ($invoice->deliveryDate === null) {
@@ -209,6 +232,17 @@ final class InvoiceChecker
         }
 
         return $remainder === 1;
+    }
+
+    /**
+     * Prefix of the business rules of a VAT category (BR-Z-05, BR-AE-05, BR-IC-05, ...).
+     */
+    private static function ruleCode(string $category): string
+    {
+        return match ($category) {
+            TaxCategory::INTRA_COMMUNITY => 'IC',
+            default => $category,
+        };
     }
 
     private static function isCountry(string $code): bool

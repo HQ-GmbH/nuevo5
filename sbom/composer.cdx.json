@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:39398db9-87b8-502a-bbb6-f641be01edfb",
+    "serialNumber": "urn:uuid:c62977cd-23a9-56b5-93ba-94befc417791",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "49050754103fb362d78fce9a7a7b7c90"
+                "value": "159c83183e4eaa2ad2ce9621b54eea11"
             },
             {
                 "name": "scope",
@@ -34,6 +34,27 @@
         ]
     },
     "components": [
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/atgp/factur-x@3.5.1",
+            "name": "atgp/factur-x",
+            "version": "3.5.1",
+            "purl": "pkg:composer/atgp/factur-x@3.5.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/atgp/factur-x.git",
+                    "comment": "reference 87539619871ad1316d7f19a431618353dcc08df2"
+                }
+            ]
+        },
         {
             "type": "library",
             "bom-ref": "pkg:composer/aws/aws-crt-php@1.2.7",
@@ -1680,6 +1701,31 @@
                 {
                     "type": "website",
                     "url": "https://github.com/Shardj/zf1-future/"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/smalot/pdfparser@2.15.0",
+            "name": "smalot/pdfparser",
+            "version": "2.15.0",
+            "purl": "pkg:composer/smalot/pdfparser@2.15.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "LGPL-3.0"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/smalot/pdfparser.git",
+                    "comment": "reference 5554d3d8e075332e591b6f16923ebc8bc0823e07"
+                },
+                {
+                    "type": "website",
+                    "url": "https://www.pdfparser.org"
                 }
             ]
         },

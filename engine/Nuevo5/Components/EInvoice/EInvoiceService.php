@@ -27,12 +27,16 @@ use Shopware_Models_Document_Order;
 use Throwable;
 
 /**
- * Creates the e-invoice (XRechnung or EN 16931, CII syntax) for invoices and credit notes of the shop
+ * Creates the e-invoice (XRechnung or EN 16931, CII syntax) for invoices, credit notes and cancellation invoices of the shop
  * (Roadmap R3, section 14 UStG). Called by Shopware_Components_Document::render() after the PDF has been written.
  *
  * The XML is stored next to the PDF in the private file system (documents/<hash>.xml); s_nuevo5_e_invoice records
  * the format or, if the e-invoice could not be created, the reasons, so the backend can show them. Creating the PDF
  * never fails because of the e-invoice.
+ *
+ * With the setting "nuevo5EInvoiceZugferdPdf" the XML (profile EN 16931) is also embedded into the PDF of the document
+ * (ZUGFeRD/Factur-X, PDF/A-3), which replaces the PDF written before. If that fails, the normal PDF and the XML stay;
+ * the reason is stored in s_nuevo5_e_invoice (column "pdf" = "failed", "messages").
  *
  * Nothing happens unless the setting "nuevo5EInvoiceActive" is enabled for the shop of the order. By default only
  * customers with a company in the billing address or with a buyer reference (Leitweg-ID) get an e-invoice; the
@@ -43,7 +47,23 @@ class EInvoiceService
     /**
      * Document types (s_core_documents.key) with an e-invoice
      */
-    public const DOCUMENT_TYPES = ['invoice', 'credit'];
+    public const DOCUMENT_TYPES = ['invoice', 'credit', 'cancellation'];
+
+    /**
+     * Values of s_nuevo5_e_invoice.pdf: normal PDF, PDF with embedded XML, embedding failed
+     */
+    public const PDF_PLAIN = '';
+
+    public const PDF_ZUGFERD = 'zugferd';
+
+    public const PDF_FAILED = 'failed';
+
+    /**
+     * Number range of cancellation invoices (s_core_documents.numbers of "cancellation", created by migration 3095).
+     * Shopware 5 gives cancellation invoices no number of their own (docID = number of the cancelled invoice); an
+     * e-invoice needs one (BT-1). Used only while the e-invoice is enabled for the shop of the order.
+     */
+    public const CANCELLATION_NUMBER_RANGE = 'doc_3';
 
     public function __construct(
         private readonly Connection $connection,
@@ -53,12 +73,70 @@ class EInvoiceService
         private readonly InvoiceChecker $checker,
         private readonly CiiWriter $writer,
         private readonly LoggerInterface $logger,
+        private readonly ZugferdPdfWriter $zugferdWriter = new ZugferdPdfWriter(),
     ) {
     }
 
     public static function path(string $hash): string
     {
         return sprintf('documents/%s.xml', basename($hash));
+    }
+
+    /**
+     * Path of the PDF of a document, as written by Shopware_Components_Document::render()
+     */
+    public static function pdfPath(string $hash): string
+    {
+        return sprintf('documents/%s.pdf', basename($hash));
+    }
+
+    /**
+     * Whether a new cancellation invoice of an order of this shop gets a number of its own from the number range
+     * "doc_3" (Shopware_Components_Document::saveDocument): only while the e-invoice is enabled for the shop and the
+     * number range exists. Otherwise the behaviour of Shopware 5 stays (number of the cancelled invoice).
+     */
+    public function numbersCancellations(int $shopId): bool
+    {
+        try {
+            return $this->settingsReader->forShop($shopId)->active
+                && $this->connection->fetchOne('SELECT 1 FROM s_order_number WHERE name = ?', [self::CANCELLATION_NUMBER_RANGE]) !== false;
+        } catch (Throwable $exception) {
+            $this->logger->error('Number range of cancellation invoices could not be checked: ' . $exception->getMessage(), ['exception' => $exception]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Notice for the PDF of the document if reverse charge (category AE) applies, by the same rules as the e-invoice
+     * (OrderInvoiceMapper::usesReverseCharge): the exemption reason of the settings, by default
+     * "Steuerschuldnerschaft des Leistungsempfängers" (section 14a (5) UStG). Empty unless the e-invoice is enabled
+     * for the shop of the order and the document is an invoice, credit note or cancellation invoice. Assigned to the
+     * template as {$Document.nuevo5ReverseChargeNotice} by Shopware_Components_Document::assignValues4x(), also in
+     * the preview. Never fails the document.
+     */
+    public function reverseChargeNotice(Shopware_Components_Document $document): string
+    {
+        try {
+            if (!$document->_order instanceof Shopware_Models_Document_Order
+                || !\in_array((string) (self::toArray($document->_document)['key'] ?? ''), self::DOCUMENT_TYPES, true)) {
+                return '';
+            }
+            $order = self::toArray($document->_order->__get('order'));
+            $settings = $this->settingsReader->forShop((int) ($order['language'] ?? 1));
+            if (!$settings->active || $settings->reasonReverseCharge === '') {
+                return '';
+            }
+            $positions = array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($document->_order->__get('positions'))));
+
+            return $this->mapper->usesReverseCharge($order, $positions, self::toArray($document->_order->__get('billing')), $settings)
+                ? $settings->reasonReverseCharge
+                : '';
+        } catch (Throwable $exception) {
+            $this->logger->error('Reverse charge notice could not be determined: ' . $exception->getMessage(), ['exception' => $exception]);
+
+            return '';
+        }
     }
 
     public function createForDocument(Shopware_Components_Document $document): ?EInvoiceResult
@@ -99,13 +177,16 @@ class EInvoiceService
                 'comment' => (string) ($config['docComment'] ?? ''),
                 'shippingIncluded' => (bool) ($config['shippingCostsAsPosition'] ?? false),
                 'buyerReference' => $buyerReference,
+                'baseCurrency' => (string) $this->connection->fetchOne('SELECT currency FROM s_core_currencies WHERE standard = 1 ORDER BY id LIMIT 1'),
             ];
             if ($typeKey !== 'invoice') {
+                // The invoice entered for the cancellation ("bid"), otherwise the last invoice of the order
+                $bid = trim((string) ($config['bid'] ?? ''));
                 $preceding = $this->connection->fetchAssociative(
                     "SELECT d.docID, d.date FROM s_order_documents d
                      JOIN s_core_documents t ON t.id = d.type AND t.`key` = 'invoice'
-                     WHERE d.orderID = ? ORDER BY d.date DESC, d.id DESC LIMIT 1",
-                    [(int) ($order['id'] ?? 0)]
+                     WHERE d.orderID = :orderId AND (:bid = '' OR d.docID = :bid) ORDER BY d.date DESC, d.id DESC LIMIT 1",
+                    ['orderId' => (int) ($order['id'] ?? 0), 'bid' => $typeKey === 'cancellation' ? $bid : '']
                 );
                 $info['precedingInvoiceNumber'] = (string) ($preceding['docID'] ?? '');
                 $info['precedingInvoiceDate'] = (string) ($preceding['date'] ?? '');
@@ -122,7 +203,7 @@ class EInvoiceService
                 $settings
             );
 
-            return $this->create($invoice, (int) $document->_documentRowID, (int) ($order['id'] ?? 0), $document->_documentHash);
+            return $this->create($invoice, (int) $document->_documentRowID, (int) ($order['id'] ?? 0), $document->_documentHash, $settings->zugferdPdf);
         } catch (Throwable $exception) {
             $this->logger->error('E-invoice could not be created: ' . $exception->getMessage(), ['exception' => $exception]);
             try {
@@ -136,9 +217,10 @@ class EInvoiceService
     }
 
     /**
-     * Checks, writes and stores the e-invoice of one document.
+     * Checks, writes and stores the e-invoice of one document. With $zugferd the XML is embedded into the PDF of the
+     * document (only for the format EN 16931; customers with Leitweg-ID get an XRechnung as pure XML).
      */
-    public function create(Invoice $invoice, int $documentId, int $orderId, string $hash): EInvoiceResult
+    public function create(Invoice $invoice, int $documentId, int $orderId, string $hash, bool $zugferd = false): EInvoiceResult
     {
         $errors = $this->checker->check($invoice);
         if ($errors !== []) {
@@ -153,20 +235,26 @@ class EInvoiceService
 
         $xml = $this->writer->write($invoice);
         $this->privateFiles->write(self::path($hash), $xml);
-        $this->record($documentId, $orderId, $invoice->number, $invoice->format, EInvoiceResult::STATUS_CREATED, []);
 
-        return new EInvoiceResult(EInvoiceResult::STATUS_CREATED, $invoice->format, [], $xml);
+        $pdf = self::PDF_PLAIN;
+        $messages = [];
+        if ($zugferd && $invoice->format === Invoice::FORMAT_EN16931) {
+            [$pdf, $messages] = $this->embedIntoPdf($invoice, $hash, $xml);
+        }
+        $this->record($documentId, $orderId, $invoice->number, $invoice->format, EInvoiceResult::STATUS_CREATED, $messages, $pdf);
+
+        return new EInvoiceResult(EInvoiceResult::STATUS_CREATED, $invoice->format, $messages, $xml, $pdf);
     }
 
     /**
      * Status of the e-invoice of a document, by the hash of the document.
      *
-     * @return array{documentId: int, orderId: int, number: string, format: string, status: string, messages: list<string>, file: ?string}|null
+     * @return array{documentId: int, orderId: int, number: string, format: string, status: string, messages: list<string>, file: ?string, pdf: string}|null
      */
     public function findByHash(string $hash): ?array
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT e.document_id, d.orderID, e.invoice_number, e.format, e.status, e.messages
+            'SELECT e.document_id, d.orderID, e.invoice_number, e.format, e.status, e.messages, e.pdf
              FROM s_order_documents d
              JOIN s_nuevo5_e_invoice e ON e.document_id = d.id
              WHERE d.hash = ?',
@@ -186,6 +274,7 @@ class EInvoiceService
             'status' => (string) $row['status'],
             'messages' => \is_array($messages) ? array_values(array_map('strval', $messages)) : [],
             'file' => $row['status'] === EInvoiceResult::STATUS_CREATED && $this->privateFiles->fileExists($file) ? $file : null,
+            'pdf' => (string) $row['pdf'],
         ];
     }
 
@@ -202,19 +291,41 @@ class EInvoiceService
     }
 
     /**
+     * Replaces the PDF of the document by the ZUGFeRD PDF. On errors the PDF stays as it is.
+     *
+     * @return array{0: string, 1: list<string>} value of the column "pdf" and messages
+     */
+    private function embedIntoPdf(Invoice $invoice, string $hash, string $xml): array
+    {
+        try {
+            $path = self::pdfPath($hash);
+            if (!$this->privateFiles->fileExists($path)) {
+                return [self::PDF_FAILED, ['ZUGFeRD-PDF nicht erstellt: Die PDF des Belegs fehlt.']];
+            }
+            $this->privateFiles->write($path, $this->zugferdWriter->embed($this->privateFiles->read($path), $xml));
+
+            return [self::PDF_ZUGFERD, []];
+        } catch (Throwable $exception) {
+            $this->logger->warning(sprintf('ZUGFeRD PDF for document %s not created: %s', $invoice->number, $exception->getMessage()), ['exception' => $exception]);
+
+            return [self::PDF_FAILED, ['ZUGFeRD-PDF nicht erstellt, die PDF bleibt ohne eingebettete XML: ' . mb_substr($exception->getMessage(), 0, 500)]];
+        }
+    }
+
+    /**
      * @param list<string> $messages
      */
-    private function record(int $documentId, int $orderId, string $number, string $format, string $status, array $messages): void
+    private function record(int $documentId, int $orderId, string $number, string $format, string $status, array $messages, string $pdf = self::PDF_PLAIN): void
     {
         if ($documentId <= 0) {
             return;
         }
         $this->connection->executeStatement(
-            'INSERT INTO s_nuevo5_e_invoice (document_id, order_id, invoice_number, format, status, messages, created_at)
-             VALUES (:documentId, :orderId, :number, :format, :status, :messages, NOW())
+            'INSERT INTO s_nuevo5_e_invoice (document_id, order_id, invoice_number, format, status, messages, pdf, created_at)
+             VALUES (:documentId, :orderId, :number, :format, :status, :messages, :pdf, NOW())
              ON DUPLICATE KEY UPDATE order_id = IF(VALUES(order_id) > 0, VALUES(order_id), order_id),
                 invoice_number = VALUES(invoice_number), format = VALUES(format), status = VALUES(status),
-                messages = VALUES(messages), created_at = VALUES(created_at)',
+                messages = VALUES(messages), pdf = VALUES(pdf), created_at = VALUES(created_at)',
             [
                 'documentId' => $documentId,
                 'orderId' => $orderId,
@@ -222,6 +333,7 @@ class EInvoiceService
                 'format' => $format,
                 'status' => $status,
                 'messages' => json_encode($messages, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR),
+                'pdf' => $pdf,
             ]
         );
     }

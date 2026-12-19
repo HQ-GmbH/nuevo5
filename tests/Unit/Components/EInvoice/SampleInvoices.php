@@ -48,6 +48,12 @@ final class SampleInvoices
             'intra-community' => self::taxFree(TaxCategory::INTRA_COMMUNITY, 'AT', 'ATU12345678'),
             'export' => self::taxFree(TaxCategory::EXPORT, 'CH', ''),
             'credit-note' => self::creditNote(),
+            'cancellation' => self::cancellation(),
+            'reverse-charge' => self::reverseCharge(Invoice::FORMAT_XRECHNUNG),
+            'reverse-charge-en16931' => self::reverseCharge(Invoice::FORMAT_EN16931),
+            'foreign-currency' => self::foreignCurrency(Invoice::FORMAT_XRECHNUNG),
+            'foreign-currency-en16931' => self::foreignCurrency(Invoice::FORMAT_EN16931),
+            'paid' => self::paid(),
         ];
     }
 
@@ -192,6 +198,118 @@ final class SampleInvoices
             precedingInvoiceDate: new DateTimeImmutable('2027-01-15'),
             iban: self::IBAN,
             expectedPayableCents: 1190,
+        );
+    }
+
+    /**
+     * Cancellation invoice (Stornorechnung) of invoice 20001: credit note (381) with positive amounts and reference
+     * to the cancelled invoice (BT-25, BT-26)
+     */
+    public static function cancellation(): Invoice
+    {
+        $invoice = self::domestic(Invoice::FORMAT_XRECHNUNG);
+
+        return new Invoice(
+            format: Invoice::FORMAT_XRECHNUNG,
+            typeCode: Invoice::TYPE_CREDIT_NOTE,
+            number: '40001',
+            issueDate: new DateTimeImmutable('2027-01-22'),
+            currency: 'EUR',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: $invoice->lines,
+            allowances: $invoice->allowances,
+            dueDate: new DateTimeImmutable('2027-02-05'),
+            deliveryDate: new DateTimeImmutable('2027-01-14'),
+            buyerReference: '20001',
+            orderReference: '20001',
+            precedingInvoiceNumber: '20001',
+            precedingInvoiceDate: new DateTimeImmutable('2027-01-15'),
+            iban: self::IBAN,
+            expectedPayableCents: 2905,
+            cancellation: true,
+        );
+    }
+
+    /**
+     * Domestic order with a position under reverse charge (section 13b UStG, category AE, rate 0 %) and a taxed
+     * position (S, 19 %)
+     */
+    public static function reverseCharge(string $format): Invoice
+    {
+        return new Invoice(
+            format: $format,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: $format === Invoice::FORMAT_XRECHNUNG ? '20005' : '20006',
+            issueDate: new DateTimeImmutable('2027-04-01'),
+            currency: 'EUR',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: [
+                new InvoiceLine('Smartphone Modell X', 20.0, 450.0, 900000, TaxCategory::REVERSE_CHARGE, 0.0, 'SW50001'),
+                new InvoiceLine('Versandkosten', 1.0, 20.0, 2000, TaxCategory::STANDARD, 19.0),
+            ],
+            exemptionReasons: [TaxCategory::REVERSE_CHARGE => 'Steuerschuldnerschaft des Leistungsempfängers'],
+            dueDate: new DateTimeImmutable('2027-04-15'),
+            deliveryDate: new DateTimeImmutable('2027-03-31'),
+            buyerReference: '20005',
+            orderReference: '20005',
+            iban: self::IBAN,
+            paymentReference: '20005',
+            // 9000.00 + 20.00 + 3.80
+            expectedPayableCents: 902380,
+        );
+    }
+
+    /**
+     * Order in US dollars: VAT total also in euro (BT-6, BT-111) with the currency factor of the order
+     * (1 EUR = 1.0825 USD; 19.00 USD / 1.0825 = 17.55 EUR)
+     */
+    public static function foreignCurrency(string $format): Invoice
+    {
+        return new Invoice(
+            format: $format,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: $format === Invoice::FORMAT_XRECHNUNG ? '20007' : '20008',
+            issueDate: new DateTimeImmutable('2027-05-03'),
+            currency: 'USD',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: [new InvoiceLine('Werkzeugkoffer', 2.0, 50.0, 10000, TaxCategory::STANDARD, 19.0, 'SW30001')],
+            dueDate: new DateTimeImmutable('2027-05-17'),
+            deliveryDate: new DateTimeImmutable('2027-05-03'),
+            buyerReference: '20007',
+            orderReference: '20007',
+            iban: self::IBAN,
+            paymentReference: '20007',
+            expectedPayableCents: 11900,
+            taxCurrency: 'EUR',
+            taxCurrencyFactor: 1.0825,
+        );
+    }
+
+    /**
+     * Order with the payment status "completely paid": paid amount (BT-113), amount due 0
+     */
+    public static function paid(): Invoice
+    {
+        return new Invoice(
+            format: Invoice::FORMAT_XRECHNUNG,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '20009',
+            issueDate: new DateTimeImmutable('2027-06-01'),
+            currency: 'EUR',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: [new InvoiceLine('Kaffeebecher „Classic“', 5.0, 10.0, 5000, TaxCategory::STANDARD, 19.0, 'SW10001')],
+            dueDate: new DateTimeImmutable('2027-06-15'),
+            deliveryDate: new DateTimeImmutable('2027-06-01'),
+            buyerReference: '20009',
+            orderReference: '20009',
+            iban: self::IBAN,
+            paymentReference: '20009',
+            expectedPayableCents: 5950,
+            paidCents: 5950,
         );
     }
 }

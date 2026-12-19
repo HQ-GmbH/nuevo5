@@ -304,6 +304,12 @@ td.head  {
         {/block}
         {block name="document_index_info"}
             <div id="info">
+            {* nuevo5: reverse charge notice (section 14a (5) UStG), only with the e-invoice settings (Roadmap R3) *}
+            {block name="document_index_info_reverse_charge"}
+                {if $Document.nuevo5ReverseChargeNotice}
+                    <p style="font-weight:bold">{$Document.nuevo5ReverseChargeNotice|escape}</p>
+                {/if}
+            {/block}
             {block name="document_index_info_comment"}
                 {if $Document.comment}
                     <div style="font-size:11px;color:#333;font-weight:bold">

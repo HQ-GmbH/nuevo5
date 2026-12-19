@@ -51,5 +51,9 @@
 
 {block name="document_index_head_bottom"}
     <h1>{s name="DocumentIndexCancelationNumber"}{/s}</h1>
+    {* nuevo5: own number of the cancellation invoice, assigned while the e-invoice is enabled (Roadmap R3) *}
+    {if $Document.id && $Document.id != $Document.bid}
+        <p>{s name="DocumentIndexCancelationOwnNumber"}Stornorechnung Nr. {$Document.id}{/s}</p>
+    {/if}
     {s name="DocumentIndexPageCounter"}{/s}
 {/block}

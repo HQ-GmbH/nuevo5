@@ -117,6 +117,70 @@ class InvoiceCheckerTest extends TestCase
         static::assertStringContainsString('weicht', $errors[0]);
     }
 
+    public function testReverseChargeNeedsRateZeroReasonAndBuyerVatId(): void
+    {
+        $invoice = new Invoice(
+            format: Invoice::FORMAT_EN16931,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '1',
+            issueDate: new DateTimeImmutable('2027-01-01'),
+            currency: 'EUR',
+            seller: SampleInvoices::seller(),
+            buyer: SampleInvoices::buyer('DE', ''),
+            lines: [new InvoiceLine('Smartphone', 1.0, 10.0, 1000, TaxCategory::REVERSE_CHARGE, 19.0)],
+        );
+
+        $text = implode("\n", (new InvoiceChecker())->check($invoice));
+        static::assertStringContainsString('BR-AE-05', $text);
+        static::assertStringContainsString('Befreiungsgrund für Steuerkategorie AE', $text);
+        static::assertStringContainsString('BR-AE-02', $text);
+    }
+
+    public function testCancellationNeedsTheInvoice(): void
+    {
+        $sample = SampleInvoices::cancellation();
+        $invoice = new Invoice(
+            format: $sample->format,
+            typeCode: $sample->typeCode,
+            number: $sample->number,
+            issueDate: $sample->issueDate,
+            currency: $sample->currency,
+            seller: $sample->seller,
+            buyer: $sample->buyer,
+            lines: $sample->lines,
+            allowances: $sample->allowances,
+            buyerReference: $sample->buyerReference,
+            iban: $sample->iban,
+            cancellation: true,
+        );
+
+        static::assertSame(
+            ['Zur Stornorechnung gibt es keine Rechnung der Bestellung (BT-25); bitte zuerst die Rechnung erstellen.'],
+            (new InvoiceChecker())->check($invoice)
+        );
+    }
+
+    public function testTaxTotalInEuroNeedsTheCurrencyFactor(): void
+    {
+        $sample = SampleInvoices::foreignCurrency(Invoice::FORMAT_EN16931);
+        $invoice = new Invoice(
+            format: $sample->format,
+            typeCode: $sample->typeCode,
+            number: $sample->number,
+            issueDate: $sample->issueDate,
+            currency: $sample->currency,
+            seller: $sample->seller,
+            buyer: $sample->buyer,
+            lines: $sample->lines,
+            taxCurrency: 'EUR',
+            taxCurrencyFactor: 0.0,
+        );
+
+        $errors = (new InvoiceChecker())->check($invoice);
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('BT-111', $errors[0]);
+    }
+
     private function invoice(
         string $format,
         Party $seller,

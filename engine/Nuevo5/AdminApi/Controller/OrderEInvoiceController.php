@@ -29,7 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * E-invoice of a document of an order (Roadmap R3, Nuevo5\Components\EInvoice): status and download of the XML.
- * The e-invoice is created together with the PDF of an invoice or credit note, if enabled in the settings.
+ * The e-invoice is created together with the PDF of an invoice, credit note or cancellation invoice, if enabled in
+ * the settings.
  */
 final class OrderEInvoiceController
 {
@@ -45,7 +46,7 @@ final class OrderEInvoiceController
     /**
      * Status of the e-invoice: created (with format) or failed (with the reasons).
      *
-     * @return array{status: string, format: string, number: string, messages: list<string>, downloadable: bool}
+     * @return array{status: string, format: string, number: string, messages: list<string>, downloadable: bool, pdf: string}
      */
     #[AdminRoute(path: '/orders/{id}/documents/{documentId}/e-invoice', methods: ['GET'], name: 'orders.documents.e_invoice', acl: 'order:read', requirements: self::IDS)]
     public function status(Request $request, AdminApiContext $context): array
@@ -58,6 +59,7 @@ final class OrderEInvoiceController
             'number' => $eInvoice['number'],
             'messages' => $eInvoice['messages'],
             'downloadable' => $eInvoice['file'] !== null,
+            'pdf' => $eInvoice['pdf'],
         ];
     }
 
@@ -81,7 +83,7 @@ final class OrderEInvoiceController
     }
 
     /**
-     * @return array{documentId: int, orderId: int, number: string, format: string, status: string, messages: list<string>, file: ?string}
+     * @return array{documentId: int, orderId: int, number: string, format: string, status: string, messages: list<string>, file: ?string, pdf: string}
      */
     private function find(Request $request): array
     {

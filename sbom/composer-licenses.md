@@ -1,10 +1,11 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `49050754103fb362d78fce9a7a7b7c90`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `159c83183e4eaa2ad2ce9621b54eea11`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
 |---|---|---|
+| `atgp/factur-x` | 3.5.1 | MIT |
 | `aws/aws-crt-php` | 1.2.7 | Apache-2.0 |
 | `aws/aws-sdk-php` | 3.413.2 | Apache-2.0 |
 | `bcremer/line-reader` | 1.3.0 | MIT |
@@ -76,6 +77,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `setasign/fpdf` | 1.9.0 | MIT |
 | `setasign/fpdi` | 2.6.11 | MIT |
 | `shardj/zf1-future` | 1.28.0 | BSD-3-Clause |
+| `smalot/pdfparser` | 2.15.0 | LGPL-3.0 |
 | `smarty/smarty` | 4.6.1 | LGPL-3.0 |
 | `stecman/symfony-console-completion` | 0.15.0 | MIT |
 | `symfony/cache` | 7.4.27 | MIT |

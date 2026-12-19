@@ -39,9 +39,13 @@ final class InvoiceTotals
         public readonly int $grandTotalCents,
         // BT-114
         public readonly int $roundingCents,
-        // BT-115
+        // BT-115 = BT-112 - BT-113 + BT-114
         public readonly int $duePayableCents,
         public readonly array $breakdown,
+        // BT-111: total VAT in the VAT accounting currency (BT-6), null without BT-6
+        public readonly ?int $taxTotalInTaxCurrencyCents = null,
+        // BT-113
+        public readonly int $paidCents = 0,
     ) {
     }
 }

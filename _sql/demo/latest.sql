@@ -8115,6 +8115,7 @@ INSERT INTO `s_order_number` (`id`, `number`, `name`, `desc`) VALUES
 (921, 20000, 'doc_1', 'Lieferscheine'),
 (922, 20000, 'doc_2', 'Gutschriften'),
 (924, 20000, 'doc_0', 'Rechnungen'),
+(929, 40000, 'doc_3', 'Stornorechnungen'),
 (925, 10001, 'articleordernumber', 'Artikelbestellnummer  '),
 (926, 10000, 'sSERVICE1', 'Service - 1'),
 (927, 10000, 'sSERVICE2', 'Service - 2'),

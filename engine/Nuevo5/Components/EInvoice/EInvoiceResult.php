@@ -28,13 +28,16 @@ final class EInvoiceResult
     public const STATUS_FAILED = 'failed';
 
     /**
-     * @param list<string> $messages problems if the e-invoice could not be created
+     * @param list<string> $messages problems if the e-invoice could not be created, or why the ZUGFeRD PDF could
+     *                               not be created
      */
     public function __construct(
         public readonly string $status,
         public readonly string $format,
         public readonly array $messages = [],
         public readonly ?string $xml = null,
+        // EInvoiceService::PDF_*: whether the XML was embedded into the PDF (ZUGFeRD)
+        public readonly string $pdf = '',
     ) {
     }
 

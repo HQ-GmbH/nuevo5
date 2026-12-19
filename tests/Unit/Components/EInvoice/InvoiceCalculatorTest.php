@@ -80,4 +80,33 @@ class InvoiceCalculatorTest extends TestCase
         static::assertCount(1, $totals->breakdown);
         static::assertSame(TaxCategory::INTRA_COMMUNITY, $totals->breakdown[0]->category);
     }
+
+    public function testTaxTotalInEuroWithTheCurrencyFactorOfTheOrder(): void
+    {
+        $totals = (new InvoiceCalculator())->calculate(SampleInvoices::foreignCurrency(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame(1900, $totals->taxTotalCents);
+        // 19.00 / 1.0825 = 17.5520...
+        static::assertSame(1755, $totals->taxTotalInTaxCurrencyCents);
+        static::assertNull((new InvoiceCalculator())->calculate(SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG))->taxTotalInTaxCurrencyCents);
+    }
+
+    public function testPaidAmountIsSubtractedFromTheAmountDue(): void
+    {
+        $totals = (new InvoiceCalculator())->calculate(SampleInvoices::paid());
+
+        static::assertSame(5950, $totals->grandTotalCents);
+        static::assertSame(5950, $totals->paidCents);
+        static::assertSame(0, $totals->duePayableCents);
+    }
+
+    public function testReverseChargeHasNoTax(): void
+    {
+        $totals = (new InvoiceCalculator())->calculate(SampleInvoices::reverseCharge(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame(380, $totals->taxTotalCents);
+        static::assertSame(902380, $totals->duePayableCents);
+        $categories = array_map(static fn ($row): array => [$row->category, $row->basisCents, $row->taxCents], $totals->breakdown);
+        static::assertContains([TaxCategory::REVERSE_CHARGE, 900000, 0], $categories);
+    }
 }
