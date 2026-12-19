@@ -1577,6 +1577,273 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/category-tree:
+    get:
+      tags: [articles]
+      operationId: articles.category_tree
+      summary: One level of the category tree (article categories, C3c4)
+      description: >-
+        Needs the privilege article/read. The children of "parent" (default 1, the root) in the order of the category
+        module, at most 200 per answer (the rest with "offset"), each with the number of its own children, so that the
+        tree loads further levels on demand.
+      parameters:
+        - {name: parent, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: offset, in: query, required: false, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Categories of the level
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [parent, items, total, offset, limit]
+                properties:
+                  parent: {type: integer}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, blog, childCount]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        blog: {type: boolean}
+                        childCount: {type: integer}
+                  total: {type: integer}
+                  offset: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/category-search:
+    get:
+      tags: [articles]
+      operationId: articles.category_search
+      summary: Categories found by name (article categories, C3c4)
+      description: >-
+        Needs the privilege article/read. At most 50 categories whose name contains q, sorted by name, with the names
+        and ids of their parents (from the top, without the root) and the number of their children.
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 100}}
+      responses:
+        '200':
+          description: Matching categories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - {$ref: '#/components/schemas/ArticleCategory'}
+                        - {type: object, required: [childCount], properties: {childCount: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/categories:
+    get:
+      tags: [articles]
+      operationId: articles.categories
+      summary: Categories and SEO categories of an article (C3c4)
+      description: >-
+        Needs the privilege article/read. Assigned categories (s_articles_categories) with their parents, the SEO
+        category per shop and the shops with their main category; "changed" is needed to save.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Categories of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCategories'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.categories.update
+      summary: Replace the categories and SEO categories of an article (C3c4)
+      description: >-
+        Needs the privilege article/save. "categories" lists all categories the article should be in (not the root);
+        "seoCategories" one entry per shop, whose category must be assigned and lie in the category tree of the shop
+        (error codes "not_assigned", "not_in_shop"). "changed" as for PUT /v1/articles/{id} (409 with code "changed").
+        Saves through the article resource and the article model; the core keeps s_articles_categories_ro up to date.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, categories]
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the article was changed in the meantime'}
+                categories: {type: array, maxItems: 1000, items: {type: integer, minimum: 2}}
+                seoCategories:
+                  type: array
+                  items:
+                    type: object
+                    required: [shopId, categoryId]
+                    properties:
+                      shopId: {type: integer}
+                      categoryId: {type: integer}
+      responses:
+        '200':
+          description: The saved categories
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCategories'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/images:
+    get:
+      tags: [articles]
+      operationId: articles.images
+      summary: Images of an article (C3c5)
+      description: >-
+        Needs the privilege article/read. Images in the order of the shop with preview image ("main"), description
+        (alternative text in the shop), rules for variants and the number of variant images. "imageWarnings" lists
+        images without alternative text (code "missing_alt"): a hint for the accessibility of the shop, not an error.
+        "path" and "previewPath" (thumbnail 140 × 140) are paths below the installation and only set when the media
+        are stored locally; "url" is the public address. canSave, canSelectMedia and canUpload tell which actions the
+        role may use.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Images of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImages'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.images.update
+      summary: Replace the images of an article (C3c5)
+      description: >-
+        Needs the privilege article/save. All images in the order of the shop: existing ones with "id", new ones with
+        "mediaId" (an image of the media manager, error "not_image" for other types, "duplicate" if the article has it
+        already). At most one "main"; without one the first image is the preview image. Images not sent are removed
+        from the article, the media stay in the media manager. "mappings" (only for articles with variants, otherwise
+        "no_configurator") replaces the rules of an image: each rule lists configurator options a variant must all
+        have, at most one per group ("same_group"); the variant images are created again. Missing alternative texts
+        do not prevent saving. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, images]
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the article was changed in the meantime'}
+                images:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    properties:
+                      id: {type: integer, description: 'existing image (s_articles_img.id)'}
+                      mediaId: {type: integer, description: 'new image: id of the medium (s_media.id)'}
+                      main: {type: boolean}
+                      description: {type: string, maxLength: 255, description: 'alternative text in the shop'}
+                      mappings:
+                        type: array
+                        maxItems: 50
+                        description: 'rules for variants; omitted: unchanged'
+                        items: {type: array, minItems: 1, maxItems: 20, items: {type: integer}}
+      responses:
+        '200':
+          description: The saved images
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImages'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/media:
+    get:
+      tags: [articles]
+      operationId: articles.media
+      summary: Images of the media manager to choose from (C3c5)
+      description: >-
+        Needs the privilege mediamanager/read. Media of the type image, newest first; q searches the name, albumId
+        limits to one album (-1 is the album "Artikel"). "albums" lists all albums.
+      parameters:
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 100}}
+        - {name: albumId, in: query, required: false, schema: {type: integer}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200':
+          description: Media
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, albums]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleMedia'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+                  albums: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.media.upload
+      summary: Upload an image into the album "Artikel" (C3c5)
+      description: >-
+        Needs the privilege mediamanager/upload. multipart/form-data with the field "file". The checks of the media
+        manager of the core apply (allowed file types, forbidden extensions: error code "extension"; upload limit of
+        PHP: 413); only images are accepted (error code "not_image", e.g. for SVG). The core creates the thumbnails.
+        The image is not yet assigned: add "mediaId" with PUT /v1/articles/{id}/images.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: The uploaded image
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMedia'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/delete:
     post:
       tags: [articles]
@@ -3331,6 +3598,111 @@ components:
         configurator: {type: boolean, description: Article with variants (configurator)}
         hasImage: {type: boolean}
         hasCategory: {type: boolean}
+    ArticleCategory:
+      type: object
+      description: A category with its parents (C3c4)
+      required: [id, name, path, pathIds, active, blog]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        path: {type: array, items: {type: string}, description: 'names of the parents from the top, without the root'}
+        pathIds: {type: array, items: {type: integer}, description: 'ids of the parents from the top, without the root'}
+        active: {type: boolean}
+        blog: {type: boolean}
+    ArticleCategories:
+      type: object
+      description: Categories of an article (C3c4)
+      required: [articleId, changed, categories, seoCategories, shops, canSave]
+      properties:
+        articleId: {type: integer}
+        changed: {type: [string, 'null']}
+        categories: {type: array, items: {$ref: '#/components/schemas/ArticleCategory'}}
+        seoCategories:
+          type: array
+          items: {type: object, required: [shopId, categoryId], properties: {shopId: {type: integer}, categoryId: {type: integer}}}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, mainId, categoryId]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              mainId: {type: [integer, 'null'], description: 'main shop of a language shop'}
+              categoryId: {type: [integer, 'null'], description: 'main category of the shop'}
+        canSave: {type: boolean}
+    ArticleMedia:
+      type: object
+      description: An image of the media manager (C3c5)
+      required: [mediaId, name, extension, width, height, albumId, album, created, url, path, previewPath]
+      properties:
+        mediaId: {type: integer}
+        name: {type: string}
+        extension: {type: string}
+        width: {type: [integer, 'null']}
+        height: {type: [integer, 'null']}
+        albumId: {type: [integer, 'null']}
+        album: {type: [string, 'null']}
+        created: {type: [string, 'null'], format: date}
+        url: {type: [string, 'null'], description: 'public address from the media service'}
+        path: {type: [string, 'null'], description: 'path below the installation, only with local storage'}
+        previewPath: {type: [string, 'null'], description: 'thumbnail 140 × 140 below the installation, only with local storage'}
+    ArticleImages:
+      type: object
+      description: Images of an article (C3c5)
+      required: [articleId, changed, images, imageWarnings, configurator, configuratorGroups, canSave, canSelectMedia, canUpload]
+      properties:
+        articleId: {type: integer}
+        changed: {type: [string, 'null']}
+        images:
+          type: array
+          items:
+            type: object
+            required: [id, mediaId, main, position, description, name, extension, width, height, url, previewPath, path, mappings, variantImages]
+            properties:
+              id: {type: integer}
+              mediaId: {type: [integer, 'null']}
+              main: {type: boolean}
+              position: {type: integer}
+              description: {type: string, description: 'alternative text in the shop'}
+              name: {type: string}
+              extension: {type: string}
+              width: {type: [integer, 'null']}
+              height: {type: [integer, 'null']}
+              url: {type: [string, 'null']}
+              previewPath: {type: [string, 'null']}
+              path: {type: [string, 'null']}
+              mappings:
+                type: array
+                description: 'rules: a variant gets the image if it has all options of one rule'
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [optionId, optionName, groupId, groupName]
+                    properties:
+                      optionId: {type: integer}
+                      optionName: {type: string}
+                      groupId: {type: integer}
+                      groupName: {type: string}
+              variantImages: {type: integer, description: 'number of variant images created from the rules'}
+        imageWarnings:
+          type: array
+          description: 'hints, not errors (R5): images without alternative text'
+          items: {type: object, required: [imageId, code], properties: {imageId: {type: integer}, code: {type: string, enum: [missing_alt]}}}
+        configurator: {type: boolean}
+        configuratorGroups:
+          type: array
+          items:
+            type: object
+            required: [id, name, options]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              options: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+        canSave: {type: boolean}
+        canSelectMedia: {type: boolean}
+        canUpload: {type: boolean}
     Problem:
       type: object
       required: [type, title, status]

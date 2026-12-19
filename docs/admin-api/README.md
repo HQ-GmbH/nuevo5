@@ -573,7 +573,9 @@ Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung 
 
 ### Artikel
 
-Schritt C3c (Artikel im neuen Backend): C3c1 Artikelübersicht und Löschen, C3c2 Artikel-Detail (Stammdaten der Artikel und ihrer Hauptvariante, Anlegen, Duplizieren), C3c3 Preise (Staffelpreise je Kundengruppe, Preishistorie lesend). Rechte wie im Ext-JS-Backend: Die Liste ist dort das Modul „Artikel > Übersicht“ mit der ACL-Ressource `articlelist`; das Artikel-Detail verlangt `article` / `read` zum Lesen und `article` / `save` zum Anlegen, Ändern und Duplizieren; Löschen verlangt `article` / `delete` (das Ext-JS-Modul blendete die Schaltflächen ohne dieses Recht aus; der Server prüfte dort nichts). Artikel-IDs sind `s_articles.id`, Varianten-IDs `s_articles_details.id`.
+Schritt C3c (Artikel im neuen Backend): C3c1 Artikelübersicht und Löschen, C3c2 Artikel-Detail (Stammdaten der Artikel und ihrer Hauptvariante, Anlegen, Duplizieren), C3c3 Preise (Staffelpreise je Kundengruppe, Preishistorie lesend), C3c4 Kategorien (Baum, Suche, SEO-Kategorie je Shop), C3c5 Bilder (Upload, Auswahl, Reihenfolge, Hauptbild, Alternativtext, Regeln für Varianten). Rechte wie im Ext-JS-Backend: Die Liste ist dort das Modul „Artikel > Übersicht“ mit der ACL-Ressource `articlelist`; das Artikel-Detail verlangt `article` / `read` zum Lesen und `article` / `save` zum Anlegen, Ändern und Duplizieren; Löschen verlangt `article` / `delete` (das Ext-JS-Modul blendete die Schaltflächen ohne dieses Recht aus; der Server prüfte dort nichts). Artikel-IDs sind `s_articles.id`, Varianten-IDs `s_articles_details.id`.
+
+C3c4 Kategorien und C3c5 Bilder werden je für sich gespeichert (`PUT /v1/articles/{id}/categories`, `PUT /v1/articles/{id}/images`), mit demselben Schutz gegen gleichzeitiges Bearbeiten über `changed` wie der Artikel; jede Antwort liefert den neuen Wert. Bilder aus der Medienverwaltung auswählen verlangt zusätzlich `mediamanager` / `read`, hochladen `mediamanager` / `upload`, wie die Medienverwaltung, die das Ext-JS-Modul dafür öffnet.
 
 ### `GET /v1/articles` – Artikel (Varianten)
 
@@ -636,6 +638,38 @@ Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Op
 ### `GET /v1/articles/{id}/price-history` – Preishistorie und niedrigster Preis (nur lesen)
 
 Angemeldet, Recht `article` / `read`. Aus R7 (`s_nuevo5_price_history`) je Kundengruppe der Hauptvariante: `steps` (aktuelle Preisstaffeln mit `from`, `current` und `lowest`, dem niedrigsten Preis der letzten `periodDays` Tage nach § 11 PAngV, wie der Shop ihn ermittelt; `null`, solange die Historie kürzer ist) und `history` (neueste zuerst, höchstens 1000 Zeilen: `from`, `price`, `pseudoPrice`, `validFrom`, `validUntil` (`null` für den aktuellen Preis), `reduction`, `seed` für die Startzeile aus der Installation von R7). Beträge wie bei `prices` brutto bei `taxInput`. Bearbeiten lässt sich die Historie nicht.
+
+### `GET /v1/articles/category-tree` – Kategoriebaum ebenenweise (Kategorien des Artikels)
+
+Angemeldet, Recht `article` / `read`. Die Unterkategorien von `parent` (Standard `1`, die Wurzel) in der Reihenfolge der Kategorieverwaltung, je Antwort höchstens 200 (`total`, weitere mit `offset`), jeweils mit `id`, `name`, `active`, `blog` und `childCount`. So lädt der Baum der Artikelseite weitere Ebenen erst beim Aufklappen, auch bei sehr großen Bäumen. Unbekannte Kategorie `404`.
+
+### `GET /v1/articles/category-search` – Kategorien suchen (Kategorien des Artikels)
+
+Angemeldet, Recht `article` / `read`. `q` (1 bis 100 Zeichen): höchstens 50 Kategorien, deren Name `q` enthält, mit `path` (Namen der übergeordneten Kategorien von oben, ohne Wurzel), `pathIds` (deren IDs), `active`, `blog` und `childCount`.
+
+### `GET /v1/articles/{id}/categories` – Kategorien und SEO-Kategorien eines Artikels
+
+Angemeldet, Recht `article` / `read`. `categories` (zugeordnete Kategorien mit `path` und `pathIds`), `seoCategories` (`shopId`, `categoryId`), `shops` (alle Shops mit `mainId` und `categoryId`, der Hauptkategorie des Shops) und `changed` für das Speichern; `canSave` mit `article` / `save`.
+
+### `PUT /v1/articles/{id}/categories` – Kategorien eines Artikels ersetzen
+
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. `{"changed": "…", "categories": [5, 7], "seoCategories": [{"shopId": 1, "categoryId": 7}]}`: alle Kategorien, in denen der Artikel stehen soll (nicht die Wurzel), und je Shop höchstens eine SEO-Kategorie. Die SEO-Kategorie muss zugeordnet sein (`not_assigned`) und im Kategoriebaum des Shops liegen (`not_in_shop`); unbekannte Kategorien oder Shops `unknown`. `changed` wie bei `PUT /v1/articles/{id}` (`409` mit `code` `changed`, Überschreiben mit `force`). Gespeichert wird über die Artikel-Ressource und das Artikel-Modell; die Tabelle `s_articles_categories_ro` aktualisiert der Kern selbst. Antwort wie `GET`.
+
+### `GET /v1/articles/{id}/images` – Bilder eines Artikels
+
+Angemeldet, Recht `article` / `read`. `images` in der Reihenfolge des Shops mit `id`, `mediaId`, `main` (Hauptbild), `position`, `description` (Alternativtext im Shop), `name`, `extension`, `width`, `height`, `url` (öffentliche Adresse), `path` und `previewPath` (Vorschau 140 × 140; beide nur bei lokaler Medienablage, relativ zur Installation), `mappings` (Regeln für Varianten: je Regel die Optionen, die eine Variante alle haben muss) und `variantImages`. `imageWarnings` nennt Bilder ohne Alternativtext (`{"imageId": 4, "code": "missing_alt"}`) – ein Hinweis für die Barrierefreiheit des Shops, kein Fehler. Dazu `configurator`, `configuratorGroups` (Gruppen und Optionen für die Regeln), `canSave`, `canSelectMedia` (`mediamanager` / `read`) und `canUpload` (`mediamanager` / `upload`).
+
+### `PUT /v1/articles/{id}/images` – Bilder eines Artikels ersetzen
+
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. `{"changed": "…", "images": [{"id": 4, "main": true, "description": "Flasche von vorn"}, {"mediaId": 17, "description": ""}]}`: alle Bilder in der Reihenfolge des Shops, vorhandene mit `id`, neue mit der `mediaId` eines Bildes der Medienverwaltung (`not_image` bei anderen Medienarten, `duplicate`, wenn der Artikel es schon hat). Höchstens ein `main`; ohne Angabe wird das erste Bild Hauptbild. Nicht gesendete Bilder werden vom Artikel entfernt, das Medium bleibt in der Medienverwaltung. `description` höchstens 255 Zeichen; ein fehlender Alternativtext verhindert das Speichern nicht. `mappings` (nur bei Artikeln mit Varianten, sonst `no_configurator`) ersetzt die Regeln eines Bildes, z. B. `[[12], [15, 21]]`: Varianten mit Option 12 oder mit den Optionen 15 und 21; höchstens eine Option je Gruppe (`same_group`); die Variantenbilder entstehen neu. Ohne `mappings` bleiben die Regeln unverändert. `changed` wie bei `PUT /v1/articles/{id}`. Antwort wie `GET`.
+
+### `GET /v1/articles/media` – Bilder der Medienverwaltung zur Auswahl
+
+Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zuerst, mit `q` (Suche im Namen), `albumId` (ein Album; `-1` ist das Album „Artikel“), `limit` (bis 100, Standard 50) und `page`. Antwort `{"data": [...], "meta": {...}, "albums": [...]}`; jedes Medium mit `mediaId`, `name`, `extension`, `width`, `height`, `albumId`, `album`, `created`, `url`, `path` und `previewPath` wie bei den Bildern des Artikels.
+
+### `POST /v1/articles/media` – Bild in das Album „Artikel“ hochladen
+
+Angemeldet, Recht `mediamanager` / `upload`; mit Sitzung zusätzlich `X-CSRF-Token`. Die Datei als `multipart/form-data` im Feld `file`. Es gelten die Prüfungen der Medienverwaltung des Kerns: erlaubte Dateiarten und gesperrte Endungen (`422` mit Feldfehler `extension`) und das Upload-Limit von PHP (`413`). Angenommen werden nur Bilder (`not_image`, z. B. für SVG oder PDF). Die Vorschaubilder erzeugt der Kern mit den Größen des Albums. Antwort `201` mit dem Medium wie bei `GET /v1/articles/media`; dem Artikel zugeordnet wird es erst mit `PUT /v1/articles/{id}/images`.
 
 ### `DELETE /v1/articles/{id}` – Artikel löschen
 
