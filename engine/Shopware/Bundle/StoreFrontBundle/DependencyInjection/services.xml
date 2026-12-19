@@ -344,6 +344,8 @@
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Gateway\DBAL\FieldHelper"/>
             <argument type="service" id="Shopware_Components_Config"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <!-- nuevo5 (C3c10): preview of an inactive article through a one-time link -->
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" on-invalid="null"/>
         </service>
 
         <!-- Shopware hydrator definitions -->

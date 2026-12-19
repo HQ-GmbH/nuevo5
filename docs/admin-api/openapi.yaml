@@ -2914,6 +2914,263 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/translations:
+    get:
+      tags: [articles]
+      operationId: articles.translations
+      summary: Shops and translatable fields for the translations of an article
+      description: >-
+        Needs the privilege article/read. Every shop except the default shop (its texts are the original), main
+        shops first, each followed by its language shops; the free text fields marked as translatable that hold
+        text.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Shops and fields
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleTranslationOverview'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/translations/{shopId}:
+    get:
+      tags: [articles]
+      operationId: articles.translations.shop
+      summary: Translation of an article for one shop, with the originals
+      description: Needs the privilege article/read. 404 for an unknown shop or the default shop.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleTranslation'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.translations.shop.update
+      summary: Change the translation of an article for one shop
+      description: >-
+        Needs the privilege article/save. Only fields sent change; null or "" removes the translation of a field
+        (the shop shows the original or the translation of the fallback shop). Other content of the stored
+        translation stays. Saved through the translation component of the core. Error codes unknown, type,
+        too_long, not_found. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                values:
+                  type: object
+                  properties:
+                    name: {type: [string, 'null'], maxLength: 255}
+                    description: {type: [string, 'null'], maxLength: 65535}
+                    descriptionLong: {type: [string, 'null'], maxLength: 1000000}
+                    keywords: {type: [string, 'null'], maxLength: 255}
+                    metaTitle: {type: [string, 'null'], maxLength: 255}
+                    additionalText: {type: [string, 'null'], maxLength: 255}
+                    packUnit: {type: [string, 'null'], maxLength: 255}
+                    shippingTime: {type: [string, 'null'], maxLength: 255}
+                attributes:
+                  type: object
+                  description: translatable free text field (column name) → text
+                  additionalProperties: {type: [string, 'null']}
+                links: {$ref: '#/components/schemas/ArticleTranslationNameInput'}
+                downloads: {$ref: '#/components/schemas/ArticleTranslationNameInput'}
+      responses:
+        '200':
+          description: Saved translation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleTranslation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/translations/{shopId}/variants:
+    get:
+      tags: [articles]
+      operationId: articles.translations.variants
+      summary: Texts of the variants for one shop (list schema)
+      description: >-
+        Needs the privilege article/read. Without the main variant (its texts are part of the article translation).
+        Sort by id, number, additionalText; search (q) in number and additional text.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: Variants with originals and translations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, optionText, fields]
+                      properties:
+                        id: {type: integer}
+                        number: {type: string}
+                        optionText: {type: string}
+                        fields:
+                          type: object
+                          required: [additionalText, packUnit, shippingTime]
+                          properties:
+                            additionalText: {$ref: '#/components/schemas/ArticleTranslationField'}
+                            packUnit: {$ref: '#/components/schemas/ArticleTranslationField'}
+                            shippingTime: {$ref: '#/components/schemas/ArticleTranslationField'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.translations.variants.update
+      summary: Change the texts of variants for one shop
+      description: >-
+        Needs the privilege article/save. At most 100 variants of the article (not the main variant, code
+        not_found); rules as for the article translation. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, variants]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                variants:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: {type: integer}
+                      values:
+                        type: object
+                        properties:
+                          additionalText: {type: [string, 'null'], maxLength: 255}
+                          packUnit: {type: [string, 'null'], maxLength: 255}
+                          shippingTime: {type: [string, 'null'], maxLength: 255}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed, saved]
+                properties:
+                  changed: {type: [string, 'null']}
+                  saved: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/seo:
+    get:
+      tags: [articles]
+      operationId: articles.seo
+      summary: SEO addresses and meta information of an article per shop
+      description: >-
+        Needs the privilege article/read. Per active shop (default shop first) the SEO addresses of the article
+        (read only, at most 10, the valid one first) and the name and meta information the shop shows, with their
+        source (translation of the shop, of its fallback shop, or the original).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: SEO per shop
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleSeo'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/preview:
+    post:
+      tags: [articles]
+      operationId: articles.preview
+      summary: Preview of the article in a shop (one-time link)
+      description: >-
+        Needs the privilege article/read and a backend session (not available with access tokens). Returns a link
+        that shows the article once in the chosen active shop (default: the default shop), also if the article is
+        inactive; it expires after 60 seconds and signs nobody in. Only the SHA-256 hash of its token is stored,
+        bound to the backend user, the article and the shop. 422 with code not_found for an unknown or inactive
+        shop.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{} for the default shop'
+              properties:
+                shopId: {type: integer}
+      responses:
+        '200':
+          description: One-time link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expiresIn, shop, active, inShop]
+                properties:
+                  url: {type: string, format: uri, description: '{shop URL}/articlepreview?articleId=…&token=…&__shop=…'}
+                  expiresIn: {type: integer, description: seconds the link is valid}
+                  shop:
+                    type: object
+                    required: [id, name]
+                    properties:
+                      id: {type: integer}
+                      name: {type: string}
+                  active: {type: boolean, description: whether the article is active}
+                  inShop: {type: boolean, description: whether the article is in a category of the shop}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -4784,6 +5041,111 @@ components:
         canSave: {type: boolean}
         canSearchMedia: {type: boolean}
         canUploadMedia: {type: boolean}
+    ArticleTranslationField:
+      type: object
+      required: [original, value]
+      properties:
+        original: {type: [string, 'null'], description: text of the original (default shop)}
+        value: {type: [string, 'null'], description: translation; null = not translated}
+    ArticleTranslationNameInput:
+      type: array
+      items:
+        type: object
+        required: [id, value]
+        properties:
+          id: {type: integer}
+          value: {type: [string, 'null'], maxLength: 255}
+    ArticleTranslationOverview:
+      type: object
+      required: [changed, configurator, variants, shops, attributes, canSave]
+      properties:
+        changed: {type: [string, 'null']}
+        configurator: {type: boolean}
+        variants: {type: integer, description: number of variants without the main variant}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, locale, mainId, fallbackId, fallbackName, active, translated]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              locale: {type: [string, 'null']}
+              mainId: {type: [integer, 'null']}
+              fallbackId: {type: [integer, 'null']}
+              fallbackName: {type: [string, 'null']}
+              active: {type: boolean}
+              translated: {type: boolean}
+        attributes: {type: array, items: {$ref: '#/components/schemas/AttributeField'}}
+        canSave: {type: boolean}
+    ArticleTranslation:
+      type: object
+      required: [changed, shopId, values, attributes, links, downloads, canSave]
+      properties:
+        changed: {type: [string, 'null']}
+        shopId: {type: integer}
+        values:
+          type: object
+          required: [name, description, descriptionLong, keywords, metaTitle, additionalText, packUnit, shippingTime]
+          additionalProperties: {$ref: '#/components/schemas/ArticleTranslationField'}
+        attributes:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/ArticleTranslationField'}
+        links:
+          type: array
+          items:
+            type: object
+            required: [id, original, value]
+            properties:
+              id: {type: integer}
+              original: {type: string}
+              value: {type: [string, 'null']}
+        downloads:
+          type: array
+          items:
+            type: object
+            required: [id, original, value]
+            properties:
+              id: {type: integer}
+              original: {type: string}
+              value: {type: [string, 'null']}
+        canSave: {type: boolean}
+    ArticleSeo:
+      type: object
+      required: [active, shops, canPreview]
+      properties:
+        active: {type: boolean}
+        canPreview: {type: boolean, description: backend session (no access token)}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, default, mainId, locale, fallbackName, inShop, urls, texts]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              default: {type: boolean}
+              mainId: {type: [integer, 'null']}
+              locale: {type: [string, 'null']}
+              fallbackName: {type: [string, 'null']}
+              inShop: {type: boolean}
+              urls:
+                type: array
+                items:
+                  type: object
+                  required: [path, main, url]
+                  properties:
+                    path: {type: string}
+                    main: {type: boolean}
+                    url: {type: string}
+              texts:
+                type: object
+                additionalProperties:
+                  type: object
+                  required: [value, source]
+                  properties:
+                    value: {type: [string, 'null']}
+                    source: {type: string, enum: [translation, fallback, original]}
     ArticleLegal:
       type: object
       required: [changed, values, guaranteeLabelUrl, hints, manufacturer, missing, settings, manufacturerModuleId, canSave, canSearchMedia, canUploadMedia]
