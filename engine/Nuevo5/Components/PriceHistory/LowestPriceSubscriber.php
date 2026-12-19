@@ -70,7 +70,8 @@ class LowestPriceSubscriber implements SubscriberInterface
             if ($price === null || !$this->hasReduction($price->getCalculatedPrice(), $price->getCalculatedPseudoPrice())) {
                 continue;
             }
-            $ids[] = $product->getId();
+            // The price history is kept per variant (s_articles_details.id).
+            $ids[] = $product->getVariantId();
             $groups[] = (string) $price->getCustomerGroup()->getKey();
         }
 
@@ -124,7 +125,7 @@ class LowestPriceSubscriber implements SubscriberInterface
             return $data;
         }
 
-        $entry = $this->provider->get($product->getId(), (string) $price->getCustomerGroup()->getKey(), (int) $price->getFrom());
+        $entry = $this->provider->get($product->getVariantId(), (string) $price->getCustomerGroup()->getKey(), (int) $price->getFrom());
         // The history is outdated if it does not know the price that is valid now: show nothing.
         if ($entry === null || $entry['lowest'] === null || abs($entry['current'] - $netPrice) > 0.000001) {
             return $data;
