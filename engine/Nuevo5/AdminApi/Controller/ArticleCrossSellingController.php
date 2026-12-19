@@ -148,7 +148,7 @@ final class ArticleCrossSellingController
             $params['links'] = $links;
         }
 
-        $keepDownloads = null;
+        $dropDownloads = [];
         if ($checked['downloads'] !== null) {
             $own = [];
             foreach ($this->connection->fetchAllKeyValue('SELECT id, filename FROM s_articles_downloads WHERE articleID = ?', [$id]) as $downloadId => $file) {
@@ -169,7 +169,11 @@ final class ArticleCrossSellingController
                     $errors[] = ['field' => 'downloads.' . $index . '.file', 'code' => 'not_found'];
                     continue;
                 }
-                $name = $download['name'] !== '' ? $download['name'] : (\is_array($media) ? (string) $media['name'] : '');
+                // Without a name the name of the file without extension (as the media manager names the file)
+                $name = $download['name'];
+                if ($name === '') {
+                    $name = \is_array($media) && (string) $media['name'] !== '' ? (string) $media['name'] : pathinfo($download['file'], \PATHINFO_FILENAME);
+                }
                 $downloads[] = array_filter(
                     ['id' => $download['id'], 'name' => $name, 'file' => $unchanged ? $download['file'] : $file],
                     static fn (mixed $value): bool => $value !== null
@@ -179,15 +183,17 @@ final class ArticleCrossSellingController
                 }
             }
             $params['downloads'] = $downloads;
-            // Keep the stored rows (and their free text fields); rows not sent are removed below
+            // Keep the stored rows (and their free text fields); stored rows not sent are removed below. New rows
+            // get their id only on saving, so the rows to remove are fixed here from the stored ids.
             $params['__options_downloads'] = ['replace' => false];
+            $dropDownloads = array_values(array_diff(array_keys($own), $keepDownloads));
         }
 
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
 
-        $this->writer->transaction(static function (ArticleResource $resource) use ($id, $params, $streams, $keepDownloads, $removeBack): void {
+        $this->writer->transaction(static function (ArticleResource $resource) use ($id, $params, $streams, $dropDownloads, $removeBack): void {
             $manager = $resource->getManager();
             if ($streams !== null) {
                 $params['relatedProductStreams'] = new ArrayCollection(array_values(array_filter(
@@ -201,12 +207,11 @@ final class ArticleCrossSellingController
                 throw ProblemException::notFound('Unknown article.');
             }
             $flush = false;
-            if ($keepDownloads !== null) {
-                foreach ($article->getDownloads()->toArray() as $download) {
-                    if (!\in_array($download->getId(), $keepDownloads, true)) {
-                        $article->getDownloads()->removeElement($download);
-                        $flush = true;
-                    }
+            foreach ($article->getDownloads()->toArray() as $download) {
+                if (\in_array($download->getId(), $dropDownloads, true)) {
+                    // orphanRemoval of Article::$downloads deletes the row
+                    $article->getDownloads()->removeElement($download);
+                    $flush = true;
                 }
             }
             foreach ($removeBack as $kind => $otherIds) {

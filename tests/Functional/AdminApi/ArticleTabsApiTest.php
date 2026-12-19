@@ -215,6 +215,7 @@ class ArticleTabsApiTest extends TestCase
         static::assertSame('https://example.org/produkt', $saved['links'][0]['link']);
         static::assertTrue($saved['links'][0]['newWindow']);
         static::assertSame('_blank', $this->connection->fetchOne('SELECT target FROM s_articles_information WHERE articleID = ?', [$id]));
+        static::assertCount(1, $saved['downloads'], 'the new download is stored');
         static::assertSame($this->marker . '-anleitung', $saved['downloads'][0]['name'], 'without a name the name of the file');
 
         // Keep link and download (by id), remove the assignment back and the stream
@@ -223,7 +224,10 @@ class ArticleTabsApiTest extends TestCase
             'accessories' => [['id' => $accessoryId, 'mutual' => false]],
             'streams' => [],
             'links' => [['id' => $saved['links'][0]['id'], 'name' => 'Hersteller', 'link' => 'https://example.org/neu', 'newWindow' => false]],
-            'downloads' => [['id' => $saved['downloads'][0]['id'], 'name' => 'Anleitung', 'file' => $saved['downloads'][0]['file']]],
+            'downloads' => [
+                ['id' => $saved['downloads'][0]['id'], 'name' => 'Anleitung', 'file' => $saved['downloads'][0]['file']],
+                ['name' => '', 'file' => 'media/pdf/' . $this->marker . '-anleitung.pdf'],
+            ],
         ]);
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $changed = $this->decode($response);
@@ -235,6 +239,8 @@ class ArticleTabsApiTest extends TestCase
         static::assertSame('_parent', $this->connection->fetchOne('SELECT target FROM s_articles_information WHERE articleID = ?', [$id]));
         static::assertSame($saved['downloads'][0]['id'], $changed['downloads'][0]['id'], 'the stored download is kept');
         static::assertSame('Anleitung', $changed['downloads'][0]['name']);
+        static::assertCount(2, $changed['downloads'], 'a new download next to a kept one is stored');
+        static::assertSame($this->marker . '-anleitung', $changed['downloads'][1]['name']);
 
         $response = $this->request('PUT', '/v1/articles/' . $id . '/cross-selling', $cookies, $writing, ['changed' => $changed['changed'], 'links' => [], 'downloads' => []]);
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
