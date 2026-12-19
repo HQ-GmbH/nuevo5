@@ -30,6 +30,7 @@ namespace Shopware\Bundle\StoreFrontBundle\Gateway\DBAL;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ListProductQueryHelperInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware_Components_Config;
@@ -53,11 +54,17 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
 
     protected Connection $connection;
 
-    public function __construct(FieldHelper $fieldHelper, Shopware_Components_Config $config, Connection $connection)
+    /**
+     * nuevo5 (C3c10): the inactive article of a preview link, only in the request that redeems the link
+     */
+    protected ?ArticlePreviewScope $previewScope;
+
+    public function __construct(FieldHelper $fieldHelper, Shopware_Components_Config $config, Connection $connection, ?ArticlePreviewScope $previewScope = null)
     {
         $this->fieldHelper = $fieldHelper;
         $this->config = $config;
         $this->connection = $connection;
+        $this->previewScope = $previewScope;
     }
 
     /**
@@ -104,8 +111,15 @@ class ListProductQueryHelper implements ListProductQueryHelperInterface
             ->leftJoin('manufacturer', 's_media', 'manufacturerMedia', 'manufacturerMedia.path = manufacturer.img')
             ->where('variant.ordernumber IN (:numbers)')
             ->andWhere('variant.active = 1')
-            ->andWhere('product.active = 1')
             ->setParameter('numbers', $numbers, ArrayParameterType::STRING);
+        $previewId = $this->previewScope?->articleId();
+        if ($previewId !== null) {
+            // Preview link of the new backend (C3c10): this one article also if it is inactive
+            $query->andWhere('(product.active = 1 OR product.id = :nuevo5PreviewArticleId)')
+                ->setParameter('nuevo5PreviewArticleId', $previewId);
+        } else {
+            $query->andWhere('product.active = 1');
+        }
         if ($this->config->get('hideNoInstock')) {
             $query->andHaving('__product_has_available_variants >= 1');
         }

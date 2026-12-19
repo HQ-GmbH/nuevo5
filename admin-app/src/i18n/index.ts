@@ -11,6 +11,8 @@ import articleCategoriesImages from './articleCategoriesImages';
 import articleVariants from './articleVariants';
 // Tabs of the article page with their own endpoints (C3c7 to C3c9)
 import articleTabs from './articleTabs';
+// Translations, SEO and preview of the article page (C3c10)
+import articleTranslations from './articleTranslations';
 // Filter builder, filter templates and mass editing of the article overview (C3c12)
 import articleMassEdit from './articleMassEdit';
 
@@ -29,7 +31,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, ...articleMassEdit.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, ...articleMassEdit.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, ...articleMassEdit.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, ...articleMassEdit.en },
   },
 });

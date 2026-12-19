@@ -308,6 +308,39 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Article page: translations, SEO and preview in the shop (C3c10) -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleTranslationController" class="Nuevo5\AdminApi\Controller\ArticleTranslationController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Components\ArticlePreview\ArticlePreviewService" class="Nuevo5\Components\ArticlePreview\ArticlePreviewService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="acl"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <!-- Set only by the shop controller below, for the request that redeems a preview link -->
+        <service id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" class="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" public="true"/>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleSeoController" class="Nuevo5\AdminApi\Controller\ArticleSeoController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Frontend\ArticlePreviewController" class="Nuevo5\Frontend\ArticlePreviewController" public="true">
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewService"/>
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope"/>
+            <tag name="shopware.controller" module="frontend" controller="articlepreview"/>
+        </service>
+
         <!-- Filter builder, filter templates and mass editing of the article overview (step C3c12): saving through the REST resources -->
         <service id="Nuevo5\AdminApi\Article\ArticleFilterFields" class="Nuevo5\AdminApi\Article\ArticleFilterFields">
             <argument type="service" id="dbal_connection"/>
