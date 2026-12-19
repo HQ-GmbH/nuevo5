@@ -43,8 +43,9 @@ use Symfony\Component\HttpFoundation\Request;
  * Ext JS module; unlike there, "mutual": false for an entry that stays removes the assignment back, so that the
  * checkbox shows the stored state. Removing an entry leaves the assignment of the other article, as there.
  *
- * Links only with http or https (decided 19.12.2026). Downloads are files of the media manager (ArticleMediaController
- * searches and uploads them); a new or changed download must name a file of the media manager.
+ * Links only with http or https (decided 19.12.2026). Downloads are files of the media manager (GET and POST
+ * /v1/articles/media of ArticleImageController search and upload them); a new or changed download must name a file of
+ * the media manager.
  *
  * Privileges as in the Ext JS module: "article" / "read" to read, "save" to change.
  */
@@ -162,7 +163,7 @@ final class ArticleCrossSellingController
                     continue;
                 }
                 $unchanged = $download['id'] !== null && $own[$download['id']] === $download['file'];
-                $media = $unchanged ? null : $this->connection->fetchAssociative('SELECT name FROM s_media WHERE path = ? AND albumID <> ?', [$file, ArticleMediaController::ALBUM_TRASH]);
+                $media = $unchanged ? null : $this->connection->fetchAssociative('SELECT name FROM s_media WHERE path = ? AND albumID <> ?', [$file, ArticleImageController::TRASH_ALBUM_ID]);
                 if (!$unchanged && $media === false) {
                     // Only files of the media manager, as the media selection of the Ext JS module
                     $errors[] = ['field' => 'downloads.' . $index . '.file', 'code' => 'not_found'];
@@ -320,7 +321,7 @@ final class ArticleCrossSellingController
             ], $this->connection->fetchAllAssociative('SELECT id, description, filename FROM s_articles_downloads WHERE articleID = ? ORDER BY id', [$id])),
             'canSave' => $context->isAllowed('article', 'save'),
             'canSearchMedia' => $context->isAllowed('mediamanager', 'read'),
-            'canUploadMedia' => $context->isAllowed('article', 'save') && $context->isAllowed('mediamanager', 'upload'),
+            'canUploadMedia' => $context->isAllowed('mediamanager', 'upload'),
         ];
     }
 

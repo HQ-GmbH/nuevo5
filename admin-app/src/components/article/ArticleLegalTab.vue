@@ -9,8 +9,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  guaranteeYearsError, legalBody, legalHints, legalState, type ArticleLegal, type LegalField, type MediaFile,
+  guaranteeYearsError, legalBody, legalHints, legalState, type ArticleLegal, type LegalField,
 } from '../../articleTabs';
+import type { ArticleMedia } from '../../articleImages';
 import { missingKeys } from '../../gpsr';
 import { useSessionStore } from '../../stores/session';
 import MediaPickerDialog from './MediaPickerDialog.vue';
@@ -61,8 +62,11 @@ async function load(): Promise<void> {
   }
 }
 
-function chosen(file: MediaFile): void {
-  edit.value.guaranteeLabel = file.path;
+function chosen(file: ArticleMedia): void {
+  if (file.file === null) {
+    return;
+  }
+  edit.value.guaranteeLabel = file.file;
   labelUrl.value = file.url;
 }
 

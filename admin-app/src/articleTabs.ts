@@ -121,18 +121,6 @@ export interface ArticleCrossSelling {
   canUploadMedia: boolean;
 }
 
-/** File of the media manager (GET /v1/articles/media-search, POST /v1/articles/media-upload). */
-export interface MediaFile {
-  id: number;
-  name: string;
-  path: string;
-  url: string | null;
-  type: string;
-  extension: string;
-  size: number;
-  album: string | null;
-}
-
 export interface CrossSellingEdit {
   accessories: ArticleReferenceEdit[];
   similar: ArticleReferenceEdit[];
@@ -264,16 +252,4 @@ export function legalHints(edit: Record<LegalField, string>): string[] {
     return ['years_without_label'];
   }
   return [];
-}
-
-/** File size for people: "1,2 MB". */
-export function fileSize(bytes: number, locale: string): string {
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value)} ${units[unit]}`;
 }

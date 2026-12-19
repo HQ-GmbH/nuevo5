@@ -10,8 +10,9 @@ import { mdiDelete, mdiPlus } from '@mdi/js';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  crossSellingBody, crossSellingState, isWebLink, type ArticleCrossSelling, type ArticleReference, type ArticleStream, type CrossSellingEdit, type MediaFile,
+  crossSellingBody, crossSellingState, isWebLink, type ArticleCrossSelling, type ArticleReference, type ArticleStream, type CrossSellingEdit,
 } from '../../articleTabs';
+import type { ArticleMedia } from '../../articleImages';
 import { useSessionStore } from '../../stores/session';
 import MediaPickerDialog from './MediaPickerDialog.vue';
 import { useTabSave } from './useTabSave';
@@ -115,12 +116,15 @@ function chooseFile(row: number | null): void {
   picker.value = true;
 }
 
-function chosen(file: MediaFile): void {
+function chosen(file: ArticleMedia): void {
+  if (file.file === null) {
+    return;
+  }
   const row = pickerRow.value;
   if (row === null) {
-    edit.value.downloads = [...edit.value.downloads, { id: null, name: '', file: file.path, url: file.url }];
+    edit.value.downloads = [...edit.value.downloads, { id: null, name: '', file: file.file, url: file.url }];
   } else if (edit.value.downloads[row]) {
-    edit.value.downloads[row] = { ...edit.value.downloads[row]!, file: file.path, url: file.url };
+    edit.value.downloads[row] = { ...edit.value.downloads[row]!, file: file.file, url: file.url };
   }
 }
 

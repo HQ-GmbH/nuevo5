@@ -102,7 +102,7 @@ final class ArticleLegalController
             $stored = $this->stored($variantId)['guaranteeLabel'];
             if ($label !== $stored) {
                 // Only images of the media manager, so that the shop can show the label
-                $type = $this->connection->fetchOne('SELECT type FROM s_media WHERE path = ? AND albumID <> ?', [$path, ArticleMediaController::ALBUM_TRASH]);
+                $type = $this->connection->fetchOne('SELECT type FROM s_media WHERE path = ? AND albumID <> ?', [$path, ArticleImageController::TRASH_ALBUM_ID]);
                 if ($type === false) {
                     $errors[] = ['field' => 'guaranteeLabel', 'code' => 'not_found'];
                 } elseif ($type !== Media::TYPE_IMAGE) {
@@ -177,7 +177,7 @@ final class ArticleLegalController
             'manufacturerModuleId' => $this->manufacturerModuleId($context),
             'canSave' => $context->isAllowed('article', 'save'),
             'canSearchMedia' => $context->isAllowed('mediamanager', 'read'),
-            'canUploadMedia' => $context->isAllowed('article', 'save') && $context->isAllowed('mediamanager', 'upload'),
+            'canUploadMedia' => $context->isAllowed('mediamanager', 'upload'),
         ];
     }
 

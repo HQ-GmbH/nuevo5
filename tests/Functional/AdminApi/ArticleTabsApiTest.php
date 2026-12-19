@@ -22,10 +22,12 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Auth;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,6 +46,13 @@ class ArticleTabsApiTest extends TestCase
 
     private string $marker;
 
+    /**
+     * Stored paths of uploaded files, removed after the test.
+     *
+     * @var list<string>
+     */
+    private array $files = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -59,6 +68,12 @@ class ArticleTabsApiTest extends TestCase
     protected function tearDown(): void
     {
         $container = $this->getContainer();
+        $media = $container->get(MediaServiceInterface::class);
+        foreach ($this->files as $path) {
+            if ($media->has($path)) {
+                $media->delete($path);
+            }
+        }
         if ($container->initialized('auth')) {
             $container->get('auth')->clearIdentity();
         }
@@ -159,9 +174,11 @@ class ArticleTabsApiTest extends TestCase
         $search = $this->decode($this->request('GET', '/v1/articles/' . $id . '/cross-selling/article-options?q=' . $this->marker, $cookies))['data'];
         static::assertEqualsCanonicalizing([$accessoryId, $similarId], array_column($search, 'id'), 'without the article itself');
         static::assertSame([$streamId], array_column($this->decode($this->request('GET', '/v1/articles/cross-selling/stream-options?q=' . $this->marker, $cookies))['data'], 'id'));
-        $media = $this->decode($this->request('GET', '/v1/articles/media-search?q=' . $this->marker, $cookies));
-        static::assertSame(1, $media['total']);
-        static::assertSame('media/pdf/' . $this->marker . '-anleitung.pdf', $media['data'][0]['path']);
+        // The media endpoint of the images (C3c5) with type=any also lists other files than images
+        static::assertSame(0, $this->decode($this->request('GET', '/v1/articles/media?q=' . $this->marker, $cookies))['meta']['total']);
+        $media = $this->decode($this->request('GET', '/v1/articles/media?type=any&q=' . $this->marker, $cookies));
+        static::assertSame(1, $media['meta']['total']);
+        static::assertSame('media/pdf/' . $this->marker . '-anleitung.pdf', $media['data'][0]['file']);
 
         $current = $this->decode($this->request('GET', '/v1/articles/' . $id . '/cross-selling', $cookies));
         static::assertSame([], $current['accessories']);
@@ -223,6 +240,37 @@ class ArticleTabsApiTest extends TestCase
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_downloads WHERE articleID = ?', [$id]));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_information WHERE articleID = ?', [$id]));
+    }
+
+    public function testDownloadsAreUploadedWithTheChecksOfTheMediaManager(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+
+        $pdf = sys_get_temp_dir() . '/' . $this->marker . '-anleitung.pdf';
+        file_put_contents($pdf, "%PDF-1.4\n%%EOF\n");
+        $response = $this->upload($pdf, $this->marker . '.pdf', 'download', $cookies, $csrf);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $media = $this->decode($response);
+        $row = $this->connection->fetchAssociative('SELECT albumID, type, path FROM s_media WHERE id = ?', [$media['mediaId']]);
+        static::assertIsArray($row);
+        $this->files[] = (string) $row['path'];
+        static::assertSame(-6, (int) $row['albumID'], 'album "Dateien"');
+        static::assertSame($row['path'], $media['file']);
+
+        $pdfAgain = sys_get_temp_dir() . '/' . $this->marker . '-again.pdf';
+        file_put_contents($pdfAgain, "%PDF-1.4\n%%EOF\n");
+        $response = $this->upload($pdfAgain, $this->marker . '-2.pdf', 'image', $cookies, $csrf);
+        static::assertSame(422, $response->getStatusCode(), 'article images stay images only');
+        static::assertSame([['field' => 'file', 'code' => 'not_image']], $this->decode($response)['errors']);
+
+        $php = sys_get_temp_dir() . '/' . $this->marker . '-x.php';
+        file_put_contents($php, '<?php echo 1;');
+        $response = $this->upload($php, 'anleitung.php', 'download', $cookies, $csrf);
+        static::assertSame(422, $response->getStatusCode());
+        static::assertSame([['field' => 'file', 'code' => 'extension']], $this->decode($response)['errors']);
+
+        static::assertSame(422, $this->upload($pdfAgain, 'x.pdf', 'other', $cookies, $csrf)->getStatusCode());
     }
 
     public function testLegalInformation(): void
@@ -291,11 +339,28 @@ class ArticleTabsApiTest extends TestCase
         static::assertFalse($crossSelling['canSave']);
         static::assertFalse($crossSelling['canSearchMedia']);
         static::assertSame(200, $this->request('GET', '/v1/articles/' . $id . '/legal', $cookies)->getStatusCode());
-        static::assertSame(403, $this->request('GET', '/v1/articles/media-search', $cookies)->getStatusCode(), 'the media manager needs mediamanager/read');
+        static::assertSame(403, $this->request('GET', '/v1/articles/media?type=any', $cookies)->getStatusCode(), 'the media manager needs mediamanager/read');
         static::assertSame(403, $this->request('PUT', '/v1/articles/' . $id . '/properties', $cookies, $writing, ['changed' => null, 'groupId' => null])->getStatusCode());
         static::assertSame(403, $this->request('PUT', '/v1/articles/' . $id . '/cross-selling', $cookies, $writing, ['changed' => null, 'links' => []])->getStatusCode());
         static::assertSame(403, $this->request('PUT', '/v1/articles/' . $id . '/legal', $cookies, $writing, ['changed' => null, 'identifier' => 'x'])->getStatusCode());
-        static::assertSame(403, $this->request('POST', '/v1/articles/media-upload', $cookies, $writing, [])->getStatusCode());
+        static::assertSame(403, $this->request('POST', '/v1/articles/media', $cookies, $writing, [])->getStatusCode(), 'uploading needs mediamanager/upload');
+    }
+
+    /**
+     * @param array<string, string> $cookies
+     */
+    private function upload(string $path, string $clientName, string $purpose, array $cookies, string $csrf): Response
+    {
+        $request = Request::create(
+            '/admin-api/v1/articles/media',
+            'POST',
+            ['purpose' => $purpose],
+            $cookies,
+            ['file' => new UploadedFile($path, $clientName, null, null, true)],
+            ['HTTP_X_CSRF_TOKEN' => $csrf, 'HTTP_ORIGIN' => 'http://localhost', 'CONTENT_TYPE' => 'multipart/form-data; boundary=x']
+        );
+
+        return $this->handler->handle($request);
     }
 
     private function createArticle(string $name): int

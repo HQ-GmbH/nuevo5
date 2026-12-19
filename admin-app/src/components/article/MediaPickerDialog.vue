@@ -3,22 +3,23 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Choose a file of the media manager or upload a new one (downloads C3c8, guarantee label C3c9). Upload goes through
-// the core media manager with its checks (blocked file extensions, thumbnails), as the media selection of Ext JS.
+// Choose a file of the media manager or upload a new one (downloads C3c8, guarantee label C3c9), with the endpoints
+// of the images (C3c5): GET /v1/articles/media (type=any for downloads) and POST /v1/articles/media (purpose=download
+// stores into the album "Dateien"). Upload with the checks of the core media manager (blocked file extensions).
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
-import { fileSize, type MediaFile } from '../../articleTabs';
+import type { ArticleMedia } from '../../articleImages';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ purpose: 'download' | 'label'; canUpload: boolean }>();
 const open = defineModel<boolean>({ required: true });
-const emit = defineEmits<{ chosen: [file: MediaFile] }>();
-const { t, locale } = useI18n();
+const emit = defineEmits<{ chosen: [file: ArticleMedia] }>();
+const { t } = useI18n();
 const session = useSessionStore();
 
 const search = ref('');
-const items = ref<MediaFile[]>([]);
+const items = ref<ArticleMedia[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const upload = ref<File | null>(null);
@@ -32,9 +33,9 @@ async function load(): Promise<void> {
     if (search.value.trim() !== '') {
       query.set('q', search.value.trim());
     }
-    const result = await session.api().get<{ data: MediaFile[]; total: number }>(`/articles/media-search?${query}`);
+    const result = await session.api().get<{ data: ArticleMedia[]; meta: { total: number } }>(`/articles/media?${query}`);
     items.value = result.data;
-    total.value = result.total;
+    total.value = result.meta.total;
   } catch (error) {
     message.value = { type: 'error', text: error instanceof ApiError && error.problem.detail ? error.problem.detail : t('error.generic') };
   } finally {
@@ -52,16 +53,16 @@ async function send(): Promise<void> {
   try {
     const form = new FormData();
     form.append('file', chosen, chosen.name);
-    form.append('purpose', props.purpose);
-    const created = await session.api().post<MediaFile>('/articles/media-upload', form);
+    form.append('purpose', props.purpose === 'download' ? 'download' : 'image');
+    const created = await session.api().post<ArticleMedia>('/articles/media', form);
     upload.value = null;
     message.value = { type: 'success', text: t('articleTabs.media.uploaded', { name: created.name }) };
     emit('chosen', created);
     open.value = false;
   } catch (error) {
     const code = error instanceof ApiError ? error.problem.errors?.[0]?.code : undefined;
-    if (code === 'extension' || code === 'image') {
-      message.value = { type: 'error', text: t(`articleTabs.media.error.${code}`) };
+    if (code === 'extension' || code === 'not_image') {
+      message.value = { type: 'error', text: t(code === 'extension' ? 'articleTabs.media.error.extension' : 'articleTabs.media.error.image') };
     } else if (error instanceof ApiError && error.problem.status === 413) {
       message.value = { type: 'error', text: t('articleTabs.media.error.tooLarge') };
     } else {
@@ -72,7 +73,7 @@ async function send(): Promise<void> {
   }
 }
 
-function choose(file: MediaFile): void {
+function choose(file: ArticleMedia): void {
   emit('chosen', file);
   open.value = false;
 }
@@ -100,12 +101,12 @@ watch(open, (value) => {
             <tr>
               <th scope="col">{{ t('articleTabs.crossSelling.file') }}</th>
               <th scope="col">{{ t('articleTabs.media.album') }}</th>
-              <th scope="col">{{ t('articleTabs.media.size') }}</th>
+              <th scope="col">{{ t('articleTabs.media.created') }}</th>
               <th scope="col"><span class="d-sr-only">{{ t('articleTabs.media.choose') }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="file in items" :key="file.id">
+            <tr v-for="file in items" :key="file.mediaId">
               <td>
                 <div class="d-flex align-center ga-2">
                   <img v-if="file.type === 'IMAGE' && file.url" :src="file.url" :alt="t('articleTabs.media.preview', { name: file.name })" class="preview" />
@@ -113,9 +114,9 @@ watch(open, (value) => {
                 </div>
               </td>
               <td>{{ file.album ?? '' }}</td>
-              <td>{{ fileSize(file.size, locale) }}</td>
+              <td>{{ file.created ?? '' }}</td>
               <td class="text-end">
-                <v-btn size="small" variant="tonal" :aria-label="`${t('articleTabs.media.choose')}: ${file.name}`" @click="choose(file)">{{ t('articleTabs.media.choose') }}</v-btn>
+                <v-btn size="small" variant="tonal" :disabled="file.file === null" :aria-label="`${t('articleTabs.media.choose')}: ${file.name}`" @click="choose(file)">{{ t('articleTabs.media.choose') }}</v-btn>
               </td>
             </tr>
             <tr v-if="!loading && items.length === 0">

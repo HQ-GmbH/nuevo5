@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import {
-  addPropertyValue, crossSellingBody, crossSellingState, fileSize, foreignValues, guaranteeYearsError, isWebLink, legalBody, legalHints, legalState,
+  addPropertyValue, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, isWebLink, legalBody, legalHints, legalState,
   propertiesBody, propertyState, withoutLegalAttributes, type ArticleCrossSelling, type ArticleLegal, type PropertyGroup,
 } from '../src/articleTabs';
 import articleTabs from '../src/i18n/articleTabs';
@@ -124,10 +124,5 @@ describe('texts', () => {
 
   it('has the same keys in German and English', () => {
     expect(keys(articleTabs.en)).toEqual(keys(articleTabs.de));
-  });
-
-  it('formats file sizes', () => {
-    expect(fileSize(512, 'de')).toBe('512 B');
-    expect(fileSize(1536, 'de')).toBe('1,5 KB');
   });
 });

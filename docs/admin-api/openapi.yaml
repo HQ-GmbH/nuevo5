@@ -1494,8 +1494,9 @@ paths:
         Needs the privilege article/save. As "Duplizieren" in the Ext JS backend: the copy gets "-Copy" after the name,
         the main variant with prices and free text fields, categories, hidden customer groups, accessories, similar
         articles, properties, images (same media), links, downloads and the translations. The number is "number" of
-        the body or the next number of the number range. Articles with variants answer 409 (code "configurator"); they
-        are copied in the classic article module.
+        the body or the next number of the number range. Articles with variants (step C3c6) get a copy of the
+        configurator with dependencies and price variations and the main variant without options; as in the Ext JS
+        module the variants are then generated again (POST /v1/articles/{id}/variants/generate).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1577,6 +1578,278 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/category-tree:
+    get:
+      tags: [articles]
+      operationId: articles.category_tree
+      summary: One level of the category tree (article categories, C3c4)
+      description: >-
+        Needs the privilege article/read. The children of "parent" (default 1, the root) in the order of the category
+        module, at most 200 per answer (the rest with "offset"), each with the number of its own children, so that the
+        tree loads further levels on demand.
+      parameters:
+        - {name: parent, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: offset, in: query, required: false, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Categories of the level
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [parent, items, total, offset, limit]
+                properties:
+                  parent: {type: integer}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, blog, childCount]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        blog: {type: boolean}
+                        childCount: {type: integer}
+                  total: {type: integer}
+                  offset: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/category-search:
+    get:
+      tags: [articles]
+      operationId: articles.category_search
+      summary: Categories found by name (article categories, C3c4)
+      description: >-
+        Needs the privilege article/read. At most 50 categories whose name contains q, sorted by name, with the names
+        and ids of their parents (from the top, without the root) and the number of their children.
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 100}}
+      responses:
+        '200':
+          description: Matching categories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - {$ref: '#/components/schemas/ArticleCategory'}
+                        - {type: object, required: [childCount], properties: {childCount: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/categories:
+    get:
+      tags: [articles]
+      operationId: articles.categories
+      summary: Categories and SEO categories of an article (C3c4)
+      description: >-
+        Needs the privilege article/read. Assigned categories (s_articles_categories) with their parents, the SEO
+        category per shop and the shops with their main category; "changed" is needed to save.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Categories of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCategories'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.categories.update
+      summary: Replace the categories and SEO categories of an article (C3c4)
+      description: >-
+        Needs the privilege article/save. "categories" lists all categories the article should be in (not the root);
+        "seoCategories" one entry per shop, whose category must be assigned and lie in the category tree of the shop
+        (error codes "not_assigned", "not_in_shop"). "changed" as for PUT /v1/articles/{id} (409 with code "changed").
+        Saves through the article resource and the article model; the core keeps s_articles_categories_ro up to date.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, categories]
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the article was changed in the meantime'}
+                categories: {type: array, maxItems: 1000, items: {type: integer, minimum: 2}}
+                seoCategories:
+                  type: array
+                  items:
+                    type: object
+                    required: [shopId, categoryId]
+                    properties:
+                      shopId: {type: integer}
+                      categoryId: {type: integer}
+      responses:
+        '200':
+          description: The saved categories
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleCategories'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/images:
+    get:
+      tags: [articles]
+      operationId: articles.images
+      summary: Images of an article (C3c5)
+      description: >-
+        Needs the privilege article/read. Images in the order of the shop with preview image ("main"), description
+        (alternative text in the shop), rules for variants and the number of variant images. "imageWarnings" lists
+        images without alternative text (code "missing_alt"): a hint for the accessibility of the shop, not an error.
+        "path" and "previewPath" (thumbnail 140 × 140) are paths below the installation and only set when the media
+        are stored locally; "url" is the public address. canSave, canSelectMedia and canUpload tell which actions the
+        role may use.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Images of the article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImages'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.images.update
+      summary: Replace the images of an article (C3c5)
+      description: >-
+        Needs the privilege article/save. All images in the order of the shop: existing ones with "id", new ones with
+        "mediaId" (an image of the media manager, error "not_image" for other types, "duplicate" if the article has it
+        already). At most one "main"; without one the first image is the preview image. Images not sent are removed
+        from the article, the media stay in the media manager. "mappings" (only for articles with variants, otherwise
+        "no_configurator") replaces the rules of an image: each rule lists configurator options a variant must all
+        have, at most one per group ("same_group"); the variant images are created again. Missing alternative texts
+        do not prevent saving. "changed" as for PUT /v1/articles/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, images]
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the article was changed in the meantime'}
+                images:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    properties:
+                      id: {type: integer, description: 'existing image (s_articles_img.id)'}
+                      mediaId: {type: integer, description: 'new image: id of the medium (s_media.id)'}
+                      main: {type: boolean}
+                      description: {type: string, maxLength: 255, description: 'alternative text in the shop'}
+                      mappings:
+                        type: array
+                        maxItems: 50
+                        description: 'rules for variants; omitted: unchanged'
+                        items: {type: array, minItems: 1, maxItems: 20, items: {type: integer}}
+      responses:
+        '200':
+          description: The saved images
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImages'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/media:
+    get:
+      tags: [articles]
+      operationId: articles.media
+      summary: Images of the media manager to choose from (C3c5)
+      description: >-
+        Needs the privilege mediamanager/read. Media of the type image, newest first; q searches the name, albumId
+        limits to one album (-1 is the album "Artikel"). "albums" lists all albums. type=any lists files of every type
+        except the trash (album -13), for the downloads of an article (C3c8).
+      parameters:
+        - {name: type, in: query, required: false, schema: {type: string, enum: [image, any], default: image}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 100}}
+        - {name: albumId, in: query, required: false, schema: {type: integer}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {name: page, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200':
+          description: Media
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, albums]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleMedia'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+                  albums: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.media.upload
+      summary: Upload an image into the album "Artikel" (C3c5)
+      description: >-
+        Needs the privilege mediamanager/upload. multipart/form-data with the field "file". The checks of the media
+        manager of the core apply (allowed file types, forbidden extensions: error code "extension"; upload limit of
+        PHP: 413); only images are accepted (error code "not_image", e.g. for SVG). The core creates the thumbnails.
+        The image is not yet assigned: add "mediaId" with PUT /v1/articles/{id}/images. purpose=download (C3c8) stores
+        the file in the album "Dateien" (-6) and accepts every type the core allows; assign "file" with
+        PUT /v1/articles/{id}/cross-selling.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                purpose: {type: string, enum: [image, download], default: image}
+      responses:
+        '201':
+          description: The uploaded image
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMedia'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/delete:
     post:
       tags: [articles]
@@ -1613,6 +1886,711 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups:
+    get:
+      tags: [articles]
+      operationId: articles.configurator.groups
+      summary: Configurator groups with their options (step C3c6)
+      description: >-
+        Needs the privilege article/read. Groups and options are shared by all articles; order of the shop (position).
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.configurator.groups.create
+      summary: Create a configurator group
+      description: >-
+        Needs the privilege article/save. The name must not exist yet (422, code "taken"), as the REST API finds groups
+        by name.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfiguratorGroupInput'}
+      responses:
+        '201':
+          description: The group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.configurator.groups.update
+      summary: Rename a configurator group (for all articles)
+      description: Needs the privilege article/save. Only the fields sent are changed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfiguratorGroupInput'}
+      responses:
+        '200':
+          description: The group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.configurator.groups.delete
+      summary: Delete an unused configurator group with its options
+      description: >-
+        Needs the privilege article/delete. A group used by variants or configurator sets answers 409 (code "in_use",
+        "numbers" with up to ten variant numbers, "sets" with the number of sets).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups/{id}/options:
+    post:
+      tags: [articles]
+      operationId: articles.configurator.options.create
+      summary: Create an option of a configurator group
+      description: Needs the privilege article/save. The name must not exist in the group yet (422, code "taken").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The option
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorOption'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/options/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.configurator.options.update
+      summary: Rename a configurator option (for all articles)
+      description: Needs the privilege article/save.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '200':
+          description: The option
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorOption'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.configurator.options.delete
+      summary: Delete an unused configurator option
+      description: Needs the privilege article/delete. An option used by variants or configurator sets answers 409 (code "in_use").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/sets:
+    get:
+      tags: [articles]
+      operationId: articles.configurator.sets
+      summary: Stored (public) configurator sets
+      description: Needs the privilege article/read. Sets saved as public ("Konfigurator speichern"), with groups and options.
+      responses:
+        '200':
+          description: Sets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sets]
+                properties:
+                  sets:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, type, groups]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        type: {type: integer, enum: [0, 1, 2]}
+                        groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/configurator:
+    get:
+      tags: [articles]
+      operationId: articles.configurator
+      summary: Configurator of an article
+      description: >-
+        Needs the privilege article/read. Set (null without configurator), selected groups and options in their order,
+        dependencies and price variations (Ext JS: "Abhängigkeiten", "Aufpreise").
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.configurator.update
+      summary: Save the configurator of an article
+      description: >-
+        Needs the privilege article/save. Only the fields sent are changed. "groups" replaces the selection (order of
+        the list = order of the groups; order of "options" = order of the options; both are global positions of the
+        shop, as in the Ext JS module). "dependencies" and "priceVariations" replace the stored rules and may only name
+        selected options; rules with options that are no longer selected are removed. A set shared with other articles
+        is copied first. Variants are not changed; generate them afterwards.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type: {type: integer, enum: [0, 1, 2], description: '0 standard, 1 selection, 2 picture'}
+                name: {type: string, maxLength: 255}
+                public: {type: boolean, description: offer the set under "Konfigurator laden"}
+                groups:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [id, options]
+                    properties:
+                      id: {type: integer}
+                      options: {type: array, minItems: 1, items: {type: integer}}
+                dependencies:
+                  type: array
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ConfiguratorDependency'}
+                priceVariations:
+                  type: array
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ConfiguratorPriceVariation'}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/configurator/load-set:
+    post:
+      tags: [articles]
+      operationId: articles.configurator.load_set
+      summary: Load a stored configurator set into the article
+      description: >-
+        Needs the privilege article/save. The article gets a copy of groups, options and type of the public set (name
+        of the set, "-" and the number, not public), as "Konfigurator laden" in the Ext JS module. Only without
+        variants besides the main variant (409, code "variants_exist").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [setId], properties: {setId: {type: integer}}}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants:
+    get:
+      tags: [articles]
+      operationId: articles.variants
+      summary: Variants of an article (list schema)
+      description: >-
+        Needs the privilege article/read. Columns id, number, additionalText, active, mainVariant, inStock, price, ean,
+        weight, shippingTime; filter optionId (eq, in). Default order: main variant first, then by id. price and
+        pseudoPrice are the first price step of the customer group "EK" as it is entered (meta.priceGroup,
+        meta.taxInput).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: Variants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleVariantRow'}}
+                  meta:
+                    allOf:
+                      - {$ref: '#/components/schemas/ListMeta'}
+                      - {type: object, properties: {priceGroup: {type: string}, taxInput: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/generation:
+    get:
+      tags: [articles]
+      operationId: articles.variants.generation
+      summary: What generating the variants would do
+      description: >-
+        Needs the privilege article/read. Number of combinations of the stored configurator, of those excluded by
+        dependencies and of those that exist already (null above maxCombinations), variants besides the main variant,
+        variants with options outside the configurator, and the limits: above confirmAbove the first step needs
+        "confirmed", above maxCombinations generating is refused.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [combinations, excluded, existing, otherVariants, outdatedVariants, mainVariantOutdated, confirmAbove, maxCombinations, tooMany]
+                properties:
+                  combinations: {type: integer}
+                  excluded: {type: [integer, 'null']}
+                  existing: {type: [integer, 'null']}
+                  otherVariants: {type: integer}
+                  outdatedVariants: {type: integer}
+                  mainVariantOutdated: {type: boolean}
+                  confirmAbove: {type: integer}
+                  maxCombinations: {type: integer}
+                  tooMany: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/generate:
+    post:
+      tags: [articles]
+      operationId: articles.variants.generate
+      summary: Generate the variants of the configurator, one step
+      description: >-
+        Needs the privilege article/save. Handles "limit" combinations from "offset" (order of the Ext JS module:
+        groups and options by position, the last group changes fastest); call again with the returned offset until
+        finished. mode "replace" ("Überschreiben") needs an article without variants besides the main variant (409,
+        code "variants_exist"); the first combination goes to the main variant. mode "merge" ("Zusammenführen")
+        creates only missing combinations (409, codes "outdated_variants" and "main_variant_outdated" if variants have
+        options outside the configurator). Other conflicts: "no_configurator", "no_options", "too_many", "confirm".
+        New variants get the prices of the main variant plus the price variations of their options (net, at least
+        0.01), are active, and get the data of the main variant chosen in "copy". Numbers follow numberPattern
+        (default "{mainDetail.number}.{n}"); taken numbers are skipped. Images per variant follow the rules of the article images (step C3c5).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              additionalProperties: false
+              properties:
+                mode: {type: string, enum: [replace, merge]}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+                confirmed: {type: boolean, default: false}
+                numberPattern: {type: string, description: 'commands {mainDetail.number}, {n}, {options.name}; must contain {n}'}
+                copy:
+                  type: object
+                  additionalProperties: false
+                  description: data of the main variant for the new variants, all true by default
+                  properties:
+                    stock: {type: boolean}
+                    settings: {type: boolean}
+                    basePrice: {type: boolean}
+                    purchasePrice: {type: boolean}
+                    attributes: {type: boolean}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, finished, created, mainVariant, skipped, errors]
+                properties:
+                  offset: {type: integer, description: offset of the next step}
+                  total: {type: integer}
+                  finished: {type: boolean}
+                  created: {type: array, items: {type: integer}, description: ids of the new variants}
+                  mainVariant: {type: [integer, 'null'], description: id of the main variant if it got the options of this step}
+                  skipped: {type: integer, description: excluded by dependencies or existing}
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, code, number]
+                      properties:
+                        index: {type: integer}
+                        code: {type: string}
+                        number: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/delete:
+    post:
+      tags: [articles]
+      operationId: articles.variants.delete
+      summary: Delete variants, by id or in steps
+      description: >-
+        Needs the privilege article/delete. Deletes through the variant resource of the REST API: "variantIds" (up to
+        100) or the next "limit" variants of scope "all" (all besides the main variant) or "outdated" (options outside
+        the configurator); repeat while remaining > 0. The main variant is never deleted (refused).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                variantIds: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                scope: {type: string, enum: [all, outdated]}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, refused, remaining]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  refused: {type: array, items: {type: integer}}
+                  remaining: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/batch:
+    post:
+      tags: [articles]
+      operationId: articles.variants.batch
+      summary: Change several variants at once
+      description: >-
+        Needs the privilege article/save. Up to 100 rows {id, …fields}; fields number, additionalText, active, inStock,
+        stockMin, ean, weight, shippingTime, supplierNumber, purchasePrice, lastStock, shippingFree with the checks of
+        the article page. All rows are checked first; errors as "variants.<index>.<field>", then nothing is saved.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variants]
+              properties:
+                variants:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: object, required: [id], properties: {id: {type: integer}}, additionalProperties: true}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [variants, articleChanged]
+                properties:
+                  variants: {type: array, items: {type: integer}}
+                  articleChanged: {type: [string, 'null'], description: time of change of the article if the main variant changed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/numbers:
+    post:
+      tags: [articles]
+      operationId: articles.variants.numbers
+      summary: Generate new order numbers for the variants, one step
+      description: >-
+        Needs the privilege article/save. Variants besides the main variant, ordered by id, get the number of
+        "pattern" ({mainDetail.number}, {n} counting from 1, {options.name}). Taken or invalid numbers are listed in
+        errors; the variant keeps its number.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pattern]
+              additionalProperties: false
+              properties:
+                pattern: {type: string}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, finished, changed, errors]
+                properties:
+                  offset: {type: integer}
+                  total: {type: integer}
+                  finished: {type: boolean}
+                  changed: {type: integer}
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [variantId, number, code]
+                      properties:
+                        variantId: {type: integer}
+                        number: {type: string}
+                        code: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/apply-main-data:
+    post:
+      tags: [articles]
+      operationId: articles.variants.apply_main_data
+      summary: Take over data of the main variant ("Stammdaten übernehmen"), one step
+      description: >-
+        Needs the privilege article/save. The variants ("variantIds", or all besides the main variant in steps) get the
+        data of the main variant named in "fields": settings (supplier number, weight, minimum stock, EAN, purchase
+        quantities, release date, delivery time, free shipping, dimensions, sale), stock, prices (matched by customer
+        group and quantity), basePrice, purchasePrice, attributes; with "translations" the translations of the article
+        replace those of the variants (without name, descriptions, keywords and meta title).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              additionalProperties: false
+              properties:
+                fields: {type: array, items: {type: string, enum: [settings, stock, prices, basePrice, purchasePrice, attributes]}}
+                translations: {type: boolean, default: false}
+                variantIds: {type: array, maxItems: 100, items: {type: integer, minimum: 1}}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, processed, finished]
+                properties:
+                  offset: {type: integer}
+                  total: {type: integer}
+                  processed: {type: integer}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/{variantId}:
+    get:
+      tags: [articles]
+      operationId: articles.variants.detail
+      summary: One variant with prices and free text fields
+      description: Needs the privilege article/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Variant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleVariantDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.variants.update
+      summary: Change one variant
+      description: >-
+        Needs the privilege article/save. Fields of the main variant of the article page (ArticleVariantFields),
+        "active", "prices" (all rows of all customer groups, as PUT /v1/articles/{id}) and "attributes". Only the
+        fields sent are changed. The main variant is saved through the article resource, other variants through the
+        variant resource.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ArticleVariantFields'}
+                - type: object
+                  properties:
+                    active: {type: boolean}
+                    prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+                    attributes: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: Variant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleVariantDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.variants.delete_one
+      summary: Delete one variant
+      description: >-
+        Needs the privilege article/delete. Through the variant resource of the REST API; the main variant answers 409
+        (code "main_variant"). Unlike the Ext JS module the options stay in the configurator.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/{variantId}/main:
+    post:
+      tags: [articles]
+      operationId: articles.variants.main
+      summary: Make a variant the main variant
+      description: >-
+        Needs the privilege article/save. As "standard" in the variant window of the Ext JS module: the kinds of the
+        variants change, the article points to the new main variant, the translations are swapped and the time of
+        change of the article is set.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mainVariantId, articleChanged]
+                properties:
+                  mainVariantId: {type: integer}
+                  articleChanged: {type: [string, 'null']}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   # Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9)
   /v1/articles/property-groups:
     get:
@@ -1877,65 +2855,6 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
-  /v1/articles/media-search:
-    get:
-      tags: [articles]
-      operationId: articles.media_search
-      summary: Search files of the media manager
-      description: >-
-        Needs the privileges article/read and mediamanager/read. Newest first, without the trash; type=image only
-        images. "path" is the value to save as download or label.
-      parameters:
-        - {name: q, in: query, schema: {type: string, maxLength: 100}}
-        - {name: type, in: query, schema: {type: string, enum: [any, image], default: any}}
-        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
-      responses:
-        '200':
-          description: Files
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [data, total]
-                properties:
-                  data: {type: array, items: {$ref: '#/components/schemas/ArticleMediaFile'}}
-                  total: {type: integer}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-  /v1/articles/media-upload:
-    post:
-      tags: [articles]
-      operationId: articles.media_upload
-      summary: Upload a file into the media manager
-      description: >-
-        Needs the privileges article/save and mediamanager/upload. As the media manager of the Ext JS backend: the
-        file extension is checked against the blacklist of the core (422, code extension), images get thumbnails.
-        purpose download stores into the album "Dateien", label into the album "Artikel" (images only, code image).
-      parameters:
-        - {$ref: '#/components/parameters/CsrfToken'}
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [file, purpose]
-              properties:
-                file: {type: string, format: binary}
-                purpose: {type: string, enum: [download, label]}
-      responses:
-        '201':
-          description: Stored file
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ArticleMediaFile'}
-        '400': {$ref: '#/components/responses/Problem'}
-        '401': {$ref: '#/components/responses/Problem'}
-        '403': {$ref: '#/components/responses/Problem'}
-        '409': {$ref: '#/components/responses/Problem'}
-        '413': {$ref: '#/components/responses/Problem'}
-        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/{id}/legal:
     get:
       tags: [articles]
@@ -3678,6 +4597,110 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    ConfiguratorOption:
+      type: object
+      required: [id, groupId, name, position]
+      properties:
+        id: {type: integer}
+        groupId: {type: integer}
+        name: {type: string}
+        position: {type: integer}
+    ConfiguratorGroup:
+      type: object
+      required: [id, name, options]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        position: {type: integer}
+        options: {type: array, items: {$ref: '#/components/schemas/ConfiguratorOption'}}
+    ConfiguratorGroupInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 255}
+        description: {type: [string, 'null']}
+    ConfiguratorDependency:
+      type: object
+      required: [parentId, childId]
+      description: a combination with both options is not generated
+      properties:
+        parentId: {type: integer}
+        childId: {type: integer}
+    ConfiguratorPriceVariation:
+      type: object
+      required: [options, variation, isGross]
+      description: surcharge for variants with all these options, applied when generating
+      properties:
+        options: {type: array, minItems: 1, items: {type: integer}}
+        variation: {type: number}
+        isGross: {type: boolean}
+    ArticleConfigurator:
+      type: object
+      required: [articleId, set, groups, dependencies, priceVariations, taxRate, mainVariantId, variantCount, canSave, canDelete]
+      properties:
+        articleId: {type: integer}
+        set:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, name, type, public]
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                type: {type: integer, enum: [0, 1, 2], description: '0 standard, 1 selection, 2 picture'}
+                public: {type: boolean}
+        groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        dependencies: {type: array, items: {$ref: '#/components/schemas/ConfiguratorDependency'}}
+        priceVariations: {type: array, items: {$ref: '#/components/schemas/ConfiguratorPriceVariation'}}
+        taxRate: {type: number}
+        mainVariantId: {type: [integer, 'null']}
+        variantCount: {type: integer}
+        canSave: {type: boolean}
+        canDelete: {type: boolean}
+    ArticleVariantOption:
+      type: object
+      required: [groupId, group, optionId, option]
+      properties:
+        groupId: {type: integer}
+        group: {type: string}
+        optionId: {type: integer}
+        option: {type: string}
+    ArticleVariantRow:
+      type: object
+      required: [id, number, additionalText, optionText, options, mainVariant, active, inStock, price, pseudoPrice, priceRows, ean, weight, shippingTime]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        additionalText: {type: [string, 'null']}
+        optionText: {type: string}
+        options: {type: array, items: {$ref: '#/components/schemas/ArticleVariantOption'}}
+        mainVariant: {type: boolean}
+        active: {type: boolean}
+        inStock: {type: integer}
+        price: {type: [number, 'null']}
+        pseudoPrice: {type: [number, 'null']}
+        priceRows: {type: integer}
+        ean: {type: [string, 'null']}
+        weight: {type: [number, 'null']}
+        shippingTime: {type: [string, 'null']}
+    ArticleVariantDetail:
+      allOf:
+        - {$ref: '#/components/schemas/ArticleVariantFields'}
+        - type: object
+          required: [id, articleId, mainVariant, active, options, taxRate, prices, priceWarnings, attributes, articleChanged, canSave]
+          properties:
+            id: {type: integer}
+            articleId: {type: integer}
+            mainVariant: {type: boolean}
+            active: {type: boolean}
+            options: {type: array, items: {$ref: '#/components/schemas/ArticleVariantOption'}}
+            taxRate: {type: number}
+            prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+            priceWarnings: {type: array, items: {type: object}}
+            attributes: {type: object, additionalProperties: true}
+            articleChanged: {type: [string, 'null']}
+            canSave: {type: boolean}
     # Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9)
     ArticleProperties:
       type: object
@@ -3761,18 +4784,6 @@ components:
         canSave: {type: boolean}
         canSearchMedia: {type: boolean}
         canUploadMedia: {type: boolean}
-    ArticleMediaFile:
-      type: object
-      required: [id, name, path, url, type, extension, size, album]
-      properties:
-        id: {type: integer}
-        name: {type: string}
-        path: {type: string, description: 'normalized path, e.g. media/pdf/manual.pdf'}
-        url: {type: [string, 'null']}
-        type: {type: string, description: 'type of the media manager, e.g. IMAGE, PDF'}
-        extension: {type: string}
-        size: {type: integer, description: bytes}
-        album: {type: [string, 'null']}
     ArticleLegal:
       type: object
       required: [changed, values, guaranteeLabelUrl, hints, manufacturer, missing, settings, manufacturerModuleId, canSave, canSearchMedia, canUploadMedia]
@@ -3847,6 +4858,113 @@ components:
         configurator: {type: boolean, description: Article with variants (configurator)}
         hasImage: {type: boolean}
         hasCategory: {type: boolean}
+    ArticleCategory:
+      type: object
+      description: A category with its parents (C3c4)
+      required: [id, name, path, pathIds, active, blog]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        path: {type: array, items: {type: string}, description: 'names of the parents from the top, without the root'}
+        pathIds: {type: array, items: {type: integer}, description: 'ids of the parents from the top, without the root'}
+        active: {type: boolean}
+        blog: {type: boolean}
+    ArticleCategories:
+      type: object
+      description: Categories of an article (C3c4)
+      required: [articleId, changed, categories, seoCategories, shops, canSave]
+      properties:
+        articleId: {type: integer}
+        changed: {type: [string, 'null']}
+        categories: {type: array, items: {$ref: '#/components/schemas/ArticleCategory'}}
+        seoCategories:
+          type: array
+          items: {type: object, required: [shopId, categoryId], properties: {shopId: {type: integer}, categoryId: {type: integer}}}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, mainId, categoryId]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              mainId: {type: [integer, 'null'], description: 'main shop of a language shop'}
+              categoryId: {type: [integer, 'null'], description: 'main category of the shop'}
+        canSave: {type: boolean}
+    ArticleMedia:
+      type: object
+      description: A file of the media manager (C3c5; other types with type=any or purpose=download, C3c8)
+      required: [mediaId, name, extension, width, height, albumId, album, created, url, path, previewPath, type, file]
+      properties:
+        mediaId: {type: integer}
+        name: {type: string}
+        extension: {type: string}
+        width: {type: [integer, 'null']}
+        height: {type: [integer, 'null']}
+        albumId: {type: [integer, 'null']}
+        album: {type: [string, 'null']}
+        created: {type: [string, 'null'], format: date}
+        url: {type: [string, 'null'], description: 'public address from the media service'}
+        path: {type: [string, 'null'], description: 'path below the installation, only with local storage'}
+        previewPath: {type: [string, 'null'], description: 'thumbnail 140 × 140 below the installation, only with local storage'}
+        type: {type: string, description: 'type of the media manager, e.g. IMAGE, PDF'}
+        file: {type: [string, 'null'], description: 'stored path, e.g. media/pdf/manual.pdf; value for downloads (C3c8) and the guarantee label (C3c9)'}
+    ArticleImages:
+      type: object
+      description: Images of an article (C3c5)
+      required: [articleId, changed, images, imageWarnings, configurator, configuratorGroups, canSave, canSelectMedia, canUpload]
+      properties:
+        articleId: {type: integer}
+        changed: {type: [string, 'null']}
+        images:
+          type: array
+          items:
+            type: object
+            required: [id, mediaId, main, position, description, name, extension, width, height, url, previewPath, path, mappings, variantImages]
+            properties:
+              id: {type: integer}
+              mediaId: {type: [integer, 'null']}
+              main: {type: boolean}
+              position: {type: integer}
+              description: {type: string, description: 'alternative text in the shop'}
+              name: {type: string}
+              extension: {type: string}
+              width: {type: [integer, 'null']}
+              height: {type: [integer, 'null']}
+              url: {type: [string, 'null']}
+              previewPath: {type: [string, 'null']}
+              path: {type: [string, 'null']}
+              mappings:
+                type: array
+                description: 'rules: a variant gets the image if it has all options of one rule'
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [optionId, optionName, groupId, groupName]
+                    properties:
+                      optionId: {type: integer}
+                      optionName: {type: string}
+                      groupId: {type: integer}
+                      groupName: {type: string}
+              variantImages: {type: integer, description: 'number of variant images created from the rules'}
+        imageWarnings:
+          type: array
+          description: 'hints, not errors (R5): images without alternative text'
+          items: {type: object, required: [imageId, code], properties: {imageId: {type: integer}, code: {type: string, enum: [missing_alt]}}}
+        configurator: {type: boolean}
+        configuratorGroups:
+          type: array
+          items:
+            type: object
+            required: [id, name, options]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              options: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+        canSave: {type: boolean}
+        canSelectMedia: {type: boolean}
+        canUpload: {type: boolean}
     Problem:
       type: object
       required: [type, title, status]

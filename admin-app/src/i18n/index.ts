@@ -5,6 +5,10 @@ import de from './de';
 import en from './en';
 // Texts of the pages of bundled plugins live in their own files, so they do not collide with the core texts
 import enterpriseSearch from './enterpriseSearch';
+// Tabs of the article page with their own files (C3c4 categories, C3c5 images)
+import articleCategoriesImages from './articleCategoriesImages';
+// Variants of the article page (C3c6)
+import articleVariants from './articleVariants';
 // Tabs of the article page with their own endpoints (C3c7 to C3c9)
 import articleTabs from './articleTabs';
 
@@ -23,7 +27,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, hqSearch: enterpriseSearch.de, articleTabs: articleTabs.de },
-    en: { ...en, hqSearch: enterpriseSearch.en, articleTabs: articleTabs.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en },
   },
 });

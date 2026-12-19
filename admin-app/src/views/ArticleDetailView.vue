@@ -5,20 +5,23 @@
 <script setup lang="ts">
 // Article page (C3c2 master data, C3c3 prices, preview): master data of the article and its main variant, prices
 // per customer group with graduated prices, free text fields; price history and lowest price of the last 30 days
-// (R7) read only. Creating and duplicating. Variants, images, categories and the other tabs of the Ext JS module
-// stay in the classic module (link in the header). Saves through PUT/POST /v1/articles.
+// (R7) read only. Creating and duplicating. Categories and images in their own cards (C3c4, C3c5), variants and
+// configurator in VariantsTab (C3c6), properties, cross-selling and legal information in their own cards (C3c7 to
+// C3c9). The other tabs of the Ext JS module stay in the classic module (link in the
+// header). Saves through PUT/POST /v1/articles.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { mdiDelete, mdiPlus } from '@mdi/js';
 import { ApiError } from '../api/client';
 import type { ArticleDetail, ArticleFormOptions, ArticlePriceHistory, FieldValue } from '../api/types';
-import {
-  addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, percentOf, priceErrors, priceFromPercent, priceWarnings,
-  priceState, pricesBody, removeRow, rowTo, splitErrors, type ArticleEdit, type PriceEdit, type PriceRowEdit,
-} from '../articleDetail';
+import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, type ArticleEdit, type PriceEdit } from '../articleDetail';
 import ConfigForm from '../components/ConfigForm.vue';
-// Tabs with their own endpoints and save buttons (C3c7 to C3c9)
+import ArticlePriceEditor from '../components/article/ArticlePriceEditor.vue';
+import VariantsTab from '../components/article/VariantsTab.vue';
+// C3c4 categories and C3c5 images: own cards with their own save
+import ArticleCategoriesTab from '../components/article/ArticleCategoriesTab.vue';
+import ArticleImagesTab from '../components/article/ArticleImagesTab.vue';
+// C3c7 to C3c9 properties, cross-selling, legal information: own cards with their own save
 import { withoutLegalAttributes } from '../articleTabs';
 import ArticleCrossSellingTab from '../components/article/ArticleCrossSellingTab.vue';
 import ArticleLegalTab from '../components/article/ArticleLegalTab.vue';
@@ -37,6 +40,13 @@ const router = useRouter();
 const session = useSessionStore();
 
 const options = ref<ArticleFormOptions | null>(null);
+
+// C3c4/C3c5: the cards save on their own and return the new change time of the article
+function partSaved(changed: string | null): void {
+  if (article.value) {
+    article.value.changed = changed;
+  }
+}
 const article = ref<ArticleDetail | null>(null);
 const edit = ref<ArticleEdit>(editState(null, locale.value));
 const original = ref<Record<string, unknown> | null>(null);
@@ -46,7 +56,6 @@ const attributeValues = ref<Record<string, FieldValue>>({});
 const history = ref<ArticlePriceHistory | null>(null);
 const errors = ref<{ article: Record<string, string>; attributes: Record<string, string>; prices: Record<string, string> }>({ article: {}, attributes: {}, prices: {} });
 const numberCode = ref<string | null>(null);
-const priceTab = ref<string | null>(null);
 const loading = ref(false);
 const saving = ref(false);
 const duplicating = ref(false);
@@ -59,7 +68,6 @@ const canSave = computed(() => creating.value || (article.value?.canSave ?? fals
 const groups = computed(() => options.value?.customerGroups ?? []);
 const groupOrder = computed(() => groups.value.map((group) => group.key));
 const requiredGroups = computed(() => groups.value.filter((group) => group.requiresPrices).map((group) => group.key));
-const fallbackGroup = computed(() => groups.value.find((group) => group.requiresPrices) ?? groups.value[0] ?? null);
 const taxRate = computed(() => options.value?.taxes.find((tax) => tax.id === edit.value.taxId)?.rate ?? article.value?.taxRate ?? 0);
 const body = computed(() => (options.value ? articleBody(edit.value, options.value.suppliers) : {}));
 const changes = computed(() => changedFields(creating.value ? null : original.value, body.value));
@@ -74,7 +82,6 @@ const attributeChanges = computed(() => changedValues(attributeFields.value, att
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
 const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...localPriceErrors.value }));
-const shownPriceWarnings = computed(() => priceWarnings(prices.value));
 const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
 
 const supplierItems = computed(() => (options.value?.suppliers ?? []).map((supplier) => ({ title: supplier.name, value: supplier.id })));
@@ -117,10 +124,6 @@ function variantError(field: string): string[] {
   return errorText(errors.value.article[`mainVariant.${field}`], field === 'number' ? 'article.numberError' : 'article.error');
 }
 
-function priceError(group: string, index: number, field: keyof PriceRowEdit): string[] {
-  return errorText(shownPriceErrors.value[`${group}.${index}.${field}`], 'article.priceError');
-}
-
 function problemText(error: unknown): string {
   if (error instanceof ApiError && error.problem.status === 403) {
     return t('article.forbidden');
@@ -141,7 +144,6 @@ function apply(data: ArticleDetail): void {
   errors.value = { article: {}, attributes: {}, prices: {} };
   numberCode.value = null;
   editorKey.value += 1;
-  priceTab.value ??= groupOrder.value[0] ?? null;
 }
 
 async function loadHistory(): Promise<void> {
@@ -156,23 +158,12 @@ async function loadHistory(): Promise<void> {
   }
 }
 
-// Tabs C3c7 to C3c9: a new key loads them again after reloading the page
-const tabKey = ref(0);
-
-/** A tab saved: the article has a new time of the change, the main form must send it. */
-function tabSaved(changed: string | null): void {
-  if (article.value) {
-    article.value = { ...article.value, changed: changed ?? article.value.changed };
-  }
-}
-
 async function load(): Promise<void> {
   loading.value = true;
   message.value = null;
   conflict.value = false;
   article.value = null;
   history.value = null;
-  tabKey.value += 1;
   try {
     options.value ??= await session.api().get<ArticleFormOptions>('/articles/form-options');
     if (creating.value) {
@@ -185,7 +176,6 @@ async function load(): Promise<void> {
       originalPrices.value = '[]';
       attributeValues.value = initialValues(attributeFormFields(options.value.attributes.fields, {}));
       errors.value = { article: {}, attributes: {}, prices: {} };
-      priceTab.value = groupOrder.value[0] ?? null;
       editorKey.value += 1;
     } else {
       apply(await session.api().get<ArticleDetail>(`/articles/${props.id}`));
@@ -243,7 +233,10 @@ async function save(force = false): Promise<void> {
   }
 }
 
-/** Copies the article (without variants) and opens the copy, as "Duplizieren" in the Ext JS module. */
+/**
+ * Copies the article and opens the copy, as "Duplizieren" in the Ext JS module. Articles with variants: the copy gets
+ * the configurator; its variants are generated again (C3c6).
+ */
 async function duplicate(): Promise<void> {
   if (!article.value) {
     return;
@@ -254,11 +247,10 @@ async function duplicate(): Promise<void> {
     const copy = await session.api().post<ArticleDetail>(`/articles/${article.value.id}/duplicate`, {});
     apply(copy);
     await router.push({ name: 'article', params: { id: String(copy.id) } });
-    message.value = { type: 'success', text: t('article.duplicated', { number: copy.mainVariant?.number ?? '' }) };
+    message.value = { type: 'success', text: t(copy.configurator ? 'article.duplicatedConfigurator' : 'article.duplicated', { number: copy.mainVariant?.number ?? '' }) };
     void loadHistory();
   } catch (error) {
-    const code = error instanceof ApiError ? error.problem.code : undefined;
-    message.value = { type: 'error', text: code === 'configurator' ? t('article.duplicateConfigurator') : problemText(error) };
+    message.value = { type: 'error', text: problemText(error) };
   } finally {
     duplicating.value = false;
   }
@@ -287,52 +279,25 @@ watch(() => edit.value.mainVariant.number, (number) => {
 });
 onBeforeUnmount(() => clearTimeout(numberTimer));
 
-function setRows(group: string, rows: PriceRowEdit[]): void {
-  const next = { ...prices.value };
-  if (rows.length === 0) {
-    delete next[group];
-  } else {
-    next[group] = rows;
-  }
-  prices.value = next;
-}
-
-function updateRow(group: string, index: number, field: keyof PriceRowEdit, value: string): void {
-  const rows = (prices.value[group] ?? []).map((row) => ({ ...row }));
-  const row = rows[index];
-  if (!row) {
-    return;
-  }
-  row[field] = value;
-  // As the price grid of the Ext JS module: discount and price of a step follow each other (against the first row)
-  if (index > 0 && field === 'price') {
-    const percent = percentOf(rows, index);
-    row.percent = percent === null || percent === 0 ? '' : amountInput(percent, locale.value);
-  } else if (index > 0 && field === 'percent') {
-    const percent = Number(value.replace(',', '.'));
-    const price = value.trim() !== '' && Number.isFinite(percent) ? priceFromPercent(rows, percent) : null;
-    if (price !== null) {
-      row.price = amountInput(price, locale.value);
-    }
-  }
-  setRows(group, rows);
-}
-
-function amountHint(group: string, value: string): string | undefined {
-  const taxInput = groups.value.find((item) => item.key === group)?.taxInput ?? false;
-  const other = otherAmount(value, taxInput, taxRate.value);
-  if (other === null) {
-    return undefined;
-  }
-  return t(taxInput ? 'article.netHint' : 'article.grossHint', { amount: amountInput(other, locale.value) });
-}
-
 function formatAmount(value: number | null): string {
   return value === null ? '–' : new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }
 
 function dateTime(value: string | null): string {
   return value ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '–';
+}
+
+// Variants (C3c6): changes of the main variant or the configurator change the article; reload it when nothing on
+// the page is unsaved, otherwise the next save reports the conflict as usual
+async function variantsChanged(): Promise<void> {
+  if (!article.value || dirty.value || saving.value) {
+    return;
+  }
+  try {
+    apply(await session.api().get<ArticleDetail>(`/articles/${article.value.id}`));
+  } catch {
+    // the page keeps its data; saving reports a conflict
+  }
 }
 
 watch(() => props.id, (id) => {
@@ -353,7 +318,7 @@ onMounted(load);
       <v-spacer />
       <v-btn variant="text" :to="{ name: 'articles' }">{{ t('article.back') }}</v-btn>
       <v-btn v-if="classicLink" variant="text" :to="classicLink">{{ t('article.classic') }}</v-btn>
-      <v-btn v-if="article && canSave && !article.configurator" variant="tonal" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
+      <v-btn v-if="article && canSave" variant="tonal" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
       <v-btn v-if="canSave" color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
     </div>
 
@@ -454,117 +419,7 @@ onMounted(load);
           <v-card :title="t('article.prices')" class="mb-4">
             <v-card-text>
               <p class="text-body-2 mb-2">{{ t('article.pricesIntro') }}</p>
-              <v-tabs v-model="priceTab" density="compact" show-arrows>
-                <v-tab v-for="group in groups" :key="group.key" :value="group.key">
-                  {{ group.name }}
-                  <v-icon v-if="shownPriceErrors[group.key] || Object.keys(shownPriceErrors).some((key) => key.startsWith(`${group.key}.`))" color="error" size="small" class="ms-1" icon="$error" :aria-label="t('article.pricesHaveErrors')" />
-                </v-tab>
-              </v-tabs>
-              <v-window v-model="priceTab" class="mt-3">
-                <v-window-item v-for="group in groups" :key="group.key" :value="group.key">
-                  <p class="text-body-2 mb-2">
-                    {{ group.taxInput ? t('article.pricesGross', { rate: taxRate }) : t('article.pricesNet') }}
-                  </p>
-                  <template v-if="(prices[group.key] ?? []).length > 0">
-                    <v-table density="compact" class="price-table">
-                      <caption class="d-sr-only">{{ t('article.priceTable', { group: group.name }) }}</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">{{ t('article.from') }}</th>
-                          <th scope="col">{{ t('article.to') }}</th>
-                          <th scope="col">{{ t('article.price') }}</th>
-                          <th scope="col">{{ t('article.pseudoPrice') }}</th>
-                          <th scope="col">{{ t('article.percent') }}</th>
-                          <th scope="col">{{ t('article.regulationPrice') }}</th>
-                          <th scope="col"><span class="d-sr-only">{{ t('article.actions') }}</span></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="(row, index) in prices[group.key]" :key="index">
-                          <td>
-                            <v-text-field
-                              :model-value="row.from"
-                              :label="t('article.from')"
-                              :readonly="index === 0"
-                              inputmode="numeric"
-                              density="compact"
-                              :error-messages="priceError(group.key, index, 'from')"
-                              @update:model-value="updateRow(group.key, index, 'from', $event)"
-                            />
-                          </td>
-                          <td class="text-no-wrap">{{ rowTo(prices[group.key]!, index) ?? t('article.any') }}</td>
-                          <td>
-                            <v-text-field
-                              :model-value="row.price"
-                              :label="t('article.price')"
-                              inputmode="decimal"
-                              density="compact"
-                              :hint="amountHint(group.key, row.price)"
-                              persistent-hint
-                              :error-messages="priceError(group.key, index, 'price')"
-                              @update:model-value="updateRow(group.key, index, 'price', $event)"
-                            />
-                            <!-- Hint as text, not only colour; saving stays possible (decided 19.12.2026) -->
-                            <div v-if="shownPriceWarnings[`${group.key}.${index}`] !== undefined" class="text-caption text-warning mt-1">
-                              {{ t('article.priceNotLower', { from: shownPriceWarnings[`${group.key}.${index}`] }) }}
-                            </div>
-                          </td>
-                          <td>
-                            <v-text-field
-                              :model-value="row.pseudoPrice"
-                              :label="t('article.pseudoPrice')"
-                              inputmode="decimal"
-                              density="compact"
-                              :error-messages="priceError(group.key, index, 'pseudoPrice')"
-                              @update:model-value="updateRow(group.key, index, 'pseudoPrice', $event)"
-                            />
-                          </td>
-                          <td>
-                            <v-text-field
-                              :model-value="row.percent"
-                              :label="t('article.percent')"
-                              inputmode="decimal"
-                              density="compact"
-                              :error-messages="priceError(group.key, index, 'percent')"
-                              @update:model-value="updateRow(group.key, index, 'percent', $event)"
-                            />
-                          </td>
-                          <td>
-                            <v-text-field
-                              :model-value="row.regulationPrice"
-                              :label="t('article.regulationPrice')"
-                              inputmode="decimal"
-                              density="compact"
-                              :error-messages="priceError(group.key, index, 'regulationPrice')"
-                              @update:model-value="updateRow(group.key, index, 'regulationPrice', $event)"
-                            />
-                          </td>
-                          <td>
-                            <v-btn
-                              v-if="canSave && (index > 0 || (!group.requiresPrices && prices[group.key]!.length === 1))"
-                              :icon="mdiDelete"
-                              variant="text"
-                              size="small"
-                              :aria-label="t('article.removeRow', { from: row.from })"
-                              @click="setRows(group.key, removeRow(prices[group.key]!, index))"
-                            />
-                          </td>
-                        </tr>
-                      </tbody>
-                    </v-table>
-                    <v-btn v-if="canSave" variant="tonal" size="small" class="mt-2" :prepend-icon="mdiPlus" @click="setRows(group.key, addRow(prices[group.key]!))">{{ t('article.addRow') }}</v-btn>
-                  </template>
-                  <template v-else>
-                    <v-alert :type="group.requiresPrices ? 'error' : 'info'" variant="tonal" density="compact">
-                      {{ group.requiresPrices ? t('article.pricesRequired') : t('article.noOwnPrices', { group: fallbackGroup?.name ?? '' }) }}
-                    </v-alert>
-                    <v-btn v-if="canSave" variant="tonal" size="small" class="mt-2" :prepend-icon="mdiPlus" @click="setRows(group.key, fallbackGroup && fallbackGroup.key !== group.key && prices[fallbackGroup.key] ? copyRows(prices[fallbackGroup.key]) : addRow([]))">
-                      {{ t('article.ownPrices') }}
-                    </v-btn>
-                  </template>
-                  <div v-if="shownPriceErrors[group.key]" class="text-error text-body-2 mt-2" role="alert">{{ errorText(shownPriceErrors[group.key], 'article.priceError')[0] }}</div>
-                </v-window-item>
-              </v-window>
+              <ArticlePriceEditor v-model="prices" :groups="groups" :tax-rate="taxRate" :errors="shownPriceErrors" :can-save="canSave" />
             </v-card-text>
           </v-card>
 
@@ -646,12 +501,13 @@ onMounted(load);
             </v-card-text>
           </v-card>
         </v-form>
-
-        <!-- Tabs with their own endpoints and save buttons (C3c7 to C3c9); "changed" stays in step with the article -->
         <template v-if="article && !creating">
-          <ArticlePropertiesTab :key="`properties-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
-          <ArticleCrossSellingTab :key="`cross-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
-          <ArticleLegalTab :key="`legal-${article.id}-${tabKey}`" :article-id="article.id" :changed="article.changed" @saved="tabSaved" @reload="load" />
+          <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <!-- C3c7 to C3c9 -->
+          <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
         </template>
       </v-col>
 
@@ -718,16 +574,23 @@ onMounted(load);
         </v-card>
       </v-col>
     </v-row>
+
+    <!-- Variants and configurator (C3c6) -->
+    <VariantsTab
+      v-if="options && article"
+      :key="article.id"
+      :article-id="article.id"
+      :options="options"
+      :can-save="article.canSave"
+      :tax-rate="taxRate"
+      :article-dirty="dirty"
+      @article-changed="variantsChanged"
+    />
   </ShellLayout>
 </template>
 
 <style scoped>
 :deep(.v-card-title) {
   white-space: normal;
-}
-.price-table td {
-  vertical-align: top;
-  padding-top: 8px !important;
-  min-width: 110px;
 }
 </style>

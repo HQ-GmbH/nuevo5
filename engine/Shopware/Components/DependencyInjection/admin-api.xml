@@ -231,6 +231,52 @@
             <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
             <argument type="service" id="shopware_attribute.data_persister"/>
             <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Variants of an article (step C3c6): configurator through the models, variants through the REST resources -->
+        <service id="Nuevo5\AdminApi\Article\ArticleConfigurator" class="Nuevo5\AdminApi\Article\ArticleConfigurator">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleConfiguratorController" class="Nuevo5\AdminApi\Controller\ArticleConfiguratorController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleVariantController" class="Nuevo5\AdminApi\Controller\ArticleVariantController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <argument type="service" id="shopware_attribute.data_loader"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article categories (step C3c4): saving through the article resource; s_articles_categories_ro stays with the core -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleCategoryController" class="Nuevo5\AdminApi\Controller\ArticleCategoryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article images (step C3c5): uploads through the media model of the core, saving through the article resource -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleImageController" class="Nuevo5\AdminApi\Controller\ArticleImageController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
+            <argument type="service" id="corelogger"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -250,14 +296,6 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
             <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
-            <tag name="nuevo5.admin_api.controller"/>
-        </service>
-
-        <service id="Nuevo5\AdminApi\Controller\ArticleMediaController" class="Nuevo5\AdminApi\Controller\ArticleMediaController">
-            <argument type="service" id="dbal_connection"/>
-            <argument type="service" id="models"/>
-            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
-            <argument type="service" id="thumbnail_manager"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

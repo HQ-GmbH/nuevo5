@@ -98,7 +98,7 @@ const de = {
     noUploadRight: 'Zum Hochladen fehlt das Recht „Medienverwaltung: hochladen“.',
     close: 'Schließen',
     album: 'Album',
-    size: 'Größe',
+    created: 'Angelegt',
     preview: 'Vorschau von {name}',
     error: {
       extension: 'Diese Dateiendung ist in der Medienverwaltung gesperrt.',
@@ -248,7 +248,7 @@ const en: typeof de = {
     noUploadRight: 'The privilege "media manager: upload" is missing.',
     close: 'Close',
     album: 'Album',
-    size: 'Size',
+    created: 'Created',
     preview: 'Preview of {name}',
     error: {
       extension: 'This file extension is blocked in the media manager.',
