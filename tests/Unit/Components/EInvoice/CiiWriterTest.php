@@ -163,6 +163,71 @@ class CiiWriterTest extends TestCase
         static::assertSame('20270115', $this->text($xpath, '//ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString[@format="102"]'));
     }
 
+    public function testCancellationIsCreditNoteWithReferenceToTheInvoice(): void
+    {
+        $xpath = $this->write(SampleInvoices::cancellation());
+
+        static::assertSame('381', $this->text($xpath, '//rsm:ExchangedDocument/ram:TypeCode'));
+        static::assertSame('20001', $this->text($xpath, '//ram:InvoiceReferencedDocument/ram:IssuerAssignedID'));
+        static::assertSame('29.05', $this->text($xpath, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount'));
+    }
+
+    public function testReverseChargeHasCategoryAeWithExemptionReason(): void
+    {
+        $xpath = $this->write(SampleInvoices::reverseCharge(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame('AE', $this->text($xpath, '//ram:IncludedSupplyChainTradeLineItem[1]//ram:ApplicableTradeTax/ram:CategoryCode'));
+        $tax = '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode="AE"]/';
+        static::assertSame('Steuerschuldnerschaft des Leistungsempfängers', $this->text($xpath, $tax . 'ram:ExemptionReason'));
+        static::assertSame('0.00', $this->text($xpath, $tax . 'ram:CalculatedAmount'));
+        static::assertSame('9000.00', $this->text($xpath, $tax . 'ram:BasisAmount'));
+        static::assertSame('0.00', $this->text($xpath, $tax . 'ram:RateApplicablePercent'));
+        static::assertSame('3.80', $this->text($xpath, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount[@currencyID="EUR"]'));
+    }
+
+    public function testForeignCurrencyHasTaxTotalInEuro(): void
+    {
+        $xpath = $this->write(SampleInvoices::foreignCurrency(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame('USD', $this->text($xpath, '//ram:ApplicableHeaderTradeSettlement/ram:InvoiceCurrencyCode'));
+        static::assertSame('EUR', $this->text($xpath, '//ram:ApplicableHeaderTradeSettlement/ram:TaxCurrencyCode'));
+        $sum = '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/';
+        static::assertSame('19.00', $this->text($xpath, $sum . 'ram:TaxTotalAmount[@currencyID="USD"]'));
+        static::assertSame('17.55', $this->text($xpath, $sum . 'ram:TaxTotalAmount[@currencyID="EUR"]'));
+        static::assertSame(
+            ['PaymentReference', 'TaxCurrencyCode', 'InvoiceCurrencyCode', 'SpecifiedTradeSettlementPaymentMeans', 'ApplicableTradeTax',
+                'SpecifiedTradePaymentTerms', 'SpecifiedTradeSettlementHeaderMonetarySummation'],
+            $this->children($xpath, '//ram:ApplicableHeaderTradeSettlement')
+        );
+        static::assertSame(
+            ['LineTotalAmount', 'TaxBasisTotalAmount', 'TaxTotalAmount', 'TaxTotalAmount', 'GrandTotalAmount', 'DuePayableAmount'],
+            $this->children($xpath, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation')
+        );
+    }
+
+    public function testEuroInvoiceHasNoTaxCurrency(): void
+    {
+        $xpath = $this->write(SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG));
+
+        static::assertSame(0, $this->countNodes($xpath, '//ram:TaxCurrencyCode'));
+        static::assertSame(1, $this->countNodes($xpath, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount'));
+        static::assertSame(0, $this->countNodes($xpath, '//ram:TotalPrepaidAmount'));
+    }
+
+    public function testPaidInvoiceHasPrepaidAmountAndNothingDue(): void
+    {
+        $xpath = $this->write(SampleInvoices::paid());
+
+        $sum = '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/';
+        static::assertSame('59.50', $this->text($xpath, $sum . 'ram:GrandTotalAmount'));
+        static::assertSame('59.50', $this->text($xpath, $sum . 'ram:TotalPrepaidAmount'));
+        static::assertSame('0.00', $this->text($xpath, $sum . 'ram:DuePayableAmount'));
+        static::assertSame(
+            ['LineTotalAmount', 'TaxBasisTotalAmount', 'TaxTotalAmount', 'GrandTotalAmount', 'TotalPrepaidAmount', 'DuePayableAmount'],
+            $this->children($xpath, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation')
+        );
+    }
+
     public function testRoundingAmountIsWrittenWhenTheShopTotalDiffers(): void
     {
         $sample = SampleInvoices::publicBuyer();

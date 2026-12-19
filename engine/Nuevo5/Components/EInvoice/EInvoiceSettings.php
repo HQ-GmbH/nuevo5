@@ -19,10 +19,24 @@ declare(strict_types=1);
 namespace Nuevo5\Components\EInvoice;
 
 /**
- * Settings of the e-invoice (Basic settings > Shop settings > E-Rechnung, migration 3090), per shop.
+ * Settings of the e-invoice (Basic settings > Shop settings > E-Rechnung, migrations 3090 and 3095), per shop.
  */
 final class EInvoiceSettings
 {
+    /**
+     * Values of "reverseChargeTaxFree": which tax-free orders are invoiced with category AE (reverse charge,
+     * section 13b UStG) instead of E (country of the seller) or K (other EU countries)
+     */
+    public const REVERSE_CHARGE_OFF = 'off';
+
+    public const REVERSE_CHARGE_DOMESTIC = 'domestic';
+
+    public const REVERSE_CHARGE_EU = 'eu';
+
+    public const REVERSE_CHARGE_ALL = 'all';
+
+    public const REVERSE_CHARGE_MODES = [self::REVERSE_CHARGE_OFF, self::REVERSE_CHARGE_DOMESTIC, self::REVERSE_CHARGE_EU, self::REVERSE_CHARGE_ALL];
+
     /**
      * Names of the settings in s_core_config_elements, by property.
      */
@@ -48,8 +62,15 @@ final class EInvoiceSettings
         'reasonIntraCommunity' => 'nuevo5EInvoiceReasonIntraCommunity',
         'reasonExport' => 'nuevo5EInvoiceReasonExport',
         'reasonExempt' => 'nuevo5EInvoiceReasonExempt',
+        'zugferdPdf' => 'nuevo5EInvoiceZugferdPdf',
+        'reverseChargeTaxIds' => 'nuevo5EInvoiceReverseChargeTaxIds',
+        'reverseChargeTaxFree' => 'nuevo5EInvoiceReverseChargeTaxFree',
+        'reasonReverseCharge' => 'nuevo5EInvoiceReasonReverseCharge',
     ];
 
+    /**
+     * @param list<int> $reverseChargeTaxIds
+     */
     public function __construct(
         public readonly bool $active = false,
         public readonly string $format = Invoice::FORMAT_XRECHNUNG,
@@ -72,6 +93,13 @@ final class EInvoiceSettings
         public readonly string $reasonIntraCommunity = '',
         public readonly string $reasonExport = '',
         public readonly string $reasonExempt = '',
+        // Embed the XML (profile EN 16931) into the PDF of the document (ZUGFeRD/Factur-X, PDF/A-3)
+        public readonly bool $zugferdPdf = false,
+        // Taxes (s_core_tax.id) whose positions are invoiced with category AE (reverse charge); empty: none
+        public readonly array $reverseChargeTaxIds = [],
+        public readonly string $reverseChargeTaxFree = self::REVERSE_CHARGE_OFF,
+        // BT-120 for category AE; section 14a (5) UStG requires "Steuerschuldnerschaft des Leistungsempfängers"
+        public readonly string $reasonReverseCharge = '',
     ) {
     }
 
@@ -84,6 +112,16 @@ final class EInvoiceSettings
             ? trim((string) $values[self::ELEMENTS[$property]])
             : '';
         $format = $text('format');
+        $reverseChargeTaxFree = $text('reverseChargeTaxFree');
+        $taxIds = $values[self::ELEMENTS['reverseChargeTaxIds']] ?? [];
+        if (\is_scalar($taxIds)) {
+            $taxIds = explode(',', (string) $taxIds);
+        }
+        $taxIds = \is_array($taxIds) ? $taxIds : [];
+        $taxIds = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => \is_scalar($id) ? (int) trim((string) $id) : 0, $taxIds),
+            static fn (int $id): bool => $id > 0
+        )));
 
         return new self(
             active: (bool) ($values[self::ELEMENTS['active']] ?? false),
@@ -107,6 +145,10 @@ final class EInvoiceSettings
             reasonIntraCommunity: $text('reasonIntraCommunity'),
             reasonExport: $text('reasonExport'),
             reasonExempt: $text('reasonExempt'),
+            zugferdPdf: (bool) ($values[self::ELEMENTS['zugferdPdf']] ?? false),
+            reverseChargeTaxIds: $taxIds,
+            reverseChargeTaxFree: \in_array($reverseChargeTaxFree, self::REVERSE_CHARGE_MODES, true) ? $reverseChargeTaxFree : self::REVERSE_CHARGE_OFF,
+            reasonReverseCharge: $text('reasonReverseCharge'),
         );
     }
 }

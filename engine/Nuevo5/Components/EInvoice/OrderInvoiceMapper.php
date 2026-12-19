@@ -25,7 +25,7 @@ use Exception;
 use Nuevo5\Math\Rounding;
 
 /**
- * Maps the data of a shop document (invoice or credit note, as prepared by Shopware_Models_Document_Order) to an
+ * Maps the data of a shop document (invoice, credit note or cancellation invoice, as prepared by Shopware_Models_Document_Order) to an
  * e-invoice. Works on plain arrays, so it can be tested without a database.
  *
  * - Positions with a positive or zero net amount become invoice lines; negative positions (vouchers, discounts)
@@ -35,6 +35,15 @@ use Nuevo5\Math\Rounding;
  * - VAT category: S for taxed positions, Z for 0 %; tax-free orders become K (EU country with VAT ID, intra-community
  *   supply), G (country outside the EU, export) or E (same country as the seller, exempt), each with the exemption
  *   reason from the settings.
+ * - Reverse charge (AE, section 13b UStG) only with the settings: positions whose tax is selected in
+ *   "reverseChargeTaxIds", and tax-free orders in the country of the seller and/or other EU countries according to
+ *   "reverseChargeTaxFree". Without these settings nothing changes.
+ * - Credit notes and cancellation invoices (Stornorechnung) are credit notes (381) with positive amounts and refer to
+ *   the last invoice of the order (BT-25, BT-26).
+ * - Orders in another currency than EUR: VAT total also in EUR (BT-6, BT-111) with the currency factor stored at the
+ *   order (s_order.currencyFactor, relative to the default currency of the shop, which must be EUR).
+ * - Invoices of orders with the payment status "completely paid": the total is given as paid (BT-113), the amount
+ *   due is 0.
  */
 class OrderInvoiceMapper
 {
@@ -47,6 +56,16 @@ class OrderInvoiceMapper
     ];
 
     /**
+     * VAT accounting currency (BT-6) for invoices in other currencies: the tax amount is also stated in euro
+     */
+    public const TAX_CURRENCY = 'EUR';
+
+    /**
+     * s_core_states: payment status "completely paid"
+     */
+    public const PAYMENT_STATUS_COMPLETELY_PAID = 12;
+
+    /**
      * @param array<mixed>       $order     row of s_order (with "taxfree", "invoice_amount", "ordernumber", ...)
      * @param list<array<mixed>> $positions processed positions of Shopware_Models_Document_Order
      * @param array<mixed>       $billing   billing address with "country" => ["countryiso" => ...]
@@ -54,7 +73,8 @@ class OrderInvoiceMapper
      * @param array<mixed>       $customer  row of s_user ("email", "customernumber")
      * @param array<mixed>       $document  "typeKey", "number", "date" and optionally "deliveryDate", "comment",
      *                                      "shippingIncluded", "precedingInvoiceNumber", "precedingInvoiceDate",
-     *                                      "buyerReference"
+     *                                      "buyerReference", "baseCurrency" (default currency of the shop, the
+     *                                      reference of s_order.currencyFactor; default EUR)
      */
     public function map(
         array $order,
@@ -67,6 +87,7 @@ class OrderInvoiceMapper
     ): Invoice {
         $buyerCountry = self::countryIso($billing);
         [$category, $exemptionReasons] = $this->taxFreeCategory((bool) ($order['taxfree'] ?? false), $buyerCountry, $settings);
+        $exemptionReasons[TaxCategory::REVERSE_CHARGE] = $settings->reasonReverseCharge;
 
         $lines = [];
         $allowances = [];
@@ -76,7 +97,11 @@ class OrderInvoiceMapper
                 continue;
             }
             $rate = $category === null ? (float) ($position['tax'] ?? 0) : 0.0;
-            $lineCategory = $category ?? ($rate > 0 ? TaxCategory::STANDARD : TaxCategory::ZERO);
+            $lineCategory = $category ?? match (true) {
+                self::isReverseChargeTax($position, $settings) => TaxCategory::REVERSE_CHARGE,
+                $rate > 0 => TaxCategory::STANDARD,
+                default => TaxCategory::ZERO,
+            };
             $netCents = self::cents((float) ($position['amount_netto'] ?? 0));
             $name = self::text($position['name'] ?? '');
 
@@ -121,7 +146,13 @@ class OrderInvoiceMapper
         $deliveryDate = self::date($document['deliveryDate'] ?? '') ?? $issueDate;
         $buyerReference = trim((string) ($document['buyerReference'] ?? ''));
         $orderNumber = self::text($order['ordernumber'] ?? '');
-        $creditNote = \in_array($document['typeKey'] ?? '', ['credit', 'cancellation'], true);
+        $cancellation = ($document['typeKey'] ?? '') === 'cancellation';
+        $creditNote = $cancellation || ($document['typeKey'] ?? '') === 'credit';
+        $currency = strtoupper(self::text($order['currency'] ?? 'EUR'));
+        $expectedPayable = abs(self::cents((float) ($order['invoice_amount'] ?? 0)));
+        $paid = !$creditNote && (int) ($order['cleared'] ?? 0) === self::PAYMENT_STATUS_COMPLETELY_PAID;
+        $baseCurrency = strtoupper(self::text($document['baseCurrency'] ?? self::TAX_CURRENCY));
+        $currencyFactor = (float) ($order['currencyFactor'] ?? 0);
 
         $seller = new Party(
             name: $settings->sellerName,
@@ -138,11 +169,17 @@ class OrderInvoiceMapper
         );
 
         return new Invoice(
-            format: $buyerReference !== '' ? Invoice::FORMAT_XRECHNUNG : $settings->format,
+            // Customers with Leitweg-ID always get an XRechnung (pure XML). Otherwise, with the ZUGFeRD PDF the XML is
+            // written in the profile EN 16931, so the embedded and the separate XML are the same.
+            format: match (true) {
+                $buyerReference !== '' => Invoice::FORMAT_XRECHNUNG,
+                $settings->zugferdPdf => Invoice::FORMAT_EN16931,
+                default => $settings->format,
+            },
             typeCode: $creditNote ? Invoice::TYPE_CREDIT_NOTE : Invoice::TYPE_INVOICE,
             number: self::text($document['number'] ?? ''),
             issueDate: $issueDate,
-            currency: strtoupper(self::text($order['currency'] ?? 'EUR')),
+            currency: $currency,
             seller: $seller,
             buyer: $this->party($billing, $customer, true),
             lines: $lines,
@@ -160,7 +197,11 @@ class OrderInvoiceMapper
             accountName: $settings->accountName !== '' ? $settings->accountName : $settings->sellerName,
             paymentReference: $creditNote ? '' : self::text($document['number'] ?? ''),
             note: self::text($document['comment'] ?? ''),
-            expectedPayableCents: abs(self::cents((float) ($order['invoice_amount'] ?? 0))),
+            expectedPayableCents: $expectedPayable,
+            taxCurrency: $currency !== self::TAX_CURRENCY ? self::TAX_CURRENCY : '',
+            taxCurrencyFactor: $currency !== self::TAX_CURRENCY && $baseCurrency === self::TAX_CURRENCY && $currencyFactor > 0 ? $currencyFactor : 0.0,
+            paidCents: $paid ? $expectedPayable : 0,
+            cancellation: $cancellation,
         );
     }
 
@@ -173,6 +214,25 @@ class OrderInvoiceMapper
     public static function isBusinessCustomer(array $billing, string $buyerReference): bool
     {
         return $buyerReference !== '' || trim((string) ($billing['company'] ?? '')) !== '';
+    }
+
+    /**
+     * Whether a position of a taxed order falls under reverse charge: its tax (s_order_details.taxID, otherwise the
+     * tax of the product) is selected in the setting "reverseChargeTaxIds". Without the setting never.
+     *
+     * @param array<mixed> $position
+     */
+    public static function isReverseChargeTax(array $position, EInvoiceSettings $settings): bool
+    {
+        if ($settings->reverseChargeTaxIds === []) {
+            return false;
+        }
+        $taxId = (int) ($position['taxID'] ?? 0);
+        if ($taxId <= 0) {
+            $taxId = (int) ($position['articleTaxID'] ?? 0);
+        }
+
+        return $taxId > 0 && \in_array($taxId, $settings->reverseChargeTaxIds, true);
     }
 
     /**
@@ -189,8 +249,11 @@ class OrderInvoiceMapper
     }
 
     /**
-     * @return array{0: ?string, 1: array<string, string>} category for all positions of a tax-free order (null if
-     *                                                     the order is taxed) and the exemption reasons
+     * Category for all positions of a tax-free order: E in the country of the seller, K in other EU countries, G
+     * outside the EU. With the setting "reverseChargeTaxFree" AE (reverse charge) instead of E and/or K.
+     *
+     * @return array{0: ?string, 1: array<string, string>} category (null if the order is taxed) and the exemption
+     *                                                     reasons
      */
     private function taxFreeCategory(bool $taxFree, string $buyerCountry, EInvoiceSettings $settings): array
     {
@@ -202,11 +265,22 @@ class OrderInvoiceMapper
         if (!$taxFree) {
             return [null, $reasons];
         }
+        $reverseCharge = $settings->reverseChargeTaxFree;
         if ($buyerCountry === $settings->sellerCountry) {
-            return [TaxCategory::EXEMPT, $reasons];
+            return [
+                \in_array($reverseCharge, [EInvoiceSettings::REVERSE_CHARGE_DOMESTIC, EInvoiceSettings::REVERSE_CHARGE_ALL], true)
+                    ? TaxCategory::REVERSE_CHARGE
+                    : TaxCategory::EXEMPT,
+                $reasons,
+            ];
         }
         if (\in_array($buyerCountry, self::EU_COUNTRIES, true)) {
-            return [TaxCategory::INTRA_COMMUNITY, $reasons];
+            return [
+                \in_array($reverseCharge, [EInvoiceSettings::REVERSE_CHARGE_EU, EInvoiceSettings::REVERSE_CHARGE_ALL], true)
+                    ? TaxCategory::REVERSE_CHARGE
+                    : TaxCategory::INTRA_COMMUNITY,
+                $reasons,
+            ];
         }
 
         return [TaxCategory::EXPORT, $reasons];

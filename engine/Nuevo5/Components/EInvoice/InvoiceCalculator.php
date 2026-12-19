@@ -64,6 +64,9 @@ final class InvoiceCalculator
         $taxBasis = $lineTotal - $allowanceTotal;
         $grandTotal = $taxBasis + $taxTotal;
         $rounding = $invoice->expectedPayableCents === null ? 0 : $invoice->expectedPayableCents - $grandTotal;
+        $taxInTaxCurrency = $invoice->taxCurrency !== '' && $invoice->taxCurrencyFactor > 0
+            ? (int) Rounding::round($taxTotal / $invoice->taxCurrencyFactor)
+            : null;
 
         return new InvoiceTotals(
             $lineTotal,
@@ -72,8 +75,10 @@ final class InvoiceCalculator
             $taxTotal,
             $grandTotal,
             $rounding,
-            $grandTotal + $rounding,
-            $breakdown
+            $grandTotal + $rounding - $invoice->paidCents,
+            $breakdown,
+            $taxInTaxCurrency,
+            $invoice->paidCents
         );
     }
 

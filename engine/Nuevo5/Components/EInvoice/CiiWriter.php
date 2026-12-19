@@ -188,6 +188,9 @@ final class CiiWriter
         if ($invoice->paymentReference !== '') {
             $this->ram($settlement, 'PaymentReference', $invoice->paymentReference);
         }
+        if ($invoice->taxCurrency !== '') {
+            $this->ram($settlement, 'TaxCurrencyCode', $invoice->taxCurrency);
+        }
         $this->ram($settlement, 'InvoiceCurrencyCode', $invoice->currency);
 
         if ($invoice->iban !== '') {
@@ -237,10 +240,17 @@ final class CiiWriter
         }
         $this->ram($summation, 'TaxBasisTotalAmount', self::amount($totals->taxBasisCents));
         $this->ram($summation, 'TaxTotalAmount', self::amount($totals->taxTotalCents))->setAttribute('currencyID', $invoice->currency);
+        if ($invoice->taxCurrency !== '' && $totals->taxTotalInTaxCurrencyCents !== null) {
+            // BT-111 (BR-53)
+            $this->ram($summation, 'TaxTotalAmount', self::amount($totals->taxTotalInTaxCurrencyCents))->setAttribute('currencyID', $invoice->taxCurrency);
+        }
         if ($totals->roundingCents !== 0) {
             $this->ram($summation, 'RoundingAmount', self::amount($totals->roundingCents));
         }
         $this->ram($summation, 'GrandTotalAmount', self::amount($totals->grandTotalCents));
+        if ($totals->paidCents !== 0) {
+            $this->ram($summation, 'TotalPrepaidAmount', self::amount($totals->paidCents));
+        }
         $this->ram($summation, 'DuePayableAmount', self::amount($totals->duePayableCents));
 
         if ($invoice->precedingInvoiceNumber !== '') {

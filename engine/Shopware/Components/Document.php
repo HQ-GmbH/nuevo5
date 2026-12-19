@@ -840,6 +840,15 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 ', [$nextNumber, $rowID]);
 
                 $bid = $nextNumber;
+            } elseif (Shopware()->Container()->get(EInvoiceService::class)->numbersCancellations((int) $this->_order->order->language)) {
+                // nuevo5: cancellation invoices get a number of their own while the e-invoice is enabled (BT-1 of the
+                // e-invoice, Roadmap R3); the cancelled invoice stays in "bid"
+                $nextNumber = Shopware()->Container()->get(NumberRangeIncrementerInterface::class)->increment(EInvoiceService::CANCELLATION_NUMBER_RANGE);
+                Shopware()->Db()->query('
+                    UPDATE `s_order_documents` SET `docID` = ? WHERE `id` = ? LIMIT 1 ;
+                ', [$nextNumber, $rowID]);
+
+                $bid = $nextNumber;
             }
         }
         $this->_documentID = $bid;

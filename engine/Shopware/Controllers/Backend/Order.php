@@ -1869,9 +1869,10 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
             $mail->addAttachment($this->createAttachment($filePath, $fileName));
 
-            // nuevo5: attach the e-invoice (XML) of the document, if one was created
+            // nuevo5: attach the e-invoice (XML) of the document, if one was created and is not already embedded in
+            // the PDF (ZUGFeRD); one e-invoice per document, so the recipient does not process it twice
             $eInvoice = $this->container->get(EInvoiceService::class)->findByHash((string) $attachment['hash']);
-            if ($eInvoice !== null && $eInvoice['file'] !== null) {
+            if ($eInvoice !== null && $eInvoice['file'] !== null && $eInvoice['pdf'] !== EInvoiceService::PDF_ZUGFERD) {
                 $xmlName = preg_replace('/\\.pdf$/i', '', $fileName) . '.xml';
                 $mail->addAttachment($this->createAttachment($eInvoice['file'], $xmlName, 'application/xml'));
             }

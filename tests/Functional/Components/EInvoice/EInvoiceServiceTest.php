@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\EInvoice;
 
+use Atgp\FacturX\Reader;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
@@ -33,7 +34,8 @@ use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Document;
 
 /**
- * E-invoice for an order of the demo data, created together with the PDF of the invoice.
+ * E-invoice for an order of the demo data, created together with the PDF of the invoice, credit note or cancellation
+ * invoice; as separate XML or embedded into the PDF (ZUGFeRD).
  *
  * If the environment variable NUEVO5_E_INVOICE_SAMPLES names a directory, the created XML is copied there; the CI
  * validates it with the KoSIT validator (.github/scripts/check-e-invoices.sh).
@@ -129,6 +131,131 @@ class EInvoiceServiceTest extends TestCase
         $this->exportSample('order-' . self::ORDER_ID . '-leitweg-id.xml', $xml);
     }
 
+    public function testZugferdPdfContainsTheXml(): void
+    {
+        $this->configure(['nuevo5EInvoiceZugferdPdf' => true]);
+        $this->prepareOrder('Muster GmbH');
+
+        $hash = $this->createInvoice();
+        $eInvoice = $this->service()->findByHash($hash);
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertSame(EInvoiceService::PDF_ZUGFERD, $eInvoice['pdf'], implode(' ', $eInvoice['messages']));
+        static::assertSame(Invoice::FORMAT_EN16931, $eInvoice['format'], 'the ZUGFeRD PDF uses the profile EN 16931');
+        static::assertNotNull($eInvoice['file']);
+
+        $xml = $this->privateFiles()->read($eInvoice['file']);
+        $pdf = $this->privateFiles()->read(EInvoiceService::pdfPath($hash));
+        static::assertSame(trim($xml), trim((new Reader())->extractXML($pdf)));
+        static::assertStringContainsString('<pdfaid:part>3</pdfaid:part>', $pdf);
+
+        $this->exportSample('order-' . self::ORDER_ID . '-zugferd-en16931.xml', $xml);
+    }
+
+    public function testWithoutZugferdThePdfStaysAsItIs(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+
+        $hash = $this->createInvoice();
+        $eInvoice = $this->service()->findByHash($hash);
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceService::PDF_PLAIN, $eInvoice['pdf']);
+        static::assertStringNotContainsString('factur-x.xml', $this->privateFiles()->read(EInvoiceService::pdfPath($hash)));
+    }
+
+    public function testCancellationInvoiceIsCreditNoteWithOwnNumberAndReference(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $invoice = $this->service()->findByHash($this->createInvoice());
+        static::assertNotNull($invoice);
+
+        $hash = $this->createDocument(4, ['bid' => $invoice['number']]);
+        $eInvoice = $this->service()->findByHash($hash);
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertNotSame($invoice['number'], $eInvoice['number'], 'cancellation invoices get a number of their own');
+        static::assertNotNull($eInvoice['file']);
+        $xml = $this->privateFiles()->read($eInvoice['file']);
+        $xpath = $this->xpath($xml);
+        static::assertSame(Invoice::TYPE_CREDIT_NOTE, $xpath->evaluate('string(//rsm:ExchangedDocument/ram:TypeCode)'));
+        static::assertSame($eInvoice['number'], $xpath->evaluate('string(//rsm:ExchangedDocument/ram:ID)'));
+        static::assertSame($invoice['number'], $xpath->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'));
+
+        $this->exportSample('order-' . self::ORDER_ID . '-cancellation.xml', $xml);
+    }
+
+    public function testCancellationWithoutInvoiceIsReported(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->connection()->executeStatement('DELETE FROM s_order_documents WHERE orderID = ?', [self::ORDER_ID]);
+
+        $eInvoice = $this->service()->findByHash($this->createDocument(4, ['bid' => '']));
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_FAILED, $eInvoice['status']);
+        static::assertStringContainsString('BT-25', implode(' ', $eInvoice['messages']));
+    }
+
+    public function testCancellationKeepsTheInvoiceNumberWhileDisabled(): void
+    {
+        $this->prepareOrder('Muster GmbH');
+
+        $hash = $this->createDocument(4, ['bid' => '20001']);
+
+        static::assertSame('20001', (string) $this->connection()->fetchOne('SELECT docID FROM s_order_documents WHERE hash = ?', [$hash]));
+        static::assertNull($this->service()->findByHash($hash));
+    }
+
+    public function testForeignCurrencyHasTaxTotalInEuro(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->connection()->executeStatement("UPDATE s_order SET currency = 'USD', currencyFactor = 1.0825 WHERE id = ?", [self::ORDER_ID]);
+
+        $eInvoice = $this->service()->findByHash($this->createInvoice());
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertNotNull($eInvoice['file']);
+        $xml = $this->privateFiles()->read($eInvoice['file']);
+        $xpath = $this->xpath($xml);
+        static::assertSame('USD', $xpath->evaluate('string(//ram:InvoiceCurrencyCode)'));
+        static::assertSame('EUR', $xpath->evaluate('string(//ram:TaxCurrencyCode)'));
+        $tax = (float) $xpath->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount[@currencyID="USD"])');
+        $taxEur = (float) $xpath->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount[@currencyID="EUR"])');
+        static::assertEqualsWithDelta($tax / 1.0825, $taxEur, 0.006);
+
+        $this->exportSample('order-' . self::ORDER_ID . '-foreign-currency.xml', $xml);
+    }
+
+    public function testPaidOrderHasPrepaidAmount(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->connection()->executeStatement('UPDATE s_order SET cleared = 12 WHERE id = ?', [self::ORDER_ID]);
+
+        $eInvoice = $this->service()->findByHash($this->createInvoice());
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertNotNull($eInvoice['file']);
+        $xml = $this->privateFiles()->read($eInvoice['file']);
+        $xpath = $this->xpath($xml);
+        static::assertSame('0.00', $xpath->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount)'));
+        static::assertSame(
+            $xpath->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:GrandTotalAmount)'),
+            $xpath->evaluate('string(//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TotalPrepaidAmount)')
+        );
+
+        $this->exportSample('order-' . self::ORDER_ID . '-paid.xml', $xml);
+    }
+
     public function testMissingSettingsAreReported(): void
     {
         $this->configure(['nuevo5EInvoiceIban' => '', 'nuevo5EInvoiceContactPhone' => '']);
@@ -191,6 +318,7 @@ class EInvoiceServiceTest extends TestCase
             'nuevo5EInvoiceContactEmail' => 'buchhaltung@example.com',
             'nuevo5EInvoiceIban' => 'DE89370400440532013000',
             'nuevo5EInvoicePaymentDays' => 14,
+            'nuevo5EInvoiceZugferdPdf' => false,
         ];
         foreach ($values as $name => $value) {
             $elementId = $this->connection()->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
@@ -208,14 +336,22 @@ class EInvoiceServiceTest extends TestCase
             [$company, $company === '' ? '' : 'DE987654321', self::ORDER_ID]
         );
         $this->connection()->executeStatement(
-            "UPDATE s_order SET language = 1, subshopID = 1, taxfree = 0, currency = 'EUR' WHERE id = ?",
+            "UPDATE s_order SET language = 1, subshopID = 1, taxfree = 0, currency = 'EUR', currencyFactor = 1, cleared = 17 WHERE id = ?",
             [self::ORDER_ID]
         );
     }
 
     private function createInvoice(): string
     {
-        $document = Shopware_Components_Document::initDocument(self::ORDER_ID, 1, [
+        return $this->createDocument(1);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function createDocument(int $type, array $config = []): string
+    {
+        $document = Shopware_Components_Document::initDocument(self::ORDER_ID, $type, $config + [
             'netto' => false,
             'bid' => '',
             'date' => '15.01.2027',

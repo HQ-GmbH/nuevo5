@@ -2635,9 +2635,11 @@ paths:
       summary: Status of the e-invoice of a document
       description: >-
         Needs the privilege order/read. E-invoices (XRechnung 3.0 or EN 16931, CII syntax) are created with the PDF of
-        invoices and credit notes if the setting nuevo5EInvoiceActive is enabled (Roadmap R3). "status" is "created" or
-        "failed"; "messages" lists the reasons (German) why it could not be created, e.g. missing settings. 404 if the
-        document does not belong to the order or has no e-invoice.
+        invoices, credit notes and cancellation invoices if the setting nuevo5EInvoiceActive is enabled (Roadmap R3).
+        "status" is "created" or "failed"; "messages" lists the reasons (German) why it could not be created, e.g.
+        missing settings, or why the ZUGFeRD PDF could not be created. "pdf" is "zugferd" if the XML is embedded in
+        the PDF of the document (setting nuevo5EInvoiceZugferdPdf), "failed" if that failed (the PDF stays without
+        XML), otherwise empty. 404 if the document does not belong to the order or has no e-invoice.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -2648,13 +2650,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [status, format, number, messages, downloadable]
+                required: [status, format, number, messages, downloadable, pdf]
                 properties:
                   status: {type: string, enum: [created, failed]}
                   format: {type: string, description: 'xrechnung or en16931; empty after a technical error'}
                   number: {type: string}
                   messages: {type: array, items: {type: string}}
                   downloadable: {type: boolean}
+                  pdf: {type: string, enum: ['', zugferd, failed]}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}

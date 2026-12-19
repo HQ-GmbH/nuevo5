@@ -148,8 +148,8 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
     },
 
     /**
-     * nuevo5: download of the e-invoice (XML) of an invoice or credit note (Roadmap R3).
-     * Shown for invoices and credit notes; if no e-invoice exists, the backend answers with the reason.
+     * nuevo5: download of the e-invoice (XML) of an invoice, credit note or cancellation invoice (Roadmap R3).
+     * Shown for these document types; if no e-invoice exists, the backend answers with the reason.
      *
      * @return Object
      */
@@ -163,7 +163,7 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
                 var type = record.getDocType().first(),
                     key = type ? type.get('key') : null;
 
-                return (key === 'invoice' || key === 'credit') ? 'sprite-document-code' : 'x-hidden';
+                return (key === 'invoice' || key === 'credit' || key === 'cancellation') ? 'sprite-document-code' : 'x-hidden';
             },
             handler: Ext.bind(me.downloadEInvoice, me)
         };

@@ -92,6 +92,16 @@ final class Invoice
         // according to EN 16931 (rounding per VAT rate instead of per position), the difference is given as
         // rounding amount (BT-114), so the amount due (BT-115) matches the PDF.
         public readonly ?int $expectedPayableCents = null,
+        // BT-6: VAT accounting currency, if it differs from the invoice currency (BT-5); in the shop always EUR
+        public readonly string $taxCurrency = '',
+        // Amounts in the invoice currency = amounts in the VAT accounting currency * factor (s_order.currencyFactor).
+        // BT-111 = BT-110 / factor. 0 if the factor is unknown (the invoice cannot be written then).
+        public readonly float $taxCurrencyFactor = 0.0,
+        // BT-113: amount already paid, in cents (orders with payment status "completely paid")
+        public readonly int $paidCents = 0,
+        // Cancellation invoice (Stornorechnung) of the shop: written as credit note (381) and needs the invoice it
+        // cancels (BT-25)
+        public readonly bool $cancellation = false,
     ) {
     }
 }

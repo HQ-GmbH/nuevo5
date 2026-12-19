@@ -136,6 +136,131 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame('', $invoice->paymentReference);
     }
 
+    public function testCancellationIsCreditNoteWithReferenceToTheInvoice(): void
+    {
+        $invoice = $this->map(
+            order: ['cleared' => OrderInvoiceMapper::PAYMENT_STATUS_COMPLETELY_PAID],
+            document: ['typeKey' => 'cancellation', 'number' => '40001', 'precedingInvoiceNumber' => '20001', 'precedingInvoiceDate' => '2027-01-15 10:00:00']
+        );
+
+        static::assertSame(Invoice::TYPE_CREDIT_NOTE, $invoice->typeCode);
+        static::assertTrue($invoice->cancellation);
+        static::assertSame('20001', $invoice->precedingInvoiceNumber);
+        static::assertSame('', $invoice->paymentReference);
+        static::assertSame(0, $invoice->paidCents, 'the payment status of the order does not apply to credit notes');
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+    }
+
+    public function testCreditNoteIsNoCancellation(): void
+    {
+        static::assertFalse($this->map(document: ['typeKey' => 'credit', 'precedingInvoiceNumber' => '20001'])->cancellation);
+    }
+
+    public function testReverseChargeIsOffByDefault(): void
+    {
+        $invoice = $this->map(positions: [$this->position('Smartphone', 1, 100.0, 100.0, 0.0, 'SW1', 0, 5)], order: ['invoice_amount' => 100.0]);
+
+        static::assertSame(TaxCategory::ZERO, $invoice->lines[0]->taxCategory);
+        static::assertArrayNotHasKey(TaxCategory::REVERSE_CHARGE, $invoice->exemptionReasons);
+    }
+
+    public function testReverseChargeByTax(): void
+    {
+        $settings = $this->settings(['reverseChargeTaxIds' => [5], 'reasonReverseCharge' => 'Steuerschuldnerschaft des Leistungsempfängers']);
+        $invoice = $this->map(
+            positions: [
+                $this->position('Smartphone', 1, 100.0, 100.0, 0.0, 'SW1', 0, 5),
+                $this->position('Hülle', 1, 11.90, 10.0, 19.0, 'SW2', 0, 1),
+                // tax of the product if the position has none
+                ['articleTaxID' => 5] + $this->position('Tablet', 1, 50.0, 50.0, 0.0, 'SW3'),
+            ],
+            order: ['invoice_amount' => 161.90],
+            settings: $settings
+        );
+
+        static::assertSame(TaxCategory::REVERSE_CHARGE, $invoice->lines[0]->taxCategory);
+        static::assertSame(0.0, $invoice->lines[0]->taxRate);
+        static::assertSame(TaxCategory::STANDARD, $invoice->lines[1]->taxCategory);
+        static::assertSame(TaxCategory::REVERSE_CHARGE, $invoice->lines[2]->taxCategory);
+        static::assertSame([TaxCategory::REVERSE_CHARGE => 'Steuerschuldnerschaft des Leistungsempfängers'], $invoice->exemptionReasons);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function reverseChargeTaxFree(): iterable
+    {
+        yield 'off, domestic' => [EInvoiceSettings::REVERSE_CHARGE_OFF, 'DE', TaxCategory::EXEMPT];
+        yield 'off, EU' => [EInvoiceSettings::REVERSE_CHARGE_OFF, 'AT', TaxCategory::INTRA_COMMUNITY];
+        yield 'domestic, domestic' => [EInvoiceSettings::REVERSE_CHARGE_DOMESTIC, 'DE', TaxCategory::REVERSE_CHARGE];
+        yield 'domestic, EU' => [EInvoiceSettings::REVERSE_CHARGE_DOMESTIC, 'AT', TaxCategory::INTRA_COMMUNITY];
+        yield 'EU, domestic' => [EInvoiceSettings::REVERSE_CHARGE_EU, 'DE', TaxCategory::EXEMPT];
+        yield 'EU, EU' => [EInvoiceSettings::REVERSE_CHARGE_EU, 'AT', TaxCategory::REVERSE_CHARGE];
+        yield 'all, domestic' => [EInvoiceSettings::REVERSE_CHARGE_ALL, 'DE', TaxCategory::REVERSE_CHARGE];
+        yield 'all, EU' => [EInvoiceSettings::REVERSE_CHARGE_ALL, 'AT', TaxCategory::REVERSE_CHARGE];
+        yield 'all, third country' => [EInvoiceSettings::REVERSE_CHARGE_ALL, 'CH', TaxCategory::EXPORT];
+    }
+
+    #[DataProvider('reverseChargeTaxFree')]
+    public function testReverseChargeForTaxFreeOrders(string $mode, string $country, string $category): void
+    {
+        $invoice = $this->map(
+            order: ['taxfree' => 1],
+            country: $country,
+            settings: $this->settings(['reverseChargeTaxFree' => $mode, 'reasonReverseCharge' => 'Steuerschuldnerschaft des Leistungsempfängers'])
+        );
+
+        foreach ($invoice->lines as $line) {
+            static::assertSame($category, $line->taxCategory);
+        }
+        static::assertSame([$category], array_keys($invoice->exemptionReasons));
+    }
+
+    public function testForeignCurrencyUsesTheCurrencyFactorOfTheOrder(): void
+    {
+        $invoice = $this->map(order: ['currency' => 'USD', 'currencyFactor' => 1.0825]);
+
+        static::assertSame('USD', $invoice->currency);
+        static::assertSame('EUR', $invoice->taxCurrency);
+        static::assertSame(1.0825, $invoice->taxCurrencyFactor);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+    }
+
+    public function testForeignCurrencyNeedsEuroAsDefaultCurrency(): void
+    {
+        $invoice = $this->map(order: ['currency' => 'USD', 'currencyFactor' => 1.1], document: ['baseCurrency' => 'CHF']);
+
+        static::assertSame(0.0, $invoice->taxCurrencyFactor);
+        static::assertStringContainsString('BT-111', implode(' ', (new InvoiceChecker())->check($invoice)));
+    }
+
+    public function testEuroOrderHasNoTaxCurrency(): void
+    {
+        $invoice = $this->map(order: ['currencyFactor' => 1.0]);
+
+        static::assertSame('', $invoice->taxCurrency);
+        static::assertSame(0, $invoice->paidCents);
+    }
+
+    public function testPaidOrder(): void
+    {
+        $invoice = $this->map(order: ['cleared' => OrderInvoiceMapper::PAYMENT_STATUS_COMPLETELY_PAID]);
+
+        static::assertSame(2905, $invoice->paidCents);
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->duePayableCents);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
+        static::assertSame(0, $this->map(order: ['cleared' => 11])->paidCents, 'partially paid');
+    }
+
+    public function testZugferdPdfUsesProfileEn16931ExceptForLeitwegId(): void
+    {
+        $settings = $this->settings(['zugferdPdf' => true]);
+
+        static::assertSame(Invoice::FORMAT_EN16931, $this->map(settings: $settings)->format);
+        static::assertSame(Invoice::FORMAT_XRECHNUNG, $this->map(settings: $settings, document: ['buyerReference' => '04011000-12345-34'])->format);
+    }
+
     public function testBusinessCustomer(): void
     {
         static::assertTrue(OrderInvoiceMapper::isBusinessCustomer(['company' => 'Muster GmbH'], ''));
@@ -160,6 +285,24 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame(SampleInvoices::IBAN, $settings->iban);
         static::assertSame(0, $settings->paymentDays);
         static::assertSame('', $settings->sellerCountry);
+        static::assertFalse($settings->zugferdPdf);
+        static::assertSame([], $settings->reverseChargeTaxIds);
+        static::assertSame(EInvoiceSettings::REVERSE_CHARGE_OFF, $settings->reverseChargeTaxFree);
+    }
+
+    public function testReverseChargeSettingsFromConfig(): void
+    {
+        $settings = EInvoiceSettings::fromConfig([
+            'nuevo5EInvoiceZugferdPdf' => true,
+            'nuevo5EInvoiceReverseChargeTaxIds' => ['5', 7, '0', 'x', 5],
+            'nuevo5EInvoiceReverseChargeTaxFree' => 'unknown',
+        ]);
+
+        static::assertTrue($settings->zugferdPdf);
+        static::assertSame([5, 7], $settings->reverseChargeTaxIds);
+        static::assertSame(EInvoiceSettings::REVERSE_CHARGE_OFF, $settings->reverseChargeTaxFree);
+        static::assertSame([3, 4], EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxIds' => '3, 4'])->reverseChargeTaxIds);
+        static::assertSame(EInvoiceSettings::REVERSE_CHARGE_EU, EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxFree' => 'eu'])->reverseChargeTaxFree);
     }
 
     /**
@@ -206,9 +349,10 @@ class OrderInvoiceMapperTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function position(string $name, int $quantity, float $price, float $netto, float $tax, string $number = '', int $mode = 0): array
+    private function position(string $name, int $quantity, float $price, float $netto, float $tax, string $number = '', int $mode = 0, int $taxId = 0): array
     {
         return [
+            'taxID' => $taxId,
             'name' => $name,
             'quantity' => $quantity,
             'price' => $price,
@@ -245,6 +389,7 @@ class OrderInvoiceMapperTest extends TestCase
             'reasonIntraCommunity' => 'Steuerfreie innergemeinschaftliche Lieferung',
             'reasonExport' => 'Steuerfreie Ausfuhrlieferung',
             'reasonExempt' => 'Steuerfrei nach § 4 UStG',
+            'zugferdPdf' => false,
         ];
         $config = [];
         foreach ($values as $property => $value) {
