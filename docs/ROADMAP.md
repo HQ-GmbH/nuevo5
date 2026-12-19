@@ -41,7 +41,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
 
-**Zum ersten Release gehören außerdem** der Umstiegs-Check mit Anleitung (✓ erledigt am 13.12.2026) und das Plugin-Migrationstool (offen, parallel zu den Schritten 4 bis 8 mitgeführt), siehe Grundsatz unten, sowie der nuevo5-Store mit dem optionalen Plugin „nuevo5-Store-Anbindung“ (Lizenzprüfung) und Verkauf kostenpflichtiger Plugins (entschieden am 13.12.2026, offen), siehe „nuevo5-Store“ unten.
+**Zum ersten Release gehören außerdem** der Umstiegs-Check mit Anleitung (✓ erledigt am 13.12.2026) und das Plugin-Migrationstool (offen, parallel zu den Schritten 4 bis 8 mitgeführt), siehe Grundsatz unten, sowie der nuevo5-Store mit dem optionalen Plugin „nuevo5-Store-Anbindung“ (Lizenzprüfung) und Verkauf kostenpflichtiger Plugins (entschieden am 13.12.2026, offen), siehe „nuevo5-Store“ unten. Ebenfalls zum ersten Release (entschieden am 19.12.2026, offen): **Import und Update von Artikeln aus Tabellen (CSV, XLSX)** und ein **DATEV-kompatibler Export** der Belege, beide im Kern, nach dem Artikelmodul (C3c), siehe „Import und Export von Artikeln“ und „DATEV-Export“ unten.
 
 **Plugin-Bruch im ersten Release:** ja, durch Symfony 7.4, Doctrine ORM 3 / DBAL 4 und Smarty 4. Das Plugin-Migrationstool, der Plugin-Importer (siehe unten) und der Kompatibilitätsmodus sollen den Umstieg erleichtern. Der Umstieg von Shopware 5 bleibt trotzdem für Betreiber selbst durchführbar (siehe Grundsatz unten).
 
@@ -234,6 +234,29 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
   - **Aufteilung:** Der Kern liefert die Schnittstellen (Anforderungen bei C4), Dokumentation und den Plugin-Importer; der Anbieter liefert Port, Odoo-Modul und Vertrieb.
 - **Verhältnis zu Phase E:** Das ERP-Plugin aus Phase E bildet Shop-ERP-Funktionen im Shop selbst ab (Open Source); Anbindungen verbinden den Shop mit einem bestehenden externen System. Beide nutzen dieselben Kern-Schnittstellen.
 
+## Import und Export von Artikeln (CSV, XLSX) – zum ersten Release
+
+**Entschieden am 19.12.2026:** im Kern, zum ersten Release, umgesetzt nach dem Artikelmodul des neuen Backends (C3c). Stand: offen. Hintergrund: Shopware 5 brachte dafür kein Kernmodul mit, sondern das Plugin „Import/Export“ der shopware AG; dessen Menüeintrag ist in nuevo5 ausgeblendet. Umsteiger brauchen einen Ersatz, den sie selbst bedienen können.
+
+- **Formate:** CSV (Trennzeichen, Zeichensatz und Dezimaltrennzeichen wählbar) und XLSX. Bibliothek für XLSX: PhpSpreadsheet (MIT, `phpoffice/phpspreadsheet`, freigegeben am 19.12.2026); Version, Lizenz und Abhängigkeiten werden bei der Aufnahme geprüft und in SBOM und `THIRD-PARTY-NOTICES` eingetragen.
+- **Import und Update:** Abgleich über die Artikelnummer (Variante): vorhandene Artikel aktualisieren, neue anlegen; nur die zugeordneten Spalten werden geändert. Felder: Stammdaten, Beschreibungen, Preise je Kundengruppe mit Staffeln, Bestand, Lieferzeit, Hersteller, Kategorien, Eigenschaften, Freitextfelder, rechtliche Angaben (R2, R4); Varianten und Bilder (über URL oder Dateinamen in der Medienverwaltung) in einer zweiten Stufe.
+- **Zuordnung:** Spalten der Datei den Feldern zuordnen, als Vorlage speichern; Vorlage mit Beispieldatei zum Herunterladen.
+- **Testlauf:** Vorschau vor dem Schreiben (neu, geändert, unverändert, Fehler je Zeile mit Feld und Grund); geschrieben wird erst nach Bestätigung. Optional Sicherung der betroffenen Werte vor dem Import.
+- **Export:** dieselben Felder im selben Format (Filter wie in der Artikelübersicht), damit Daten in einer Tabelle bearbeitet und wieder eingespielt werden können.
+- **Technik:** Verarbeitung im Hintergrund mit Fortschritt (Warteschlange des Kerns, C4); Speichern über die Kern-Logik (Artikel-Ressource), damit Preisverlauf (R7), Cache, SEO-URLs, Ereignisse und Plugins greifen; Rechte für Import und Export getrennt; alles auch über die Admin-API und die Konsole.
+- **Sicherheit:** Dateigröße und Zeilenzahl begrenzt, keine Formeln ausgewertet, Schutz gegen Formel-Injection beim Export (Zellen, die mit `=`, `+`, `-`, `@` beginnen), Dateien außerhalb des Web-Verzeichnisses und nach Abschluss gelöscht.
+- **Später:** Kunden, Bestellungen (Export), Kategorien und Hersteller nach demselben Muster.
+
+## DATEV-Export – zum ersten Release
+
+**Entschieden am 19.12.2026:** im Kern statt im ERP-Plugin (Phase E), zum ersten Release, als abschaltbare Funktion (Standard aus), umgesetzt nach dem Artikelmodul des neuen Backends (C3c). Stand: offen.
+
+- **Inhalt:** Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als Buchungsstapel im DATEV-Format (CSV, Format „EXTF“) zum Import in DATEV bzw. für die Steuerberatung; optional die Beleg-PDFs (Belegbilder) und Debitoren-Stammdaten.
+- **Einstellungen:** Berater- und Mandantennummer, Wirtschaftsjahresbeginn, Sachkontenlänge, Kontenrahmen (SKR 03/04), Erlöskonten je Steuersatz und Land (Inland, EU, Drittland, Reverse Charge, innergemeinschaftliche Lieferung), Debitoren je Kunde oder Sammeldebitor.
+- **Format:** Aufbau, Pflichtfelder und Versionen werden aus der offiziellen Formatbeschreibung von DATEV übernommen und vor der Umsetzung geprüft (**zu verifizieren**: aktuelle Version des Formats, Zugang zur Beschreibung, Bedingungen für Belegbilder). Die Prüfung erfolgt mit Beispieldaten in der CI, soweit ohne DATEV-Software möglich.
+- **Zusammenhang:** gleiche Beleg- und Steuerlogik wie die E-Rechnung (R3), Bestellungen mit Belegen werden nicht gelöscht (C3b1); Export wiederholbar, bereits exportierte Zeiträume werden angezeigt.
+- **Grenzen:** keine Finanzbuchhaltung im Shop, keine direkte Übertragung an DATEV (Schnittstelle frühestens später, eigene Entscheidung); Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht Teil der ersten Stufe. Das ist keine Steuerberatung; die Kontenzuordnung legt die Betreiberin bzw. der Betreiber mit der Steuerberatung fest.
+
 ## Regel-Engine – Konzept
 
 **Entschieden am 19.12.2026:** als Konzept aufgenommen; Umsetzung und Zeitpunkt werden gesondert entschieden. Stand: offen.
@@ -343,7 +366,7 @@ Stand Dezember 2026: Mehrere offene Protokolle für den Einkauf über Assistente
   3. Kommissionierung und Versandvorbereitung
   4. Retouren
   5. Rechnungen und E-Rechnung
-  6. DATEV-Export als Datei
+  6. DATEV-Export: in den Kern verlegt (entschieden am 19.12.2026, siehe „DATEV-Export“); das ERP-Plugin nutzt ihn und ergänzt eigene Buchungen (z. B. Wareneingang)
   7. Inventur
 - Keine Finanzbuchhaltung.
 - Gleicher Stack wie der Kern, eigenes Repository, keine Verbindung nach außen. Versandetiketten nur als optionale Erweiterung.
