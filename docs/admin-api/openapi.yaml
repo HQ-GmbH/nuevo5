@@ -1224,6 +1224,33 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.create
+      summary: Create an article with its main variant and prices
+      description: >-
+        Needs the privilege article/save. Required: name, taxId, supplierId or supplierName (a new manufacturer is
+        created), mainVariant.number and prices (at least the customer groups with requiresPrices of
+        /v1/articles/form-options). Saves through the article resource of the REST API. If mainVariant.number is the
+        numberSuggestion of the form options, the number range advances, as in the Ext JS backend.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArticleInput'}
+      responses:
+        '201':
+          description: The new article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/schema:
     get:
       tags: [articles]
@@ -1296,7 +1323,152 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/form-options:
+    get:
+      tags: [articles]
+      operationId: articles.form_options
+      summary: Choices and settings for the article page
+      description: >-
+        Needs the privilege article/read. Customer groups in the order of the price tabs of the Ext JS module (EK
+        first); taxInput true means prices of the group are entered gross. requiresPrices marks the customer groups of
+        the shops: their prices are the fallback for other groups and must exist. templates are the detail templates
+        of the basic settings ("Artikel > Detailseite"). numberSuggestion is the next number of the number range
+        (prefix of the basic settings), or null. classicModuleId opens the article in the classic module (variants,
+        images, categories and the other tabs), or null.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suppliers, taxes, customerGroups, priceGroups, units, templates, numberSuggestion, attributes, classicModuleId]
+                properties:
+                  suppliers:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+                  taxes:
+                    type: array
+                    items: {type: object, required: [id, name, rate], properties: {id: {type: integer}, name: {type: string}, rate: {type: number}}}
+                  customerGroups:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, name, taxInput, requiresPrices]
+                      properties:
+                        key: {type: string}
+                        name: {type: string}
+                        taxInput: {type: boolean}
+                        requiresPrices: {type: boolean}
+                  priceGroups:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+                  units:
+                    type: array
+                    items: {type: object, required: [id, unit, name], properties: {id: {type: integer}, unit: {type: string}, name: {type: string}}}
+                  templates:
+                    type: array
+                    items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  numberSuggestion: {type: [string, 'null']}
+                  attributes:
+                    type: object
+                    required: [fields, unsupported]
+                    properties:
+                      fields:
+                        type: array
+                        items: {$ref: '#/components/schemas/AttributeField'}
+                      unsupported:
+                        type: array
+                        items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+                  classicModuleId: {type: [integer, 'null']}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/number-check:
+    get:
+      tags: [articles]
+      operationId: articles.number_check
+      summary: Check an article number
+      description: >-
+        Needs the privilege article/read. As the Ext JS form while typing: the number must match the pattern of the
+        core (setting shopware.product.orderNumberRegex, by default letters, digits, "-", "_" and ".") and must not be
+        used by another variant. variantId is the variant that may keep its number. Codes: required, length, format,
+        taken.
+      parameters:
+        - {name: number, in: query, required: true, schema: {type: string}}
+        - {name: variantId, in: query, required: false, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, code]
+                properties:
+                  valid: {type: boolean}
+                  code: {type: [string, 'null'], enum: [required, type, length, format, taken, null]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/{id}:
+    get:
+      tags: [articles]
+      operationId: articles.detail
+      summary: An article with its main variant and prices
+      description: >-
+        Needs the privilege article/read. Master data of the article and its main variant, free text fields
+        (s_articles_attributes of the main variant) and the prices of all customer groups, amounts as the customer
+        group enters them (gross with taxInput). "to" of a price row is null for "beliebig". "changed" is needed to
+        save.
+      parameters:
+        - {name: id, in: path, required: true, description: Article id (s_articles.id), schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.update
+      summary: Change an article
+      description: >-
+        Needs the privilege article/save. Only the fields sent are changed; prices, if sent, are all price rows of all
+        customer groups (rows of other groups are removed). "changed" (value of the last read) is required; if the
+        article was saved in the meantime the answer is 409 (code "changed") unless "force" is true. Saves through the
+        article resource of the REST API; stored price rows are kept by customer group and quantity, so that the price
+        history sees changed prices. Answers 409 with code "main_variant_missing" for an article without main variant.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ArticleInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read'}
+                    force: {type: boolean, description: 'save even if the article was changed in the meantime'}
+      responses:
+        '200':
+          description: The saved article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
     delete:
       tags: [articles]
       operationId: articles.delete
@@ -1310,6 +1482,98 @@ paths:
         - {name: id, in: path, required: true, description: Article id (s_articles.id), schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/duplicate:
+    post:
+      tags: [articles]
+      operationId: articles.duplicate
+      summary: Copy an article
+      description: >-
+        Needs the privilege article/save. As "Duplizieren" in the Ext JS backend: the copy gets "-Copy" after the name,
+        the main variant with prices and free text fields, categories, hidden customer groups, accessories, similar
+        articles, properties, images (same media), links, downloads and the translations. The number is "number" of
+        the body or the next number of the number range. Articles with variants answer 409 (code "configurator"); they
+        are copied in the classic article module.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                number: {type: string, maxLength: 255}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/price-history:
+    get:
+      tags: [articles]
+      operationId: articles.price_history
+      summary: Price history and lowest price of the last 30 days (read only)
+      description: >-
+        Needs the privilege article/read. Price history of the main variant (R7, s_nuevo5_price_history) per customer
+        group, newest first, at most 1000 rows, and per current price step the lowest price of the last periodDays days
+        (§ 11 PAngV) as the shop computes it; lowest is null while the history is shorter than the period. Amounts as
+        the customer group enters them (gross with taxInput).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [taxRate, periodDays, groups]
+                properties:
+                  taxRate: {type: number}
+                  periodDays: {type: integer}
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [customerGroupKey, name, taxInput, steps, history]
+                      properties:
+                        customerGroupKey: {type: string}
+                        name: {type: string}
+                        taxInput: {type: boolean}
+                        steps:
+                          type: array
+                          items:
+                            type: object
+                            required: [from, current, lowest]
+                            properties:
+                              from: {type: integer}
+                              current: {type: [number, 'null']}
+                              lowest: {type: [number, 'null']}
+                        history:
+                          type: array
+                          items:
+                            type: object
+                            required: [from, price, pseudoPrice, validFrom, validUntil, reduction, seed]
+                            properties:
+                              from: {type: integer}
+                              price: {type: [number, 'null'], description: null while the step had no price}
+                              pseudoPrice: {type: [number, 'null']}
+                              validFrom: {type: [string, 'null'], format: date-time}
+                              validUntil: {type: [string, 'null'], format: date-time, description: null for the current price}
+                              reduction: {type: boolean}
+                              seed: {type: boolean, description: first row taken from the stored price when R7 was installed}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2911,6 +3175,110 @@ components:
       description: Shop whose values are read or written; default 1
       schema: {type: integer}
   responses:
+    ArticlePrice:
+      type: object
+      description: >-
+        Price row of a customer group. Amounts as the customer group enters them: gross if the group has tax input,
+        otherwise net. The rows of a group start at quantity 1 and rise; "to" follows from the next row (null for
+        "beliebig") and is ignored when saving.
+      required: [customerGroupKey, from, price]
+      properties:
+        customerGroupKey: {type: string}
+        from: {type: integer, minimum: 1}
+        to: {type: [integer, 'null'], readOnly: true}
+        price: {type: number, exclusiveMinimum: 0}
+        pseudoPrice: {type: [number, 'null'], minimum: 0, description: crossed-out price}
+        percent: {type: [number, 'null'], minimum: 0, maximum: 100, description: discount in percent (shown in the shop)}
+        regulationPrice: {type: [number, 'null'], minimum: 0, description: 'price "before" (Streichpreis-Regelung)'}
+    ArticleVariantFields:
+      type: object
+      description: Fields of the main variant
+      properties:
+        number: {type: string, maxLength: 255}
+        additionalText: {type: [string, 'null'], maxLength: 255}
+        inStock: {type: integer}
+        stockMin: {type: [integer, 'null'], minimum: 0}
+        lastStock: {type: boolean, description: clearance sale (also set on the article)}
+        shippingTime: {type: [string, 'null'], maxLength: 11}
+        releaseDate: {type: [string, 'null'], format: date}
+        weight: {type: [number, 'null'], minimum: 0}
+        width: {type: [number, 'null'], minimum: 0}
+        height: {type: [number, 'null'], minimum: 0}
+        length: {type: [number, 'null'], minimum: 0}
+        ean: {type: [string, 'null'], maxLength: 255}
+        supplierNumber: {type: [string, 'null'], maxLength: 255}
+        purchasePrice: {type: number, minimum: 0}
+        unitId: {type: [integer, 'null']}
+        purchaseUnit: {type: [number, 'null'], minimum: 0}
+        referenceUnit: {type: [number, 'null'], minimum: 0}
+        packUnit: {type: [string, 'null'], maxLength: 255}
+        minPurchase: {type: integer, minimum: 1}
+        purchaseSteps: {type: [integer, 'null'], minimum: 0}
+        maxPurchase: {type: [integer, 'null'], minimum: 0}
+        shippingFree: {type: boolean}
+    ArticleInput:
+      type: object
+      description: >-
+        Fields of an article to save. Error codes of 422 answers per field (errors[].field, for the main variant
+        "mainVariant.<name>", for prices "prices.<index>.<name>" or "prices.<customer group key>"): required, type,
+        length, min, max, option, format, taken (article number used by another variant), first (price rows must
+        start at quantity 1), order (quantities must rise), unknown.
+      properties:
+        name: {type: string, maxLength: 100}
+        supplierId: {type: integer}
+        supplierName: {type: string, maxLength: 100, description: 'creates the manufacturer if no manufacturer has this name'}
+        taxId: {type: integer}
+        active: {type: boolean, description: also sets the main variant active or inactive}
+        highlight: {type: boolean}
+        description: {type: [string, 'null'], description: short description}
+        descriptionLong: {type: [string, 'null'], description: 'description as HTML, stored as sent'}
+        keywords: {type: [string, 'null'], maxLength: 255}
+        metaTitle: {type: [string, 'null'], maxLength: 255}
+        added: {type: string, format: date}
+        pseudoSales: {type: integer, minimum: 0}
+        notification: {type: boolean, description: e-mail notification when in stock again}
+        template: {type: string, description: 'value of form-options templates; "" for the standard template'}
+        priceGroupId: {type: [integer, 'null']}
+        priceGroupActive: {type: boolean}
+        hiddenForCustomerGroups: {type: array, items: {type: string}, description: customer group keys that do not see the article}
+        mainVariant: {$ref: '#/components/schemas/ArticleVariantFields'}
+        prices: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ArticlePrice'}}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields of s_articles_attributes'}
+    ArticleDetail:
+      type: object
+      required: [id, changed, name, supplierId, supplierName, taxId, taxRate, active, highlight, description, descriptionLong, keywords, metaTitle, added, pseudoSales, notification, template, priceGroupId, priceGroupActive, hiddenForCustomerGroups, configurator, variantCount, mainVariant, prices, attributes, canSave]
+      properties:
+        id: {type: integer}
+        changed: {type: [string, 'null'], description: 'time of the last change, "YYYY-MM-DD HH:MM:SS"'}
+        name: {type: string}
+        supplierId: {type: [integer, 'null']}
+        supplierName: {type: [string, 'null']}
+        taxId: {type: [integer, 'null']}
+        taxRate: {type: number}
+        active: {type: boolean}
+        highlight: {type: boolean}
+        description: {type: [string, 'null']}
+        descriptionLong: {type: string}
+        keywords: {type: [string, 'null']}
+        metaTitle: {type: [string, 'null']}
+        added: {type: [string, 'null'], format: date}
+        pseudoSales: {type: integer}
+        notification: {type: boolean}
+        template: {type: string}
+        priceGroupId: {type: [integer, 'null']}
+        priceGroupActive: {type: boolean}
+        hiddenForCustomerGroups: {type: array, items: {type: string}}
+        configurator: {type: boolean, description: article with variants; variants are edited in the classic module}
+        variantCount: {type: integer}
+        mainVariant:
+          oneOf:
+            - type: 'null'
+            - allOf:
+                - {$ref: '#/components/schemas/ArticleVariantFields'}
+                - {type: object, required: [id], properties: {id: {type: integer}}}
+        prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+        attributes: {type: object, additionalProperties: true}
+        canSave: {type: boolean, description: the user has the privilege article/save}
     Problem:
       description: Error (RFC 9457)
       content:

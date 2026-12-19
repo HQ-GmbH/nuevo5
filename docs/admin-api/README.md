@@ -573,7 +573,7 @@ Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung 
 
 ### Artikel
 
-Schritt C3c (Artikel im neuen Backend), erster Teil C3c1: Artikelübersicht und Löschen. Rechte wie im Ext-JS-Backend: Die Liste ist dort das Modul „Artikel > Übersicht“ mit der ACL-Ressource `articlelist`, Löschen verlangt `article` / `delete` (das Ext-JS-Modul blendete die Schaltflächen ohne dieses Recht aus; der Server prüfte dort nichts). Artikel-IDs sind `s_articles.id`, Varianten-IDs `s_articles_details.id`.
+Schritt C3c (Artikel im neuen Backend): C3c1 Artikelübersicht und Löschen, C3c2 Artikel-Detail (Stammdaten der Artikel und ihrer Hauptvariante, Anlegen, Duplizieren), C3c3 Preise (Staffelpreise je Kundengruppe, Preishistorie lesend). Rechte wie im Ext-JS-Backend: Die Liste ist dort das Modul „Artikel > Übersicht“ mit der ACL-Ressource `articlelist`; das Artikel-Detail verlangt `article` / `read` zum Lesen und `article` / `save` zum Anlegen, Ändern und Duplizieren; Löschen verlangt `article` / `delete` (das Ext-JS-Modul blendete die Schaltflächen ohne dieses Recht aus; der Server prüfte dort nichts). Artikel-IDs sind `s_articles.id`, Varianten-IDs `s_articles_details.id`.
 
 ### `GET /v1/articles` – Artikel (Varianten)
 
@@ -594,6 +594,47 @@ Angemeldet, Recht `articlelist` / `read`. `suppliers` (`id`, `name`), `taxes` (`
 ### `GET /v1/articles/category-options` – Kategorien für den Filter suchen
 
 Angemeldet, Recht `articlelist` / `read`. Pflicht `q` (1 bis 100 Zeichen). Bis zu 50 Kategorien, deren Name `q` enthält, nach Name sortiert, je mit `id`, `name`, `active` und `path` (Namen der übergeordneten Kategorien von oben, ohne die Wurzel). Ersetzt den Kategoriebaum des Ext-JS-Moduls.
+
+### `GET /v1/articles/form-options` – Auswahl und Einstellungen für die Artikelseite
+
+Angemeldet, Recht `article` / `read`. `suppliers` (`id`, `name`), `taxes` (`id`, `name`, `rate`), `customerGroups` (`key`, `name`, `taxInput`, `requiresPrices`; nach ID wie die Preis-Reiter des Ext-JS-Moduls, `EK` zuerst), `priceGroups` (`id`, `name`), `units` (`id`, `unit`, `name`), `templates` (`value`, `label`; Einstellung „Artikel > Detailseite > Verfügbare Templates“), `numberSuggestion` (nächste Nummer des Nummernkreises mit Präfix aus den Grundeinstellungen oder `null`), `attributes` (Freitextfelder von `s_articles_attributes` wie bei `GET /v1/attributes/{table}`) und `classicModuleId` (Menüeintrag des klassischen Artikelmoduls für Varianten, Bilder, Kategorien und die übrigen Reiter, sonst `null`).
+
+- `taxInput`: Preise dieser Kundengruppe werden brutto eingegeben und gezeigt, gespeichert wird netto (wie im Ext-JS-Backend).
+- `requiresPrices`: Kundengruppen der Shops. Ihre Preise gelten für Kunden anderer Gruppen ohne eigene Preise (Ausweich-Kundengruppe), deshalb sind sie Pflicht.
+
+### `GET /v1/articles/number-check` – Artikelnummer prüfen
+
+Angemeldet, Recht `article` / `read`. `?number=SW10001&variantId=12`. Prüft wie das Ext-JS-Formular während der Eingabe: Muster des Kerns (Parameter `shopware.product.orderNumberRegex`, Standard Buchstaben, Ziffern, `-`, `_` und `.`) und eindeutig über alle Varianten; `variantId` ist die Variante, die ihre Nummer behalten darf. Antwort `{"valid": false, "code": "taken"}`; Codes `required`, `length`, `format`, `taken`. Beim Speichern wird dasselbe geprüft.
+
+### `GET /v1/articles/{id}` – Artikel
+
+Angemeldet, Recht `article` / `read`. Stammdaten des Artikels (`name`, `supplierId`, `supplierName`, `taxId`, `taxRate`, `active`, `highlight`, `description`, `descriptionLong` (HTML), `keywords`, `metaTitle`, `added`, `pseudoSales`, `notification`, `template`, `priceGroupId`, `priceGroupActive`, `hiddenForCustomerGroups` (Kundengruppen-Schlüssel), `configurator`, `variantCount`), die Hauptvariante `mainVariant` (`id`, `number`, `additionalText`, `inStock`, `stockMin`, `lastStock`, `shippingTime`, `releaseDate`, `weight`, `width`, `height`, `length`, `ean`, `supplierNumber`, `purchasePrice`, `unitId`, `purchaseUnit`, `referenceUnit`, `packUnit`, `minPurchase`, `purchaseSteps`, `maxPurchase`, `shippingFree`), `prices`, `attributes` (Freitextfelder der Hauptvariante), `canSave` und `changed` (`YYYY-MM-DD HH:MM:SS`, zum Speichern nötig). `404` bei unbekannter ID.
+
+- `prices`: alle Preiszeilen aller Kundengruppen mit `customerGroupKey`, `from`, `to` (`null` für „beliebig“), `price`, `pseudoPrice` (Streichpreis), `percent` (Rabatt in Prozent) und `regulationPrice` (Preis „vorher“). Beträge so, wie die Kundengruppe sie eingibt: brutto bei `taxInput`, sonst netto. Fehlende Beträge sind `null` (gespeichert als 0).
+
+### `PUT /v1/articles/{id}` – Artikel ändern
+
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Lesen; nur gesendete Felder ändern sich. `mainVariant` enthält nur die Felder der Hauptvariante (ohne `id`). Pflicht ist `changed` mit dem Wert des letzten Lesens: Wurde der Artikel inzwischen gespeichert, antwortet der Server mit `409` (`code: changed`, aktuelles `changed`), außer bei `"force": true`. Jedes Speichern setzt den Änderungszeitpunkt, auch wenn sich nur Preise, Hauptvariante oder Freitextfelder ändern. Antwort wie `GET /v1/articles/{id}`.
+
+- Gespeichert wird über die Artikel-Ressource der REST-API (`Shopware\Components\Api\Resource\Article`), damit Ereignisse der Modelle, Cache, Preishistorie, Suche, SEO und Plugins wie beim Ext-JS-Backend und der REST-API laufen.
+- `supplierName` statt `supplierId` legt einen Hersteller an, wenn es keinen mit diesem Namen gibt. `priceGroupId: null` und `unitId: null` entfernen die Zuordnung.
+- `active` gilt auch für die Hauptvariante, `mainVariant.lastStock` auch für den Artikel – wie das Formular des Ext-JS-Moduls.
+- `descriptionLong` wird als HTML so gespeichert, wie es kommt (wie im Ext-JS-Backend; Inhalt nur für Benutzer mit `article` / `save`).
+- `prices` ersetzt die Preise aller Kundengruppen: Kundengruppen, die fehlen, verlieren ihre Preise. Je Kundengruppe beginnen die Zeilen bei Menge 1 und steigen (`from`); `to` ergibt sich aus der nächsten Zeile und wird beim Speichern nicht gelesen. `price` muss größer als 0 sein, `percent` höchstens 100. Gespeicherte Zeilen mit gleicher Kundengruppe und gleichem `from` bleiben erhalten und werden nur geändert, wenn sich ein Betrag (auf zwei Stellen gerundet) ändert – so sieht die Preishistorie (R7) eine Preisänderung und keinen neuen Preis.
+- `422` mit `errors` je Feld (`mainVariant.<Feld>`, `prices.<Index>.<Feld>`, `prices.<Kundengruppe>`, `attributes.<Feld>`); Codes `required`, `type`, `length`, `min`, `max`, `option`, `format`, `taken` (Artikelnummer vergeben), `first` (erste Staffel nicht ab 1), `order` (Mengen steigen nicht), `unknown`.
+- `409` mit `code: main_variant_missing`, wenn der Artikel keine Hauptvariante hat.
+
+### `POST /v1/articles` – Artikel anlegen
+
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie bei `PUT /v1/articles/{id}` ohne `changed`; Pflicht sind `name`, `taxId`, `supplierId` oder `supplierName`, `mainVariant.number` und `prices` (mindestens für die Kundengruppen mit `requiresPrices`). `added` ist ohne Angabe heute. Ist die Artikelnummer der Vorschlag aus `numberSuggestion`, rückt der Nummernkreis weiter (wie im Ext-JS-Backend; er geht nie zurück). Antwort `201` wie `GET /v1/articles/{id}`.
+
+### `POST /v1/articles/{id}/duplicate` – Artikel duplizieren
+
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `{"number": "SW10002"}`, sonst die nächste Nummer des Nummernkreises. Wie „Duplizieren“ im Ext-JS-Backend: Name mit „-Copy“, Hauptvariante mit Preisen und Freitextfeldern (auch übersetzt), Kategorien, ausgeschlossene Kundengruppen, Zubehör, ähnliche Artikel, Eigenschaften, Bilder (dieselben Medien), Links, Downloads und Übersetzungen des Artikels. Gespeichert wird über die Artikel-Ressource. Artikel mit Varianten antworten `409` (`code: configurator`); sie werden bis C3c6 im klassischen Modul dupliziert. Antwort `201` mit der Kopie.
+
+### `GET /v1/articles/{id}/price-history` – Preishistorie und niedrigster Preis (nur lesen)
+
+Angemeldet, Recht `article` / `read`. Aus R7 (`s_nuevo5_price_history`) je Kundengruppe der Hauptvariante: `steps` (aktuelle Preisstaffeln mit `from`, `current` und `lowest`, dem niedrigsten Preis der letzten `periodDays` Tage nach § 11 PAngV, wie der Shop ihn ermittelt; `null`, solange die Historie kürzer ist) und `history` (neueste zuerst, höchstens 1000 Zeilen: `from`, `price`, `pseudoPrice`, `validFrom`, `validUntil` (`null` für den aktuellen Preis), `reduction`, `seed` für die Startzeile aus der Installation von R7). Beträge wie bei `prices` brutto bei `taxInput`. Bearbeiten lässt sich die Historie nicht.
 
 ### `DELETE /v1/articles/{id}` – Artikel löschen
 

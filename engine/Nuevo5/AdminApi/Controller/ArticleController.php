@@ -233,7 +233,7 @@ final class ArticleController
                 static fn (array $row): array => ['key' => (string) $row['groupkey'], 'name' => (string) $row['description']],
                 $this->connection->fetchAllAssociative('SELECT groupkey, description FROM s_core_customergroups ORDER BY description, id')
             ),
-            'editModuleId' => $this->editModuleId($context),
+            'editModuleId' => self::classicModuleId($this->connection, $context),
         ];
     }
 
@@ -348,6 +348,25 @@ final class ArticleController
         return $result;
     }
 
+    /**
+     * Menu entry of the classic article module (Article/Detail) that opens one article for editing, for roles that
+     * may read articles (decided 19.12.2026), or null. The embedding checks the same ({@see EmbeddedModuleResolver}).
+     * Also used by the article page (C3c2) for what it does not have yet (variants, images, categories …).
+     */
+    public static function classicModuleId(Connection $connection, AdminApiContext $context): ?int
+    {
+        if (!$context->isVisible('article', 'read')) {
+            return null;
+        }
+        $id = $connection->fetchOne(
+            "SELECT m.id FROM s_core_menu m LEFT JOIN s_core_plugins p ON p.id = m.pluginID
+             WHERE m.controller = 'Article' AND m.action = 'Detail' AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
+             ORDER BY m.id LIMIT 1"
+        );
+
+        return $id === false ? null : (int) $id;
+    }
+
     private function deleteArticle(int $id): bool
     {
         return $this->inTransaction(fn () => ($this->articles)()->delete($id));
@@ -452,23 +471,5 @@ final class ArticleController
         $date = date_create_immutable($value);
 
         return $date === false ? null : $date->format(DATE_ATOM);
-    }
-
-    /**
-     * Menu entry of the classic article module (Article/Detail) that opens one article for editing, for roles that
-     * may read articles (decided 19.12.2026), or null. The embedding checks the same ({@see EmbeddedModuleResolver}).
-     */
-    private function editModuleId(AdminApiContext $context): ?int
-    {
-        if (!$context->isVisible('article', 'read')) {
-            return null;
-        }
-        $id = $this->connection->fetchOne(
-            "SELECT m.id FROM s_core_menu m LEFT JOIN s_core_plugins p ON p.id = m.pluginID
-             WHERE m.controller = 'Article' AND m.action = 'Detail' AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)
-             ORDER BY m.id LIMIT 1"
-        );
-
-        return $id === false ? null : (int) $id;
     }
 }
