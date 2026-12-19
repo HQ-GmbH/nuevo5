@@ -35,10 +35,12 @@ use Shopware_Components_Translation;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Translations of an article per shop (step C3c10, docs/BACKEND-ARCHITEKTUR.md), as the translation window of the
- * Ext JS article module (form "article", variant detail "variant"/"variantMain", links and downloads): name,
- * descriptions, keywords, meta title, texts of the main variant, free text fields marked as translatable, names of
- * links and downloads, and the texts of the other variants.
+ * Translations of an article per shop (step C3c10, docs/BACKEND-ARCHITEKTUR.md), as the translation windows of the
+ * Ext JS article module (form "article", variant detail "variant"/"variantMain", links, downloads, image title
+ * "articleimage", configurator groups and options): name, descriptions, keywords, meta title, texts of the main
+ * variant, free text fields marked as translatable, names of links and downloads, titles of the images, the texts
+ * and translatable free text fields of the other variants, and the names of the configurator groups and options of
+ * the article. Groups and options are shared by all articles: their translation applies to every article using them.
  *
  * Read and written through the translation component of the core (Shopware_Components_Translation, as the Ext JS
  * module and the Translation resource of the REST API); it also keeps the search table s_articles_translations up to
@@ -47,7 +49,8 @@ use Symfony\Component\HttpFoundation\Request;
  * article resource, so that the cache of the article is cleared as after every save.
  *
  * Shops: every shop except the default shop, whose texts are the original. Privileges: "article" / "read" to read,
- * "save" to change.
+ * "save" to change; also for the configurator groups and options, as their editing in the configurator of the
+ * article page (the Ext JS translation controller checked no privilege, the article module offered it with "save").
  */
 final class ArticleTranslationController
 {
@@ -120,7 +123,7 @@ final class ArticleTranslationController
 
     /**
      * Changes the translation for one shop: "values" (article fields), "attributes" (free text fields),
-     * "links" and "downloads" ([{id, value}]). Fields that are not sent stay; null or "" removes the translation of
+     * "links", "downloads" and "images" (title of the image; [{id, value}]). Fields that are not sent stay; null or "" removes the translation of
      * a field. "changed" and "force" as for PUT /articles/{id}.
      *
      * @return array<string, mixed>
@@ -134,19 +137,16 @@ final class ArticleTranslationController
 
         $errors = [];
         foreach (array_keys($body) as $key) {
-            if (!\in_array($key, ['values', 'attributes', 'links', 'downloads'], true)) {
+            if (!\in_array($key, ['values', 'attributes', 'links', 'downloads', 'images'], true)) {
                 $errors[] = ['field' => (string) $key, 'code' => 'unknown'];
             }
         }
         $values = ArticleTranslationInput::texts($body['values'] ?? null, ArticleTranslationInput::ARTICLE_FIELDS, 'values.');
-        $attributeLengths = [];
-        foreach ($this->attributeFields($context) as $field) {
-            $attributeLengths[(string) $field['name']] = (int) ($field['maxLength'] ?? ConfigFieldMapper::MAX_TEXT_LENGTH);
-        }
-        $attributes = ArticleTranslationInput::texts($body['attributes'] ?? null, $attributeLengths, 'attributes.');
+        $attributes = ArticleTranslationInput::texts($body['attributes'] ?? null, $this->attributeLengths($context), 'attributes.');
         $links = ArticleTranslationInput::names($body['links'] ?? null, $this->ids('s_articles_information', $id), 'links');
         $downloads = ArticleTranslationInput::names($body['downloads'] ?? null, $this->ids('s_articles_downloads', $id), 'downloads');
-        array_push($errors, ...$values['errors'], ...$attributes['errors'], ...$links['errors'], ...$downloads['errors']);
+        $images = ArticleTranslationInput::names($body['images'] ?? null, $this->ids('s_articles_img', $id), 'images');
+        array_push($errors, ...$values['errors'], ...$attributes['errors'], ...$links['errors'], ...$downloads['errors'], ...$images['errors']);
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
@@ -156,14 +156,14 @@ final class ArticleTranslationController
             $changes[ArticleTranslationInput::ATTRIBUTE_PREFIX . $name] = $value;
         }
 
-        $this->writer->transaction(function (ArticleResource $resource) use ($id, $shopId, $changes, $links, $downloads): void {
+        $this->writer->transaction(function (ArticleResource $resource) use ($id, $shopId, $changes, $links, $downloads, $images): void {
             // Sets the time of the change and clears the cache of the article, as every save of the article page
             ArticleTabWriter::update($resource, $id, []);
             if ($changes !== []) {
                 $stored = $this->translation->read($shopId, 'article', $id);
                 $this->translation->write($shopId, 'article', $id, ArticleTranslationInput::merge(\is_array($stored) ? $stored : [], $changes));
             }
-            foreach (['link' => $links['values'], 'download' => $downloads['values']] as $type => $names) {
+            foreach (['link' => $links['values'], 'download' => $downloads['values'], 'articleimage' => $images['values']] as $type => $names) {
                 foreach ($names as $key => $value) {
                     $stored = $this->translation->read($shopId, $type, $key);
                     $this->translation->write($shopId, $type, $key, ArticleTranslationInput::merge(\is_array($stored) ? $stored : [], ['description' => $value]));
@@ -175,13 +175,13 @@ final class ArticleTranslationController
     }
 
     /**
-     * Texts of the variants (without the main variant) for one shop, with the originals. List schema: limit, page,
-     * sort (id, number, additionalText), q (number, additional text).
+     * Texts and translatable free text fields of the variants (without the main variant) for one shop, with the
+     * originals. List schema: limit, page, sort (id, number, additionalText), q (number, additional text).
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
     #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID)]
-    public function variants(Request $request): array
+    public function variants(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
         $shopId = $this->shopId($request);
@@ -199,6 +199,8 @@ final class ArticleTranslationController
         $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
         $stored = $this->storedTranslations('variant', $ids, $shopId);
         $options = $this->optionTexts($ids);
+        $attributeFields = $this->attributeFields($context);
+        $attributeOriginals = $this->variantAttributes($ids, $attributeFields);
         $data = [];
         foreach ($rows as $row) {
             $variantId = (int) $row['id'];
@@ -212,11 +214,20 @@ final class ArticleTranslationController
             foreach (array_keys(ArticleTranslationInput::VARIANT_FIELDS) as $name) {
                 $fields[$name] = ['original' => $original[$name], 'value' => ArticleTranslationInput::stored($translation, $name)];
             }
+            $attributes = [];
+            foreach ($attributeFields as $field) {
+                $name = (string) $field['name'];
+                $attributes[$name] = [
+                    'original' => self::text($attributeOriginals[$variantId][$name] ?? null),
+                    'value' => ArticleTranslationInput::stored($translation, ArticleTranslationInput::ATTRIBUTE_PREFIX . $name),
+                ];
+            }
             $data[] = [
                 'id' => $variantId,
                 'number' => (string) $row['ordernumber'],
                 'optionText' => $options[$variantId] ?? '',
                 'fields' => $fields,
+                'attributes' => $attributes,
             ];
         }
 
@@ -225,12 +236,13 @@ final class ArticleTranslationController
 
     /**
      * Changes the texts of variants for one shop: "variants" [{id, values: {additionalText, packUnit,
-     * shippingTime}}], at most 100. Fields that are not sent stay; null or "" removes the translation.
+     * shippingTime}, attributes: {column: text}}], at most 100. Fields that are not sent stay; null or "" removes the
+     * translation.
      *
      * @return array{changed: string|null, saved: int}
      */
     #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['PUT'], name: 'articles.translations.variants.update', acl: 'article:save', requirements: self::ID)]
-    public function updateVariants(Request $request): array
+    public function updateVariants(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
         $shopId = $this->shopId($request);
@@ -254,6 +266,7 @@ final class ArticleTranslationController
             'SELECT id FROM s_articles_details WHERE articleID = ? AND id <> ?',
             [$id, $guarded['variantId']]
         ));
+        $attributeLengths = $this->attributeLengths($context);
         $changes = [];
         foreach ($rows as $index => $row) {
             $field = 'variants.' . $index;
@@ -266,8 +279,13 @@ final class ArticleTranslationController
                 continue;
             }
             $checked = ArticleTranslationInput::texts($row['values'] ?? null, ArticleTranslationInput::VARIANT_FIELDS, $field . '.values.');
-            array_push($errors, ...$checked['errors']);
-            $changes[$row['id']] = $checked['values'];
+            $attributes = ArticleTranslationInput::texts($row['attributes'] ?? null, $attributeLengths, $field . '.attributes.');
+            array_push($errors, ...$checked['errors'], ...$attributes['errors']);
+            $values = $checked['values'];
+            foreach ($attributes['values'] as $name => $value) {
+                $values[ArticleTranslationInput::ATTRIBUTE_PREFIX . $name] = $value;
+            }
+            $changes[$row['id']] = $values;
         }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
@@ -285,6 +303,64 @@ final class ArticleTranslationController
         });
 
         return ['changed' => $this->writer->changed($id), 'saved' => \count($changes)];
+    }
+
+    /**
+     * Names of the configurator groups and options of the article for one shop, with the originals; each group with
+     * the number of articles using it. Groups and options are shared by all articles, so a translation applies to
+     * every article using them (as in the configurator of the Ext JS article module).
+     *
+     * @return array{changed: string|null, shopId: int, groups: list<array<string, mixed>>, canSave: bool}
+     */
+    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/configurator', methods: ['GET'], name: 'articles.translations.configurator', acl: 'article:read', requirements: self::ID)]
+    public function configurator(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        $shopId = $this->shopId($request);
+
+        return $this->loadConfigurator($id, $shopId, $context);
+    }
+
+    /**
+     * Changes the names of configurator groups ("groups" [{id, values: {name, description}}]) and options ("options"
+     * [{id, values: {name}}]) of the article for one shop, at most 1000 each; only groups and options of the article.
+     * Fields that are not sent stay; null or "" removes the translation. "changed" and "force" as for
+     * PUT /articles/{id}; the change applies to all articles using the groups and options.
+     *
+     * @return array{changed: string|null, shopId: int, groups: list<array<string, mixed>>, canSave: bool}
+     */
+    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/configurator', methods: ['PUT'], name: 'articles.translations.configurator.update', acl: 'article:save', requirements: self::ID)]
+    public function updateConfigurator(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        $shopId = $this->shopId($request);
+        $body = $this->writer->guard($id, JsonBody::decode($request))['body'];
+        $setId = (int) $this->article($id)['configurator_set_id'];
+
+        $errors = [];
+        foreach (array_keys($body) as $key) {
+            if (!\in_array($key, ['groups', 'options'], true)) {
+                $errors[] = ['field' => (string) $key, 'code' => 'unknown'];
+            }
+        }
+        $groups = ArticleTranslationInput::rows($body['groups'] ?? null, $this->setIds('s_article_configurator_set_group_relations', 'group_id', $setId), ArticleTranslationInput::GROUP_FIELDS, 'groups');
+        $options = ArticleTranslationInput::rows($body['options'] ?? null, $this->setIds('s_article_configurator_set_option_relations', 'option_id', $setId), ArticleTranslationInput::OPTION_FIELDS, 'options');
+        array_push($errors, ...$groups['errors'], ...$options['errors']);
+        if ($errors !== []) {
+            throw ProblemException::invalidFields($errors);
+        }
+
+        $this->writer->transaction(function (ArticleResource $resource) use ($id, $shopId, $groups, $options): void {
+            ArticleTabWriter::update($resource, $id, []);
+            foreach (['configuratorgroup' => $groups['values'], 'configuratoroption' => $options['values']] as $type => $rows) {
+                foreach ($rows as $key => $values) {
+                    $stored = $this->translation->read($shopId, $type, $key);
+                    $this->translation->write($shopId, $type, $key, ArticleTranslationInput::merge(\is_array($stored) ? $stored : [], $values));
+                }
+            }
+        });
+
+        return $this->loadConfigurator($id, $shopId, $context);
     }
 
     /**
@@ -380,8 +456,149 @@ final class ArticleTranslationController
             'attributes' => $attributes,
             'links' => $this->names('s_articles_information', 'link', $id, $shopId),
             'downloads' => $this->names('s_articles_downloads', 'download', $id, $shopId),
+            'images' => $this->images($id, $shopId),
             'canSave' => $context->isAllowed('article', 'save'),
         ];
+    }
+
+    /**
+     * @return array<string, int> translatable free text fields with their maximum length
+     */
+    private function attributeLengths(AdminApiContext $context): array
+    {
+        $lengths = [];
+        foreach ($this->attributeFields($context) as $field) {
+            $lengths[(string) $field['name']] = (int) ($field['maxLength'] ?? ConfigFieldMapper::MAX_TEXT_LENGTH);
+        }
+
+        return $lengths;
+    }
+
+    /**
+     * Stored values of the given free text fields of variants, by variant.
+     *
+     * @param list<int>                  $ids
+     * @param list<array<string, mixed>> $fields
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function variantAttributes(array $ids, array $fields): array
+    {
+        if ($ids === [] || $fields === []) {
+            return [];
+        }
+        $columns = array_map(fn (array $field): string => 'a.' . $this->connection->quoteIdentifier((string) $field['name']), $fields);
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT a.articledetailsID AS variant_id, ' . implode(', ', $columns) . ' FROM ' . self::ATTRIBUTE_TABLE . ' a WHERE a.articledetailsID IN (?)',
+            [$ids],
+            [ArrayParameterType::INTEGER]
+        );
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row['variant_id']] = $row;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Images of the article (not the variant images, which only refer to them) with their titles and translations.
+     *
+     * @return list<array{id: int, file: string, main: bool, original: string, value: string|null}>
+     */
+    private function images(int $id, int $shopId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, img, extension, main, description FROM s_articles_img WHERE articleID = ? ORDER BY position, id',
+            [$id]
+        );
+        $stored = $this->storedTranslations('articleimage', array_map(static fn (array $row): int => (int) $row['id'], $rows), $shopId);
+        $images = [];
+        foreach ($rows as $row) {
+            $key = (int) $row['id'];
+            $extension = (string) $row['extension'];
+            $images[] = [
+                'id' => $key,
+                'file' => (string) $row['img'] . ($extension !== '' ? '.' . $extension : ''),
+                'main' => (int) $row['main'] === 1,
+                'original' => (string) $row['description'],
+                'value' => ArticleTranslationInput::stored($stored[$key] ?? [], 'description'),
+            ];
+        }
+
+        return $images;
+    }
+
+    /**
+     * @return array{changed: string|null, shopId: int, groups: list<array<string, mixed>>, canSave: bool}
+     */
+    private function loadConfigurator(int $id, int $shopId, AdminApiContext $context): array
+    {
+        $article = $this->article($id);
+        $setId = (int) $article['configurator_set_id'];
+        $groups = [];
+        if ($setId > 0) {
+            $groupRows = $this->connection->fetchAllAssociative(
+                'SELECT g.id, g.name, g.description,
+                    (SELECT COUNT(DISTINCT a.id) FROM s_articles a
+                     INNER JOIN s_article_configurator_set_group_relations u ON u.set_id = a.configurator_set_id
+                     WHERE u.group_id = g.id) AS articles
+                 FROM s_article_configurator_groups g
+                 INNER JOIN s_article_configurator_set_group_relations r ON r.group_id = g.id AND r.set_id = ?
+                 ORDER BY g.position, g.id',
+                [$setId]
+            );
+            $optionRows = $this->connection->fetchAllAssociative(
+                'SELECT o.id, o.group_id, o.name
+                 FROM s_article_configurator_options o
+                 INNER JOIN s_article_configurator_set_option_relations r ON r.option_id = o.id AND r.set_id = ?
+                 ORDER BY o.position, o.id',
+                [$setId]
+            );
+            $storedGroups = $this->storedTranslations('configuratorgroup', array_map(static fn (array $row): int => (int) $row['id'], $groupRows), $shopId);
+            $storedOptions = $this->storedTranslations('configuratoroption', array_map(static fn (array $row): int => (int) $row['id'], $optionRows), $shopId);
+            $options = [];
+            foreach ($optionRows as $row) {
+                $key = (int) $row['id'];
+                $options[(int) $row['group_id']][] = [
+                    'id' => $key,
+                    'fields' => ['name' => ['original' => self::text($row['name']), 'value' => ArticleTranslationInput::stored($storedOptions[$key] ?? [], 'name')]],
+                ];
+            }
+            foreach ($groupRows as $row) {
+                $key = (int) $row['id'];
+                $groups[] = [
+                    'id' => $key,
+                    'articles' => (int) $row['articles'],
+                    'fields' => [
+                        'name' => ['original' => self::text($row['name']), 'value' => ArticleTranslationInput::stored($storedGroups[$key] ?? [], 'name')],
+                        'description' => ['original' => self::text($row['description']), 'value' => ArticleTranslationInput::stored($storedGroups[$key] ?? [], 'description')],
+                    ],
+                    'options' => $options[$key] ?? [],
+                ];
+            }
+        }
+
+        return [
+            'changed' => ArticleTabWriter::dateTime($article['changetime']),
+            'shopId' => $shopId,
+            'groups' => $groups,
+            'canSave' => $context->isAllowed('article', 'save'),
+        ];
+    }
+
+    /**
+     * Groups or options of a configurator set.
+     *
+     * @return list<int>
+     */
+    private function setIds(string $table, string $column, int $setId): array
+    {
+        if ($setId < 1) {
+            return [];
+        }
+
+        return array_map('intval', $this->connection->fetchFirstColumn('SELECT ' . $column . ' FROM ' . $table . ' WHERE set_id = ?', [$setId]));
     }
 
     /**

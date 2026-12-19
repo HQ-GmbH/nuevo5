@@ -187,6 +187,142 @@ class ArticleTranslationApiTest extends TestCase
         static::assertSame('3 days', $stored['shippingTime'] ?? null);
     }
 
+    public function testImageTitlesAndFreeTextFieldsOfVariants(): void
+    {
+        $shopId = $this->languageShop();
+        $id = $this->createArticle();
+        // An image and a second variant as test data; images and variants themselves are not part of this step
+        $this->connection->insert('s_articles_img', [
+            'articleID' => $id,
+            'img' => $this->marker,
+            'main' => 1,
+            'description' => 'Hut von vorn',
+            'position' => 1,
+            'width' => 0,
+            'height' => 0,
+            'relations' => '',
+            'extension' => 'jpg',
+        ]);
+        $imageId = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_articles_details', ['articleID' => $id, 'ordernumber' => $this->marker . '-red', 'kind' => 2, 'active' => 1, 'position' => 1]);
+        $variantId = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_articles_attributes', ['articledetailsID' => $variantId, 'nuevo5_gpsr_warnings' => 'Nicht ins Feuer.']);
+        $translation = $this->getContainer()->get(Shopware_Components_Translation::class);
+        // Content of other forms or plugins stays in the stored translations
+        $translation->write($shopId, 'articleimage', $imageId, ['__attribute_n5_plugin_field' => 'kept']);
+        $translation->write($shopId, 'variant', $variantId, ['additionalText' => 'red']);
+
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $detail = $this->decode($this->request('GET', '/v1/articles/' . $id . '/translations/' . $shopId, $cookies));
+        static::assertSame([['id' => $imageId, 'file' => $this->marker . '.jpg', 'main' => true, 'original' => 'Hut von vorn', 'value' => null]], $detail['images']);
+        $invalid = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId, $cookies, $writing, [
+            'changed' => $detail['changed'],
+            'images' => [['id' => $imageId + 1000, 'value' => 'x']],
+        ]);
+        static::assertSame(422, $invalid->getStatusCode());
+        static::assertContains(['field' => 'images.0.id', 'code' => 'not_found'], $this->decode($invalid)['errors']);
+        $response = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId, $cookies, $writing, [
+            'changed' => $detail['changed'],
+            'images' => [['id' => $imageId, 'value' => 'Hat from the front']],
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $saved = $this->decode($response);
+        static::assertSame('Hat from the front', $saved['images'][0]['value']);
+        $stored = $translation->read($shopId, 'articleimage', $imageId);
+        static::assertSame('Hat from the front', $stored['description'] ?? null);
+        static::assertSame('kept', $stored['__attribute_n5_plugin_field'] ?? null);
+
+        $list = $this->decode($this->request('GET', '/v1/articles/' . $id . '/translations/' . $shopId . '/variants', $cookies));
+        static::assertSame(['original' => 'Nicht ins Feuer.', 'value' => null], $list['data'][0]['attributes']['nuevo5_gpsr_warnings'] ?? null);
+        $invalid = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId . '/variants', $cookies, $writing, [
+            'changed' => $saved['changed'],
+            'variants' => [['id' => $variantId, 'attributes' => ['n5_unknown' => 'x']]],
+        ]);
+        static::assertSame(422, $invalid->getStatusCode());
+        static::assertContains(['field' => 'variants.0.attributes.n5_unknown', 'code' => 'unknown'], $this->decode($invalid)['errors']);
+        $response = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId . '/variants', $cookies, $writing, [
+            'changed' => $saved['changed'],
+            'variants' => [['id' => $variantId, 'attributes' => ['nuevo5_gpsr_warnings' => 'Keep away from fire.']]],
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $stored = $translation->read($shopId, 'variant', $variantId);
+        static::assertSame('Keep away from fire.', $stored['__attribute_nuevo5_gpsr_warnings'] ?? null);
+        static::assertSame('red', $stored['additionalText'] ?? null, 'the texts of the variant stay');
+    }
+
+    public function testConfiguratorGroupsAndOptionsOfTheArticle(): void
+    {
+        $shopId = $this->languageShop();
+        $id = $this->createArticle();
+        $other = $this->createArticle('-2');
+        // Configurator as test data: one group with two options used by both articles, one option of another set
+        $this->connection->insert('s_article_configurator_groups', ['name' => 'Farbe ' . $this->marker, 'description' => 'Farbe des Huts', 'position' => 1]);
+        $groupId = (int) $this->connection->lastInsertId();
+        $optionIds = [];
+        foreach (['rot', 'blau', 'grün'] as $position => $name) {
+            $this->connection->insert('s_article_configurator_options', ['group_id' => $groupId, 'name' => $name, 'position' => $position]);
+            $optionIds[] = (int) $this->connection->lastInsertId();
+        }
+        $setIds = [];
+        foreach ([$id, $other] as $article) {
+            $this->connection->insert('s_article_configurator_sets', ['name' => 'Set ' . $this->marker . '-' . $article, 'public' => 0, 'type' => 0]);
+            $setId = (int) $this->connection->lastInsertId();
+            $setIds[] = $setId;
+            $this->connection->insert('s_article_configurator_set_group_relations', ['set_id' => $setId, 'group_id' => $groupId]);
+            $this->connection->executeStatement('UPDATE s_articles SET configurator_set_id = ? WHERE id = ?', [$setId, $article]);
+        }
+        foreach ([$optionIds[0], $optionIds[1]] as $optionId) {
+            $this->connection->insert('s_article_configurator_set_option_relations', ['set_id' => $setIds[0], 'option_id' => $optionId]);
+        }
+        $this->connection->insert('s_article_configurator_set_option_relations', ['set_id' => $setIds[1], 'option_id' => $optionIds[2]]);
+        $translation = $this->getContainer()->get(Shopware_Components_Translation::class);
+        $translation->write($shopId, 'configuratorgroup', $groupId, ['name' => 'Colour', '__attribute_n5_plugin_field' => 'kept']);
+
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $configurator = $this->decode($this->request('GET', '/v1/articles/' . $id . '/translations/' . $shopId . '/configurator', $cookies));
+        static::assertCount(1, $configurator['groups']);
+        $group = $configurator['groups'][0];
+        static::assertSame($groupId, $group['id']);
+        static::assertSame(2, $group['articles'], 'the group is used by two articles');
+        static::assertSame(['original' => 'Farbe ' . $this->marker, 'value' => 'Colour'], $group['fields']['name']);
+        static::assertSame(['original' => 'Farbe des Huts', 'value' => null], $group['fields']['description']);
+        static::assertSame([$optionIds[0], $optionIds[1]], array_column($group['options'], 'id'), 'only the options of the article');
+
+        $invalid = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId . '/configurator', $cookies, $writing, [
+            'changed' => $configurator['changed'],
+            'options' => [['id' => $optionIds[2], 'values' => ['name' => 'green']]],
+        ]);
+        static::assertSame(422, $invalid->getStatusCode());
+        static::assertContains(['field' => 'options.0.id', 'code' => 'not_found'], $this->decode($invalid)['errors']);
+
+        $response = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId . '/configurator', $cookies, $writing, [
+            'changed' => $configurator['changed'],
+            'groups' => [['id' => $groupId, 'values' => ['description' => 'Colour of the hat']]],
+            'options' => [['id' => $optionIds[0], 'values' => ['name' => 'red']]],
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $saved = $this->decode($response);
+        static::assertSame('Colour of the hat', $saved['groups'][0]['fields']['description']['value']);
+        static::assertSame('red', $saved['groups'][0]['options'][0]['fields']['name']['value']);
+        $stored = $translation->read($shopId, 'configuratorgroup', $groupId);
+        static::assertSame('Colour', $stored['name'] ?? null);
+        static::assertSame('Colour of the hat', $stored['description'] ?? null);
+        static::assertSame('kept', $stored['__attribute_n5_plugin_field'] ?? null);
+        static::assertSame('red', $translation->read($shopId, 'configuratoroption', $optionIds[0])['name'] ?? null);
+
+        $stale = $this->request('PUT', '/v1/articles/' . $id . '/translations/' . $shopId . '/configurator', $cookies, $writing, [
+            'changed' => '2000-01-01 00:00:00',
+            'options' => [['id' => $optionIds[0], 'values' => ['name' => 'x']]],
+        ]);
+        static::assertSame(409, $stale->getStatusCode());
+    }
+
     public function testSeoAndPreviewLink(): void
     {
         $shopId = $this->languageShop();
@@ -230,6 +366,10 @@ class ArticleTranslationApiTest extends TestCase
         static::assertIsArray($grant);
         static::assertSame($id, $grant['articleId']);
         static::assertSame($shopId, $grant['shopId']);
+        $log = $this->connection->fetchAssociative('SELECT text, user FROM s_core_log WHERE `key` = ? ORDER BY id DESC LIMIT 1', [ArticlePreviewService::LOG_KEY]);
+        static::assertIsArray($log, 'the backend log holds the preview');
+        static::assertStringStartsWith('link issued: article ' . $id . ' (' . $this->marker . '-main), shop ' . $shopId . ', backend user ', (string) $log['text']);
+        static::assertStringNotContainsString($token, (string) $log['text']);
 
         $unknownShop = $this->request('POST', '/v1/articles/' . $id . '/preview', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['shopId' => 999999]);
         static::assertSame(422, $unknownShop->getStatusCode());
@@ -260,7 +400,7 @@ class ArticleTranslationApiTest extends TestCase
         return (int) $this->connection->lastInsertId();
     }
 
-    private function createArticle(): int
+    private function createArticle(string $suffix = ''): int
     {
         $resource = $this->getContainer()->get('shopware.api.article');
         static::assertInstanceOf(ArticleResource::class, $resource);
@@ -273,7 +413,7 @@ class ArticleTranslationApiTest extends TestCase
             'supplier' => $this->marker . ' Hersteller',
             'links' => [['name' => 'Anleitung', 'link' => 'https://example.org/anleitung']],
             'mainDetail' => [
-                'number' => $this->marker . '-main',
+                'number' => $this->marker . $suffix . '-main',
                 'inStock' => 5,
                 'prices' => [['customerGroupKey' => 'EK', 'price' => 119]],
             ],

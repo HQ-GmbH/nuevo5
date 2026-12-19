@@ -164,7 +164,7 @@ final class ArticleSeoController
             throw ProblemException::invalidFields([['field' => 'shopId', 'code' => 'not_found']]);
         }
 
-        $token = $this->preview->issue($userId, $id, (int) $shop->getId());
+        $token = $this->preview->issue($userId, $id, (int) $shop->getId(), $request);
 
         return [
             'url' => self::shopUrl($shop, $request) . '/articlepreview?' . http_build_query(['articleId' => $id, 'token' => $token, '__shop' => (int) $shop->getId()]),
