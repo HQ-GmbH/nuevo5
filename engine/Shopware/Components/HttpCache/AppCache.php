@@ -119,10 +119,12 @@ class AppCache extends HttpCache
 
         $response = parent::handle($request, $type, $catch);
 
+        // nuevo5: a response the shop marked as not to be stored (e.g. the article preview of the backend) keeps no-store
+        $noStore = $response->headers->hasCacheControlDirective('no-store');
         $response->headers->remove('cache-control');
         $response->headers->addCacheControlDirective('no-cache');
 
-        if (str_starts_with($request->getPathInfo(), '/account')) {
+        if ($noStore || str_starts_with($request->getPathInfo(), '/account')) {
             $response->headers->addCacheControlDirective('no-store');
         }
 
