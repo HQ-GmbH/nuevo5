@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Article page (C3c2, C3c3): edit state of the master data, the main variant and the graduated prices.
 import type { FieldError } from './api/client';
-import type { ArticleDetail, ArticleFormOptions, ArticlePrice } from './api/types';
+import type { ArticleDetail, ArticleFormOptions, ArticlePrice, ArticleVariant } from './api/types';
 
 /** Fields of the main variant entered as text: whole numbers, decimals and texts. */
 const VARIANT_INTEGERS = ['inStock', 'stockMin', 'minPurchase', 'purchaseSteps', 'maxPurchase'] as const;
@@ -102,6 +102,34 @@ export function parseNumber(text: string): number | string | null {
   return Number(normalized);
 }
 
+/** Edit state of the fields of a variant (main variant of the article page, variant dialog of C3c6). */
+export function variantEditState(variant: ArticleVariant | null, locale: string): VariantEdit {
+  return {
+    number: variant?.number ?? '',
+    additionalText: variant?.additionalText ?? '',
+    inStock: String(variant?.inStock ?? 0),
+    stockMin: variant?.stockMin === null || variant?.stockMin === undefined ? '' : String(variant.stockMin),
+    lastStock: variant?.lastStock ?? false,
+    shippingTime: variant?.shippingTime ?? '',
+    releaseDate: variant?.releaseDate ?? '',
+    weight: numberInput(variant?.weight, locale),
+    width: numberInput(variant?.width, locale),
+    height: numberInput(variant?.height, locale),
+    length: numberInput(variant?.length, locale),
+    ean: variant?.ean ?? '',
+    supplierNumber: variant?.supplierNumber ?? '',
+    purchasePrice: amountInput(variant?.purchasePrice ?? 0, locale),
+    unitId: variant?.unitId ?? null,
+    purchaseUnit: numberInput(variant?.purchaseUnit, locale),
+    referenceUnit: numberInput(variant?.referenceUnit, locale),
+    packUnit: variant?.packUnit ?? '',
+    minPurchase: String(variant?.minPurchase ?? 1),
+    purchaseSteps: variant?.purchaseSteps === null || variant?.purchaseSteps === undefined ? '' : String(variant.purchaseSteps),
+    maxPurchase: variant?.maxPurchase === null || variant?.maxPurchase === undefined ? '' : String(variant.maxPurchase),
+    shippingFree: variant?.shippingFree ?? false,
+  };
+}
+
 export function editState(article: ArticleDetail | null, locale: string, today = new Date().toISOString().slice(0, 10)): ArticleEdit {
   const variant = article?.mainVariant ?? null;
   return {
@@ -121,30 +149,7 @@ export function editState(article: ArticleDetail | null, locale: string, today =
     priceGroupId: article?.priceGroupId ?? null,
     priceGroupActive: article?.priceGroupActive ?? false,
     hiddenForCustomerGroups: [...(article?.hiddenForCustomerGroups ?? [])],
-    mainVariant: {
-      number: variant?.number ?? '',
-      additionalText: variant?.additionalText ?? '',
-      inStock: String(variant?.inStock ?? 0),
-      stockMin: variant?.stockMin === null || variant?.stockMin === undefined ? '' : String(variant.stockMin),
-      lastStock: variant?.lastStock ?? false,
-      shippingTime: variant?.shippingTime ?? '',
-      releaseDate: variant?.releaseDate ?? '',
-      weight: numberInput(variant?.weight, locale),
-      width: numberInput(variant?.width, locale),
-      height: numberInput(variant?.height, locale),
-      length: numberInput(variant?.length, locale),
-      ean: variant?.ean ?? '',
-      supplierNumber: variant?.supplierNumber ?? '',
-      purchasePrice: amountInput(variant?.purchasePrice ?? 0, locale),
-      unitId: variant?.unitId ?? null,
-      purchaseUnit: numberInput(variant?.purchaseUnit, locale),
-      referenceUnit: numberInput(variant?.referenceUnit, locale),
-      packUnit: variant?.packUnit ?? '',
-      minPurchase: String(variant?.minPurchase ?? 1),
-      purchaseSteps: variant?.purchaseSteps === null || variant?.purchaseSteps === undefined ? '' : String(variant.purchaseSteps),
-      maxPurchase: variant?.maxPurchase === null || variant?.maxPurchase === undefined ? '' : String(variant.maxPurchase),
-      shippingFree: variant?.shippingFree ?? false,
-    },
+    mainVariant: variantEditState(variant, locale),
   };
 }
 
@@ -183,23 +188,28 @@ export function articleBody(edit: ArticleEdit, suppliers: ArticleFormOptions['su
     body.supplierId = edit.supplier;
   }
 
-  const variant: Record<string, unknown> = {
-    number: edit.mainVariant.number.trim(),
-    lastStock: edit.mainVariant.lastStock,
-    shippingFree: edit.mainVariant.shippingFree,
-    releaseDate: nullable(edit.mainVariant.releaseDate),
-    unitId: edit.mainVariant.unitId,
-  };
-  for (const name of VARIANT_TEXTS) {
-    variant[name] = nullable(edit.mainVariant[name]);
-  }
-  for (const name of [...VARIANT_INTEGERS, ...VARIANT_DECIMALS]) {
-    const value = parseNumber(edit.mainVariant[name]);
-    variant[name] = value === null && REQUIRED_NUMBERS.has(name) ? (name === 'minPurchase' ? 1 : 0) : value;
-  }
-  body.mainVariant = variant;
+  body.mainVariant = variantBody(edit.mainVariant);
 
   return body;
+}
+
+/** Request body for the fields of a variant (without prices and free text fields). */
+export function variantBody(edit: VariantEdit): Record<string, unknown> {
+  const variant: Record<string, unknown> = {
+    number: edit.number.trim(),
+    lastStock: edit.lastStock,
+    shippingFree: edit.shippingFree,
+    releaseDate: nullable(edit.releaseDate),
+    unitId: edit.unitId,
+  };
+  for (const name of VARIANT_TEXTS) {
+    variant[name] = nullable(edit[name]);
+  }
+  for (const name of [...VARIANT_INTEGERS, ...VARIANT_DECIMALS]) {
+    const value = parseNumber(edit[name]);
+    variant[name] = value === null && REQUIRED_NUMBERS.has(name) ? (name === 'minPurchase' ? 1 : 0) : value;
+  }
+  return variant;
 }
 
 /** Fields that differ from the loaded article; for a new article (original null) all fields. */

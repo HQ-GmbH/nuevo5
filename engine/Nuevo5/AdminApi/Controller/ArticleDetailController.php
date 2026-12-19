@@ -20,9 +20,11 @@ namespace Nuevo5\AdminApi\Controller;
 use Closure;
 use DateTime;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Article\ArticleConfigurator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ArticleInput;
 use Nuevo5\AdminApi\Form\ArticlePriceInput;
+use Nuevo5\AdminApi\Form\ArticlePriceRows;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -35,7 +37,6 @@ use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
-use Shopware\Models\Article\Price;
 use Shopware_Components_Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -84,6 +85,7 @@ final class ArticleDetailController
         private readonly LowestPriceProvider $lowestPrices,
         private readonly DataPersisterInterface $attributePersister,
         private readonly Shopware_Components_Translation $translation,
+        private readonly ArticleConfigurator $configurator,
     ) {
     }
 
@@ -272,8 +274,9 @@ final class ArticleDetailController
      * Copies an article, as "Duplizieren" in the Ext JS backend: master data with "-Copy" added to the name, main
      * variant with prices and free text fields, categories, hidden customer groups, accessories, similar articles,
      * properties, images (the same media), links, downloads and the translations of the article. The copy gets
-     * "number" from the body or the next suggested number. Articles with variants are refused (409, code
-     * "configurator"): copying a configurator follows with the variants (step C3c6).
+     * "number" from the body or the next suggested number. Articles with variants (step C3c6) get a copy of the
+     * configurator with dependencies and price variations, and the main variant without options; as in the Ext JS
+     * module the variants are then generated again (POST /articles/{id}/variants/generate).
      */
     #[AdminRoute(path: '/articles/{id}/duplicate', methods: ['POST'], name: 'articles.duplicate', acl: 'article:save', requirements: self::ID)]
     public function duplicate(Request $request, AdminApiContext $context): Response
@@ -283,9 +286,6 @@ final class ArticleDetailController
         $source = $this->connection->fetchAssociative('SELECT * FROM s_articles WHERE id = ?', [$id]);
         if ($source === false) {
             throw ProblemException::notFound('Unknown article.');
-        }
-        if ((int) $source['configurator_set_id'] > 0) {
-            throw new ProblemException(409, 'Conflict', 'Articles with variants are copied in the classic article module.', 'about:blank', [], null, ['code' => 'configurator']);
         }
         $sourceVariant = $this->connection->fetchAssociative('SELECT * FROM s_articles_details WHERE id = ?', [(int) $source['main_detail_id']]);
         if ($sourceVariant === false) {
@@ -314,6 +314,9 @@ final class ArticleDetailController
             $this->attributePersister->cloneAttribute(self::ATTRIBUTE_TABLE, (int) $sourceVariant['id'], $newVariantId);
             $this->attributePersister->cloneAttributeTranslations(self::ATTRIBUTE_TABLE, (int) $sourceVariant['id'], $newVariantId);
             $this->copyTranslations($id, $newId);
+            // Articles with variants (step C3c6): the copy gets a copy of the configurator; its variants are generated
+            // again, as after "Duplizieren" in the Ext JS module
+            $this->configurator->duplicate($id, $newId);
             if ($number === $suggestion['number']) {
                 $this->input->advanceNumberRange($number);
             }
@@ -427,26 +430,12 @@ final class ArticleDetailController
 
         $variantId = $row['variant_id'] !== null ? (int) $row['variant_id'] : null;
         $taxRate = (float) $row['tax'];
-        $taxInputs = $this->taxInputs();
         $attributes = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, $context->getIdentity()->locale ?? null)['fields'];
         $number = static fn (mixed $value): ?float => $value !== null ? (float) $value : null;
         $integer = static fn (mixed $value): ?int => $value !== null ? (int) $value : null;
         $text = static fn (mixed $value): ?string => \is_string($value) && $value !== '' ? $value : null;
 
-        $prices = [];
-        foreach ($variantId !== null ? $this->storedPrices($variantId) : [] as $price) {
-            $gross = $taxInputs[$price['customerGroupKey']] ?? false;
-            $amount = static fn (?float $net): ?float => $net === null || $net <= 0 ? null : round(ArticlePriceInput::shown($net, $gross, $taxRate), 6);
-            $prices[] = [
-                'customerGroupKey' => $price['customerGroupKey'],
-                'from' => $price['from'],
-                'to' => ctype_digit($price['to']) ? (int) $price['to'] : null,
-                'price' => round(ArticlePriceInput::shown($price['price'], $gross, $taxRate), 6),
-                'pseudoPrice' => $amount($price['pseudoPrice']),
-                'percent' => $price['percent'] !== null && $price['percent'] > 0 ? $price['percent'] : null,
-                'regulationPrice' => $amount($price['regulationPrice']),
-            ];
-        }
+        $prices = $variantId !== null ? ArticlePriceRows::shown($this->connection, $variantId, $taxRate) : [];
 
         return [
             'id' => (int) $row['id'],
@@ -501,10 +490,7 @@ final class ArticleDetailController
             ],
             'prices' => $prices,
             // Graduated prices not lower than the step before: a hint, not an error (decided 19.12.2026)
-            'priceWarnings' => ArticlePriceInput::warnings(array_map(
-                static fn (array $price): array => ['customerGroupKey' => $price['customerGroupKey'], 'from' => $price['from'], 'price' => $price['price']],
-                $prices
-            )),
+            'priceWarnings' => ArticlePriceRows::warnings($prices),
             'attributes' => $variantId !== null ? $this->attributeForm->values(self::ATTRIBUTE_TABLE, $variantId, $attributes) : [],
             'canSave' => $context->isAllowed('article', 'save'),
         ];
@@ -595,16 +581,7 @@ final class ArticleDetailController
      */
     private function removePrices(array $ids): void
     {
-        $manager = ($this->articles)()->getManager();
-        foreach ($ids as $priceId) {
-            $price = $manager->find(Price::class, $priceId);
-            if ($price instanceof Price) {
-                $price->getDetail()->getPrices()->removeElement($price);
-                $manager->remove($price);
-            }
-        }
-        $manager->flush();
-        $manager->clear();
+        ArticlePriceRows::remove(($this->articles)()->getManager(), $ids);
     }
 
     /**
@@ -749,19 +726,7 @@ final class ArticleDetailController
      */
     private function storedPrices(int $variantId): array
     {
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'customerGroupKey' => (string) $row['pricegroup'],
-            'from' => (int) $row['from'],
-            'to' => (string) $row['to'],
-            'price' => (float) $row['price'],
-            'pseudoPrice' => $row['pseudoprice'] !== null ? (float) $row['pseudoprice'] : null,
-            'percent' => $row['percent'] !== null ? (float) $row['percent'] : null,
-            'regulationPrice' => $row['regulation_price'] !== null ? (float) $row['regulation_price'] : null,
-        ], $this->connection->fetchAllAssociative(
-            'SELECT id, pricegroup, `from`, `to`, price, pseudoprice, percent, regulation_price FROM s_articles_prices WHERE articledetailsID = ? ORDER BY pricegroup, `from`, id',
-            [$variantId]
-        ));
+        return ArticlePriceRows::stored($this->connection, $variantId);
     }
 
     /**
@@ -769,12 +734,7 @@ final class ArticleDetailController
      */
     private function taxInputs(): array
     {
-        $inputs = [];
-        foreach ($this->connection->fetchAllKeyValue('SELECT groupkey, taxinput FROM s_core_customergroups') as $key => $value) {
-            $inputs[(string) $key] = (int) $value === 1;
-        }
-
-        return $inputs;
+        return ArticlePriceRows::taxInputs($this->connection);
     }
 
     /**
@@ -785,11 +745,7 @@ final class ArticleDetailController
      */
     private function requiredPriceGroups(): array
     {
-        $keys = array_map('strval', $this->connection->fetchFirstColumn(
-            'SELECT DISTINCT cg.groupkey FROM s_core_shops s INNER JOIN s_core_customergroups cg ON cg.id = s.customer_group_id ORDER BY cg.groupkey'
-        ));
-
-        return $keys !== [] ? $keys : ['EK'];
+        return ArticlePriceRows::requiredGroups($this->connection);
     }
 
     /**

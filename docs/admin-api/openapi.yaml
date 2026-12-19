@@ -1494,8 +1494,9 @@ paths:
         Needs the privilege article/save. As "Duplizieren" in the Ext JS backend: the copy gets "-Copy" after the name,
         the main variant with prices and free text fields, categories, hidden customer groups, accessories, similar
         articles, properties, images (same media), links, downloads and the translations. The number is "number" of
-        the body or the next number of the number range. Articles with variants answer 409 (code "configurator"); they
-        are copied in the classic article module.
+        the body or the next number of the number range. Articles with variants (step C3c6) get a copy of the
+        configurator with dependencies and price variations and the main variant without options; as in the Ext JS
+        module the variants are then generated again (POST /v1/articles/{id}/variants/generate).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1880,6 +1881,711 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups:
+    get:
+      tags: [articles]
+      operationId: articles.configurator.groups
+      summary: Configurator groups with their options (step C3c6)
+      description: >-
+        Needs the privilege article/read. Groups and options are shared by all articles; order of the shop (position).
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.configurator.groups.create
+      summary: Create a configurator group
+      description: >-
+        Needs the privilege article/save. The name must not exist yet (422, code "taken"), as the REST API finds groups
+        by name.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfiguratorGroupInput'}
+      responses:
+        '201':
+          description: The group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.configurator.groups.update
+      summary: Rename a configurator group (for all articles)
+      description: Needs the privilege article/save. Only the fields sent are changed.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfiguratorGroupInput'}
+      responses:
+        '200':
+          description: The group
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.configurator.groups.delete
+      summary: Delete an unused configurator group with its options
+      description: >-
+        Needs the privilege article/delete. A group used by variants or configurator sets answers 409 (code "in_use",
+        "numbers" with up to ten variant numbers, "sets" with the number of sets).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/groups/{id}/options:
+    post:
+      tags: [articles]
+      operationId: articles.configurator.options.create
+      summary: Create an option of a configurator group
+      description: Needs the privilege article/save. The name must not exist in the group yet (422, code "taken").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The option
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorOption'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/options/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.configurator.options.update
+      summary: Rename a configurator option (for all articles)
+      description: Needs the privilege article/save.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '200':
+          description: The option
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConfiguratorOption'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.configurator.options.delete
+      summary: Delete an unused configurator option
+      description: Needs the privilege article/delete. An option used by variants or configurator sets answers 409 (code "in_use").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/configurator/sets:
+    get:
+      tags: [articles]
+      operationId: articles.configurator.sets
+      summary: Stored (public) configurator sets
+      description: Needs the privilege article/read. Sets saved as public ("Konfigurator speichern"), with groups and options.
+      responses:
+        '200':
+          description: Sets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sets]
+                properties:
+                  sets:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, type, groups]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        type: {type: integer, enum: [0, 1, 2]}
+                        groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/configurator:
+    get:
+      tags: [articles]
+      operationId: articles.configurator
+      summary: Configurator of an article
+      description: >-
+        Needs the privilege article/read. Set (null without configurator), selected groups and options in their order,
+        dependencies and price variations (Ext JS: "Abhängigkeiten", "Aufpreise").
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.configurator.update
+      summary: Save the configurator of an article
+      description: >-
+        Needs the privilege article/save. Only the fields sent are changed. "groups" replaces the selection (order of
+        the list = order of the groups; order of "options" = order of the options; both are global positions of the
+        shop, as in the Ext JS module). "dependencies" and "priceVariations" replace the stored rules and may only name
+        selected options; rules with options that are no longer selected are removed. A set shared with other articles
+        is copied first. Variants are not changed; generate them afterwards.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type: {type: integer, enum: [0, 1, 2], description: '0 standard, 1 selection, 2 picture'}
+                name: {type: string, maxLength: 255}
+                public: {type: boolean, description: offer the set under "Konfigurator laden"}
+                groups:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [id, options]
+                    properties:
+                      id: {type: integer}
+                      options: {type: array, minItems: 1, items: {type: integer}}
+                dependencies:
+                  type: array
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ConfiguratorDependency'}
+                priceVariations:
+                  type: array
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ConfiguratorPriceVariation'}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/configurator/load-set:
+    post:
+      tags: [articles]
+      operationId: articles.configurator.load_set
+      summary: Load a stored configurator set into the article
+      description: >-
+        Needs the privilege article/save. The article gets a copy of groups, options and type of the public set (name
+        of the set, "-" and the number, not public), as "Konfigurator laden" in the Ext JS module. Only without
+        variants besides the main variant (409, code "variants_exist").
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [setId], properties: {setId: {type: integer}}}
+      responses:
+        '200':
+          description: Configurator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants:
+    get:
+      tags: [articles]
+      operationId: articles.variants
+      summary: Variants of an article (list schema)
+      description: >-
+        Needs the privilege article/read. Columns id, number, additionalText, active, mainVariant, inStock, price, ean,
+        weight, shippingTime; filter optionId (eq, in). Default order: main variant first, then by id. price and
+        pseudoPrice are the first price step of the customer group "EK" as it is entered (meta.priceGroup,
+        meta.taxInput).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: Variants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ArticleVariantRow'}}
+                  meta:
+                    allOf:
+                      - {$ref: '#/components/schemas/ListMeta'}
+                      - {type: object, properties: {priceGroup: {type: string}, taxInput: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/generation:
+    get:
+      tags: [articles]
+      operationId: articles.variants.generation
+      summary: What generating the variants would do
+      description: >-
+        Needs the privilege article/read. Number of combinations of the stored configurator, of those excluded by
+        dependencies and of those that exist already (null above maxCombinations), variants besides the main variant,
+        variants with options outside the configurator, and the limits: above confirmAbove the first step needs
+        "confirmed", above maxCombinations generating is refused.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [combinations, excluded, existing, otherVariants, outdatedVariants, mainVariantOutdated, confirmAbove, maxCombinations, tooMany]
+                properties:
+                  combinations: {type: integer}
+                  excluded: {type: [integer, 'null']}
+                  existing: {type: [integer, 'null']}
+                  otherVariants: {type: integer}
+                  outdatedVariants: {type: integer}
+                  mainVariantOutdated: {type: boolean}
+                  confirmAbove: {type: integer}
+                  maxCombinations: {type: integer}
+                  tooMany: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/generate:
+    post:
+      tags: [articles]
+      operationId: articles.variants.generate
+      summary: Generate the variants of the configurator, one step
+      description: >-
+        Needs the privilege article/save. Handles "limit" combinations from "offset" (order of the Ext JS module:
+        groups and options by position, the last group changes fastest); call again with the returned offset until
+        finished. mode "replace" ("Überschreiben") needs an article without variants besides the main variant (409,
+        code "variants_exist"); the first combination goes to the main variant. mode "merge" ("Zusammenführen")
+        creates only missing combinations (409, codes "outdated_variants" and "main_variant_outdated" if variants have
+        options outside the configurator). Other conflicts: "no_configurator", "no_options", "too_many", "confirm".
+        New variants get the prices of the main variant plus the price variations of their options (net, at least
+        0.01), are active, and get the data of the main variant chosen in "copy". Numbers follow numberPattern
+        (default "{mainDetail.number}.{n}"); taken numbers are skipped. Images per variant follow the rules of the article images (step C3c5).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              additionalProperties: false
+              properties:
+                mode: {type: string, enum: [replace, merge]}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+                confirmed: {type: boolean, default: false}
+                numberPattern: {type: string, description: 'commands {mainDetail.number}, {n}, {options.name}; must contain {n}'}
+                copy:
+                  type: object
+                  additionalProperties: false
+                  description: data of the main variant for the new variants, all true by default
+                  properties:
+                    stock: {type: boolean}
+                    settings: {type: boolean}
+                    basePrice: {type: boolean}
+                    purchasePrice: {type: boolean}
+                    attributes: {type: boolean}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, finished, created, mainVariant, skipped, errors]
+                properties:
+                  offset: {type: integer, description: offset of the next step}
+                  total: {type: integer}
+                  finished: {type: boolean}
+                  created: {type: array, items: {type: integer}, description: ids of the new variants}
+                  mainVariant: {type: [integer, 'null'], description: id of the main variant if it got the options of this step}
+                  skipped: {type: integer, description: excluded by dependencies or existing}
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, code, number]
+                      properties:
+                        index: {type: integer}
+                        code: {type: string}
+                        number: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/delete:
+    post:
+      tags: [articles]
+      operationId: articles.variants.delete
+      summary: Delete variants, by id or in steps
+      description: >-
+        Needs the privilege article/delete. Deletes through the variant resource of the REST API: "variantIds" (up to
+        100) or the next "limit" variants of scope "all" (all besides the main variant) or "outdated" (options outside
+        the configurator); repeat while remaining > 0. The main variant is never deleted (refused).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                variantIds: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                scope: {type: string, enum: [all, outdated]}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, refused, remaining]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  refused: {type: array, items: {type: integer}}
+                  remaining: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/batch:
+    post:
+      tags: [articles]
+      operationId: articles.variants.batch
+      summary: Change several variants at once
+      description: >-
+        Needs the privilege article/save. Up to 100 rows {id, …fields}; fields number, additionalText, active, inStock,
+        stockMin, ean, weight, shippingTime, supplierNumber, purchasePrice, lastStock, shippingFree with the checks of
+        the article page. All rows are checked first; errors as "variants.<index>.<field>", then nothing is saved.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variants]
+              properties:
+                variants:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: object, required: [id], properties: {id: {type: integer}}, additionalProperties: true}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [variants, articleChanged]
+                properties:
+                  variants: {type: array, items: {type: integer}}
+                  articleChanged: {type: [string, 'null'], description: time of change of the article if the main variant changed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/numbers:
+    post:
+      tags: [articles]
+      operationId: articles.variants.numbers
+      summary: Generate new order numbers for the variants, one step
+      description: >-
+        Needs the privilege article/save. Variants besides the main variant, ordered by id, get the number of
+        "pattern" ({mainDetail.number}, {n} counting from 1, {options.name}). Taken or invalid numbers are listed in
+        errors; the variant keeps its number.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pattern]
+              additionalProperties: false
+              properties:
+                pattern: {type: string}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, finished, changed, errors]
+                properties:
+                  offset: {type: integer}
+                  total: {type: integer}
+                  finished: {type: boolean}
+                  changed: {type: integer}
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [variantId, number, code]
+                      properties:
+                        variantId: {type: integer}
+                        number: {type: string}
+                        code: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/apply-main-data:
+    post:
+      tags: [articles]
+      operationId: articles.variants.apply_main_data
+      summary: Take over data of the main variant ("Stammdaten übernehmen"), one step
+      description: >-
+        Needs the privilege article/save. The variants ("variantIds", or all besides the main variant in steps) get the
+        data of the main variant named in "fields": settings (supplier number, weight, minimum stock, EAN, purchase
+        quantities, release date, delivery time, free shipping, dimensions, sale), stock, prices (matched by customer
+        group and quantity), basePrice, purchasePrice, attributes; with "translations" the translations of the article
+        replace those of the variants (without name, descriptions, keywords and meta title).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              additionalProperties: false
+              properties:
+                fields: {type: array, items: {type: string, enum: [settings, stock, prices, basePrice, purchasePrice, attributes]}}
+                translations: {type: boolean, default: false}
+                variantIds: {type: array, maxItems: 100, items: {type: integer, minimum: 1}}
+                offset: {type: integer, minimum: 0, default: 0}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offset, total, processed, finished]
+                properties:
+                  offset: {type: integer}
+                  total: {type: integer}
+                  processed: {type: integer}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/{variantId}:
+    get:
+      tags: [articles]
+      operationId: articles.variants.detail
+      summary: One variant with prices and free text fields
+      description: Needs the privilege article/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Variant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleVariantDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [articles]
+      operationId: articles.variants.update
+      summary: Change one variant
+      description: >-
+        Needs the privilege article/save. Fields of the main variant of the article page (ArticleVariantFields),
+        "active", "prices" (all rows of all customer groups, as PUT /v1/articles/{id}) and "attributes". Only the
+        fields sent are changed. The main variant is saved through the article resource, other variants through the
+        variant resource.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ArticleVariantFields'}
+                - type: object
+                  properties:
+                    active: {type: boolean}
+                    prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+                    attributes: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: Variant
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleVariantDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.variants.delete_one
+      summary: Delete one variant
+      description: >-
+        Needs the privilege article/delete. Through the variant resource of the REST API; the main variant answers 409
+        (code "main_variant"). Unlike the Ext JS module the options stay in the configurator.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/{id}/variants/{variantId}/main:
+    post:
+      tags: [articles]
+      operationId: articles.variants.main
+      summary: Make a variant the main variant
+      description: >-
+        Needs the privilege article/save. As "standard" in the variant window of the Ext JS module: the kinds of the
+        variants change, the article points to the new main variant, the translations are swapped and the time of
+        change of the article is set.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mainVariantId, articleChanged]
+                properties:
+                  mainVariantId: {type: integer}
+                  articleChanged: {type: [string, 'null']}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -3563,6 +4269,110 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    ConfiguratorOption:
+      type: object
+      required: [id, groupId, name, position]
+      properties:
+        id: {type: integer}
+        groupId: {type: integer}
+        name: {type: string}
+        position: {type: integer}
+    ConfiguratorGroup:
+      type: object
+      required: [id, name, options]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: [string, 'null']}
+        position: {type: integer}
+        options: {type: array, items: {$ref: '#/components/schemas/ConfiguratorOption'}}
+    ConfiguratorGroupInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 255}
+        description: {type: [string, 'null']}
+    ConfiguratorDependency:
+      type: object
+      required: [parentId, childId]
+      description: a combination with both options is not generated
+      properties:
+        parentId: {type: integer}
+        childId: {type: integer}
+    ConfiguratorPriceVariation:
+      type: object
+      required: [options, variation, isGross]
+      description: surcharge for variants with all these options, applied when generating
+      properties:
+        options: {type: array, minItems: 1, items: {type: integer}}
+        variation: {type: number}
+        isGross: {type: boolean}
+    ArticleConfigurator:
+      type: object
+      required: [articleId, set, groups, dependencies, priceVariations, taxRate, mainVariantId, variantCount, canSave, canDelete]
+      properties:
+        articleId: {type: integer}
+        set:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, name, type, public]
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                type: {type: integer, enum: [0, 1, 2], description: '0 standard, 1 selection, 2 picture'}
+                public: {type: boolean}
+        groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        dependencies: {type: array, items: {$ref: '#/components/schemas/ConfiguratorDependency'}}
+        priceVariations: {type: array, items: {$ref: '#/components/schemas/ConfiguratorPriceVariation'}}
+        taxRate: {type: number}
+        mainVariantId: {type: [integer, 'null']}
+        variantCount: {type: integer}
+        canSave: {type: boolean}
+        canDelete: {type: boolean}
+    ArticleVariantOption:
+      type: object
+      required: [groupId, group, optionId, option]
+      properties:
+        groupId: {type: integer}
+        group: {type: string}
+        optionId: {type: integer}
+        option: {type: string}
+    ArticleVariantRow:
+      type: object
+      required: [id, number, additionalText, optionText, options, mainVariant, active, inStock, price, pseudoPrice, priceRows, ean, weight, shippingTime]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        additionalText: {type: [string, 'null']}
+        optionText: {type: string}
+        options: {type: array, items: {$ref: '#/components/schemas/ArticleVariantOption'}}
+        mainVariant: {type: boolean}
+        active: {type: boolean}
+        inStock: {type: integer}
+        price: {type: [number, 'null']}
+        pseudoPrice: {type: [number, 'null']}
+        priceRows: {type: integer}
+        ean: {type: [string, 'null']}
+        weight: {type: [number, 'null']}
+        shippingTime: {type: [string, 'null']}
+    ArticleVariantDetail:
+      allOf:
+        - {$ref: '#/components/schemas/ArticleVariantFields'}
+        - type: object
+          required: [id, articleId, mainVariant, active, options, taxRate, prices, priceWarnings, attributes, articleChanged, canSave]
+          properties:
+            id: {type: integer}
+            articleId: {type: integer}
+            mainVariant: {type: boolean}
+            active: {type: boolean}
+            options: {type: array, items: {$ref: '#/components/schemas/ArticleVariantOption'}}
+            taxRate: {type: number}
+            prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+            priceWarnings: {type: array, items: {type: object}}
+            attributes: {type: object, additionalProperties: true}
+            articleChanged: {type: [string, 'null']}
+            canSave: {type: boolean}
     ArticleListItem:
       type: object
       description: Row of the article list (one variant)

@@ -935,3 +935,136 @@ export interface OrderWithdrawal {
   positions: Array<{ id: number; number: string; name: string; quantity: number }>;
   receiptSentAt: string | null;
 }
+
+// Variants and configurator of an article (C3c6)
+
+/** Option of a configurator group (shared by all articles). */
+export interface ConfiguratorOption {
+  id: number;
+  groupId: number;
+  name: string;
+  position: number;
+}
+
+export interface ConfiguratorGroup {
+  id: number;
+  name: string;
+  description: string | null;
+  position: number;
+  options: ConfiguratorOption[];
+}
+
+export interface ConfiguratorDependency {
+  parentId: number;
+  childId: number;
+}
+
+export interface ConfiguratorPriceVariation {
+  options: number[];
+  variation: number;
+  isGross: boolean;
+}
+
+/** 0 standard, 1 selection, 2 picture. */
+export type ConfiguratorType = 0 | 1 | 2;
+
+/** Answer of GET /v1/articles/{id}/configurator. */
+export interface ArticleConfigurator {
+  articleId: number;
+  set: { id: number; name: string; type: ConfiguratorType; public: boolean } | null;
+  groups: ConfiguratorGroup[];
+  dependencies: ConfiguratorDependency[];
+  priceVariations: ConfiguratorPriceVariation[];
+  taxRate: number;
+  mainVariantId: number | null;
+  variantCount: number;
+  canSave: boolean;
+  canDelete: boolean;
+}
+
+/** Stored configurator of GET /v1/articles/configurator/sets. */
+export interface ConfiguratorSet {
+  id: number;
+  name: string;
+  type: ConfiguratorType;
+  groups: ConfiguratorGroup[];
+}
+
+export interface ArticleVariantOption {
+  groupId: number;
+  group: string;
+  optionId: number;
+  option: string;
+}
+
+/** Row of GET /v1/articles/{id}/variants. */
+export interface ArticleVariantRow {
+  id: number;
+  number: string;
+  additionalText: string | null;
+  optionText: string;
+  options: ArticleVariantOption[];
+  mainVariant: boolean;
+  active: boolean;
+  inStock: number;
+  /** First price step of the customer group "EK", as it is entered. */
+  price: number | null;
+  pseudoPrice: number | null;
+  priceRows: number;
+  ean: string | null;
+  weight: number | null;
+  shippingTime: string | null;
+}
+
+/** Answer of GET /v1/articles/{id}/variants/{variantId}. */
+export interface ArticleVariantDetail extends ArticleVariant {
+  articleId: number;
+  mainVariant: boolean;
+  active: boolean;
+  options: ArticleVariantOption[];
+  taxRate: number;
+  prices: ArticlePrice[];
+  priceWarnings: ArticleDetail['priceWarnings'];
+  attributes: Record<string, FieldValue>;
+  articleChanged: string | null;
+  canSave: boolean;
+}
+
+/** Answer of GET /v1/articles/{id}/variants/generation. */
+export interface VariantGenerationPlan {
+  combinations: number;
+  excluded: number | null;
+  existing: number | null;
+  otherVariants: number;
+  outdatedVariants: number;
+  mainVariantOutdated: boolean;
+  confirmAbove: number;
+  maxCombinations: number;
+  tooMany: boolean;
+}
+
+/** Answer of one step (generate, numbers, apply-main-data). */
+export interface VariantStep {
+  offset: number;
+  total: number;
+  finished: boolean;
+}
+
+export interface VariantGenerateStep extends VariantStep {
+  created: number[];
+  mainVariant: number | null;
+  skipped: number;
+  errors: Array<{ index: number; code: string; number: string }>;
+}
+
+export interface VariantNumbersStep extends VariantStep {
+  changed: number;
+  errors: Array<{ variantId: number; number: string; code: string }>;
+}
+
+export interface VariantDeleteResult {
+  deleted: number[];
+  notFound: number[];
+  refused: number[];
+  remaining: number;
+}
