@@ -705,6 +705,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
 
 ### Behoben
+- **Admin-API-Dokumentation: Artikel-Schemas** (2026-12-19; `docs/admin-api/openapi.yaml`): `ArticlePrice`, `ArticleVariantFields`, `ArticleInput` und `ArticleDetail` standen unter `components.responses` statt `components.schemas`; die Verweise darauf liefen ins Leere.
+  *OpenAPI: the article schemas moved to components.schemas, where their references point.*
 - **Niedrigster Preis der letzten 30 Tage (R7) in der Storefront** (2026-12-19; `engine/Nuevo5/Components/PriceHistory/LowestPriceSubscriber.php`): Der Preisverlauf wurde mit der Artikel-ID statt der Varianten-ID abgefragt; die Angabe fehlte deshalb bei den meisten Artikeln mit Preisermäßigung. Test mit unterschiedlichen IDs ergänzt.
   *Lowest price of the last 30 days (R7) is looked up by variant id, as it is stored; it was missing for most reduced products.*
 - **Admin-App ließ sich aus dem Release-Archiv nicht bauen** (2026-12-18, beim Ausrollen auf die Testshops festgestellt). Die Regel `build/ export-ignore` in `.gitattributes` traf jeden Ordner namens `build/`, also auch `admin-app/build/` (Hilfsdateien von `vite.config.ts`). `npm run build` brach im Archiv mit „Cannot find module './build/third-party-licenses.ts'“ ab.
