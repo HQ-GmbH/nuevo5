@@ -102,7 +102,7 @@ class ArticlePreviewController extends Enlight_Controller_Action
         $events = $this->get('events');
         if ($events instanceof Enlight_Event_EventManager) {
             // The page also tells search engines not to index it (meta tag next to the X-Robots-Tag header); after
-            // the SEO plugin, which sets the default of the shop for the article page
+            // the SEO plugin (default position), which sets the default of the shop, and before the template is rendered (400)
             $robots = new Enlight_Event_Handler_Default('Enlight_Controller_Action_PostDispatch', static function (Enlight_Controller_ActionEventArgs $args) use (&$robots, $events): void {
                 if ($args->getRequest()->getControllerName() !== 'detail') {
                     return;
@@ -111,7 +111,7 @@ class ArticlePreviewController extends Enlight_Controller_Action
                 if ($robots instanceof Enlight_Event_Handler_Default) {
                     $events->removeListener($robots);
                 }
-            }, 1000);
+            }, 390);
             $events->registerListener($robots);
             $scope = $this->scope;
             $handler = new Enlight_Event_Handler_Default('Enlight_Controller_Front_DispatchLoopShutdown', static function () use (&$handler, $robots, $events, $scope, $response): void {
