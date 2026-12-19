@@ -501,7 +501,10 @@ final class ArticleDetailController
             ],
             'prices' => $prices,
             // Graduated prices not lower than the step before: a hint, not an error (decided 19.12.2026)
-            'priceWarnings' => ArticlePriceInput::warnings($prices),
+            'priceWarnings' => ArticlePriceInput::warnings(array_map(
+                static fn (array $price): array => ['customerGroupKey' => $price['customerGroupKey'], 'from' => $price['from'], 'price' => $price['price']],
+                $prices
+            )),
             'attributes' => $variantId !== null ? $this->attributeForm->values(self::ATTRIBUTE_TABLE, $variantId, $attributes) : [],
             'canSave' => $context->isAllowed('article', 'save'),
         ];
@@ -766,10 +769,12 @@ final class ArticleDetailController
      */
     private function taxInputs(): array
     {
-        return array_map(
-            static fn (mixed $value): bool => (int) $value === 1,
-            $this->connection->fetchAllKeyValue('SELECT groupkey, taxinput FROM s_core_customergroups')
-        );
+        $inputs = [];
+        foreach ($this->connection->fetchAllKeyValue('SELECT groupkey, taxinput FROM s_core_customergroups') as $key => $value) {
+            $inputs[(string) $key] = (int) $value === 1;
+        }
+
+        return $inputs;
     }
 
     /**

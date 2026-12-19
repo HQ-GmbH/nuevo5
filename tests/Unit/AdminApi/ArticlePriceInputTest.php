@@ -48,9 +48,6 @@ class ArticlePriceInputTest extends TestCase
         ], $result['rows']);
     }
 
-    /**
-     * @param list<array<string, mixed>>|string $input
-     */
     #[DataProvider('invalidRows')]
     public function testInvalidRows(mixed $input, string $field, string $code): void
     {
