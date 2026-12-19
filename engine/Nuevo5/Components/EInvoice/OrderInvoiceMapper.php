@@ -37,7 +37,8 @@ use Nuevo5\Math\Rounding;
  *   reason from the settings.
  * - Reverse charge (AE, section 13b UStG) only with the settings: positions whose tax is selected in
  *   "reverseChargeTaxIds", and tax-free orders in the country of the seller and/or other EU countries according to
- *   "reverseChargeTaxFree". Without these settings nothing changes.
+ *   "reverseChargeTaxFree". Without these settings nothing changes. usesReverseCharge() makes the same decision for
+ *   the notice on the PDF.
  * - Credit notes and cancellation invoices (Stornorechnung) are credit notes (381) with positive amounts and refer to
  *   the last invoice of the order (BT-25, BT-26).
  * - Orders in another currency than EUR: VAT total also in EUR (BT-6, BT-111) with the currency factor stored at the
@@ -97,11 +98,7 @@ class OrderInvoiceMapper
                 continue;
             }
             $rate = $category === null ? (float) ($position['tax'] ?? 0) : 0.0;
-            $lineCategory = $category ?? match (true) {
-                self::isReverseChargeTax($position, $settings) => TaxCategory::REVERSE_CHARGE,
-                $rate > 0 => TaxCategory::STANDARD,
-                default => TaxCategory::ZERO,
-            };
+            $lineCategory = self::positionCategory($category, $position, $rate, $settings);
             $netCents = self::cents((float) ($position['amount_netto'] ?? 0));
             $name = self::text($position['name'] ?? '');
 
@@ -217,6 +214,35 @@ class OrderInvoiceMapper
     }
 
     /**
+     * Whether reverse charge (category AE) applies to at least one position of the document, by the same rules as
+     * map(). Used for the notice "Steuerschuldnerschaft des Leistungsempfängers" on the PDF (section 14a (5) UStG),
+     * so XML and PDF never disagree. Without the reverse charge settings always false.
+     *
+     * @param array<mixed>       $order     row of s_order ("taxfree")
+     * @param list<array<mixed>> $positions processed positions of Shopware_Models_Document_Order
+     * @param array<mixed>       $billing   billing address with "country" => ["countryiso" => ...]
+     */
+    public function usesReverseCharge(array $order, array $positions, array $billing, EInvoiceSettings $settings): bool
+    {
+        if ($settings->reverseChargeTaxIds === [] && $settings->reverseChargeTaxFree === EInvoiceSettings::REVERSE_CHARGE_OFF) {
+            return false;
+        }
+        [$category] = $this->taxFreeCategory((bool) ($order['taxfree'] ?? false), self::countryIso($billing), $settings);
+        foreach ($positions as $position) {
+            if ((float) ($position['quantity'] ?? 0) === 0.0) {
+                continue;
+            }
+            $rate = $category === null ? (float) ($position['tax'] ?? 0) : 0.0;
+            if (self::positionCategory($category, $position, $rate, $settings) === TaxCategory::REVERSE_CHARGE) {
+                return true;
+            }
+        }
+
+        // Tax-free order without positions but with shipping costs as a line of its own
+        return $category === TaxCategory::REVERSE_CHARGE && (float) ($order['invoice_shipping'] ?? 0) > 0;
+    }
+
+    /**
      * Whether a position of a taxed order falls under reverse charge: its tax (s_order_details.taxID, otherwise the
      * tax of the product) is selected in the setting "reverseChargeTaxIds". Without the setting never.
      *
@@ -246,6 +272,21 @@ class OrderInvoiceMapper
         }
 
         return strtoupper(trim((string) ($address['countryiso'] ?? '')));
+    }
+
+    /**
+     * VAT category of a position: the category of a tax-free order, otherwise AE (tax selected for reverse charge),
+     * S (rate above 0) or Z.
+     *
+     * @param array<mixed> $position
+     */
+    private static function positionCategory(?string $orderCategory, array $position, float $rate, EInvoiceSettings $settings): string
+    {
+        return $orderCategory ?? match (true) {
+            self::isReverseChargeTax($position, $settings) => TaxCategory::REVERSE_CHARGE,
+            $rate > 0 => TaxCategory::STANDARD,
+            default => TaxCategory::ZERO,
+        };
     }
 
     /**

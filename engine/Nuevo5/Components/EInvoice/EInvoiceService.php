@@ -107,6 +107,38 @@ class EInvoiceService
         }
     }
 
+    /**
+     * Notice for the PDF of the document if reverse charge (category AE) applies, by the same rules as the e-invoice
+     * (OrderInvoiceMapper::usesReverseCharge): the exemption reason of the settings, by default
+     * "Steuerschuldnerschaft des Leistungsempfängers" (section 14a (5) UStG). Empty unless the e-invoice is enabled
+     * for the shop of the order and the document is an invoice, credit note or cancellation invoice. Assigned to the
+     * template as {$Document.nuevo5ReverseChargeNotice} by Shopware_Components_Document::assignValues4x(), also in
+     * the preview. Never fails the document.
+     */
+    public function reverseChargeNotice(Shopware_Components_Document $document): string
+    {
+        try {
+            if (!$document->_order instanceof Shopware_Models_Document_Order
+                || !\in_array((string) (self::toArray($document->_document)['key'] ?? ''), self::DOCUMENT_TYPES, true)) {
+                return '';
+            }
+            $order = self::toArray($document->_order->__get('order'));
+            $settings = $this->settingsReader->forShop((int) ($order['language'] ?? 1));
+            if (!$settings->active || $settings->reasonReverseCharge === '') {
+                return '';
+            }
+            $positions = array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($document->_order->__get('positions'))));
+
+            return $this->mapper->usesReverseCharge($order, $positions, self::toArray($document->_order->__get('billing')), $settings)
+                ? $settings->reasonReverseCharge
+                : '';
+        } catch (Throwable $exception) {
+            $this->logger->error('Reverse charge notice could not be determined: ' . $exception->getMessage(), ['exception' => $exception]);
+
+            return '';
+        }
+    }
+
     public function createForDocument(Shopware_Components_Document $document): ?EInvoiceResult
     {
         try {

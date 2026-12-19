@@ -503,6 +503,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             ]
         );
         $Document['voucher'] = $this->getVoucher($this->_config['voucher']);
+        // nuevo5: notice "Steuerschuldnerschaft des Leistungsempfängers" if reverse charge applies (Roadmap R3)
+        $Document['nuevo5ReverseChargeNotice'] = Shopware()->Container()->get(EInvoiceService::class)->reverseChargeNotice($this);
         $this->_view->assign('Document', $Document);
 
         // Translate payment and dispatch depending on the order's language

@@ -256,6 +256,28 @@ class EInvoiceServiceTest extends TestCase
         $this->exportSample('order-' . self::ORDER_ID . '-paid.xml', $xml);
     }
 
+    public function testReverseChargeNoticeOnThePdf(): void
+    {
+        $this->prepareOrder('Muster GmbH');
+        $taxId = (int) $this->connection()->fetchOne(
+            'SELECT COALESCE(NULLIF(d.taxID, 0), a.taxID) FROM s_order_details d LEFT JOIN s_articles a ON a.id = d.articleID
+             WHERE d.orderID = ? AND d.modus = 0 AND d.quantity > 0 ORDER BY d.id LIMIT 1',
+            [self::ORDER_ID]
+        );
+        static::assertGreaterThan(0, $taxId);
+
+        // Settings for reverse charge, but the e-invoice is disabled: no notice
+        $this->configure(['nuevo5EInvoiceActive' => false, 'nuevo5EInvoiceReverseChargeTaxIds' => [$taxId]]);
+        static::assertStringNotContainsString('Steuerschuldnerschaft des Leistungsempfängers', $this->previewHtml());
+
+        // Enabled without reverse charge settings: no notice
+        $this->configure();
+        static::assertStringNotContainsString('Steuerschuldnerschaft des Leistungsempfängers', $this->previewHtml());
+
+        $this->configure(['nuevo5EInvoiceReverseChargeTaxIds' => [$taxId]]);
+        static::assertStringContainsString('Steuerschuldnerschaft des Leistungsempfängers', $this->previewHtml());
+    }
+
     public function testMissingSettingsAreReported(): void
     {
         $this->configure(['nuevo5EInvoiceIban' => '', 'nuevo5EInvoiceContactPhone' => '']);
@@ -319,6 +341,8 @@ class EInvoiceServiceTest extends TestCase
             'nuevo5EInvoiceIban' => 'DE89370400440532013000',
             'nuevo5EInvoicePaymentDays' => 14,
             'nuevo5EInvoiceZugferdPdf' => false,
+            'nuevo5EInvoiceReverseChargeTaxIds' => [],
+            'nuevo5EInvoiceReverseChargeTaxFree' => 'off',
         ];
         foreach ($values as $name => $value) {
             $elementId = $this->connection()->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
@@ -367,6 +391,24 @@ class EInvoiceServiceTest extends TestCase
         $this->files[] = EInvoiceService::path($hash);
 
         return $hash;
+    }
+
+    /**
+     * HTML of an invoice preview (not saved), as it goes into the PDF
+     */
+    private function previewHtml(int $type = 1): string
+    {
+        $document = Shopware_Components_Document::initDocument(self::ORDER_ID, $type, [
+            'netto' => false,
+            'bid' => '',
+            'date' => '15.01.2027',
+            'delivery_date' => '14.01.2027',
+            'shippingCostsAsPosition' => true,
+            '_renderer' => 'html',
+            '_preview' => true,
+        ]);
+
+        return $document->renderHtml();
     }
 
     private function exportSample(string $name, string $xml): void

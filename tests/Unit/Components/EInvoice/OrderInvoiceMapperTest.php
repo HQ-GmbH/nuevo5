@@ -217,6 +217,31 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame([$category], array_keys($invoice->exemptionReasons));
     }
 
+    public function testReverseChargeNoticeFollowsTheSameRulesAsTheXml(): void
+    {
+        $mapper = new OrderInvoiceMapper();
+        $billing = ['company' => 'Kunde & Söhne KG', 'country' => ['countryiso' => 'DE']];
+        $taxed = [$this->position('Smartphone', 1, 100.0, 100.0, 0.0, 'SW1', 0, 5), $this->position('Hülle', 1, 11.90, 10.0, 19.0, 'SW2', 0, 1)];
+
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 0], $taxed, $billing, $this->settings()), 'off without settings');
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 1], $taxed, $billing, $this->settings()), 'off without settings');
+
+        $byTax = $this->settings(['reverseChargeTaxIds' => [5]]);
+        static::assertTrue($mapper->usesReverseCharge(['taxfree' => 0], $taxed, $billing, $byTax));
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 0], [$taxed[1]], $billing, $byTax), 'no position with the tax');
+        $cancelled = ['quantity' => 0] + $taxed[0];
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 0], [$cancelled, $taxed[1]], $billing, $byTax), 'positions without quantity are not in the XML');
+
+        $domestic = $this->settings(['reverseChargeTaxFree' => EInvoiceSettings::REVERSE_CHARGE_DOMESTIC]);
+        static::assertTrue($mapper->usesReverseCharge(['taxfree' => 1], $taxed, $billing, $domestic));
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 0], $taxed, $billing, $domestic), 'taxed order');
+        static::assertFalse($mapper->usesReverseCharge(['taxfree' => 1], $taxed, ['country' => ['countryiso' => 'AT']] + $billing, $domestic), 'EU country stays K');
+
+        // Same decision as the categories of the XML
+        $invoice = $this->map(positions: $taxed, order: ['invoice_amount' => 111.90], settings: $this->settings(['reverseChargeTaxIds' => [5], 'reasonReverseCharge' => 'x']));
+        static::assertSame(TaxCategory::REVERSE_CHARGE, $invoice->lines[0]->taxCategory);
+    }
+
     public function testForeignCurrencyUsesTheCurrencyFactorOfTheOrder(): void
     {
         $invoice = $this->map(order: ['currency' => 'USD', 'currencyFactor' => 1.0825]);
