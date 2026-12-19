@@ -13,6 +13,8 @@ import articleVariants from './articleVariants';
 import articleTabs from './articleTabs';
 // Translations, SEO and preview of the article page (C3c10)
 import articleTranslations from './articleTranslations';
+// ESD and statistic of the article page (C3c11)
+import articleEsdStatistic from './articleEsdStatistic';
 // Filter builder, filter templates and mass editing of the article overview (C3c12)
 import articleMassEdit from './articleMassEdit';
 
@@ -31,7 +33,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, ...articleMassEdit.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, ...articleMassEdit.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en },
   },
 });

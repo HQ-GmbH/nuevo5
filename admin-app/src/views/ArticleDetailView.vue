@@ -29,6 +29,9 @@ import ArticlePropertiesTab from '../components/article/ArticlePropertiesTab.vue
 // C3c10: translations, SEO and preview in the shop
 import ArticleSeoTab from '../components/article/ArticleSeoTab.vue';
 import ArticleTranslationsTab from '../components/article/ArticleTranslationsTab.vue';
+// C3c11: downloads (ESD) and statistic
+import ArticleEsdTab from '../components/article/ArticleEsdTab.vue';
+import ArticleStatisticTab from '../components/article/ArticleStatisticTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -514,6 +517,9 @@ onMounted(load);
           <!-- C3c10 -->
           <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
           <ArticleSeoTab :key="`seo-${article.id}`" :article-id="article.id" :changed="article.changed" />
+          <!-- C3c11 -->
+          <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />
+          <ArticleStatisticTab :key="`statistic-${article.id}`" :article-id="article.id" />
         </template>
       </v-col>
 

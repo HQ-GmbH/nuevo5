@@ -913,6 +913,50 @@ Recht `articlelist` / `doBackup` und `article` / `save`. `{"limit": 20}` wie bei
 
 Recht `articlelist` / `doBackup`. Löscht den Lauf mit seinen Sicherungen; danach lässt er sich nicht mehr wiederherstellen. Antwort `204`.
 
+### `GET /v1/articles/{id}/esd` – Downloads (ESD) eines Artikels
+
+Recht `article` / `read`. Wie der Reiter „ESD“ des Ext-JS-Artikelmoduls (C3c11): `esds` mit je `id`, `variant` (`id`, `number`, `text`, `main`), `file` (Name im ESD-Ordner oder `null`), `fileExists`, `hasSerials`, `added`, `serials` (`total`, `used`, `free`), `orders` (gekaufte Bestellpositionen) und `lowSerials` (höchstens so viele freie Seriennummern wie die Grundeinstellung `esdMinSerials`; dann schickt der Shop bei jedem Kauf die Mail `sNOSERIALS`). Dazu `candidates` (Varianten ohne ESD, höchstens 50, Suche mit `q` in Nummer und Zusatztext), `candidatesTotal`, `settings.minSerials` und `canSave`.
+
+### `POST /v1/articles/{id}/esd` – Variante als Download anlegen
+
+Recht `article` / `save`, mit `X-CSRF-Token`. `{"variantId": 123}`; die Variante muss zum Artikel gehören (`422`, `not_found`), je Variante ein Download (`409`, `code` `esd_exists`). Antwort `201` wie `GET` und zusätzlich `esdId`.
+
+### `PUT /v1/articles/{id}/esd/{esdId}` – Datei und Seriennummern einstellen
+
+Recht `article` / `save`. `file`: Name einer Datei im ESD-Ordner (`not_found`, `invalid`), `null` oder `""` für keine; `hasSerials`: `true`/`false`. Mit Seriennummern wird der Lagerbestand der Variante wie im Ext-JS-Modul auf die Zahl der freien Seriennummern gesetzt. Antwort wie `GET`.
+
+### `DELETE /v1/articles/{id}/esd/{esdId}` – Download entfernen
+
+Recht `article` / `save`. Entfernt den Download und seine freien Seriennummern; vergebene bleiben bei ihren Bestellungen. Haben Kunden den Download gekauft, verlieren sie ihn im Kundenkonto: dann nur mit `?force=1`, sonst `409` mit `code` `has_orders` und `orders`. Antwort wie `GET`.
+
+### `GET /v1/articles/{id}/esd/{esdId}/serials` – Seriennummern
+
+Recht `article` / `read` (Seriennummern sind vertraulich und erscheinen nur hier). Neueste zuerst, `page`, `limit` (1 bis 100, Standard 25), `state` (`free`, `used`), `q` (Seriennummer oder Bestellnummer). `items` mit `id`, `serialNumber`, `used`, `assignedAt` und `order` (`id`, `number`; die Kundin oder den Kunden nennt die Liste nicht). Dazu `total`, `counts` (`total`, `used`, `free`), `canSave` und `canOpenOrders` (`order` / `read`).
+
+### `POST /v1/articles/{id}/esd/{esdId}/serials` – Seriennummern hinzufügen
+
+Recht `article` / `save`. `{"serials": ["…", …]}`, höchstens 5.000. Jede wird getrimmt; leere und doppelte (ohne Unterschied der Groß- und Kleinschreibung) fallen weg, und schon vorhandene (bei irgendeinem Download, wie im Ext-JS-Modul) werden übergangen. Fehler je Eintrag (`serials.3`, Codes `too_long`, `type`, `invalid`) nennen nie die Seriennummer selbst. Antwort: `added`, `skipped`, `counts`. Seriennummern werden nicht protokolliert.
+
+### `POST /v1/articles/{id}/esd/{esdId}/serials/delete` – Freie Seriennummern löschen
+
+Recht `article` / `save`. `{"ids": [1, 2]}` (höchstens 500; vergebene ergeben `422` mit `used`, fremde `not_found`) oder `{"unused": true}` für alle freien. Antwort: `removed`, `counts`.
+
+### `GET /v1/articles/esd-files` – Dateien im ESD-Ordner
+
+Recht `article` / `read`. `files` mit `name`, `size` und `modified`. Der Ordner liegt im privaten Dateisystem des Kerns (Grundeinstellung `esdKey`), nicht im öffentlichen Web-Verzeichnis.
+
+### `POST /v1/articles/esd-files` – Datei in den ESD-Ordner hochladen
+
+Recht `article` / `save`, `multipart/form-data` mit `file` und `mode`: `fail` (Standard; vorhandener Name: `409` mit `code` `exists`), `rename` (`name-1.zip` usw.) oder `overwrite`. Gesperrt wie im Ext-JS-Modul: ausführbare Endungen (`php`, `phtml`, `cgi`, `pl`, `sh`, `com`, `bat`, `py`, `rb` …) und Dateien ohne Endung (`422`, `extension`); Plugins erweitern die Liste über das Ereignis `Shopware_Controllers_Backend_Article_UploadEsdFile_Filter_EsdFileUploadBlacklist`. Ungültige Namen: `name`. Upload-Limit von PHP: `413`. Antwort `201` mit `name` und `renamed`.
+
+### `GET /v1/articles/esd-files/download` – Datei aus dem ESD-Ordner herunterladen
+
+Recht `article` / `read`. `name` wie in der Liste; immer als Anhang (`application/octet-stream`).
+
+### `GET /v1/articles/{id}/statistic` – Umsatz und Verkäufe je Monat
+
+Recht `article` / `read`. Wie der Reiter „Statistik“ des Ext-JS-Moduls: Bestellpositionen des Artikels (`modus` 0) ohne Bestellungen mit Status −1 und 4, nach Bestellzeit. `from`, `to` (`YYYY-MM-DD`, Standard die letzten zwölf Monate bis heute; höchstens 120 Monate, sonst `400`), optional `variantId`. `months` mit `month` (`YYYY-MM`), `gross`, `net`, `quantity` und `orders`, jeder Monat auch ohne Verkauf; dazu `total` und `currency` (Standardwährung). Brutto und netto werden aus dem Steuersatz der Position berechnet (Netto- und steuerfreie Bestellungen speichern Nettopreise) und mit dem Faktor der Bestellung in die Standardwährung umgerechnet; das Ext-JS-Modul addierte die gespeicherten Preise ohne Umrechnung.
+
 ### Plugin-Migration
 
 Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:

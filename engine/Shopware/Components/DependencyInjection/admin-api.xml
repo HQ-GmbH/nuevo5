@@ -341,6 +341,22 @@
             <tag name="shopware.controller" module="frontend" controller="articlepreview"/>
         </service>
 
+        <!-- Article page: downloads (ESD) with serial numbers and sales statistic (C3c11) -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleEsdController" class="Nuevo5\AdminApi\Controller\ArticleEsdController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleStatisticController" class="Nuevo5\AdminApi\Controller\ArticleStatisticController">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <!-- Filter builder, filter templates and mass editing of the article overview (step C3c12): saving through the REST resources -->
         <service id="Nuevo5\AdminApi\Article\ArticleFilterFields" class="Nuevo5\AdminApi\Article\ArticleFilterFields">
             <argument type="service" id="dbal_connection"/>
