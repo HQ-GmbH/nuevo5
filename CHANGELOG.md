@@ -53,6 +53,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
   *Orders with invoices, credit notes, cancellations or custom documents are no longer deleted (accounting retention, GoBD).*
 
 ### Hinzugefügt
+- **Roadmap: Import und Export von Artikeln (CSV, XLSX) und DATEV-Export im Kern, zum ersten Release, nach dem Artikelmodul** (2026-12-19; `docs/ROADMAP.md`, `FEATURELISTE.md`). Import/Update mit Spaltenzuordnung, Testlauf und Export im selben Format (XLSX über PhpSpreadsheet, MIT); DATEV-Buchungsstapel für Rechnungen, Gutschriften und Stornorechnungen mit Vorschau und Festschreibung beim endgültigen Export, aus dem ERP-Plugin (Phase E) in den Kern verlegt.
+  *Roadmap: product import/export (CSV, XLSX) and DATEV export in the core for the first release.*
 - **Roadmap: Regel-Engine als Konzept** (2026-12-19; `docs/ROADMAP.md`, Abschnitt „Regel-Engine – Konzept“). Gemeinsamer Baustein für Bedingungen statt getrennter Systeme (Risikomanagement, Versandregeln mit SQL, Streams, Gutscheine); Einsatz in Stufen nach dem ersten Release: Zahlungs- und Versandarten, Aktionen, weitere Stellen, Preise mit Regel erst in einer Major-Version.
   *Roadmap: concept for a shared rule engine (payment and shipping availability, promotions, later rule-based prices).*
 - **CI: PDF/A-3-Prüfung der ZUGFeRD-PDFs mit veraPDF** (2026-12-19, Roadmap R3; `.github/scripts/check-pdfa.sh`, nicht im Release-Archiv)
