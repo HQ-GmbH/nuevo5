@@ -5,9 +5,9 @@
 <script setup lang="ts">
 // Article page (C3c2 master data, C3c3 prices, preview): master data of the article and its main variant, prices
 // per customer group with graduated prices, free text fields; price history and lowest price of the last 30 days
-// (R7) read only. Creating and duplicating. Variants and configurator in VariantsTab (C3c6). Images, categories and
-// the other tabs of the Ext JS module stay in the classic module (link in the header). Saves through PUT/POST
-// /v1/articles.
+// (R7) read only. Creating and duplicating. Categories and images in their own cards (C3c4, C3c5), variants and
+// configurator in VariantsTab (C3c6). The other tabs of the Ext JS module stay in the classic module (link in the
+// header). Saves through PUT/POST /v1/articles.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -17,6 +17,9 @@ import { addRow, articleBody, changedFields, editState, priceErrors, priceState,
 import ConfigForm from '../components/ConfigForm.vue';
 import ArticlePriceEditor from '../components/article/ArticlePriceEditor.vue';
 import VariantsTab from '../components/article/VariantsTab.vue';
+// C3c4 categories and C3c5 images: own cards with their own save
+import ArticleCategoriesTab from '../components/article/ArticleCategoriesTab.vue';
+import ArticleImagesTab from '../components/article/ArticleImagesTab.vue';
 import { attributeFormFields } from '../customers';
 import { changedValues, initialValues } from '../forms';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -31,6 +34,13 @@ const router = useRouter();
 const session = useSessionStore();
 
 const options = ref<ArticleFormOptions | null>(null);
+
+// C3c4/C3c5: the cards save on their own and return the new change time of the article
+function partSaved(changed: string | null): void {
+  if (article.value) {
+    article.value.changed = changed;
+  }
+}
 const article = ref<ArticleDetail | null>(null);
 const edit = ref<ArticleEdit>(editState(null, locale.value));
 const original = ref<Record<string, unknown> | null>(null);
@@ -483,6 +493,10 @@ onMounted(load);
             </v-card-text>
           </v-card>
         </v-form>
+        <template v-if="article && !creating">
+          <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+          <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        </template>
       </v-col>
 
       <v-col cols="12" lg="4">

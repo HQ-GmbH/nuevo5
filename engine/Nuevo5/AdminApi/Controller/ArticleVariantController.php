@@ -66,8 +66,8 @@ use Throwable;
  * first step, GET /articles/{id}/variants/generation tells the number of combinations; above CONFIRM_ABOVE the first
  * step needs "confirmed", above MAX_COMBINATIONS generating is refused.
  *
- * Images per variant (mapping rules) belong to step C3c5: generating does not assign images; the ids of the new
- * variants are part of every answer, so that the image step can apply its rules afterwards.
+ * Images per variant: the rules of the article images (step C3c5) are applied to the variants of each step through
+ * Article::generateVariantImages, as after saving the images.
  *
  * Privileges of the resource "article": "read" to read, "save" to change and generate, "delete" to delete variants
  * (as the article overview, C3c1). The Ext JS controller checked no privilege for these actions.
@@ -331,6 +331,15 @@ final class ArticleVariantController
             }
         });
         $this->models->clear();
+        if ($result['created'] !== [] || $result['mainVariant'] !== null) {
+            // Images per variant (C3c5): the rules of the article images apply to the new variants, as after saving
+            // the images (Article::generateVariantImages skips variants that have the image already)
+            $product = $this->models->find(Product::class, $article['id']);
+            if ($product instanceof Product) {
+                ($this->articles)()->generateVariantImages($product);
+            }
+            $this->models->clear();
+        }
 
         return $result;
     }

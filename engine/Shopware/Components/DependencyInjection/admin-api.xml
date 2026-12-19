@@ -262,6 +262,24 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Article categories (step C3c4): saving through the article resource; s_articles_categories_ro stays with the core -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleCategoryController" class="Nuevo5\AdminApi\Controller\ArticleCategoryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article images (step C3c5): uploads through the media model of the core, saving through the article resource -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleImageController" class="Nuevo5\AdminApi\Controller\ArticleImageController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="snippets"/>

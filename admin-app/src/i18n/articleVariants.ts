@@ -91,7 +91,7 @@ const de = {
     running: 'Varianten werden erzeugt: {done} von {total} Kombinationen',
     done: '{created} Varianten erzeugt, {skipped} Kombinationen übersprungen.',
     errors: '{count} Varianten konnten nicht angelegt werden (Nummer {numbers}).',
-    imagesLater: 'Bilder je Variante ordnen Sie im Bereich Bilder zu.',
+    imagesLater: 'Bilder je Variante entstehen nach den Regeln im Bereich Bilder.',
   },
   list: {
     title: 'Variantenliste',
@@ -272,7 +272,7 @@ const en: typeof de = {
     running: 'Generating variants: {done} of {total} combinations',
     done: '{created} variants created, {skipped} combinations skipped.',
     errors: '{count} variants could not be created (number {numbers}).',
-    imagesLater: 'Images per variant are assigned in the images section.',
+    imagesLater: 'Images per variant follow the rules in the images section.',
   },
   list: {
     title: 'Variant list',
