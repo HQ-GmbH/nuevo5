@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Article\ArticleFilterFields;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -40,8 +41,9 @@ use Throwable;
  *
  * As there, a row is a variant (s_articles_details); "only main variants" is a filter (mainVariant). Price and
  * pseudo price are the gross prices of the customer group "EK" from quantity 1, as in DqlHelper::getProductsForListing.
- * The query language and the saved filters of the Ext JS module are replaced by the fixed filters of the list schema;
- * multi edit, backups and inline editing stay in the classic module (later steps of C3c).
+ * The query language and the saved filters of the Ext JS module are replaced by the fixed filters of the list schema
+ * and, since C3c12, by the filter builder (query parameter "conditions", {@see ArticleFilterFields}); inline editing
+ * stays in the classic module.
  *
  * Privileges as in the Ext JS backend: the list is the module "articlelist" (menu entry "Übersicht", privilege
  * "read"); deleting needs "article" / "delete", which the Ext JS list asks for before it shows the delete buttons
@@ -77,6 +79,7 @@ final class ArticleController
         private readonly Connection $connection,
         private readonly Closure $articles,
         private readonly Closure $variants,
+        private readonly ?ArticleFilterFields $filterFields = null,
     ) {
     }
 
@@ -169,6 +172,13 @@ final class ArticleController
             ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')
             ->leftJoin('a', 's_core_tax', 't', 't.id = a.taxID')
             ->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'");
+        // Conditions of the filter builder (C3c12), JSON in the query parameter "conditions"
+        if ($this->filterFields !== null) {
+            $conditions = $this->filterFields->fromQuery($request->query->all()['conditions'] ?? null);
+            if ($conditions !== null) {
+                $this->filterFields->tree()->apply($builder, $conditions);
+            }
+        }
         $total = $definition->apply($builder, $query);
 
         $rows = $builder->executeQuery()->fetchAllAssociative();

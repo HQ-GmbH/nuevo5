@@ -583,7 +583,7 @@ Angemeldet, Recht `articlelist` / `read`. Liste nach dem Listen-Schema; wie in d
 
 - Suche (`q`) in Artikelname, Artikelnummer und Hersteller, wie die Schnellsuche dort.
 - Filter: die Spalten des Schemas, dazu `categoryId` (`eq`, `in`; Kategorie mit Unterkategorien, über `s_articles_categories_ro`), `priceGroup` (`eq`, `in`; Varianten mit Preisen dieser Kundengruppen, z. B. Händlerpreise), `hasImage`, `hasCategory`, `hasBlockPrices` (Staffelpreise) und `configurator`. Damit lassen sich die mitgelieferten Filter des Ext-JS-Moduls nachbilden, z. B. „Abverkauf, nicht auf Lager“ mit `filter[lastStock]=true&filter[inStock][lte]=0`, „Ohne Kategorie“ mit `filter[hasCategory]=false&filter[mainVariant]=true`.
-- Die Abfragesprache und die gespeicherten Filter des Ext-JS-Moduls gibt es in der Admin-API nicht; Preise lassen sich nicht filtern.
+- Erweiterter Filter (C3c12): `conditions` mit einem Baum des Filterbaukastens als JSON (siehe `GET /v1/articles/filter-fields`), zusätzlich zu Filtern und Suche, z. B. `conditions={"match":"any","conditions":[{"field":"price","operator":"lt","value":10,"parameter":"EK"},{"field":"inStock","operator":"lte","value":0}]}`. Ungültiges JSON `400`, ungültige Bedingungen `422` mit Feldern wie `conditions.conditions.0.field`. Die Abfragesprache und die gespeicherten Filter des Ext-JS-Moduls gibt es in der Admin-API nicht.
 
 ### `GET /v1/articles/schema` – Spalten der Artikelliste
 
@@ -855,6 +855,63 @@ Recht `article` / `read`. Je aktivem Shop (Standard-Shop zuerst): `id`, `name`, 
 ### `POST /v1/articles/{id}/preview` – Vorschau im Shop
 
 Recht `article` / `read`, nur mit Sitzung und `X-CSRF-Token` (mit Zugangsschlüssel `403`). Body `{"shopId": …}` (aktiver Shop, sonst `422` mit `not_found`) oder `{}` für den Standard-Shop. Antwort `url` (`{Shop-URL}/articlepreview?articleId=…&token=…&__shop=…`), `expiresIn` (60 Sekunden), `shop` (`id`, `name`), `active`, `inShop`. Der Link gilt einmal und nur für diesen Artikel und Shop; gespeichert wird nur der SHA-256-Hash des Tokens mit Backend-Benutzer, Artikel und Shop. Beim Einlösen prüft der Shop erneut, ob der Benutzer aktiv ist und das Recht hat. Aktive Artikel: Weiterleitung auf die Artikelseite. Inaktive Artikel: Der Shop zeigt die Seite nur in dieser einen Antwort (nicht zwischengespeichert, `noindex`); andere inaktive Artikel oder Varianten bleiben verborgen. Niemand wird angemeldet. Ungültiger Link: `403`.
+#### Filterbaukasten, Filtervorlagen und Massenbearbeitung (C3c12)
+
+Ersetzt Abfragesprache, gespeicherte Filter, „Mehrfachänderung“ und Sicherungen der Artikelübersicht des Ext-JS-Backends. Rechte der Ressource `articlelist` wie dort: lesen `read`; Vorlagen anlegen `createFilters`, ändern `editFilters`, löschen `deleteFilters`; Massenbearbeitung ausführen `doMultiEdit`, wiederherstellen und Läufe löschen `doBackup`. Ausführen und Wiederherstellen verlangen zusätzlich `article` / `save`, wie die Rechte-Abhängigkeiten von `doMultiEdit` im Ext-JS-Backend. Alle schreibenden Endpunkte mit Sitzung zusätzlich mit `X-CSRF-Token`.
+
+Bedingungen sind ein Baum: `{"match": "all" | "any", "conditions": [...]}`; ein Eintrag ist eine Bedingung `{"field", "operator", "value", "parameter"}` oder wieder eine Gruppe. Höchstens 40 Bedingungen, 3 Ebenen, 100 Werte je Auswahl, Texte bis 255 Zeichen. Felder und Vergleiche gibt nur der Server vor (`GET /v1/articles/filter-fields`); er übersetzt sie in Abfragen mit gebundenen Parametern. Vergleiche je Typ: `boolean` `eq`; `integer`, `number` `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `empty`, `notEmpty`; `text` zusätzlich `contains`, `notContains`, `startsWith`, `endsWith`; `date` (`YYYY-MM-DD`) `eq`, `lt`, `lte`, `gt`, `gte`, `empty`, `notEmpty`; `option` `in`, `notIn`, `empty`, `notEmpty`. Verneinte Vergleiche treffen auch Zeilen ohne Wert. Preise (`price`, `pseudoPrice`) brauchen `parameter` mit der Kundengruppe und vergleichen den Preis ab Menge 1 so, wie die Kundengruppe ihn eingibt (brutto oder netto). Fehlercodes `422`: `type`, `unknown`, `option`, `required`, `length`, `depth`, `min`, `max`, `format`.
+
+### `GET /v1/articles/filter-fields` – Felder des Filterbaukastens
+
+Angemeldet, Recht `articlelist` / `read`. `fields` (`name`, `type`, `group` (`article`, `variant`, `price`, `attribute`), `operators`, bei Freitextfeldern `label`; bei Auswahlfeldern `optionType` (`id` oder `key`) und `options` oder `optionSource` (`suppliers`, `taxes`: aus `GET /v1/articles/filter-options`; `categories`: über `GET /v1/articles/category-options`); bei Preisen `parameter` mit den Kundengruppen), dazu `maxConditions`, `maxDepth`, `maxValues`, `canCreate`, `canEdit`, `canDelete`. Freitextfelder der Artikel (`attr.<Spalte>`) erscheinen, wenn sie im Backend angezeigt werden.
+
+### `GET /v1/articles/filter-templates` – Filtervorlagen
+
+Angemeldet, Recht `articlelist` / `read`. `items` nach Name: eigene Vorlagen und Vorlagen für alle (`id`, `name`, `conditions`, `public`, `own`, `createdAt`, `changedAt`, `canEdit`, `canDelete`); private Vorlagen anderer Benutzer erscheinen nicht. `categoryNames` nennt die Kategorien der Bedingungen (`{"12": "Genuss"}`).
+
+### `POST /v1/articles/filter-templates` – Filtervorlage speichern
+
+Recht `articlelist` / `createFilters`. `{"name", "conditions", "public"}`: Name 1 bis 100 Zeichen, mindestens eine Bedingung (`required`), `public` (Standard `false`) verlangt zusätzlich `editFilters` (sonst `403`). Mit Zugangsschlüssel gibt es keinen Benutzer: nur `public: true` (sonst `422`, Code `user_required`). Höchstens 200 Vorlagen je Benutzer und für alle (`409`, `too_many`). Antwort `201` wie ein Eintrag der Liste.
+
+### `PUT /v1/articles/filter-templates/{id}` – Filtervorlage ändern
+
+Recht `articlelist` / `editFilters`. `name`, `conditions` und `public`, je optional. Private Vorlagen anderer Benutzer sind unbekannt (`404`). Antwort wie ein Eintrag der Liste.
+
+### `DELETE /v1/articles/filter-templates/{id}` – Filtervorlage löschen
+
+Recht `articlelist` / `deleteFilters`. Antwort `204`; `404` wie bei `PUT`.
+
+### `GET /v1/articles/mass-edit/fields` – Änderbare Felder
+
+Angemeldet, Recht `articlelist` / `read`. `fields` (`name`, `scope` (`article`, `variant`, `price`, `attribute`), `type`, `operators`; bei Freitextfeldern `label`, `options`, `maxLength`), `customerGroups` (`key`, `name`, `taxInput`), `requiredCustomerGroups`, `maxOperations`, `maxRows`, `maxSelection`, `maxStep`, `canRun`, `canRestore`, `canDelete`. Felder: `active`, `highlight`, `supplierId`, `categories` (`add`, `remove`; Artikel-Felder ändern sich einmal je Artikel), `variantActive`, `inStock`, `stockMin` (`set`, `add`, `subtract`), `lastStock`, `shippingFree`, `shippingTime`, `releaseDate` (`set`, `clear`), `weight`, `purchasePrice` (`set`, `add`, `subtract`, `percent`, Gewicht auch `clear`), `price` und `pseudoPrice` (je Kundengruppe `customerGroup`; `set`, `add`, `subtract`, `percent`, Pseudopreis auch `clear`) sowie Freitextfelder `attr.<Spalte>` (`set`, `clear`; Zahlen auch `add`, `subtract`, Kommazahlen `percent`). Die rechtlichen Angaben (C3c9) gehören nicht dazu.
+
+### `POST /v1/articles/mass-edit/preview` – Vorschau
+
+Angemeldet, Recht `articlelist` / `read`. Zeilen entweder `{"variantIds": [...]}` (bis 1000 Varianten-IDs) oder `{"conditions": {...}, "mainVariantsOnly": true}` (alle Varianten des Filters; `mainVariantsOnly` nur Hauptvarianten, wie die Liste ohne „Varianten anzeigen“), dazu optional `operations` (bis 20, `{"field", "operator", "value", "customerGroup"}`; je Feld eine Änderung, Preise je Kundengruppe). Antwort `variants`, `articles`, `tooMany` (mehr als 50 000 Zeilen) und `sample`: die ersten 9 Zeilen mit `number`, `name`, `additionalText`, `changes` (`field`, `customerGroup`, `before`, `after`, bei Preisen `rows`) und `errors`. Gespeichert wird nichts.
+
+### `POST /v1/articles/mass-edit/runs` – Massenbearbeitung anlegen
+
+Recht `articlelist` / `doMultiEdit` und `article` / `save`. Körper wie die Vorschau, `operations` Pflicht. Prüft die Änderungen (`422`, auch unbekannte Hersteller und Kategorien mit Code `option`) und hält die Zeilen fest, nach Artikel geordnet, Hauptvariante zuerst; geändert wird noch nichts. Keine Zeile `409` mit `no_rows`, mehr als 50 000 `409` mit `too_many`. Antwort `201` mit dem Lauf: `id`, `status` (`open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `source`, `operations`, `total`, `counts` (`open`, `done`, `failed`, `restored`, `unchanged`, `restoreFailed`), `warnings`, `canContinue`, `canRestore`.
+
+### `GET /v1/articles/mass-edit/runs` – Läufe
+
+Angemeldet, Recht `articlelist` / `read`. Die letzten 50 Läufe aller Benutzer, neueste zuerst, wie ein Lauf bei `POST`.
+
+### `GET /v1/articles/mass-edit/runs/{id}` – Ein Lauf
+
+Angemeldet, Recht `articlelist` / `read`. Wie bei `POST`, dazu `failedItems` (`variantId`, `number`, `name`, `restore`, `errors`) und `warningItems` (`variantId`, `number`, `name`, `warnings` mit `customerGroupKey`, `from`, `code` `not_lower`), je bis zu 100.
+
+### `POST /v1/articles/mass-edit/runs/{id}/step` – Nächster Schritt
+
+Recht `articlelist` / `doMultiEdit` und `article` / `save`. `{"limit": 20}` (1 bis 100, Standard 20). Ändert die nächsten offenen Zeilen und speichert jede für sich über die Artikel- bzw. Varianten-Ressource der REST-API (Preise wie `PUT /v1/articles/{id}`: Preishistorie, Cache und Ereignisse des Kerns laufen mit). Je Zeile werden die Werte vor der Änderung gesichert. Regeln wie auf der Artikelseite: `active` des Artikels setzt auch die Hauptvariante, Pflichtpreise der Kundengruppen bleiben Pflicht, Staffelpreise, die nicht niedriger als die vorige Staffel sind, sind ein Hinweis (`warnings`). Preise: `set` ändert den Preis ab Menge 1 (oder legt ihn an), `add`, `subtract` und `percent` ändern alle Staffeln; Beträge wie die Kundengruppe sie eingibt, auf 2 Stellen gerundet. Zeilen ohne Änderung zählen als `unchanged`, abgelehnte als `failed`. Antwort: der Lauf mit `processed`; ist keine Zeile mehr offen, `status` `done`. Abgeschlossene oder wiederhergestellte Läufe `409` mit `closed`; sind Felder, Hersteller oder Kategorien der Änderungen inzwischen gelöscht, `409` mit `operations_invalid`; ein Lauf wird nur von einer Anfrage zugleich bearbeitet (`409`, `busy`).
+
+### `POST /v1/articles/mass-edit/runs/{id}/restore` – Wiederherstellen (ein Schritt)
+
+Recht `articlelist` / `doBackup` und `article` / `save`. `{"limit": 20}` wie bei `step`. Schreibt die gesicherten Werte der geänderten Zeilen zurück, die zuletzt geänderte zuerst; der Lauf hat danach `status` `restoring` und kann nicht mehr fortgesetzt werden. Hinzugefügte Kategorien werden entfernt, entfernte wieder zugeordnet (mit ihrer SEO-Kategorie), soweit es sie noch gibt. Sind alle Zeilen zurück, `status` `restored`; ein zweites Mal `409` mit `restored`.
+
+### `DELETE /v1/articles/mass-edit/runs/{id}` – Lauf löschen
+
+Recht `articlelist` / `doBackup`. Löscht den Lauf mit seinen Sicherungen; danach lässt er sich nicht mehr wiederherstellen. Antwort `204`.
 
 ### `GET /v1/articles/{id}/esd` – Downloads (ESD) eines Artikels
 
