@@ -21,6 +21,7 @@ use Closure;
 use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Article\ArticleConfigurator;
 use Nuevo5\AdminApi\Article\VariantCombinations;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
@@ -66,6 +67,9 @@ use Throwable;
  * first step, GET /articles/{id}/variants/generation tells the number of combinations; above CONFIRM_ABOVE the first
  * step needs "confirmed", above MAX_COMBINATIONS generating is refused.
  *
+ * Plugins: the filter event of the Ext JS module (FILTER_EVENT) is fired for every generated variant (decided
+ * 19.12.2026), with the data in the format of the Variant resource.
+ *
  * Images per variant: the rules of the article images (step C3c5) are applied to the variants of each step through
  * Article::generateVariantImages, as after saving the images.
  *
@@ -89,6 +93,12 @@ final class ArticleVariantController
     /**
      * Fields of the variant list that can be changed for several variants at once (POST …/variants/batch).
      */
+    /**
+     * Filter event of the Ext JS module (Shopware_Controllers_Backend_Article::createConfiguratorVariantsAction), fired
+     * for every variant generated, so that plugins can change its data.
+     */
+    public const FILTER_EVENT = 'Shopware_Controllers_Article_CreateConfiguratorVariants_FilterData';
+
     public const BATCH_FIELDS = ['number', 'additionalText', 'active', 'inStock', 'stockMin', 'ean', 'weight', 'shippingTime', 'supplierNumber', 'purchasePrice', 'lastStock', 'shippingFree'];
 
     private const IDS = ['id' => '[1-9][0-9]{0,9}', 'variantId' => '[1-9][0-9]{0,9}'];
@@ -121,6 +131,7 @@ final class ArticleVariantController
         private readonly DataLoaderInterface $attributeLoader,
         private readonly DataPersisterInterface $attributePersister,
         private readonly Shopware_Components_Translation $translation,
+        private readonly Enlight_Event_EventManager $events,
     ) {
     }
 
@@ -309,7 +320,8 @@ final class ArticleVariantController
                 $optionData = array_map(fn (int $optionId): array => $plan['options'][$optionId], $combination);
                 $existing[$key] = true;
                 if ($assignMain) {
-                    $this->saveVariant(fn () => ($this->variants)()->update($main['id'], ['configuratorOptions' => $optionData]));
+                    $data = $this->filterData(['configuratorOptions' => $optionData], true);
+                    $this->saveVariant(fn () => ($this->variants)()->update($main['id'], $data));
                     $result['mainVariant'] = $main['id'];
                     $assignMain = false;
                     continue;
@@ -322,6 +334,7 @@ final class ArticleVariantController
                 $params = $this->newVariant($article, $main, $combination, $plan['priceVariations'], $values['copy']);
                 $params['number'] = $number['number'];
                 $params['configuratorOptions'] = $optionData;
+                $params = $this->filterData($params, false);
                 $variant = $this->saveVariant(fn () => ($this->variants)()->create($params));
                 $id = (int) $variant->getId();
                 if ($values['copy']['attributes']) {
@@ -814,6 +827,27 @@ final class ArticleVariantController
             $this->models->clear();
             throw new ProblemException(422, 'Unprocessable Content', 'The variant cannot be saved: ' . $exception->getMessage());
         }
+    }
+
+    /**
+     * Fires FILTER_EVENT as the Ext JS module: the data of the variant to save, "subject" and "existentDetailModel"
+     * (true if the combination goes to the main variant); the returned array is saved. Unlike there, the data is in the
+     * format of the Variant resource of the REST API (e.g. "number", "prices" with "customerGroupKey",
+     * "configuratorOptions" with "group" and "option"), not that of the Doctrine model, and the subject is this
+     * controller; for the main variant only "configuratorOptions" is sent, as it keeps its other data.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function filterData(array $data, bool $existentDetailModel): array
+    {
+        $filtered = $this->events->filter(self::FILTER_EVENT, $data, [
+            'subject' => $this,
+            'existentDetailModel' => $existentDetailModel,
+        ]);
+
+        return \is_array($filtered) ? $filtered : $data;
     }
 
     /**

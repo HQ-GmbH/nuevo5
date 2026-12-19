@@ -250,6 +250,18 @@ class ArticleCategoryImageApiTest extends TestCase
         $response = $this->upload($php, 'bild.php', $cookies, $csrf);
         static::assertSame(422, $response->getStatusCode());
         static::assertSame([['field' => 'file', 'code' => 'extension']], $this->decode($response)['errors']);
+
+        // The content must fit the extension (decided 19.12.2026)
+        $html = $this->temporaryFile('seite.jpg', '<html><body><script>alert(1)</script></body></html>');
+        $response = $this->upload($html, $this->marker . '-seite.jpg', $cookies, $csrf);
+        static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([['field' => 'file', 'code' => 'content_type']], $this->decode($response)['errors']);
+
+        $pngAsJpeg = $this->temporaryFile('bild2.png', (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true));
+        $response = $this->upload($pngAsJpeg, $this->marker . '-bild.jpg', $cookies, $csrf);
+        static::assertSame(422, $response->getStatusCode(), 'a PNG named .jpg');
+        static::assertSame([['field' => 'file', 'code' => 'content_type']], $this->decode($response)['errors']);
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_media WHERE name LIKE ?', [$this->marker . '-%']), 'nothing stored');
     }
 
     public function testPrivilegesOfTheExtJsModuleAndTheMediaManager(): void

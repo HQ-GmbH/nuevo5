@@ -9,7 +9,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  guaranteeYearsError, legalBody, legalHints, legalState, type ArticleLegal, type LegalField,
+  guaranteeYearsError, guaranteeYearsWarning, legalBody, legalHints, legalState, type ArticleLegal, type LegalField,
 } from '../../articleTabs';
 import type { ArticleMedia } from '../../articleImages';
 import { missingKeys } from '../../gpsr';
@@ -32,6 +32,7 @@ const canSave = computed(() => data.value?.canSave ?? false);
 const body = computed(() => (data.value ? legalBody(edit.value, data.value.values) : {}));
 const dirty = computed(() => Object.keys(body.value).length > 0);
 const yearsError = computed(() => guaranteeYearsError(edit.value.guaranteeYears));
+const yearsWarning = computed(() => guaranteeYearsWarning(edit.value.guaranteeYears));
 const hints = computed(() => legalHints(edit.value));
 const missing = computed(() => missingKeys(data.value?.missing ?? []).map((key) => t(key)));
 const manufacturerLink = computed(() =>
@@ -179,6 +180,7 @@ onMounted(load);
               class="years mb-3"
               :error-messages="yearsError ? [t(`articleTabs.legal.error.${yearsError}`)] : fieldError('guaranteeYears', 'legal')"
             />
+            <v-alert v-if="yearsWarning" type="warning" variant="tonal" density="compact" class="mb-3" role="status">{{ t(`articleTabs.legal.warning.${yearsWarning}`) }}</v-alert>
             <div class="text-body-2 mb-1">{{ t('articleTabs.legal.guaranteeLabel') }}</div>
             <div class="d-flex flex-wrap ga-3 align-center">
               <img v-if="labelUrl" :src="labelUrl" :alt="t('articleTabs.legal.labelPreview')" class="label" />

@@ -184,6 +184,8 @@ export interface ArticleLegal {
   values: Record<LegalField, string | null>;
   guaranteeLabelUrl: string | null;
   hints: string[];
+  /** Saved anyway; code "years_min" for a guarantee of two years or less. */
+  warnings: Array<{ field: string; code: string }>;
   manufacturer: {
     id: number;
     name: string;
@@ -229,14 +231,22 @@ export function legalBody(edit: Record<LegalField, string>, stored: ArticleLegal
   return body;
 }
 
-/** Same check as the server: years like "5", "3,5" or "3.5", more than two. Null if valid or empty. */
-export function guaranteeYearsError(value: string): 'years_format' | 'years_min' | null {
+const YEARS = /^\d{1,2}(?:[.,]\d{1,2})?$/u;
+
+/** Same check as the server: years like "5", "3,5" or "3.5". Null if valid or empty. */
+export function guaranteeYearsError(value: string): 'years_format' | null {
   const text = value.trim();
-  if (text === '') {
+  return text === '' || YEARS.test(text) ? null : 'years_format';
+}
+
+/**
+ * Warning as the server's "warnings" (decided 19.12.2026: saved, not refused): a guarantee of two years or less
+ * does not go beyond the statutory warranty.
+ */
+export function guaranteeYearsWarning(value: string): 'years_min' | null {
+  const text = value.trim();
+  if (!YEARS.test(text)) {
     return null;
-  }
-  if (!/^\d{1,2}(?:[.,]\d{1,2})?$/u.test(text)) {
-    return 'years_format';
   }
   return Number(text.replace(',', '.')) > 2 ? null : 'years_min';
 }

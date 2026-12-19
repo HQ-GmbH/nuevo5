@@ -103,6 +103,7 @@ const de = {
     error: {
       extension: 'Diese Dateiendung ist in der Medienverwaltung gesperrt.',
       image: 'Bitte ein Bild wählen.',
+      contentType: 'Der Inhalt der Datei passt nicht zu ihrer Endung.',
       tooLarge: 'Die Datei ist größer als die Upload-Grenze des Servers.',
     },
   },
@@ -141,13 +142,15 @@ const de = {
     chooseLabel: 'Bild wählen',
     removeLabel: 'Label entfernen',
     labelPreview: 'Vorschau des Garantie-Labels',
+    warning: {
+      years_min: 'Gespeichert, aber eine Garantie von zwei Jahren oder weniger geht nicht über die gesetzliche Gewährleistung hinaus; das Label gilt nur für Garantien von mehr als zwei Jahren.',
+    },
     hint: {
       label_without_years: 'Zum Label fehlt die Garantiedauer; der Shop braucht sie für den Alternativtext.',
       years_without_label: 'Zur Garantiedauer fehlt das Label; ohne Bild zeigt der Shop nichts an.',
     },
     error: {
       years_format: 'Bitte eine Zahl wie 5 oder 3,5 eingeben.',
-      years_min: 'Das Label gilt nur für Garantien von mehr als zwei Jahren.',
       image: 'Bitte ein Bild der Medienverwaltung wählen.',
     },
   },
@@ -253,6 +256,7 @@ const en: typeof de = {
     error: {
       extension: 'This file extension is blocked in the media manager.',
       image: 'Please choose an image.',
+      contentType: 'The content of the file does not match its extension.',
       tooLarge: 'The file is larger than the upload limit of the server.',
     },
   },
@@ -291,13 +295,15 @@ const en: typeof de = {
     chooseLabel: 'Choose image',
     removeLabel: 'Remove label',
     labelPreview: 'Preview of the guarantee label',
+    warning: {
+      years_min: 'Saved, but a guarantee of two years or less does not go beyond the statutory warranty; the label applies only to guarantees of more than two years.',
+    },
     hint: {
       label_without_years: 'The label lacks the guarantee in years; the shop needs it for the text alternative.',
       years_without_label: 'The guarantee in years lacks the label; without an image the shop shows nothing.',
     },
     error: {
       years_format: 'Please enter a number like 5 or 3.5.',
-      years_min: 'The label applies only to guarantees of more than two years.',
       image: 'Please choose an image of the media manager.',
     },
   },

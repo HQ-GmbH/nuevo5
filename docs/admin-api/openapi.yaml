@@ -1499,9 +1499,12 @@ paths:
         Needs the privilege article/save. As "Duplizieren" in the Ext JS backend: the copy gets "-Copy" after the name,
         the main variant with prices and free text fields, categories, hidden customer groups, accessories, similar
         articles, properties, images (same media), links, downloads and the translations. The number is "number" of
-        the body or the next number of the number range. Articles with variants (step C3c6) get a copy of the
-        configurator with dependencies and price variations and the main variant without options; as in the Ext JS
-        module the variants are then generated again (POST /v1/articles/{id}/variants/generate).
+        the body or the next number of the number range. Articles with variants (step C3c6) get an own, not public
+        copy of the configurator set with dependencies and price variations and, unlike the Ext JS module, a copy of
+        every variant (fields, prices, options, free text fields, translations, rules of the variant images). Variant
+        numbers starting with the source main number and a separator get the new main number instead ("SW10.1"
+        becomes "SW20.1"), others and taken numbers "{new main number}.{n}". At most 10000 variants (409, code
+        "too_many").
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1830,7 +1833,9 @@ paths:
         PHP: 413); only images are accepted (error code "not_image", e.g. for SVG). The core creates the thumbnails.
         The image is not yet assigned: add "mediaId" with PUT /v1/articles/{id}/images. purpose=download (C3c8) stores
         the file in the album "Dateien" (-6) and accepts every type the core allows; assign "file" with
-        PUT /v1/articles/{id}/cross-selling.
+        PUT /v1/articles/{id}/cross-selling. The content must fit the extension (fileinfo; error code
+        "content_type"): images jpg, png, gif, webp, avif, bmp, tif; downloads additionally pdf and zip are checked,
+        other download types only refuse PHP content.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -2255,6 +2260,9 @@ paths:
         New variants get the prices of the main variant plus the price variations of their options (net, at least
         0.01), are active, and get the data of the main variant chosen in "copy". Numbers follow numberPattern
         (default "{mainDetail.number}.{n}"); taken numbers are skipped. Images per variant follow the rules of the article images (step C3c5).
+        Plugins: the filter event Shopware_Controllers_Article_CreateConfiguratorVariants_FilterData of the Ext JS
+        module is fired per variant (data in the format of the Variant resource, existentDetailModel true for the
+        main variant).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -2887,8 +2895,9 @@ paths:
       summary: Change legal information of an article
       description: >-
         Needs the privilege article/save. Fields sent are changed, null or "" empties a field. guaranteeYears like 5,
-        3,5 or 3.5 and more than 2 (codes years_format, years_min); guaranteeLabel must be an image of the media manager
-        (codes not_found, image). "changed" as for PUT /v1/articles/{id}.
+        3,5 or 3.5 (code years_format); a guarantee of 2 years or less is saved and listed in "warnings" (code
+        years_min). guaranteeLabel must be an image of the media manager (codes not_found, image). "changed" as for PUT
+        /v1/articles/{id}.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -5953,7 +5962,7 @@ components:
                     source: {type: string, enum: [translation, fallback, original]}
     ArticleLegal:
       type: object
-      required: [changed, values, guaranteeLabelUrl, hints, manufacturer, missing, settings, manufacturerModuleId, canSave, canSearchMedia, canUploadMedia]
+      required: [changed, values, guaranteeLabelUrl, hints, warnings, manufacturer, missing, settings, manufacturerModuleId, canSave, canSearchMedia, canUploadMedia]
       properties:
         changed: {type: [string, 'null']}
         values:
@@ -5966,6 +5975,15 @@ components:
             guaranteeLabel: {type: [string, 'null'], description: path of the label image}
         guaranteeLabelUrl: {type: [string, 'null']}
         hints: {type: array, items: {type: string, enum: [label_without_years, years_without_label]}}
+        warnings:
+          type: array
+          description: saved anyway; years_min for a guarantee of 2 years or less (not beyond the statutory warranty)
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: {type: string}
+              code: {type: string, enum: [years_min]}
         manufacturer:
           type: [object, 'null']
           required: [id, name, tradeName, address, email, outsideEu, responsibleName, responsibleAddress, responsibleEmail]

@@ -803,7 +803,7 @@ export default {
     classicHint: 'Anything still missing here, such as tabs of plugins or single details per variant, is edited in the classic article module for now.',
     duplicate: 'Duplicate',
     duplicated: 'Copy created with the article number {number}.',
-    duplicatedConfigurator: 'Copy created with the article number {number}. It has the configurator but no variants yet: generate them in the "Variants" section.',
+    duplicatedConfigurator: 'Copy created with the article number {number}, with its own configurator and all variants.',
     create: 'Create',
     save: 'Save',
     created: 'Article {number} created.',

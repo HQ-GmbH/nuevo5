@@ -803,7 +803,7 @@ export default {
     classicHint: 'Was hier noch fehlt, etwa Reiter von Plugins oder einzelne Angaben je Variante, bearbeiten Sie vorerst im klassischen Artikelmodul.',
     duplicate: 'Duplizieren',
     duplicated: 'Kopie mit der Artikelnummer {number} angelegt.',
-    duplicatedConfigurator: 'Kopie mit der Artikelnummer {number} angelegt. Sie hat den Konfigurator, aber noch keine Varianten: Erzeugen Sie sie im Bereich „Varianten“.',
+    duplicatedConfigurator: 'Kopie mit der Artikelnummer {number} angelegt, mit eigenem Konfigurator und allen Varianten.',
     create: 'Anlegen',
     save: 'Speichern',
     created: 'Artikel {number} angelegt.',

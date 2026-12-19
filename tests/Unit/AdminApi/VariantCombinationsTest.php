@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\AdminApi\Article\VariantCombinations;
+use Nuevo5\AdminApi\Article\VariantCopier;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -105,5 +106,14 @@ class VariantCombinationsTest extends TestCase
     {
         static::assertSame(VariantCombinations::key([5, 1, 3]), VariantCombinations::key([3, 5, 1]));
         static::assertNotSame(VariantCombinations::key([1, 3]), VariantCombinations::key([1, 3, 5]));
+    }
+
+    public function testNumbersOfCopiedVariantsKeepTheSuffix(): void
+    {
+        static::assertSame('SW20.1', VariantCopier::number('SW10', 'SW20', 'SW10.1', 1));
+        static::assertSame('SW20-rot-xl', VariantCopier::number('SW10', 'SW20', 'SW10-rot-xl', 2));
+        static::assertSame('SW20.3', VariantCopier::number('SW10', 'SW20', 'ANDERS-7', 3), 'other numbers get {main}.{n}');
+        static::assertSame('SW20.4', VariantCopier::number('SW10', 'SW20', 'SW10', 4), 'never the main number itself');
+        static::assertSame('SW2.5', VariantCopier::number('SW1', 'SW2', 'SW10.1', 5), 'only followed by a separator');
     }
 }
