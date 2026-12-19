@@ -70,4 +70,28 @@ class AppCacheTest extends TestCase
 
         static::assertEquals('slt', $request->cookies->get('nocache'));
     }
+
+    /**
+     * nuevo5: a response the shop marked with no-store (article preview) keeps it; others get no-cache only.
+     */
+    public function testNoStoreOfTheShopIsKept(): void
+    {
+        $cacheDir = sys_get_temp_dir() . '/nuevo5-appcache-test-' . bin2hex(random_bytes(4));
+        foreach (['no-store, private' => true, 'private' => false] as $cacheControl => $noStore) {
+            $response = new Enlight_Controller_Response_ResponseTestCase();
+            $response->headers->set('Cache-Control', $cacheControl);
+            $kernel = static::createStub(Kernel::class);
+            $kernel->method('getCacheDir')->willReturn($cacheDir);
+            $kernel->method('getContainer')->willReturn(static::createStub(ContainerInterface::class));
+            $kernel->method('handle')->willReturn($response);
+
+            $appCache = new AppCache($kernel, ['ignored_url_parameters' => [], 'lookup_optimization' => true]);
+            $request = new Enlight_Controller_Request_RequestTestCase([], [], [], [], [], ['REQUEST_URI' => '/articlepreview', 'REQUEST_METHOD' => 'GET']);
+
+            $result = $appCache->handle($request);
+
+            static::assertTrue($result->headers->hasCacheControlDirective('no-cache'), $cacheControl);
+            static::assertSame($noStore, $result->headers->hasCacheControlDirective('no-store'), $cacheControl);
+        }
+    }
 }

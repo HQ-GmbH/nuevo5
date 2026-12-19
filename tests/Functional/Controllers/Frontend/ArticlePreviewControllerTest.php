@@ -78,6 +78,7 @@ class ArticlePreviewControllerTest extends ControllerTestCase
         static::assertStringContainsString('Vorschau ' . $this->marker, (string) $response->getContent());
         static::assertStringContainsString('no-store', (string) $response->getHeader('Cache-Control'));
         static::assertSame('noindex, nofollow', $response->getHeader('X-Robots-Tag'));
+        static::assertStringContainsString('<meta name="robots" content="noindex,nofollow"', (string) $response->getContent());
         static::assertNull($this->getContainer()->get(ArticlePreviewScope::class)->articleId(), 'only for this request');
         static::assertTrue($this->getContainer()->get('session')->get('Admin'));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_optin WHERE type = ?', [ArticlePreviewService::OPTIN_TYPE]));
