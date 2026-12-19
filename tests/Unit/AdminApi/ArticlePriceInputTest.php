@@ -168,6 +168,26 @@ class ArticlePriceInputTest extends TestCase
         static::assertSame([8], $result['remove']);
     }
 
+    public function testWarningsForStepsNotLowerThanTheStepBefore(): void
+    {
+        $warnings = ArticlePriceInput::warnings([
+            ['customerGroupKey' => 'EK', 'from' => 10, 'price' => 20.0],
+            ['customerGroupKey' => 'EK', 'from' => 1, 'price' => 20.0],
+            ['customerGroupKey' => 'EK', 'from' => 50, 'price' => 18.0],
+            ['customerGroupKey' => 'H', 'from' => 1, 'price' => 10.0],
+            ['customerGroupKey' => 'H', 'from' => 5, 'price' => 12.0],
+        ]);
+
+        static::assertSame([
+            ['customerGroupKey' => 'EK', 'from' => 10, 'previousFrom' => 1, 'code' => 'not_lower'],
+            ['customerGroupKey' => 'H', 'from' => 5, 'previousFrom' => 1, 'code' => 'not_lower'],
+        ], $warnings);
+        static::assertSame([], ArticlePriceInput::warnings([
+            ['customerGroupKey' => 'EK', 'from' => 1, 'price' => 20.0],
+            ['customerGroupKey' => 'EK', 'from' => 10, 'price' => 19.99],
+        ]));
+    }
+
     public function testShown(): void
     {
         static::assertEqualsWithDelta(11.9, ArticlePriceInput::shown(10.0, true, 19.0), 0.000001);

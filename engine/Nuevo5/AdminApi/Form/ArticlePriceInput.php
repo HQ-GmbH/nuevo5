@@ -200,6 +200,36 @@ final class ArticlePriceInput
     }
 
     /**
+     * Hints for graduated prices that are not lower than the step before (decided 19.12.2026: a warning, saving
+     * stays possible; the Ext JS price grid refused them). Code "not_lower" with the customer group, the quantity of
+     * the step and the quantity of the step before.
+     *
+     * @param iterable<array{customerGroupKey: string, from: int, price: float}> $rows
+     *
+     * @return list<array{customerGroupKey: string, from: int, previousFrom: int, code: string}>
+     */
+    public static function warnings(iterable $rows): array
+    {
+        $byGroup = [];
+        foreach ($rows as $row) {
+            $byGroup[$row['customerGroupKey']][] = $row;
+        }
+        $warnings = [];
+        foreach ($byGroup as $group => $groupRows) {
+            usort($groupRows, static fn (array $a, array $b): int => $a['from'] <=> $b['from']);
+            $previous = null;
+            foreach ($groupRows as $row) {
+                if ($previous !== null && $row['price'] >= $previous['price'] - 0.0000001) {
+                    $warnings[] = ['customerGroupKey' => (string) $group, 'from' => $row['from'], 'previousFrom' => $previous['from'], 'code' => 'not_lower'];
+                }
+                $previous = $row;
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
      * Amount as the customer group enters it: gross if the group has tax input, otherwise net.
      */
     public static function shown(float $net, bool $gross, float $taxRate): float

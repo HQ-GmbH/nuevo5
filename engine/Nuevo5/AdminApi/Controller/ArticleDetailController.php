@@ -500,6 +500,8 @@ final class ArticleDetailController
                 'shippingFree' => (int) $row['shippingfree'] === 1,
             ],
             'prices' => $prices,
+            // Graduated prices not lower than the step before: a hint, not an error (decided 19.12.2026)
+            'priceWarnings' => ArticlePriceInput::warnings($prices),
             'attributes' => $variantId !== null ? $this->attributeForm->values(self::ATTRIBUTE_TABLE, $variantId, $attributes) : [],
             'canSave' => $context->isAllowed('article', 'save'),
         ];

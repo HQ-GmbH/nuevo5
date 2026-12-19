@@ -855,6 +855,7 @@ export default {
     percent: 'Rabatt %',
     regulationPrice: 'Preis vorher',
     actions: 'Aktionen',
+    priceNotLower: 'Hinweis: nicht günstiger als die Staffel ab {from}.',
     addRow: 'Staffel hinzufügen',
     removeRow: 'Staffel ab {from} entfernen',
     pricesRequired: 'Diese Kundengruppe braucht Preise, weil der Shop ihre Preise für Kunden ohne eigene Preise nutzt.',

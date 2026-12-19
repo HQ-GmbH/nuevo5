@@ -3246,7 +3246,7 @@ components:
         attributes: {type: object, additionalProperties: true, description: 'free text fields of s_articles_attributes'}
     ArticleDetail:
       type: object
-      required: [id, changed, name, supplierId, supplierName, taxId, taxRate, active, highlight, description, descriptionLong, keywords, metaTitle, added, pseudoSales, notification, template, priceGroupId, priceGroupActive, hiddenForCustomerGroups, configurator, variantCount, mainVariant, prices, attributes, canSave]
+      required: [id, changed, name, supplierId, supplierName, taxId, taxRate, active, highlight, description, descriptionLong, keywords, metaTitle, added, pseudoSales, notification, template, priceGroupId, priceGroupActive, hiddenForCustomerGroups, configurator, variantCount, mainVariant, prices, priceWarnings, attributes, canSave]
       properties:
         id: {type: integer}
         changed: {type: [string, 'null'], description: 'time of the last change, "YYYY-MM-DD HH:MM:SS"'}
@@ -3277,6 +3277,17 @@ components:
                 - {$ref: '#/components/schemas/ArticleVariantFields'}
                 - {type: object, required: [id], properties: {id: {type: integer}}}
         prices: {type: array, items: {$ref: '#/components/schemas/ArticlePrice'}}
+        priceWarnings:
+          type: array
+          description: 'hints, not errors: graduated prices not lower than the step before (code not_lower); saving stays possible'
+          items:
+            type: object
+            required: [customerGroupKey, from, previousFrom, code]
+            properties:
+              customerGroupKey: {type: string}
+              from: {type: integer}
+              previousFrom: {type: integer}
+              code: {type: string, enum: [not_lower]}
         attributes: {type: object, additionalProperties: true}
         canSave: {type: boolean, description: the user has the privilege article/save}
     Problem:

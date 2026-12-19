@@ -362,6 +362,29 @@ export function priceErrors(state: PriceEdit, requiredGroups: readonly string[])
   return errors;
 }
 
+/**
+ * Steps whose price is not lower than the price of the step before, as the server reports them in priceWarnings.
+ * A hint only (decided 19.12.2026): the Ext JS grid refused such prices, here saving stays possible. Keys
+ * "<group>.<index>", value: "from" of the step before.
+ */
+export function priceWarnings(state: PriceEdit): Record<string, string> {
+  const warnings: Record<string, string> = {};
+  for (const [group, rows] of Object.entries(state)) {
+    rows.forEach((row, index) => {
+      const before = rows[index - 1];
+      if (!before) {
+        return;
+      }
+      const price = parseNumber(row.price);
+      const previous = parseNumber(before.price);
+      if (typeof price === 'number' && typeof previous === 'number' && price >= previous) {
+        warnings[`${group}.${index}`] = before.from;
+      }
+    });
+  }
+  return warnings;
+}
+
 /** Price rows for the request (all groups, in the order of the customer groups). */
 export function pricesBody(state: PriceEdit, groupOrder: readonly string[]): Array<Record<string, unknown>> {
   const body: Array<Record<string, unknown>> = [];

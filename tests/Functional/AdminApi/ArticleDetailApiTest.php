@@ -235,6 +235,7 @@ class ArticleDetailApiTest extends TestCase
         );
         static::assertSame((int) $before[0]['id'], (int) $rows[0]['id'], 'the stored row of quantity 1 is kept');
         static::assertSame([9, null, null], array_column($saved['prices'], 'to'));
+        static::assertSame([], $saved['priceWarnings']);
         static::assertEqualsWithDelta(142.8, $saved['prices'][0]['pseudoPrice'], 0.000001);
 
         // Saving the same prices again changes nothing in the price history (R7)
@@ -244,6 +245,17 @@ class ArticleDetailApiTest extends TestCase
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame($count, $history());
         static::assertSame(array_column($rows, 'id'), array_column($priceRows(), 'id'));
+
+        // A higher step that is not cheaper is saved with a warning (decided 19.12.2026)
+        $response = $this->request('PUT', '/v1/articles/' . $id, $cookies, $writing, [
+            'changed' => $this->decode($response)['changed'],
+            'prices' => [
+                ['customerGroupKey' => 'EK', 'from' => 1, 'price' => 119],
+                ['customerGroupKey' => 'EK', 'from' => 10, 'price' => 119],
+            ],
+        ]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame([['customerGroupKey' => 'EK', 'from' => 10, 'previousFrom' => 1, 'code' => 'not_lower']], $this->decode($response)['priceWarnings']);
 
         // Removing a step and a customer group
         $response = $this->request('PUT', '/v1/articles/' . $id, $cookies, $writing, [

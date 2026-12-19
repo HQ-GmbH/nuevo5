@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArticleDetail } from '../src/api/types';
 import {
   addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, parseNumber, percentOf, priceErrors,
-  priceFromPercent, priceState, pricesBody, removeRow, rowTo, splitErrors, type PriceRowEdit,
+  priceFromPercent, priceState, priceWarnings, pricesBody, removeRow, rowTo, splitErrors, type PriceRowEdit,
 } from '../src/articleDetail';
 
 const suppliers = [{ id: 3, name: 'Hersteller' }];
@@ -62,6 +62,7 @@ function article(): ArticleDetail {
       { customerGroupKey: 'EK', from: 10, to: null, price: 17.85, pseudoPrice: null, percent: 15, regulationPrice: null },
       { customerGroupKey: 'EK', from: 1, to: 9, price: 21, pseudoPrice: 24.99, percent: null, regulationPrice: null },
     ],
+    priceWarnings: [],
     attributes: {},
     canSave: true,
   };
@@ -154,6 +155,11 @@ describe('article prices (C3c3)', () => {
       B2B: 'required',
     });
     expect(priceErrors({ EK: [row('1', '5'), row('10', '4')] }, ['EK'])).toEqual({});
+  });
+
+  it('warns about steps that are not cheaper than the step before', () => {
+    expect(priceWarnings({ EK: [row('1', '10,00'), row('5', '10,00'), row('10', '9,50')], H: [row('1', '5'), row('2', '6')] })).toEqual({ 'EK.1': '1', 'H.1': '1' });
+    expect(priceWarnings({ EK: [row('1', '10'), row('5', '9,99')] })).toEqual({});
   });
 
   it('sends all rows in the order of the customer groups and maps server errors back', () => {

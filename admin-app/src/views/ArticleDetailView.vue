@@ -14,7 +14,7 @@ import { mdiDelete, mdiPlus } from '@mdi/js';
 import { ApiError } from '../api/client';
 import type { ArticleDetail, ArticleFormOptions, ArticlePriceHistory, FieldValue } from '../api/types';
 import {
-  addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, percentOf, priceErrors, priceFromPercent,
+  addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, percentOf, priceErrors, priceFromPercent, priceWarnings,
   priceState, pricesBody, removeRow, rowTo, splitErrors, type ArticleEdit, type PriceEdit, type PriceRowEdit,
 } from '../articleDetail';
 import ConfigForm from '../components/ConfigForm.vue';
@@ -67,6 +67,7 @@ const attributeChanges = computed(() => changedValues(attributeFields.value, att
 const dirty = computed(() => creating.value || Object.keys(changes.value).length > 0 || pricesChanged.value || Object.keys(attributeChanges.value).length > 0);
 const localPriceErrors = computed(() => priceErrors(prices.value, requiredGroups.value));
 const shownPriceErrors = computed(() => ({ ...errors.value.prices, ...localPriceErrors.value }));
+const shownPriceWarnings = computed(() => priceWarnings(prices.value));
 const heading = computed(() => (article.value ? t('article.heading', { name: article.value.name, number: article.value.mainVariant?.number ?? '' }) : t('article.newHeading')));
 
 const supplierItems = computed(() => (options.value?.suppliers ?? []).map((supplier) => ({ title: supplier.name, value: supplier.id })));
@@ -485,6 +486,10 @@ onMounted(load);
                               :error-messages="priceError(group.key, index, 'price')"
                               @update:model-value="updateRow(group.key, index, 'price', $event)"
                             />
+                            <!-- Hint as text, not only colour; saving stays possible (decided 19.12.2026) -->
+                            <div v-if="shownPriceWarnings[`${group.key}.${index}`] !== undefined" class="text-caption text-warning mt-1">
+                              {{ t('article.priceNotLower', { from: shownPriceWarnings[`${group.key}.${index}`] }) }}
+                            </div>
                           </td>
                           <td>
                             <v-text-field

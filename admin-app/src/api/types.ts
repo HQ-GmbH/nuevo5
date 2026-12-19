@@ -323,6 +323,8 @@ export interface ArticleDetail {
   variantCount: number;
   mainVariant: ArticleVariant | null;
   prices: ArticlePrice[];
+  /** Hints, not errors: steps not lower than the step before (saving stays possible). */
+  priceWarnings: Array<{ customerGroupKey: string; from: number; previousFrom: number; code: 'not_lower' }>;
   attributes: Record<string, FieldValue>;
   canSave: boolean;
 }

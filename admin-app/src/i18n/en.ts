@@ -855,6 +855,7 @@ export default {
     percent: 'Discount %',
     regulationPrice: 'Price before',
     actions: 'Actions',
+    priceNotLower: 'Note: not cheaper than the step from {from}.',
     addRow: 'Add step',
     removeRow: 'Remove step from {from}',
     pricesRequired: 'This customer group needs prices, because the shop uses them for customers without own prices.',
