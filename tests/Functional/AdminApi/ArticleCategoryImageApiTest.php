@@ -256,6 +256,8 @@ class ArticleCategoryImageApiTest extends TestCase
     {
         $id = $this->createArticle('Rechte');
         $this->createUser('n5_images_' . $this->marker, $this->roleWith(['article' => ['read']]));
+        // The ACL is cached in the container; it must be read again to know the new role
+        $this->getContainer()->reset('acl');
         $csrf = $this->login('n5_images_' . $this->marker, 'secret-password-1');
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];

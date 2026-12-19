@@ -153,12 +153,12 @@ final class ArticleImageInput
     /**
      * Preview image first: the one marked "main", otherwise the first image, as the article resource and the shop do.
      *
-     * @param list<array{main: bool}> $images
+     * @param list<array<string, mixed>> $images images with the key "main" (bool), e.g. from check()
      */
     public static function mainIndex(array $images): ?int
     {
         foreach ($images as $index => $image) {
-            if ($image['main']) {
+            if (($image['main'] ?? false) === true) {
                 return $index;
             }
         }
