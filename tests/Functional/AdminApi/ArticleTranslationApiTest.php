@@ -182,7 +182,9 @@ class ArticleTranslationApiTest extends TestCase
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame(1, $this->decode($response)['saved']);
         $stored = $this->getContainer()->get(Shopware_Components_Translation::class)->read($shopId, 'variant', $variantId);
-        static::assertSame(['additionalText' => 'red', 'shippingTime' => '3 days'], array_intersect_key($stored, ['additionalText' => 1, 'shippingTime' => 1]));
+        // The core component stores the keys in its own order: compare the values, not the order
+        static::assertSame('red', $stored['additionalText'] ?? null);
+        static::assertSame('3 days', $stored['shippingTime'] ?? null);
     }
 
     public function testSeoAndPreviewLink(): void

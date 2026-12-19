@@ -76,7 +76,7 @@ final class ArticleSeoController
         }
         $original = [];
         foreach (self::SEO_FIELDS as $name) {
-            $value = $article[$name] ?? null;
+            $value = $article[$name];
             $original[$name] = \is_string($value) && trim($value) !== '' ? $value : null;
         }
 

@@ -21,6 +21,8 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewService;
+use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -80,10 +82,16 @@ class ArticlePreviewControllerTest extends ControllerTestCase
         static::assertSame(403, $this->Response()->getStatusCode());
         static::assertStringNotContainsString('Vorschau ' . $this->marker, (string) $this->Response()->getContent());
 
-        // Without a link the inactive article stays hidden
+        // Without a link the inactive article stays hidden: the shop answers with its error page ("article not
+        // available"). Only the body class is checked: variables assigned to the template engine during the
+        // preview request can stay in the long-running test process (not in the shop, one process per request).
         $this->reset();
         $this->dispatch('/detail/index/sArticle/' . $id);
-        static::assertStringNotContainsString('Vorschau ' . $this->marker, (string) $this->Response()->getContent());
+        $content = (string) $this->Response()->getContent();
+        static::assertStringContainsString('is--act-error', $content);
+        static::assertStringNotContainsString('is--act-index', $content);
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext();
+        static::assertNull($this->getContainer()->get(ListProductServiceInterface::class)->get($this->marker, $context));
     }
 
     public function testActiveArticleRedirectsToItsPage(): void
