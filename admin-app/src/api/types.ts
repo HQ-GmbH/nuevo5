@@ -231,6 +231,8 @@ export interface ArticleFilterOptions {
   suppliers: Array<{ id: number; name: string }>;
   taxes: Array<{ id: number; name: string; rate: number }>;
   customerGroups: Array<{ key: string; name: string }>;
+  /** Menu entry Article/Detail that opens one article for editing; null without article/read (decided 19.12.2026). */
+  editModuleId: number | null;
 }
 
 /** Entry of GET /v1/articles/category-options. */

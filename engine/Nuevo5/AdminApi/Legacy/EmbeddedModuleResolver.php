@@ -74,9 +74,14 @@ final class EmbeddedModuleResolver
     /**
      * Null if the entry does not exist, is inactive, opens nothing or is not allowed for the role.
      *
+     * With $forRecord (one record of a module of RECORD_PARAMETERS, "&nuevo5Record=<id>"), the read privilege of the
+     * resource is enough also for a "detail" entry: the entry then opens an existing record instead of creating one,
+     * e.g. the article "Anlegen" entry opens an article for roles that may read articles (decided 19.12.2026). What
+     * the role may change is still checked by the Ext JS module itself (e.g. article/save).
+     *
      * @return array{id: int, name: string, controller: string|null, action: string|null, onclick: string|null}|null
      */
-    public function resolve(int $menuId, AdminApiContext $context): ?array
+    public function resolve(int $menuId, AdminApiContext $context, bool $forRecord = false): ?array
     {
         if ($menuId <= 0 || !$context->isAuthenticated()) {
             return null;
@@ -90,7 +95,12 @@ final class EmbeddedModuleResolver
              WHERE m.id = :id AND m.active = 1 AND (m.pluginID IS NULL OR p.active = 1)',
             ['id' => $menuId]
         );
-        if ($row === false || !self::isEntryVisible($row, $context)) {
+        if ($row === false) {
+            return null;
+        }
+        $opensRecord = $forRecord && self::recordParameter((string) ($row['controller'] ?? ''), (string) ($row['action'] ?? '')) !== null;
+        $resource = strtolower((string) ($row['controller'] ?? ''));
+        if ($opensRecord ? ($resource !== '' && !$context->isVisible($resource, 'read')) : !self::isEntryVisible($row, $context)) {
             return null;
         }
 

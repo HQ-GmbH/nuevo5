@@ -136,6 +136,7 @@ class ArticleApiTest extends TestCase
         static::assertContains($this->marker . ' Hersteller', array_column($options['suppliers'], 'name'));
         static::assertContains(1, array_column($options['taxes'], 'id'));
         static::assertContains('EK', array_column($options['customerGroups'], 'key'));
+        static::assertIsInt($options['editModuleId'], 'administrators get the entry that opens an article');
 
         $name = (string) $this->connection->fetchOne('SELECT description FROM s_categories WHERE id = ?', [$category]);
         $categories = $this->decode($this->request('GET', '/v1/articles/category-options?q=' . urlencode($name), $cookies));
@@ -186,10 +187,21 @@ class ArticleApiTest extends TestCase
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
         static::assertSame(200, $this->request('GET', '/v1/articles?q=' . $this->marker, $cookies)->getStatusCode());
-        static::assertSame(200, $this->request('GET', '/v1/articles/filter-options', $cookies)->getStatusCode());
+        $options = $this->decode($this->request('GET', '/v1/articles/filter-options', $cookies));
+        static::assertNull($options['editModuleId'], 'no edit link without article/read');
         static::assertSame(403, $this->request('DELETE', '/v1/articles/' . $id, $cookies, $writing)->getStatusCode(), 'deleting needs article/delete');
         static::assertSame(403, $this->request('POST', '/v1/articles/delete', $cookies, $writing, ['variantIds' => [1]])->getStatusCode());
         static::assertNotFalse($this->connection->fetchOne('SELECT id FROM s_articles WHERE id = ?', [$id]));
+    }
+
+    public function testEditLinkForRolesThatMayReadArticles(): void
+    {
+        $this->createUser('n5_article_reader', $this->roleWith(['articlelist' => ['read'], 'article' => ['read']]));
+        $this->getContainer()->reset('acl');
+
+        $this->login('n5_article_reader', 'secret-password-1');
+        $options = $this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()));
+        static::assertIsInt($options['editModuleId'], 'article/read is enough for the edit link (decided 19.12.2026)');
     }
 
     public function testListNeedsTheArticleOverview(): void

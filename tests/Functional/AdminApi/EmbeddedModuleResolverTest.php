@@ -91,6 +91,20 @@ class EmbeddedModuleResolverTest extends TestCase
         static::assertNull($this->resolver->resolve(PHP_INT_MAX, $context));
     }
 
+    public function testDetailEntryOpensARecordWithTheReadPrivilege(): void
+    {
+        $id = $this->insertMenu('nuevo5 test article detail', 'Article', 'Detail');
+        $entry = $this->resolver->resolve($id, $this->adminContext(), true);
+        static::assertNotNull($entry);
+        static::assertSame('articleId', EmbeddedModuleResolver::recordParameter($entry['controller'], $entry['action']));
+
+        $role = new Role();
+        $role->setName('nuevo5_role_unknown_to_the_acl_2');
+        $identity = new stdClass();
+        $identity->role = $role;
+        static::assertNull($this->resolver->resolve($id, new AdminApiContext($identity, null, $this->getContainer()->get('acl')), true), 'still no access without any privilege');
+    }
+
     public function testRoleWithoutAclEntryGetsNothing(): void
     {
         $id = $this->insertMenu('nuevo5 test order 2', 'Order', 'Index');

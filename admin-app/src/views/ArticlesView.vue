@@ -27,15 +27,15 @@ import {
 import ResourceList from '../components/ResourceList.vue';
 import { formatDate } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
-import { findMenuItemByController, findMenuItemByModule } from '../legacy';
+import { findMenuItemByController } from '../legacy';
 import { useSessionStore } from '../stores/session';
 
 const { t, locale } = useI18n();
 const session = useSessionStore();
 
-// "Übersicht" (ArticleList) for the link above the list, "Anlegen" (Article/Detail) opens one article for editing
+// "Übersicht" (ArticleList) for the link above the list; the entry "Anlegen" (Article/Detail) opens one article for
+// editing, its id comes from the API for every role that may read articles (editModuleId, decided 19.12.2026)
 const classicModule = computed(() => findMenuItemByController(session.menu, 'ArticleList'));
-const detailModule = computed(() => findMenuItemByModule(session.menu, 'Article', 'Detail'));
 
 const chosenColumns = ref<OptionalColumn[]>(parseColumns(readStorage()));
 watch(chosenColumns, (value) => {
@@ -87,7 +87,7 @@ const flagChoices = computed(() => [
   { title: t('articles.no'), value: false },
 ]);
 
-const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [] });
+const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null });
 onMounted(async () => {
   try {
     options.value = await session.api().get<ArticleFilterOptions>('/articles/filter-options');
@@ -282,13 +282,13 @@ function article(row: Record<string, unknown>): ArticleListItem {
         </template>
         <template #item.actions="{ item }">
           <v-btn
-            v-if="detailModule"
+            v-if="options.editModuleId"
             :icon="mdiPencil"
             size="small"
             variant="text"
             :aria-label="`${t('articles.edit')}: ${article(item).number}`"
             :title="t('articles.edit')"
-            :to="{ name: 'legacy', params: { id: String(detailModule.id) }, query: { record: String(article(item).articleId) } }"
+            :to="{ name: 'legacy', params: { id: String(options.editModuleId) }, query: { record: String(article(item).articleId) } }"
             @click.stop
           />
         </template>
