@@ -86,7 +86,7 @@ final class VariantCombinations
     /**
      * True if a dependency excludes the combination: it contains both options of the dependency.
      *
-     * @param list<int>                                   $optionIds
+     * @param list<int>                                $optionIds
      * @param list<array{parentId: int, childId: int}> $dependencies
      */
     public static function excluded(array $optionIds, array $dependencies): bool
@@ -103,7 +103,7 @@ final class VariantCombinations
     /**
      * Net surcharge of a combination: the sum of the price variations whose options are all in the combination.
      *
-     * @param list<int>                                                         $optionIds
+     * @param list<int>                                                        $optionIds
      * @param list<array{options: list<int>, variation: float, isGross: bool}> $variations
      */
     public static function surcharge(array $optionIds, array $variations, float $taxRate): float

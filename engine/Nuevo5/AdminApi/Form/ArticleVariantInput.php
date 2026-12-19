@@ -53,10 +53,10 @@ final class ArticleVariantInput
     /**
      * Checks the body of PUT /articles/{id}/configurator.
      *
-     * @param array<string, mixed>   $body
-     * @param array<int, list<int>>  $known          all configurator groups with their option ids
-     * @param list<int>              $currentOptions options of the stored configurator, used for dependencies and
-     *                                               price variations when "groups" is not sent
+     * @param array<string, mixed>  $body
+     * @param array<int, list<int>> $known          all configurator groups with their option ids
+     * @param list<int>             $currentOptions options of the stored configurator, used for dependencies and
+     *                                              price variations when "groups" is not sent
      *
      * @return array{values: array{type?: int, name?: string, public?: bool, groups?: list<array{id: int, options: list<int>}>, dependencies?: list<array{parentId: int, childId: int}>, priceVariations?: list<array{options: list<int>, variation: float, isGross: bool}>}, errors: list<array{field: string, code: string}>}
      */

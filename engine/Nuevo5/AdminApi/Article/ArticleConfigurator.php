@@ -334,7 +334,7 @@ final class ArticleConfigurator
     }
 
     /**
-     * @param list<array{parentId: int, childId: int}>                        $dependencies
+     * @param list<array{parentId: int, childId: int}>                         $dependencies
      * @param list<array{options: list<int>, variation: float, isGross: bool}> $variations
      */
     private function replaceRules(Set $set, array $dependencies, array $variations): void

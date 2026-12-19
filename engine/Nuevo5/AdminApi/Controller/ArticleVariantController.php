@@ -145,7 +145,7 @@ final class ArticleVariantController
     /**
      * Variants of an article, as the list of the tab "Varianten" (list schema: limit, page, sort, filter, q).
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, priceGroup: string, taxInput: bool}}
      */
     #[AdminRoute(path: '/articles/{id}/variants', methods: ['GET'], name: 'articles.variants', acl: 'article:read', requirements: self::ID)]
     public function list(Request $request, AdminApiContext $context): array
@@ -373,7 +373,7 @@ final class ArticleVariantController
             $ids = \array_slice($scope === 'all' ? $plan['otherIds'] : $plan['outdatedIds'], 0, (int) $limit);
         }
 
-        $result = ['deleted' => [], 'notFound' => [], 'refused' => [], 'remaining' => 0];
+        $result = ['deleted' => [], 'notFound' => [], 'refused' => []];
         $belongs = array_flip($plan['allIds']);
         foreach ($ids as $variantId) {
             if (!isset($belongs[$variantId])) {
@@ -387,9 +387,8 @@ final class ArticleVariantController
         }
         $this->models->clear();
         $after = $this->plan($article);
-        $result['remaining'] = $scope === 'outdated' ? $after['outdated'] : $after['otherVariants'];
 
-        return $result;
+        return $result + ['remaining' => $scope === 'outdated' ? $after['outdated'] : $after['otherVariants']];
     }
 
     /**
@@ -769,7 +768,7 @@ final class ArticleVariantController
      * time of change of the article, as on the article page), any other variant through the Variant resource.
      *
      * @param array{id: int, mainVariantId: int|null, taxRate: float, setId: int|null} $article
-     * @param array<string, mixed>                                                       $variant
+     * @param array<string, mixed>                                                     $variant
      */
     private function saveFields(array $article, int $variantId, array $variant): void
     {
@@ -874,11 +873,11 @@ final class ArticleVariantController
     /**
      * Parameters of the Variant resource for a new variant from the main variant.
      *
-     * @param array{id: int, mainVariantId: int|null, taxRate: float, setId: int|null}  $article
-     * @param array<string, mixed>                                                        $main
-     * @param list<int>                                                                   $combination
-     * @param list<array{options: list<int>, variation: float, isGross: bool}>           $variations
-     * @param array<string, bool>                                                         $copy
+     * @param array{id: int, mainVariantId: int|null, taxRate: float, setId: int|null} $article
+     * @param array<string, mixed>                                                     $main
+     * @param list<int>                                                                $combination
+     * @param list<array{options: list<int>, variation: float, isGross: bool}>         $variations
+     * @param array<string, bool>                                                      $copy
      *
      * @return array<string, mixed>
      */
@@ -1035,9 +1034,9 @@ final class ArticleVariantController
     /**
      * A free number for a new variant; the counter advances past numbers that are taken.
      *
-     * @param list<string>      $commands
-     * @param list<string>      $optionNames
-     * @param array<string, int> $taken numbers of the article, extended with the new ones
+     * @param list<string>       $commands
+     * @param list<string>       $optionNames
+     * @param array<string, int> $taken       numbers of the article, extended with the new ones
      *
      * @return array{number: string, code: string|null}
      */

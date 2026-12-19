@@ -220,6 +220,8 @@ class ArticleVariantApiTest extends TestCase
     {
         $id = $this->createArticle('Rechte');
         $this->createUser($this->marker . 'r', $this->roleWith(['article' => ['read']]));
+        // The ACL is loaded once per container; the new role is only known after a reset (as in ArticleDetailApiTest)
+        $this->getContainer()->reset('acl');
         $csrf = $this->login($this->marker . 'r', 'secret-password-1');
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
