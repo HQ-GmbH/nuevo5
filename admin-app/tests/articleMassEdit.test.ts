@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { draftValue, formatValue, listConditions, newDraft, operationsToApi, runProgress, type MassEditField } from '../src/articleMassEdit';
+import { draftValue, formatValue, listConditions, massEditMenu, newDraft, operationsToApi, runProgress, type MassEditField } from '../src/articleMassEdit';
 import { emptyFilters } from '../src/articles';
 
 const FIELDS: MassEditField[] = [
@@ -98,5 +98,12 @@ describe('mass editing (C3c12)', () => {
     expect(formatValue(1.5, 'de', 'Ja', 'Nein')).toBe('1,5');
     expect(formatValue(7, 'de', 'Ja', 'Nein')).toBe('7');
     expect(formatValue([1, 2], 'de', 'Ja', 'Nein')).toBe('1, 2');
+  });
+
+  it('shows the mass edit menu by privileges', () => {
+    expect(massEditMenu({ canMassEdit: true })).toEqual({ menu: true, edit: true, runs: true });
+    expect(massEditMenu({ canMassEdit: false, canManageRuns: true })).toEqual({ menu: true, edit: false, runs: true });
+    expect(massEditMenu({ canMassEdit: false, canManageRuns: false })).toEqual({ menu: false, edit: false, runs: false });
+    expect(massEditMenu({})).toEqual({ menu: false, edit: false, runs: false });
   });
 });

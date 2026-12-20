@@ -591,7 +591,7 @@ Angemeldet, Recht `articlelist` / `read`. Spalten mit Sortierung, Filtern und Su
 
 ### `GET /v1/articles/filter-options` – Auswahl für die Filter der Artikelliste
 
-Angemeldet, Recht `articlelist` / `read`. `suppliers` (`id`, `name`), `taxes` (`id`, `name`, `rate`) und `customerGroups` (`key`, `name`). Gefiltert wird mit `filter[supplierId]`, `filter[taxId]` und `filter[priceGroup]`.
+Angemeldet, Recht `articlelist` / `read`. `suppliers` (`id`, `name`), `taxes` (`id`, `name`, `rate`) und `customerGroups` (`key`, `name`). Gefiltert wird mit `filter[supplierId]`, `filter[taxId]` und `filter[priceGroup]`. `canMassEdit`: Benutzer darf die Massenbearbeitung ausführen (`articlelist` / `doMultiEdit` und `article` / `save`); ohne das blendet die Oberfläche sie aus, `canManageRuns`: Benutzer darf Läufe wiederherstellen und löschen (`articlelist` / `doBackup`); damit bleibt „Läufe“ erreichbar. Die Endpunkte prüfen weiter selbst.
 
 ### `GET /v1/articles/category-options` – Kategorien für den Filter suchen
 

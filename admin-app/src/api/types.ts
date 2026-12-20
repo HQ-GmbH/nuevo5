@@ -251,6 +251,10 @@ export interface ArticleFilterOptions {
   /** C3c13: free text fields that can be columns; whether the user may edit rows (editSingleArticle and article/save). */
   attributeColumns?: ArticleAttributeColumn[];
   canEditRows?: boolean;
+  /** Nacharbeit C3c: whether the user may run a mass edit (doMultiEdit and article/save); without it the entries are hidden. */
+  canMassEdit?: boolean;
+  /** Whether the user may restore and delete runs of the mass edit (doBackup); keeps the list of runs reachable. */
+  canManageRuns?: boolean;
 }
 
 /** Answer of PUT /v1/articles/rows/{id} (row editing of the article list, C3c13). */

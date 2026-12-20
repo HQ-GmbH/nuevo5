@@ -1289,6 +1289,9 @@ paths:
         attributeColumns (C3c13): free text fields of s_articles_attributes shown in the backend that can be columns of
         the list, labels in the language of the user; editable: also in the row editing (PUT /v1/articles/rows/{id}).
         canEditRows: the user may edit rows (articlelist/editSingleArticle and article/save).
+        canMassEdit: the user may run a mass edit (articlelist/doMultiEdit and article/save); without it the client
+        hides the editing entries of the mass edit. canManageRuns: the user may restore and delete runs (articlelist/doBackup);
+        the list of runs stays reachable with it. The endpoints check the privileges on their own.
       responses:
         '200':
           description: Manufacturers, tax rates and customer groups
@@ -1296,10 +1299,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [suppliers, taxes, customerGroups, editModuleId, attributeColumns, canEditRows]
+                required: [suppliers, taxes, customerGroups, editModuleId, attributeColumns, canEditRows, canMassEdit, canManageRuns]
                 properties:
                   editModuleId: {type: [integer, 'null']}
                   canEditRows: {type: boolean}
+                  canMassEdit: {type: boolean}
+                  canManageRuns: {type: boolean}
                   attributeColumns:
                     type: array
                     items:

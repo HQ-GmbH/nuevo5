@@ -230,6 +230,14 @@ export function listConditions(state: ArticleFilterState, search: string): { con
   };
 }
 
+/** Entries of the mass edit menu by privileges (canMassEdit, canManageRuns of the filter options; the Admin API checks again). */
+export function massEditMenu(options: { canMassEdit?: boolean; canManageRuns?: boolean }): { menu: boolean; edit: boolean; runs: boolean } {
+  const edit = options.canMassEdit === true;
+  const runs = edit || options.canManageRuns === true;
+
+  return { menu: runs, edit, runs };
+}
+
 /** Share of the run that is done, 0 to 100. */
 export function runProgress(run: Pick<MassEditRun, 'status' | 'total' | 'counts'>): number {
   if (run.total <= 0) {

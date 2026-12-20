@@ -27,7 +27,7 @@ import {
   parseColumns,
   type OptionalColumn,
 } from '../articles';
-import { listConditions, type MassEditRun, type MassEditSource } from '../articleMassEdit';
+import { listConditions, massEditMenu, type MassEditRun, type MassEditSource } from '../articleMassEdit';
 import {
   attributeField,
   attributeText,
@@ -121,7 +121,7 @@ const flagChoices = computed(() => [
   { title: t('articles.no'), value: false },
 ]);
 
-const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false });
+const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false, canMassEdit: false, canManageRuns: false });
 const attributesLoaded = ref(false);
 onMounted(async () => {
   try {
@@ -433,13 +433,13 @@ function article(row: Record<string, unknown>): ArticleListItem {
           </v-list>
         </v-menu>
         <v-btn color="primary" variant="tonal" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
-        <v-menu>
+        <v-menu v-if="massEditMenu(options).menu">
           <template #activator="{ props }">
             <v-btn v-bind="props" :prepend-icon="mdiTableEdit" variant="tonal">{{ t('massEdit.title') }}</v-btn>
           </template>
           <v-list density="compact">
-            <v-list-item :disabled="selected.length === 0" :title="t('massEdit.editSelected', { count: selected.length })" @click="editSelected" />
-            <v-list-item :title="t('massEdit.editAll')" @click="editAll" />
+            <v-list-item v-if="massEditMenu(options).edit" :disabled="selected.length === 0" :title="t('massEdit.editSelected', { count: selected.length })" @click="editSelected" />
+            <v-list-item v-if="massEditMenu(options).edit" :title="t('massEdit.editAll')" @click="editAll" />
             <v-list-item :prepend-icon="mdiHistory" :title="t('massEdit.runsButton')" @click="runsOpen = true" />
           </v-list>
         </v-menu>
