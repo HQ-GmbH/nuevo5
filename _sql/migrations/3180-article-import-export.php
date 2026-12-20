@@ -52,9 +52,9 @@ class Migrations_Migration3180 extends AbstractMigration
         'nuevo5ArticleExportMaxRows' => [
             10000, 1, 50000,
             'Höchstens Zeilen je Export',
-            'Ein Export mit mehr Treffern wird abgewiesen; Filter enger fassen. XLSX-Dateien brauchen beim Schreiben viel Speicher.',
+            'Ein Export mit mehr Treffern wird abgewiesen; Filter enger fassen.',
             'Rows per export at most',
-            'An export with more hits is refused; narrow the filter. XLSX files need a lot of memory when written.',
+            'An export with more hits is refused; narrow the filter.',
         ],
     ];
 

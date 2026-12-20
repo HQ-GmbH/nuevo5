@@ -18,12 +18,6 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\ImportExport;
 
 use Generator;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
-use PhpOffice\PhpSpreadsheet\RichText\RichText;
-use Throwable;
 use ZipArchive;
 
 /**
@@ -33,9 +27,9 @@ use ZipArchive;
  * or ISO-8859-15. Without options both are detected from the start of the file.
  *
  * XLSX: only the first worksheet, values only (no formats, no formulas calculated; a formula cell becomes a
- * {@see TableFormula}). Read with PhpSpreadsheet in parts of {@see self::CHUNK} rows, so that large files do not need
- * all cells in memory at once. Before reading, the unpacked size of the file is checked (protection against packed
- * files that unpack to a huge size).
+ * {@see TableFormula}), read row by row ({@see XlsxStreamReader}), so that large files need neither all cells in
+ * memory nor much time. Before reading, the unpacked size of the file is checked (protection against packed files
+ * that unpack to a huge size).
  *
  * Completely empty rows are skipped. Cells are strings for CSV; for XLSX strings, numbers or yes/no.
  */
@@ -48,8 +42,6 @@ final class TableReader
     public const ENCODINGS = ['UTF-8', 'Windows-1252', 'ISO-8859-15'];
 
     public const MAX_COLUMNS = 200;
-
-    public const CHUNK = 500;
 
     /**
      * The unpacked content of an XLSX file may be this many times larger than the limit for files.
@@ -173,83 +165,30 @@ final class TableReader
     private static function xlsxRows(string $path, int $maxRows, int $maxFileSize): Generator
     {
         self::checkUnpackedSize($path, $maxFileSize * self::UNPACKED_FACTOR);
-        $reader = new Xlsx();
-        $reader->setReadDataOnly(true);
-        $reader->setReadEmptyCells(false);
-        try {
-            $info = $reader->listWorksheetInfo($path);
-        } catch (Throwable) {
-            throw new TableException('format', 'The file is not a valid XLSX file.');
-        }
-        $sheet = $info[0] ?? null;
-        if ($sheet === null || (int) $sheet['totalRows'] < 1) {
-            throw new TableException('empty', 'The first worksheet is empty.');
-        }
-        $totalRows = (int) $sheet['totalRows'];
-        $totalColumns = (int) $sheet['totalColumns'];
-        if ($totalColumns > self::MAX_COLUMNS) {
-            throw new TableException('columns', 'The file has too many columns.', self::MAX_COLUMNS);
-        }
-        $reader->setLoadSheetsOnly([(string) $sheet['worksheetName']]);
-
         $rows = 0;
-        for ($start = 1; $start <= $totalRows; $start += self::CHUNK) {
-            $end = min($totalRows, $start + self::CHUNK - 1);
-            $reader->setReadFilter(new class($start, $end, $totalColumns) implements IReadFilter {
-                public function __construct(private readonly int $start, private readonly int $end, private readonly int $columns)
-                {
+        $header = false;
+        foreach (XlsxStreamReader::rows($path, self::MAX_COLUMNS) as $row => $cells) {
+            $filled = false;
+            foreach ($cells as $value) {
+                if ($value !== null && $value !== '') {
+                    $filled = true;
+                    break;
                 }
-
-                public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
-                {
-                    return $row >= $this->start && $row <= $this->end && Coordinate::columnIndexFromString($columnAddress) <= $this->columns;
-                }
-            });
-            try {
-                $spreadsheet = $reader->load($path);
-            } catch (Throwable) {
-                throw new TableException('format', 'The file is not a valid XLSX file.');
             }
-            $worksheet = $spreadsheet->getSheet(0);
-            $chunk = [];
-            for ($row = $start; $row <= $end; ++$row) {
-                $cells = [];
-                $filled = false;
-                for ($column = 1; $column <= $totalColumns; ++$column) {
-                    if (!$worksheet->cellExists([$column, $row])) {
-                        $cells[] = null;
-                        continue;
-                    }
-                    $cell = $worksheet->getCell([$column, $row]);
-                    $value = $cell->getValue();
-                    if ($cell->getDataType() === DataType::TYPE_FORMULA) {
-                        $value = new TableFormula(\is_scalar($value) ? (string) $value : '');
-                    } elseif ($value instanceof RichText) {
-                        $value = $value->getPlainText();
-                    } elseif (!\is_string($value) && !\is_int($value) && !\is_float($value) && !\is_bool($value)) {
-                        $value = null;
-                    }
-                    if ($value !== null && $value !== '') {
-                        $filled = true;
-                    }
-                    $cells[] = $value;
+            if (!$filled) {
+                if (!$header) {
+                    throw new TableException('empty', 'The first row must name the columns.');
                 }
-                if (!$filled) {
-                    if ($row === 1) {
-                        throw new TableException('empty', 'The first row must name the columns.');
-                    }
-                    continue;
-                }
-                $chunk[$row] = $cells;
+                continue;
             }
-            $spreadsheet->disconnectWorksheets();
-            unset($spreadsheet, $worksheet);
-            foreach ($chunk as $row => $cells) {
-                if ($row > 1 && ++$rows > $maxRows) {
-                    throw new TableException('rows', 'The file has too many rows.', $maxRows);
-                }
-                yield $row => $cells;
+            if ($header && ++$rows > $maxRows) {
+                throw new TableException('rows', 'The file has too many rows.', $maxRows);
             }
+            $header = true;
+            yield $row => $cells;
+        }
+        if (!$header) {
+            throw new TableException('empty', 'The first worksheet is empty.');
         }
     }
 

@@ -29,11 +29,15 @@ use Nuevo5\AdminApi\ImportExport\TableFormula;
 use Nuevo5\AdminApi\ImportExport\TableReader;
 use Nuevo5\AdminApi\ImportExport\TableValues;
 use Nuevo5\AdminApi\ImportExport\TableWriter;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware_Components_Config;
+use ZipArchive;
 
 /**
  * Import and export of articles (CSV, XLSX): cells, files, options and limits.
@@ -197,6 +201,68 @@ class ArticleImportExportTest extends TestCase
         $rows = iterator_to_array(TableReader::rows($path, 'xlsx', ';', 'UTF-8', 10, 1024 * 1024));
         static::assertInstanceOf(TableFormula::class, $rows[2][1]);
         static::assertSame(['error' => 'formula'], TableValues::parse('number', $rows[2][1], ','));
+    }
+
+    public function testXlsxOfOtherProgramsIsRead(): void
+    {
+        // Shared strings, rich text, yes/no, dates as numbers, gaps between cells, a second worksheet that is ignored
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 'number');
+        $sheet->setCellValue('B1', 'name');
+        $sheet->setCellValue('D1', 'active');
+        $sheet->setCellValue('A2', 'SW-1');
+        $rich = new RichText();
+        $rich->createText('Grün ');
+        $rich->createTextRun('fett')->getFont()?->setBold(true);
+        $sheet->setCellValue('B2', $rich);
+        $sheet->setCellValue('D2', true);
+        $sheet->setCellValue('E2', 46418);
+        $sheet->setCellValue('A4', 'SW-2');
+        $sheet->setCellValue('B4', '  Leerzeichen  ');
+        $spreadsheet->createSheet()->setCellValue('A1', 'ignored');
+        $path = $this->directory . '/other.xlsx';
+        (new Xlsx($spreadsheet))->save($path);
+
+        $rows = iterator_to_array(TableReader::rows($path, 'xlsx', ';', 'UTF-8', 10, 1024 * 1024));
+        static::assertSame([1, 2, 4], array_keys($rows), 'empty rows are skipped, the numbers of the rows stay');
+        static::assertSame(['number', 'name', null, 'active'], $rows[1]);
+        static::assertSame(['SW-1', 'Grün fett', null, true, 46418], $rows[2]);
+        static::assertSame(['SW-2', '  Leerzeichen  '], $rows[4]);
+    }
+
+    public function testXlsxOfTheWriterIsReadByOtherPrograms(): void
+    {
+        $path = $this->directory . '/written.xlsx';
+        TableWriter::write($path, 'xlsx', ['number', 'name', 'price.EK'], [['SW-1', "Zeile\nzwei \u{1F600} \x01", 19.5], ['SW-2', '@Hinweis', -3]], ';', 'UTF-8', ',');
+
+        $spreadsheet = (new XlsxReader())->load($path);
+        $sheet = $spreadsheet->getActiveSheet();
+        static::assertSame('Artikel', $sheet->getTitle());
+        static::assertSame('A2', $sheet->getFreezePane());
+        static::assertSame([['number', 'name', 'price.EK'], ['SW-1', "Zeile\nzwei \u{1F600} ", 19.5], ['SW-2', "'@Hinweis", -3]], $sheet->toArray(null, false, false));
+        static::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('C2')->getDataType());
+        static::assertSame(DataType::TYPE_INLINE, $sheet->getCell('B3')->getDataType(), 'text is never a formula');
+    }
+
+    public function testXlsxWithTooManyColumns(): void
+    {
+        $path = $this->directory . '/wide.xlsx';
+        TableWriter::write($path, 'xlsx', array_map(static fn (int $index): string => 'c' . $index, range(1, TableReader::MAX_COLUMNS + 1)), [], ';', 'UTF-8', ',');
+
+        $this->assertTableException('columns', static fn () => iterator_to_array(TableReader::rows($path, 'xlsx', ';', 'UTF-8', 10, 1024 * 1024)));
+    }
+
+    public function testDamagedXmlInXlsx(): void
+    {
+        $path = $this->directory . '/damaged.xlsx';
+        TableWriter::write($path, 'xlsx', ['number'], [['SW-1']], ';', 'UTF-8', ',');
+        $zip = new ZipArchive();
+        static::assertTrue($zip->open($path));
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>number</t></is></c></row><row r="2"><c');
+        $zip->close();
+
+        $this->assertTableException('format', static fn () => iterator_to_array(TableReader::rows($path, 'xlsx', ';', 'UTF-8', 10, 1024 * 1024)));
     }
 
     public function testXlsxThatIsNoZipFile(): void

@@ -17,15 +17,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\ImportExport;
 
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Throwable;
+use Generator;
 
 /**
  * Writes the files of the article export and the example file of the import: CSV (separator, character set,
  * decimal separator of the options; UTF-8 with byte order mark, so that spreadsheet programs recognise it) or XLSX
- * (PhpSpreadsheet).
+ * (row by row, {@see XlsxStreamWriter}).
  *
  * Protection against formula injection (docs/ROADMAP.md, "Sicherheit"): text that starts with "=", "+", "-", "@", a
  * tab or a line break gets a leading apostrophe ({@see TableValues::protect()}); in XLSX every text is also stored
@@ -79,36 +76,12 @@ final class TableWriter
      */
     public static function xlsx(string $path, array $header, iterable $rows): void
     {
-        $spreadsheet = new Spreadsheet();
-        try {
-            $sheet = $spreadsheet->getActiveSheet();
-            $sheet->setTitle('Artikel');
-            $line = 1;
-            foreach ([$header, ...$rows] as $row) {
-                foreach ($row as $index => $value) {
-                    if ($value === null || $value === '') {
-                        continue;
-                    }
-                    $coordinate = [$index + 1, $line];
-                    if (\is_int($value) || \is_float($value)) {
-                        $sheet->setCellValueExplicit($coordinate, $value, DataType::TYPE_NUMERIC);
-                    } else {
-                        $sheet->setCellValueExplicit($coordinate, TableValues::protect($value), DataType::TYPE_STRING);
-                    }
-                }
-                ++$line;
+        $protected = (static function () use ($rows): Generator {
+            foreach ($rows as $row) {
+                yield array_map(static fn (string|int|float|null $value): string|int|float|null => \is_string($value) ? TableValues::protect($value) : $value, $row);
             }
-            $sheet->freezePane('A2');
-            $writer = new Xlsx($spreadsheet);
-            $writer->setPreCalculateFormulas(false);
-            $writer->save($path);
-        } catch (TableException $exception) {
-            throw $exception;
-        } catch (Throwable) {
-            throw new TableException('write', 'The file cannot be written.');
-        } finally {
-            $spreadsheet->disconnectWorksheets();
-        }
+        })();
+        XlsxStreamWriter::write($path, 'Artikel', array_map(TableValues::protect(...), $header), $protected);
     }
 
     /**
