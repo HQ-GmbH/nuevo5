@@ -224,6 +224,21 @@ export interface ArticleListItem {
   configurator: boolean;
   hasImage: boolean;
   hasCategory: boolean;
+  /** Free text fields asked for with the query parameter "attributes" (C3c13), by column, e.g. { attr1: 'blue' } */
+  attributes?: Record<string, string | number | boolean | null>;
+}
+
+/** Free text field of s_articles_attributes that can be a column of the article list (C3c13). */
+export interface ArticleAttributeColumn {
+  /** "attr.<column>": name in the list schema and in the row editing */
+  name: string;
+  column: string;
+  label: string;
+  type: 'text' | 'textarea' | 'html' | 'select' | 'integer' | 'float' | 'boolean' | 'date' | 'datetime';
+  /** Can also be changed in the row editing (not read-only, not legal information) */
+  editable: boolean;
+  maxLength?: number;
+  options?: Array<{ value: string; label: string }>;
 }
 
 /** Answer of GET /v1/articles/filter-options. */
@@ -233,6 +248,16 @@ export interface ArticleFilterOptions {
   customerGroups: Array<{ key: string; name: string }>;
   /** Menu entry Article/Detail that opens one article for editing; null without article/read (decided 19.12.2026). */
   editModuleId: number | null;
+  /** C3c13: free text fields that can be columns; whether the user may edit rows (editSingleArticle and article/save). */
+  attributeColumns?: ArticleAttributeColumn[];
+  canEditRows?: boolean;
+}
+
+/** Answer of PUT /v1/articles/rows/{id} (row editing of the article list, C3c13). */
+export interface ArticleRowSaved {
+  row: ArticleListItem | null;
+  saved: boolean;
+  warnings: Array<{ customerGroupKey: string; from: number; previousFrom: number; code: string }>;
 }
 
 /** Entry of GET /v1/articles/category-options. */

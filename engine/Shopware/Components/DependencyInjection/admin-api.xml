@@ -402,6 +402,18 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
+        <!-- Row editing of the article overview (C3c13): saving one row like the mass editing -->
+        <service id="Nuevo5\AdminApi\Article\ArticleRowEditor" class="Nuevo5\AdminApi\Article\ArticleRowEditor">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleRowController" class="Nuevo5\AdminApi\Controller\ArticleRowController">
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleRowEditor"/>
+            <argument type="service" id="Nuevo5\AdminApi\Controller\ArticleController"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
         <!-- Deleting old runs of the mass editing (C3c12): cron job "Nuevo5MassEditCleanup" and nuevo5:mass-edit:cleanup -->
         <service id="Nuevo5\AdminApi\Article\MassEditRunCleaner" class="Nuevo5\AdminApi\Article\MassEditRunCleaner" public="true">
             <argument type="service" id="dbal_connection"/>

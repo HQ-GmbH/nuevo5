@@ -739,7 +739,7 @@ export default {
     nav: 'Artikel (Vorschau)',
     heading: 'Artikel',
     preview: 'Vorschau',
-    intro: 'Neue Artikelübersicht, noch in Arbeit. Ein Klick auf eine Zeile öffnet die neue Artikelseite mit Stammdaten, Preisen, Kategorien, Bildern und Varianten. Eigenschaften, Massenbearbeitung und gespeicherte Filter vorerst in der',
+    intro: 'Neue Artikelübersicht (Vorschau). Ein Klick auf eine Zeile öffnet die neue Artikelseite, „Zeile bearbeiten“ ändert Werte direkt in der Liste. Was noch fehlt, etwa die geteilte Ansicht, bleibt in der',
     classic: 'Artikelübersicht des klassischen Backends.',
     filters: 'Filter',
     filtersActive: 'Filter ({count})',
