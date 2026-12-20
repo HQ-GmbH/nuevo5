@@ -413,7 +413,7 @@ class EInvoiceServiceTest extends TestCase
             'description' => 'Online-Zahlungsdienst',
             'template' => '',
             'class' => '',
-            'table' => '',
+            '`table`' => '',
             'hide' => 0,
             'additionaldescription' => '',
             'surchargestring' => '',
