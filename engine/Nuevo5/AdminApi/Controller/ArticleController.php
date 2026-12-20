@@ -205,9 +205,10 @@ final class ArticleController
      *
      * Since C3c13 also the free text fields that can be columns of the list ("editable": also in the row editing) and
      * whether the user may edit rows (articlelist / editSingleArticle and article / save). "canMassEdit": whether the
-     * user may run a mass edit (articlelist / doMultiEdit and article / save, as POST /articles/mass-edit/runs).
+     * user may run a mass edit (articlelist / doMultiEdit and article / save, as POST /articles/mass-edit/runs); "canManageRuns": whether the
+     * user may restore and delete runs (articlelist / doBackup).
      *
-     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null, attributeColumns: list<array<string, mixed>>, canEditRows: bool, canMassEdit: bool}
+     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null, attributeColumns: list<array<string, mixed>>, canEditRows: bool, canMassEdit: bool, canManageRuns: bool}
      */
     #[AdminRoute(path: '/articles/filter-options', methods: ['GET'], name: 'articles.filter_options', acl: 'articlelist:read')]
     public function filterOptions(Request $request, AdminApiContext $context): array
@@ -242,6 +243,7 @@ final class ArticleController
             'attributeColumns' => $attributeColumns,
             'canEditRows' => $context->isAllowed('articlelist', 'editSingleArticle') && $context->isAllowed('article', 'save'),
             'canMassEdit' => $context->isAllowed('articlelist', 'doMultiEdit') && $context->isAllowed('article', 'save'),
+            'canManageRuns' => $context->isAllowed('articlelist', 'doBackup'),
         ];
     }
 

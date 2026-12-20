@@ -230,9 +230,12 @@ export function listConditions(state: ArticleFilterState, search: string): { con
   };
 }
 
-/** Whether the entries of the mass edit are shown: only with the right to run it (canMassEdit of the filter options; the Admin API checks again). */
-export function massEditAvailable(options: { canMassEdit?: boolean }): boolean {
-  return options.canMassEdit === true;
+/** Entries of the mass edit menu by privileges (canMassEdit, canManageRuns of the filter options; the Admin API checks again). */
+export function massEditMenu(options: { canMassEdit?: boolean; canManageRuns?: boolean }): { menu: boolean; edit: boolean; runs: boolean } {
+  const edit = options.canMassEdit === true;
+  const runs = edit || options.canManageRuns === true;
+
+  return { menu: runs, edit, runs };
 }
 
 /** Share of the run that is done, 0 to 100. */

@@ -186,14 +186,24 @@ class ArticleMassEditApiTest extends TestCase
     public function testMassEditIsOfferedWithTheRight(): void
     {
         $this->createUser('n5_no_mass_edit', $this->roleWith(['articlelist' => ['read'], 'article' => ['save']]));
+        $this->createUser('n5_run_manager', $this->roleWith(['articlelist' => ['read', 'doBackup']]));
         $this->createUser('n5_may_mass_edit', $this->roleWith(['articlelist' => ['read', 'doMultiEdit'], 'article' => ['save']]));
         $this->getContainer()->reset('acl');
 
         $this->login('n5_no_mass_edit', 'secret-password-1');
-        static::assertFalse($this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()))['canMassEdit']);
+        $options = $this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()));
+        static::assertFalse($options['canMassEdit']);
+        static::assertFalse($options['canManageRuns']);
 
         $this->login('n5_may_mass_edit', 'secret-password-1');
-        static::assertTrue($this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()))['canMassEdit']);
+        $options = $this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()));
+        static::assertTrue($options['canMassEdit']);
+        static::assertFalse($options['canManageRuns']);
+
+        $this->login('n5_run_manager', 'secret-password-1');
+        $options = $this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()));
+        static::assertFalse($options['canMassEdit']);
+        static::assertTrue($options['canManageRuns']);
     }
 
     public function testPerishableNoticeCanBeChanged(): void
