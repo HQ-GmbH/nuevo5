@@ -532,13 +532,13 @@ class ArticleImportExportApiTest extends TestCase
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
 
         $body = ['name' => 'Lieferant ' . $this->marker, 'mapping' => ['number' => 'Artikelnummer', 'inStock' => 'Bestand'], 'options' => ['delimiter' => ',', 'decimal' => '.']];
-        $response = $this->request('POST', '/v1/articles/import/templates', $cookies, $writing, $body);
+        $response = $this->request('POST', '/v1/articles/import-templates', $cookies, $writing, $body);
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
         $template = $this->decode($response);
         static::assertSame($body['mapping'], $template['mapping']);
         static::assertSame(',', $template['options']['delimiter']);
-        static::assertSame(422, $this->request('POST', '/v1/articles/import/templates', $cookies, $writing, $body)->getStatusCode(), 'names are unique');
-        $invalid = $this->request('POST', '/v1/articles/import/templates', $cookies, $writing, ['name' => 'x', 'mapping' => ['inStock' => 'Bestand', 'secret' => 'y']]);
+        static::assertSame(422, $this->request('POST', '/v1/articles/import-templates', $cookies, $writing, $body)->getStatusCode(), 'names are unique');
+        $invalid = $this->request('POST', '/v1/articles/import-templates', $cookies, $writing, ['name' => 'x', 'mapping' => ['inStock' => 'Bestand', 'secret' => 'y']]);
         static::assertSame(['mapping.secret', 'mapping.number'], array_column($this->decode($invalid)['errors'], 'field'));
 
         $example = $this->request('GET', '/v1/articles/import/example?template=' . $template['id'], $cookies);
@@ -548,8 +548,8 @@ class ArticleImportExportApiTest extends TestCase
         $xlsx = $this->request('GET', '/v1/articles/import/example?format=xlsx', $cookies);
         static::assertSame(200, $xlsx->getStatusCode());
 
-        static::assertSame(204, $this->request('DELETE', '/v1/articles/import/templates/' . $template['id'], $cookies, $writing)->getStatusCode());
-        static::assertSame(404, $this->request('DELETE', '/v1/articles/import/templates/' . $template['id'], $cookies, $writing)->getStatusCode());
+        static::assertSame(204, $this->request('DELETE', '/v1/articles/import-templates/' . $template['id'], $cookies, $writing)->getStatusCode());
+        static::assertSame(404, $this->request('DELETE', '/v1/articles/import-templates/' . $template['id'], $cookies, $writing)->getStatusCode());
     }
 
     public function testFilesAreCheckedWhenUploaded(): void
@@ -634,7 +634,7 @@ class ArticleImportExportApiTest extends TestCase
         $path = (string) tempnam(sys_get_temp_dir(), 'n5-import-test-');
         $this->files[] = $path;
         file_put_contents($path, $content);
-        $request = Request::create('/admin-api/v1/articles/import/files', 'POST', [], $cookies, ['file' => new UploadedFile($path, $name, null, null, true)], $server + ['HTTP_ORIGIN' => 'http://localhost']);
+        $request = Request::create('/admin-api/v1/articles/import/uploads', 'POST', [], $cookies, ['file' => new UploadedFile($path, $name, null, null, true)], $server + ['HTTP_ORIGIN' => 'http://localhost']);
 
         return $this->handler->handle($request);
     }

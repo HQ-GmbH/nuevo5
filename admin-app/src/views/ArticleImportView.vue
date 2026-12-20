@@ -99,7 +99,7 @@ async function load(): Promise<void> {
 }
 async function loadTemplates(): Promise<void> {
   try {
-    templates.value = (await session.api().get<{ items: ImportTemplate[] }>('/articles/import/templates')).items;
+    templates.value = (await session.api().get<{ items: ImportTemplate[] }>('/articles/import-templates')).items;
   } catch {
     templates.value = [];
   }
@@ -141,7 +141,7 @@ async function upload(): Promise<void> {
   try {
     const form = new FormData();
     form.append('file', chosen, chosen.name);
-    setFile(await session.api().post<ImportFile>('/articles/import/files', form));
+    setFile(await session.api().post<ImportFile>('/articles/import/uploads', form));
   } catch (e) {
     error.value = fileProblem(e);
   } finally {
@@ -156,7 +156,7 @@ async function reread(): Promise<void> {
   working.value = 'upload';
   error.value = null;
   try {
-    setFile(await session.api().post<ImportFile>(`/articles/import/files/${file.value.fileId}`, { delimiter: options.value.delimiter, encoding: options.value.encoding }), true);
+    setFile(await session.api().post<ImportFile>(`/articles/import/uploads/${file.value.fileId}`, { delimiter: options.value.delimiter, encoding: options.value.encoding }), true);
   } catch (e) {
     error.value = fileProblem(e);
   } finally {
@@ -263,8 +263,8 @@ async function saveTemplate(): Promise<void> {
   const body = { name, mapping: mapping.value, options: options.value };
   try {
     const saved = existing !== undefined
-      ? await session.api().put<ImportTemplate>(`/articles/import/templates/${existing.id}`, body)
-      : await session.api().post<ImportTemplate>('/articles/import/templates', body);
+      ? await session.api().put<ImportTemplate>(`/articles/import-templates/${existing.id}`, body)
+      : await session.api().post<ImportTemplate>('/articles/import-templates', body);
     await loadTemplates();
     templateId.value = saved.id;
     notice.value = t('importExport.mapping.templateSaved', { name: saved.name });
@@ -278,7 +278,7 @@ async function deleteTemplate(): Promise<void> {
     return;
   }
   try {
-    await session.api().delete(`/articles/import/templates/${templateId.value}`);
+    await session.api().delete(`/articles/import-templates/${templateId.value}`);
     templateId.value = null;
     templateName.value = '';
     await loadTemplates();
