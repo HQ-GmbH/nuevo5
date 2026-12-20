@@ -1,0 +1,76 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\Components\Datev;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+
+/**
+ * Reads and saves the DATEV settings (table s_nuevo5_datev_settings, one row). Every change is logged with the
+ * changed fields (not the values) in s_nuevo5_datev_log.
+ */
+class DatevSettingsStore
+{
+    public const TABLE = 's_nuevo5_datev_settings';
+
+    public const LOG = 's_nuevo5_datev_log';
+
+    public function __construct(private readonly Connection $connection)
+    {
+    }
+
+    public function load(): DatevSettings
+    {
+        $data = $this->connection->fetchOne('SELECT data FROM ' . self::TABLE . ' WHERE id = 1');
+        if (!\is_string($data) || $data === '') {
+            return new DatevSettings();
+        }
+        $decoded = json_decode($data, true);
+
+        return \is_array($decoded) ? DatevSettings::fromStored($decoded) : new DatevSettings();
+    }
+
+    public function save(DatevSettings $settings, string $userName): void
+    {
+        $before = $this->load()->toArray();
+        $after = $settings->toArray();
+        $changed = array_keys(array_filter($after, static fn (mixed $value, string $field): bool => $value !== ($before[$field] ?? null), ARRAY_FILTER_USE_BOTH));
+        $now = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+
+        $this->connection->executeStatement(
+            'INSERT INTO ' . self::TABLE . ' (id, data, changed_at, changed_by) VALUES (1, :data, :now, :user)
+             ON DUPLICATE KEY UPDATE data = VALUES(data), changed_at = VALUES(changed_at), changed_by = VALUES(changed_by)',
+            ['data' => json_encode($after, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'now' => $now, 'user' => mb_substr($userName, 0, 255)]
+        );
+        if ($changed !== []) {
+            $this->log('settings', $userName, null, 'Geändert: ' . implode(', ', $changed));
+        }
+    }
+
+    public function log(string $action, string $userName, ?int $exportId, string $details): void
+    {
+        $this->connection->insert(self::LOG, [
+            'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'user_name' => mb_substr($userName, 0, 255),
+            'action' => $action,
+            'export_id' => $exportId,
+            'details' => mb_substr($details, 0, 60000),
+        ]);
+    }
+}

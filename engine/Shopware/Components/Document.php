@@ -25,7 +25,9 @@
  * since 2026-12-11; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
+use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AttributeBundle\Service\DataLoader;
@@ -737,6 +739,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         ', [$this->_order->userID, $this->_order->id, $typID]);
 
         if (!$this->_allowMultipleDocuments && !empty($checkForExistingDocument['id'])) {
+            // nuevo5: a document exported finally to DATEV keeps its date and amount
+            (new DatevLock(Shopware()->Container()->get(Connection::class)))->assertChangeable((int) $checkForExistingDocument['id']);
             // Document already exist, and multiple documents are not allowed. Update date and amount!
             $update = '
             UPDATE `s_order_documents` SET `date` = now(),`amount` = ?

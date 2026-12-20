@@ -23,6 +23,8 @@ import articleRowEdit from './articleRowEdit';
 import articleImportExport from './articleImportExport';
 // Background processing of the runs (mass editing, import, export)
 import backgroundRuns from './backgroundRuns';
+// DATEV export and the info symbol of form fields
+import datev from './datev';
 
 export type Locale = 'de' | 'en';
 
@@ -39,7 +41,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de, ...articleRowEdit.de, ...articleImportExport.de, ...backgroundRuns.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en, ...articleRowEdit.en, ...articleImportExport.en, ...backgroundRuns.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de, ...articleRowEdit.de, ...articleImportExport.de, ...backgroundRuns.de, ...datev.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en, ...articleRowEdit.en, ...articleImportExport.en, ...backgroundRuns.en, ...datev.en },
   },
 });

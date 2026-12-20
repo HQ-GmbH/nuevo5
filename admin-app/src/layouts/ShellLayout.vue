@@ -76,6 +76,8 @@ async function logout(): Promise<void> {
         <v-list-item :title="t('articles.nav')" :to="{ name: 'articles' }" />
         <v-list-item :title="t('importExport.nav')" :to="{ name: 'article-import' }" />
         <v-list-item :title="t('gpsr.nav')" :to="{ name: 'gpsr' }" />
+        <v-list-item :title="t('datev.nav')" :to="{ name: 'datev-export' }" />
+        <v-list-item :title="t('datev.navSettings')" :to="{ name: 'datev-settings' }" />
         <v-list-item :title="t('cancelledOrders.nav')" :to="{ name: 'cancelled-orders' }" />
         <v-list-item :title="t('plugins.nav')" :to="{ name: 'plugins' }" />
         <v-list-item :title="t('pluginConfig.nav')" :to="{ name: 'plugin-config' }" />

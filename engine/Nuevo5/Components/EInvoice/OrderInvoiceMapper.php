@@ -279,11 +279,11 @@ class OrderInvoiceMapper
 
     /**
      * VAT category of a position: the category of a tax-free order, otherwise AE (tax selected for reverse charge),
-     * S (rate above 0) or Z.
+     * S (rate above 0) or Z. Public for the DATEV export, which uses the same rules.
      *
      * @param array<mixed> $position
      */
-    private static function positionCategory(?string $orderCategory, array $position, float $rate, EInvoiceSettings $settings): string
+    public static function positionCategory(?string $orderCategory, array $position, float $rate, EInvoiceSettings $settings): string
     {
         return $orderCategory ?? match (true) {
             self::isReverseChargeTax($position, $settings) => TaxCategory::REVERSE_CHARGE,
@@ -294,12 +294,13 @@ class OrderInvoiceMapper
 
     /**
      * Category for all positions of a tax-free order: E in the country of the seller, K in other EU countries, G
-     * outside the EU. With the setting "reverseChargeTaxFree" AE (reverse charge) instead of E and/or K.
+     * outside the EU. With the setting "reverseChargeTaxFree" AE (reverse charge) instead of E and/or K. Public for the
+     * DATEV export, which uses the same rules.
      *
      * @return array{0: ?string, 1: array<string, string>} category (null if the order is taxed) and the exemption
      *                                                     reasons
      */
-    private function taxFreeCategory(bool $taxFree, string $buyerCountry, EInvoiceSettings $settings): array
+    public function taxFreeCategory(bool $taxFree, string $buyerCountry, EInvoiceSettings $settings): array
     {
         $reasons = [
             TaxCategory::INTRA_COMMUNITY => $settings->reasonIntraCommunity,

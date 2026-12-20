@@ -1232,5 +1232,52 @@
             <argument type="service" id="Nuevo5\Components\EInvoice\ZugferdPdfWriter"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\PaymentMeansResolver"/>
         </service>
+
+        <!-- nuevo5: DATEV export (docs/ROADMAP.md, "DATEV-Export") -->
+        <service id="Nuevo5\Components\Datev\DatevSettingsStore" class="Nuevo5\Components\Datev\DatevSettingsStore" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevDocumentLoader" class="Nuevo5\Components\Datev\DatevDocumentLoader">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DocumentBookingBuilder" class="Nuevo5\Components\Datev\DocumentBookingBuilder">
+            <argument type="service" id="Nuevo5\Components\EInvoice\OrderInvoiceMapper"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevLock" class="Nuevo5\Components\Datev\DatevLock" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\OssThreshold" class="Nuevo5\Components\Datev\OssThreshold">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevStatus" class="Nuevo5\Components\Datev\DatevStatus" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevDocumentLoader"/>
+            <argument type="service" id="Nuevo5\Components\Datev\OssThreshold"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceSettingsReader"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevRuns" class="Nuevo5\Components\Datev\DatevRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevDocumentLoader"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DocumentBookingBuilder"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceSettingsReader"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument>%kernel.project_dir%/var/datev/runs</argument>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevBackgroundRunHandler" class="Nuevo5\Components\Datev\DatevBackgroundRunHandler">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevRuns"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\OssTaxRules" class="Nuevo5\Components\Datev\OssTaxRules" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\DatevCleanupCronSubscriber" class="Nuevo5\Components\Datev\DatevCleanupCronSubscriber">
+            <argument type="service" id="Nuevo5\Components\Datev\DatevRuns"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
     </services>
 </container>
