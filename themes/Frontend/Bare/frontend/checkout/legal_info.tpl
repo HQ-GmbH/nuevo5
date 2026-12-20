@@ -3,7 +3,9 @@
 
 {*
  * Guarantee notice and durability guarantee labels on the last order page (R2).
- * Implementing Regulation (EU) 2025/1960: labels are shown per article of the basket.
+ * Labels per article of the basket: in Germany the label (Art. 246a § 1 Abs. 1 Satz 1 Nr. 11a EGBGB) has to be
+ * provided immediately before the order is placed (§ 312j Abs. 2 BGB); design: Annex II of Implementing Regulation
+ * (EU) 2025/1960. A PDF with notice and labels is attached to the order confirmation (GuaranteeNoticeAttachment).
  *}
 {block name="frontend_checkout_legal_info"}
     {if {config name="nuevo5GuaranteeNoticeActive"}}
