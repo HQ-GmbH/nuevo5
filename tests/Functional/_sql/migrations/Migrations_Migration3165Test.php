@@ -23,6 +23,7 @@ use Migrations_Migration3165;
 use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
@@ -67,6 +68,13 @@ class Migrations_Migration3165Test extends TestCase
      * The demo data empty s_core_paymentmeans_attributes after the migrations, so up() runs here again on payment
      * methods without a row: the defaults are written, values set before are kept.
      */
+    public function testDefaultsAreTheDefaultsOfTheResolver(): void
+    {
+        // The migration keeps them as literals (the updater has no autoloader of the shop)
+        // Read at runtime: both constants are literals, a static comparison would be decided by the analysis
+        static::assertSame(PaymentMeansResolver::DEFAULT_CODES, (new ReflectionClassConstant(Migrations_Migration3165::class, 'DEFAULTS'))->getValue());
+    }
+
     public function testDefaultsForThePaymentMethodsOfTheCore(): void
     {
         $connection = $this->getContainer()->get(Connection::class);
