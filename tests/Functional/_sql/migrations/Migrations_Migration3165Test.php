@@ -67,6 +67,12 @@ class Migrations_Migration3165Test extends TestCase
      * The demo data empty s_core_paymentmeans_attributes after the migrations, so up() runs here again on payment
      * methods without a row: the defaults are written, values set before are kept.
      */
+    public function testDefaultsAreTheDefaultsOfTheResolver(): void
+    {
+        // The migration keeps them as literals (the updater has no autoloader of the shop)
+        static::assertSame(PaymentMeansResolver::DEFAULT_CODES, Migrations_Migration3165::DEFAULTS);
+    }
+
     public function testDefaultsForThePaymentMethodsOfTheCore(): void
     {
         $connection = $this->getContainer()->get(Connection::class);

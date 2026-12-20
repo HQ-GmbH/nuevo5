@@ -14,7 +14,6 @@
  * not an official product of shopware AG.
  */
 
-use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use Shopware\Components\Migrations\AbstractMigration;
 
 /**
@@ -42,6 +41,18 @@ class Migrations_Migration3165 extends AbstractMigration
         '10' => '10 – Barzahlung (z. B. Nachnahme)',
         '68' => '68 – Online-Zahlungsdienst (z. B. PayPal)',
         'ZZZ' => 'ZZZ – Sonstige vereinbarte Zahlungsart',
+    ];
+
+    /**
+     * Defaults for the payment methods of the core; identical to PaymentMeansResolver::DEFAULT_CODES (checked by the
+     * test). Kept as literals: the updater runs migrations without the autoloader of the shop.
+     */
+    public const DEFAULTS = [
+        'prepayment' => '58',
+        'invoice' => '58',
+        'sepa' => '59',
+        'debit' => '59',
+        'cash' => '10',
     ];
 
     public function up($modus)
@@ -79,7 +90,7 @@ class Migrations_Migration3165 extends AbstractMigration
         // Defaults for the payment methods of the core, so they are visible in the backend; values set before are kept.
         // The e-invoice does not depend on these rows: an empty field means the same default (the demo data empty
         // s_core_paymentmeans_attributes after the migrations).
-        foreach (PaymentMeansResolver::DEFAULT_CODES as $name => $code) {
+        foreach (self::DEFAULTS as $name => $code) {
             $this->addSql(sprintf(
                 'INSERT INTO s_core_paymentmeans_attributes (`paymentmeanID`, `%1$s`)
                  SELECT id, %2$s FROM s_core_paymentmeans WHERE `name` = %3$s
