@@ -44,7 +44,7 @@ class EInvoiceSettingsReader
              LEFT JOIN s_core_config_values main_value ON main_value.element_id = e.id AND main_value.shop_id = :mainId
              LEFT JOIN s_core_config_values fallback_value ON fallback_value.element_id = e.id AND fallback_value.shop_id = 1
              WHERE e.name IN (:names)',
-            ['shopId' => $shopId, 'mainId' => $mainId, 'names' => array_values(EInvoiceSettings::ELEMENTS)],
+            ['shopId' => $shopId, 'mainId' => $mainId, 'names' => [...array_values(EInvoiceSettings::ELEMENTS), EInvoiceSettings::SEPA_CREDITOR_ID_ELEMENT]],
             ['names' => ArrayParameterType::STRING]
         );
 

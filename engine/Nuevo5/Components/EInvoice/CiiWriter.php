@@ -54,9 +54,9 @@ final class CiiWriter
     public const BUSINESS_PROCESS = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
 
     /**
-     * UNTDID 4461: SEPA credit transfer
+     * UNTDID 4461: SEPA credit transfer (kept for compatibility, see PaymentMeans)
      */
-    public const PAYMENT_MEANS_SEPA_CREDIT_TRANSFER = '58';
+    public const PAYMENT_MEANS_SEPA_CREDIT_TRANSFER = PaymentMeans::SEPA_CREDIT_TRANSFER;
 
     private DOMDocument $document;
 
@@ -185,6 +185,11 @@ final class CiiWriter
     private function settlement(DOMElement $transaction, Invoice $invoice, InvoiceTotals $totals): void
     {
         $settlement = $this->ram($transaction, 'ApplicableHeaderTradeSettlement');
+        $paymentMeans = $invoice->paymentMeans;
+        if ($paymentMeans->isDirectDebit() && $paymentMeans->creditorId !== '') {
+            // BT-90
+            $this->ram($settlement, 'CreditorReferenceID', $paymentMeans->creditorId);
+        }
         if ($invoice->paymentReference !== '') {
             $this->ram($settlement, 'PaymentReference', $invoice->paymentReference);
         }
@@ -193,18 +198,7 @@ final class CiiWriter
         }
         $this->ram($settlement, 'InvoiceCurrencyCode', $invoice->currency);
 
-        if ($invoice->iban !== '') {
-            $means = $this->ram($settlement, 'SpecifiedTradeSettlementPaymentMeans');
-            $this->ram($means, 'TypeCode', self::PAYMENT_MEANS_SEPA_CREDIT_TRANSFER);
-            $account = $this->ram($means, 'PayeePartyCreditorFinancialAccount');
-            $this->ram($account, 'IBANID', $invoice->iban);
-            if ($invoice->accountName !== '') {
-                $this->ram($account, 'AccountName', $invoice->accountName);
-            }
-            if ($invoice->bic !== '') {
-                $this->ram($this->ram($means, 'PayeeSpecifiedCreditorFinancialInstitution'), 'BICID', $invoice->bic);
-            }
-        }
+        $this->paymentMeans($settlement, $invoice);
 
         foreach ($totals->breakdown as $row) {
             $tax = $this->ram($settlement, 'ApplicableTradeTax');
@@ -229,8 +223,16 @@ final class CiiWriter
             $this->ram($tax, 'RateApplicablePercent', self::decimal($allowance->taxRate));
         }
 
-        if ($invoice->dueDate !== null) {
-            $this->dateTime($this->ram($settlement, 'SpecifiedTradePaymentTerms'), 'DueDateDateTime', $invoice->dueDate);
+        $mandateReference = $paymentMeans->isDirectDebit() ? $paymentMeans->mandateReference : '';
+        if ($invoice->dueDate !== null || $mandateReference !== '') {
+            $terms = $this->ram($settlement, 'SpecifiedTradePaymentTerms');
+            if ($invoice->dueDate !== null) {
+                $this->dateTime($terms, 'DueDateDateTime', $invoice->dueDate);
+            }
+            if ($mandateReference !== '') {
+                // BT-89
+                $this->ram($terms, 'DirectDebitMandateID', $mandateReference);
+            }
         }
 
         $summation = $this->ram($settlement, 'SpecifiedTradeSettlementHeaderMonetarySummation');
@@ -261,6 +263,47 @@ final class CiiWriter
                 $this->element($date, self::NS_QDT, 'qdt:DateTimeString', $invoice->precedingInvoiceDate->format('Ymd'))
                     ->setAttribute('format', '102');
             }
+        }
+    }
+
+    /**
+     * Payment instructions (BG-16) with the payment means type code (BT-81): for credit transfers (30, 58) the account
+     * of the seller (BG-17), for SEPA direct debit (59) the debited account of the buyer (BT-91; mandate reference
+     * BT-89 and creditor identifier BT-90 are written elsewhere in the settlement), otherwise only the code and the
+     * text. Without the IBAN of the seller, credit transfers are omitted (BR-61); the checker reports that for
+     * XRechnung.
+     */
+    private function paymentMeans(DOMElement $settlement, Invoice $invoice): void
+    {
+        $paymentMeans = $invoice->paymentMeans;
+        if ($paymentMeans->isCreditTransfer() && $invoice->iban === '') {
+            return;
+        }
+
+        $means = $this->ram($settlement, 'SpecifiedTradeSettlementPaymentMeans');
+        $this->ram($means, 'TypeCode', $paymentMeans->code);
+        if ($paymentMeans->text !== '') {
+            $this->ram($means, 'Information', $paymentMeans->text);
+        }
+
+        if ($paymentMeans->isDirectDebit()) {
+            if ($paymentMeans->debitedIban !== '') {
+                $this->ram($this->ram($means, 'PayerPartyDebtorFinancialAccount'), 'IBANID', $paymentMeans->debitedIban);
+            }
+
+            return;
+        }
+        if (!$paymentMeans->isCreditTransfer()) {
+            return;
+        }
+
+        $account = $this->ram($means, 'PayeePartyCreditorFinancialAccount');
+        $this->ram($account, 'IBANID', $invoice->iban);
+        if ($invoice->accountName !== '') {
+            $this->ram($account, 'AccountName', $invoice->accountName);
+        }
+        if ($invoice->bic !== '') {
+            $this->ram($this->ram($means, 'PayeeSpecifiedCreditorFinancialInstitution'), 'BICID', $invoice->bic);
         }
     }
 

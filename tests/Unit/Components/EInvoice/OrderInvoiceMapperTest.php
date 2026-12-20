@@ -24,6 +24,7 @@ use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceCalculator;
 use Nuevo5\Components\EInvoice\InvoiceChecker;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
+use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\TaxCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -328,6 +329,50 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame(EInvoiceSettings::REVERSE_CHARGE_OFF, $settings->reverseChargeTaxFree);
         static::assertSame([3, 4], EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxIds' => '3, 4'])->reverseChargeTaxIds);
         static::assertSame(EInvoiceSettings::REVERSE_CHARGE_EU, EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxFree' => 'eu'])->reverseChargeTaxFree);
+    }
+
+    public function testPaymentMeansSettingsFromConfig(): void
+    {
+        $settings = EInvoiceSettings::fromConfig([
+            'nuevo5EInvoicePaymentMeans' => "# Zuordnung\r\nsepa = 59\n\nSwagPaymentPayPalUnified=68\ninvoice=zzz\nohne-code=\n=58\nkeine Zuordnung",
+            'nuevo5EInvoiceCreditorId' => ' de98 zzz0 9999 9999 99 ',
+            'sepaSellerId' => 'DE00ZZZ00000000000',
+        ]);
+
+        static::assertSame(['sepa' => '59', 'SwagPaymentPayPalUnified' => '68', 'invoice' => 'ZZZ'], $settings->paymentMeansCodes);
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $settings->paymentMeansCode('sepa'));
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, $settings->paymentMeansCode('SwagPaymentPayPalUnified'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $settings->paymentMeansCode('prepayment'), 'not listed: SEPA credit transfer as before');
+        static::assertSame(SampleInvoices::CREDITOR_ID, $settings->creditorId);
+    }
+
+    public function testPaymentMeansDefaultsAndCreditorIdOfTheSepaConfiguration(): void
+    {
+        $settings = EInvoiceSettings::fromConfig(['sepaSellerId' => 'DE98ZZZ09999999999']);
+
+        static::assertSame(EInvoiceSettings::DEFAULT_PAYMENT_MEANS, $settings->paymentMeansCodes, 'without the setting: the defaults');
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $settings->paymentMeansCode('prepayment'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $settings->paymentMeansCode('invoice'));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $settings->paymentMeansCode('sepa'));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $settings->paymentMeansCode('debit'));
+        static::assertSame(PaymentMeans::IN_CASH, $settings->paymentMeansCode('cash'));
+        static::assertSame(SampleInvoices::CREDITOR_ID, $settings->creditorId);
+
+        $empty = EInvoiceSettings::fromConfig(['nuevo5EInvoicePaymentMeans' => '']);
+        static::assertSame([], $empty->paymentMeansCodes, 'emptied by the operator: no assignment');
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $empty->paymentMeansCode('sepa'));
+        static::assertSame('', $empty->creditorId);
+    }
+
+    public function testPaymentMeansOfTheDocument(): void
+    {
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $this->map()->paymentMeans->code, 'default without resolver');
+
+        $directDebit = SampleInvoices::directDebit();
+        $invoice = $this->map(document: ['paymentMeans' => $directDebit]);
+
+        static::assertSame($directDebit, $invoice->paymentMeans);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
     }
 
     /**

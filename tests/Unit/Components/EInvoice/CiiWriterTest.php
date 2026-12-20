@@ -24,6 +24,7 @@ use DOMNode;
 use DOMXPath;
 use Nuevo5\Components\EInvoice\CiiWriter;
 use Nuevo5\Components\EInvoice\Invoice;
+use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\TaxCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -139,6 +140,103 @@ class CiiWriterTest extends TestCase
             ['ShipToTradeParty', 'ActualDeliverySupplyChainEvent'],
             $this->children($xpath, '//ram:ApplicableHeaderTradeDelivery')
         );
+    }
+
+    public function testDirectDebitHasMandateCreditorAndDebitedAccount(): void
+    {
+        $invoice = SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG, SampleInvoices::directDebit(), '20011');
+        $xml = (new CiiWriter())->write($invoice);
+        $xpath = $this->write($invoice);
+
+        static::assertSame('59', $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode'));
+        static::assertSame('SEPA-Lastschrift', $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information'));
+        static::assertSame(SampleInvoices::CREDITOR_ID, $this->text($xpath, '//ram:ApplicableHeaderTradeSettlement/ram:CreditorReferenceID'));
+        static::assertSame(SampleInvoices::DEBTOR_IBAN, $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount/ram:IBANID'));
+        static::assertSame('20011', $this->text($xpath, '//ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID'));
+        static::assertSame(0, $this->countNodes($xpath, '//ram:PayeePartyCreditorFinancialAccount'), 'no credit transfer group (BG-17) with direct debit');
+        static::assertStringNotContainsString(SampleInvoices::IBAN, $xml, 'the account of the seller is not part of a direct debit');
+
+        static::assertSame(
+            ['CreditorReferenceID', 'PaymentReference', 'InvoiceCurrencyCode', 'SpecifiedTradeSettlementPaymentMeans', 'ApplicableTradeTax', 'ApplicableTradeTax',
+                'SpecifiedTradeAllowanceCharge', 'SpecifiedTradePaymentTerms', 'SpecifiedTradeSettlementHeaderMonetarySummation'],
+            $this->children($xpath, '//ram:ApplicableHeaderTradeSettlement')
+        );
+        static::assertSame(['TypeCode', 'Information', 'PayerPartyDebtorFinancialAccount'], $this->children($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans'));
+        static::assertSame(['DueDateDateTime', 'DirectDebitMandateID'], $this->children($xpath, '//ram:SpecifiedTradePaymentTerms'));
+    }
+
+    public function testMandateReferenceWithoutDueDate(): void
+    {
+        $sample = SampleInvoices::domestic(Invoice::FORMAT_EN16931);
+        $invoice = new Invoice(
+            format: Invoice::FORMAT_EN16931,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: 'R-2',
+            issueDate: $sample->issueDate,
+            currency: 'EUR',
+            seller: $sample->seller,
+            buyer: $sample->buyer,
+            lines: $sample->lines,
+            paymentMeans: SampleInvoices::directDebit(),
+        );
+
+        static::assertSame(['DirectDebitMandateID'], $this->children($this->write($invoice), '//ram:SpecifiedTradePaymentTerms'));
+    }
+
+    #[DataProvider('otherPaymentMeans')]
+    public function testOtherPaymentMeansHaveCodeAndTextButNoAccount(string $code, string $text): void
+    {
+        $invoice = SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans($code, $text));
+        $xpath = $this->write($invoice);
+
+        static::assertSame($code, $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode'));
+        static::assertSame($text, $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information'));
+        static::assertSame(['TypeCode', 'Information'], $this->children($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans'));
+        static::assertSame(0, $this->countNodes($xpath, '//ram:CreditorReferenceID'));
+        static::assertSame(0, $this->countNodes($xpath, '//ram:DirectDebitMandateID'));
+        static::assertStringNotContainsString(SampleInvoices::IBAN, (new CiiWriter())->write($invoice));
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string}>
+     */
+    public static function otherPaymentMeans(): iterable
+    {
+        yield 'in cash' => [PaymentMeans::IN_CASH, 'Nachnahme'];
+        yield 'online payment service' => [PaymentMeans::ONLINE_PAYMENT_SERVICE, 'PayPal'];
+        yield 'mutually defined' => [PaymentMeans::MUTUALLY_DEFINED, 'Zahlung nach Vereinbarung'];
+    }
+
+    public function testCreditTransferHasTheAccountOfTheSeller(): void
+    {
+        $xpath = $this->write(SampleInvoices::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::CREDIT_TRANSFER, 'Überweisung')));
+
+        static::assertSame('30', $this->text($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode'));
+        static::assertSame(SampleInvoices::IBAN, $this->text($xpath, '//ram:PayeePartyCreditorFinancialAccount/ram:IBANID'));
+        static::assertSame(
+            ['TypeCode', 'Information', 'PayeePartyCreditorFinancialAccount', 'PayeeSpecifiedCreditorFinancialInstitution'],
+            $this->children($xpath, '//ram:SpecifiedTradeSettlementPaymentMeans')
+        );
+    }
+
+    public function testWithoutIbanThereIsNoCreditTransferButOtherPaymentMeans(): void
+    {
+        $sample = SampleInvoices::domestic(Invoice::FORMAT_EN16931);
+        $invoice = static fn (PaymentMeans $paymentMeans): Invoice => new Invoice(
+            format: Invoice::FORMAT_EN16931,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: 'R-3',
+            issueDate: $sample->issueDate,
+            currency: 'EUR',
+            seller: $sample->seller,
+            buyer: $sample->buyer,
+            lines: $sample->lines,
+            dueDate: $sample->dueDate,
+            paymentMeans: $paymentMeans,
+        );
+
+        static::assertSame(0, $this->countNodes($this->write($invoice(new PaymentMeans())), '//ram:SpecifiedTradeSettlementPaymentMeans'), 'BR-61');
+        static::assertSame('68', $this->text($this->write($invoice(new PaymentMeans(PaymentMeans::ONLINE_PAYMENT_SERVICE))), '//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode'));
     }
 
     public function testTaxFreeInvoiceHasExemptionReasonAndRateZero(): void

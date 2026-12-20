@@ -74,6 +74,8 @@ class EInvoiceService
         private readonly CiiWriter $writer,
         private readonly LoggerInterface $logger,
         private readonly ZugferdPdfWriter $zugferdWriter = new ZugferdPdfWriter(),
+        // Without the resolver every e-invoice gets SEPA credit transfer (58), as before 20.12.2026
+        private readonly ?PaymentMeansResolver $paymentMeansResolver = null,
     ) {
     }
 
@@ -190,6 +192,10 @@ class EInvoiceService
                 );
                 $info['precedingInvoiceNumber'] = (string) ($preceding['docID'] ?? '');
                 $info['precedingInvoiceDate'] = (string) ($preceding['date'] ?? '');
+            }
+
+            if ($this->paymentMeansResolver !== null) {
+                $info['paymentMeans'] = $this->paymentMeansResolver->resolve($order, $settings, $typeKey !== 'invoice');
             }
 
             $shipping = $orderModel->__get('shipping');

@@ -1193,6 +1193,10 @@
         <service id="Nuevo5\Components\EInvoice\InvoiceChecker" class="Nuevo5\Components\EInvoice\InvoiceChecker"/>
         <service id="Nuevo5\Components\EInvoice\CiiWriter" class="Nuevo5\Components\EInvoice\CiiWriter" shared="false"/>
         <service id="Nuevo5\Components\EInvoice\ZugferdPdfWriter" class="Nuevo5\Components\EInvoice\ZugferdPdfWriter"/>
+        <service id="Nuevo5\Components\EInvoice\PaymentMeansResolver" class="Nuevo5\Components\EInvoice\PaymentMeansResolver">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="events"/>
+        </service>
         <service id="Nuevo5\Components\EInvoice\EInvoiceService" class="Nuevo5\Components\EInvoice\EInvoiceService" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="shopware.filesystem.private"/>
@@ -1202,6 +1206,7 @@
             <argument type="service" id="Nuevo5\Components\EInvoice\CiiWriter"/>
             <argument type="service" id="corelogger"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\ZugferdPdfWriter"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\PaymentMeansResolver"/>
         </service>
     </services>
 </container>

@@ -23,6 +23,7 @@ use Nuevo5\Components\EInvoice\DocumentAllowance;
 use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceLine;
 use Nuevo5\Components\EInvoice\Party;
+use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\TaxCategory;
 
 /**
@@ -35,6 +36,16 @@ final class SampleInvoices
      * Valid example IBAN (check digits correct), not a real account
      */
     public const IBAN = 'DE89370400440532013000';
+
+    /**
+     * Valid example IBAN of the buyer for SEPA direct debit (check digits correct), not a real account
+     */
+    public const DEBTOR_IBAN = 'DE02120300000000202051';
+
+    /**
+     * SEPA creditor identifier in the format of the Deutsche Bundesbank (check digits correct), not a real creditor
+     */
+    public const CREDITOR_ID = 'DE98ZZZ09999999999';
 
     /**
      * @return array<string, Invoice>
@@ -54,6 +65,14 @@ final class SampleInvoices
             'foreign-currency' => self::foreignCurrency(Invoice::FORMAT_XRECHNUNG),
             'foreign-currency-en16931' => self::foreignCurrency(Invoice::FORMAT_EN16931),
             'paid' => self::paid(),
+            // Payment means (BT-81): SEPA credit transfer (58) is in all samples above
+            'credit-transfer-30' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::CREDIT_TRANSFER, 'Überweisung'), '20010'),
+            'direct-debit' => self::domestic(Invoice::FORMAT_XRECHNUNG, self::directDebit(), '20011'),
+            'direct-debit-en16931' => self::domestic(Invoice::FORMAT_EN16931, self::directDebit(), '20012'),
+            'cash' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::IN_CASH, 'Nachnahme'), '20013'),
+            'online-payment' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::ONLINE_PAYMENT_SERVICE, 'PayPal'), '20014'),
+            'online-payment-en16931' => self::domestic(Invoice::FORMAT_EN16931, new PaymentMeans(PaymentMeans::ONLINE_PAYMENT_SERVICE, 'PayPal'), '20015'),
+            'mutually-defined' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::MUTUALLY_DEFINED, 'Zahlung nach Vereinbarung'), '20016'),
         ];
     }
 
@@ -89,14 +108,22 @@ final class SampleInvoices
         );
     }
 
-    public static function domestic(string $format): Invoice
+    /**
+     * SEPA direct debit (59) with mandate reference (BT-89), creditor identifier (BT-90) and debited account (BT-91)
+     */
+    public static function directDebit(): PaymentMeans
+    {
+        return new PaymentMeans(PaymentMeans::SEPA_DIRECT_DEBIT, 'SEPA-Lastschrift', '20011', self::CREDITOR_ID, self::DEBTOR_IBAN);
+    }
+
+    public static function domestic(string $format, ?PaymentMeans $paymentMeans = null, string $number = '20001'): Invoice
     {
         // Gross shop: 2 x 11.90 (19 %), 1 x 5.35 (7 %), shipping 4.90 (19 %), voucher -5.00 (19 %)
         // Net per line as the shop rounds it: 20.00, 5.00, 4.12, voucher 4.20
         return new Invoice(
             format: $format,
             typeCode: Invoice::TYPE_INVOICE,
-            number: '20001',
+            number: $number,
             issueDate: new DateTimeImmutable('2027-01-15'),
             currency: 'EUR',
             seller: self::seller(),
@@ -115,9 +142,10 @@ final class SampleInvoices
             iban: self::IBAN,
             bic: 'COBADEFFXXX',
             accountName: 'Beispiel Handel GmbH',
-            paymentReference: '20001',
+            paymentReference: $number,
             // 23.80 + 5.35 + 4.90 - 5.00 = 29.05 as the shop shows it
             expectedPayableCents: 2905,
+            paymentMeans: $paymentMeans ?? new PaymentMeans(),
         );
     }
 

@@ -38,6 +38,25 @@ final class EInvoiceSettings
     public const REVERSE_CHARGE_MODES = [self::REVERSE_CHARGE_OFF, self::REVERSE_CHARGE_DOMESTIC, self::REVERSE_CHARGE_EU, self::REVERSE_CHARGE_ALL];
 
     /**
+     * Payment means type code (BT-81) by technical name of the payment method (s_core_paymentmeans.name): default of
+     * the setting "nuevo5EInvoicePaymentMeans" for the payment methods of the core. Other payment methods get
+     * PaymentMeans::SEPA_CREDIT_TRANSFER, as all invoices before 20.12.2026.
+     */
+    public const DEFAULT_PAYMENT_MEANS = [
+        'prepayment' => PaymentMeans::SEPA_CREDIT_TRANSFER,
+        'invoice' => PaymentMeans::SEPA_CREDIT_TRANSFER,
+        'sepa' => PaymentMeans::SEPA_DIRECT_DEBIT,
+        'debit' => PaymentMeans::SEPA_DIRECT_DEBIT,
+        'cash' => PaymentMeans::IN_CASH,
+    ];
+
+    /**
+     * Setting of the core plugin PaymentMethods (SEPA): creditor identifier, used for BT-90 if the e-invoice setting
+     * "nuevo5EInvoiceCreditorId" is empty
+     */
+    public const SEPA_CREDITOR_ID_ELEMENT = 'sepaSellerId';
+
+    /**
      * Names of the settings in s_core_config_elements, by property.
      */
     public const ELEMENTS = [
@@ -66,10 +85,13 @@ final class EInvoiceSettings
         'reverseChargeTaxIds' => 'nuevo5EInvoiceReverseChargeTaxIds',
         'reverseChargeTaxFree' => 'nuevo5EInvoiceReverseChargeTaxFree',
         'reasonReverseCharge' => 'nuevo5EInvoiceReasonReverseCharge',
+        'paymentMeansCodes' => 'nuevo5EInvoicePaymentMeans',
+        'creditorId' => 'nuevo5EInvoiceCreditorId',
     ];
 
     /**
-     * @param list<int> $reverseChargeTaxIds
+     * @param list<int>             $reverseChargeTaxIds
+     * @param array<string, string> $paymentMeansCodes   payment means type code (BT-81) by name of the payment method
      */
     public function __construct(
         public readonly bool $active = false,
@@ -100,7 +122,44 @@ final class EInvoiceSettings
         public readonly string $reverseChargeTaxFree = self::REVERSE_CHARGE_OFF,
         // BT-120 for category AE; section 14a (5) UStG requires "Steuerschuldnerschaft des Leistungsempfängers"
         public readonly string $reasonReverseCharge = '',
+        public readonly array $paymentMeansCodes = self::DEFAULT_PAYMENT_MEANS,
+        // BT-90 for SEPA direct debit: SEPA creditor identifier (Gläubiger-Identifikationsnummer)
+        public readonly string $creditorId = '',
     ) {
+    }
+
+    /**
+     * Payment means type code (BT-81) for a payment method (s_core_paymentmeans.name); SEPA credit transfer (58) if
+     * the setting does not name the payment method.
+     */
+    public function paymentMeansCode(string $paymentName): string
+    {
+        return $this->paymentMeansCodes[trim($paymentName)] ?? PaymentMeans::SEPA_CREDIT_TRANSFER;
+    }
+
+    /**
+     * Parses the setting "nuevo5EInvoicePaymentMeans": one payment method per line as "name=code", e.g. "sepa=59".
+     * Empty lines and lines starting with # are ignored, as are lines without "=" or without name or code. Codes are
+     * taken as they are (upper case); unsupported codes are reported by the InvoiceChecker, not dropped silently.
+     *
+     * @return array<string, string>
+     */
+    public static function parsePaymentMeans(string $text): array
+    {
+        $codes = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+                continue;
+            }
+            [$name, $code] = array_map('trim', explode('=', $line, 2));
+            $code = strtoupper($code);
+            if ($name !== '' && $code !== '') {
+                $codes[$name] = $code;
+            }
+        }
+
+        return $codes;
     }
 
     /**
@@ -149,6 +208,13 @@ final class EInvoiceSettings
             reverseChargeTaxIds: $taxIds,
             reverseChargeTaxFree: \in_array($reverseChargeTaxFree, self::REVERSE_CHARGE_MODES, true) ? $reverseChargeTaxFree : self::REVERSE_CHARGE_OFF,
             reasonReverseCharge: $text('reasonReverseCharge'),
+            // Not configured at all (e.g. before migration 3165): the defaults; configured but empty: no assignment
+            paymentMeansCodes: \is_scalar($values[self::ELEMENTS['paymentMeansCodes']] ?? null)
+                ? self::parsePaymentMeans((string) $values[self::ELEMENTS['paymentMeansCodes']])
+                : self::DEFAULT_PAYMENT_MEANS,
+            creditorId: strtoupper(str_replace(' ', '', $text('creditorId') !== ''
+                ? $text('creditorId')
+                : (\is_scalar($values[self::SEPA_CREDITOR_ID_ELEMENT] ?? null) ? trim((string) $values[self::SEPA_CREDITOR_ID_ELEMENT]) : ''))),
         );
     }
 }
