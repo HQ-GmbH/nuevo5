@@ -394,17 +394,27 @@ class EInvoiceServiceTest extends TestCase
         static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
     }
 
-    public function testEmptyFreeTextFieldMeansSepaCreditTransfer(): void
+    /**
+     * Empty free text field (e.g. after the demo data emptied s_core_paymentmeans_attributes): default of the payment
+     * method; a value in the field wins
+     */
+    public function testEmptyFreeTextFieldMeansTheDefaultOfThePaymentMethod(): void
     {
         $this->configure(['nuevo5EInvoiceCreditorId' => self::CREDITOR_ID]);
         $this->prepareOrder('Muster GmbH');
         $this->setPayment('sepa', self::DEBTOR_IBAN);
-        $this->connection()->executeStatement(
-            'UPDATE s_core_paymentmeans_attributes a JOIN s_core_paymentmeans p ON p.id = a.paymentmeanID SET a.' . PaymentMeansResolver::ATTRIBUTE . " = NULL WHERE p.name = 'sepa'"
-        );
+        $paymentId = (int) $this->connection()->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'sepa'");
+        $this->connection()->executeStatement('DELETE FROM s_core_paymentmeans_attributes WHERE paymentmeanID = ?', [$paymentId]);
 
         $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
 
+        $this->connection()->insert('s_core_paymentmeans_attributes', ['paymentmeanID' => $paymentId, PaymentMeansResolver::ATTRIBUTE => '']);
+        $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+
+        $this->connection()->update('s_core_paymentmeans_attributes', [PaymentMeansResolver::ATTRIBUTE => PaymentMeans::SEPA_CREDIT_TRANSFER], ['paymentmeanID' => $paymentId]);
+        $xml = $this->createdXml($this->createInvoice());
         static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
         static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
     }

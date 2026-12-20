@@ -25,7 +25,9 @@ use Enlight_Event_EventManager;
  * Determines the payment instructions (BG-16) of the e-invoice of an order:
  * - payment means type code (BT-81) from the free text field ATTRIBUTE of the payment method of the order
  *   (s_core_paymentmeans_attributes, selection list in Settings > Payment methods, migration 3165); empty or
- *   unknown: SEPA credit transfer (58) as before; payment means text (BT-82) = name of the payment method;
+ *   unknown: the default of the payment method (DEFAULT_CODES, payment methods of the core), otherwise SEPA credit
+ *   transfer (58) as before. The defaults do not depend on rows of s_core_paymentmeans_attributes (the demo data
+ *   empty that table after the migrations). Payment means text (BT-82) = name of the payment method;
  * - for SEPA direct debit (59) the data of BG-19 as the core plugin PaymentMethods stores them: mandate reference
  *   (BT-89) = order number (as in the SEPA mandate of the core, template frontend/plugins/sepa/email.tpl), creditor
  *   identifier (BT-90) from the settings, debited account (BT-91) = IBAN from s_core_payment_instance of the order,
@@ -53,6 +55,18 @@ class PaymentMeansResolver
      */
     public const ATTRIBUTE = 'nuevo5_e_invoice_payment_means';
 
+    /**
+     * Code for an empty free text field, by s_core_paymentmeans.name (payment methods of the core); also written into
+     * the free text field by migration 3165. Other payment methods: SEPA credit transfer (58).
+     */
+    public const DEFAULT_CODES = [
+        'prepayment' => PaymentMeans::SEPA_CREDIT_TRANSFER,
+        'invoice' => PaymentMeans::SEPA_CREDIT_TRANSFER,
+        'sepa' => PaymentMeans::SEPA_DIRECT_DEBIT,
+        'debit' => PaymentMeans::SEPA_DIRECT_DEBIT,
+        'cash' => PaymentMeans::IN_CASH,
+    ];
+
     public function __construct(
         private readonly Connection $connection,
         private readonly Enlight_Event_EventManager $events,
@@ -76,7 +90,7 @@ class PaymentMeansResolver
             : false;
         $payment = $payment === false ? [] : $payment;
 
-        $code = self::codeOf($payment['e_invoice_payment_means'] ?? null);
+        $code = self::codeOf($payment['e_invoice_payment_means'] ?? null, (string) ($payment['name'] ?? ''));
         if ($creditNote && $code === PaymentMeans::SEPA_DIRECT_DEBIT) {
             $code = PaymentMeans::SEPA_CREDIT_TRANSFER;
         }
@@ -112,14 +126,18 @@ class PaymentMeansResolver
     }
 
     /**
-     * Code of the free text field of a payment method: a supported code (PaymentMeans::SUPPORTED, case and spaces
-     * ignored), otherwise (empty, unknown) SEPA credit transfer (58) as before.
+     * Code of a payment method: the free text field if it holds a supported code (PaymentMeans::SUPPORTED, case and
+     * spaces ignored), otherwise (empty, unknown) the default of the payment method (DEFAULT_CODES) or SEPA credit
+     * transfer (58).
      */
-    public static function codeOf(mixed $value): string
+    public static function codeOf(mixed $value, string $paymentName = ''): string
     {
         $code = strtoupper(self::text($value));
+        if (\in_array($code, PaymentMeans::SUPPORTED, true)) {
+            return $code;
+        }
 
-        return \in_array($code, PaymentMeans::SUPPORTED, true) ? $code : PaymentMeans::SEPA_CREDIT_TRANSFER;
+        return self::DEFAULT_CODES[trim($paymentName)] ?? PaymentMeans::SEPA_CREDIT_TRANSFER;
     }
 
     /**

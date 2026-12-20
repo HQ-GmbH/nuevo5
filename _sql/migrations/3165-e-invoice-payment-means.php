@@ -14,14 +14,16 @@
  * not an official product of shopware AG.
  */
 
+use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use Shopware\Components\Migrations\AbstractMigration;
 
 /**
  * E-invoice, payment means (Roadmap R3, Nuevo5\Components\EInvoice\PaymentMeansResolver):
  * - free text field of the payment methods (s_core_paymentmeans_attributes.nuevo5_e_invoice_payment_means, selection
  *   list) with the payment means type code (BT-81, UNTDID 4461) of the e-invoice; shown in Settings > Payment methods,
- *   tab of the free text fields. Empty: SEPA credit transfer (58) as before. Defaults for the payment methods of the
- *   core, existing values are kept: prepayment and invoice 58, sepa and debit 59 (SEPA direct debit), cash 10.
+ *   tab of the free text fields. Empty: default of the payment method, otherwise 58 as before. Defaults for the
+ *   payment methods of the core (PaymentMeansResolver::DEFAULT_CODES, also used for an empty field), existing values
+ *   are kept: prepayment and invoice 58, sepa and debit 59 (SEPA direct debit), cash 10.
  * - setting "Gläubiger-Identifikationsnummer" in the form "E-Rechnung" of migration 3090 for SEPA direct debit
  *   (BT-90); empty: the setting "sepaSellerId" of the SEPA configuration of the core.
  * The e-invoice itself stays disabled by default (migration 3090).
@@ -40,17 +42,6 @@ class Migrations_Migration3165 extends AbstractMigration
         '10' => '10 – Barzahlung (z. B. Nachnahme)',
         '68' => '68 – Online-Zahlungsdienst (z. B. PayPal)',
         'ZZZ' => 'ZZZ – Sonstige vereinbarte Zahlungsart',
-    ];
-
-    /**
-     * Defaults for the payment methods of the core, by s_core_paymentmeans.name
-     */
-    public const DEFAULTS = [
-        'prepayment' => '58',
-        'invoice' => '58',
-        'sepa' => '59',
-        'debit' => '59',
-        'cash' => '10',
     ];
 
     public function up($modus)
@@ -77,7 +68,7 @@ class Migrations_Migration3165 extends AbstractMigration
             $this->connection->quote('s_core_paymentmeans_attributes'),
             $this->connection->quote(self::COLUMN),
             $this->connection->quote('combobox'),
-            $this->connection->quote('Code der Zahlungsart in der E-Rechnung (BT-81, UNTDID 4461). Leer: 58 SEPA-Überweisung auf die IBAN aus den Einstellungen der E-Rechnung. Bei 59 SEPA-Lastschrift: Mandatsreferenz = Bestellnummer, Gläubiger-ID aus den Einstellungen, IBAN des Kunden aus den Zahlungsdaten der Bestellung. Kartenzahlungen werden nicht unterstützt. Gutschriften und Stornorechnungen erhalten statt 59 immer 58.'),
+            $this->connection->quote('Code der Zahlungsart in der E-Rechnung (BT-81, UNTDID 4461). Leer: Vorgabe der Zahlungsart (Vorkasse und Rechnung 58, SEPA und Lastschrift 59, Nachnahme 10), sonst 58 SEPA-Überweisung auf die IBAN aus den Einstellungen der E-Rechnung. Bei 59 SEPA-Lastschrift: Mandatsreferenz = Bestellnummer, Gläubiger-ID aus den Einstellungen, IBAN des Kunden aus den Zahlungsdaten der Bestellung. Kartenzahlungen werden nicht unterstützt. Gutschriften und Stornorechnungen erhalten statt 59 immer 58.'),
             $this->connection->quote('Nur wirksam, wenn die E-Rechnung eingeschaltet ist.'),
             $this->connection->quote('E-Rechnung: Zahlungsart (BT-81)'),
             $this->connection->quote(json_encode($store, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR)),
@@ -85,8 +76,10 @@ class Migrations_Migration3165 extends AbstractMigration
             $this->connection->quote(self::COLUMN)
         ));
 
-        // Defaults for the payment methods of the core; values set before are kept
-        foreach (self::DEFAULTS as $name => $code) {
+        // Defaults for the payment methods of the core, so they are visible in the backend; values set before are kept.
+        // The e-invoice does not depend on these rows: an empty field means the same default (the demo data empty
+        // s_core_paymentmeans_attributes after the migrations).
+        foreach (PaymentMeansResolver::DEFAULT_CODES as $name => $code) {
             $this->addSql(sprintf(
                 'INSERT INTO s_core_paymentmeans_attributes (`paymentmeanID`, `%1$s`)
                  SELECT id, %2$s FROM s_core_paymentmeans WHERE `name` = %3$s
@@ -119,7 +112,7 @@ class Migrations_Migration3165 extends AbstractMigration
         // The IBAN is no longer needed for every payment method
         $this->addSql(sprintf(
             "UPDATE s_core_config_elements SET description = %s WHERE form_id = @formId AND name = 'nuevo5EInvoiceIban'",
-            $this->connection->quote('Konto für die Zahlung per Überweisung (BT-84; Zahlungsarten mit Code 58 oder 30 im Freitextfeld „E-Rechnung: Zahlungsart (BT-81)“, leer = 58). Pflicht für XRechnung, wenn die Zahlungsart der Bestellung eine Überweisung ist.')
+            $this->connection->quote('Konto für die Zahlung per Überweisung (BT-84; Zahlungsarten mit Code 58 oder 30 im Freitextfeld „E-Rechnung: Zahlungsart (BT-81)“ bzw. dessen Vorgabe). Pflicht für XRechnung, wenn die Zahlungsart der Bestellung eine Überweisung ist.')
         ));
     }
 }

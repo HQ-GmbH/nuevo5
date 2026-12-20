@@ -343,17 +343,27 @@ class OrderInvoiceMapperTest extends TestCase
     }
 
     /**
-     * Code from the free text field of the payment method: empty or unknown values give SEPA credit transfer (58)
+     * Code from the free text field of the payment method; empty or unknown: the default of the payment method of the
+     * core, otherwise SEPA credit transfer (58)
      */
     public function testCodeOfTheFreeTextFieldOfThePaymentMethod(): void
     {
         static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf('59'));
         static::assertSame(PaymentMeans::MUTUALLY_DEFINED, PaymentMeansResolver::codeOf(' zzz '));
         static::assertSame(PaymentMeans::IN_CASH, PaymentMeansResolver::codeOf(10));
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, PaymentMeansResolver::codeOf('68', 'sepa'), 'the field wins over the default');
         static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null));
-        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(''));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf('', 'SwagPaymentPayPalUnified'));
         static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf('48'), 'card payments are not supported');
         static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(['59']));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf(null, 'sepa'));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf('', 'debit'));
+        static::assertSame(PaymentMeans::IN_CASH, PaymentMeansResolver::codeOf('48', 'cash'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null, 'prepayment'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null, 'invoice'));
+        foreach (PaymentMeansResolver::DEFAULT_CODES as $code) {
+            static::assertContains($code, PaymentMeans::SUPPORTED);
+        }
     }
 
     public function testPaymentMeansOfTheDocument(): void
