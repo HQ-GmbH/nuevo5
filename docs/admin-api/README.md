@@ -633,7 +633,7 @@ Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Fe
 
 ### `POST /v1/articles/{id}/duplicate` – Artikel duplizieren
 
-Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `{"number": "SW10002"}`, sonst die nächste Nummer des Nummernkreises. Wie „Duplizieren“ im Ext-JS-Backend: Name mit „-Copy“, Hauptvariante mit Preisen und Freitextfeldern (auch übersetzt), Kategorien, ausgeschlossene Kundengruppen, Zubehör, ähnliche Artikel, Eigenschaften, Bilder (dieselben Medien), Links, Downloads und Übersetzungen des Artikels. Gespeichert wird über die Artikel-Ressource. Artikel mit Varianten (C3c6) erhalten eine Kopie des Konfigurators mit Abhängigkeiten und Aufpreisen und die Hauptvariante ohne Optionen; wie im Ext-JS-Modul werden die Varianten danach neu erzeugt. Antwort `201` mit der Kopie.
+Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `{"number": "SW10002"}`, sonst die nächste Nummer des Nummernkreises. Wie „Duplizieren“ im Ext-JS-Backend: Name mit „-Copy“, Hauptvariante mit Preisen und Freitextfeldern (auch übersetzt), Kategorien, ausgeschlossene Kundengruppen, Zubehör, ähnliche Artikel, Eigenschaften, Bilder (dieselben Medien), Links, Downloads und Übersetzungen des Artikels. Gespeichert wird über die Artikel-Ressource. Artikel mit Varianten (C3c6) erhalten ein eigenes, nicht öffentliches Set mit denselben Gruppen, Optionen, Abhängigkeiten und Aufpreisen und, anders als im Ext-JS-Modul, eine Kopie aller Varianten (Felder, Preise, Optionen, Freitextfelder, Übersetzungen, Regeln der Variantenbilder). Variantennummern, die mit der Quell-Hauptnummer und einem Trennzeichen beginnen, erhalten statt dieses Teils die neue Hauptnummer (`SW10.1` → `SW20.1`), andere und belegte `{neue Hauptnummer}.{n}`. Mehr als 10.000 Varianten: `409` mit Code `too_many`. Antwort `201` mit der Kopie.
 
 ### `GET /v1/articles/{id}/price-history` – Preishistorie und niedrigster Preis (nur lesen)
 
@@ -669,7 +669,7 @@ Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zu
 
 ### `POST /v1/articles/media` – Bild in das Album „Artikel“ hochladen
 
-Angemeldet, Recht `mediamanager` / `upload`; mit Sitzung zusätzlich `X-CSRF-Token`. Die Datei als `multipart/form-data` im Feld `file`. Es gelten die Prüfungen der Medienverwaltung des Kerns: erlaubte Dateiarten und gesperrte Endungen (`422` mit Feldfehler `extension`) und das Upload-Limit von PHP (`413`). Angenommen werden nur Bilder (`not_image`, z. B. für SVG oder PDF). Die Vorschaubilder erzeugt der Kern mit den Größen des Albums. Antwort `201` mit dem Medium wie bei `GET /v1/articles/media`; dem Artikel zugeordnet wird es erst mit `PUT /v1/articles/{id}/images`. Mit dem Feld `purpose=download` (C3c8) landet die Datei im Album „Dateien“ (`-6`) und darf jede vom Kern erlaubte Art haben; zugeordnet wird sie über `file` mit `PUT /v1/articles/{id}/cross-selling`. Ohne `purpose` oder mit `image` wie oben.
+Angemeldet, Recht `mediamanager` / `upload`; mit Sitzung zusätzlich `X-CSRF-Token`. Die Datei als `multipart/form-data` im Feld `file`. Es gelten die Prüfungen der Medienverwaltung des Kerns: erlaubte Dateiarten und gesperrte Endungen (`422` mit Feldfehler `extension`) und das Upload-Limit von PHP (`413`). Angenommen werden nur Bilder (`not_image`, z. B. für SVG oder PDF). Der Inhalt muss zur Endung passen (PHP-Erweiterung fileinfo; sonst `422` mit Feldfehler `content_type`): Bilder jpg, png, gif, webp, avif, bmp, tif; andere Bildendungen werden abgewiesen. Bei `purpose=download` werden diese sowie pdf und zip geprüft, andere Arten nur auf PHP-Inhalt. Die Vorschaubilder erzeugt der Kern mit den Größen des Albums. Antwort `201` mit dem Medium wie bei `GET /v1/articles/media`; dem Artikel zugeordnet wird es erst mit `PUT /v1/articles/{id}/images`. Mit dem Feld `purpose=download` (C3c8) landet die Datei im Album „Dateien“ (`-6`) und darf jede vom Kern erlaubte Art haben; zugeordnet wird sie über `file` mit `PUT /v1/articles/{id}/cross-selling`. Ohne `purpose` oder mit `image` wie oben.
 
 ### `DELETE /v1/articles/{id}` – Artikel löschen
 
@@ -818,7 +818,7 @@ Angemeldet, Recht `article` / `read`. `values` der Hauptvariante: `identifier` (
 
 ### `PUT /v1/articles/{id}/legal` – Rechtliche Angaben ändern
 
-Gesendete Felder von `values` ändern sich, `null` oder `""` leert ein Feld. `guaranteeYears` wie `5`, `3,5` oder `3.5`, größer als 2 (Codes `years_format`, `years_min`); `guaranteeLabel` muss ein Bild der Medienverwaltung sein (`not_found`, `image`); Längen `too_long`. Fehlende Herstellerangaben verhindern das Speichern nicht. Die Herstellerangaben selbst werden am Hersteller gepflegt (klassisches Herstellermodul). Antwort wie `GET`.
+Gesendete Felder von `values` ändern sich, `null` oder `""` leert ein Feld. `guaranteeYears` wie `5`, `3,5` oder `3.5` (Code `years_format`); 2 oder weniger wird gespeichert und in `warnings` gemeldet (`[{"field": "guaranteeYears", "code": "years_min"}]`, auch bei `GET`), weil die gesetzliche Gewährleistung schon 2 Jahre beträgt; `guaranteeLabel` muss ein Bild der Medienverwaltung sein (`not_found`, `image`); Längen `too_long`. Fehlende Herstellerangaben verhindern das Speichern nicht. Die Herstellerangaben selbst werden am Hersteller gepflegt (klassisches Herstellermodul). Antwort wie `GET`.
 
 ### `GET /v1/articles/{id}/translations` – Übersetzungen: Shops und Felder
 
@@ -826,11 +826,11 @@ Angemeldet, Recht `article` / `read` (C3c10). `shops`: alle Shops außer dem Sta
 
 ### `GET /v1/articles/{id}/translations/{shopId}` – Übersetzung für einen Shop
 
-`values` mit den Feldern `name`, `description` (Kurzbeschreibung, im Shop Meta-Beschreibung), `descriptionLong` (HTML), `keywords`, `metaTitle`, `additionalText`, `packUnit`, `shippingTime` (die letzten drei für die Hauptvariante), `attributes` (je übersetzbarem Freitextfeld), `links` und `downloads` (`id` und Bezeichnung); jedes Feld mit `original` und `value` (`null` = nicht übersetzt, der Shop zeigt das Original oder die Übersetzung des Ersatz-Shops). Unbekannter Shop oder Standard-Shop: `404`.
+`values` mit den Feldern `name`, `description` (Kurzbeschreibung, im Shop Meta-Beschreibung), `descriptionLong` (HTML), `keywords`, `metaTitle`, `additionalText`, `packUnit`, `shippingTime` (die letzten drei für die Hauptvariante), `attributes` (je übersetzbarem Freitextfeld), `links` und `downloads` (`id` und Bezeichnung), `images` (Bilder des Artikels in der Reihenfolge des Shops mit `id`, `file`, `main` und dem Titel, Übersetzungstyp `articleimage`); jedes Feld mit `original` und `value` (`null` = nicht übersetzt, der Shop zeigt das Original oder die Übersetzung des Ersatz-Shops). Unbekannter Shop oder Standard-Shop: `404`.
 
 ### `PUT /v1/articles/{id}/translations/{shopId}` – Übersetzung ändern
 
-Recht `article` / `save`, mit `changed` wie `PUT /v1/articles/{id}` (`409` mit `code` `changed`, außer mit `force`). `values` und `attributes` als Objekt (Feldname → Text), `links` und `downloads` als Liste `[{"id": …, "value": …}]`. Nur gesendete Felder ändern sich; `null` oder `""` entfernt die Übersetzung eines Felds. Andere Inhalte der gespeicherten Übersetzung (zum Beispiel von Plugins) bleiben erhalten. Gespeichert über die Übersetzungskomponente des Kerns (wie das Übersetzungsfenster des klassischen Moduls, mit der Suchtabelle `s_articles_translations`); die Zeit der Änderung des Artikels wird gesetzt. Fehlercodes `unknown`, `type`, `too_long`, `not_found`. Antwort wie `GET`.
+Recht `article` / `save`, mit `changed` wie `PUT /v1/articles/{id}` (`409` mit `code` `changed`, außer mit `force`). `values` und `attributes` als Objekt (Feldname → Text), `links`, `downloads` und `images` (Bild-Titel) als Liste `[{"id": …, "value": …}]`. Nur gesendete Felder ändern sich; `null` oder `""` entfernt die Übersetzung eines Felds. Andere Inhalte der gespeicherten Übersetzung (zum Beispiel von Plugins) bleiben erhalten. Gespeichert über die Übersetzungskomponente des Kerns (wie das Übersetzungsfenster des klassischen Moduls, mit der Suchtabelle `s_articles_translations`); die Zeit der Änderung des Artikels wird gesetzt. Fehlercodes `unknown`, `type`, `too_long`, `not_found`. Antwort wie `GET`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
@@ -842,11 +842,19 @@ curl -b cookies.txt -X PUT -H "X-CSRF-Token: $CSRF" -H "Origin: https://shop.exa
 
 ### `GET /v1/articles/{id}/translations/{shopId}/variants` – Variantentexte eines Shops
 
-Listen-Schema (`limit`, `page`, `sort` nach `id`, `number`, `additionalText`, Suche `q` in Nummer und Zusatztext), ohne Hauptvariante (ihre Texte stehen in der Übersetzung des Artikels). Je Variante `id`, `number`, `optionText` und `fields` (`additionalText`, `packUnit`, `shippingTime`, je mit `original` und `value`).
+Listen-Schema (`limit`, `page`, `sort` nach `id`, `number`, `additionalText`, Suche `q` in Nummer und Zusatztext), ohne Hauptvariante (ihre Texte stehen in der Übersetzung des Artikels). Je Variante `id`, `number`, `optionText`, `fields` (`additionalText`, `packUnit`, `shippingTime`, je mit `original` und `value`) und `attributes` (die übersetzbaren Freitextfelder aus `GET …/translations` mit dem Wert der Variante als `original`, gespeichert in der Übersetzung der Variante wie im Variantenfenster des klassischen Moduls).
 
 ### `PUT /v1/articles/{id}/translations/{shopId}/variants` – Variantentexte ändern
 
-Recht `article` / `save`, mit `changed`. `variants`: höchstens 100 Einträge `{"id": …, "values": {…}}` mit Varianten des Artikels außer der Hauptvariante (sonst `not_found`); Regeln wie beim Artikel. Antwort `changed` und `saved` (Zahl der Varianten).
+Recht `article` / `save`, mit `changed`. `variants`: höchstens 100 Einträge `{"id": …, "values": {…}, "attributes": {…}}` mit Varianten des Artikels außer der Hauptvariante (sonst `not_found`); Regeln wie beim Artikel. Antwort `changed` und `saved` (Zahl der Varianten).
+
+### `GET /v1/articles/{id}/translations/{shopId}/configurator` – Konfigurator-Gruppen und -Optionen eines Shops
+
+Recht `article` / `read`. `groups`: die Gruppen des Konfigurators des Artikels in der Reihenfolge des Shops, je mit `id`, `articles` (Zahl der Artikel, die die Gruppe nutzen), `fields` (`name`, `description`, je mit `original` und `value`) und `options` (nur die Optionen des Artikels, je `id` und `fields.name`). Gruppen und Optionen gelten für alle Artikel: Eine Übersetzung ändert sie in jedem Artikel, der sie nutzt (Übersetzungstypen `configuratorgroup` und `configuratoroption` wie im Konfigurator des klassischen Moduls). Ohne Konfigurator ist `groups` leer. Dazu `changed`, `shopId`, `canSave`.
+
+### `PUT /v1/articles/{id}/translations/{shopId}/configurator` – Konfigurator-Übersetzungen ändern
+
+Recht `article` / `save` (wie das Bearbeiten der Gruppen im Konfigurator), mit `changed`. `groups` `[{"id": …, "values": {"name": …, "description": …}}]` und `options` `[{"id": …, "values": {"name": …}}]`, je höchstens 1000, nur Gruppen und Optionen des Artikels (sonst `not_found`); Regeln wie beim Artikel, andere Inhalte der gespeicherten Übersetzung bleiben. Die Zeit der Änderung des Artikels wird gesetzt; den Cache anderer Artikel mit diesen Gruppen leert das Speichern wie im klassischen Modul nicht. Antwort wie `GET`.
 
 ### `GET /v1/articles/{id}/seo` – SEO-Adressen und Meta-Angaben je Shop
 
@@ -854,7 +862,7 @@ Recht `article` / `read`. Je aktivem Shop (Standard-Shop zuerst): `id`, `name`, 
 
 ### `POST /v1/articles/{id}/preview` – Vorschau im Shop
 
-Recht `article` / `read`, nur mit Sitzung und `X-CSRF-Token` (mit Zugangsschlüssel `403`). Body `{"shopId": …}` (aktiver Shop, sonst `422` mit `not_found`) oder `{}` für den Standard-Shop. Antwort `url` (`{Shop-URL}/articlepreview?articleId=…&token=…&__shop=…`), `expiresIn` (60 Sekunden), `shop` (`id`, `name`), `active`, `inShop`. Der Link gilt einmal und nur für diesen Artikel und Shop; gespeichert wird nur der SHA-256-Hash des Tokens mit Backend-Benutzer, Artikel und Shop. Beim Einlösen prüft der Shop erneut, ob der Benutzer aktiv ist und das Recht hat. Aktive Artikel: Weiterleitung auf die Artikelseite. Inaktive Artikel: Der Shop zeigt die Seite nur in dieser einen Antwort (nicht zwischengespeichert, `noindex`), mit der Hauptvariante, auch wenn sie inaktiv ist (das Backend setzt „Aktiv“ des Artikels auch an ihr); andere inaktive Artikel oder Varianten bleiben verborgen. Niemand wird angemeldet. Ungültiger Link: `403`.
+Recht `article` / `read`, nur mit Sitzung und `X-CSRF-Token` (mit Zugangsschlüssel `403`). Body `{"shopId": …}` (aktiver Shop, sonst `422` mit `not_found`) oder `{}` für den Standard-Shop. Antwort `url` (`{Shop-URL}/articlepreview?articleId=…&token=…&__shop=…`), `expiresIn` (60 Sekunden), `shop` (`id`, `name`), `active`, `inShop`. Der Link gilt einmal und nur für diesen Artikel und Shop; gespeichert wird nur der SHA-256-Hash des Tokens mit Backend-Benutzer, Artikel und Shop. Beim Einlösen prüft der Shop erneut, ob der Benutzer aktiv ist und das Recht hat. Jeder Schritt (Link ausgegeben, gezeigt, abgewiesen mit Grund) steht im Backend-Log (`s_core_log`, Schlüssel `Article preview`, mit Artikel, Shop und Backend-Benutzer, nie dem Token) und im Core-Log. Aktive Artikel: Weiterleitung auf die Artikelseite. Inaktive Artikel: Der Shop zeigt die Seite nur in dieser einen Antwort (nicht zwischengespeichert, `noindex`), mit der Hauptvariante, auch wenn sie inaktiv ist (das Backend setzt „Aktiv“ des Artikels auch an ihr); andere inaktive Artikel oder Varianten bleiben verborgen. Niemand wird angemeldet. Ungültiger Link: `403`.
 #### Filterbaukasten, Filtervorlagen und Massenbearbeitung (C3c12)
 
 Ersetzt Abfragesprache, gespeicherte Filter, „Mehrfachänderung“ und Sicherungen der Artikelübersicht des Ext-JS-Backends. Rechte der Ressource `articlelist` wie dort: lesen `read`; Vorlagen anlegen `createFilters`, ändern `editFilters`, löschen `deleteFilters`; Massenbearbeitung ausführen `doMultiEdit`, wiederherstellen und Läufe löschen `doBackup`. Ausführen und Wiederherstellen verlangen zusätzlich `article` / `save`, wie die Rechte-Abhängigkeiten von `doMultiEdit` im Ext-JS-Backend. Alle schreibenden Endpunkte mit Sitzung zusätzlich mit `X-CSRF-Token`.

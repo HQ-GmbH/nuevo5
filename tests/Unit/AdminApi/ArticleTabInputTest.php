@@ -200,8 +200,20 @@ class ArticleTabInputTest extends TestCase
         yield 'unknown' => [['nuevo5_gpsr_warnings' => 'x'], 'nuevo5_gpsr_warnings', 'unknown'];
         yield 'not text' => [['identifier' => 5], 'identifier', 'type'];
         yield 'years format' => [['guaranteeYears' => '5 Jahre'], 'guaranteeYears', 'years_format'];
-        yield 'two years' => [['guaranteeYears' => '2'], 'guaranteeYears', 'years_min'];
         yield 'identifier too long' => [['identifier' => str_repeat('x', 256)], 'identifier', 'too_long'];
+    }
+
+    public function testGuaranteeOfTwoYearsIsOnlyAWarning(): void
+    {
+        $checked = ArticleLegalInput::check(['guaranteeYears' => '2']);
+        static::assertSame([], $checked['errors'], 'decided 19.12.2026: saved with a warning');
+        static::assertSame(['guaranteeYears' => '2'], $checked['values']);
+
+        $empty = ['identifier' => null, 'warnings' => null, 'guaranteeYears' => null, 'guaranteeLabel' => null];
+        static::assertSame([['field' => 'guaranteeYears', 'code' => 'years_min']], ArticleLegalInput::warnings(['guaranteeYears' => '2'] + $empty));
+        static::assertSame([['field' => 'guaranteeYears', 'code' => 'years_min']], ArticleLegalInput::warnings(['guaranteeYears' => '1,5'] + $empty));
+        static::assertSame([], ArticleLegalInput::warnings(['guaranteeYears' => '2,5'] + $empty));
+        static::assertSame([], ArticleLegalInput::warnings($empty));
     }
 
     public function testLegalHints(): void

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import {
-  addPropertyValue, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, isWebLink, legalBody, legalHints, legalState,
+  addPropertyValue, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, guaranteeYearsWarning, isWebLink, legalBody, legalHints, legalState,
   propertiesBody, propertyState, withoutLegalAttributes, type ArticleCrossSelling, type ArticleLegal, type PropertyGroup,
 } from '../src/articleTabs';
 import articleTabs from '../src/i18n/articleTabs';
@@ -78,6 +78,7 @@ describe('legal information (C3c9)', () => {
     values: { identifier: 'Typ A', warnings: null, guaranteeYears: '5', guaranteeLabel: 'media/image/l.png' },
     guaranteeLabelUrl: null,
     hints: [],
+    warnings: [],
     manufacturer: null,
     missing: ['manufacturer'],
     settings: { gpsrActive: true, guaranteeLabelActive: true },
@@ -99,9 +100,17 @@ describe('legal information (C3c9)', () => {
     expect(guaranteeYearsError('')).toBeNull();
     expect(guaranteeYearsError('3,5')).toBeNull();
     expect(guaranteeYearsError('10')).toBeNull();
-    expect(guaranteeYearsError('2')).toBe('years_min');
-    expect(guaranteeYearsError('2,0')).toBe('years_min');
+    expect(guaranteeYearsError('2')).toBeNull();
     expect(guaranteeYearsError('5 Jahre')).toBe('years_format');
+  });
+
+  it('only warns about a guarantee of two years or less', () => {
+    expect(guaranteeYearsWarning('2')).toBe('years_min');
+    expect(guaranteeYearsWarning('2,0')).toBe('years_min');
+    expect(guaranteeYearsWarning('1.5')).toBe('years_min');
+    expect(guaranteeYearsWarning('2,5')).toBeNull();
+    expect(guaranteeYearsWarning('')).toBeNull();
+    expect(guaranteeYearsWarning('5 Jahre')).toBeNull();
   });
 
   it('gives hints for label and years', () => {

@@ -23,6 +23,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ArticleImageInput;
+use Nuevo5\AdminApi\Form\UploadContentType;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -58,7 +59,8 @@ use Throwable;
  * (MediaManager::uploadAction): the same lists of allowed and forbidden file extensions, the upload limit of PHP, the
  * album "Artikel" (-1) and the thumbnails of the core (thumbnail manager with the sizes of the album). Only media of
  * the type "image" become article images here; the Ext JS module also accepted other types (e.g. SVG or PDF), which
- * the shop cannot show as article images.
+ * the shop cannot show as article images. Unlike there, the content of an upload must fit its extension
+ * (UploadContentType, decided 19.12.2026).
  *
  * Saving goes through the article resource of the REST API (order, preview image, description, new images) and the
  * Doctrine models (removing images, rules for variants as Article::saveMediaMappingAction; the variant images are then
@@ -265,7 +267,7 @@ final class ArticleImageController
      * checks of the media model of the core; the thumbnails are created by the core. The image is not yet assigned:
      * the client adds the returned "mediaId" with PUT /v1/articles/{id}/images. With "purpose=download" (C3c8) the
      * file goes into the album "Dateien" and may be of every type the core allows; the article gets it with
-     * PUT /v1/articles/{id}/cross-selling.
+     * PUT /v1/articles/{id}/cross-selling. The content must fit the extension (UploadContentType, code "content_type").
      */
     #[AdminRoute(path: '/articles/media', methods: ['POST'], name: 'articles.media.upload', acl: 'mediamanager:upload')]
     public function upload(Request $request, AdminApiContext $context): Response
@@ -305,6 +307,10 @@ final class ArticleImageController
         }
         if ($purpose === 'image' && $media->getType() !== Media::TYPE_IMAGE) {
             throw ProblemException::invalidFields([['field' => 'file', 'code' => 'not_image']]);
+        }
+        // The real type of the content must fit the extension (decided 19.12.2026), the core checks the name only
+        if (UploadContentType::check($file->getPathname(), (string) $media->getExtension(), $purpose === 'image') !== null) {
+            throw ProblemException::invalidFields([['field' => 'file', 'code' => UploadContentType::CODE]]);
         }
 
         try {

@@ -20,8 +20,10 @@ namespace Nuevo5\Components\ArticlePreview;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Privacy\IpAnonymizerInterface;
 use Shopware\Models\User\Role;
 use Shopware_Components_Acl;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Preview of an article in the shop (step C3c10, docs/BACKEND-ARCHITEKTUR.md), like "Preview" of the Ext JS article
@@ -32,6 +34,9 @@ use Shopware_Components_Acl;
  * with the type {@see self::OPTIN_TYPE}, together with the backend user, the article and the shop. It expires after
  * {@see self::TTL} seconds and is deleted at the first attempt to redeem it, valid or not. The link grants nothing but
  * showing this article in this shop once, also if it is inactive; it signs nobody in.
+ *
+ * Every step (link issued, shown, rejected) is written to the backend log (s_core_log, "Log" module) and the core
+ * log: backend user, article, shop, result. Tokens never appear in logs.
  */
 class ArticlePreviewService
 {
@@ -41,10 +46,13 @@ class ArticlePreviewService
     public const ACL_RESOURCE = 'article';
     public const ACL_PRIVILEGE = 'read';
 
+    public const LOG_KEY = 'Article preview';
+
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly Shopware_Components_Acl $acl,
+        private readonly IpAnonymizerInterface $ipAnonymizer,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -87,9 +95,9 @@ class ArticlePreviewService
     }
 
     /**
-     * Stores a new one-time token for the backend user, the article and the shop and returns it.
+     * Stores a new one-time token for the backend user, the article and the shop, logs it and returns it.
      */
-    public function issue(int $backendUserId, int $articleId, int $shopId): string
+    public function issue(int $backendUserId, int $articleId, int $shopId, ?Request $request = null): string
     {
         // Expired tokens of earlier calls are removed here; redeemed ones are deleted when used
         $this->connection->executeStatement('DELETE FROM s_core_optin WHERE type = ? AND datum < NOW()', [self::OPTIN_TYPE]);
@@ -103,7 +111,7 @@ class ArticlePreviewService
                 'data' => json_encode(['userId' => $backendUserId, 'articleId' => $articleId, 'shopId' => $shopId], JSON_THROW_ON_ERROR),
             ]
         );
-        $this->logger->info('Article preview: link issued', ['backendUserId' => $backendUserId, 'articleId' => $articleId, 'shopId' => $shopId]);
+        $this->log('link issued', ['userId' => $backendUserId, 'articleId' => $articleId, 'shopId' => $shopId], $shopId, $request);
 
         return $token;
     }
@@ -155,16 +163,45 @@ class ArticlePreviewService
     }
 
     /**
-     * Writes a step to the core log: backend user, article, shop; never the token.
+     * Writes a step to the backend log and the core log: who (backend user), which article, which shop, result;
+     * never the token.
      *
+     * @param string                                               $event e.g. "link issued", "shown", "rejected (expired)"
      * @param array{userId: int, articleId: int, shopId: int}|null $grant
      */
-    public function log(string $event, ?array $grant, int $shopId): void
+    public function log(string $event, ?array $grant, int $shopId, ?Request $request = null): void
     {
-        $this->logger->info('Article preview: ' . $event, [
-            'backendUserId' => $grant['userId'] ?? null,
-            'articleId' => $grant['articleId'] ?? null,
-            'shopId' => $shopId,
+        $backendUserId = $grant['userId'] ?? null;
+        $articleId = $grant['articleId'] ?? null;
+        $user = null;
+        if ($backendUserId !== null) {
+            $user = $this->connection->fetchAssociative('SELECT username, name FROM s_core_auth WHERE id = ?', [$backendUserId]) ?: null;
+        }
+        $number = $articleId !== null
+            ? $this->connection->fetchOne('SELECT d.ordernumber FROM s_articles a INNER JOIN s_articles_details d ON d.id = a.main_detail_id WHERE a.id = ?', [$articleId])
+            : false;
+
+        $text = sprintf(
+            '%s: article %s%s, shop %s, backend user %s',
+            $event,
+            $articleId ?? '-',
+            \is_string($number) && $number !== '' ? ' (' . $number . ')' : '',
+            $shopId,
+            $backendUserId !== null ? $backendUserId . ($user !== null ? ' (' . $user['username'] . ')' : '') : '-'
+        );
+
+        $this->logger->info('Article preview: ' . $event, ['backendUserId' => $backendUserId, 'articleId' => $articleId, 'shopId' => $shopId]);
+
+        $ip = $request?->getClientIp();
+        $this->connection->insert('s_core_log', [
+            'type' => 'backend',
+            '`key`' => self::LOG_KEY,
+            'text' => $text,
+            'date' => date('Y-m-d H:i:s'),
+            'user' => $user !== null ? (string) ($user['name'] ?: $user['username']) : '',
+            'ip_address' => $ip !== null ? $this->ipAnonymizer->anonymize($ip) : '',
+            'user_agent' => mb_substr((string) ($request?->headers->get('User-Agent') ?? ''), 0, 255),
+            'value4' => '',
         ]);
     }
 }

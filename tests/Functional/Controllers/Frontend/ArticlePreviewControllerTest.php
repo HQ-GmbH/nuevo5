@@ -78,14 +78,22 @@ class ArticlePreviewControllerTest extends ControllerTestCase
         static::assertStringContainsString('Vorschau ' . $this->marker, (string) $response->getContent());
         static::assertStringContainsString('no-store', (string) $response->getHeader('Cache-Control'));
         static::assertSame('noindex, nofollow', $response->getHeader('X-Robots-Tag'));
+        static::assertStringContainsString('<meta name="robots" content="noindex,nofollow"', (string) $response->getContent());
         static::assertNull($this->getContainer()->get(ArticlePreviewScope::class)->articleId(), 'only for this request');
         static::assertTrue($this->getContainer()->get('session')->get('Admin'));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_optin WHERE type = ?', [ArticlePreviewService::OPTIN_TYPE]));
+        $log = (string) $this->connection->fetchOne('SELECT text FROM s_core_log WHERE `key` = ? ORDER BY id DESC LIMIT 1', [ArticlePreviewService::LOG_KEY]);
+        static::assertStringStartsWith('shown (inactive): article ' . $id . ' (' . $this->marker . '), shop 1, backend user ' . $this->backendUserId . ' (demo)', $log);
+        static::assertStringNotContainsString($token, $log);
 
         // The same link a second time
         $this->reset();
         $this->dispatch('/articlepreview?articleId=' . $id . '&token=' . $token . '&__shop=1');
         static::assertSame(403, $this->Response()->getStatusCode());
+        static::assertStringStartsWith(
+            'rejected (unknown): article -, shop 1, backend user -',
+            (string) $this->connection->fetchOne('SELECT text FROM s_core_log WHERE `key` = ? ORDER BY id DESC LIMIT 1', [ArticlePreviewService::LOG_KEY])
+        );
         static::assertStringNotContainsString('Vorschau ' . $this->marker, (string) $this->Response()->getContent());
 
         // Without a link, in the same session (still marked as "Admin"), the inactive article stays hidden: the shop

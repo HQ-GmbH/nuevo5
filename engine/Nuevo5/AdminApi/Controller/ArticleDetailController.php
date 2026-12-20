@@ -21,6 +21,7 @@ use Closure;
 use DateTime;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Article\ArticleConfigurator;
+use Nuevo5\AdminApi\Article\VariantCopier;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ArticleInput;
 use Nuevo5\AdminApi\Form\ArticlePriceInput;
@@ -86,6 +87,7 @@ final class ArticleDetailController
         private readonly DataPersisterInterface $attributePersister,
         private readonly Shopware_Components_Translation $translation,
         private readonly ArticleConfigurator $configurator,
+        private readonly VariantCopier $variantCopier,
     ) {
     }
 
@@ -275,8 +277,10 @@ final class ArticleDetailController
      * variant with prices and free text fields, categories, hidden customer groups, accessories, similar articles,
      * properties, images (the same media), links, downloads and the translations of the article. The copy gets
      * "number" from the body or the next suggested number. Articles with variants (step C3c6) get a copy of the
-     * configurator with dependencies and price variations, and the main variant without options; as in the Ext JS
-     * module the variants are then generated again (POST /articles/{id}/variants/generate).
+     * configurator with dependencies and price variations (own set, not public) and, unlike the Ext JS module, a copy
+     * of every variant with prices, options, free text fields, translations and the rules of the variant images
+     * (VariantCopier, decided 19.12.2026); at most ArticleVariantController::MAX_COMBINATIONS variants (409, code
+     * "too_many").
      */
     #[AdminRoute(path: '/articles/{id}/duplicate', methods: ['POST'], name: 'articles.duplicate', acl: 'article:save', requirements: self::ID)]
     public function duplicate(Request $request, AdminApiContext $context): Response
@@ -303,6 +307,13 @@ final class ArticleDetailController
             throw ProblemException::invalidFields([['field' => 'number', 'code' => $code]]);
         }
 
+        if ((int) $source['configurator_set_id'] > 0) {
+            $variants = $this->variantCopier->count($id) + 1;
+            if ($variants > ArticleVariantController::MAX_COMBINATIONS) {
+                throw new ProblemException(409, 'Conflict', sprintf('More than %d variants.', ArticleVariantController::MAX_COMBINATIONS), 'about:blank', [], null, ['code' => 'too_many', 'variants' => $variants]);
+            }
+        }
+
         $params = $this->copyParameters($id, $source, $sourceVariant);
         $params['mainDetail']['number'] = $number;
 
@@ -314,9 +325,10 @@ final class ArticleDetailController
             $this->attributePersister->cloneAttribute(self::ATTRIBUTE_TABLE, (int) $sourceVariant['id'], $newVariantId);
             $this->attributePersister->cloneAttributeTranslations(self::ATTRIBUTE_TABLE, (int) $sourceVariant['id'], $newVariantId);
             $this->copyTranslations($id, $newId);
-            // Articles with variants (step C3c6): the copy gets a copy of the configurator; its variants are generated
-            // again, as after "Duplizieren" in the Ext JS module
+            // Articles with variants (step C3c6): the copy gets a copy of the configurator and of all variants
+            // (decided 19.12.2026; the Ext JS module copied only the main variant)
             $this->configurator->duplicate($id, $newId);
+            $this->save(fn (ArticleResource $resource): int => $this->variantCopier->copy($id, $newId));
             if ($number === $suggestion['number']) {
                 $this->input->advanceNumberRange($number);
             }

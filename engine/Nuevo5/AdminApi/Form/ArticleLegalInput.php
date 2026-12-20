@@ -24,7 +24,8 @@ namespace Nuevo5\AdminApi\Form;
  *
  * - "identifier" (nuevo5_gpsr_identifier): product identifier, GPSR Art. 19 (c)
  * - "warnings" (nuevo5_gpsr_warnings): warnings and safety information, GPSR Art. 19 (d), plain text
- * - "guaranteeYears" (nuevo5_guarantee_years): durability guarantee of the manufacturer in years, more than two
+ * - "guaranteeYears" (nuevo5_guarantee_years): durability guarantee of the manufacturer in years; two years or less
+ *   are saved with a warning (decided 19.12.2026), as the statutory warranty is two years already
  * - "guaranteeLabel" (nuevo5_guarantee_label): path of the label image (Implementing Regulation (EU) 2025/1960)
  */
 final class ArticleLegalInput
@@ -71,16 +72,30 @@ final class ArticleLegalInput
                     $errors[] = ['field' => $name, 'code' => 'years_format'];
                     continue;
                 }
-                if ($years <= 2) {
-                    // The label is required only for guarantees of more than two years
-                    $errors[] = ['field' => $name, 'code' => 'years_min'];
-                    continue;
-                }
             }
             $values[$name] = $value !== '' ? $value : null;
         }
 
         return ['values' => $values, 'errors' => $errors];
+    }
+
+    /**
+     * Warnings on stored or entered values (saving is not refused): "years_min" if the guarantee is two years or less,
+     * as the statutory warranty is two years already and the label applies only to guarantees of more than two years.
+     *
+     * @param array<string, string|null> $values
+     *
+     * @return list<array{field: string, code: string}>
+     */
+    public static function warnings(array $values): array
+    {
+        $value = $values['guaranteeYears'] ?? null;
+        $years = $value !== null ? self::years($value) : null;
+        if ($years !== null && $years <= 2) {
+            return [['field' => 'guaranteeYears', 'code' => 'years_min']];
+        }
+
+        return [];
     }
 
     /**

@@ -159,6 +159,9 @@ function uploadReason(error: unknown): string {
     if (code === 'not_image') {
       return t('articleImages.uploadNotImage');
     }
+    if (code === 'content_type') {
+      return t('articleImages.uploadContentType');
+    }
     if (error.problem.status === 413) {
       return t('articleImages.uploadTooLarge');
     }

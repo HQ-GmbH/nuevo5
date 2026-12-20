@@ -23,7 +23,9 @@ namespace Nuevo5\AdminApi\Form;
  *
  * The field names are those of Shopware_Components_Translation for the object types "article" and "variant" (the
  * component maps them to its stored keys, e.g. "name" to "txtArtikel"); free text fields are stored as
- * "__attribute_<column>", links and downloads as "description". An empty value (null or only blanks) removes the
+ * "__attribute_<column>", links, downloads and image titles ("articleimage") as "description", configurator groups
+ * ("configuratorgroup") as "name" and "description", configurator options ("configuratoroption") as "name", as the
+ * shop reads them. An empty value (null or only blanks) removes the
  * translation of the field, so that the shop shows the original (or the translation of the fallback shop), as an
  * empty field in the translation window of the Ext JS backend.
  */
@@ -55,6 +57,21 @@ final class ArticleTranslationInput
     ];
 
     /**
+     * Translatable fields of a configurator group (object type "configuratorgroup", shared by all articles).
+     */
+    public const GROUP_FIELDS = [
+        'name' => 255,
+        'description' => ArticleInput::MAX_TEXT_LENGTH,
+    ];
+
+    /**
+     * Translatable fields of a configurator option (object type "configuratoroption", shared by all articles).
+     */
+    public const OPTION_FIELDS = [
+        'name' => 255,
+    ];
+
+    /**
      * Fields with HTML (HTML editor in the new backend, TinyMCE in the Ext JS backend).
      */
     public const HTML_FIELDS = ['descriptionLong'];
@@ -73,6 +90,11 @@ final class ArticleTranslationInput
      * At most so many variants in one request.
      */
     public const MAX_VARIANTS = 100;
+
+    /**
+     * At most so many configurator groups or options in one request.
+     */
+    public const MAX_CONFIGURATOR_ROWS = 1000;
 
     /**
      * Checks a map of translated texts: only the given fields, strings or null, not too long.
@@ -149,6 +171,53 @@ final class ArticleTranslationInput
                 continue;
             }
             $values[$row['id']] = self::clean($value);
+        }
+
+        return ['values' => $values, 'errors' => $errors];
+    }
+
+    /**
+     * Checks a list of objects with translated texts: [{"id": int, "values": {field: string|null}}] with ids from
+     * $known, at most {@see self::MAX_CONFIGURATOR_ROWS}. Rows without changes are left out.
+     *
+     * @param list<int>          $known
+     * @param array<string, int> $fields allowed field names with their maximum length
+     *
+     * @return array{values: array<int, array<string, string|null>>, errors: list<array{field: string, code: string}>}
+     */
+    public static function rows(mixed $input, array $known, array $fields, string $prefix): array
+    {
+        if ($input === null) {
+            return ['values' => [], 'errors' => []];
+        }
+        if (!\is_array($input) || !array_is_list($input)) {
+            return ['values' => [], 'errors' => [['field' => $prefix, 'code' => 'type']]];
+        }
+        if (\count($input) > self::MAX_CONFIGURATOR_ROWS) {
+            return ['values' => [], 'errors' => [['field' => $prefix, 'code' => 'too_many']]];
+        }
+        $values = [];
+        $errors = [];
+        foreach ($input as $index => $row) {
+            $field = $prefix . '.' . $index;
+            if (!\is_array($row) || !\is_int($row['id'] ?? null)) {
+                $errors[] = ['field' => $field, 'code' => 'type'];
+                continue;
+            }
+            if (!\in_array($row['id'], $known, true)) {
+                $errors[] = ['field' => $field . '.id', 'code' => 'not_found'];
+                continue;
+            }
+            foreach (array_keys($row) as $key) {
+                if ($key !== 'id' && $key !== 'values') {
+                    $errors[] = ['field' => $field . '.' . $key, 'code' => 'unknown'];
+                }
+            }
+            $checked = self::texts($row['values'] ?? null, $fields, $field . '.values.');
+            array_push($errors, ...$checked['errors']);
+            if ($checked['values'] !== []) {
+                $values[$row['id']] = array_merge($values[$row['id']] ?? [], $checked['values']);
+            }
         }
 
         return ['values' => $values, 'errors' => $errors];

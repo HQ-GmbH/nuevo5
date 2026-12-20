@@ -95,6 +95,33 @@ class ArticleTranslationInputTest extends TestCase
         static::assertSame([['field' => 'downloads', 'code' => 'type']], ArticleTranslationInput::names(['id' => 4], [4], 'downloads')['errors']);
     }
 
+    public function testConfiguratorRowsBelongToTheArticle(): void
+    {
+        $result = ArticleTranslationInput::rows([
+            ['id' => 3, 'values' => ['name' => 'Colour', 'description' => '']],
+            ['id' => 4, 'values' => []],
+            ['id' => 9, 'values' => ['name' => 'Other']],
+            ['id' => '3', 'values' => ['name' => 'x']],
+            ['id' => 3, 'values' => ['position' => 1], 'sort' => 1],
+            ['id' => 3, 'values' => ['name' => str_repeat('x', 256)]],
+        ], [3, 4], ArticleTranslationInput::GROUP_FIELDS, 'groups');
+
+        static::assertSame([3 => ['name' => 'Colour', 'description' => null]], $result['values'], 'rows without changes are left out');
+        static::assertSame([
+            ['field' => 'groups.2.id', 'code' => 'not_found'],
+            ['field' => 'groups.3', 'code' => 'type'],
+            ['field' => 'groups.4.sort', 'code' => 'unknown'],
+            ['field' => 'groups.4.values.position', 'code' => 'unknown'],
+            ['field' => 'groups.5.values.name', 'code' => 'too_long'],
+        ], $result['errors']);
+
+        static::assertSame([['field' => 'options.0.values.description', 'code' => 'unknown']], ArticleTranslationInput::rows([['id' => 1, 'values' => ['description' => 'x']]], [1], ArticleTranslationInput::OPTION_FIELDS, 'options')['errors']);
+        static::assertSame([['field' => 'options', 'code' => 'type']], ArticleTranslationInput::rows(['id' => 1], [1], ArticleTranslationInput::OPTION_FIELDS, 'options')['errors']);
+        static::assertSame(['values' => [], 'errors' => []], ArticleTranslationInput::rows(null, [1], ArticleTranslationInput::OPTION_FIELDS, 'options'));
+        $tooMany = array_fill(0, ArticleTranslationInput::MAX_CONFIGURATOR_ROWS + 1, ['id' => 1, 'values' => ['name' => 'x']]);
+        static::assertSame([['field' => 'options', 'code' => 'too_many']], ArticleTranslationInput::rows($tooMany, [1], ArticleTranslationInput::OPTION_FIELDS, 'options')['errors']);
+    }
+
     public function testMergeKeepsWhatThePageDoesNotShow(): void
     {
         $stored = ['name' => 'Hat', 'metaTitle' => 'Old', '__attribute_plugin_field' => 'kept', 'txtzusatztxt' => 'kept too'];

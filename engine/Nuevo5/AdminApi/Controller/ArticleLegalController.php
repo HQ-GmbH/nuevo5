@@ -82,7 +82,8 @@ final class ArticleLegalController
 
     /**
      * Changes the fields sent ("identifier", "warnings", "guaranteeYears", "guaranteeLabel"); null or "" empties a
-     * field. A new label must be an image of the media manager. "changed" as for PUT /articles/{id}.
+     * field. A new label must be an image of the media manager. "changed" as for PUT /articles/{id}. A guarantee of
+     * two years or less is saved; the answer lists it in "warnings" (code "years_min").
      *
      * @return array<string, mixed>
      */
@@ -167,6 +168,8 @@ final class ArticleLegalController
             'values' => $values,
             'guaranteeLabelUrl' => $values['guaranteeLabel'] !== null ? $this->mediaService->getUrl($values['guaranteeLabel']) : null,
             'hints' => ArticleLegalInput::hints($values),
+            // A guarantee of two years or less is saved, with a warning (decided 19.12.2026)
+            'warnings' => ArticleLegalInput::warnings($values),
             'manufacturer' => $manufacturer,
             // Same check as the overview GET /legal/gpsr/articles, here also for inactive articles
             'missing' => $check->missingForArticle($id) ?? [],
