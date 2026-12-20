@@ -61,7 +61,7 @@ class DatevDocumentLoader
         }
         $rows = $this->connection->fetchAllAssociative(
             "SELECT d.id, d.date, d.docID, d.amount, d.orderID, t.`key` AS type_key,
-                    o.ordernumber, o.ordertime, o.userID, o.taxfree, o.currency, o.currencyFactor,
+                    o.ordernumber, o.ordertime, o.userID, o.paymentID, o.taxfree, o.currency, o.currencyFactor,
                     u.customernumber, u.customergroup, u.email, b.street, b.zipcode, b.city,
                     b.company, b.firstname, b.lastname, b.ustid, bc.countryiso AS billing_country, sc.countryiso AS shipping_country,
                     (SELECT COUNT(*) FROM s_order_documents i JOIN s_core_documents it ON it.id = i.type AND it.`key` = 'invoice'
@@ -122,7 +122,11 @@ class DatevDocumentLoader
                 positions: $positions[$orderId],
                 baseCurrency: $baseCurrency !== '' ? strtoupper($baseCurrency) : 'EUR',
                 sharesInvoiceNumber: $type === DatevDocument::TYPE_CANCELLATION && (int) $row['shares_invoice_number'] > 0,
-                address: ['street' => (string) $row['street'], 'zipcode' => (string) $row['zipcode'], 'city' => (string) $row['city'], 'email' => (string) $row['email']],
+                address: [
+                    'street' => (string) $row['street'], 'zipcode' => (string) $row['zipcode'], 'city' => (string) $row['city'],
+                    'email' => (string) $row['email'], 'company' => $company, 'firstname' => trim((string) $row['firstname']),
+                    'lastname' => trim((string) $row['lastname']), 'paymentId' => (string) (int) $row['paymentID'],
+                ],
             );
         }
         foreach ($ids as $id) {
@@ -132,6 +136,32 @@ class DatevDocumentLoader
         }
 
         return ['documents' => $documents, 'failed' => $failed];
+    }
+
+    /**
+     * Bank account of the customer of an order (customer master data, only if the settings allow it): from the payment
+     * data of the order (s_core_payment_instance), otherwise from the payment data of the customer for the payment
+     * method of the order (s_core_payment_data), as for the direct debit of the e-invoice.
+     *
+     * @return array{iban: string, bic: string}
+     */
+    public function bankAccount(int $orderId, int $customerId, int $paymentId): array
+    {
+        $rows = [];
+        if ($orderId > 0) {
+            $rows[] = $this->connection->fetchAssociative('SELECT iban, bic FROM s_core_payment_instance WHERE order_id = ? ORDER BY id DESC LIMIT 1', [$orderId]);
+        }
+        if ($customerId > 0 && $paymentId > 0) {
+            $rows[] = $this->connection->fetchAssociative('SELECT iban, bic FROM s_core_payment_data WHERE user_id = ? AND payment_mean_id = ? ORDER BY id DESC LIMIT 1', [$customerId, $paymentId]);
+        }
+        foreach ($rows as $row) {
+            $iban = \is_array($row) ? strtoupper((string) preg_replace('/\s+/', '', (string) ($row['iban'] ?? ''))) : '';
+            if ($iban !== '') {
+                return ['iban' => $iban, 'bic' => strtoupper(trim((string) ($row['bic'] ?? '')))];
+            }
+        }
+
+        return ['iban' => '', 'bic' => ''];
     }
 
     /**

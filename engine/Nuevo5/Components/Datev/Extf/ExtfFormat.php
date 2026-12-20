@@ -88,14 +88,20 @@ final class ExtfFormat
     public const F_DATE = 10;
     public const F_NUMBER = 11;
     public const F_TEXT = 14;
+    public const F_DOCUMENT_LINK = 20;
     public const F_EU_COUNTRY_VAT_ID = 40;
     public const F_EU_RATE = 41;
     public const F_SERVICE_DATE = 115;
 
     /**
+     * Field 20 "Beleglink": at most 210 characters.
+     */
+    public const LINK_MAX = 210;
+
+    /**
      * Fields of type text: written in double quotes (field 6 as field 3).
      */
-    private const TEXT_FIELDS = [2, 3, 6, 9, 11, 12, 14, 40];
+    private const TEXT_FIELDS = [2, 3, 6, 9, 11, 12, 14, 20, 40];
 
     /**
      * Column names of row 2 in the order of the format description.
@@ -187,6 +193,9 @@ final class ExtfFormat
         $set(self::F_DATE, $booking->documentDate->format('dm'));
         $set(self::F_NUMBER, $booking->documentNumber);
         $set(self::F_TEXT, mb_substr($booking->text, 0, self::TEXT_MAX));
+        if ($booking->documentLink !== '') {
+            $set(self::F_DOCUMENT_LINK, $booking->documentLink);
+        }
         if ($booking->euCountryVatId !== '') {
             $set(self::F_EU_COUNTRY_VAT_ID, $booking->euCountryVatId);
         }
@@ -289,6 +298,9 @@ final class ExtfFormat
         }
         if ($booking->euRate !== null && ($booking->euRate < 0 || $booking->euRate >= 100)) {
             $errors[] = 'EU-Steuersatz ungültig.';
+        }
+        if (\strlen($booking->documentLink) > self::LINK_MAX) {
+            $errors[] = 'Beleglink länger als 210 Zeichen.';
         }
         if (\strlen($booking->euCountryVatId) > 15) {
             $errors[] = 'EU-Land u. USt-IdNr. länger als 15 Zeichen.';

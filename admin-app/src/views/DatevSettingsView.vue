@@ -163,9 +163,6 @@ function slotHelp(slot: string): string {
   } else {
     parts.push(t('datev.noDefault'));
   }
-  if (fallback?.verify) {
-    parts.push(t('datev.verifyHelp'));
-  }
   if (fallback?.note) {
     parts.push(fallback.note);
   }
@@ -264,6 +261,7 @@ onMounted(async () => {
   <ShellLayout>
     <h1 class="text-h4 mb-2">{{ t('datev.settingsTitle') }}</h1>
     <p class="mb-2">{{ t('datev.settingsIntro') }}</p>
+    <v-alert type="info" variant="tonal" class="mb-3" :title="t('datev.suggestionsTitle')">{{ t('datev.suggestions') }}</v-alert>
     <p class="text-body-2 mb-4">{{ t('datev.taxAdvice') }} <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link></p>
     <v-alert v-if="loadError" type="error" variant="tonal" role="alert">{{ loadError }}</v-alert>
     <v-form v-else-if="form && payload" @submit.prevent="save">
@@ -374,15 +372,14 @@ onMounted(async () => {
           <p class="text-body-2 mb-2">{{ t(`datev.sectionHelp.${purpose}`) }}</p>
           <div v-if="purpose === 'credit'" class="d-flex align-start ga-1 mb-2">
             <v-radio-group v-model="form.creditNotes" inline :label="t('datev.field.creditNotes')" :aria-describedby="hintId('creditNotes')" hide-details>
-              <v-radio value="reduction" :label="t('datev.creditNoteModes.reduction')" />
               <v-radio value="revenue" :label="t('datev.creditNoteModes.revenue')" />
+              <v-radio value="reduction" :label="t('datev.creditNoteModes.reduction')" />
             </v-radio-group>
             <InfoHint :id="hintId('creditNotes')" :label="t('datev.field.creditNotes')" :text="t('datev.help.creditNotes')" />
           </div>
           <v-row v-for="slot in slotsFor(purpose, form, defaults)" :key="slot" dense class="align-start">
             <v-col cols="12" md="5" class="pt-4">
               <span :id="`${hintId(slot)}-label`">{{ slotLabel(slot) }}</span>
-              <v-chip v-if="defaults[slot]?.verify" size="x-small" color="warning" variant="tonal" class="ml-2">{{ t('datev.verify') }}</v-chip>
               <v-chip v-if="own.has(slot)" size="x-small" color="info" variant="tonal" class="ml-2">{{ t('datev.own') }}</v-chip>
             </v-col>
             <v-col cols="6" md="3">
@@ -427,7 +424,6 @@ onMounted(async () => {
           <v-row v-for="slot in group.slots" :key="slot" dense class="align-start">
             <v-col cols="12" md="5" class="pt-4">
               <span :id="`${hintId(slot)}-label`">{{ slotLabel(slot) }}</span>
-              <v-chip v-if="defaults[slot]?.verify" size="x-small" color="warning" variant="tonal" class="ml-2">{{ t('datev.verify') }}</v-chip>
               <v-chip v-if="own.has(slot)" size="x-small" color="info" variant="tonal" class="ml-2">{{ t('datev.own') }}</v-chip>
             </v-col>
             <v-col cols="6" md="3">
@@ -463,7 +459,7 @@ onMounted(async () => {
       <v-card class="mb-4" variant="outlined">
         <v-card-title><h2 class="text-h6">{{ t('datev.section.options') }}</h2></v-card-title>
         <v-card-text>
-          <div v-for="field in ['includePdfs', 'includeDebtors', 'serviceDate'] as const" :key="field" class="d-flex align-start ga-1">
+          <div v-for="field in ['includePdfs', 'documentLinks', 'includeDebtors', 'debtorsOnlyChanged', 'debtorBankAccount', 'serviceDate'] as const" :key="field" class="d-flex align-start ga-1">
             <v-checkbox v-model="form[field]" :label="t(`datev.field.${field}`)" :aria-describedby="hintId(field)" hide-details />
             <InfoHint :id="hintId(field)" :label="t(`datev.field.${field}`)" :text="t(`datev.help.${field}`)" />
           </div>

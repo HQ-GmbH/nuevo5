@@ -45,8 +45,8 @@ class DatevExportCommand extends ShopwareCommand
             ->addOption('month', null, InputOption::VALUE_REQUIRED, 'Month instead of --from/--to (YYYY-MM)')
             ->addOption('preview', null, InputOption::VALUE_NONE, 'Only check and total the bookings, no files')
             ->addOption('final', null, InputOption::VALUE_NONE, 'Final export: locks the documents after the last step')
-            ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'ZIP of the PDFs (1/0, default from the settings)')
-            ->addOption('debtors', null, InputOption::VALUE_REQUIRED, 'List of customers (1/0, default from the settings)')
+            ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'PDFs as DATEV document package (1/0, default from the settings)')
+            ->addOption('debtors', null, InputOption::VALUE_REQUIRED, 'Customer master data in the DATEV format "Debitoren/Kreditoren" (1/0, default from the settings)')
             ->addOption('step', null, InputOption::VALUE_REQUIRED, 'Documents per step', (string) DatevRuns::DEFAULT_STEP)
             ->addOption('copy-to', null, InputOption::VALUE_REQUIRED, 'Directory to copy the files of the run into')
             ->addOption('show-errors', null, InputOption::VALUE_NONE, 'List documents with errors and warnings');

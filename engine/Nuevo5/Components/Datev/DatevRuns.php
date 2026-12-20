@@ -20,8 +20,11 @@ namespace Nuevo5\Components\Datev;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Generator;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\Components\Datev\Extf\Booking;
+use Nuevo5\Components\Datev\Extf\Debtor;
+use Nuevo5\Components\Datev\Extf\DebtorFormat;
 use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
@@ -37,8 +40,10 @@ use ZipArchive;
  * A run fixes its documents when it is created (with number, date and amount of each). Steps then process a block
  * of documents each (step(); called by the browser in a loop, as the mass editing of articles, C3c12, or by the
  * console command without time limit): bookings and messages per document go into the table of the run, the bookings
- * of export runs are appended to the EXTF file, the PDFs to the ZIP file. Memory stays constant: nothing of the whole
- * period is kept in PHP. A run is worked on by one request at a time (MySQL lock) and can be cancelled.
+ * of export runs are appended to the EXTF file, the PDFs to the ZIP files of the document package (DocumentPackage),
+ * the customer accounts into a table of the run (one row per account). At the end the document.xml of each package
+ * and the file "Debitoren/Kreditoren" are written from the tables, a block at a time. Memory stays constant: nothing
+ * of the whole period is kept in PHP. A run is worked on by one request at a time (MySQL lock) and can be cancelled.
  *
  * The final export locks its documents only after the last step, in one transaction, and only if no document has an
  * error and none was changed since the run was created; otherwise the run fails and nothing is locked.
@@ -92,6 +97,19 @@ class DatevRuns
     public const FILE_PDFS = 'pdfs';
 
     public const FILE_DEBTORS = 'debtors';
+
+    public const RUN_FILES = 's_nuevo5_datev_run_files';
+
+    public const RUN_DEBTORS = 's_nuevo5_datev_run_debtors';
+
+    public const DEBTORS = 's_nuevo5_datev_debtors';
+
+    public const GUIDS = 's_nuevo5_datev_document_guids';
+
+    /**
+     * Rows read at a time when the files are written at the end.
+     */
+    private const BLOCK = 1000;
 
     public function __construct(
         private readonly Connection $connection,
@@ -187,7 +205,7 @@ class DatevRuns
             $exported = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_EXPORTED]);
             $this->connection->update(self::RUNS, ['total' => $total, 'processed' => $exported, 'summary' => self::json(self::emptySummary())], ['id' => $runId]);
             if ($kind !== self::KIND_PREVIEW) {
-                $this->startFiles($runId, $kind, $from, $to, $settings, $pdfs, $debtors);
+                $this->startFiles($runId, $kind, $from, $to, $settings);
             }
             if ($exported === $total) {
                 $this->finish($runId);
@@ -231,8 +249,11 @@ class DatevRuns
             $loaded = $this->loader->load($ids);
             $summary = self::decode($run['summary']) + self::emptySummary();
             $extf = $export ? $this->open($runId, 'extf.csv') : null;
-            $debtorFile = $export && ($options['debtors'] ?? false) ? $this->open($runId, 'debtors.part') : null;
-            $zip = $export && ($options['pdfs'] ?? false) ? $this->zip($runId) : null;
+            $withDebtors = $export && (bool) ($options['debtors'] ?? false);
+            $withPdfs = $export && (bool) ($options['pdfs'] ?? false);
+            $package = \is_array($options['package'] ?? null) ? $options['package'] : ['number' => 1, 'count' => 0, 'bytes' => 0];
+            /** @var array<int, ZipArchive> $zips */
+            $zips = [];
             $pdfTemp = [];
 
             try {
@@ -248,6 +269,31 @@ class DatevRuns
                             $result = new DocumentResult([], [], ['Technischer Fehler, siehe Log.'], []);
                         }
                     }
+                    $debtor = null;
+                    if ($export && $document !== null && !$result->hasErrors()) {
+                        $warnings = $result->warnings;
+                        $bookings = $result->bookings;
+                        if ($withPdfs) {
+                            $pdf = $this->addPdf($zips, $package, $runId, $document, $warnings);
+                            if ($pdf !== null) {
+                                $pdfTemp[] = $pdf['temp'];
+                                if ($settings->documentLinks) {
+                                    $link = DocumentPackage::link($pdf['guid']);
+                                    $bookings = array_map(static fn (Booking $booking): Booking => $booking->withDocumentLink($link), $bookings);
+                                }
+                            }
+                        }
+                        if ($withDebtors && $bookings !== []) {
+                            $bank = $settings->debtorBankAccount && $settings->debtorMode === DatevSettings::DEBTORS_PER_CUSTOMER
+                                ? $this->loader->bankAccount($document->orderId, $document->customerId, (int) ($document->address['paymentId'] ?? 0))
+                                : [];
+                            $debtor = DebtorRecordBuilder::build($document, $bookings[0]->account, $settings, $bank);
+                            foreach (DebtorFormat::check($debtor, $settings->accountLength) as $warning) {
+                                $warnings[] = 'Debitor: ' . $warning;
+                            }
+                        }
+                        $result = new DocumentResult($bookings, $result->details, $result->errors, $warnings);
+                    }
                     $state = $result->hasErrors() ? self::STATE_ERROR : ($result->warnings !== [] ? self::STATE_WARNING : self::STATE_OK);
                     $this->connection->update(self::ITEMS, [
                         'state' => $state,
@@ -262,28 +308,32 @@ class DatevRuns
                     if ($extf !== null) {
                         ExtfWriter::append($extf, $result->bookings, $settings->serviceDate);
                     }
-                    if ($debtorFile !== null && $result->bookings !== []) {
-                        self::put($debtorFile, self::debtorLine($result->bookings[0]->account, $document));
-                    }
-                    if ($zip !== null) {
-                        $pdfTemp[] = $this->addPdf($zip, $runId, $document);
+                    if ($debtor !== null) {
+                        $row = DebtorFormat::dataRow($debtor);
+                        // The latest document of the run wins (same account, newer address)
+                        $this->connection->executeStatement(
+                            'INSERT INTO ' . self::RUN_DEBTORS . ' (run_id, account, data, hash) VALUES (?, ?, ?, ?)
+                             ON DUPLICATE KEY UPDATE data = VALUES(data), hash = VALUES(hash)',
+                            [$runId, $debtor->account, self::json($debtor->toArray()), sha1($row)]
+                        );
                     }
                 }
             } finally {
                 if ($extf !== null) {
                     fclose($extf);
                 }
-                if ($debtorFile !== null) {
-                    fclose($debtorFile);
-                }
-                if ($zip !== null) {
+                foreach ($zips as $zip) {
                     $zip->close();
                 }
-                foreach (array_filter($pdfTemp) as $file) {
+                foreach ($pdfTemp as $file) {
                     @unlink($file);
                 }
             }
 
+            if ($withPdfs) {
+                $options['package'] = $package;
+                $this->connection->update(self::RUNS, ['options' => self::json($options)], ['id' => $runId]);
+            }
             $this->connection->update(self::RUNS, ['processed' => (int) $run['processed'] + \count($ids), 'summary' => self::json($summary)], ['id' => $runId]);
             if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_OPEN]) === 0) {
                 $this->finish($runId);
@@ -541,6 +591,13 @@ class DatevRuns
                  SELECT document_id, ?, ? FROM ' . self::ITEMS . ' WHERE run_id = ? AND state IN (?, ?)',
                 [$exportId, self::now(), $runId, self::STATE_OK, self::STATE_WARNING]
             );
+            // Customer accounts as delivered: later exports only contain new or changed ones
+            $this->connection->executeStatement(
+                'INSERT INTO ' . self::DEBTORS . ' (account, hash, export_id, exported_at)
+                 SELECT account, hash, ?, ? FROM ' . self::RUN_DEBTORS . ' WHERE run_id = ?
+                 ON DUPLICATE KEY UPDATE hash = VALUES(hash), export_id = VALUES(export_id), exported_at = VALUES(exported_at)',
+                [$exportId, self::now(), $runId]
+            );
             $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => self::now(), 'files' => self::json($files), 'export_id' => $exportId], ['id' => $runId]);
             $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, Datei %s, SHA-256 %s', $run['period_from'], $run['period_to'], $extf['name'], $extf['sha256']));
             $this->connection->commit();
@@ -596,7 +653,7 @@ class DatevRuns
         $this->connection->update(self::RUNS, ['status' => 'failed', 'finished_at' => self::now(), 'message' => $message], ['id' => $runId]);
     }
 
-    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings, bool $pdfs, bool $debtors): void
+    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings): void
     {
         $directory = $this->directory . '/' . $runId;
         if (!is_dir($directory) && !mkdir($directory, 0o770, true) && !is_dir($directory)) {
@@ -620,14 +677,6 @@ class DatevRuns
         } finally {
             fclose($stream);
         }
-        if ($debtors) {
-            fclose($this->open($runId, 'debtors.part', 'wb'));
-        }
-        if ($pdfs) {
-            $zip = $this->zip($runId);
-            $zip->addFromString('LIESMICH.txt', "Belege (PDF) zum DATEV-Buchungsstapel, Dateiname = Belegfeld 1.\r\n");
-            $zip->close();
-        }
     }
 
     /**
@@ -639,92 +688,207 @@ class DatevRuns
     {
         $directory = $this->directory . '/' . $runId;
         $suffix = str_replace('-', '', (string) $run['period_from']) . '_' . str_replace('-', '', (string) $run['period_to']) . ($run['kind'] === self::KIND_TRIAL ? '_Probe' : '');
+        $options = self::decode($run['options']);
+        $settings = DatevSettings::fromStored(self::decode($run['settings']));
         $files = [];
         if (is_file($directory . '/extf.csv')) {
             $files[self::FILE_EXTF] = self::describeFile($directory, 'extf.csv', 'EXTF_Buchungsstapel_' . $suffix . '.csv', 'text/csv');
         }
-        if (is_file($directory . '/belege.zip')) {
-            $files[self::FILE_PDFS] = self::describeFile($directory, 'belege.zip', 'Belege_' . $suffix . '.zip', 'application/zip');
+        if ((bool) ($options['pdfs'] ?? false)) {
+            $packages = array_map('intval', $this->connection->fetchFirstColumn('SELECT DISTINCT package FROM ' . self::RUN_FILES . ' WHERE run_id = ? ORDER BY package', [$runId]));
+            foreach ($packages as $number) {
+                $this->closePackage($runId, $number);
+                $key = $number === 1 ? self::FILE_PDFS : self::FILE_PDFS . '_' . $number;
+                $name = 'Belege_' . $suffix . (\count($packages) > 1 ? '_Teil' . $number : '') . '.zip';
+                $files[$key] = self::describeFile($directory, self::packageFile($number), $name, 'application/zip');
+            }
         }
-        if (is_file($directory . '/debtors.part')) {
-            $this->writeDebtors($directory);
-            $files[self::FILE_DEBTORS] = self::describeFile($directory, 'debitoren.csv', 'Debitoren_' . $suffix . '.csv', 'text/csv');
+        if ((bool) ($options['debtors'] ?? false)) {
+            [$written, $unchanged] = $this->writeDebtors($runId, $run, $settings);
+            $summary = self::decode($this->connection->fetchOne('SELECT summary FROM ' . self::RUNS . ' WHERE id = ?', [$runId])) + self::emptySummary();
+            $summary['debtors'] = ['written' => $written, 'unchanged' => $unchanged];
+            $this->connection->update(self::RUNS, ['summary' => self::json($summary)], ['id' => $runId]);
+            if ($written > 0) {
+                $files[self::FILE_DEBTORS] = self::describeFile($directory, 'debitoren.csv', 'EXTF_Debitoren_' . $suffix . '.csv', 'text/csv');
+            }
         }
 
         return $files;
     }
 
     /**
-     * List of customers (one line per customer account, without duplicates): a list for the tax adviser, not the
-     * DATEV format "Debitoren/Kreditoren".
+     * Adds the document.xml to a package (ZIP file) and closes it.
      */
-    private function writeDebtors(string $directory): void
+    private function closePackage(int $runId, int $number): void
     {
-        $in = fopen($directory . '/debtors.part', 'rb');
-        $out = fopen($directory . '/debitoren.csv', 'wb');
-        if ($in === false || $out === false) {
-            throw new RuntimeException('List of customers could not be written.');
-        }
-        self::put($out, ExtfFormat::encode('Konto;Name;Straße;PLZ;Ort;Land;USt-IdNr.;E-Mail'));
-        $seen = [];
-        while (($line = fgets($in)) !== false) {
-            $account = strstr($line, ';', true);
-            if ($account === false || isset($seen[$account])) {
-                continue;
-            }
-            $seen[$account] = true;
-            self::put($out, $line);
-        }
-        fclose($in);
-        fclose($out);
-        unlink($directory . '/debtors.part');
-    }
-
-    private static function debtorLine(string $account, DatevDocument $document): string
-    {
-        $fields = [$account, $document->customerName, $document->address['street'] ?? '', $document->address['zipcode'] ?? '', $document->address['city'] ?? '', $document->billingCountry, $document->vatId, $document->address['email'] ?? ''];
-        $fields = array_map(static fn (string $value): string => '"' . str_replace('"', '""', ExtfFormat::cleanText($value)) . '"', $fields);
-        $fields[0] = $account;
-
-        return ExtfFormat::encode(implode(';', $fields));
+        $xmlPath = $this->directory . '/' . $runId . '/document-' . $number . '.xml';
+        DocumentPackage::writeDocumentXml($xmlPath, $this->packageDocuments($runId, $number), new DateTimeImmutable());
+        $zip = $this->zip($runId, $number);
+        $zip->addFile($xmlPath, DocumentPackage::FILE);
+        $zip->close();
+        @unlink($xmlPath);
     }
 
     /**
-     * Copies the PDF of a document into a temporary file and adds it to the ZIP file (written when the ZIP file is
-     * closed at the end of the step). Returns the temporary file.
+     * Files of a package, a block at a time.
+     *
+     * @return Generator<array{guid: string, file: string}>
      */
-    private function addPdf(ZipArchive $zip, int $runId, DatevDocument $document): ?string
+    private function packageDocuments(int $runId, int $number): Generator
+    {
+        $last = -1;
+        do {
+            $rows = $this->connection->fetchAllAssociative(
+                'SELECT document_id, guid, file_name FROM ' . self::RUN_FILES . ' WHERE run_id = ? AND package = ? AND document_id > ? ORDER BY document_id LIMIT ' . self::BLOCK,
+                [$runId, $number, $last]
+            );
+            foreach ($rows as $row) {
+                $last = (int) $row['document_id'];
+                yield ['guid' => (string) $row['guid'], 'file' => (string) $row['file_name']];
+            }
+        } while (\count($rows) === self::BLOCK);
+    }
+
+    /**
+     * Customer master data in the DATEV format "Debitoren/Kreditoren", one row per account of the run; with the
+     * setting "only new or changed" without accounts delivered unchanged by an earlier final export.
+     *
+     * @param array<string, mixed> $run
+     *
+     * @return array{0: int, 1: int} rows written, accounts left out as unchanged
+     */
+    private function writeDebtors(int $runId, array $run, DatevSettings $settings): array
+    {
+        $from = new DateTimeImmutable((string) $run['period_from']);
+        [$month, $day] = $settings->fiscalYearStartParts();
+        $header = new ExtfHeader(
+            consultantNumber: $settings->consultantNumber,
+            clientNumber: $settings->clientNumber,
+            fiscalYearStart: ExtfFormat::fiscalYearStartFor($from, $month, $day),
+            accountLength: $settings->accountLength,
+            from: $from,
+            to: new DateTimeImmutable((string) $run['period_to']),
+            label: '',
+            chart: $settings->chart,
+        );
+        $out = $this->open($runId, 'debitoren.csv', 'wb');
+        $written = 0;
+        $unchanged = 0;
+        try {
+            self::put($out, ExtfFormat::encode(DebtorFormat::headerRow($header)));
+            self::put($out, ExtfFormat::encode(DebtorFormat::columnRow()));
+            $last = '';
+            do {
+                $rows = $this->connection->fetchAllAssociative(
+                    'SELECT r.account, r.data, r.hash, d.hash AS exported_hash FROM ' . self::RUN_DEBTORS . ' r
+                     LEFT JOIN ' . self::DEBTORS . ' d ON d.account = r.account
+                     WHERE r.run_id = ? AND r.account > ? ORDER BY r.account LIMIT ' . self::BLOCK,
+                    [$runId, $last]
+                );
+                foreach ($rows as $row) {
+                    $last = (string) $row['account'];
+                    if ($settings->debtorsOnlyChanged && $row['exported_hash'] === $row['hash']) {
+                        ++$unchanged;
+                        continue;
+                    }
+                    self::put($out, ExtfFormat::encode(DebtorFormat::dataRow(Debtor::fromArray(self::decode($row['data'])))));
+                    ++$written;
+                }
+            } while (\count($rows) === self::BLOCK);
+        } finally {
+            fclose($out);
+        }
+        if ($written === 0) {
+            unlink($this->directory . '/' . $runId . '/debitoren.csv');
+        }
+
+        return [$written, $unchanged];
+    }
+
+    /**
+     * Copies the PDF of a document into a temporary file and adds it to the ZIP file of the current package (written
+     * when the ZIP file is closed at the end of the step); a new package when the current one is full. The document
+     * gets its GUID. Returns the temporary file and the GUID, or null with a warning.
+     *
+     * @param array<int, ZipArchive>                     $zips
+     * @param array{number: int, count: int, bytes: int} $package
+     * @param list<string>                               $warnings
+     *
+     * @return array{temp: string, guid: string}|null
+     */
+    private function addPdf(array &$zips, array &$package, int $runId, DatevDocument $document, array &$warnings): ?array
     {
         $hash = (string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$document->id]);
         $path = sprintf('documents/%s.pdf', basename($hash));
+        $temp = $this->directory . '/' . $runId . '/pdf-' . $document->id . '.tmp';
         try {
             if ($hash === '' || !$this->privateFiles->fileExists($path)) {
+                $warnings[] = 'PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.';
+
                 return null;
             }
-            $temp = $this->directory . '/' . $runId . '/pdf-' . $document->id . '.tmp';
             $source = $this->privateFiles->readStream($path);
             $target = fopen($temp, 'wb');
             if ($target === false) {
-                return null;
+                throw new RuntimeException('Temporary file could not be opened.');
             }
             stream_copy_to_stream($source, $target);
             fclose($target);
             fclose($source);
-            $name = ExtfFormat::cleanNumber($document->number);
-            $zip->addFile($temp, ($name !== '' ? $name : 'Beleg-' . $document->id) . '_' . $document->id . '.pdf');
-
-            return $temp;
         } catch (Throwable $exception) {
-            $this->logger->warning('DATEV export: PDF of a document could not be added.', ['document' => $document->id, 'exception' => $exception]);
+            $this->logger->warning('DATEV export: PDF of a document could not be read.', ['document' => $document->id, 'exception' => $exception]);
+            @unlink($temp);
+            $warnings[] = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
 
             return null;
         }
+        $size = (int) filesize($temp);
+        if ($size > DocumentPackage::MAX_FILE_BYTES) {
+            @unlink($temp);
+            $warnings[] = 'PDF größer als 20 MB (Grenze von DATEV); der Beleg steht ohne Bild im Export.';
+
+            return null;
+        }
+        if (!DocumentPackage::fits($package['count'], $package['bytes'], $size)) {
+            $package = ['number' => $package['number'] + 1, 'count' => 0, 'bytes' => 0];
+        }
+        $guid = $this->guidFor($document->id);
+        $file = DocumentPackage::fileName($document->type, $document->number, $document->id);
+        $zips[$package['number']] ??= $this->zip($runId, $package['number']);
+        $zips[$package['number']]->addFile($temp, $file);
+        $this->connection->executeStatement(
+            'INSERT INTO ' . self::RUN_FILES . ' (run_id, document_id, package, file_name, guid) VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE package = VALUES(package), file_name = VALUES(file_name), guid = VALUES(guid)',
+            [$runId, $document->id, $package['number'], $file, $guid]
+        );
+        ++$package['count'];
+        $package['bytes'] += $size;
+
+        return ['temp' => $temp, 'guid' => $guid];
     }
 
-    private function zip(int $runId): ZipArchive
+    /**
+     * GUID of a document; created once and kept, so a document exported again keeps its link in DATEV.
+     */
+    private function guidFor(int $documentId): string
+    {
+        $this->connection->executeStatement(
+            'INSERT IGNORE INTO ' . self::GUIDS . ' (document_id, guid, created_at) VALUES (?, ?, ?)',
+            [$documentId, DocumentPackage::newGuid(), self::now()]
+        );
+
+        return (string) $this->connection->fetchOne('SELECT guid FROM ' . self::GUIDS . ' WHERE document_id = ?', [$documentId]);
+    }
+
+    private static function packageFile(int $number): string
+    {
+        return 'belege-' . $number . '.zip';
+    }
+
+    private function zip(int $runId, int $number): ZipArchive
     {
         $zip = new ZipArchive();
-        if ($zip->open($this->directory . '/' . $runId . '/belege.zip', ZipArchive::CREATE) !== true) {
+        if ($zip->open($this->directory . '/' . $runId . '/' . self::packageFile($number), ZipArchive::CREATE) !== true) {
             throw new RuntimeException('ZIP file of the DATEV export could not be opened.');
         }
 
@@ -789,11 +953,11 @@ class DatevRuns
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => []];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0]];
     }
 
     /**

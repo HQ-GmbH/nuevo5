@@ -314,6 +314,7 @@ onBeforeUnmount(() => {
               <div class="d-flex flex-wrap ga-2">
                 <v-btn v-for="file in run.files" :key="file.key" :href="fileUrl(run, file.key)" :prepend-icon="mdiDownload" variant="tonal" :aria-label="t('datev.export.download', { name: file.name })">{{ file.name }}</v-btn>
               </div>
+              <p v-if="run.options.debtors && run.summary.debtors" class="text-body-2 mt-2">{{ t('datev.export.debtorCount', { written: run.summary.debtors.written, unchanged: run.summary.debtors.unchanged }) }}</p>
             </template>
           </template>
         </v-card-text>

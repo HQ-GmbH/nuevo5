@@ -18,15 +18,15 @@ import {
   switchChart,
 } from '../src/datev';
 
-function entry(account: string, taxKey = '', verify = false): DefaultAccount {
-  return { account, taxKey, label: 'Label', source: 'Quelle', verify, note: '' };
+function entry(account: string, taxKey = ''): DefaultAccount {
+  return { account, taxKey, label: 'Label', source: 'Quelle', note: '' };
 }
 
 const SKR03: Record<string, DefaultAccount> = {
   'revenue.domestic.19': entry('8400'),
   'revenue.domestic.7': entry('8300'),
   'revenue.oss': entry('8320', '10'),
-  'voucher.singlePurpose': entry('', '', true),
+  'voucher.singlePurpose': entry(''),
 };
 const SKR04: Record<string, DefaultAccount> = {
   'revenue.domestic.19': entry('4400'),
@@ -38,9 +38,9 @@ function settings(accounts: DatevSettings['accounts'], accountLength = 4): Datev
   return {
     active: true, consultantNumber: '', clientNumber: '', fiscalYearStart: '01-01', accountLength, chart: 'SKR03', dictationCode: '', batchLabel: '',
     debtorMode: 'collective', collectiveDebtor: '', debtorsByCountry: {}, debtorsByCustomerGroup: {}, debtorSource: 'customerNumber',
-    debtorFrom: '10000', debtorTo: '69999', accounts, creditNotes: 'reduction', multiPurposeVouchers: [], singlePurposeVouchers: [],
+    debtorFrom: '10000', debtorTo: '69999', accounts, creditNotes: 'revenue', multiPurposeVouchers: [], singlePurposeVouchers: [],
     taxFreeVouchersMultiPurpose: false, serviceDate: false, includePdfs: true, includeDebtors: false, ossThreshold: 10000, ossWarnPercent: 80,
-    ossVoluntary: false, retentionDays: 30,
+    ossVoluntary: false, retentionDays: 30, debtorsOnlyChanged: true, debtorBankAccount: false, documentLinks: true,
   };
 }
 

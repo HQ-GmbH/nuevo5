@@ -39,12 +39,14 @@ export interface DatevSettings {
   ossWarnPercent: number;
   ossVoluntary: boolean;
   retentionDays: number;
+  debtorsOnlyChanged: boolean;
+  debtorBankAccount: boolean;
+  documentLinks: boolean;
 }
 
 export interface DefaultAccount extends AccountEntry {
   label: string;
   source: string;
-  verify: boolean;
   note: string;
 }
 
@@ -127,7 +129,7 @@ export interface DatevRun {
   finishedAt: string | null;
   total: number;
   processed: number;
-  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number; gaps?: { type: string; from: number; to: number }[] };
+  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number; gaps?: { type: string; from: number; to: number }[]; debtors?: { written: number; unchanged: number } };
   files: { key: 'extf' | 'pdfs' | 'debtors'; name: string; type: string; size: number; sha256: string }[];
   message: string | null;
   exportId: number | null;

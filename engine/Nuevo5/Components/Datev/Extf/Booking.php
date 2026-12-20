@@ -62,7 +62,18 @@ final class Booking
         public readonly string $euCountryVatId = '',
         public readonly ?float $euRate = null,
         public readonly ?DateTimeImmutable $serviceDate = null,
+        // Field 20 "Beleglink", e.g. BEDI "<GUID>" for a document image in DATEV Unternehmen online
+        public readonly string $documentLink = '',
     ) {
+    }
+
+    public function withDocumentLink(string $link): self
+    {
+        return new self(
+            $this->amountCents, $this->debitCredit, $this->currency, $this->account, $this->contraAccount, $this->taxKey,
+            $this->documentDate, $this->documentNumber, $this->text, $this->rate, $this->baseAmountCents,
+            $this->euCountryVatId, $this->euRate, $this->serviceDate, $link,
+        );
     }
 
     /**
@@ -85,6 +96,7 @@ final class Booking
             'euCountryVatId' => $this->euCountryVatId,
             'euRate' => $this->euRate,
             'serviceDate' => $this->serviceDate?->format('Y-m-d'),
+            'documentLink' => $this->documentLink,
         ];
     }
 
@@ -111,6 +123,7 @@ final class Booking
             (string) ($data['euCountryVatId'] ?? ''),
             isset($data['euRate']) ? (float) $data['euRate'] : null,
             $service === false ? null : $service,
+            (string) ($data['documentLink'] ?? ''),
         );
     }
 }

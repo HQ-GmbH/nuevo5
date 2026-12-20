@@ -33,6 +33,7 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use ZipArchive;
 
 /**
  * Background runs of the DATEV export with documents of test orders: preview, trial export with files, final export
@@ -124,6 +125,11 @@ class DatevRunsTest extends TestCase
         static::assertStringContainsString('"Probe Ausgangsrechnungen Shop"', $extf);
         static::assertSame(4, substr_count($extf, "\r\n"));
         static::assertStringContainsString('119,00;"S";"EUR";;;;10000;8400;;1002;', $extf);
+        $debtors = (string) file_get_contents($runs->file($trial['id'], 'debtors')['path']);
+        static::assertStringStartsWith('"EXTF";700;16;"Debitoren/Kreditoren";5;', $debtors);
+        static::assertStringContainsString(';"03";;;"";""' . "\r\n", $debtors);
+        static::assertStringStartsWith('10000;;;;;"Sammeldebitor";"0";"Sammeldebitor";', explode("\r\n", $debtors)[2], 'Collective account: one row with its name');
+        static::assertSame(['written' => 1, 'unchanged' => 0], $trial['summary']['debtors']);
         static::assertNull((new DatevLock($this->connection))->exportOf($first));
 
         // Final export: locks both documents in one go
@@ -197,6 +203,51 @@ class DatevRunsTest extends TestCase
 
         $this->store->save(DatevSettings::fromStored(['active' => false] + $this->store->load()->toArray()), 'Test');
         $this->assertRefused('inactive', fn () => $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+    }
+
+    public function testDocumentPackageAndChangedDebtorsOnly(): void
+    {
+        $files = $this->getContainer()->get('shopware.filesystem.private');
+        $hash = 'n5dvtest' . bin2hex(random_bytes(8));
+        $files->write('documents/' . $hash . '.pdf', '%PDF-1.4 test');
+        try {
+            $document = $this->insertInvoice('A', '2020-02-10', 11900);
+            $this->connection->update('s_order_documents', ['hash' => $hash], ['id' => $document]);
+            $this->insertInvoice('B', '2020-02-11', 11900);
+            $runs = $this->runs();
+
+            $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test'));
+            static::assertSame(['extf', 'pdfs', 'debtors'], array_column($trial['files'], 'key'));
+            static::assertSame(1, $trial['summary']['states']['warning'], 'The document without PDF has a warning');
+            $guid = (string) $this->connection->fetchOne('SELECT guid FROM ' . DatevRuns::GUIDS . ' WHERE document_id = ?', [$document]);
+            static::assertMatchesRegularExpression('/^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/', $guid);
+
+            $zip = new ZipArchive();
+            static::assertTrue($zip->open($runs->file($trial['id'], 'pdfs')['path']));
+            $xml = (string) $zip->getFromName('document.xml');
+            $name = 'RE_' . $this->number('A') . '_' . $document . '.pdf';
+            static::assertSame('%PDF-1.4 test', $zip->getFromName($name));
+            static::assertSame(2, $zip->numFiles, 'Only the PDF and document.xml, no sub-folders');
+            $zip->close();
+            static::assertStringContainsString('<archive xmlns="http://xml.datev.de/bedi/tps/document/v06.0"', $xml);
+            static::assertStringContainsString('<document guid="' . $guid . '">', $xml);
+            static::assertStringContainsString('<extension xsi:type="File" name="' . $name . '"/>', $xml);
+
+            $extf = (string) file_get_contents($runs->file($trial['id'], 'extf')['path']);
+            static::assertStringContainsString('"BEDI ""' . $guid . '"""', $extf);
+
+            // The final export delivers the account; the next export of the same customer account leaves it out
+            $final = $this->complete($runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test'));
+            static::assertSame('done', $final['status'], (string) $final['message']);
+            static::assertSame(['written' => 1, 'unchanged' => 0], $final['summary']['debtors']);
+            static::assertSame($guid, (string) $this->connection->fetchOne('SELECT guid FROM ' . DatevRuns::GUIDS . ' WHERE document_id = ?', [$document]), 'The GUID stays');
+            $this->insertInvoice('C', '2020-02-25', 5950);
+            $next = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, true, null, 'Test'));
+            static::assertSame(['written' => 0, 'unchanged' => 1], $next['summary']['debtors']);
+            static::assertSame(['extf'], array_column($next['files'], 'key'));
+        } finally {
+            $files->delete('documents/' . $hash . '.pdf');
+        }
     }
 
     public function testGapsInTheNumbers(): void

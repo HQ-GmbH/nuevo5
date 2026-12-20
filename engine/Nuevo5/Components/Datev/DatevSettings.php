@@ -52,7 +52,7 @@ final class DatevSettings
         'batchLabel', 'debtorMode', 'collectiveDebtor', 'debtorsByCountry', 'debtorsByCustomerGroup', 'debtorSource',
         'debtorFrom', 'debtorTo', 'accounts', 'creditNotes', 'multiPurposeVouchers', 'singlePurposeVouchers',
         'taxFreeVouchersMultiPurpose', 'serviceDate', 'includePdfs', 'includeDebtors', 'ossThreshold', 'ossWarnPercent',
-        'ossVoluntary', 'retentionDays',
+        'ossVoluntary', 'retentionDays', 'debtorsOnlyChanged', 'debtorBankAccount', 'documentLinks',
     ];
 
     private const MAX_LIST = 200;
@@ -83,7 +83,7 @@ final class DatevSettings
         public readonly string $debtorFrom = '10000',
         public readonly string $debtorTo = '69999',
         public readonly array $accounts = [],
-        public readonly string $creditNotes = self::CREDIT_NOTES_REDUCTION,
+        public readonly string $creditNotes = self::CREDIT_NOTES_REVENUE,
         public readonly array $multiPurposeVouchers = [],
         public readonly array $singlePurposeVouchers = [],
         public readonly bool $taxFreeVouchersMultiPurpose = false,
@@ -94,6 +94,12 @@ final class DatevSettings
         public readonly int $ossWarnPercent = 80,
         public readonly bool $ossVoluntary = false,
         public readonly int $retentionDays = 30,
+        // Customer master data (DATEV format "Debitoren/Kreditoren"): only accounts new or changed since the last final export
+        public readonly bool $debtorsOnlyChanged = true,
+        // Customer master data with the IBAN of the customer (if known; data protection: default off)
+        public readonly bool $debtorBankAccount = false,
+        // Document images as DATEV document package with a document link ("Beleglink", field 20) in the booking batch
+        public readonly bool $documentLinks = true,
     ) {
     }
 
@@ -191,7 +197,7 @@ final class DatevSettings
             }
         }
 
-        foreach (['active', 'taxFreeVouchersMultiPurpose', 'serviceDate', 'includePdfs', 'includeDebtors', 'ossVoluntary'] as $field) {
+        foreach (['active', 'taxFreeVouchersMultiPurpose', 'serviceDate', 'includePdfs', 'includeDebtors', 'ossVoluntary', 'debtorsOnlyChanged', 'debtorBankAccount', 'documentLinks'] as $field) {
             if (\array_key_exists($field, $input)) {
                 if (\is_bool($input[$field])) {
                     $data[$field] = $input[$field];
@@ -298,6 +304,9 @@ final class DatevSettings
             (int) $data['ossWarnPercent'],
             (bool) $data['ossVoluntary'],
             (int) $data['retentionDays'],
+            (bool) $data['debtorsOnlyChanged'],
+            (bool) $data['debtorBankAccount'],
+            (bool) $data['documentLinks'],
         );
 
         return [$settings, array_merge($errors, self::checkLengths($settings, $input))];

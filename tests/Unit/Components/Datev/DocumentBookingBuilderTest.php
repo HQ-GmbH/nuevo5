@@ -75,13 +75,13 @@ class DocumentBookingBuilderTest extends TestCase
     public function testCreditNoteAndCancellation(string $chart, array $accounts): void
     {
         $credit = $this->build(self::document(type: DatevDocument::TYPE_CREDIT, positions: [self::position(100.0, 19)], amountCents: 11900), self::settings($chart));
-        static::assertSame([['11900', 'H', $accounts['credit19'], '']], self::rows($credit));
+        static::assertSame([['11900', 'H', $accounts['goods19'], '']], self::rows($credit), 'Default: credit notes reduce the revenue account of the invoice');
 
-        $asRevenue = $this->build(
+        $asReduction = $this->build(
             self::document(type: DatevDocument::TYPE_CREDIT, positions: [self::position(100.0, 19)], amountCents: 11900),
-            self::settings($chart, ['creditNotes' => DatevSettings::CREDIT_NOTES_REVENUE])
+            self::settings($chart, ['creditNotes' => DatevSettings::CREDIT_NOTES_REDUCTION])
         );
-        static::assertSame([['11900', 'H', $accounts['goods19'], '']], self::rows($asRevenue));
+        static::assertSame([['11900', 'H', $accounts['credit19'], '']], self::rows($asReduction));
 
         $cancellation = $this->build(self::document(type: DatevDocument::TYPE_CANCELLATION, positions: [self::position(100.0, 19)], amountCents: 11900, sharesInvoiceNumber: true), self::settings($chart));
         static::assertSame([['11900', 'H', $accounts['goods19'], '']], self::rows($cancellation), 'Stornorechnung reverses the invoice');

@@ -65,7 +65,7 @@ final class DatevDocument
         public readonly string $baseCurrency = 'EUR',
         // Cancellation invoice with the number of the cancelled invoice (shops without the e-invoice, R3)
         public readonly bool $sharesInvoiceNumber = false,
-        // Billing address for the list of customers: street, zipcode, city, email
+        // Billing address for the customer master data: street, zipcode, city, email, company, firstname, lastname, paymentId
         public readonly array $address = [],
     ) {
     }

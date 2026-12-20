@@ -39,7 +39,7 @@ class DatevSettingsTest extends TestCase
                 static::assertMatchesRegularExpression('/^[1-9][0-9]{3}$/', $default['account'], $slot);
                 static::assertNotSame('', $default['label'], $slot);
             } else {
-                static::assertTrue($default['verify'], $slot . ' without a standard account must say so');
+                static::assertNotSame('', $default['note'], $slot . ' without a standard account must say so');
             }
             static::assertStringContainsString('Art.-Nr. 11174', $default['source']);
             static::assertStringContainsString('Art.-Nr. 11175', $skr04[$slot]['source']);

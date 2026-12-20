@@ -6344,8 +6344,8 @@ paths:
       summary: DATEV settings with the defaults of SKR 03 and SKR 04
       description: >-
         Needs the privilege datev/read. defaults lists per chart and account slot the account, the tax key (BU), the
-        label, the source (DATEV chart of accounts 2026, Art.-Nr. 11174/11175, page) and verify (true where the default
-        is not settled and has to be checked with the tax adviser).
+        label, the source (DATEV chart of accounts 2026, Art.-Nr. 11174/11175, page) and a note. All accounts are
+        suggestions; an empty account means that the chart has no standard account for the slot.
       responses:
         '200':
           description: Settings
@@ -6522,8 +6522,8 @@ paths:
                 kind: {type: string, enum: [preview, trial, final]}
                 from: {type: string, format: date}
                 to: {type: string, format: date}
-                pdfs: {type: boolean, description: 'ZIP of the PDFs (default from the settings)'}
-                debtors: {type: boolean, description: 'list of customers (default from the settings)'}
+                pdfs: {type: boolean, description: 'PDFs as DATEV document package (ZIP with document.xml; default from the settings)'}
+                debtors: {type: boolean, description: 'customer master data in the DATEV format "Debitoren/Kreditoren" (default from the settings)'}
       responses:
         '201':
           description: The new run
@@ -6658,7 +6658,7 @@ paths:
         after it was deleted.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: file, in: path, required: true, schema: {type: string, enum: [extf, pdfs, debtors]}}
+        - {name: file, in: path, required: true, schema: {type: string, pattern: '^(extf|pdfs(_[1-9][0-9]{0,3})?|debtors)$'}}
       responses:
         '200':
           description: The file as attachment
@@ -8453,7 +8453,6 @@ components:
                 taxKey: {type: string}
                 label: {type: string}
                 source: {type: string}
-                verify: {type: boolean}
                 note: {type: string}
         sources: {type: object, additionalProperties: {type: string}}
         slots: {type: object, additionalProperties: true}
@@ -8543,12 +8542,18 @@ components:
                   type: {type: string}
                   from: {type: integer}
                   to: {type: integer}
+            debtors:
+              type: object
+              description: customer accounts written to the file "Debitoren/Kreditoren" and left out as unchanged
+              properties:
+                written: {type: integer}
+                unchanged: {type: integer}
         files:
           type: array
           items:
             type: object
             properties:
-              key: {type: string, enum: [extf, pdfs, debtors]}
+              key: {type: string, description: 'extf, pdfs (further packages pdfs_2, pdfs_3, …), debtors'}
               name: {type: string}
               type: {type: string}
               size: {type: integer}
