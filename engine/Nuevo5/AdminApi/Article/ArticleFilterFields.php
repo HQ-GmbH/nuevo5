@@ -85,6 +85,17 @@ final class ArticleFilterFields
     }
 
     /**
+     * Free text fields of s_articles_attributes shown in the backend (descriptions of AttributeForm::describe(), labels
+     * in the language of $locale); also the optional columns of the list (C3c13).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function attributeFields(mixed $locale = null): array
+    {
+        return $this->attributeForm->describe(self::ATTRIBUTE_TABLE, $locale)['fields'];
+    }
+
+    /**
      * Base query of the filter: one row per variant with its article and tax rate.
      */
     public function variantQuery(): QueryBuilder

@@ -179,7 +179,10 @@ final class AttributeForm
         $this->dataPersister->persist($data, $table, $foreignKey);
     }
 
-    private static function fromDatabase(string $type, mixed $value): mixed
+    /**
+     * Value of a column as stored, in the form of the Admin API (see above); also used by lists (C3c13).
+     */
+    public static function fromDatabase(string $type, mixed $value): mixed
     {
         if ($type === ConfigFieldMapper::TYPE_BOOLEAN) {
             return $value !== null && (bool) $value;

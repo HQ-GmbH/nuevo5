@@ -41,7 +41,7 @@ final class ListColumn
     ];
 
     /**
-     * @param string            $name       name in the API, e.g. "installedAt"
+     * @param string            $name       name in the API, e.g. "installedAt" or "attr.attr1"
      * @param string            $expression SQL expression, e.g. "p.installation_date"
      * @param string|null       $exists     "FROM … WHERE …" of a sub-select linked to the row, e.g.
      *                                      "FROM s_order_details d WHERE d.orderID = o.id"
@@ -66,8 +66,9 @@ final class ListColumn
         if ($exists !== null && $sortable) {
             throw new InvalidArgumentException(sprintf('Column "%s" belongs to other rows and cannot be sortable.', $name));
         }
-        if (preg_match('/^[a-z][A-Za-z0-9]*$/', $name) !== 1) {
-            throw new InvalidArgumentException(sprintf('Column name "%s" must be camelCase letters and digits.', $name));
+        // camelCase, optionally with the name of a database column after a dot (free text fields: "attr.<column>")
+        if (preg_match('/^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]{1,64})?$/', $name) !== 1) {
+            throw new InvalidArgumentException(sprintf('Column name "%s" must be camelCase letters and digits, optionally followed by a dot and a column name.', $name));
         }
     }
 
