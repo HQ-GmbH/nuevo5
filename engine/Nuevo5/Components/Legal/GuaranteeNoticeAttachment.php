@@ -143,6 +143,8 @@ class GuaranteeNoticeAttachment
                 'mimeType' => 'application/pdf',
             ];
 
+            // Plugins may return anything: checked below
+            /** @var mixed $attachment */
             $attachment = $this->events->filter(self::EVENT_FILTER_ATTACHMENT, $attachment, $arguments);
         } catch (Throwable $e) {
             $this->logger->error('Guarantee notice PDF for order ' . $orderNumber . ' could not be created: ' . $e->getMessage(), ['exception' => $e]);
