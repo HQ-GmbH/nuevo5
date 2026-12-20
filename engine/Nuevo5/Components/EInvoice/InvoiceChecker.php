@@ -141,7 +141,7 @@ final class InvoiceChecker
         $paymentMeans = $invoice->paymentMeans;
         if (!\in_array($paymentMeans->code, PaymentMeans::SUPPORTED, true)) {
             $errors[] = sprintf(
-                'Zahlungsart-Code „%s“ wird nicht unterstützt (BT-81); möglich sind %s. Einstellung „Zahlungsarten (BT-81)“ der E-Rechnung prüfen.',
+                'Zahlungsart-Code „%s“ wird nicht unterstützt (BT-81); möglich sind %s. Bitte das Plugin der Zahlungsart prüfen (Ereignis Nuevo5_EInvoice_PaymentMeans).',
                 mb_substr($paymentMeans->code, 0, 10),
                 implode(', ', PaymentMeans::SUPPORTED)
             );

@@ -23,8 +23,9 @@ use Enlight_Event_EventManager;
 
 /**
  * Determines the payment instructions (BG-16) of the e-invoice of an order:
- * - payment means type code (BT-81) by the payment method of the order and the setting "nuevo5EInvoicePaymentMeans"
- *   (EInvoiceSettings::paymentMeansCode), payment means text (BT-82) = name of the payment method;
+ * - payment means type code (BT-81) from the free text field ATTRIBUTE of the payment method of the order
+ *   (s_core_paymentmeans_attributes, selection list in Settings > Payment methods, migration 3165); empty or
+ *   unknown: SEPA credit transfer (58) as before; payment means text (BT-82) = name of the payment method;
  * - for SEPA direct debit (59) the data of BG-19 as the core plugin PaymentMethods stores them: mandate reference
  *   (BT-89) = order number (as in the SEPA mandate of the core, template frontend/plugins/sepa/email.tpl), creditor
  *   identifier (BT-90) from the settings, debited account (BT-91) = IBAN from s_core_payment_instance of the order,
@@ -32,18 +33,25 @@ use Enlight_Event_EventManager;
  * Credit notes and cancellation invoices never get direct debit: the seller pays back, so 59 becomes 58 there (the
  * code of all e-invoices before 20.12.2026).
  *
- * Plugins (e.g. PayPal or other payment providers) can assign a code in the setting by the technical name of their
- * payment method or change the result with the filter event EVENT. The IBAN is personal data: it is only written
- * into the XML and never logged.
+ * Plugins (e.g. PayPal or other payment providers) set the free text field of their payment method (e.g. at their
+ * installation) or change the result with the filter event EVENT, which runs after the free text field; the result
+ * goes through the same checks (InvoiceChecker). The IBAN is personal data: it is only written into the XML and never
+ * logged.
  */
 class PaymentMeansResolver
 {
     /**
      * Filter event. Value: array with the keys "code", "text", "mandateReference", "creditorId" and "debitedIban"
-     * (strings). Arguments: "subject" (this resolver), "order" (row of s_order), "payment" (row of
-     * s_core_paymentmeans or empty), "settings" (EInvoiceSettings), "creditNote" (bool).
+     * (strings), already filled from the free text field. Arguments: "subject" (this resolver), "order" (row of
+     * s_order), "payment" (id, name, description and e_invoice_payment_means of the payment method, or empty),
+     * "settings" (EInvoiceSettings), "creditNote" (bool).
      */
     public const EVENT = 'Nuevo5_EInvoice_PaymentMeans';
+
+    /**
+     * Free text field of the payment methods (s_core_paymentmeans_attributes) with the code (PaymentMeans::SUPPORTED)
+     */
+    public const ATTRIBUTE = 'nuevo5_e_invoice_payment_means';
 
     public function __construct(
         private readonly Connection $connection,
@@ -58,11 +66,17 @@ class PaymentMeansResolver
     {
         $paymentId = (int) ($order['paymentID'] ?? 0);
         $payment = $paymentId > 0
-            ? $this->connection->fetchAssociative('SELECT id, name, description FROM s_core_paymentmeans WHERE id = ?', [$paymentId])
+            ? $this->connection->fetchAssociative(
+                'SELECT p.id, p.name, p.description, a.' . self::ATTRIBUTE . ' AS e_invoice_payment_means
+                 FROM s_core_paymentmeans p
+                 LEFT JOIN s_core_paymentmeans_attributes a ON a.paymentmeanID = p.id
+                 WHERE p.id = ?',
+                [$paymentId]
+            )
             : false;
         $payment = $payment === false ? [] : $payment;
 
-        $code = $settings->paymentMeansCode((string) ($payment['name'] ?? ''));
+        $code = self::codeOf($payment['e_invoice_payment_means'] ?? null);
         if ($creditNote && $code === PaymentMeans::SEPA_DIRECT_DEBIT) {
             $code = PaymentMeans::SEPA_CREDIT_TRANSFER;
         }
@@ -95,6 +109,17 @@ class PaymentMeansResolver
             creditorId: self::compact($data['creditorId'] ?? ''),
             debitedIban: self::compact($data['debitedIban'] ?? ''),
         );
+    }
+
+    /**
+     * Code of the free text field of a payment method: a supported code (PaymentMeans::SUPPORTED, case and spaces
+     * ignored), otherwise (empty, unknown) SEPA credit transfer (58) as before.
+     */
+    public static function codeOf(mixed $value): string
+    {
+        $code = strtoupper(self::text($value));
+
+        return \in_array($code, PaymentMeans::SUPPORTED, true) ? $code : PaymentMeans::SEPA_CREDIT_TRANSFER;
     }
 
     /**

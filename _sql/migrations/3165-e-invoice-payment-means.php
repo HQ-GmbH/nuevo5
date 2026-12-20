@@ -17,61 +17,109 @@
 use Shopware\Components\Migrations\AbstractMigration;
 
 /**
- * E-invoice, payment means (Roadmap R3, Nuevo5\Components\EInvoice\PaymentMeansResolver), adds to the form
- * "E-Rechnung" of migration 3090:
- * - "Zahlungsarten (BT-81)": payment means type code (UNTDID 4461) by technical name of the payment method, one per
- *   line; default for the payment methods of the core (prepayment and invoice: SEPA credit transfer 58, sepa and
- *   debit: SEPA direct debit 59, cash on delivery: in cash 10). Payment methods not listed get 58 as before.
- * - "Gläubiger-Identifikationsnummer" for SEPA direct debit (BT-90); empty: the setting "sepaSellerId" of the SEPA
- *   configuration of the core.
+ * E-invoice, payment means (Roadmap R3, Nuevo5\Components\EInvoice\PaymentMeansResolver):
+ * - free text field of the payment methods (s_core_paymentmeans_attributes.nuevo5_e_invoice_payment_means, selection
+ *   list) with the payment means type code (BT-81, UNTDID 4461) of the e-invoice; shown in Settings > Payment methods,
+ *   tab of the free text fields. Empty: SEPA credit transfer (58) as before. Defaults for the payment methods of the
+ *   core, existing values are kept: prepayment and invoice 58, sepa and debit 59 (SEPA direct debit), cash 10.
+ * - setting "Gläubiger-Identifikationsnummer" in the form "E-Rechnung" of migration 3090 for SEPA direct debit
+ *   (BT-90); empty: the setting "sepaSellerId" of the SEPA configuration of the core.
  * The e-invoice itself stays disabled by default (migration 3090).
  */
 class Migrations_Migration3165 extends AbstractMigration
 {
-    public const DEFAULT_PAYMENT_MEANS = "prepayment=58\ninvoice=58\nsepa=59\ndebit=59\ncash=10";
+    public const COLUMN = 'nuevo5_e_invoice_payment_means';
 
-    // name, type, default value, position, German label, German description, English label, English description
-    private const ELEMENTS = [
-        ['nuevo5EInvoicePaymentMeans', 'textarea', self::DEFAULT_PAYMENT_MEANS, 162, 'Zahlungsarten (BT-81)',
-            'Code der Zahlungsart in der E-Rechnung (UNTDID 4461) je Zahlungsart, eine Zeile je Zahlungsart im Format „Name=Code“ (Name der Zahlungsart wie im Feld „Name“ unter Einstellungen > Zahlungsarten, z. B. „sepa=59“). Möglich: 58 SEPA-Überweisung, 30 Überweisung (nicht SEPA), 59 SEPA-Lastschrift (mit Mandatsreferenz = Bestellnummer, Gläubiger-ID und IBAN des Kunden aus den Zahlungsdaten der Bestellung), 10 Barzahlung (z. B. Nachnahme), 68 Online-Zahlungsdienst (z. B. PayPal), ZZZ sonstige vereinbarte Zahlungsart. Nicht aufgeführte Zahlungsarten: 58 auf die IBAN oben. Kartenzahlungen (48, 54, 55) werden nicht unterstützt. Gutschriften und Stornorechnungen erhalten statt 59 immer 58.',
-            'Payment methods (BT-81)',
-            'Payment means code in the e-invoice (UNTDID 4461) per payment method, one line per payment method as "name=code" (name of the payment method as in the field "Name" of the payment methods, e.g. "sepa=59"). Possible: 58 SEPA credit transfer, 30 credit transfer (not SEPA), 59 SEPA direct debit (mandate reference = order number, creditor identifier and IBAN of the customer from the payment data of the order), 10 in cash (e.g. cash on delivery), 68 online payment service (e.g. PayPal), ZZZ mutually defined. Payment methods not listed: 58 to the IBAN above. Card payments (48, 54, 55) are not supported. Credit notes and cancellation invoices always get 58 instead of 59.'],
-        ['nuevo5EInvoiceCreditorId', 'text', '', 164, 'Gläubiger-Identifikationsnummer',
-            'Für SEPA-Lastschrift (BT-90). Leer: Gläubiger-Identifikationsnummer der SEPA-Konfiguration (Grundeinstellungen > Storefront > SEPA-Konfiguration).',
-            'Creditor identifier',
-            'For SEPA direct debit (BT-90). Empty: creditor identifier of the SEPA configuration.'],
+    /**
+     * Values of the selection list (key = code); identical to PaymentMeans::SUPPORTED
+     */
+    public const CODES = [
+        '58' => '58 – SEPA-Überweisung',
+        '30' => '30 – Überweisung (nicht SEPA)',
+        '59' => '59 – SEPA-Lastschrift (Mandat, Gläubiger-ID, IBAN des Kunden)',
+        '10' => '10 – Barzahlung (z. B. Nachnahme)',
+        '68' => '68 – Online-Zahlungsdienst (z. B. PayPal)',
+        'ZZZ' => 'ZZZ – Sonstige vereinbarte Zahlungsart',
+    ];
+
+    /**
+     * Defaults for the payment methods of the core, by s_core_paymentmeans.name
+     */
+    public const DEFAULTS = [
+        'prepayment' => '58',
+        'invoice' => '58',
+        'sepa' => '59',
+        'debit' => '59',
+        'cash' => '10',
     ];
 
     public function up($modus)
     {
-        $this->addSql("SET @formId = (SELECT id FROM s_core_config_forms WHERE `name` = 'Nuevo5EInvoice' LIMIT 1)");
+        $exists = (int) $this->connection->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_core_paymentmeans_attributes' AND COLUMN_NAME = '" . self::COLUMN . "'"
+        )->fetchColumn();
+        if ($exists === 0) {
+            // Column type of free text fields of the type "combobox" (AttributeBundle TypeMapping)
+            $this->addSql('ALTER TABLE `s_core_paymentmeans_attributes` ADD `' . self::COLUMN . '` MEDIUMTEXT NULL DEFAULT NULL');
+        }
 
-        foreach (self::ELEMENTS as [$name, $type, $value, $position, $label, $description, $labelEn, $descriptionEn]) {
+        $store = [];
+        foreach (self::CODES as $code => $label) {
+            $store[] = ['key' => (string) $code, 'value' => $label];
+        }
+        $this->addSql(sprintf(
+            'INSERT INTO s_attribute_configuration
+                (`table_name`, `column_name`, `column_type`, `default_value`, `position`, `translatable`, `display_in_backend`, `custom`,
+                 `help_text`, `support_text`, `label`, `entity`, `array_store`, `readonly`)
+             SELECT %s, %s, %s, NULL, 100, 0, 1, 0, %s, %s, %s, NULL, %s, 0 FROM DUAL
+             WHERE NOT EXISTS (SELECT 1 FROM s_attribute_configuration WHERE table_name = %s AND column_name = %s)',
+            $this->connection->quote('s_core_paymentmeans_attributes'),
+            $this->connection->quote(self::COLUMN),
+            $this->connection->quote('combobox'),
+            $this->connection->quote('Code der Zahlungsart in der E-Rechnung (BT-81, UNTDID 4461). Leer: 58 SEPA-Überweisung auf die IBAN aus den Einstellungen der E-Rechnung. Bei 59 SEPA-Lastschrift: Mandatsreferenz = Bestellnummer, Gläubiger-ID aus den Einstellungen, IBAN des Kunden aus den Zahlungsdaten der Bestellung. Kartenzahlungen werden nicht unterstützt. Gutschriften und Stornorechnungen erhalten statt 59 immer 58.'),
+            $this->connection->quote('Nur wirksam, wenn die E-Rechnung eingeschaltet ist.'),
+            $this->connection->quote('E-Rechnung: Zahlungsart (BT-81)'),
+            $this->connection->quote(json_encode($store, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR)),
+            $this->connection->quote('s_core_paymentmeans_attributes'),
+            $this->connection->quote(self::COLUMN)
+        ));
+
+        // Defaults for the payment methods of the core; values set before are kept
+        foreach (self::DEFAULTS as $name => $code) {
             $this->addSql(sprintf(
-                'INSERT IGNORE INTO s_core_config_elements (`form_id`, `name`, `value`, `label`, `description`, `type`, `required`, `position`, `scope`, `options`)
-                 VALUES (@formId, %s, %s, %s, %s, %s, 0, %d, 1, NULL)',
-                $this->connection->quote($name),
-                $this->connection->quote(serialize($value)),
-                $this->connection->quote($label),
-                $this->connection->quote($description),
-                $this->connection->quote($type),
-                $position
-            ));
-            $this->addSql(sprintf(
-                'INSERT INTO s_core_config_element_translations (`element_id`, `locale_id`, `label`, `description`)
-                 SELECT e.id, l.id, %s, %s FROM s_core_config_elements e, s_core_locales l
-                 WHERE e.form_id = @formId AND e.name = %s AND l.locale = \'en_GB\'
-                 AND NOT EXISTS (SELECT 1 FROM s_core_config_element_translations t WHERE t.element_id = e.id AND t.locale_id = l.id)',
-                $this->connection->quote($labelEn),
-                $this->connection->quote($descriptionEn),
+                'INSERT INTO s_core_paymentmeans_attributes (`paymentmeanID`, `%1$s`)
+                 SELECT id, %2$s FROM s_core_paymentmeans WHERE `name` = %3$s
+                 ON DUPLICATE KEY UPDATE `%1$s` = IF(`%1$s` IS NULL OR `%1$s` = \'\', VALUES(`%1$s`), `%1$s`)',
+                self::COLUMN,
+                $this->connection->quote($code),
                 $this->connection->quote($name)
             ));
         }
 
+        $this->addSql("SET @formId = (SELECT id FROM s_core_config_forms WHERE `name` = 'Nuevo5EInvoice' LIMIT 1)");
+        $this->addSql(sprintf(
+            'INSERT IGNORE INTO s_core_config_elements (`form_id`, `name`, `value`, `label`, `description`, `type`, `required`, `position`, `scope`, `options`)
+             VALUES (@formId, %s, %s, %s, %s, %s, 0, 164, 1, NULL)',
+            $this->connection->quote('nuevo5EInvoiceCreditorId'),
+            $this->connection->quote(serialize('')),
+            $this->connection->quote('Gläubiger-Identifikationsnummer'),
+            $this->connection->quote('Für SEPA-Lastschrift (BT-90). Leer: Gläubiger-Identifikationsnummer der SEPA-Konfiguration (Grundeinstellungen > Storefront > SEPA-Konfiguration). Welche Zahlungsart als Lastschrift gilt, steht im Freitextfeld „E-Rechnung: Zahlungsart (BT-81)“ der Zahlungsart.'),
+            $this->connection->quote('text')
+        ));
+        $this->addSql(sprintf(
+            'INSERT INTO s_core_config_element_translations (`element_id`, `locale_id`, `label`, `description`)
+             SELECT e.id, l.id, %s, %s FROM s_core_config_elements e, s_core_locales l
+             WHERE e.form_id = @formId AND e.name = \'nuevo5EInvoiceCreditorId\' AND l.locale = \'en_GB\'
+             AND NOT EXISTS (SELECT 1 FROM s_core_config_element_translations t WHERE t.element_id = e.id AND t.locale_id = l.id)',
+            $this->connection->quote('Creditor identifier'),
+            $this->connection->quote('For SEPA direct debit (BT-90). Empty: creditor identifier of the SEPA configuration.')
+        ));
+
         // The IBAN is no longer needed for every payment method
         $this->addSql(sprintf(
             "UPDATE s_core_config_elements SET description = %s WHERE form_id = @formId AND name = 'nuevo5EInvoiceIban'",
-            $this->connection->quote('Konto für die Zahlung per Überweisung (BT-84, Zahlungsarten mit Code 58 oder 30). Pflicht für XRechnung, wenn die Zahlungsart der Bestellung eine Überweisung ist.')
+            $this->connection->quote('Konto für die Zahlung per Überweisung (BT-84; Zahlungsarten mit Code 58 oder 30 im Freitextfeld „E-Rechnung: Zahlungsart (BT-81)“, leer = 58). Pflicht für XRechnung, wenn die Zahlungsart der Bestellung eine Überweisung ist.')
         ));
     }
 }

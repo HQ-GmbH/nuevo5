@@ -19,7 +19,8 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\_sql\migrations;
 
 use Migrations_Migration3165;
-use Nuevo5\Components\EInvoice\EInvoiceSettings;
+use Nuevo5\Components\EInvoice\PaymentMeans;
+use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 
@@ -32,22 +33,53 @@ class Migrations_Migration3165Test extends TestCase
         require_once __DIR__ . '/../../../../_sql/migrations/3165-e-invoice-payment-means.php';
     }
 
-    public function testPaymentMeansSettingsWithDefaultsForTheCorePaymentMethods(): void
+    public function testFreeTextFieldOfThePaymentMethodsIsASelectionOfTheSupportedCodes(): void
     {
         $connection = $this->getContainer()->get('dbal_connection');
-        $rows = $connection->fetchAllAssociativeIndexed(
-            "SELECT e.name, e.value, e.type FROM s_core_config_elements e
-             JOIN s_core_config_forms f ON f.id = e.form_id
-             WHERE f.name = 'Nuevo5EInvoice' AND e.name IN ('nuevo5EInvoicePaymentMeans', 'nuevo5EInvoiceCreditorId')"
-        );
 
-        static::assertSame('textarea', $rows['nuevo5EInvoicePaymentMeans']['type'] ?? null);
-        static::assertSame(serialize(Migrations_Migration3165::DEFAULT_PAYMENT_MEANS), $rows['nuevo5EInvoicePaymentMeans']['value'] ?? null);
-        static::assertSame(
-            EInvoiceSettings::DEFAULT_PAYMENT_MEANS,
-            EInvoiceSettings::parsePaymentMeans(Migrations_Migration3165::DEFAULT_PAYMENT_MEANS),
-            'the default of the setting and the default without setting are the same'
+        static::assertSame(1, (int) $connection->fetchOne(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 's_core_paymentmeans_attributes' AND COLUMN_NAME = ?",
+            [Migrations_Migration3165::COLUMN]
+        ));
+        $config = $connection->fetchAssociative(
+            "SELECT column_type, display_in_backend, label, array_store FROM s_attribute_configuration WHERE table_name = 's_core_paymentmeans_attributes' AND column_name = ?",
+            [Migrations_Migration3165::COLUMN]
         );
-        static::assertSame('s:0:"";', $rows['nuevo5EInvoiceCreditorId']['value'] ?? null);
+        static::assertIsArray($config);
+        static::assertSame('combobox', $config['column_type']);
+        static::assertSame(1, (int) $config['display_in_backend']);
+        static::assertSame('E-Rechnung: Zahlungsart (BT-81)', $config['label']);
+        $store = json_decode((string) $config['array_store'], true);
+        static::assertIsArray($store);
+        $keys = array_column($store, 'key');
+        sort($keys);
+        $supported = PaymentMeans::SUPPORTED;
+        sort($supported);
+        static::assertSame($supported, $keys, 'the selection offers exactly the supported codes');
+    }
+
+    public function testDefaultsForThePaymentMethodsOfTheCore(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $codes = $connection->fetchAllKeyValue(
+            // The resolver reads the column of the migration
+            'SELECT p.name, a.' . PaymentMeansResolver::ATTRIBUTE . ' FROM s_core_paymentmeans p
+             JOIN s_core_paymentmeans_attributes a ON a.paymentmeanID = p.id
+             WHERE p.name IN (?, ?, ?, ?, ?)',
+            array_keys(Migrations_Migration3165::DEFAULTS)
+        );
+        ksort($codes);
+        $expected = Migrations_Migration3165::DEFAULTS;
+        ksort($expected);
+
+        static::assertSame($expected, array_map('strval', $codes));
+    }
+
+    public function testCreditorIdSettingAndNoTextFieldForPaymentMethods(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+
+        static::assertSame('s:0:"";', $connection->fetchOne("SELECT value FROM s_core_config_elements WHERE name = 'nuevo5EInvoiceCreditorId'"));
+        static::assertFalse($connection->fetchOne("SELECT 1 FROM s_core_config_elements WHERE name = 'nuevo5EInvoicePaymentMeans'"));
     }
 }

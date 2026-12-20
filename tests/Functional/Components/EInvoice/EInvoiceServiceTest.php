@@ -394,6 +394,21 @@ class EInvoiceServiceTest extends TestCase
         static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
     }
 
+    public function testEmptyFreeTextFieldMeansSepaCreditTransfer(): void
+    {
+        $this->configure(['nuevo5EInvoiceCreditorId' => self::CREDITOR_ID]);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa', self::DEBTOR_IBAN);
+        $this->connection()->executeStatement(
+            'UPDATE s_core_paymentmeans_attributes a JOIN s_core_paymentmeans p ON p.id = a.paymentmeanID SET a.' . PaymentMeansResolver::ATTRIBUTE . " = NULL WHERE p.name = 'sepa'"
+        );
+
+        $xml = $this->createdXml($this->createInvoice());
+
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
+    }
+
     public function testCashOnDelivery(): void
     {
         $this->configure();
@@ -406,7 +421,7 @@ class EInvoiceServiceTest extends TestCase
         $this->exportSample('order-' . self::ORDER_ID . '-cash.xml', $xml);
     }
 
-    public function testPaymentMethodOfAPluginBySettingAndEvent(): void
+    public function testPaymentMethodOfAPluginByFreeTextFieldAndEvent(): void
     {
         $this->connection()->insert('s_core_paymentmeans', [
             'name' => 'nuevo5_test_online',
@@ -423,7 +438,12 @@ class EInvoiceServiceTest extends TestCase
             'embediframe' => '',
             'hideprospect' => 0,
         ]);
-        $this->configure(['nuevo5EInvoicePaymentMeans' => "invoice=58\nnuevo5_test_online=68"]);
+        // As a plugin would do at its installation: code in the free text field of its payment method
+        $this->connection()->insert('s_core_paymentmeans_attributes', [
+            'paymentmeanID' => (int) $this->connection()->lastInsertId(),
+            PaymentMeansResolver::ATTRIBUTE => PaymentMeans::ONLINE_PAYMENT_SERVICE,
+        ]);
+        $this->configure();
         $this->prepareOrder('Muster GmbH');
         $this->setPayment('nuevo5_test_online');
 
@@ -458,6 +478,7 @@ class EInvoiceServiceTest extends TestCase
         static::assertCount(1, $calls);
         static::assertIsArray($calls[0]['payment']);
         static::assertSame('nuevo5_test_online', $calls[0]['payment']['name']);
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, $calls[0]['payment']['e_invoice_payment_means']);
         static::assertFalse($calls[0]['creditNote']);
         $xpath = $this->xpath($xml);
         static::assertSame(PaymentMeans::MUTUALLY_DEFINED, $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
@@ -530,7 +551,6 @@ class EInvoiceServiceTest extends TestCase
             'nuevo5EInvoiceZugferdPdf' => false,
             'nuevo5EInvoiceReverseChargeTaxIds' => [],
             'nuevo5EInvoiceReverseChargeTaxFree' => 'off',
-            'nuevo5EInvoicePaymentMeans' => "prepayment=58\ninvoice=58\nsepa=59\ndebit=59\ncash=10",
             'nuevo5EInvoiceCreditorId' => '',
             'sepaSellerId' => '',
         ];
