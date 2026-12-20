@@ -1,8 +1,8 @@
 # DATEV-Export
 
-Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die PDFs der Belege und eine Liste der Kundenkonten dazu.
+Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild.
 
-**Keine Steuerberatung:** Welche Konten und Steuerschlüssel richtig sind, legst du mit deiner Steuerberatung fest. Die Vorbelegung stammt aus den DATEV-Kontenrahmen 2026. Wo sie nicht eindeutig ist, steht „zu prüfen“ daran.
+**Alle Konten sind Vorschläge:** Die Vorbelegung folgt dem DATEV-Standardkontenrahmen 2026. Bitte stimme die Konten mit deiner Buchhaltung bzw. Steuerberatung ab; die Einstellungsseite weist oben darauf hin. Keine Steuerberatung.
 
 ## Kurz
 
@@ -52,8 +52,8 @@ An jedem Feld steht ein Info-Symbol mit einer kurzen Erklärung. Es lässt sich 
 
   Leere Konten bei Versand, Rabatten und Gutschriften fallen auf das Erlöskonto des gleichen Steuerfalls zurück. OSS je Land fällt auf das allgemeine OSS-Konto zurück. Weitere Steuersätze und OSS-Länder lassen sich hinzufügen.
 - **Gutschriften buchen als:**
-  - *Erlösschmälerung:* eigene Konten, Standard.
-  - *Minderung der Erlöse:* auf die Erlöskonten.
+  - *Minderung der Erlöse (Standard):* auf das Erlöskonto des Steuerfalls, in Gegenrichtung (Haben statt Soll beim Debitor). So stehen Verkauf und Gutschrift auf demselben Konto.
+  - *Eigene Konten (Erlösschmälerung):* auf die Konten „Gutschriften“ (z. B. 8720 bzw. 4720). Das Info-Symbol erklärt beide Wege.
 - **Gutscheine:**
   - Mehrzweckgutscheine (§ 3 Abs. 15 UStG) sind bei der Einlösung eine Zahlung. Sie gehen auf das Gutscheinkonto, nicht in die Erlöse.
   - Einzweckgutscheine (§ 3 Abs. 14 UStG) haben ein eigenes Konto.
@@ -61,39 +61,42 @@ An jedem Feld steht ein Info-Symbol mit einer kurzen Erklärung. Es lässt sich 
   - Ein Gutschein mit Steuer in der Bestellung wird als Rabatt gebucht, mit Hinweis.
 - **Rundung:** Weicht der Belegbetrag um höchstens 10 Cent von der Summe der Positionen ab, wird die Differenz auf Rundungsertrag oder Rundungsaufwand gebucht. Größere Abweichungen sind ein Fehler; der Beleg geht dann nicht in den Export.
 - **Inhalt des Exports:**
-  - Beleg-PDFs als ZIP, Dateiname gleich Belegnummer.
-  - Kundenliste als CSV.
+  - Beleg-PDFs als Belegpaket (siehe „Belegbilder“).
+  - Beleglink in den Buchungen (Standard an): verknüpft jede Buchung mit ihrem Belegbild.
+  - Debitoren im DATEV-Format (siehe „Debitoren“).
+  - Nur neue oder geänderte Debitoren (Standard an).
+  - Bankverbindung der Debitoren (Standard aus): IBAN und BIC aus der Zahlungsart der Bestellung, nur wenn vorhanden.
   - Leistungsdatum: Standard aus. Eingeschaltet wird das Bestelldatum in Feld 115 übergeben.
   - Aufbewahrung der Läufe in Tagen. Endgültige Exporte bleiben immer.
 - **OSS-Lieferschwelle:** siehe unten.
 
 ## Konten der Vorbelegung
 
-Quelle: DATEV-Kontenrahmen SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), gültig für 2026, Stand 01.01.2026 (datev.de). Seitenangaben beziehen sich auf diese Ausgaben. Bei Automatikkonten bleibt der BU-Schlüssel leer, weil DATEV die Steuer aus dem Konto rechnet. Längere Sachkonten werden rechts mit Nullen aufgefüllt.
+Quelle: DATEV-Kontenrahmen SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), gültig für 2026, Stand 01.01.2026 (datev.de). Seitenangaben beziehen sich auf diese Ausgaben. Alle Konten sind Vorschläge. Wo der Kontenrahmen kein Standardkonto hat, bleibt das Feld leer; die Vorschau warnt nur, wenn der Fall vorkommt. Bei Automatikkonten bleibt der BU-Schlüssel leer, weil DATEV die Steuer aus dem Konto rechnet. Längere Sachkonten werden rechts mit Nullen aufgefüllt.
 
-| Kontenplatz | wofür | SKR 03 | SKR 04 | BU | Stand |
+| Kontenplatz | wofür | SKR 03 | SKR 04 | BU | Beleg im Kontenrahmen |
 |---|---|---|---|---|---|
-| `revenue.domestic.19` | Verkäufe im Inland mit 19 % | 8400 | 4400 | – | belegt (S. 27 / S. 15) |
-| `revenue.domestic.7` | Verkäufe im Inland mit 7 % | 8300 | 4300 | – | belegt (S. 26 / S. 15) |
-| `revenue.domestic.0` | steuerpflichtig mit 0 % (z. B. § 12 Abs. 3 UStG) | 8290 | 4290 | – | zu prüfen |
-| `revenue.oss` | Verkäufe an Privatkunden in andere EU-Länder mit der Steuer des Bestimmungslandes | 8320 | 4320 | 10 | belegt (Fußnote 3: BU 10 mit EU-Land und Steuersatz) |
-| `revenue.intraCommunity` | steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1b UStG) | 8125 | 4125 | – | belegt (S. 26 / S. 14) |
-| `revenue.export` | steuerfreie Ausfuhr (§ 4 Nr. 1a UStG) | 8120 | 4120 | – | belegt (S. 26 / S. 14) |
-| `revenue.exempt` | steuerfreie Umsätze im Inland (§ 4 Nr. 8 ff. UStG) | 8100 | 4100 | – | zu prüfen |
-| `revenue.reverseChargeEu` | sonstige Leistungen an Unternehmen in anderen EU-Ländern, Kunde schuldet die Steuer | 8336 | 4336 | – | belegt (S. 27 / S. 15) |
-| `revenue.reverseChargeDomestic` | Umsätze nach § 13b UStG im Inland | – | – | – | kein Standardkonto, zu prüfen |
-| `credit.domestic.19` | Gutschriften und Stornos 19 % (Erlösschmälerung) | 8720 | 4720 | – | belegt (S. 28 / S. 16) |
-| `credit.domestic.7` | Gutschriften und Stornos 7 % | 8710 | 4710 | – | belegt (S. 28 / S. 16) |
-| `credit.oss` | Gutschriften zu OSS-Verkäufen | 8727 | 4727 | 10 | belegt (Fußnote 3) |
-| `credit.intraCommunity` | Gutschriften zu innergemeinschaftlichen Lieferungen | 8724 | 4724 | – | belegt (S. 28 / S. 16) |
-| `credit.export` | Gutschriften zu Ausfuhren | 8705 | 4705 | – | belegt (S. 28 / S. 16) |
-| `discount.domestic.19` | Rabatte 19 % | 8790 | 4790 | – | belegt (S. 28 / S. 16) |
-| `discount.domestic.7` | Rabatte 7 % | 8780 | 4780 | – | belegt (S. 28 / S. 16) |
-| `shipping.*` | Versandkosten | – | – | – | leer: Erlöskonto des Steuerfalls |
-| `voucher.multiPurpose` | Mehrzweckgutscheine (Verkauf und Einlösung) | 1796 | 3786 | – | Konto belegt („Ausgegebene Geschenkgutscheine“); Verwendung zu prüfen |
-| `voucher.singlePurpose` | Einzweckgutscheine | – | – | – | kein Standardkonto, zu prüfen |
-| `rounding.income` | Rundungsertrag | 8603 | 4830 | – | Vorschlag („Sonstige betriebliche Erträge“), zu prüfen |
-| `rounding.expense` | Rundungsaufwand | 4900 | 6300 | – | Vorschlag („Sonstige betriebliche Aufwendungen“), zu prüfen |
+| `revenue.domestic.19` | Verkäufe im Inland mit 19 % | 8400 | 4400 | – | S. 27 / S. 15 |
+| `revenue.domestic.7` | Verkäufe im Inland mit 7 % | 8300 | 4300 | – | S. 26 / S. 15 |
+| `revenue.domestic.0` | steuerpflichtig mit 0 % (z. B. § 12 Abs. 3 UStG) | 8290 | 4290 | – | „Erlöse 0 % USt“ |
+| `revenue.oss` | Verkäufe an Privatkunden in andere EU-Länder mit der Steuer des Bestimmungslandes | 8320 | 4320 | 10 | Fußnote 3: BU 10 mit EU-Land und Steuersatz |
+| `revenue.intraCommunity` | steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1b UStG) | 8125 | 4125 | – | S. 26 / S. 14 |
+| `revenue.export` | steuerfreie Ausfuhr (§ 4 Nr. 1a UStG) | 8120 | 4120 | – | S. 26 / S. 14 |
+| `revenue.exempt` | steuerfreie Umsätze im Inland (§ 4 Nr. 8 ff. UStG) | 8100 | 4100 | – | „Steuerfreie Umsätze § 4 Nr. 8 ff. UStG“ |
+| `revenue.reverseChargeEu` | sonstige Leistungen an Unternehmen in anderen EU-Ländern, Kunde schuldet die Steuer | 8336 | 4336 | – | S. 27 / S. 15 |
+| `revenue.reverseChargeDomestic` | Umsätze nach § 13b UStG im Inland | leer | leer | – | kein Standardkonto; nur nötig, wenn der Fall vorkommt |
+| `credit.domestic.19` | Gutschriften 19 %, nur bei „Eigene Konten“ | 8720 | 4720 | – | S. 28 / S. 16 |
+| `credit.domestic.7` | Gutschriften 7 %, nur bei „Eigene Konten“ | 8710 | 4710 | – | S. 28 / S. 16 |
+| `credit.oss` | Gutschriften zu OSS-Verkäufen, nur bei „Eigene Konten“ | 8727 | 4727 | 10 | Fußnote 3 |
+| `credit.intraCommunity` | Gutschriften zu innergemeinschaftlichen Lieferungen, nur bei „Eigene Konten“ | 8724 | 4724 | – | S. 28 / S. 16 |
+| `credit.export` | Gutschriften zu Ausfuhren, nur bei „Eigene Konten“ | 8705 | 4705 | – | S. 28 / S. 16 |
+| `discount.domestic.19` | Rabatte 19 % | 8790 | 4790 | – | S. 28 / S. 16 |
+| `discount.domestic.7` | Rabatte 7 % | 8780 | 4780 | – | S. 28 / S. 16 |
+| `shipping.*` | Versandkosten | leer | leer | – | leer: Erlöskonto des Steuerfalls |
+| `voucher.multiPurpose` | Mehrzweckgutscheine (Verkauf und Einlösung) | 1796 | 3786 | – | „Ausgegebene Geschenkgutscheine“, S. 11 / S. 13 |
+| `voucher.singlePurpose` | Einzweckgutscheine | leer | leer | – | kein Standardkonto; nur nötig, wenn der Fall vorkommt |
+| `rounding.income` | Rundungsertrag | 8603 | 4830 | – | „Sonstige betriebliche Erträge“ (kein eigenes Rundungskonto) |
+| `rounding.expense` | Rundungsaufwand | 4900 | 6300 | – | „Sonstige betriebliche Aufwendungen“ (kein eigenes Rundungskonto) |
 
 Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstellungsseite listet die leeren Konten, für die es eine Vorbelegung gibt.
 
@@ -109,6 +112,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Buchungen je Beleg:**
   - Eine Buchung je Gegenkonto, BU-Schlüssel, Steuerfall, Land und Steuersatz.
   - Der Betrag ist brutto. Das Konto ist der Debitor; Soll bei Rechnungen, Haben bei Gutschriften und Stornos.
+  - **Beleglink (Feld 20):** `BEDI "<GUID>"`, wenn das Belegpaket dabei ist. Die GUID bleibt je Beleg gleich, auch in späteren Exporten.
   - Die Steuer wird je Steuersatz aus den Positionen gerechnet und auf die Buchungen verteilt; die Summe stimmt auf den Cent.
 - **Belegfeld 1:**
   - Enthält die Belegnummer mit den von DATEV erlaubten Zeichen, höchstens 36.
@@ -117,8 +121,31 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **OSS-Felder:** OSS-Buchungen tragen in Feld 40 das Land und in Feld 41 den Steuersatz des Bestimmungslandes. Innergemeinschaftliche Lieferungen und Reverse Charge EU tragen in Feld 40 die USt-IdNr. des Kunden.
 - **Fremdwährung:**
   - Betrag und Währung des Belegs; Feld 4 Kurs, Feld 5 Basisumsatz in Euro, Feld 6 „EUR“.
-  - Der Kurs ist der Währungsfaktor der Bestellung, nicht der Tageskurs der EZB (offene Frage, siehe unten).
+  - Der Kurs ist der Währungsfaktor der Bestellung (`s_order.currencyFactor`), also der Kurs, mit dem der Kunde bezahlt hat; nicht der Tageskurs der EZB. Entschieden am 20.12.2026.
+  - DATEV nimmt nur Kurse von 1 bis unter 10000 je Euro an. Bei einem Kurs unter 1 (z. B. Pfund) meldet die Vorschau den Beleg mit einem klaren Hinweis; er geht nicht in den Export und wird in DATEV von Hand gebucht.
 - **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Festgeschrieben wird im Shop. In DATEV legt die Steuerberatung fest, wann die Buchungen festgeschrieben werden.
+
+## Debitoren
+
+- **Format:** DATEV-Format „Debitoren/Kreditoren“ (Kopf `EXTF`, Version 700, Kategorie 16, Formatversion 5, 254 Felder), Datei `EXTF_Debitoren_<Zeitraum>.csv`. Import in DATEV wie der Buchungsstapel.
+- **Inhalt je Debitor:**
+  - Konto wie in der Kontierung (Sammeldebitor, je Land, je Kundengruppe oder je Kunde).
+  - Je Kunde: Firma (Adressatentyp 2) oder Name und Vorname (Typ 1), Kurzbezeichnung, Anschrift der Rechnung (Straße, PLZ, Ort, Land), USt-IdNr. getrennt in Land und Nummer, E-Mail, Kundennummer.
+  - Sammelkonten tragen nur eine Bezeichnung („Sammeldebitor“, „Sammeldebitor AT“, „Sammeldebitor Kundengruppe H“), keine personenbezogenen Daten.
+  - Bankverbindung (IBAN, BIC) nur mit der Einstellung „Bankverbindung der Debitoren“ (Standard aus), nur bei Konten je Kunde und nur, wenn die Zahlungsart der Bestellung eine gültige IBAN hat.
+- **Welche Debitoren:** die Debitoren der Belege des Laufs. Mit „Nur neue oder geänderte Debitoren“ (Standard an) fehlen Debitoren, deren Daten seit dem letzten endgültigen Export gleich sind. Gemerkt wird das erst mit dem endgültigen Export.
+- **Prüfungen:** Feldlängen nach der Formatbeschreibung; zu lange Angaben werden gekürzt und als Hinweis „Debitor: …“ gemeldet. Eine PLZ mit Buchstaben steht vor dem Ort, weil das Feld nur Ziffern erlaubt.
+- **Quelle:** DATEV Developer Portal, DATEV-Format, Seiten „Header“, „Debitoren/Kreditoren“ und „Anhang > Format-Kategorie“ (developer.datev.de, gelesen am 20.12.2026).
+
+## Belegbilder
+
+- **Format:** Belegpaket für die XML-Schnittstelle online von DATEV: ZIP ohne Unterordner mit den Beleg-PDFs und einer `document.xml` (Namespace `http://xml.datev.de/bedi/tps/document/v06.0`, Version 6.0). Je Beleg ein Eintrag `document` mit GUID und Dateiname.
+- **Verknüpfung:** Die GUID steht in der Buchung als Beleglink (Feld 20). DATEV ordnet so jedem Buchungssatz sein Belegbild zu.
+- **Hochladen:** Das Paket wird mit der DATEV-App „Belegtransfer“ übertragen; der Buchungsstapel wie gewohnt importiert.
+- **Dateinamen:** `RE_<Belegnummer>_<ID>.pdf` usw., nur ASCII.
+- **Grenzen:** höchstens 5000 Belege und 100 MB je Paket (DATEV empfiehlt 100 MB, erlaubt 465 MB), höchstens 20 MB je Datei. Größere Exporte bekommen mehrere Pakete (`Belege_<Zeitraum>_Teil2.zip` usw.). Fehlt ein PDF oder ist es zu groß, meldet die Vorschau den Beleg; die Buchung geht ohne Beleglink hinaus.
+- **Nicht genutzt:** Die optionalen Angaben `type`, `processID` und `repository` der document.xml. Ihre erlaubten Werte stehen nur im XML-Schema (XSD), das nicht mitgeliefert wird. Die Datei ist deshalb auch nicht gegen das Schema geprüft; bitte den ersten Upload mit der Steuerberatung testen.
+- **Quelle:** DATEV Developer Portal, „XML-Schnittstelle online“, Abschnitte Document-Package und document.xml (developer.datev.de, gelesen am 20.12.2026).
 
 ## Festschreibung
 
@@ -157,6 +184,10 @@ bin/console nuevo5:datev:status [--json]               # Stand und OSS; Exit-Cod
 bin/console nuevo5:datev:unlock                        # Liste der endgültigen Exporte
 bin/console nuevo5:datev:unlock 12 --reason "…"        # Festschreibung aufheben
 bin/console nuevo5:datev:cleanup [--days N] [--force]
+bin/console nuevo5:datev:oss-rules [--json]            # Steuerregeln je EU-Land mit dem mitgelieferten Stand vergleichen
+bin/console nuevo5:datev:oss-rules --apply standard    # Normalsatz für alle Länder übernehmen (nur vorbelegte Regeln)
+bin/console nuevo5:datev:oss-rules --country AT --tax-group 4 --rate 10   # einen Satz übernehmen
+bin/console nuevo5:datev:oss-rules --on | --off        # OSS anwenden bzw. nicht mehr anwenden
 ```
 
 Der Export läuft auf der Konsole ohne Zeitlimit. Mit `-v` zeigt er den Fortschritt und den Speicher je Schritt.
@@ -179,26 +210,48 @@ Der Export läuft auf der Konsole ohne Zeitlimit. Mit `-v` zeigt er den Fortschr
 - **Warnung:** ab der Warnstufe, beim Überschreiten und wenn das Vorjahr über der Schwelle lag.
   - Sie erscheint in der Vorschau bzw. auf der Exportseite, auf der Einstellungsseite mit Balken und Zahl und auf der Startseite des neuen Backends, solange der DATEV-Export eingeschaltet ist.
   - Dazu kommt `bin/console nuevo5:datev:status`.
-- **Steuerberechnung:** Der Shop ändert nichts an der Steuerberechnung. Die Sätze der Bestimmungsländer kommen aus den Steuerregeln je Land (Einstellungen > Steuern). Fehlt für ein Land mit Umsätzen die Regel, weist die Anzeige darauf hin.
+- **Steuerberechnung:** Die Anzeige allein ändert nichts an der Steuerberechnung. Die Sätze der Bestimmungsländer kommen aus den Steuerregeln je Land (Einstellungen > Steuern). Fehlt für ein Land mit Umsätzen die Regel, weist die Anzeige darauf hin.
+
+## OSS-Steuerregeln
+
+Der Shop rechnet nicht von selbst mit den Sätzen anderer Länder. Die Steuerregeln je Land pflegt der Betreiber. Damit das leicht geht, sind sie mit dem aktuellen Stand vorbelegt.
+
+- **Was vorbelegt ist (Migration 3192):**
+  - Für jedes EU-Land außer Deutschland eine Steuerregel mit dem Normalsatz des Landes.
+  - Für jede Steuergruppe mit 19 % und jede Kundengruppe. Name „OSS-Vorbelegung <Land>“.
+  - **Zunächst ausgeschaltet.** Die Steuerberechnung ändert sich dadurch nicht.
+  - Wo es schon eine Regel gibt (Land, Steuergruppe, Kundengruppe, ohne Bundesland), wird nichts angelegt.
+- **OSS anwenden:** Schalter auf der Einstellungsseite (Abschnitt OSS, mit Rückfrage und Info-Symbol) oder `nuevo5:datev:oss-rules --on`. Er legt fehlende vorbelegte Regeln an und schaltet alle vorbelegten Regeln ein. Ausschalten stellt den deutschen Satz wieder her. Jede Änderung steht im DATEV-Protokoll.
+- **Eigene Regeln** werden nie geändert oder geschaltet. Als vorbelegt gelten nur Regeln, die die Migration oder dieser Abschnitt angelegt hat.
+- **Vergleich:** Die Tabelle auf der Einstellungsseite und `nuevo5:datev:oss-rules` zeigen je Land und Steuergruppe den mitgelieferten Satz, die Regeln des Shops je Kundengruppe (eigene, ausgeschaltete) und den Status: entspricht dem Stand, keine Regel, nicht für alle Kundengruppen, weicht ab. „Übernehmen“ setzt den mitgelieferten Satz bei den vorbelegten Regeln und legt fehlende an.
+- **Ermäßigte Steuergruppe (7 %):** Hier gibt es keinen einheitlichen Satz; welche Waren ermäßigt sind, regelt jedes Land selbst. Die ermäßigten Sätze des Landes stehen nur als Vorschlag in einer Auswahl mit dem Hinweis „je Ware prüfen“. Nichts wird ohne deine Auswahl gesetzt.
+- **Was du prüfen musst:**
+  - ermäßigte Sätze je Ware und Land;
+  - Sonderfälle: regionale Sätze (z. B. Azoren, Madeira, Kanaren, Åland), Waren mit Sondersätzen, Firmenkunden;
+  - Satzänderungen: Der mitgelieferte Stand ändert sich nur mit einem Update des Shops. Bitte die Sätze regelmäßig prüfen und bei Änderungen selbst anpassen.
+- **Quelle der Sätze:** Europäische Kommission, „Your Europe“, Seite „VAT rules and rates“, Tabelle der Mehrwertsteuersätze der EU-Länder, Stand „Last checked: 13/07/2026“, gelesen am 20.12.2026 (europa.eu). Die Datenbank TEDB der Kommission war am 20.12.2026 nicht erreichbar. Griechenland heißt dort EL, im Shop GR. Die Tabelle liegt im Code (`OssVatRates`), mit Quelle und Stand.
+- **Keine Steuerberatung:** Ob und ab wann OSS gilt und welche Sätze für deine Waren richtig sind, klärst du mit deiner Steuerberatung.
 
 ## Quellen
 
 - DATEV Developer Portal (developer.datev.de), DATEV-Format:
   - Einstieg;
   - Musterdatei `EXTF_Buchungsstapel.csv`: Kopf mit 31 Feldern, Version 700, Kategorie 21, Formatversion 13;
-  - Dok.-Nr. 1003221 „Formatbeschreibung Buchungsstapel“: 125 Felder, Zeichensatz, Feldlängen, Belegfeld 1, Kurs, Leistungsdatum.
+  - Dok.-Nr. 1003221 „Formatbeschreibung Buchungsstapel“: 125 Felder, Zeichensatz, Feldlängen, Belegfeld 1, Kurs, Leistungsdatum, Beleglink;
+  - Formatbeschreibung „Debitoren/Kreditoren“ (Kategorie 16, Formatversion 5, 254 Felder) und „Anhang > Format-Kategorie“;
+  - „XML-Schnittstelle online“: Document-Package, document.xml, Beleglink.
 - DATEV-Kontenrahmen SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), gültig für 2026 (datev.de).
+- Europäische Kommission, Your Europe, „VAT rules and rates“ (Stand 13.07.2026): Mehrwertsteuersätze der EU-Länder.
 - § 3c UStG (Ort der Lieferung beim Fernverkauf), § 3 Abs. 13 bis 15 UStG (Gutscheine), § 13b UStG (Reverse Charge Inland).
 
 ## Grenzen und offene Fragen
 
 - **Nicht enthalten:** keine Finanzbuchhaltung im Shop; keine direkte Übertragung an DATEV; Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht enthalten.
-- **Kundenliste:** Sie ist eine einfache CSV-Datei, kein DATEV-Format „Debitoren/Kreditoren“.
-- **Belegbilder:** Sie liegen als ZIP mit PDFs bei, ohne Beleglink im Stapel.
-- **Mit der Steuerberatung zu klären:**
-  - die als „zu prüfen“ markierten Konten;
-  - Gutschriften als Erlösschmälerung oder auf Erlös;
-  - Kurs bei Fremdwährung;
-  - Reverse Charge Inland;
+- **Belegpaket:** nicht gegen das XML-Schema von DATEV geprüft (siehe „Belegbilder“).
+- **OSS-Steuerregeln:** nur der Normalsatz ist vorbelegt; ermäßigte Sätze, regionale Sätze und Satzänderungen pflegt der Betreiber.
+- **Mit der Steuerberatung abzustimmen:**
+  - die Konten (alle sind Vorschläge), besonders Einzweckgutscheine und Reverse Charge Inland, falls sie vorkommen;
+  - ob Gutschriften auf das Erlöskonto (Standard) oder auf eigene Konten gehen;
   - steuerfreie Umsätze im Inland;
-  - das Leistungsdatum.
+  - das Leistungsdatum (Standard aus, dann gilt das Belegdatum);
+  - ab wann OSS angewendet wird und welche Sätze für die eigenen Waren gelten.
