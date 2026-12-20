@@ -1202,7 +1202,11 @@ paths:
         and manufacturer. Filters: categoryId (eq, in; the category with its subcategories), priceGroup (eq, in;
         variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, configurator and the
         columns of the schema. conditions (C3c12): a tree of the filter builder as JSON, in addition to filters and
-        search (fields: /v1/articles/filter-fields); invalid JSON 400, invalid conditions 422.
+        search (fields: /v1/articles/filter-fields); invalid JSON 400, invalid conditions 422. Free text fields (C3c13):
+        attributes names the free text fields of s_articles_attributes whose values the rows carry in "attributes"
+        (attributeColumns of /v1/articles/filter-options); every such field is also a column "attr.<column>" of the
+        schema for sort and filter (text: eq/contains, long text and HTML: contains, selection: eq/in, numbers, yes/no
+        and dates as their type; decimal numbers only sortable). Unknown fields in attributes are 400.
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
@@ -1213,6 +1217,10 @@ paths:
           in: query
           description: 'Conditions of the filter builder as JSON (ArticleConditionGroup), at most 8000 characters'
           schema: {type: string, maxLength: 8000}
+        - name: attributes
+          in: query
+          description: 'Free text fields to include, comma-separated (attr.attr1,attr.attr2), at most 30'
+          schema: {type: string}
       responses:
         '200':
           description: One page of variants
@@ -1275,7 +1283,12 @@ paths:
       tags: [articles]
       operationId: articles.filter_options
       summary: Choices for the filters of the article list
-      description: Needs the privilege articlelist/read. Manufacturers by name, tax rates by rate, customer groups by name.
+      description: >-
+        Needs the privilege articlelist/read. Manufacturers by name, tax rates by rate, customer groups by name.
+        editModuleId: menu entry of the classic article module for one article (null without article/read).
+        attributeColumns (C3c13): free text fields of s_articles_attributes shown in the backend that can be columns of
+        the list, labels in the language of the user; editable: also in the row editing (PUT /v1/articles/rows/{id}).
+        canEditRows: the user may edit rows (articlelist/editSingleArticle and article/save).
       responses:
         '200':
           description: Manufacturers, tax rates and customer groups
@@ -1283,8 +1296,25 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [suppliers, taxes, customerGroups]
+                required: [suppliers, taxes, customerGroups, editModuleId, attributeColumns, canEditRows]
                 properties:
+                  editModuleId: {type: [integer, 'null']}
+                  canEditRows: {type: boolean}
+                  attributeColumns:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, column, label, type, editable]
+                      properties:
+                        name: {type: string, description: 'attr.<column>, name of the column in the list schema'}
+                        column: {type: string}
+                        label: {type: string}
+                        type: {type: string, enum: [text, textarea, html, select, integer, float, boolean, date, datetime]}
+                        editable: {type: boolean}
+                        maxLength: {type: integer}
+                        options:
+                          type: array
+                          items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
                   suppliers:
                     type: array
                     items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
@@ -3670,6 +3700,88 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
+  /v1/articles/rows/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.rows.update
+      summary: Change the values of one row of the article list (row editing, C3c13)
+      description: >-
+        Needs the privileges articlelist/editSingleArticle and article/save, as the row editor of the Ext JS article
+        overview. id is the variant (id of the row). Only the values sent change: name and number (required, checked
+        as on the article page, number unique), ean and supplierNumber (null empties), active and highlight of the
+        article ("active" also sets the main variant, as on the article page), variantActive, lastStock, inStock,
+        stockMin, releaseDate (null empties), price and pseudoPrice (gross of the customer group EK from quantity 1,
+        as the list shows them; converted to net if EK enters net prices; pseudoPrice null removes it) and the free
+        text fields "attr.<column>" with editable in /v1/articles/filter-options (null empties). Saved through the
+        article or variant resource of the REST API like the mass editing (events, cache, SEO, price history); the
+        time of change of the article is set, also for other variants. changed: the value of the row in the list (ISO
+        8601) or of GET /v1/articles/{id}; if the article was saved in the meantime 409 with code "changed" unless
+        force is true. 422 with errors whose field is the name of the value. Answer: the row as in the list, with all
+        free text fields that can be columns; saved false if nothing changed; warnings as on the article page
+        (graduated prices).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, values]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                values:
+                  type: object
+                  minProperties: 1
+                  properties:
+                    name: {type: string, maxLength: 100}
+                    number: {type: string}
+                    ean: {type: [string, 'null'], maxLength: 255}
+                    supplierNumber: {type: [string, 'null'], maxLength: 255}
+                    active: {type: boolean}
+                    highlight: {type: boolean}
+                    variantActive: {type: boolean}
+                    lastStock: {type: boolean}
+                    inStock: {type: integer}
+                    stockMin: {type: integer, minimum: 0}
+                    releaseDate: {type: [string, 'null'], format: date}
+                    price: {type: number, exclusiveMinimum: 0}
+                    pseudoPrice: {type: [number, 'null'], minimum: 0}
+                  additionalProperties:
+                    description: 'Free text fields "attr.<column>"'
+      responses:
+        '200':
+          description: The row after saving
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [row, saved, warnings]
+                properties:
+                  row:
+                    oneOf:
+                      - type: 'null'
+                      - {$ref: '#/components/schemas/ArticleListItem'}
+                  saved: {type: boolean}
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      required: [customerGroupKey, from, previousFrom, code]
+                      properties:
+                        customerGroupKey: {type: string}
+                        from: {type: integer}
+                        previousFrom: {type: integer}
+                        code: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/{id}/esd:
     get:
       tags: [articles]
@@ -6182,6 +6294,10 @@ components:
         configurator: {type: boolean, description: Article with variants (configurator)}
         hasImage: {type: boolean}
         hasCategory: {type: boolean}
+        attributes:
+          type: object
+          description: 'Values of the free text fields asked for with "attributes" (C3c13), by column; types as in the attribute forms'
+          additionalProperties: true
     ArticleCategory:
       type: object
       description: A category with its parents (C3c4)
