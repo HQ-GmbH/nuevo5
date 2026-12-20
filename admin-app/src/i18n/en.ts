@@ -739,7 +739,7 @@ export default {
     nav: 'Articles (preview)',
     heading: 'Articles',
     preview: 'Preview',
-    intro: 'New article overview, work in progress. A click on a row opens the new article page with master data, prices, categories, images and variants. Properties, multi edit and saved filters for now in the',
+    intro: 'New article overview (preview). A click on a row opens the new article page, “Edit row” changes values directly in the list. What is still missing, such as the split view, stays in the',
     classic: 'article overview of the classic backend.',
     filters: 'Filters',
     filtersActive: 'Filters ({count})',
