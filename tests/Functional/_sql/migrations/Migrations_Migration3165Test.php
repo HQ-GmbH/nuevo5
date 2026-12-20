@@ -23,6 +23,7 @@ use Migrations_Migration3165;
 use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Functional\Traits\MigrationTestTrait;
@@ -70,7 +71,8 @@ class Migrations_Migration3165Test extends TestCase
     public function testDefaultsAreTheDefaultsOfTheResolver(): void
     {
         // The migration keeps them as literals (the updater has no autoloader of the shop)
-        static::assertSame(PaymentMeansResolver::DEFAULT_CODES, Migrations_Migration3165::DEFAULTS);
+        // Read at runtime: both constants are literals, a static comparison would be decided by the analysis
+        static::assertSame(PaymentMeansResolver::DEFAULT_CODES, (new ReflectionClassConstant(Migrations_Migration3165::class, 'DEFAULTS'))->getValue());
     }
 
     public function testDefaultsForThePaymentMethodsOfTheCore(): void
