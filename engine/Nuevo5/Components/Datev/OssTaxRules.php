@@ -44,6 +44,13 @@ class OssTaxRules
 
     public const NAME_PREFIX = 'OSS-Vorbelegung ';
 
+    /**
+     * A tracked rule counts as suggestion only while country, tax group and customer group still match: a rule ID
+     * of a deleted rule can be used again by an own rule of the operator (e.g. after deleting rules in the backend
+     * or loading demo data), which must never be changed.
+     */
+    private const MATCH = 'o.rule_id = r.id AND o.country_id = r.countryID AND o.group_id = r.groupID AND o.customer_group_id = r.customer_groupID';
+
     public function __construct(private readonly Connection $connection, private readonly DatevSettingsStore $store)
     {
     }
@@ -145,10 +152,13 @@ class OssTaxRules
                         'customer_groupID' => $customerGroup['id'], 'tax' => number_format($rate, 2, '.', ''),
                         'name' => self::NAME_PREFIX . $country, 'active' => $active ? 1 : 0,
                     ]);
-                    $this->connection->insert(self::TABLE, [
-                        'rule_id' => (int) $this->connection->lastInsertId(), 'country' => $country, 'kind' => $group['kind'],
-                        'created_at' => self::now(),
-                    ]);
+                    // A stale entry with the same rule ID (deleted rule) is replaced
+                    $this->connection->executeStatement(
+                        'INSERT INTO ' . self::TABLE . ' (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+                         ON DUPLICATE KEY UPDATE country = VALUES(country), country_id = VALUES(country_id), group_id = VALUES(group_id),
+                           customer_group_id = VALUES(customer_group_id), kind = VALUES(kind), created_at = VALUES(created_at)',
+                        [(int) $this->connection->lastInsertId(), $country, $countryId, $taxGroupId, $customerGroup['id'], $group['kind'], self::now()]
+                    );
                     ++$result['created'];
                 } elseif (!$rule['prefilled']) {
                     ++$result['own'];
@@ -206,7 +216,7 @@ class OssTaxRules
             $this->applyStandard($sellerCountry, $userName);
         }
         $count = (int) $this->connection->executeStatement(
-            'UPDATE s_core_tax_rules r JOIN ' . self::TABLE . ' o ON o.rule_id = r.id SET r.active = ? WHERE r.active <> ?',
+            'UPDATE s_core_tax_rules r JOIN ' . self::TABLE . ' o ON ' . self::MATCH . ' SET r.active = ? WHERE r.active <> ?',
             [$applied ? 1 : 0, $applied ? 1 : 0]
         );
         $this->store->log('oss_rules', $userName, null, $applied ? sprintf('OSS anwenden: %d vorbelegte Steuerregeln eingeschaltet', $count) : sprintf('OSS nicht mehr anwenden: %d vorbelegte Steuerregeln ausgeschaltet', $count));
@@ -220,7 +230,7 @@ class OssTaxRules
     public function applied(): bool
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT COUNT(*) AS total, COALESCE(SUM(r.active = 1), 0) AS active FROM ' . self::TABLE . ' o JOIN s_core_tax_rules r ON r.id = o.rule_id'
+            'SELECT COUNT(*) AS total, COALESCE(SUM(r.active = 1), 0) AS active FROM ' . self::TABLE . ' o JOIN s_core_tax_rules r ON ' . self::MATCH
         );
 
         return \is_array($row) && (int) $row['total'] > 0 && (int) $row['total'] === (int) $row['active'];
@@ -288,7 +298,7 @@ class OssTaxRules
         $rules = [];
         $rows = $this->connection->fetchAllAssociative(
             'SELECT r.id, r.countryID, r.groupID, r.customer_groupID, r.tax, r.active, r.name, o.rule_id IS NOT NULL AS prefilled
-             FROM s_core_tax_rules r LEFT JOIN ' . self::TABLE . ' o ON o.rule_id = r.id
+             FROM s_core_tax_rules r LEFT JOIN ' . self::TABLE . ' o ON ' . self::MATCH . '
              WHERE r.countryID IS NOT NULL AND r.stateID IS NULL ORDER BY r.id'
         );
         foreach ($rows as $row) {

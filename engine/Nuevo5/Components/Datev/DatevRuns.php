@@ -252,7 +252,8 @@ class DatevRuns
             $extf = $export ? $this->open($runId, 'extf.csv') : null;
             $withDebtors = $export && (bool) ($options['debtors'] ?? false);
             $withPdfs = $export && (bool) ($options['pdfs'] ?? false);
-            $package = \is_array($options['package'] ?? null) ? $options['package'] : ['number' => 1, 'count' => 0, 'bytes' => 0];
+            $stored = \is_array($options['package'] ?? null) ? $options['package'] : [];
+            $package = ['number' => max(1, (int) ($stored['number'] ?? 1)), 'count' => (int) ($stored['count'] ?? 0), 'bytes' => (int) ($stored['bytes'] ?? 0)];
             /** @var array<int, ZipArchive> $zips */
             $zips = [];
             $pdfTemp = [];
@@ -588,10 +589,10 @@ class DatevRuns
         try {
             $this->connection->insert(DatevLock::EXPORTS, [
                 'run_id' => $runId,
-                'period_from' => $run['period_from'],
-                'period_to' => $run['period_to'],
+                'period_from' => (string) $run['period_from'],
+                'period_to' => (string) $run['period_to'],
                 'created_at' => self::now(),
-                'user_id' => $run['user_id'],
+                'user_id' => $run['user_id'] !== null ? (int) $run['user_id'] : null,
                 'user_name' => $userName,
                 'documents' => (int) ($summary['states']['ok'] ?? 0) + (int) ($summary['states']['warning'] ?? 0),
                 'bookings' => (int) $summary['bookings'],
@@ -639,11 +640,11 @@ class DatevRuns
             [$runId]
         );
         $gaps = [];
-        $type = null;
+        $type = '';
         $previous = null;
         foreach ($result->iterateAssociative() as $row) {
             $number = (int) $row['number'];
-            if ($row['type_key'] !== $type) {
+            if ((string) $row['type_key'] !== $type || $previous === null) {
                 $type = (string) $row['type_key'];
                 $previous = $number;
                 continue;

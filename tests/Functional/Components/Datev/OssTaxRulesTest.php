@@ -50,32 +50,20 @@ class OssTaxRulesTest extends TestCase
         $this->standardGroup = (int) $this->connection->fetchOne('SELECT id FROM s_core_tax WHERE tax = 19.00 ORDER BY id LIMIT 1');
         $this->austria = (int) $this->connection->fetchOne("SELECT MIN(id) FROM s_core_countries WHERE countryiso = 'AT'");
         static::assertGreaterThan(0, $this->standardGroup);
-    }
-
-    public function testMigrationCreatedInactiveSuggestions(): void
-    {
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT r.tax, r.active FROM s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id WHERE r.countryID = ? AND r.groupID = ?',
-            [$this->austria, $this->standardGroup]
-        );
-        static::assertNotSame([], $rows, 'Migration 3192 creates the suggestions');
-        foreach ($rows as $row) {
-            static::assertSame('20.00', (string) $row['tax']);
-            static::assertSame(0, (int) $row['active'], 'Inactive: the tax calculation does not change');
-        }
-        static::assertSame(0, (int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM s_core_tax_rules r JOIN s_core_countries c ON c.id = r.countryID JOIN ' . OssTaxRules::TABLE . " o ON o.rule_id = r.id WHERE c.countryiso = 'DE'"
-        ), 'No rule for the seller country');
-        static::assertFalse($this->rules->applied());
+        // Defined start for Austria (the demo data of the test installation replace the tax rules after the
+        // migrations; migration 3192 has its own test)
+        $this->connection->executeStatement('DELETE FROM ' . OssTaxRules::TABLE);
+        $this->connection->executeStatement("DELETE FROM s_core_tax_rules WHERE name LIKE 'OSS-Vorbelegung %' OR countryID = ?", [$this->austria]);
     }
 
     public function testOwnRulesStayAndSuggestionsAreSwitched(): void
     {
         // Start without suggestions for Austria and with an own rule for the first customer group
-        $this->connection->executeStatement('DELETE r FROM s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id WHERE r.countryID = ?', [$this->austria]);
         $customerGroups = array_map('intval', $this->connection->fetchFirstColumn('SELECT id FROM s_core_customergroups ORDER BY id'));
         $this->connection->insert('s_core_tax_rules', ['areaID' => null, 'countryID' => $this->austria, 'stateID' => null, 'groupID' => $this->standardGroup, 'customer_groupID' => $customerGroups[0], 'tax' => '19.00', 'name' => 'Eigene Regel', 'active' => 1]);
         $own = (int) $this->connection->lastInsertId();
+        // A stale entry of a deleted suggestion whose ID the own rule got again must not make it a suggestion
+        $this->connection->insert(OssTaxRules::TABLE, ['rule_id' => $own, 'country' => 'AT', 'country_id' => $this->austria, 'group_id' => $this->standardGroup + 1000, 'customer_group_id' => $customerGroups[0], 'kind' => 'standard', 'created_at' => '2026-12-20 00:00:00']);
 
         $austria = $this->austria($this->rules->overview('DE'));
         static::assertSame('different', $austria['status']);
@@ -87,15 +75,16 @@ class OssTaxRulesTest extends TestCase
 
         $this->rules->setApplied('DE', true, 'Test');
         static::assertTrue($this->rules->applied());
-        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id WHERE r.active = 0'));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id AND o.group_id = r.groupID AND o.country_id = r.countryID AND o.customer_group_id = r.customer_groupID WHERE r.active = 0'));
         $this->rules->setApplied('DE', false, 'Test');
         static::assertFalse($this->rules->applied());
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT active FROM s_core_tax_rules WHERE id = ?', [$own]), 'Own rule stays active');
 
         // A changed suggestion is taken over again
-        $this->connection->executeStatement('UPDATE s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id SET r.tax = 18 WHERE r.countryID = ?', [$this->austria]);
+        $this->connection->executeStatement('UPDATE s_core_tax_rules r JOIN ' . OssTaxRules::TABLE . ' o ON o.rule_id = r.id AND o.group_id = r.groupID AND o.country_id = r.countryID AND o.customer_group_id = r.customer_groupID SET r.tax = 18 WHERE r.countryID = ?', [$this->austria]);
         static::assertTrue($this->austria($this->rules->overview('DE'))['canApply']);
         static::assertSame(\count($customerGroups) - 1, $this->rules->apply('DE', 'AT', $this->standardGroup, 20.0, 'Test')['updated']);
+        static::assertSame('19.00', (string) $this->connection->fetchOne('SELECT tax FROM s_core_tax_rules WHERE id = ?', [$own]), 'Own rule still unchanged');
     }
 
     public function testChecks(): void

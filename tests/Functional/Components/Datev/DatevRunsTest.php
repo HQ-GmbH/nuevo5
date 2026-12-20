@@ -27,6 +27,7 @@ use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
+use Nuevo5\Components\Datev\DocumentPackage;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -178,8 +179,8 @@ class DatevRunsTest extends TestCase
         $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test');
         $this->runIds[] = $runId;
         $this->assertRefused('final_open', fn () => $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
-        // The document changes during the run
-        $this->connection->executeStatement('UPDATE s_order_documents SET amount = 120 WHERE id = ?', [$document]);
+        // The document changes during the run (date only, so that it still books without errors)
+        $this->connection->executeStatement("UPDATE s_order_documents SET date = '2020-02-12' WHERE id = ?", [$document]);
         $changed = $this->complete($runId);
         static::assertSame('failed', $changed['status']);
         static::assertStringContainsString('geändert', (string) $changed['message']);
@@ -230,7 +231,7 @@ class DatevRunsTest extends TestCase
             static::assertSame(2, $zip->numFiles, 'Only the PDF and document.xml, no sub-folders');
             $zip->close();
             static::assertStringContainsString('<archive xmlns="http://xml.datev.de/bedi/tps/document/v06.0"', $xml);
-            static::assertStringContainsString('<document guid="' . $guid . '">', $xml);
+            static::assertStringContainsString('<document guid="' . $guid . '" type="' . DocumentPackage::TYPE_OUTGOING . '">', $xml);
             static::assertStringContainsString('<extension xsi:type="File" name="' . $name . '"/>', $xml);
 
             $extf = (string) file_get_contents($runs->file($trial['id'], 'extf')['path']);
@@ -288,8 +289,8 @@ class DatevRunsTest extends TestCase
         static::assertSame(3000, $run['summary']['states']['ok']);
         $extf = $runs->file($runId, 'extf')['path'];
         static::assertCount(3002, (array) file($extf));
-        // one customer account, listed once
-        static::assertCount(2, (array) file($runs->file($runId, 'debtors')['path']));
+        // one customer account, listed once (header, column names, one row)
+        static::assertCount(3, (array) file($runs->file($runId, 'debtors')['path']));
     }
 
     public function testLoaderReadsPositionsOfTheShop(): void
@@ -297,7 +298,7 @@ class DatevRunsTest extends TestCase
         $order = $this->connection->fetchOne('SELECT o.id FROM s_order o INNER JOIN s_order_details d ON d.orderID = o.id WHERE o.ordernumber IS NOT NULL AND o.status <> -1 ORDER BY o.id LIMIT 1');
         static::assertNotFalse($order);
         $type = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
-        $this->connection->insert('s_order_documents', ['date' => self::FROM, 'type' => $type, 'userID' => 0, 'orderID' => $order, 'amount' => 10, 'docID' => 1, 'hash' => '']);
+        $this->connection->insert('s_order_documents', ['date' => self::FROM, 'type' => $type, 'userID' => 0, 'orderID' => (int) $order, 'amount' => 10, 'docID' => '1', 'hash' => '']);
         $id = (int) $this->connection->lastInsertId();
 
         $loaded = (new DatevDocumentLoader($this->connection))->load([$id, 999999999]);
@@ -347,7 +348,7 @@ class DatevRunsTest extends TestCase
         $this->nets[$order] = $suffix === 'B' && $amountCents === 99999 ? 200.0 : round($amountCents / 119, 2);
         $type = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
         $this->connection->insert('s_order_documents', [
-            'date' => $date, 'type' => $type, 'userID' => 0, 'orderID' => $order, 'amount' => $amountCents / 100, 'docID' => $this->number($suffix), 'hash' => '',
+            'date' => $date, 'type' => $type, 'userID' => 0, 'orderID' => $order, 'amount' => $amountCents / 100, 'docID' => (string) $this->number($suffix), 'hash' => '',
         ]);
 
         return (int) $this->connection->lastInsertId();
