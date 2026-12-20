@@ -174,7 +174,7 @@ final class ArticleMassEditController
     #[AdminRoute(path: '/articles/mass-edit/runs', methods: ['GET'], name: 'articles.mass_edit.runs', acl: 'articlelist:read')]
     public function runs(Request $request, AdminApiContext $context): array
     {
-        $rows = $this->connection->fetchAllAssociative('SELECT * FROM ' . self::RUNS . ' ORDER BY id DESC LIMIT ' . self::RUN_LIST);
+        $rows = $this->connection->fetchAllAssociative('SELECT * FROM ' . self::RUNS . " WHERE type = 'mass_edit' ORDER BY id DESC LIMIT " . self::RUN_LIST);
 
         return ['items' => array_map(fn (array $row): array => $this->present($row, $context), $rows)];
     }
@@ -463,7 +463,7 @@ final class ArticleMassEditController
      */
     private function run(int $id): array
     {
-        $run = $this->connection->fetchAssociative('SELECT * FROM ' . self::RUNS . ' WHERE id = ?', [$id]);
+        $run = $this->connection->fetchAssociative('SELECT * FROM ' . self::RUNS . " WHERE id = ? AND type = 'mass_edit'", [$id]);
         if ($run === false) {
             throw ProblemException::notFound('Unknown run.');
         }

@@ -937,6 +937,98 @@ Recht `articlelist` / `editSingleArticle` und `article` / `save` (wie im Ext-JS-
 
 `values` enthält nur die geänderten Werte: `name` und `number` (Pflicht; geprüft wie auf der Artikelseite, Artikelnummer eindeutig), `ean`, `supplierNumber` (`null` leert), `active` und `highlight` des Artikels (`active` setzt wie auf der Artikelseite auch die Hauptvariante), `variantActive`, `lastStock`, `inStock`, `stockMin`, `releaseDate` (`YYYY-MM-DD`, `null` leert), `price` und `pseudoPrice` (brutto der Kundengruppe `EK` ab Menge 1, wie die Liste sie zeigt; gibt `EK` Nettopreise ein, wird umgerechnet; `pseudoPrice: null` entfernt den Pseudopreis) und Freitextfelder `attr.<Spalte>` mit `editable` (`null` leert; die rechtlichen Angaben gehören nicht dazu). Gespeichert wird über die Artikel- bzw. Varianten-Ressource der REST-API wie bei der Massenbearbeitung (Ereignisse, Cache, SEO, Preishistorie); die Änderungszeit des Artikels wird gesetzt, auch wenn sich nur eine andere Variante ändert. Fehler `422` mit `errors`, deren `field` der Name des Werts ist (`unknown`, `type`, `required`, `length`, `min`, `max`, `option`, für die Artikelnummer die Codes der Artikelseite). Antwort `row` (die Zeile wie in der Liste, mit allen Freitextfeldern aus `attributeColumns`), `saved` (`false`, wenn sich nichts geändert hat) und `warnings` (Staffelpreise wie auf der Artikelseite).
 
+#### Import und Export von Artikeln (CSV, XLSX)
+
+Ersetzt den Import/Export des Ext-JS-Backends für Artikel (Roadmap „Import und Export von Artikeln“, erste Stufe ohne Varianten-Konfiguratoren und Bilder). Spaltennamen sind die Feldnamen von `GET /v1/articles/import-export/fields`; ein Export lässt sich unverändert wieder importieren. Zugeordnet wird über die Artikelnummer der Variante (`number`). Grenzen sind Grundeinstellungen (Formular „Artikel-Import und -Export“): größte Datei (Standard 20 MB), Zeilen je Import und je Export (Standard je 10 000). Dateien liegen außerhalb des Web-Verzeichnisses in `var/nuevo5/article-import-export/` und werden gelöscht, sobald ihre Zeilen im Lauf stehen, spätestens nach einem Tag (Cronjob `Nuevo5MassEditCleanup`). Formeln in XLSX-Dateien werden nicht berechnet, die Zelle ist ein Fehler (`formula`); Texte, die mit `=`, `+`, `-`, `@` oder Tabulator beginnen, bekommen beim Export ein führendes `'` (Formel-Injection), der Import entfernt es wieder. Läufe liegen in den Tabellen der Massenbearbeitung (Spalte `type`) und werden wie diese nach der Aufbewahrungsfrist gelöscht. Konsole: `bin/console nuevo5:article:import <Datei> [--template=<id>] [--dry-run]` und `bin/console nuevo5:article:export <Datei.csv|.xlsx> [--fields=…] [--main-only]`.
+
+### `GET /v1/articles/import-export/fields` – Felder, Optionen und Grenzen
+
+Angemeldet, Recht `articlelist` / `read`. `fields` (`name`, `group` (`key`, `article`, `variant`, `price`, `legal`, `attribute`), `type`, `clear` (leere Zelle kann das Feld leeren), `createOnly` (nur beim Anlegen gelesen, z. B. `tax`), bei Preisen `customerGroup`, bei Freitextfeldern `label`, `help`, `options`). Preise: `price.<Kundengruppe>` als `19,99` (ab Menge 1) oder Staffel `1:19,99|10:17,99`, ersetzt alle Staffeln der Kundengruppe; `pseudoPrice.<Kundengruppe>` am Preis ab Menge 1. Kategorien als IDs `3|5|7` (fehlende werden zugeordnet, nicht genannte entfernt). Dazu `customerGroups`, `requiredCustomerGroups`, `taxRates`, `limits` (`maxFileSize` in Byte, `maxImportRows`, `maxExportRows`, `maxSelection`), `formats`, `delimiters`, `encodings`, `importOptions`, `exportOptions`, `canImport` (`articlelist` / `import` und `article` / `save`), `canExport` (`articlelist` / `export`).
+
+### `GET /v1/articles/import/templates` – Importvorlagen
+
+Recht `articlelist` / `import`. Vorlagen aller Benutzer nach Name: `id`, `name`, `mapping` (Feld → Spaltenname), `options`, `userName`, `changedAt`.
+
+### `POST /v1/articles/import/templates` – Vorlage speichern
+
+Recht `articlelist` / `import` und `article` / `save`. `name` (bis 100 Zeichen, eindeutig, sonst `422` mit `taken`), `mapping` (mit `number`), `options`. Antwort `201`.
+
+### `PUT /v1/articles/import/templates/{id}` – Vorlage ändern
+
+Rechte wie beim Anlegen, Körper wie dort.
+
+### `DELETE /v1/articles/import/templates/{id}` – Vorlage löschen
+
+Rechte wie beim Anlegen. Antwort `204`.
+
+### `GET /v1/articles/import/example` – Beispieldatei
+
+Recht `articlelist` / `import`. `?format=csv|xlsx`, optional `?template=<id>`: die Spalten der Vorlage, sonst Standardspalten mit dem Preis jeder Kundengruppe der Shops, dazu zwei Beispielzeilen (ein Preis, Staffelpreise).
+
+### `POST /v1/articles/import/files` – Datei hochladen
+
+Recht `articlelist` / `import` und `article` / `save`. `multipart/form-data` mit dem Feld `file` (`.csv`, `.txt` oder `.xlsx`). Zu groß `413` (`size`), anderes Format `422` (`format`), unlesbar `422` mit `file_<Grund>` (`encoding`, `empty`, `columns`, `format`). Antwort `201`: `fileId`, `name`, `format`, erkannte `options` (`delimiter`, `encoding`), `headers`, `sample` (erste 5 Zeilen) und ein Vorschlag für `mapping` (Spalten, die wie ein Feld heißen). Die Datei gehört nur dem hochladenden Benutzer.
+
+### `POST /v1/articles/import/files/{fileId}` – Datei neu lesen
+
+Recht wie beim Hochladen. `{"delimiter": ";", "encoding": "Windows-1252"}`; Antwort wie beim Hochladen.
+
+### `GET /v1/articles/import/runs` – Importe
+
+Recht `articlelist` / `import`. Die letzten 50 Importe: `id`, `status` (`checking`, `checked`, `open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `file`, `format`, `mapping`, `options`, `total`, `plans` (Zeilen je Testergebnis `new`, `change`, `unchanged`, `error`, `skip`, `pending`), `counts` (je Zustand `open`, `changed`, `created`, `unchanged`, `skipped`, `failed`, `restored`, `restoreFailed`), `warnings`, `canCheck`, `canRun`, `canRestore`.
+
+### `POST /v1/articles/import/runs` – Import anlegen
+
+Recht `articlelist` / `import` und `article` / `save`. `fileId`, `mapping` (Feld → Spaltenname, `number` Pflicht; unbekannte Spalte `422` mit `column`, doppelte `column_duplicate`) und `options`: `delimiter`, `encoding`, `decimal` (`,` oder `.`), `emptyCells` (`keep` lässt das Feld, `clear` leert es), `create` (neue Artikel anlegen), `update` (bestehende ändern), `backup` (Werte vorher sichern), Standard wie in `importOptions`. Übernimmt die Zeilen und löscht die Datei; eine Artikelnummer zum zweiten Mal ist ein Fehler (`duplicate`), mehr Zeilen als erlaubt `422` mit `file_rows`. Antwort `201` mit dem Lauf im Status `checking`.
+
+### `GET /v1/articles/import/runs/{id}` – Ein Import
+
+Recht `articlelist` / `import`. Wie in der Liste.
+
+### `GET /v1/articles/import/runs/{id}/rows` – Zeilen eines Imports
+
+Recht `articlelist` / `import`. 50 je Seite (`?page=`), `?filter=` ein Testergebnis, ein Zustand oder `warning`. `items` mit `line` (Zeile der Datei), `number`, `name`, `variantId`, `articleId`, `plan`, `state`, `changes` (`field`, `before`, `after`), `errors` (`field`, `code`), `warnings`; dazu `total`, `page`, `limit`.
+
+### `POST /v1/articles/import/runs/{id}/check` – Testlauf (ein Schritt)
+
+Recht `articlelist` / `import` und `article` / `save`. `{"limit": 25}` (1 bis 200). Prüft die nächsten Zeilen mit den Prüfungen von Artikelseite und Massenbearbeitung (Pflichtfelder, Pflichtpreise, Staffeln, rechtliche Angaben, Freitextfelder), ohne zu speichern. Fehlercodes je Feld wie dort, dazu `formula`, `number`, `integer`, `boolean`, `date`, `prices`, `ids`, `supplier_unknown`, `tax_unknown`, `tax_change`, `option` (unbekannte Kategorie), `main_variant` (Artikel- und rechtliche Felder nur in der Zeile der Hauptvariante). Nach der letzten Zeile `status` `checked`.
+
+### `POST /v1/articles/import/runs/{id}/step` – Import (ein Schritt)
+
+Recht `articlelist` / `import` und `article` / `save`. Erst nach dem Testlauf (sonst `409` mit `not_checked`). `{"limit": 25}`. Speichert die nächsten Zeilen über die Artikel- und Varianten-Ressource der REST-API: bestehende Varianten wie die Massenbearbeitung (mit Sicherung), neue Artikel wie die Artikelseite (inaktiv, wenn `active` fehlt). Jede Zeile wird erneut geprüft; Zeilen mit Fehlern scheitern, von ihnen wird nichts gespeichert. Nach der letzten Zeile `status` `done`.
+
+### `POST /v1/articles/import/runs/{id}/restore` – Wiederherstellen (ein Schritt)
+
+Recht `articlelist` / `import` und `article` / `save`. Wie bei der Massenbearbeitung, letzte Zeile zuerst; angelegte Artikel bleiben. Danach `status` `restored`.
+
+### `DELETE /v1/articles/import/runs/{id}` – Import löschen
+
+Recht `articlelist` / `import`. Löscht den Lauf mit seinen Sicherungen. Antwort `204`.
+
+### `GET /v1/articles/export/runs` – Exporte
+
+Recht `articlelist` / `export`. Die letzten 50 Exporte: `id`, `status` (`open`, `done`), `createdAt`, `finishedAt`, `userName`, `source`, `fields`, `options`, `total`, `done`, `fileReady`.
+
+### `POST /v1/articles/export/runs` – Export anlegen
+
+Recht `articlelist` / `export`. Zeilen wie bei der Massenbearbeitung: `conditions` (Filter der Artikelübersicht) mit `mainVariantsOnly` oder `variantIds` (bis 1000); `fields` (Standard alle außer Freitextfeldern, `number` immer zuerst) und `options` (`format` `csv` oder `xlsx`, `delimiter`, `encoding`, `decimal`). Mehr Zeilen als erlaubt `409` mit `too_many`, keine `409` mit `no_rows`. Antwort `201`.
+
+### `GET /v1/articles/export/runs/{id}` – Ein Export
+
+Recht `articlelist` / `export`. Wie in der Liste.
+
+### `POST /v1/articles/export/runs/{id}/step` – Export (ein Schritt)
+
+Recht `articlelist` / `export`. `{"limit": 200}` (1 bis 500). Der letzte Schritt schreibt die Datei (`status` `done`, `fileReady`).
+
+### `GET /v1/articles/export/runs/{id}/download` – Datei herunterladen
+
+Recht `articlelist` / `export`. Die Datei als Anhang; nach einem Tag gelöscht (`409` mit `no_file`).
+
+### `DELETE /v1/articles/export/runs/{id}` – Export löschen
+
+Recht `articlelist` / `export`. Löscht Lauf und Datei. Antwort `204`.
+
 ### `GET /v1/articles/{id}/esd` – Downloads (ESD) eines Artikels
 
 Recht `article` / `read`. Wie der Reiter „ESD“ des Ext-JS-Artikelmoduls (C3c11): `esds` mit je `id`, `variant` (`id`, `number`, `text`, `main`), `file` (Name im ESD-Ordner oder `null`), `fileExists`, `hasSerials`, `added`, `serials` (`total`, `used`, `free`), `orders` (gekaufte Bestellpositionen) und `lowSerials` (höchstens so viele freie Seriennummern wie die Grundeinstellung `esdMinSerials`; dann schickt der Shop bei jedem Kauf die Mail `sNOSERIALS`). Dazu `candidates` (Varianten ohne ESD, höchstens 50, Suche mit `q` in Nummer und Zusatztext), `candidatesTotal`, `settings.minSerials` und `canSave`.
