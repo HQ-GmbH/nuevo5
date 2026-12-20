@@ -27,7 +27,7 @@ use Shopware\Components\Migrations\AbstractMigration;
  *   EGBGB, § 312j Abs. 2 and § 312f Abs. 2 BGB) instead of "to be verified".
  * - Snippets of the PDF in German and English for existing shops (INSERT IGNORE keeps changed snippets).
  */
-class Migrations_Migration3165 extends AbstractMigration
+class Migrations_Migration3166 extends AbstractMigration
 {
     /**
      * name => locale => value, identical to snippets/frontend/detail/legal_info.ini.

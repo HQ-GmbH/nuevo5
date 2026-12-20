@@ -29,7 +29,7 @@ use Shopware_Components_Config;
 use Zend_Mail;
 
 /**
- * Guarantee notice and labels as PDF with the order confirmation (roadmap R2): migration 3165, rendering with the
+ * Guarantee notice and labels as PDF with the order confirmation (roadmap R2): migration 3166, rendering with the
  * core PDF renderer and the order mail filter.
  */
 class GuaranteeNoticeAttachmentTest extends TestCase
