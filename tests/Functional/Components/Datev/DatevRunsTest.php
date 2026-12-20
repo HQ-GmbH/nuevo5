@@ -1,0 +1,355 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Functional\Components\Datev;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Datev\DatevDocumentLoader;
+use Nuevo5\Components\Datev\DatevException;
+use Nuevo5\Components\Datev\DatevLock;
+use Nuevo5\Components\Datev\DatevRuns;
+use Nuevo5\Components\Datev\DatevSettings;
+use Nuevo5\Components\Datev\DatevSettingsStore;
+use Nuevo5\Components\Datev\DocumentBookingBuilder;
+use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use RuntimeException;
+use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+
+/**
+ * Background runs of the DATEV export with documents of test orders: preview, trial export with files, final export
+ * with lock, export of the changes only, lifting the lock, many documents with constant memory. The positions of the
+ * orders are given (the document model of the shop is covered by testLoaderReadsPositionsOfTheShop).
+ */
+class DatevRunsTest extends TestCase
+{
+    use ContainerTrait;
+    use DatabaseTransactionBehaviour;
+
+    private const FROM = '2020-02-01';
+
+    private const TO = '2020-02-29';
+
+    private Connection $connection;
+
+    private DatevSettingsStore $store;
+
+    private string $directory;
+
+    private string $marker;
+
+    /**
+     * @var list<int>
+     */
+    private array $runIds = [];
+
+    /**
+     * Net amount of the article per order.
+     *
+     * @var array<int, float>
+     */
+    private array $nets = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->connection = $this->getContainer()->get(Connection::class);
+        $this->store = new DatevSettingsStore($this->connection);
+        $this->directory = sys_get_temp_dir() . '/nuevo5-datev-' . bin2hex(random_bytes(4));
+        $this->marker = 'n5dv' . bin2hex(random_bytes(3));
+        // Documents of the demo data in the test period would disturb the counts
+        $this->connection->executeStatement('DELETE FROM s_order_documents WHERE date BETWEEN ? AND ?', [self::FROM, '2020-03-31']);
+        $settings = (new DatevSettings(active: true, consultantNumber: '1234567', clientNumber: '10001', collectiveDebtor: '10000', includePdfs: false, includeDebtors: true))->withChart('SKR03', true);
+        $this->store->save($settings, 'Test');
+    }
+
+    protected function tearDown(): void
+    {
+        $runs = $this->runs();
+        foreach ($this->runIds as $id) {
+            try {
+                $runs->delete($id);
+            } catch (DatevException) {
+            }
+        }
+        @rmdir($this->directory);
+        parent::tearDown();
+    }
+
+    public function testPreviewTrialAndFinalExport(): void
+    {
+        $first = $this->insertInvoice('A', '2020-02-10', 11900);
+        $second = $this->insertInvoice('B', '2020-02-20', 23800);
+        $runs = $this->runs();
+
+        // Preview: bookings and totals, no files
+        $preview = $this->complete($runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test'));
+        static::assertSame('done', $preview['status']);
+        static::assertSame(2, $preview['total']);
+        static::assertSame(['ok' => 2, 'warning' => 0, 'error' => 0], $preview['summary']['states']);
+        static::assertSame(2, $preview['summary']['bookings']);
+        static::assertSame([], $preview['files']);
+        $account = $preview['summary']['accounts'][0];
+        static::assertSame('8400', $account['account']);
+        static::assertSame(35700, $account['creditCents']);
+        $items = $runs->items($preview['id'], [], 1, 50);
+        static::assertSame(2, $items['total']);
+        static::assertSame('8400', $items['items'][0]['bookings'][0]['contraAccount']);
+
+        // Trial export: EXTF file and list of customers, nothing locked
+        $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, true, null, 'Test'));
+        static::assertSame('done', $trial['status']);
+        static::assertSame(['extf', 'debtors'], array_column($trial['files'], 'key'));
+        $extf = (string) file_get_contents($runs->file($trial['id'], 'extf')['path']);
+        static::assertStringStartsWith('"EXTF";700;21;"Buchungsstapel";13;', $extf);
+        static::assertStringContainsString('"Probe Ausgangsrechnungen Shop"', $extf);
+        static::assertSame(4, substr_count($extf, "\r\n"));
+        static::assertStringContainsString('119,00;"S";"EUR";;;;10000;8400;;1002;', $extf);
+        static::assertNull((new DatevLock($this->connection))->exportOf($first));
+
+        // Final export: locks both documents in one go
+        $final = $this->complete($runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        static::assertSame('done', $final['status'], (string) $final['message']);
+        static::assertIsInt($final['exportId']);
+        $lock = new DatevLock($this->connection);
+        static::assertSame($final['exportId'], $lock->exportOf($first));
+        static::assertSame($final['exportId'], $lock->exportOf($second));
+        $export = $this->connection->fetchAssociative('SELECT * FROM ' . DatevLock::EXPORTS . ' WHERE id = ?', [$final['exportId']]);
+        static::assertIsArray($export);
+        static::assertSame(hash_file('sha256', $runs->file($final['id'], 'extf')['path']), $export['sha256']);
+        $this->expectLocked($lock, $first);
+
+        // Nothing left, then only the new document
+        $this->assertRefused('no_documents', fn () => $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        $third = $this->insertInvoice('C', '2020-02-25', 5950);
+        $next = $this->complete($runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        static::assertSame(1, $next['total']);
+        static::assertNotSame($final['exportId'], $lock->exportOf($third));
+        // The preview shows the exported documents for information
+        $again = $this->complete($runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        static::assertSame(3, $again['total']);
+        static::assertSame(3, $runs->items($again['id'], [DatevRuns::STATE_EXPORTED], 1, 50)['total']);
+
+        // Lifting the lock
+        static::assertSame(2, $lock->unlock((int) $final['exportId'], 'Test', 'Korrektur', $this->store));
+        static::assertNull($lock->exportOf($first));
+        $lock->assertChangeable($first);
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . DatevSettingsStore::LOG . " WHERE action = 'unlock' AND export_id = ?", [$final['exportId']]));
+    }
+
+    public function testFinalExportFailsWithErrorsOrChangesAndLocksNothing(): void
+    {
+        $document = $this->insertInvoice('A', '2020-02-10', 11900);
+        $this->insertInvoice('B', '2020-02-11', 99999);
+        $runs = $this->runs();
+
+        $failed = $this->complete($runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        static::assertSame('failed', $failed['status']);
+        static::assertSame(1, $failed['summary']['states']['error']);
+        static::assertNull((new DatevLock($this->connection))->exportOf($document));
+        static::assertSame(1, $runs->items($failed['id'], [DatevRuns::STATE_ERROR], 1, 50)['total']);
+
+        $this->connection->executeStatement('DELETE FROM s_order_documents WHERE docID = ?', [$this->number('B')]);
+        $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test');
+        $this->runIds[] = $runId;
+        $this->assertRefused('final_open', fn () => $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        // The document changes during the run
+        $this->connection->executeStatement('UPDATE s_order_documents SET amount = 120 WHERE id = ?', [$document]);
+        $changed = $this->complete($runId);
+        static::assertSame('failed', $changed['status']);
+        static::assertStringContainsString('geändert', (string) $changed['message']);
+        static::assertNull((new DatevLock($this->connection))->exportOf($document));
+    }
+
+    public function testChecksOfTheRequest(): void
+    {
+        $runs = $this->runs();
+        $this->assertRefused('period', fn () => $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::TO), new DateTimeImmutable(self::FROM), false, false, null, 'Test'));
+        $this->assertRefused('fiscal_year', fn () => $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable('2019-12-01'), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        $today = new DateTimeImmutable('today');
+        $this->assertRefused('period_open', fn () => $runs->create(DatevRuns::KIND_FINAL, $today->modify('first day of this month'), $today, false, false, null, 'Test'));
+
+        $this->insertInvoice('A', '2020-02-10', 11900);
+        $id = $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test');
+        $this->runIds[] = $id;
+        $runs->cancel($id);
+        static::assertSame('cancelled', $runs->run($id)['status']);
+        $this->assertRefused('closed', fn () => $runs->step($id));
+
+        $this->store->save(DatevSettings::fromStored(['active' => false] + $this->store->load()->toArray()), 'Test');
+        $this->assertRefused('inactive', fn () => $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+    }
+
+    public function testManyDocumentsWithConstantMemory(): void
+    {
+        $order = $this->insertOrder('M');
+        $type = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
+        $values = [];
+        for ($i = 1; $i <= 3000; ++$i) {
+            $values[] = sprintf("('2020-03-%02d', %d, 0, %d, 11.9, %d, '')", 1 + $i % 28, $type, $order, 900000 + $i);
+        }
+        foreach (array_chunk($values, 500) as $chunk) {
+            $this->connection->executeStatement('INSERT INTO s_order_documents (date, type, userID, orderID, amount, docID, hash) VALUES ' . implode(', ', $chunk));
+        }
+        $runs = $this->runs();
+        $runId = $runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable('2020-03-01'), new DateTimeImmutable('2020-03-31'), false, true, null, 'Test');
+        $this->runIds[] = $runId;
+
+        $runs->step($runId, 500);
+        gc_collect_cycles();
+        $afterFirst = memory_get_usage();
+        while ($runs->run($runId)['status'] === 'open') {
+            $runs->step($runId, 500);
+        }
+        gc_collect_cycles();
+
+        static::assertLessThan(2 * 1024 * 1024, memory_get_usage() - $afterFirst);
+        $run = $runs->present($runs->run($runId));
+        static::assertSame('done', $run['status']);
+        static::assertSame(3000, $run['summary']['states']['ok']);
+        $extf = $runs->file($runId, 'extf')['path'];
+        static::assertCount(3002, (array) file($extf));
+        // one customer account, listed once
+        static::assertCount(2, (array) file($runs->file($runId, 'debtors')['path']));
+    }
+
+    public function testLoaderReadsPositionsOfTheShop(): void
+    {
+        $order = $this->connection->fetchOne('SELECT o.id FROM s_order o INNER JOIN s_order_details d ON d.orderID = o.id WHERE o.ordernumber IS NOT NULL AND o.status <> -1 ORDER BY o.id LIMIT 1');
+        static::assertNotFalse($order);
+        $type = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
+        $this->connection->insert('s_order_documents', ['date' => self::FROM, 'type' => $type, 'userID' => 0, 'orderID' => $order, 'amount' => 10, 'docID' => 1, 'hash' => '']);
+        $id = (int) $this->connection->lastInsertId();
+
+        $loaded = (new DatevDocumentLoader($this->connection))->load([$id, 999999999]);
+        static::assertArrayHasKey($id, $loaded['documents']);
+        static::assertNotSame([], $loaded['documents'][$id]->positions);
+        static::assertArrayHasKey('amount_netto', $loaded['documents'][$id]->positions[0]);
+        static::assertArrayHasKey(999999999, $loaded['failed']);
+    }
+
+    private function runs(): DatevRuns
+    {
+        // Given positions: one article at 19 % per order, with the net amount set by insertInvoice() (default 10.00)
+        $nets = $this->nets;
+        $loader = new DatevDocumentLoader($this->connection, static fn (int $orderId): array => [
+            ['quantity' => 1, 'amount_netto' => $nets[$orderId] ?? 10.0, 'tax' => 19.0, 'taxID' => 1, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => 'Artikel', 'shipping' => false],
+        ]);
+
+        return new DatevRuns(
+            $this->connection,
+            $this->store,
+            $loader,
+            new DocumentBookingBuilder(),
+            new EInvoiceSettingsReader($this->connection),
+            $this->getContainer()->get('shopware.filesystem.private'),
+            $this->directory,
+            new NullLogger(),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function complete(int $runId): array
+    {
+        $this->runIds[] = $runId;
+        $runs = $this->runs();
+        for ($i = 0; $i < 100 && $runs->run($runId)['status'] === 'open'; ++$i) {
+            $runs->step($runId, 1);
+        }
+
+        return $runs->present($runs->run($runId));
+    }
+
+    private function insertInvoice(string $suffix, string $date, int $amountCents): int
+    {
+        $order = $this->insertOrder($suffix);
+        $this->nets[$order] = $suffix === 'B' && $amountCents === 99999 ? 200.0 : round($amountCents / 119, 2);
+        $type = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
+        $this->connection->insert('s_order_documents', [
+            'date' => $date, 'type' => $type, 'userID' => 0, 'orderID' => $order, 'amount' => $amountCents / 100, 'docID' => $this->number($suffix), 'hash' => '',
+        ]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    private function number(string $suffix): int
+    {
+        return 800000 + \ord($suffix);
+    }
+
+    private function insertOrder(string $suffix): int
+    {
+        $order = $this->connection->fetchAssociative('SELECT * FROM s_order WHERE ordernumber IS NOT NULL AND status <> -1 ORDER BY id LIMIT 1');
+        static::assertIsArray($order);
+        $source = (int) $order['id'];
+        unset($order['id']);
+        $id = $this->insertRow('s_order', array_merge($order, ['ordernumber' => $this->marker . $suffix, 'taxfree' => 0, 'net' => 0, 'currency' => 'EUR', 'currencyFactor' => 1]));
+        foreach (['s_order_billingaddress', 's_order_shippingaddress'] as $table) {
+            $row = $this->connection->fetchAssociative('SELECT * FROM ' . $table . ' WHERE orderID = ? ORDER BY id LIMIT 1', [$source]);
+            static::assertIsArray($row);
+            unset($row['id']);
+            $row['orderID'] = $id;
+            $row['countryID'] = (int) $this->connection->fetchOne("SELECT id FROM s_core_countries WHERE countryiso = 'DE'");
+            $this->insertRow($table, $row);
+        }
+
+        return $id;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function insertRow(string $table, array $row): int
+    {
+        $columns = array_map(fn (string $column): string => $this->connection->quoteIdentifier($column), array_map('strval', array_keys($row)));
+        $this->connection->executeStatement(
+            'INSERT INTO ' . $this->connection->quoteIdentifier($table) . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, \count($row), '?')) . ')',
+            array_values($row)
+        );
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    private function expectLocked(DatevLock $lock, int $document): void
+    {
+        try {
+            $lock->assertChangeable($document);
+            static::fail('The document should be locked.');
+        } catch (RuntimeException $exception) {
+            static::assertStringContainsString('festgeschrieben', $exception->getMessage());
+        }
+    }
+
+    /**
+     * @param callable(): mixed $action
+     */
+    private function assertRefused(string $reason, callable $action): void
+    {
+        try {
+            $action();
+            static::fail('Expected refusal: ' . $reason);
+        } catch (DatevException $exception) {
+            static::assertSame($reason, $exception->reason);
+        }
+    }
+}

@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\ResultLimit;
 use setasign\Fpdi\Fpdi;
@@ -647,6 +648,16 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             return;
         }
 
+        // nuevo5: an order with documents exported finally to DATEV is kept
+        $lock = new DatevLock($this->container->get(Connection::class));
+        foreach ($this->container->get(Connection::class)->fetchFirstColumn('SELECT id FROM s_order_documents WHERE orderID = ?', [(int) $orderId]) as $documentId) {
+            if ($lock->exportOf((int) $documentId) !== null) {
+                $this->View()->assign(['success' => false, 'message' => 'Die Bestellung hat Belege, die an DATEV festgeschrieben sind, und kann nicht gelöscht werden.']);
+
+                return;
+            }
+        }
+
         $this->getManager()->remove($entity);
 
         // Performs all the collected actions.
@@ -1106,6 +1117,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $queryBuilder = $connection->createQueryBuilder();
 
         try {
+            // nuevo5: documents exported finally to DATEV are kept
+            (new DatevLock($connection))->assertChangeable((int) $documentId);
+
             $documentHash = $queryBuilder->select('hash')
                 ->from('s_order_documents')
                 ->where('id = :documentId')
@@ -1131,6 +1145,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 'success' => false,
                 'errorMessage' => $exception->getMessage(),
             ]);
+
+            // nuevo5: the error was overwritten with success below
+            return;
         }
 
         $this->View()->assign('success', true);

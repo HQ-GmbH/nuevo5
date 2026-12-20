@@ -1166,6 +1166,66 @@ Antwort wie bei `GET …/{id}` mit `installed`. Nur für eine Testumgebung gedac
 
 Mit `X-CSRF-Token`. Installiert und aktiviert das kopierte Plugin über den Plugin-Manager. **Dabei läuft der Code des Plugins.** Eine eigene Anfrage nach `install`, weil der Shop ein neues Plugin erst ab der nächsten Anfrage kennt. Vorher `install`, sonst `409` mit `not_installed`; scheitert die Installation, `422` mit `install_failed` und der Meldung des Plugin-Managers (die Dateien bleiben im Shop; im Plugin-Manager prüfen oder entfernen). Antwort wie bei `GET …/{id}` mit `installed.activatedAt`.
 
+### DATEV-Export
+
+Export von Rechnungen, Gutschriften und Stornorechnungen als EXTF-Buchungsstapel; fachlich im Handbuch `docs/handbuch/datev-export.md`. Ressource `datev` mit den Rechten `read`, `settings`, `preview`, `export`, `finalize` und `unlock`. Für die Konsole gibt es `nuevo5:datev:export`, `nuevo5:datev:settings`, `nuevo5:datev:status`, `nuevo5:datev:unlock` und `nuevo5:datev:cleanup`.
+
+### `GET /v1/datev/settings` – Einstellungen
+
+Angemeldet, Recht `datev` / `read`. Liefert `settings`, die Vorbelegung beider Kontenrahmen (`defaults.SKR03`, `defaults.SKR04`; je Kontenplatz `account`, `taxKey`, `label`, `source`, `verify`, `note`), `missingSettings` und `missingAccounts`.
+
+### `PUT /v1/datev/settings` – Einstellungen speichern
+
+Mit `X-CSRF-Token`, Recht `datev` / `settings`. Fehlende Felder behalten ihren Wert. `applyChartDefaults: true` füllt leere Konten mit der Vorbelegung des Kontenrahmens, `replaceAccounts: true` ersetzt alle Konten. Fehler als `422` je Feld. Jede Änderung wird mit den geänderten Feldnamen protokolliert.
+
+### `GET /v1/datev/status` – Stand
+
+Angemeldet, Recht `datev` / `read`. Fehlende Angaben und Konten, OSS-Schwelle, offene Läufe und letzter endgültiger Export. Die Startseite zeigt daraus den OSS-Hinweis.
+
+### `GET /v1/datev/oss` – Lieferschwelle für Fernverkäufe (§ 3c Abs. 4 UStG)
+
+Angemeldet, Recht `datev` / `read`. Summen netto in Euro für das Vorjahr und das laufende Jahr aus den Belegen, `status` (`ok`, `warning`, `reached`, `previousYear`, `voluntary`), Prozent, Länder und Länder ohne Steuerregel im Shop. Ändert nichts an der Steuerberechnung.
+
+### `GET /v1/datev/exports` – Protokoll der endgültigen Exporte
+
+Angemeldet, Recht `datev` / `read`. Zeitraum, Benutzer, Anzahl Belege und Buchungen, Dateiname, SHA-256, festgeschriebene Belege und gegebenenfalls Aufhebung.
+
+### `POST /v1/datev/exports/{id}/unlock` – Festschreibung aufheben
+
+Mit `X-CSRF-Token`, Recht `datev` / `unlock`. Pflichtfeld `reason`. Die Belege sind danach wieder änderbar und gehen mit dem nächsten Export erneut hinaus; die Steuerberatung muss Bescheid wissen. `409` mit `unlock`, wenn der Export unbekannt oder schon aufgehoben ist.
+
+### `GET /v1/datev/runs` – Läufe
+
+Angemeldet, Recht `datev` / `read`. Die letzten Läufe, neueste zuerst.
+
+### `POST /v1/datev/runs` – Lauf anlegen
+
+Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs` und `debtors`. Der Lauf legt seine Belege fest; danach `POST …/step`, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
+
+### `GET /v1/datev/runs/{id}` – Lauf
+
+Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen je Konto, BU-Schlüssel, Steuerfall und Satz (`summary.accounts`), Zähler je Zustand, Dateien und Meldung.
+
+### `POST /v1/datev/runs/{id}/step` – nächsten Schritt ausführen
+
+Mit `X-CSRF-Token`, Recht der Art des Laufs. `limit` 1–500 (Standard 100). Nach dem letzten Schritt schreibt ein endgültiger Export seine Belege in einer Transaktion fest, aber nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert wurde; sonst `status` `failed` und nichts ist festgeschrieben. `409` mit `closed` oder `busy`.
+
+### `POST /v1/datev/runs/{id}/cancel` – Lauf abbrechen
+
+Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, nichts wird festgeschrieben.
+
+### `GET /v1/datev/runs/{id}/items` – Belege eines Laufs
+
+Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
+
+### `GET /v1/datev/runs/{id}/files/{file}` – Datei herunterladen
+
+Angemeldet, Recht `datev` / `export`. `extf` (Buchungsstapel), `pdfs` (ZIP der Beleg-PDFs) oder `debtors` (Kundenliste als CSV). `404`, solange der Lauf nicht fertig ist.
+
+### `DELETE /v1/datev/runs/{id}` – Lauf löschen
+
+Mit `X-CSRF-Token`, Recht `datev` / `export`. Protokoll und Festschreibung eines endgültigen Exports bleiben.
+
 ## Mitgelieferte Plugins
 
 Endpunkte mitgelieferter Plugins gibt es nur, solange das Plugin installiert und aktiv ist; sonst antwortet jeder Pfad mit 404. Jedes Plugin beschreibt seine Endpunkte in einer eigenen OpenAPI-Datei.

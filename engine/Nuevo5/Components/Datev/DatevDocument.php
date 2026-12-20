@@ -37,9 +37,10 @@ final class DatevDocument
     public const TYPES = [self::TYPE_INVOICE, self::TYPE_CREDIT, self::TYPE_CANCELLATION];
 
     /**
-     * @param int                $amountCents stored amount of the document (s_order_documents.amount), as a positive
-     *                                        value
-     * @param list<array<mixed>> $positions
+     * @param int                   $amountCents stored amount of the document (s_order_documents.amount), as a positive
+     *                                           value
+     * @param list<array<mixed>>    $positions
+     * @param array<string, string> $address
      */
     public function __construct(
         public readonly int $id,
@@ -64,6 +65,8 @@ final class DatevDocument
         public readonly string $baseCurrency = 'EUR',
         // Cancellation invoice with the number of the cancelled invoice (shops without the e-invoice, R3)
         public readonly bool $sharesInvoiceNumber = false,
+        // Billing address for the list of customers: street, zipcode, city, email
+        public readonly array $address = [],
     ) {
     }
 

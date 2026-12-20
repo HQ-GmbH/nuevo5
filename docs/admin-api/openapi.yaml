@@ -39,6 +39,10 @@ tags:
     description: Orders (new backend, wave 1, step C3b)
   - name: articles
     description: Articles (new backend, wave 1, step C3c)
+  - name: datev
+    description: >-
+      DATEV export of invoices, credit notes and cancellations as EXTF booking batch, with settings (SKR 03/04), OSS
+      threshold, background runs and lock of the final exports (docs/handbuch/datev-export.md). Resource "datev".
   - name: plugin-migration
     description: >-
       Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
@@ -6332,6 +6336,338 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  # DATEV export (docs/handbuch/datev-export.md)
+  /v1/datev/settings:
+    get:
+      tags: [datev]
+      operationId: datev.settings
+      summary: DATEV settings with the defaults of SKR 03 and SKR 04
+      description: >-
+        Needs the privilege datev/read. defaults lists per chart and account slot the account, the tax key (BU), the
+        label, the source (DATEV chart of accounts 2026, Art.-Nr. 11174/11175, page) and verify (true where the default
+        is not settled and has to be checked with the tax adviser).
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevSettingsPayload'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [datev]
+      operationId: datev.settings.update
+      summary: Save the DATEV settings
+      description: >-
+        Needs the privilege datev/settings. Fields that are missing keep their values. applyChartDefaults fills empty
+        accounts with the defaults of the chart, replaceAccounts replaces all accounts with them. 422 with one entry
+        per field (codes unknown, type, range, format, choice, personal_length, debtor_range, ledger_length).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                applyChartDefaults: {type: boolean}
+                replaceAccounts: {type: boolean}
+      responses:
+        '200':
+          description: Saved settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevSettingsPayload'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/status:
+    get:
+      tags: [datev]
+      operationId: datev.status
+      summary: Status of the DATEV export (missing settings and accounts, OSS threshold, open runs, last final export)
+      description: Needs the privilege datev/read. Also used for the hint on the start page.
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active: {type: boolean}
+                  chart: {type: string}
+                  missingSettings: {type: array, items: {type: string}}
+                  missingAccounts: {type: array, items: {type: string}}
+                  oss: {$ref: '#/components/schemas/DatevOss'}
+                  openRuns: {type: integer}
+                  lastExport: {oneOf: [{$ref: '#/components/schemas/DatevExport'}, {type: 'null'}]}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/datev/oss:
+    get:
+      tags: [datev]
+      operationId: datev.oss
+      summary: Threshold for distance sales to other EU countries (section 3c (4) UStG)
+      description: >-
+        Needs the privilege datev/read. Totals of the previous and the current calendar year from the documents (net,
+        in euro; invoices minus credit notes and cancellations of taxed orders shipped to another EU country). Changes
+        nothing in the tax calculation.
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevOss'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports:
+    get:
+      tags: [datev]
+      operationId: datev.exports
+      summary: Protocol of the final exports, newest first
+      description: Needs the privilege datev/read.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+      responses:
+        '200':
+          description: Final exports
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/DatevExport'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports/{id}/unlock:
+    post:
+      tags: [datev]
+      operationId: datev.exports.unlock
+      summary: Lift the lock of a final export
+      description: >-
+        Needs the privilege datev/unlock. The documents of the export can be changed again and are exported again with
+        the next export; the reason is logged. 409 with code unlock if the export is unknown or already unlocked.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string}
+      responses:
+        '200':
+          description: Number of documents released
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs:
+    get:
+      tags: [datev]
+      operationId: datev.runs
+      summary: Latest runs of the DATEV export
+      description: Needs the privilege datev/read.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 20}}
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/DatevRun'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [datev]
+      operationId: datev.runs.create
+      summary: Start a run (preview, trial export or final export) for a period
+      description: >-
+        Needs datev/preview (preview), datev/export (trial) or datev/finalize (final). The run fixes its documents;
+        then POST /v1/datev/runs/{id}/step until status is no longer open. The period must lie in one fiscal year; a
+        final export only for a period that ended before today, and only one at a time. 409 with code inactive,
+        period, fiscal_year, settings_incomplete, period_open, final_open, busy or no_documents.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, from, to]
+              properties:
+                kind: {type: string, enum: [preview, trial, final]}
+                from: {type: string, format: date}
+                to: {type: string, format: date}
+                pdfs: {type: boolean, description: 'ZIP of the PDFs (default from the settings)'}
+                debtors: {type: boolean, description: 'list of customers (default from the settings)'}
+      responses:
+        '201':
+          description: The new run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs/{id}:
+    get:
+      tags: [datev]
+      operationId: datev.runs.detail
+      summary: A run with progress, totals per account and files
+      description: Needs the privilege datev/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [datev]
+      operationId: datev.runs.delete
+      summary: Delete a run with its files
+      description: Needs the privilege datev/export. The protocol and the lock of a final export stay. 409 with code busy.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs/{id}/step:
+    post:
+      tags: [datev]
+      operationId: datev.runs.step
+      summary: Process the next documents of a run (one step)
+      description: >-
+        Needs the privilege of the kind of the run (datev/preview, datev/export or datev/finalize). Books the next
+        limit documents and appends them to the files. After the last step a final export locks its documents in one
+        transaction, but only if no document has an error and none was changed during the run (otherwise status
+        failed, nothing locked). 409 with code closed or busy.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: The run after the step, with processed (documents of this step)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs/{id}/cancel:
+    post:
+      tags: [datev]
+      operationId: datev.runs.cancel
+      summary: Cancel an open run (its files are deleted, nothing is locked)
+      description: Needs the privilege of the kind of the run. 409 with code closed or busy.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The cancelled run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs/{id}/items:
+    get:
+      tags: [datev]
+      operationId: datev.runs.items
+      summary: Documents of a run with bookings, errors and warnings
+      description: Needs the privilege datev/read. Sorted by document date.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported', schema: {type: string}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+      responses:
+        '200':
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {type: object, additionalProperties: true}}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/runs/{id}/files/{file}:
+    get:
+      tags: [datev]
+      operationId: datev.runs.file
+      summary: Download a file of a finished export run
+      description: >-
+        Needs the privilege datev/export. extf is the EXTF booking batch (Windows-1252, format 700, category 21),
+        pdfs the ZIP of the document PDFs, debtors the list of customers (CSV). 404 while the run is not finished or
+        after it was deleted.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: file, in: path, required: true, schema: {type: string, enum: [extf, pdfs, debtors]}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            text/csv: {schema: {type: string, format: binary}}
+            application/zip: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
 security:
   - backendSession: []
   - integrationToken: []
@@ -8101,3 +8437,112 @@ components:
               code: {type: string, enum: [not_lower]}
         attributes: {type: object, additionalProperties: true}
         canSave: {type: boolean, description: the user has the privilege article/save}
+    DatevSettingsPayload:
+      type: object
+      properties:
+        settings: {type: object, additionalProperties: true, description: 'all fields of the settings (docs/handbuch/datev-export.md)'}
+        defaults:
+          type: object
+          description: per chart (SKR03, SKR04) and account slot
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: object
+              properties:
+                account: {type: string}
+                taxKey: {type: string}
+                label: {type: string}
+                source: {type: string}
+                verify: {type: boolean}
+                note: {type: string}
+        sources: {type: object, additionalProperties: {type: string}}
+        slots: {type: object, additionalProperties: true}
+        missingSettings: {type: array, items: {type: string}}
+        missingAccounts: {type: array, items: {type: string}}
+    DatevOss:
+      type: object
+      properties:
+        status: {type: string, enum: [ok, warning, reached, previousYear, voluntary]}
+        percent: {type: number}
+        thresholdCents: {type: integer}
+        warnCents: {type: integer}
+        year: {type: integer}
+        previousYearCents: {type: integer}
+        currentYearCents: {type: integer}
+        countries:
+          type: array
+          items:
+            type: object
+            properties:
+              country: {type: string}
+              cents: {type: integer}
+              taxRules: {type: boolean, description: 'the shop has a tax rule for the country'}
+        countriesWithoutTaxRules: {type: array, items: {type: string}}
+        source: {type: string}
+        thresholdEuro: {type: integer}
+        warnPercent: {type: integer}
+        voluntary: {type: boolean}
+        sellerCountry: {type: string}
+    DatevExport:
+      type: object
+      properties:
+        id: {type: integer}
+        runId: {type: [integer, 'null']}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        createdAt: {type: string}
+        userName: {type: string}
+        documents: {type: integer}
+        bookings: {type: integer}
+        fileName: {type: string}
+        sha256: {type: string}
+        lockedDocuments: {type: integer}
+        unlockedAt: {type: [string, 'null']}
+        unlockedBy: {type: [string, 'null']}
+        unlockReason: {type: [string, 'null']}
+    DatevRun:
+      type: object
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [preview, trial, final]}
+        status: {type: string, enum: [open, done, failed, cancelled]}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        options: {type: object, properties: {pdfs: {type: boolean}, debtors: {type: boolean}}}
+        userName: {type: string}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        total: {type: integer}
+        processed: {type: integer}
+        summary:
+          type: object
+          properties:
+            states: {type: object, additionalProperties: {type: integer}}
+            accounts:
+              type: array
+              items:
+                type: object
+                properties:
+                  account: {type: string}
+                  taxKey: {type: string}
+                  slot: {type: string}
+                  case: {type: string}
+                  rate: {type: number}
+                  debitCents: {type: integer}
+                  creditCents: {type: integer}
+                  count: {type: integer}
+            bookings: {type: integer}
+            debitCents: {type: integer}
+            creditCents: {type: integer}
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              key: {type: string, enum: [extf, pdfs, debtors]}
+              name: {type: string}
+              type: {type: string}
+              size: {type: integer}
+              sha256: {type: string}
+        message: {type: [string, 'null']}
+        exportId: {type: [integer, 'null']}

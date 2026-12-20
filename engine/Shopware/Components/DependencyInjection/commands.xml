@@ -298,5 +298,22 @@
         <service id="Nuevo5\Commands\ConfiguratorCleanupCommand" class="Nuevo5\Commands\ConfiguratorCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:configurator:cleanup"/>
         </service>
+
+        <!-- nuevo5: DATEV export (docs/ROADMAP.md, "DATEV-Export") -->
+        <service id="Nuevo5\Commands\DatevExportCommand" class="Nuevo5\Commands\DatevExportCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:export"/>
+        </service>
+        <service id="Nuevo5\Commands\DatevSettingsCommand" class="Nuevo5\Commands\DatevSettingsCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:settings"/>
+        </service>
+        <service id="Nuevo5\Commands\DatevStatusCommand" class="Nuevo5\Commands\DatevStatusCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:status"/>
+        </service>
+        <service id="Nuevo5\Commands\DatevUnlockCommand" class="Nuevo5\Commands\DatevUnlockCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:unlock"/>
+        </service>
+        <service id="Nuevo5\Commands\DatevCleanupCommand" class="Nuevo5\Commands\DatevCleanupCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:cleanup"/>
+        </service>
     </services>
 </container>
