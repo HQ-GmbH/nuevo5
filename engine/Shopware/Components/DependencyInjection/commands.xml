@@ -280,6 +280,15 @@
             <tag name="console.command" command="nuevo5:mass-edit:cleanup"/>
         </service>
 
+        <!-- nuevo5: import and export of articles (CSV, XLSX) -->
+        <service id="Nuevo5\Commands\ArticleImportCommand" class="Nuevo5\Commands\ArticleImportCommand" public="true">
+            <tag name="console.command" command="nuevo5:article:import"/>
+        </service>
+
+        <service id="Nuevo5\Commands\ArticleExportCommand" class="Nuevo5\Commands\ArticleExportCommand" public="true">
+            <tag name="console.command" command="nuevo5:article:export"/>
+        </service>
+
         <!-- nuevo5: configurator sets left behind by deleted articles -->
         <service id="Nuevo5\Commands\ConfiguratorCleanupCommand" class="Nuevo5\Commands\ConfiguratorCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:configurator:cleanup"/>
