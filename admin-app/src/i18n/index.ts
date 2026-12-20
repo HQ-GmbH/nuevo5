@@ -19,6 +19,8 @@ import articleEsdStatistic from './articleEsdStatistic';
 import articleMassEdit from './articleMassEdit';
 // Row editing and free text field columns of the article overview (C3c13)
 import articleRowEdit from './articleRowEdit';
+// Import and export of articles (CSV, XLSX)
+import articleImportExport from './articleImportExport';
 
 export type Locale = 'de' | 'en';
 
@@ -35,7 +37,7 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de, ...articleRowEdit.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en, ...articleRowEdit.en },
+    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de, ...articleRowEdit.de, ...articleImportExport.de },
+    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en, ...articleRowEdit.en, ...articleImportExport.en },
   },
 });

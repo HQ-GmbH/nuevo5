@@ -7,7 +7,8 @@
 // query language, search, sorting, page size, chosen columns and deleting. Editing opens the classic article module.
 // C3c12: filter builder with templates and mass editing of the chosen rows or all hits.
 // C3c13: row editing ("editSingleArticle" of the Ext JS list) and free text fields as columns.
-import { mdiCheck, mdiClose, mdiFilterCogOutline, mdiFilterVariant, mdiHistory, mdiPencil, mdiPencilBoxOutline, mdiPlus, mdiTableColumn, mdiTableEdit } from '@mdi/js';
+// Import and export of articles (CSV, XLSX): link to the import page, export of the chosen rows or all hits.
+import { mdiCheck, mdiClose, mdiFileDelimitedOutline, mdiFilterCogOutline, mdiFilterVariant, mdiHistory, mdiPencil, mdiPencilBoxOutline, mdiPlus, mdiTableColumn, mdiTableEdit } from '@mdi/js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -46,6 +47,7 @@ import ArticleAdvancedFilter from '../components/article/ArticleAdvancedFilter.v
 import RowEditCell from '../components/article/RowEditCell.vue';
 import MassEditDialog from '../components/article/MassEditDialog.vue';
 import MassEditRunsDialog from '../components/article/MassEditRunsDialog.vue';
+import ArticleExportDialog from '../components/article/ArticleExportDialog.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { allOf, countConditions, type ApiGroup } from '../filterBuilder';
 import { formatDate } from '../customers';
@@ -253,6 +255,25 @@ function resume(run: MassEditRun): void {
   massOpen.value = true;
 }
 
+// Export (CSV, XLSX): the chosen rows or all hits, like the mass editing
+const exportOpen = ref(false);
+const exportSource = ref<MassEditSource | null>(null);
+const exportLabel = ref('');
+function exportSelected(): void {
+  exportSource.value = { variantIds: selected.value.filter((id): id is number => typeof id === 'number') };
+  exportLabel.value = t('massEdit.selection', selected.value.length);
+  exportOpen.value = true;
+}
+function exportAll(): void {
+  const listed = listConditions(filterState.value, list.value?.search ?? '');
+  exportSource.value = {
+    conditions: allOf(listed.conditions, advancedConditions.value) ?? { match: 'all', conditions: [] },
+    mainVariantsOnly: listed.mainVariantsOnly,
+  };
+  exportLabel.value = t('massEdit.allHits', { count: list.value?.total ?? 0 });
+  exportOpen.value = true;
+}
+
 // Row editing (C3c13): the visible columns that can be edited, as the row editor of the Ext JS list
 const editableFields = computed<RowField[]>(() => [
   ...columns.value.map((column) => rowField(column.key)).filter((field): field is RowField => field !== undefined),
@@ -443,6 +464,16 @@ function article(row: Record<string, unknown>): ArticleListItem {
             <v-list-item :prepend-icon="mdiHistory" :title="t('massEdit.runsButton')" @click="runsOpen = true" />
           </v-list>
         </v-menu>
+        <v-menu>
+          <template #activator="{ props }">
+            <v-btn v-bind="props" :prepend-icon="mdiFileDelimitedOutline" variant="tonal">{{ t('importExport.export.menu') }}</v-btn>
+          </template>
+          <v-list density="compact">
+            <v-list-item :title="t('importExport.export.import')" :to="{ name: 'article-import' }" />
+            <v-list-item :disabled="selected.length === 0" :title="t('importExport.export.selected', { count: selected.length })" @click="exportSelected" />
+            <v-list-item :title="t('importExport.export.all')" @click="exportAll" />
+          </v-list>
+        </v-menu>
         <v-btn color="error" variant="tonal" :disabled="selected.length === 0" @click="confirmCount = selected.length; confirmDelete = true">
           {{ t('articles.deleteSelected', { count: selected.length }) }}
         </v-btn>
@@ -593,6 +624,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
 
     <MassEditDialog v-model="massOpen" :source="massSource" :source-label="massLabel" :options="options" :resume="resumeRun" @changed="list?.reload()" />
     <MassEditRunsDialog v-model="runsOpen" @resume="resume" />
+    <ArticleExportDialog v-model="exportOpen" :source="exportSource" :source-label="exportLabel" />
 
     <v-dialog v-model="confirmDelete" max-width="520">
       <v-card :title="t('articles.confirmTitle')">
