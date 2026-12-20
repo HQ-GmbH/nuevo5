@@ -85,7 +85,7 @@ Ob und unter welcher Lizenz Plugins weiterentwickelt oder veröffentlicht werden
 
 Du betreibst einen Shopware-5-Shop, betreust Shops als Agentur oder entwickelst Plugins? Dann erprobe nuevo5 als Pilot mit dem Release Candidate, der im ersten Quartal 2027 erscheint – kostenlos und mit Begleitung beim Umstieg. Einzelheiten und Anmeldung: [nuevo5.de/pilotkunden](https://www.nuevo5.de/pilotkunden/), für Agenturen [nuevo5.de/agenturen](https://www.nuevo5.de/agenturen/), für Plugin-Hersteller [nuevo5.de/plugin-hersteller](https://www.nuevo5.de/plugin-hersteller/). Fragen gern in der [Diskussion „Pilotkunden gesucht“](https://github.com/HQ-GmbH/nuevo5/discussions/168).
 
-*Looking for pilot users: try the nuevo5 release candidate, due in the first quarter of 2027, free of charge and with support for the switch – details (in German) on [nuevo5.de/pilotkunden](https://www.nuevo5.de/pilotkunden/).*
+*Do you run a Shopware 5 shop, look after shops as an agency or develop plugins? Then try nuevo5 as a pilot user with the release candidate, due in the first quarter of 2027 – free of charge and with support for the switch. Details and sign-up (in German): [nuevo5.de/pilotkunden](https://www.nuevo5.de/pilotkunden/), for agencies [nuevo5.de/agenturen](https://www.nuevo5.de/agenturen/), for plugin vendors [nuevo5.de/plugin-hersteller](https://www.nuevo5.de/plugin-hersteller/). Questions are welcome, in English or German, in the [discussion “Pilotkunden gesucht”](https://github.com/HQ-GmbH/nuevo5/discussions/168).*
 
 ---
 
