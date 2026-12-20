@@ -143,9 +143,7 @@ class GuaranteeNoticeAttachment
                 'mimeType' => 'application/pdf',
             ];
 
-            // Plugins may return anything: checked below
-            /** @var mixed $attachment */
-            $attachment = $this->events->filter(self::EVENT_FILTER_ATTACHMENT, $attachment, $arguments);
+            $attachment = $this->filterAttachment($attachment, $arguments);
         } catch (Throwable $e) {
             $this->logger->error('Guarantee notice PDF for order ' . $orderNumber . ' could not be created: ' . $e->getMessage(), ['exception' => $e]);
 
@@ -273,5 +271,16 @@ class GuaranteeNoticeAttachment
         $value = $this->snippets->getNamespace(self::SNIPPET_NAMESPACE)->get($name, GuaranteeNoticeDocument::DEFAULT_TEXTS[$name] ?? '');
 
         return \is_string($value) ? $value : '';
+    }
+
+    /**
+     * Plugins may return anything: the caller checks the result.
+     *
+     * @param array<string, mixed> $attachment
+     * @param array<string, mixed> $arguments
+     */
+    private function filterAttachment(array $attachment, array $arguments): mixed
+    {
+        return $this->events->filter(self::EVENT_FILTER_ATTACHMENT, $attachment, $arguments);
     }
 }
