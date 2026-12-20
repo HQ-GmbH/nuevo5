@@ -237,7 +237,7 @@ class ProductExportLegalData implements SubscriberInterface
         foreach ($rows as $row) {
             $details = [];
             foreach (self::SUPPLIER_COLUMNS as $key => $column) {
-                $details[$key] = $key === 'outside_eu' ? (int) ($row[$column] ?? 0) === 1 : self::text($row[$column] ?? null);
+                $details[$key] = $key === 'outside_eu' ? (int) ($row[$column] ?? 0) === 1 : self::text($row[$column]);
             }
             // Art. 19 (a): registered name, trade name or trade mark; the manufacturer name if not maintained
             $details['manufacturer'] ??= self::text(htmlspecialchars_decode((string) $row['name']));
