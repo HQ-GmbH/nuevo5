@@ -228,7 +228,7 @@ class ArticleMassEditApiTest extends TestCase
         static::assertNull($this->connection->fetchOne('SELECT nuevo5_perishable_notice FROM s_articles_attributes WHERE articledetailsID = ?', [$detailId]));
 
         $refused = $this->request('POST', '/v1/articles/mass-edit/runs', $cookies, $writing, $source + ['operations' => [['field' => 'attr.nuevo5_gpsr_warnings', 'operator' => 'set', 'value' => 'x']]]);
-        static::assertSame(400, $refused->getStatusCode());
+        static::assertSame(422, $refused->getStatusCode());
     }
 
     public function testRunInStepsAndRestore(): void
