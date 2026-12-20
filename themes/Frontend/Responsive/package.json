@@ -49,6 +49,7 @@
     "overrides": {
         "modernizr": {
             "markdown-it": "^14.3.4"
-        }
+        },
+        "glob": "^14.0.9"
     }
 }
