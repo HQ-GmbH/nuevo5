@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Article\ArticleFilterFields;
 use Nuevo5\AdminApi\Article\ArticleMassEditor;
 use Nuevo5\AdminApi\Article\MassEditOperation;
 use Nuevo5\AdminApi\Article\MassEditOperations;
+use Nuevo5\AdminApi\Article\MassEditRunCleaner;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Filter\ConditionGroup;
 use Nuevo5\AdminApi\Form\ArticlePriceRows;
@@ -51,7 +52,8 @@ use Throwable;
  *
  * Privileges of the resource "articlelist" as in the Ext JS module: fields, preview and runs "read"; running
  * "doMultiEdit" and, as saving articles, "article"/"save"; restoring "doBackup" and "article"/"save"; deleting a
- * run with its backup "doBackup". A run can only be worked on by one request at a time (409, "busy").
+ * run with its backup "doBackup". A run can only be worked on by one request at a time (409, "busy"). Old runs are
+ * deleted after the retention period of the basic settings ({@see MassEditRunCleaner}).
  *
  * Row states: 0 open, 1 changed, 2 failed, 3 restored, 4 unchanged (nothing to change), 5 restoring failed.
  */
@@ -60,6 +62,11 @@ final class ArticleMassEditController
     public const RUNS = 's_nuevo5_article_mass_edit_runs';
 
     public const ITEMS = 's_nuevo5_article_mass_edit_items';
+
+    /**
+     * Name of the lock of a run (with its ID), also taken by {@see MassEditRunCleaner}.
+     */
+    public const LOCK_PREFIX = 'nuevo5_article_mass_edit_';
 
     /**
      * Rows of one run (the Ext JS module had no limit).
@@ -440,7 +447,7 @@ final class ArticleMassEditController
      */
     private function locked(int $runId, callable $work): mixed
     {
-        $name = 'nuevo5_article_mass_edit_' . $runId;
+        $name = self::LOCK_PREFIX . $runId;
         if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
             throw self::conflict('The run is being worked on by another request.', 'busy');
         }

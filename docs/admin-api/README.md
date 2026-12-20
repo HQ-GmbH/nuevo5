@@ -921,6 +921,10 @@ Recht `articlelist` / `doBackup` und `article` / `save`. `{"limit": 20}` wie bei
 
 Recht `articlelist` / `doBackup`. Löscht den Lauf mit seinen Sicherungen; danach lässt er sich nicht mehr wiederherstellen. Antwort `204`.
 
+#### Aufbewahrung der Läufe
+
+Läufe werden mit ihren Sicherungen automatisch gelöscht, wenn ihr Abschluss (`finishedAt`, bei nie abgeschlossenen `createdAt`) länger zurückliegt als die Grundeinstellung `nuevo5MassEditRetentionDays` (Formular „Mehrfachänderung“, Standard 90 Tage, 0 = nie). Betroffen sind die Status `done`, `restored` und `open`; Läufe mit `restoring` bleiben, ebenso ein Lauf, den gerade eine Anfrage bearbeitet (Sperre wie bei `busy`; er wird beim nächsten Mal erneut geprüft). Es löscht der tägliche Cronjob `Nuevo5MassEditCleanup`; von Hand `bin/console nuevo5:mass-edit:cleanup` (listet nur), `--force` (löscht), `--days=<n>` (andere Frist, `0` löscht nichts). Danach liefern die Endpunkte des Laufs `404`.
+
 ### `GET /v1/articles/{id}/esd` – Downloads (ESD) eines Artikels
 
 Recht `article` / `read`. Wie der Reiter „ESD“ des Ext-JS-Artikelmoduls (C3c11): `esds` mit je `id`, `variant` (`id`, `number`, `text`, `main`), `file` (Name im ESD-Ordner oder `null`), `fileExists`, `hasSerials`, `added`, `serials` (`total`, `used`, `free`), `orders` (gekaufte Bestellpositionen) und `lowSerials` (höchstens so viele freie Seriennummern wie die Grundeinstellung `esdMinSerials`; dann schickt der Shop bei jedem Kauf die Mail `sNOSERIALS`). Dazu `candidates` (Varianten ohne ESD, höchstens 50, Suche mit `q` in Nummer und Zusatztext), `candidatesTotal`, `settings.minSerials` und `canSave`.

@@ -275,6 +275,11 @@
             <tag name="console.command" command="nuevo5:legal:gpsr-check"/>
         </service>
 
+        <!-- nuevo5: deleting old runs of the article mass editing (C3c12) -->
+        <service id="Nuevo5\Commands\MassEditCleanupCommand" class="Nuevo5\Commands\MassEditCleanupCommand" public="true">
+            <tag name="console.command" command="nuevo5:mass-edit:cleanup"/>
+        </service>
+
         <!-- nuevo5: configurator sets left behind by deleted articles -->
         <service id="Nuevo5\Commands\ConfiguratorCleanupCommand" class="Nuevo5\Commands\ConfiguratorCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:configurator:cleanup"/>
