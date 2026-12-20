@@ -6425,6 +6425,107 @@ paths:
               schema: {$ref: '#/components/schemas/DatevOss'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/datev/oss/rules:
+    get:
+      tags: [datev]
+      operationId: datev.oss.rules
+      summary: Tax rules per EU country compared with the shipped VAT rates (OSS)
+      description: >-
+        Needs the privilege datev/read. For every EU country except the seller country and every tax group with the
+        standard rate (kind standard) or a lower rate (kind reduced) of the seller country: the shipped rate (source
+        and date in source/sourceDate), the rules of the shop per customer group (prefilled = created as suggestion,
+        otherwise an own rule of the operator) and a status (ok, missing, incomplete, different). Reduced tax groups
+        only get suggestions (which goods are reduced differs per country). applied is true while all suggested rules
+        are active ("OSS anwenden").
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevOssRules'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/datev/oss/rules/apply:
+    post:
+      tags: [datev]
+      operationId: datev.oss.rules.apply
+      summary: Take over a shipped VAT rate as tax rule
+      description: >-
+        Needs the privilege datev/settings. Either country, taxGroupId and rate (one of the shipped rates of the
+        country; for a standard tax group the standard rate) or allStandard true (standard rate for all countries).
+        Creates suggested rules for customer groups without a rule (active only while OSS is applied) and updates
+        suggested rules with another rate; own rules of the operator are never changed. 422 with field country,
+        taxGroupId or rate (codes format, type, choice).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                country: {type: string, pattern: '^[A-Za-z]{2}$'}
+                taxGroupId: {type: integer}
+                rate: {type: number}
+                allStandard: {type: boolean}
+      responses:
+        '200':
+          description: Result (created, updated, own) and the new overview
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/DatevOssRules'}
+                  - type: object
+                    properties:
+                      result:
+                        type: object
+                        properties:
+                          created: {type: integer}
+                          updated: {type: integer}
+                          own: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/oss/rules/applied:
+    put:
+      tags: [datev]
+      operationId: datev.oss.rules.applied
+      summary: Switch the suggested OSS tax rules on or off ("OSS anwenden")
+      description: >-
+        Needs the privilege datev/settings. applied true creates the missing suggested rules of the standard tax group
+        and switches all suggested rules on; false switches them off. Own rules of the operator stay as they are. This
+        changes the tax calculation of the shop for orders to other EU countries.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [applied]
+              properties:
+                applied: {type: boolean}
+      responses:
+        '200':
+          description: Number of rules switched and the new overview
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/DatevOssRules'}
+                  - type: object
+                    properties:
+                      switched: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/datev/exports:
     get:
       tags: [datev]
@@ -8458,6 +8559,63 @@ components:
         slots: {type: object, additionalProperties: true}
         missingSettings: {type: array, items: {type: string}}
         missingAccounts: {type: array, items: {type: string}}
+    DatevOssRules:
+      type: object
+      properties:
+        source: {type: string}
+        sourceDate: {type: string, format: date}
+        sellerCountry: {type: string}
+        taxGroups:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              rate: {type: number}
+              kind: {type: string, enum: [standard, reduced]}
+        customerGroups:
+          type: array
+          items: {type: object, properties: {id: {type: integer}, key: {type: string}, name: {type: string}}}
+        prefilled: {type: integer, description: number of suggested rules}
+        prefilledActive: {type: integer}
+        applied: {type: boolean}
+        countries:
+          type: array
+          items:
+            type: object
+            properties:
+              country: {type: string}
+              name: {type: string}
+              standard: {type: [number, 'null']}
+              lowerRates: {type: array, items: {type: number}}
+              groups:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    taxGroupId: {type: integer}
+                    taxGroupName: {type: string}
+                    taxGroupRate: {type: number}
+                    kind: {type: string, enum: [standard, reduced]}
+                    expected: {type: [number, 'null']}
+                    suggestions: {type: array, items: {type: number}}
+                    status: {type: string, enum: [ok, missing, incomplete, different]}
+                    canApply: {type: boolean}
+                    rules:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          customerGroup: {type: string}
+                          rule:
+                            type: [object, 'null']
+                            properties:
+                              id: {type: integer}
+                              rate: {type: number}
+                              active: {type: boolean}
+                              prefilled: {type: boolean}
+                              name: {type: string}
     DatevOss:
       type: object
       properties:

@@ -112,6 +112,17 @@ class DatevApiTest extends TestCase
 
         static::assertSame(200, $this->request('GET', '/v1/datev/exports', $cookies)->getStatusCode());
         static::assertSame(200, $this->request('GET', '/v1/datev/runs', $cookies)->getStatusCode());
+
+        // OSS tax rules: overview, checks of the input (nothing is switched here)
+        $rules = $this->decode($this->request('GET', '/v1/datev/oss/rules', $cookies));
+        static::assertSame('2026-07-13', $rules['sourceDate']);
+        static::assertNotContains($rules['sellerCountry'], array_column($rules['countries'], 'country'));
+        static::assertContains('AT', array_column($rules['countries'], 'country'));
+        $response = $this->request('PUT', '/v1/datev/oss/rules/applied', $cookies, $writing, ['applied' => 'yes']);
+        static::assertSame(422, $response->getStatusCode());
+        $response = $this->request('POST', '/v1/datev/oss/rules/apply', $cookies, $writing, ['country' => 'AT', 'taxGroupId' => 1, 'rate' => 99]);
+        static::assertSame(422, $response->getStatusCode());
+        static::assertSame(['rate'], array_column($this->decode($response)['errors'] ?? [], 'field'));
     }
 
     public function testRunRequests(): void

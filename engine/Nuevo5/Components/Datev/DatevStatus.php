@@ -56,6 +56,16 @@ class DatevStatus
     }
 
     /**
+     * Country of the seller from the settings of the e-invoice (shop 1); Germany if not set.
+     */
+    public function sellerCountry(): string
+    {
+        $country = strtoupper(trim($this->taxSettings->forShop(1)->sellerCountry));
+
+        return $country !== '' ? $country : 'DE';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function oss(?DatevSettings $settings = null, ?string $sellerCountry = null): array

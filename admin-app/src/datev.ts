@@ -77,6 +77,50 @@ export interface DatevOss {
   sellerCountry: string;
 }
 
+// Suggested OSS tax rules per EU country (GET /datev/oss/rules): shipped VAT rates compared with the rules of the shop.
+export interface DatevOssRule {
+  id: number;
+  rate: number;
+  active: boolean;
+  prefilled: boolean;
+  name: string;
+}
+
+export interface DatevOssRuleGroup {
+  taxGroupId: number;
+  taxGroupName: string;
+  taxGroupRate: number;
+  kind: 'standard' | 'reduced';
+  expected: number | null;
+  suggestions: number[];
+  status: 'ok' | 'missing' | 'incomplete' | 'different';
+  canApply: boolean;
+  rules: { customerGroup: string; rule: DatevOssRule | null }[];
+}
+
+export interface DatevOssRules {
+  source: string;
+  sourceDate: string;
+  sellerCountry: string;
+  prefilled: number;
+  prefilledActive: number;
+  applied: boolean;
+  countries: { country: string; name: string; standard: number | null; lowerRates: number[]; groups: DatevOssRuleGroup[] }[];
+}
+
+/** Rows of the OSS table that need attention: everything except "ok" for the standard group, reduced groups always. */
+export function ossRuleRows(rules: DatevOssRules, onlyDifferences: boolean): { country: string; name: string; group: DatevOssRuleGroup }[] {
+  const rows: { country: string; name: string; group: DatevOssRuleGroup }[] = [];
+  for (const country of rules.countries) {
+    for (const group of country.groups) {
+      if (!onlyDifferences || group.status !== 'ok') {
+        rows.push({ country: country.country, name: country.name, group });
+      }
+    }
+  }
+  return rows;
+}
+
 export interface DatevStatus {
   active: boolean;
   chart: Chart;

@@ -10,6 +10,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import DatevOssPanel from '../components/DatevOssPanel.vue';
+import DatevOssRulesPanel from '../components/DatevOssRulesPanel.vue';
 import InfoHint from '../components/InfoHint.vue';
 import {
   type AccountEntry,
@@ -489,6 +490,7 @@ onMounted(async () => {
             </v-col>
           </v-row>
           <DatevOssPanel v-if="oss" :oss="oss" />
+          <DatevOssRulesPanel />
         </v-card-text>
       </v-card>
 

@@ -32,6 +32,7 @@ use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DatevStatus;
+use Nuevo5\Components\Datev\OssTaxRules;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,6 +66,7 @@ final class DatevController
         private readonly DatevRuns $runs,
         private readonly DatevStatus $status,
         private readonly DatevLock $lock,
+        private readonly OssTaxRules $ossRules,
     ) {
     }
 
@@ -121,6 +123,67 @@ final class DatevController
     public function oss(): Response
     {
         return ResponseFactory::json($this->status->oss());
+    }
+
+    /**
+     * Tax rules of the shop per EU country compared with the shipped VAT rates (suggestions for OSS).
+     */
+    #[AdminRoute(path: '/datev/oss/rules', methods: ['GET'], name: 'datev.oss.rules', acl: 'datev:read')]
+    public function ossRules(): Response
+    {
+        return ResponseFactory::json($this->ossRules->overview($this->status->sellerCountry()));
+    }
+
+    /**
+     * Takes over a shipped rate: {"country": "AT", "taxGroupId": 1, "rate": 20} for one country and tax group, or
+     * {"allStandard": true} for the standard rate of all countries. Own rules of the operator are never changed.
+     */
+    #[AdminRoute(path: '/datev/oss/rules/apply', methods: ['POST'], name: 'datev.oss.rules.apply', acl: 'datev:settings')]
+    public function applyOssRule(Request $request, AdminApiContext $context): Response
+    {
+        $body = JsonBody::decode($request);
+        $seller = $this->status->sellerCountry();
+        if (($body['allStandard'] ?? false) === true) {
+            $result = $this->ossRules->applyStandard($seller, self::userName($context));
+        } else {
+            $errors = [];
+            if (!\is_string($body['country'] ?? null) || preg_match('/^[A-Za-z]{2}$/', $body['country']) !== 1) {
+                $errors[] = ['field' => 'country', 'code' => 'format'];
+            }
+            if (!\is_int($body['taxGroupId'] ?? null)) {
+                $errors[] = ['field' => 'taxGroupId', 'code' => 'type'];
+            }
+            if (!\is_int($body['rate'] ?? null) && !\is_float($body['rate'] ?? null)) {
+                $errors[] = ['field' => 'rate', 'code' => 'type'];
+            }
+            if ($errors !== []) {
+                throw ProblemException::invalidFields($errors);
+            }
+            try {
+                $result = $this->ossRules->apply($seller, (string) $body['country'], (int) $body['taxGroupId'], (float) $body['rate'], self::userName($context));
+            } catch (DatevException $exception) {
+                throw ProblemException::invalidFields([['field' => $exception->reason === 'tax_group' ? 'taxGroupId' : $exception->reason, 'code' => 'choice']]);
+            }
+        }
+
+        return ResponseFactory::json(['result' => $result] + $this->ossRules->overview($seller));
+    }
+
+    /**
+     * "OSS anwenden": {"applied": true} switches the suggested rules on (missing ones of the standard tax group are
+     * created first), false switches them off. Own rules stay as they are.
+     */
+    #[AdminRoute(path: '/datev/oss/rules/applied', methods: ['PUT'], name: 'datev.oss.rules.applied', acl: 'datev:settings')]
+    public function setOssApplied(Request $request, AdminApiContext $context): Response
+    {
+        $body = JsonBody::decode($request);
+        if (!\is_bool($body['applied'] ?? null)) {
+            throw ProblemException::invalidFields([['field' => 'applied', 'code' => 'type']]);
+        }
+        $seller = $this->status->sellerCountry();
+        $count = $this->ossRules->setApplied($seller, $body['applied'], self::userName($context));
+
+        return ResponseFactory::json(['switched' => $count] + $this->ossRules->overview($seller));
     }
 
     #[AdminRoute(path: '/datev/exports', methods: ['GET'], name: 'datev.exports', acl: 'datev:read')]

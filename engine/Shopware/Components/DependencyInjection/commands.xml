@@ -315,5 +315,8 @@
         <service id="Nuevo5\Commands\DatevCleanupCommand" class="Nuevo5\Commands\DatevCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:datev:cleanup"/>
         </service>
+        <service id="Nuevo5\Commands\DatevOssRulesCommand" class="Nuevo5\Commands\DatevOssRulesCommand" public="true">
+            <tag name="console.command" command="nuevo5:datev:oss-rules"/>
+        </service>
     </services>
 </container>

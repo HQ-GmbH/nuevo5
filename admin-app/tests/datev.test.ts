@@ -16,6 +16,8 @@ import {
   progress,
   slotsFor,
   switchChart,
+  ossRuleRows,
+  type DatevOssRules,
 } from '../src/datev';
 
 function entry(account: string, taxKey = ''): DefaultAccount {
@@ -128,5 +130,24 @@ describe('datev export helpers', () => {
 
   it('splits lists', () => {
     expect(lines('GS1\n GS2 ,GS1\r\n\n')).toEqual(['GS1', 'GS2']);
+  });
+});
+
+describe('datev OSS tax rules', () => {
+  const group = (status: 'ok' | 'different', kind: 'standard' | 'reduced' = 'standard') => ({
+    taxGroupId: kind === 'standard' ? 1 : 4, taxGroupName: kind, taxGroupRate: kind === 'standard' ? 19 : 7, kind, expected: kind === 'standard' ? 20 : null,
+    suggestions: kind === 'standard' ? [] : [13, 10], status, canApply: status !== 'ok', rules: [],
+  });
+  const rules: DatevOssRules = {
+    source: 'Test', sourceDate: '2026-07-13', sellerCountry: 'DE', prefilled: 2, prefilledActive: 0, applied: false,
+    countries: [
+      { country: 'AT', name: 'Österreich', standard: 20, lowerRates: [13, 10], groups: [group('ok'), group('different', 'reduced')] },
+      { country: 'BE', name: 'Belgien', standard: 21, lowerRates: [12, 6], groups: [group('different')] },
+    ],
+  };
+
+  it('shows only differences when asked', () => {
+    expect(ossRuleRows(rules, false)).toHaveLength(3);
+    expect(ossRuleRows(rules, true).map((row) => `${row.country}-${row.group.kind}`)).toEqual(['AT-reduced', 'BE-standard']);
   });
 });

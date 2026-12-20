@@ -1186,6 +1186,18 @@ Angemeldet, Recht `datev` / `read`. Fehlende Angaben und Konten, OSS-Schwelle, o
 
 Angemeldet, Recht `datev` / `read`. Summen netto in Euro für das Vorjahr und das laufende Jahr aus den Belegen, `status` (`ok`, `warning`, `reached`, `previousYear`, `voluntary`), Prozent, Länder und Länder ohne Steuerregel im Shop. Ändert nichts an der Steuerberechnung.
 
+### `GET /v1/datev/oss/rules` – Steuerregeln je EU-Land mit den mitgelieferten Sätzen vergleichen
+
+Angemeldet, Recht `datev` / `read`. Je EU-Land (außer dem Land des Verkäufers) und Steuergruppe mit dem Regelsatz (`standard`) oder einem ermäßigten Satz (`reduced`) des Verkäuferlandes: mitgelieferter Satz (Quelle und Stand in `source`/`sourceDate`), Regeln des Shops je Kundengruppe (`prefilled`: als Vorschlag angelegt, sonst eigene Regel) und `status` (`ok`, `missing`, `incomplete`, `different`). Für ermäßigte Gruppen nur Vorschläge. `applied` ist `true`, solange alle vorbelegten Regeln aktiv sind („OSS anwenden“).
+
+### `POST /v1/datev/oss/rules/apply` – Mitgelieferten Satz als Steuerregel übernehmen
+
+Mit `X-CSRF-Token`, Recht `datev` / `settings`. Entweder `country`, `taxGroupId` und `rate` (ein mitgelieferter Satz des Landes; für die Regelsatz-Gruppe der Normalsatz) oder `allStandard: true` (Normalsatz für alle Länder). Legt vorbelegte Regeln für Kundengruppen ohne Regel an (aktiv nur, solange OSS angewendet wird) und ändert vorbelegte Regeln mit anderem Satz. Eigene Regeln bleiben immer unverändert. Antwort mit `result` (`created`, `updated`, `own`) und der neuen Übersicht.
+
+### `PUT /v1/datev/oss/rules/applied` – OSS anwenden
+
+Mit `X-CSRF-Token`, Recht `datev` / `settings`. `applied: true` legt fehlende vorbelegte Regeln der Regelsatz-Gruppe an und schaltet alle vorbelegten Regeln ein; `false` schaltet sie aus. Eigene Regeln bleiben unverändert. Ändert die Steuerberechnung des Shops für Bestellungen in andere EU-Länder.
+
 ### `GET /v1/datev/exports` – Protokoll der endgültigen Exporte
 
 Angemeldet, Recht `datev` / `read`. Zeitraum, Benutzer, Anzahl Belege und Buchungen, Dateiname, SHA-256, festgeschriebene Belege und gegebenenfalls Aufhebung.
