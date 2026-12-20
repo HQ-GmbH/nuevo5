@@ -21,6 +21,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\ImportExport\ArticleExportRuns;
 use Nuevo5\AdminApi\ImportExport\ArticleImportRuns;
 use Nuevo5\AdminApi\ImportExport\ArticleTableFields;
+use Nuevo5\AdminApi\ImportExport\ImportConfigurator;
 use Nuevo5\AdminApi\ImportExport\ImportExportFiles;
 use Nuevo5\AdminApi\ImportExport\ImportExportSettings;
 use Nuevo5\AdminApi\ImportExport\ImportTemplates;
@@ -271,6 +272,33 @@ class ArticleImportExportTest extends TestCase
         file_put_contents($path, 'no zip');
 
         $this->assertTableException('format', static fn () => iterator_to_array(TableReader::rows($path, 'xlsx', ';', 'UTF-8', 10, 1024)));
+    }
+
+    public function testConfiguratorOptionsOfACell(): void
+    {
+        $options = [['group' => 'Farbe', 'option' => 'Rot'], ['group' => 'Größe', 'option' => 'XL']];
+        static::assertSame(['options' => $options], ImportConfigurator::parse(' Farbe : Rot | Größe:XL '));
+        static::assertSame('Farbe: Rot|Größe: XL', ImportConfigurator::format($options));
+        static::assertNull(ImportConfigurator::format([]));
+        static::assertSame(['options' => [['group' => 'Zeit', 'option' => '10:30']]], ImportConfigurator::parse('Zeit: 10:30'), 'only the first colon separates');
+
+        foreach (['Rot', 'Farbe:', ': Rot', 'Farbe: Rot|farbe: Blau', 'Farbe: Rot|', implode('|', array_map(static fn (int $index): string => 'G' . $index . ': O', range(1, ImportConfigurator::MAX_GROUPS + 1)))] as $cell) {
+            static::assertSame(['error' => 'configurator'], ImportConfigurator::parse($cell), $cell);
+        }
+        static::assertSame(['error' => 'length'], ImportConfigurator::parse('Farbe: ' . str_repeat('x', ImportConfigurator::MAX_LENGTH + 1)));
+
+        static::assertSame(ImportConfigurator::key($options), ImportConfigurator::key([['group' => 'GRÖßE', 'option' => 'xl'], ['group' => 'farbe', 'option' => 'ROT']]), 'order and case do not matter');
+        static::assertNotSame(ImportConfigurator::key($options), ImportConfigurator::key([['group' => 'Farbe', 'option' => 'Rot'], ['group' => 'Größe', 'option' => 'L']]));
+        static::assertSame(['farbe', 'größe'], ImportConfigurator::groupKeys([['group' => 'Größe', 'option' => 'XL'], ['group' => 'Farbe', 'option' => 'Rot']]));
+    }
+
+    public function testVariantFieldsOnlyWhenCreating(): void
+    {
+        $fields = ArticleTableFields::all([], []);
+        static::assertSame(['group' => 'variant', 'type' => 'text', 'clear' => false, 'create' => true], $fields['mainNumber']);
+        static::assertSame(['group' => 'variant', 'type' => 'options', 'clear' => false, 'create' => true], $fields['configurator']);
+        static::assertSame(['value' => 'Farbe: Rot'], TableValues::parse('options', 'Farbe: Rot', ','));
+        static::assertContains('configurator', ArticleTableFields::defaultExport($fields));
     }
 
     public function testFormatOf(): void

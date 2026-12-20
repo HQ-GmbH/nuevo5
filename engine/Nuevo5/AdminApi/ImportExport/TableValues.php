@@ -73,6 +73,7 @@ final class TableValues
             case 'html':
             case 'supplier':
             case 'select':
+            case 'options':
                 return ['value' => self::text($cell)];
             case 'boolean':
                 if (\is_bool($cell)) {

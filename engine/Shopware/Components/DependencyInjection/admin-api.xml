@@ -444,6 +444,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>

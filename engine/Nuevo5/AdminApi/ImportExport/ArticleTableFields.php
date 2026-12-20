@@ -32,7 +32,13 @@ use Nuevo5\AdminApi\Form\ConfigFieldMapper;
  * s_articles_attributes that the mass editing can change as "attr.<column>".
  *
  * Types: text, html, boolean, integer, number, date, datetime, select (free text fields), ids (category ids),
- * supplier (manufacturer by name), tax (tax rate in percent), prices. "clear": an empty cell empties the field when
+ * supplier (manufacturer by name), tax (tax rate in percent), prices, options (configurator options,
+ * {@see ImportConfigurator}).
+ *
+ * Variants (second stage, 20.12.2026): "mainNumber" is the number of the main variant of the article; a row with an
+ * unknown number and the number of an existing (or earlier created) main variant creates a further variant of that
+ * article with the options of "configurator". A new article with "configurator" gets a configurator with these groups
+ * and options. "clear": an empty cell empties the field when
  * the import option "emptyCells" is "clear"; empty cells of the other fields are always skipped. "create": only used
  * when an article is created (the tax rate is changed on the article page, because prices depend on it).
  *
@@ -64,6 +70,8 @@ final class ArticleTableFields
 
     public const FIELDS = [
         'number' => ['group' => self::GROUP_KEY, 'type' => 'text'],
+        'mainNumber' => ['group' => self::GROUP_VARIANT, 'type' => 'text', 'create' => true],
+        'configurator' => ['group' => self::GROUP_VARIANT, 'type' => 'options', 'create' => true],
         'name' => ['group' => self::GROUP_ARTICLE, 'type' => 'text'],
         'active' => ['group' => self::GROUP_ARTICLE, 'type' => 'boolean'],
         'highlight' => ['group' => self::GROUP_ARTICLE, 'type' => 'boolean'],

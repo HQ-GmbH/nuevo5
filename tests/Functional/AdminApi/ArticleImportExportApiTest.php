@@ -179,6 +179,122 @@ class ArticleImportExportApiTest extends TestCase
     }
 
     /**
+     * Second stage (decision of the project lead 2026-12-20): new variants and configurators. A new article gets a
+     * configurator from its row, later rows of the same file add variants to it; existing articles keep their
+     * configurator, errors are reported per row in the test run.
+     */
+    public function testNewVariantsAndConfigurators(): void
+    {
+        $this->createArticle('Eins', 5, 119.0);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $m = $this->marker;
+        $color = 'Farbe ' . $m;
+        $size = 'Größe ' . $m;
+
+        $lines = [
+            'number;mainNumber;configurator;name;supplier;tax;price.EK;inStock;variantActive',
+            "{$m}-K;;{$color}: Rot|{$size}: S;Kleid {$m};{$m} Hersteller;19;11,90;1;",
+            "{$m}-K.2;{$m}-K;{$size}: S|{$color}: Blau;;;;;2;",
+            "{$m}-K.3;{$m}-K;" . mb_strtolower($color) . ": ROT|{$size}: S;;;;;;",
+            "{$m}-K.4;{$m}-K;{$color}: Grün;;;;;;",
+            "{$m}-Eins.2;{$m}-Eins;{$color}: Rot;;;;;;",
+            "{$m}-X.1;{$m}-Unbekannt;{$color}: Rot;;;;;;",
+            "{$m}-K.5;{$m}-K;{$color}: Grün|{$size}: M;Ignoriert;;;23,80;4;1",
+            "{$m}-K;{$m}-K;{$color}: Blau|{$size}: S;;;;;;",
+        ];
+        $upload = $this->upload(implode("\r\n", $lines) . "\r\n", 'varianten.csv', $cookies, $writing);
+        static::assertSame(201, $upload->getStatusCode(), (string) $upload->getContent());
+        $file = $this->decode($upload);
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => ['backup' => true]]));
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
+        static::assertSame('checked', $run['status']);
+        static::assertSame(3, $run['plans']['new'], 'the article and two variants');
+        static::assertSame(5, $run['plans']['error']);
+        $errors = [];
+        foreach ($this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=error', $cookies))['items'] as $item) {
+            $errors[$item['line']] = $item['errors'];
+        }
+        static::assertSame([
+            4 => [['field' => 'configurator', 'code' => 'configurator_taken']],
+            5 => [['field' => 'configurator', 'code' => 'configurator_groups']],
+            6 => [['field' => 'mainNumber', 'code' => 'configurator_none']],
+            7 => [['field' => 'mainNumber', 'code' => 'main_unknown']],
+            9 => [['field' => 'number', 'code' => 'duplicate']],
+        ], $errors);
+        $warnings = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=warning', $cookies))['items'];
+        static::assertSame([8], array_column($warnings, 'line'));
+        static::assertSame([['field' => 'name', 'code' => 'variant_article']], $warnings[0]['warnings']);
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['limit' => 200]));
+        static::assertSame('done', $run['status']);
+        static::assertSame(3, $run['counts']['created']);
+        static::assertSame(5, $run['counts']['failed']);
+
+        $article = $this->connection->fetchAssociative(
+            'SELECT a.id, a.name, a.configurator_set_id FROM s_articles a JOIN s_articles_details d ON d.id = a.main_detail_id WHERE d.ordernumber = ?',
+            [$m . '-K']
+        );
+        static::assertIsArray($article);
+        static::assertSame('Kleid ' . $m, $article['name'], 'article fields of a variant row are not taken');
+        static::assertGreaterThan(0, (int) $article['configurator_set_id']);
+        $variants = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, ordernumber, kind, active, instock FROM s_articles_details WHERE articleID = ? ORDER BY ordernumber', [(int) $article['id']]) as $row) {
+            $variants[(string) $row['ordernumber']] = $row;
+        }
+        static::assertSame([$m . '-K', $m . '-K.2', $m . '-K.5'], array_keys($variants));
+        static::assertSame(['1', '2', '2'], array_map(static fn (array $row): string => (string) $row['kind'], array_values($variants)));
+        static::assertSame(0, (int) $variants[$m . '-K.2']['active'], 'inactive without "variantActive"');
+        static::assertSame(1, (int) $variants[$m . '-K.5']['active']);
+        static::assertSame(4, (int) $variants[$m . '-K.5']['instock']);
+
+        $options = fn (int $variantId): array => array_map('strval', $this->connection->fetchFirstColumn(
+            'SELECT o.name FROM s_article_configurator_option_relations r JOIN s_article_configurator_options o ON o.id = r.option_id
+             JOIN s_article_configurator_groups g ON g.id = o.group_id WHERE r.article_id = ? ORDER BY g.name',
+            [$variantId]
+        ));
+        static::assertSame(['Rot', 'S'], $options((int) $variants[$m . '-K']['id']));
+        static::assertSame(['Blau', 'S'], $options((int) $variants[$m . '-K.2']['id']));
+        static::assertSame(['Grün', 'M'], $options((int) $variants[$m . '-K.5']['id']));
+        static::assertSame(['Blau', 'Grün', 'M', 'Rot', 'S'], array_map('strval', $this->connection->fetchFirstColumn(
+            'SELECT o.name FROM s_article_configurator_set_option_relations r JOIN s_article_configurator_options o ON o.id = r.option_id WHERE r.set_id = ? ORDER BY o.name',
+            [(int) $article['configurator_set_id']]
+        )), 'new options are part of the configurator');
+
+        $price = fn (string $number): float => round((float) $this->connection->fetchOne(
+            "SELECT p.price FROM s_articles_prices p JOIN s_articles_details d ON d.id = p.articledetailsID WHERE d.ordernumber = ? AND p.pricegroup = 'EK' AND p.`from` = 1",
+            [$number]
+        ), 2);
+        static::assertSame(10.0, $price($m . '-K'));
+        static::assertSame(10.0, $price($m . '-K.2'), 'the prices of the main variant');
+        static::assertSame(20.0, $price($m . '-K.5'));
+
+        // Export: number of the main variant and options, so that the file can be imported again
+        $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $m . '-K']]], 'mainVariantsOnly' => false];
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + ['fields' => ['mainNumber', 'configurator'], 'options' => ['format' => 'csv']]));
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs/' . $export['id'] . '/step', $cookies, $writing, []));
+        static::assertSame('done', $export['status']);
+        $download = $this->request('GET', '/v1/articles/export/runs/' . $export['id'] . '/download', $cookies);
+        static::assertInstanceOf(BinaryFileResponse::class, $download);
+        $content = (string) file_get_contents($download->getFile()->getPathname());
+        static::assertStringContainsString("{$m}-K.2;{$m}-K;", $content);
+        static::assertMatchesRegularExpression('/' . preg_quote($m . '-K.5;' . $m . '-K;', '/') . '[^\r]*Grün/u', $content);
+
+        // Imported again unchanged: existing variants keep their options, a changed option is an error
+        $again = (string) preg_replace('/(' . preg_quote($m . '-K.2;' . $m . '-K;', '/') . ')[^\r]*/u', '${1}' . $color . ': Blau|' . $size . ': M', $content);
+        $file = $this->decode($this->upload($again, 'wieder.csv', $cookies, $writing));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => ['backup' => false]]));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
+        static::assertSame(2, $run['plans']['unchanged']);
+        static::assertSame(1, $run['plans']['error']);
+        $rows = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=error', $cookies));
+        static::assertSame($m . '-K.2', $rows['items'][0]['number']);
+        static::assertSame([['field' => 'configurator', 'code' => 'configurator_change']], $rows['items'][0]['errors']);
+    }
+
+    /**
      * Background processing (decision of the project lead 2026-12-20): the runs are handed to the worker, the
      * browser only reads the progress; pausing takes a run out of the background.
      */

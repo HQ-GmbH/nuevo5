@@ -21,7 +21,8 @@ use Shopware\Components\Migrations\AbstractMigration;
  *
  * - The runs of the mass editing (migration 3120) also hold the runs of the import and the export: column "type"
  *   ("mass_edit", "import", "export") of s_nuevo5_article_mass_edit_runs; the rows get the cells of the file
- *   ("data") and the result of the test run ("plan", "result").
+ *   ("data") and the result of the test run ("plan", "result"; "main_number": the main variant a new row creates or
+ *   adds a variant to, for later rows of the file).
  * - s_nuevo5_article_import_templates: assignment of the columns of a file to the fields, with the format options.
  * - Privileges "import" and "export" of the resource "articlelist"; import requires "article"/"save" as well.
  * - Basic settings in the form "Artikel-Import und -Export": size of a file, rows of an import, rows of an export.
@@ -61,7 +62,7 @@ class Migrations_Migration3180 extends AbstractMigration
     public function up($modus)
     {
         $this->addSql("ALTER TABLE `s_nuevo5_article_mass_edit_runs` ADD COLUMN `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'mass_edit' AFTER `id`, ADD KEY `type` (`type`, `id`)");
-        $this->addSql('ALTER TABLE `s_nuevo5_article_mass_edit_items` ADD COLUMN `data` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL, ADD COLUMN `plan` tinyint(1) DEFAULT NULL, ADD COLUMN `result` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL');
+        $this->addSql('ALTER TABLE `s_nuevo5_article_mass_edit_items` ADD COLUMN `data` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL, ADD COLUMN `plan` tinyint(1) DEFAULT NULL, ADD COLUMN `result` longtext COLLATE utf8mb4_unicode_ci DEFAULT NULL, ADD COLUMN `main_number` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL, ADD KEY `main_number` (`run_id`, `main_number`(100))');
 
         $this->addSql(<<<'SQL'
 CREATE TABLE IF NOT EXISTS `s_nuevo5_article_import_templates` (

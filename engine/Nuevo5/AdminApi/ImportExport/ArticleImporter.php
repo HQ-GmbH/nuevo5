@@ -33,6 +33,7 @@ use Nuevo5\AdminApi\Form\FieldValidator;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
+use Shopware\Components\Api\Resource\Variant as VariantResource;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
 
@@ -53,12 +54,27 @@ use Throwable;
  * - Unknown article number: a new article with this number as its main variant, through the article resource like
  *   "Anlegen" on the article page (name, tax rate, manufacturer and the prices of the customer groups of the shops
  *   are required; without the column "active" the article is created inactive; a manufacturer that does not exist
- *   is created). Variants of new articles and images follow in a second stage.
+ *   is created). With "configurator" the article gets a configurator set with these groups and options (groups and
+ *   options that do not exist are created), and the main variant these options.
+ * - Unknown article number with "mainNumber" of another variant: a further variant of that article (second stage,
+ *   decided 20.12.2026), through the Variant resource like the variants on the article page. The main variant may be
+ *   created by an earlier row of the same file. The article needs a configurator of its own (not used by other
+ *   articles); "configurator" must name one option for every group of it, a combination that no other variant has.
+ *   New options are created and added to the configurator. Fields of the article in such a row are ignored
+ *   (warning "variant_article"); without prices the variant gets the prices of the main variant; without
+ *   "variantActive" it is created inactive, like new articles.
+ * - Existing variants keep their options; "configurator" that differs from them is an error ("configurator_change"),
+ *   as is "mainNumber" of another article ("main_number").
  *
  * Error and warning codes per field: those of the checks above and "formula", "boolean", "integer", "number",
  * "date", "prices", "ids" (cells), "required", "supplier_unknown", "tax_unknown", "tax_change", "option" (category),
  * "main_variant" (legal information only at the main variant), "article_first" (warning: article fields of a further
- * row of the same article are ignored).
+ * row of the same article are ignored), "configurator" and "length" (cell of the options), "main_unknown",
+ * "configurator_none", "configurator_shared", "configurator_groups", "configurator_taken", "configurator_change",
+ * "main_number", "variant_article" (warning).
+ *
+ * @phpstan-type ImportRow array{number: string, mainNumber: string|null, configurator: list<array{group: string, option: string}>|null, values: array<string, mixed>, errors: list<array{field: string, code: string}>}
+ * @phpstan-type ImportVariant array{id: int, articleId: int, main: bool, tax: float, name: string}
  */
 final class ArticleImporter
 {
@@ -73,17 +89,22 @@ final class ArticleImporter
      */
     private const ARTICLE_VALUES = ['name', 'active', 'highlight', 'description', 'descriptionLong', 'keywords', 'metaTitle'];
 
+    private readonly ImportConfigurator $configurator;
+
     /**
      * @param Closure(): ArticleResource $articles
+     * @param Closure(): VariantResource $variants
      */
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly Closure $articles,
+        private readonly Closure $variants,
         private readonly ArticleMassEditor $editor,
         private readonly ArticleInput $input,
         private readonly AttributeForm $attributeForm,
     ) {
+        $this->configurator = new ImportConfigurator($connection);
     }
 
     /**
@@ -105,17 +126,19 @@ final class ArticleImporter
     /**
      * Test run of one row; nothing is saved.
      *
-     * @param array<string, mixed>                                                   $cells        field => cell
-     * @param array{decimal: string, emptyCells: string, create: bool, update: bool} $options
-     * @param array<string, array<string, mixed>>                                    $fields
-     * @param callable(int): bool                                                    $articleFirst whether a row is the first of its article
+     * @param array<string, mixed>                                                                         $cells        field => cell
+     * @param array{decimal: string, emptyCells: string, create: bool, update: bool}                       $options
+     * @param array<string, array<string, mixed>>                                                          $fields
+     * @param callable(int): bool                                                                          $articleFirst whether a row is the first of its article
+     * @param (callable(string): array{main: bool, groups: list<string>, combinations: list<string>})|null $planned      earlier rows of the file that create
+     *                                                                                                                   the main variant of that number or further variants of it
      *
-     * @return array{plan: int, variantId: int, articleId: int, number: string, name: string|null, changes: list<array<string, mixed>>, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
+     * @return array{plan: int, variantId: int, articleId: int, number: string, name: string|null, changes: list<array<string, mixed>>, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>, mainNumber: string|null, groups: list<string>|null, combination: string|null, newVariant: bool}
      */
-    public function check(array $cells, array $options, array $fields, callable $articleFirst): array
+    public function check(array $cells, array $options, array $fields, callable $articleFirst, ?callable $planned = null): array
     {
         $row = $this->prepare($cells, $options, $fields);
-        $result = ['plan' => self::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => $row['number'], 'name' => null, 'changes' => [], 'errors' => $row['errors'], 'warnings' => []];
+        $result = ['plan' => self::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => $row['number'], 'name' => null, 'changes' => [], 'errors' => $row['errors'], 'warnings' => [], 'mainNumber' => null, 'groups' => null, 'combination' => null, 'newVariant' => false];
         if ($row['number'] === '') {
             return $result;
         }
@@ -125,10 +148,34 @@ final class ArticleImporter
             if (!$options['create']) {
                 return ['plan' => self::PLAN_SKIP, 'errors' => []] + $result;
             }
-            $create = $this->createPlan($row['number'], $row['values'], $fields);
+            $combination = $row['configurator'] !== null ? ImportConfigurator::key($row['configurator']) : null;
+            if (self::isNewVariant($row)) {
+                $plan = $this->variantPlan($row, $fields, $planned);
+                $errors = array_merge($row['errors'], $plan['errors']);
+
+                return [
+                    'plan' => $errors === [] ? self::PLAN_NEW : self::PLAN_ERROR,
+                    'articleId' => $plan['articleId'],
+                    'name' => $plan['name'],
+                    'errors' => $errors,
+                    'warnings' => $plan['warnings'],
+                    'mainNumber' => $row['mainNumber'],
+                    'combination' => $combination,
+                    'newVariant' => true,
+                ] + $result;
+            }
+            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator']);
             $errors = array_merge($row['errors'], $create['errors']);
 
-            return ['plan' => $errors === [] ? self::PLAN_NEW : self::PLAN_ERROR, 'name' => $create['name'], 'errors' => $errors, 'warnings' => $create['warnings']] + $result;
+            return [
+                'plan' => $errors === [] ? self::PLAN_NEW : self::PLAN_ERROR,
+                'name' => $create['name'],
+                'errors' => $errors,
+                'warnings' => $create['warnings'],
+                'mainNumber' => $row['number'],
+                'groups' => $row['configurator'] !== null ? ImportConfigurator::groupKeys($row['configurator']) : [],
+                'combination' => $combination,
+            ] + $result;
         }
 
         $result['variantId'] = $variant['id'];
@@ -140,7 +187,7 @@ final class ArticleImporter
         $first = $articleFirst($variant['articleId']);
         $update = $this->updatePlan($variant, $row['values'], $fields, $first);
         $preview = $this->editor->preview($variant['id'], $first, $update['operations'], $update['priceLists']);
-        $errors = array_merge($row['errors'], $update['errors'], $preview['errors'] ?? [['field' => '', 'code' => 'not_found']]);
+        $errors = array_merge($row['errors'], $this->keepErrors($variant, $row), $update['errors'], $preview['errors'] ?? [['field' => '', 'code' => 'not_found']]);
         $changes = $preview['changes'] ?? [];
 
         return [
@@ -175,7 +222,20 @@ final class ArticleImporter
             if (!$options['create']) {
                 return ['state' => 'skipped', 'errors' => []] + $failed;
             }
-            $create = $this->createPlan($row['number'], $row['values'], $fields);
+            if (self::isNewVariant($row)) {
+                $plan = $this->variantPlan($row, $fields, null);
+                if ($row['errors'] !== [] || $plan['errors'] !== []) {
+                    return ['errors' => array_merge($row['errors'], $plan['errors'])] + $failed;
+                }
+                $created = $this->createVariant($plan['params'], $plan['attributes']);
+                if ($created['errors'] !== []) {
+                    return ['errors' => $created['errors']] + $failed;
+                }
+
+                // The article of a new variant is not stored with the row: its article fields are not taken from it
+                return ['state' => 'created', 'variantId' => $created['variantId'], 'articleId' => 0, 'warnings' => $plan['warnings']] + $failed;
+            }
+            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator']);
             if ($row['errors'] !== [] || $create['errors'] !== []) {
                 return ['errors' => array_merge($row['errors'], $create['errors'])] + $failed;
             }
@@ -194,8 +254,9 @@ final class ArticleImporter
         }
         $first = $articleFirst($variant['articleId']);
         $update = $this->updatePlan($variant, $row['values'], $fields, $first);
-        if ($row['errors'] !== [] || $update['errors'] !== []) {
-            return ['errors' => array_merge($row['errors'], $update['errors'])] + $failed;
+        $keep = $this->keepErrors($variant, $row);
+        if ($row['errors'] !== [] || $keep !== [] || $update['errors'] !== []) {
+            return ['errors' => array_merge($row['errors'], $keep, $update['errors'])] + $failed;
         }
         $result = $this->editor->apply($variant['id'], $first, $update['operations'], false, $update['priceLists']);
 
@@ -208,13 +269,14 @@ final class ArticleImporter
     }
 
     /**
-     * Reads the cells of a row: article number and the values of the other fields (null: empty the field).
+     * Reads the cells of a row: article number, number of the main variant, configurator options and the values of
+     * the other fields (null: empty the field).
      *
      * @param array<string, mixed>                                                   $cells
      * @param array{decimal: string, emptyCells: string, create: bool, update: bool} $options
      * @param array<string, array<string, mixed>>                                    $fields
      *
-     * @return array{number: string, values: array<string, mixed>, errors: list<array{field: string, code: string}>}
+     * @return ImportRow
      */
     private function prepare(array $cells, array $options, array $fields): array
     {
@@ -228,6 +290,8 @@ final class ArticleImporter
         }
 
         $values = [];
+        $mainNumber = null;
+        $configurator = null;
         foreach ($cells as $name => $cell) {
             $name = (string) $name;
             $field = $fields[$name] ?? null;
@@ -235,6 +299,24 @@ final class ArticleImporter
                 continue;
             }
             $parsed = TableValues::parse((string) $field['type'], $cell, $options['decimal']);
+            if ($name === 'mainNumber' || $name === 'configurator') {
+                // Not saved as fields: they say which variant a row creates
+                if (isset($parsed['error'])) {
+                    $errors[] = ['field' => $name, 'code' => $parsed['error']];
+                } elseif (isset($parsed['value']) && \is_string($parsed['value']) && trim($parsed['value']) !== '') {
+                    if ($name === 'mainNumber') {
+                        $mainNumber = trim($parsed['value']);
+                    } else {
+                        $combination = ImportConfigurator::parse($parsed['value']);
+                        if (isset($combination['error'])) {
+                            $errors[] = ['field' => $name, 'code' => $combination['error']];
+                        } else {
+                            $configurator = $combination['options'];
+                        }
+                    }
+                }
+                continue;
+            }
             if (isset($parsed['error'])) {
                 $errors[] = ['field' => $name, 'code' => $parsed['error']];
             } elseif (isset($parsed['empty'])) {
@@ -246,7 +328,48 @@ final class ArticleImporter
             }
         }
 
-        return ['number' => $number, 'values' => $values, 'errors' => $errors];
+        return ['number' => $number, 'mainNumber' => $mainNumber, 'configurator' => $configurator, 'values' => $values, 'errors' => $errors];
+    }
+
+    /**
+     * Whether a row with an unknown number creates a further variant (the number of another main variant is given).
+     *
+     * @param ImportRow $row
+     */
+    private static function isNewVariant(array $row): bool
+    {
+        return $row['mainNumber'] !== null && mb_strtolower($row['mainNumber']) !== mb_strtolower($row['number']);
+    }
+
+    /**
+     * Errors of an existing variant whose row names other options or another article: the import does not change
+     * them (the article page does).
+     *
+     * @param ImportVariant $variant
+     * @param ImportRow     $row
+     *
+     * @return list<array{field: string, code: string}>
+     */
+    private function keepErrors(array $variant, array $row): array
+    {
+        $errors = [];
+        if ($row['configurator'] !== null) {
+            $current = $this->configurator->variantOptions([$variant['id']])[$variant['id']] ?? [];
+            if (ImportConfigurator::key($current) !== ImportConfigurator::key($row['configurator'])) {
+                $errors[] = ['field' => 'configurator', 'code' => 'configurator_change'];
+            }
+        }
+        if ($row['mainNumber'] !== null) {
+            $main = $this->connection->fetchOne(
+                'SELECT m.ordernumber FROM s_articles a INNER JOIN s_articles_details m ON m.id = a.main_detail_id WHERE a.id = ?',
+                [$variant['articleId']]
+            );
+            if (!\is_string($main) || mb_strtolower($main) !== mb_strtolower($row['mainNumber'])) {
+                $errors[] = ['field' => 'mainNumber', 'code' => 'main_number'];
+            }
+        }
+
+        return $errors;
     }
 
     /**
@@ -375,12 +498,13 @@ final class ArticleImporter
     /**
      * Parameters of the article resource for a new article, with the free text fields to save afterwards.
      *
-     * @param array<string, mixed>                $values
-     * @param array<string, array<string, mixed>> $fields
+     * @param array<string, mixed>                            $values
+     * @param array<string, array<string, mixed>>             $fields
+     * @param list<array{group: string, option: string}>|null $configurator options of the main variant
      *
      * @return array{params: array<string, mixed>, attributes: array<string, mixed>, name: string|null, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
      */
-    private function createPlan(string $number, array $values, array $fields): array
+    private function createPlan(string $number, array $values, array $fields, ?array $configurator = null): array
     {
         $errors = [];
         $warnings = [];
@@ -468,21 +592,9 @@ final class ArticleImporter
             }
         }
 
-        $list = [];
-        foreach ($prices as $group => $rows) {
-            foreach ($rows as $index => $row) {
-                $list[] = ['customerGroupKey' => $group, 'from' => $row['from'], 'price' => round($row['price'], 2), 'pseudoPrice' => $index === 0 ? ($pseudo[$group] ?? null) : null];
-            }
-        }
-        $taxInputs = ArticlePriceRows::taxInputs($this->connection);
-        $priceCheck = ArticlePriceInput::check($list, $taxInputs, ArticlePriceRows::requiredGroups($this->connection));
-        foreach ($priceCheck['errors'] as $error) {
-            $group = preg_match('/^prices\.(\d+)/', $error['field'], $match) === 1 ? ($list[(int) $match[1]]['customerGroupKey'] ?? '') : substr($error['field'], 7);
-            $errors[] = ['field' => ArticleTableFields::PRICE_PREFIX . $group, 'code' => $error['code']];
-        }
-        foreach (ArticlePriceInput::warnings(array_map(static fn (array $row): array => ['customerGroupKey' => $row['customerGroupKey'], 'from' => $row['from'], 'price' => $row['price']], $list)) as $warning) {
-            $warnings[] = $warning;
-        }
+        $priceCheck = $this->priceCheck(self::priceRows($prices, $pseudo), $taxRate);
+        array_push($errors, ...$priceCheck['errors']);
+        array_push($warnings, ...$priceCheck['warnings']);
 
         if ($legal !== []) {
             $legalChecked = ArticleLegalInput::check($legal);
@@ -507,13 +619,253 @@ final class ArticleImporter
         if (\array_key_exists('lastStock', $variant)) {
             $params['lastStock'] = $variant['lastStock'];
         }
-        $variant['prices'] = $priceCheck['errors'] === [] ? ArticlePriceInput::merge($priceCheck['rows'], [], $taxInputs, $taxRate)['prices'] : [];
+        $variant['prices'] = $priceCheck['prices'];
+        if ($configurator !== null) {
+            // Groups and options by their ids where they exist, so that the resource does not rename them
+            $resolved = $this->configurator->resolve($configurator);
+            $groups = [];
+            foreach ($resolved as $option) {
+                $groups[] = $option['groupId'] !== null
+                    ? ['id' => $option['groupId'], 'options' => [$option['optionId'] !== null ? ['id' => $option['optionId']] : ['name' => $option['option']]]]
+                    : ['name' => $option['group'], 'options' => [['name' => $option['option']]]];
+            }
+            $params['configuratorSet'] = ['groups' => $groups];
+            $variant['configuratorOptions'] = $resolved;
+        }
         $params['mainDetail'] = $variant;
         if ($categories !== null && $categories !== []) {
             $params['categories'] = array_map(static fn (int $id): array => ['id' => $id], $categories);
         }
 
         return ['params' => $params, 'attributes' => $attributes, 'name' => \is_string($body['name'] ?? null) ? $body['name'] : null, 'errors' => $errors, 'warnings' => $warnings];
+    }
+
+    /**
+     * Parameters of the Variant resource for a further variant of an article, with the free text fields to save
+     * afterwards. $planned: in the test run, earlier rows of the file that create the main variant or other variants
+     * of it (null when saving: they exist then).
+     *
+     * @param ImportRow                                                                                    $row
+     * @param array<string, array<string, mixed>>                                                          $fields
+     * @param (callable(string): array{main: bool, groups: list<string>, combinations: list<string>})|null $planned
+     *
+     * @return array{params: array<string, mixed>, attributes: array<string, mixed>, articleId: int, name: string|null, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
+     */
+    private function variantPlan(array $row, array $fields, ?callable $planned): array
+    {
+        $errors = [];
+        $warnings = [];
+        $mainNumber = (string) $row['mainNumber'];
+        $earlier = $planned !== null ? $planned($mainNumber) : ['main' => false, 'groups' => [], 'combinations' => []];
+        $main = $this->variant($mainNumber);
+        $plan = ['params' => [], 'attributes' => [], 'articleId' => 0, 'name' => null, 'errors' => [], 'warnings' => []];
+
+        $setGroups = null;
+        $combinations = array_fill_keys($earlier['combinations'], true);
+        $configurator = null;
+        if ($main !== null) {
+            $plan['articleId'] = $main['articleId'];
+            $plan['name'] = $main['name'];
+            $configurator = $this->configurator->article($main['articleId']);
+            if ($configurator['setId'] <= 0) {
+                $errors[] = ['field' => 'mainNumber', 'code' => 'configurator_none'];
+            } elseif ($configurator['shared']) {
+                $errors[] = ['field' => 'mainNumber', 'code' => 'configurator_shared'];
+            } else {
+                $setGroups = array_keys($configurator['groups']);
+                $combinations += $configurator['combinations'];
+            }
+        } elseif ($earlier['main']) {
+            // Created by an earlier row: its configurator is known from the test run of that row
+            $setGroups = $earlier['groups'];
+            if ($setGroups === []) {
+                $errors[] = ['field' => 'mainNumber', 'code' => 'configurator_none'];
+                $setGroups = null;
+            }
+        } else {
+            $errors[] = ['field' => 'mainNumber', 'code' => 'main_unknown'];
+        }
+
+        $options = [];
+        if ($row['configurator'] === null) {
+            $errors[] = ['field' => 'configurator', 'code' => 'required'];
+        } elseif ($setGroups !== null) {
+            $given = ImportConfigurator::groupKeys($row['configurator']);
+            $expected = $setGroups;
+            sort($expected);
+            if ($given !== $expected) {
+                $errors[] = ['field' => 'configurator', 'code' => 'configurator_groups'];
+            } elseif (isset($combinations[ImportConfigurator::key($row['configurator'])])) {
+                $errors[] = ['field' => 'configurator', 'code' => 'configurator_taken'];
+            } elseif ($configurator !== null) {
+                foreach ($row['configurator'] as $option) {
+                    $group = $configurator['groups'][mb_strtolower($option['group'])];
+                    $known = $group['options'][mb_strtolower($option['option'])] ?? null;
+                    $options[] = ['groupId' => $group['id'], 'group' => $group['name'], 'optionId' => $known['id'] ?? null, 'option' => $known['name'] ?? $option['option']];
+                }
+            }
+        }
+
+        $variantBody = ['number' => $row['number']];
+        $prices = [];
+        $pseudo = [];
+        $attributes = [];
+        $active = false;
+        foreach ($row['values'] as $name => $value) {
+            if ($value === null) {
+                continue;
+            }
+            $field = $fields[$name];
+            switch ($field['group']) {
+                case ArticleTableFields::GROUP_ARTICLE:
+                    $warnings[] = ['field' => $name, 'code' => 'variant_article'];
+                    break;
+                case ArticleTableFields::GROUP_VARIANT:
+                    if ($name === 'variantActive') {
+                        $active = $value === true;
+                    } else {
+                        $variantBody[$name] = $field['type'] === 'number' && \is_int($value) ? (float) $value : $value;
+                    }
+                    break;
+                case ArticleTableFields::GROUP_PRICE:
+                    $group = (string) $field['customerGroup'];
+                    if (str_starts_with($name, ArticleTableFields::PRICE_PREFIX)) {
+                        $prices[$group] = self::priceList($value);
+                    } elseif (\is_int($value) || \is_float($value)) {
+                        $pseudo[$group] = round((float) $value, 2);
+                    }
+                    break;
+                case ArticleTableFields::GROUP_LEGAL:
+                    $errors[] = ['field' => $name, 'code' => 'main_variant'];
+                    break;
+                default:
+                    $operation = $this->attributeOperation($name, $field, $value, $errors);
+                    if ($operation !== null) {
+                        $attributes[(string) $operation->column()] = $operation->value;
+                    }
+            }
+        }
+
+        // The checks of the main variant on the article page; the fields of the article are not part of this row
+        $checked = $this->input->check(['mainVariant' => $variantBody], null);
+        foreach ($checked['errors'] as $error) {
+            if (str_starts_with($error['field'], 'mainVariant.')) {
+                $errors[] = ['field' => substr($error['field'], 12), 'code' => $error['code']];
+            }
+        }
+
+        $priceRows = self::priceRows($prices, $pseudo);
+        if ($priceRows === [] && $main !== null) {
+            // As the variants generated on the article page: the prices of the main variant
+            $priceRows = array_map(static fn (array $price): array => [
+                'customerGroupKey' => $price['customerGroupKey'],
+                'from' => $price['from'],
+                'price' => round($price['price'], 2),
+                'pseudoPrice' => $price['pseudoPrice'] !== null ? round($price['pseudoPrice'], 2) : null,
+            ], ArticlePriceRows::shown($this->connection, $main['id'], $main['tax']));
+        }
+        $priceCheck = ['prices' => [], 'errors' => [], 'warnings' => []];
+        if ($priceRows !== [] || $main !== null) {
+            $priceCheck = $this->priceCheck($priceRows, $main['tax'] ?? 0.0);
+        }
+        array_push($errors, ...$priceCheck['errors']);
+        array_push($warnings, ...$priceCheck['warnings']);
+
+        $params = $checked['variant'];
+        $params['articleId'] = $plan['articleId'];
+        $params['number'] = $row['number'];
+        $params['active'] = $active;
+        $params['prices'] = $priceCheck['prices'];
+        $params['configuratorOptions'] = $options;
+
+        return ['params' => $params, 'attributes' => $attributes, 'errors' => $errors, 'warnings' => $warnings] + $plan;
+    }
+
+    /**
+     * Price rows for {@see ArticlePriceInput::check()} from the price lists and pseudo prices of a row.
+     *
+     * @param array<string, list<array{from: int, price: float}>> $prices
+     * @param array<string, float>                                $pseudo
+     *
+     * @return list<array{customerGroupKey: string, from: int, price: float, pseudoPrice: float|null}>
+     */
+    private static function priceRows(array $prices, array $pseudo): array
+    {
+        $list = [];
+        foreach ($prices as $group => $rows) {
+            foreach ($rows as $index => $row) {
+                $list[] = ['customerGroupKey' => $group, 'from' => $row['from'], 'price' => round($row['price'], 2), 'pseudoPrice' => $index === 0 ? ($pseudo[$group] ?? null) : null];
+            }
+        }
+
+        return $list;
+    }
+
+    /**
+     * Checks the prices of a new variant like the article page (customer groups of the shops required) and returns
+     * them for the resource.
+     *
+     * @param list<array{customerGroupKey: string, from: int, price: float, pseudoPrice: float|null}> $list
+     *
+     * @return array{prices: list<array<string, mixed>>, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
+     */
+    private function priceCheck(array $list, float $taxRate): array
+    {
+        $errors = [];
+        $taxInputs = ArticlePriceRows::taxInputs($this->connection);
+        $checked = ArticlePriceInput::check($list, $taxInputs, ArticlePriceRows::requiredGroups($this->connection));
+        foreach ($checked['errors'] as $error) {
+            $group = preg_match('/^prices\.(\d+)/', $error['field'], $match) === 1 ? ($list[(int) $match[1]]['customerGroupKey'] ?? '') : substr($error['field'], 7);
+            $errors[] = ['field' => ArticleTableFields::PRICE_PREFIX . $group, 'code' => $error['code']];
+        }
+        $warnings = ArticlePriceInput::warnings(array_map(static fn (array $row): array => ['customerGroupKey' => $row['customerGroupKey'], 'from' => $row['from'], 'price' => $row['price']], $list));
+
+        return [
+            'prices' => $checked['errors'] === [] ? ArticlePriceInput::merge($checked['rows'], [], $taxInputs, $taxRate)['prices'] : [],
+            'errors' => $errors,
+            'warnings' => $warnings,
+        ];
+    }
+
+    /**
+     * Creates a further variant through the Variant resource with its free text fields, in one transaction; new
+     * options are added to the configurator of the article.
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $attributes
+     *
+     * @return array{variantId: int, errors: list<array{field: string, code: string}>}
+     */
+    private function createVariant(array $params, array $attributes): array
+    {
+        $this->connection->beginTransaction();
+        try {
+            $variant = ($this->variants)()->create($params);
+            $variantId = (int) $variant->getId();
+            $this->configurator->addToSet((int) $params['articleId'], $variantId);
+            if ($attributes !== []) {
+                $this->attributeForm->persist(ArticleFilterFields::ATTRIBUTE_TABLE, $variantId, $attributes);
+            }
+            $this->connection->commit();
+        } catch (ValidationException $exception) {
+            $this->rollBack();
+            $errors = [];
+            foreach ($exception->getViolations() ?? [] as $violation) {
+                $errors[] = ['field' => (string) $violation->getPropertyPath(), 'code' => 'invalid'];
+            }
+
+            return ['variantId' => 0, 'errors' => $errors !== [] ? $errors : [['field' => '', 'code' => 'invalid']]];
+        } catch (CustomValidationException) {
+            $this->rollBack();
+
+            return ['variantId' => 0, 'errors' => [['field' => '', 'code' => 'invalid']]];
+        } catch (Throwable $exception) {
+            $this->rollBack();
+            throw $exception;
+        }
+        $this->models->clear();
+
+        return ['variantId' => $variantId, 'errors' => []];
     }
 
     /**

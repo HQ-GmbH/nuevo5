@@ -278,17 +278,26 @@ final class ArticleImportRuns implements BackgroundRunHandler
             foreach ($items as $item) {
                 $position = (int) $item['position'];
                 try {
-                    $result = $this->importer->check(self::cells($item['data']), $options, $fields, $this->firstOfArticle($runId, $position));
+                    $result = $this->importer->check(self::cells($item['data']), $options, $fields, $this->firstOfArticle($runId, $position), $this->planned($runId, $position));
                 } catch (Throwable $exception) {
                     $this->logger->error('Article import: a row could not be checked.', ['run' => $runId, 'position' => $position, 'exception' => $exception]);
-                    $result = ['plan' => ArticleImporter::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => '', 'name' => null, 'changes' => [], 'errors' => [['field' => '', 'code' => 'error']], 'warnings' => []];
+                    $result = ['plan' => ArticleImporter::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => '', 'name' => null, 'changes' => [], 'errors' => [['field' => '', 'code' => 'error']], 'warnings' => [], 'mainNumber' => null, 'groups' => null, 'combination' => null, 'newVariant' => false];
                 }
+                $new = $result['plan'] === ArticleImporter::PLAN_NEW;
+                $stored = ['number' => $result['number'], 'name' => $result['name'], 'changes' => $result['changes']];
+                if ($new) {
+                    // For later rows of the file that create variants of this article ({@see self::planned()})
+                    $stored += array_filter(['groups' => $result['groups'], 'combination' => $result['combination'], 'articleId' => $result['newVariant'] ? $result['articleId'] : null], static fn (mixed $value): bool => $value !== null);
+                }
+                // The article of a new variant is not stored with the row: its article fields are not taken from it
+                $articleId = $result['newVariant'] ? 0 : $result['articleId'];
                 $connection->update(ArticleMassEditController::ITEMS, [
                     'plan' => $result['plan'],
                     'variant_id' => $result['variantId'],
-                    'article_id' => $result['articleId'],
-                    'article_first' => $result['articleId'] > 0 && $this->firstOfArticle($runId, $position)($result['articleId']) ? 1 : 0,
-                    'result' => RunStore::json(['number' => $result['number'], 'name' => $result['name'], 'changes' => $result['changes']]),
+                    'article_id' => $articleId,
+                    'article_first' => $articleId > 0 && $this->firstOfArticle($runId, $position)($articleId) ? 1 : 0,
+                    'main_number' => $new ? $result['mainNumber'] : null,
+                    'result' => RunStore::json($stored),
                     'errors' => $result['errors'] !== [] ? RunStore::json($result['errors']) : null,
                     'warnings' => $result['warnings'] !== [] ? RunStore::json($result['warnings']) : null,
                 ], ['run_id' => $runId, 'position' => $position]);
@@ -534,7 +543,7 @@ final class ArticleImportRuns implements BackgroundRunHandler
                 'number' => \is_scalar($number) ? (string) $number : null,
                 'name' => \is_string($result['name'] ?? null) ? $result['name'] : null,
                 'variantId' => (int) $row['variant_id'] > 0 ? (int) $row['variant_id'] : null,
-                'articleId' => (int) $row['article_id'] > 0 ? (int) $row['article_id'] : null,
+                'articleId' => (int) $row['article_id'] > 0 ? (int) $row['article_id'] : (\is_int($result['articleId'] ?? null) && $result['articleId'] > 0 ? $result['articleId'] : null),
                 'plan' => $row['plan'] !== null ? (self::PLANS[(int) $row['plan']] ?? null) : null,
                 'state' => self::STATES[(int) $row['state']] ?? 'open',
                 'changes' => \is_array($result['changes'] ?? null) ? $result['changes'] : [],
@@ -679,6 +688,36 @@ final class ArticleImportRuns implements BackgroundRunHandler
             'INSERT INTO ' . ArticleMassEditController::ITEMS . ' (run_id, position, variant_id, article_id, article_first, state, data, plan, errors) VALUES ' . implode(', ', $values),
             $parameters
         );
+    }
+
+    /**
+     * Earlier rows of the run whose test run plans to create the main variant of a number (a new article: "main",
+     * with the groups of its configurator in lower case) or further variants of it, with their combinations.
+     *
+     * @return callable(string): array{main: bool, groups: list<string>, combinations: list<string>}
+     */
+    private function planned(int $runId, int $position): callable
+    {
+        $connection = $this->store->connection();
+
+        return static function (string $mainNumber) use ($connection, $runId, $position): array {
+            $planned = ['main' => false, 'groups' => [], 'combinations' => []];
+            foreach ($connection->fetchFirstColumn(
+                'SELECT result FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND main_number = ? AND position < ? AND plan = ?',
+                [$runId, $mainNumber, $position, ArticleImporter::PLAN_NEW]
+            ) as $json) {
+                $result = RunStore::decode($json);
+                if (\is_array($result['groups'] ?? null)) {
+                    $planned['main'] = true;
+                    $planned['groups'] = array_values(array_map(static fn (mixed $group): string => \is_scalar($group) ? (string) $group : '', $result['groups']));
+                }
+                if (\is_string($result['combination'] ?? null)) {
+                    $planned['combinations'][] = $result['combination'];
+                }
+            }
+
+            return $planned;
+        };
     }
 
     /**

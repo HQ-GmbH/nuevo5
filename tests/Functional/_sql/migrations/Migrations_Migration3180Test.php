@@ -41,7 +41,7 @@ class Migrations_Migration3180Test extends TestCase
         ));
 
         static::assertContains('type', $columns('s_nuevo5_article_mass_edit_runs'));
-        static::assertSame([], array_values(array_diff(['data', 'plan', 'result'], $columns('s_nuevo5_article_mass_edit_items'))));
+        static::assertSame([], array_values(array_diff(['data', 'plan', 'result', 'main_number'], $columns('s_nuevo5_article_mass_edit_items'))));
         static::assertSame(
             [],
             array_values(array_diff(['id', 'name', 'mapping', 'options', 'user_name', 'created_at', 'changed_at'], $columns('s_nuevo5_article_import_templates')))

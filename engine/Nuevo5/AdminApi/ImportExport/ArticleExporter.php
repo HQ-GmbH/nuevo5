@@ -35,6 +35,7 @@ final class ArticleExporter
      */
     private const COLUMNS = [
         'number' => ['ordernumber', 'text'],
+        'mainNumber' => ['main_number', 'text'],
         'name' => ['name', 'text'],
         'active' => ['article_active', 'bool'],
         'highlight' => ['topseller', 'bool'],
@@ -86,9 +87,10 @@ final class ArticleExporter
             'SELECT d.id, d.articleID, d.ordernumber, d.active, d.instock, d.stockmin, d.laststock, d.shippingfree, d.shippingtime,
                     d.releasedate, d.weight, d.purchaseprice, d.ean, d.suppliernumber, d.packunit, d.minpurchase, d.purchasesteps,
                     d.maxpurchase, a.name, a.active AS article_active, a.topseller, a.description, a.description_long, a.keywords,
-                    a.metaTitle, s.name AS supplier, COALESCE(t.tax, 0) AS tax
+                    a.metaTitle, s.name AS supplier, COALESCE(t.tax, 0) AS tax, m.ordernumber AS main_number
              FROM s_articles_details d
              INNER JOIN s_articles a ON a.id = d.articleID
+             LEFT JOIN s_articles_details m ON m.id = a.main_detail_id
              LEFT JOIN s_articles_supplier s ON s.id = a.supplierID
              LEFT JOIN s_core_tax t ON t.id = a.taxID
              WHERE d.id IN (?)',
@@ -114,6 +116,7 @@ final class ArticleExporter
                 $attributes[$name] = $fields[$name]['attribute'];
             }
         }
+        $configurator = \in_array('configurator', $names, true) ? (new ImportConfigurator($this->connection))->variantOptions(array_keys($records)) : [];
         $withPrices = array_filter($names, static fn (string $name): bool => ($fields[$name]['group'] ?? null) === ArticleTableFields::GROUP_PRICE) !== [];
 
         $rows = [];
@@ -130,6 +133,7 @@ final class ArticleExporter
                 $value = match (true) {
                     isset(self::COLUMNS[$name]) => self::typed($record[self::COLUMNS[$name][0]], self::COLUMNS[$name][1]),
                     $name === 'categories' => $categories[(int) $record['articleID']] ?? null,
+                    $name === 'configurator' => ImportConfigurator::format($configurator[$variantId] ?? []),
                     str_starts_with($name, ArticleTableFields::PRICE_PREFIX) => $prices[(string) $field['customerGroup']] ?? null,
                     str_starts_with($name, ArticleTableFields::PSEUDO_PRICE_PREFIX) => $prices[(string) $field['customerGroup']][0]['pseudoPrice'] ?? null,
                     isset($attributes[$name]) => $values[(string) $attributes[$name]['name']] ?? null,
