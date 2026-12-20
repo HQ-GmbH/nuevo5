@@ -3,8 +3,9 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Mass editing (C3c12): changes for the chosen rows or all hits, preview, run in steps with progress and pause,
-// restoring. Every row is saved by the server through the core (prices as on the article page).
+// Mass editing (C3c12): changes for the chosen rows or all hits, preview, run with progress and pause, restoring.
+// Every row is saved by the server through the core (prices as on the article page). Since 2026-12-20 the server
+// works on the run in the background (cron job or worker); the dialog only shows the progress and may be closed.
 import { mdiDelete, mdiPlus } from '@mdi/js';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,6 +27,8 @@ import {
   type OperationDraft,
 } from '../../articleMassEdit';
 import { useSessionStore } from '../../stores/session';
+import { watchRun } from '../../backgroundRuns';
+import BackgroundRunsHint from '../BackgroundRunsHint.vue';
 
 const props = defineProps<{
   /** Rows to change; null while the dialog is closed */
@@ -41,14 +44,14 @@ const emit = defineEmits<{ changed: [] }>();
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
 
-const STEP = 20;
-
 const definition = ref<MassEditFieldsResponse | null>(null);
 const drafts = ref<OperationDraft[]>([]);
 const preview = ref<MassEditPreview | null>(null);
 const run = ref<MassEditRun | null>(null);
+/** The run is watched while the server works on it in the background */
 const working = ref<'step' | 'restore' | null>(null);
-const pauseRequested = ref(false);
+/** Stop watching (dialog closed); the run goes on on the server */
+const watchStopped = ref(false);
 const busy = ref(false);
 const error = ref<string | null>(null);
 
@@ -59,15 +62,18 @@ const firstGroup = computed(() => definition.value?.customerGroups[0]?.key ?? nu
 
 watch(open, async (value) => {
   if (!value) {
-    pauseRequested.value = true;
+    watchStopped.value = true;
     return;
   }
   error.value = null;
   preview.value = null;
-  pauseRequested.value = false;
+  watchStopped.value = false;
   run.value = props.resume ?? null;
   if (props.resume) {
     await loadRun(props.resume.id);
+    if (run.value?.background === true) {
+      void follow(run.value.status === 'restoring' ? 'restore' : 'step');
+    }
   } else {
     drafts.value = [];
   }
@@ -80,7 +86,7 @@ watch(open, async (value) => {
   }
 }, { immediate: true });
 onBeforeUnmount(() => {
-  pauseRequested.value = true;
+  watchStopped.value = true;
 });
 
 function field(name: string): MassEditField | undefined {
@@ -189,36 +195,64 @@ async function start(): Promise<void> {
   busy.value = true;
   error.value = null;
   try {
-    run.value = await session.api().post<MassEditRun>('/articles/mass-edit/runs', { ...props.source, operations: operations.value });
+    run.value = await session.api().post<MassEditRun>('/articles/mass-edit/runs', { ...props.source, operations: operations.value, background: true });
   } catch (e) {
     error.value = problemText(e);
     return;
   } finally {
     busy.value = false;
   }
-  await work('step');
+  emit('changed');
+  await follow('step');
 }
 
-/** Runs steps until the run is finished or paused. */
+/** Hands the run to the background (continue or restore) and shows the progress. */
 async function work(kind: 'step' | 'restore'): Promise<void> {
   if (run.value === null || working.value !== null) {
     return;
   }
-  working.value = kind;
-  pauseRequested.value = false;
   error.value = null;
   try {
-    while (!pauseRequested.value && run.value !== null && !finished(run.value, kind)) {
-      run.value = await session.api().post<MassEditRun>(`/articles/mass-edit/runs/${run.value.id}/${kind}`, { limit: STEP });
-    }
+    run.value = await session.api().post<MassEditRun>(`/articles/mass-edit/runs/${run.value.id}/${kind}`, { background: true });
+  } catch (e) {
+    error.value = problemText(e);
+    return;
+  }
+  await follow(kind);
+}
+/** Shows the progress of the run in the background until it is finished, paused or the dialog is closed. */
+async function follow(kind: 'step' | 'restore'): Promise<void> {
+  if (run.value === null || working.value !== null) {
+    return;
+  }
+  working.value = kind;
+  watchStopped.value = false;
+  try {
+    await watchRun(
+      run.value,
+      (current) => session.api().get<MassEditRun>(`/articles/mass-edit/runs/${current.id}`),
+      (current) => {
+        run.value = current;
+      },
+      (current) => finished(current, kind),
+      () => watchStopped.value,
+    );
   } catch (e) {
     error.value = problemText(e);
   } finally {
     working.value = null;
     emit('changed');
   }
-  if (run.value !== null && finished(run.value, kind)) {
-    await loadRun(run.value.id);
+}
+/** Pauses the run: the server finishes the current rows and stops. */
+async function pause(): Promise<void> {
+  if (run.value === null) {
+    return;
+  }
+  try {
+    run.value = await session.api().post<MassEditRun>(`/articles/mass-edit/runs/${run.value.id}/pause`, {});
+  } catch (e) {
+    error.value = problemText(e);
   }
 }
 function finished(current: MassEditRun, kind: 'step' | 'restore'): boolean {
@@ -280,7 +314,7 @@ const statusText = computed(() => {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="960" scrollable :persistent="working !== null">
+  <v-dialog v-model="open" max-width="960" scrollable>
     <v-card :title="t('massEdit.title')">
       <v-card-text>
         <p class="mb-2">{{ resume ? t('massEdit.resumeIntro', { id: resume.id }) : t('massEdit.intro', { rows: sourceLabel }) }}</p>
@@ -381,6 +415,8 @@ const statusText = computed(() => {
         <!-- Run -->
         <template v-else>
           <p class="mb-2" role="status" aria-live="polite">{{ statusText }}</p>
+          <p v-if="run.background && working !== null" class="text-body-2 mb-2">{{ t('backgroundRuns.running') }}</p>
+          <BackgroundRunsHint :run="run" />
           <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('massEdit.progress')" :indeterminate="working !== null && progress === 0" />
           <p v-if="run.warnings > 0" class="mt-2">{{ t('massEdit.warnings', { count: run.warnings }) }}</p>
           <v-table v-if="(run.failedItems?.length ?? 0) > 0" density="compact" class="mt-2">
@@ -418,7 +454,7 @@ const statusText = computed(() => {
 
       <v-card-actions class="flex-wrap">
         <v-spacer />
-        <v-btn :disabled="working !== null" @click="open = false">{{ t('massEdit.close') }}</v-btn>
+        <v-btn @click="open = false">{{ t('massEdit.close') }}</v-btn>
         <template v-if="run === null">
           <v-btn variant="tonal" :disabled="operations === null || source === null" :loading="busy && preview === null" @click="showPreview">{{ t('massEdit.preview') }}</v-btn>
           <v-btn color="primary" variant="flat" :disabled="operations === null || source === null || preview === null || preview.variants === 0 || preview.tooMany || !definition?.canRun" :loading="busy && preview !== null" @click="start">
@@ -426,9 +462,9 @@ const statusText = computed(() => {
           </v-btn>
         </template>
         <template v-else>
-          <v-btn v-if="working !== null" :disabled="pauseRequested" @click="pauseRequested = true">{{ t('massEdit.pause') }}</v-btn>
+          <v-btn v-if="run.background" @click="pause">{{ t('massEdit.pause') }}</v-btn>
           <v-btn v-else-if="run.canContinue" color="primary" variant="tonal" @click="work('step')">{{ t('massEdit.continue') }}</v-btn>
-          <v-btn v-if="working === null && run.canRestore" color="warning" variant="tonal" @click="work('restore')">{{ run.status === 'restoring' ? t('massEdit.continueRestore') : t('massEdit.restore') }}</v-btn>
+          <v-btn v-if="!run.background && run.canRestore" color="warning" variant="tonal" @click="work('restore')">{{ run.status === 'restoring' ? t('massEdit.continueRestore') : t('massEdit.restore') }}</v-btn>
         </template>
       </v-card-actions>
     </v-card>

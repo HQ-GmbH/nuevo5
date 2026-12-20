@@ -800,7 +800,7 @@ final class Checker
      */
     public static function requiredExtensions(): array
     {
-        return ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'ftp', 'gd', 'hash', 'iconv', 'intl', 'json', 'libxml', 'mbstring', 'openssl', 'pdo', 'pdo_mysql', 'session', 'SimpleXML', 'xml', 'zip', 'zlib'];
+        return ['ctype', 'curl', 'date', 'dom', 'fileinfo', 'filter', 'ftp', 'gd', 'hash', 'iconv', 'intl', 'json', 'libxml', 'mbstring', 'openssl', 'pdo', 'pdo_mysql', 'session', 'SimpleXML', 'xml', 'xmlreader', 'xmlwriter', 'zip', 'zlib'];
     }
 
     /**

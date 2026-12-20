@@ -42,6 +42,8 @@ export function createAdminRouter(config: AdminConfig): Router {
       // Articles (C3c1, preview): article overview
       { path: '/articles', name: 'articles', component: () => import('./views/ArticlesView.vue') },
       // Article page and new article (C3c2 master data, C3c3 prices, preview)
+      // Import of articles (CSV, XLSX); the export is part of the article overview
+      { path: '/articles/import', name: 'article-import', component: () => import('./views/ArticleImportView.vue') },
       { path: '/articles/new', name: 'article-new', component: () => import('./views/ArticleDetailView.vue') },
       { path: '/articles/:id(\\d+)', name: 'article', component: () => import('./views/ArticleDetailView.vue'), props: true },
       // Articles with missing manufacturer details (GPSR, R4)

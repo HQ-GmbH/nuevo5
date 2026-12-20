@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `159c83183e4eaa2ad2ce9621b54eea11`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8c079134d12699e28d185b71f8c36c65`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -13,6 +13,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `beberlei/doctrineextensions` | 1.5.0 | BSD-3-Clause |
 | `brick/math` | 0.9.3 | MIT |
 | `cocur/slugify` | 4.8.0 | MIT |
+| `composer/pcre` | 3.3.2 | MIT |
 | `doctrine/annotations` | 2.0.2 | MIT |
 | `doctrine/cache` | 1.13.0 | MIT |
 | `doctrine/collections` | 2.6.0 | MIT |
@@ -54,12 +55,17 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `league/flysystem-google-cloud-storage` | 3.34.0 | MIT |
 | `league/flysystem-local` | 3.35.3 | MIT |
 | `league/mime-type-detection` | 1.17.0 | MIT |
+| `maennchen/zipstream-php` | 3.2.2 | MIT |
+| `markbaker/complex` | 3.0.2 | MIT |
+| `markbaker/matrix` | 3.0.1 | MIT |
 | `masterminds/html5` | 2.13.0 | MIT |
 | `matthiasmullie/minify` | 1.3.76 | MIT |
 | `matthiasmullie/path-converter` | 1.1.3 | MIT |
 | `monolog/monolog` | 3.13.0 | MIT |
 | `mtdowling/jmespath.php` | 2.11.0 | MIT |
 | `nikic/php-parser` | 5.10.0 | BSD-3-Clause |
+| `phpoffice/phpspreadsheet` | 5.13.0 | MIT |
+| `phpoffice/wmf` | 0.2.1 | MIT |
 | `psr/cache` | 3.0.0 | MIT |
 | `psr/container` | 2.0.2 | MIT |
 | `psr/event-dispatcher` | 1.0.0 | MIT |
@@ -68,6 +74,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `psr/http-message` | 2.0 | MIT |
 | `psr/link` | 1.1.1 | MIT |
 | `psr/log` | 2.0.0 | MIT |
+| `psr/simple-cache` | 3.0.0 | MIT |
 | `ralouphie/getallheaders` | 3.0.3 | MIT |
 | `ramsey/collection` | 1.3.0 | MIT |
 | `ramsey/uuid` | 4.10.0 | MIT |

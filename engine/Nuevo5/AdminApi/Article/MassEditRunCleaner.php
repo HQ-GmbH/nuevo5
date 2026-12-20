@@ -43,7 +43,10 @@ final class MassEditRunCleaner
 
     public const MAX_DAYS = 36500;
 
-    public const STATUSES = ['open', 'done', 'restored'];
+    /**
+     * Also the runs of the article import whose test run was not followed by an import ("checking", "checked").
+     */
+    public const STATUSES = ['open', 'done', 'restored', 'checking', 'checked'];
 
     /**
      * Rows deleted per statement, so that a large run does not hold one long transaction.

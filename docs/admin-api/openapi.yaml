@@ -129,6 +129,22 @@ paths:
         '204': {description: Signed out; the session cookie is removed for both paths}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/background-runs/status:
+    get:
+      tags: [articles]
+      operationId: background_runs.status
+      summary: State of the background processing
+      description: >-
+        For every signed-in user. When the cron job "Nuevo5BackgroundRuns" or the console worker nuevo5:runs:work
+        last worked and how many runs (mass editing, import, export) wait for them. stale: runs wait and no worker has
+        worked for staleSeconds; the backend then shows how to set up the cron job.
+      responses:
+        '200':
+          description: The state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackgroundRunStatus'}
+        '401': {$ref: '#/components/responses/Problem'}
   /v1/me:
     get:
       tags: [user]
@@ -3592,6 +3608,7 @@ paths:
                   required: [operations]
                   properties:
                     operations: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/ArticleMassEditOperation'}}
+                    background: {type: boolean, default: false, description: 'true: the background worker works on the run at once (the backend does so)'}
       responses:
         '201':
           description: The new run
@@ -3660,6 +3677,7 @@ paths:
               type: object
               properties:
                 limit: {type: integer, minimum: 1, maximum: 100, default: 20}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
       responses:
         '200':
           description: The run after the step, with processed (rows of this step)
@@ -3671,6 +3689,28 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs/{id}/pause:
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.pause
+      summary: Pause a run in the background
+      description: >-
+        Needs the privilege articlelist/read and articlelist/doMultiEdit or articlelist/doBackup (checked in the controller). Takes the run out of the background: the worker finishes its current step
+        and leaves the run. Continue with {"background": true} on the step. Body: an empty object.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/articles/mass-edit/runs/{id}/restore:
@@ -3694,6 +3734,7 @@ paths:
               type: object
               properties:
                 limit: {type: integer, minimum: 1, maximum: 100, default: 20}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
       responses:
         '200':
           description: The run after the step, with processed
@@ -3706,6 +3747,632 @@ paths:
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import-export/fields:
+    get:
+      tags: [articles]
+      operationId: articles.import_export.fields
+      summary: Fields, options and limits of the article import and export
+      description: >-
+        Needs the privilege articlelist/read. Fields of the files (column names are the field names): fixed fields,
+        price.<customer group> (price list "19,99" or graduated "1:19,99|10:17,99"), pseudoPrice.<customer group>,
+        legal.<field> and the free text fields attr.<column>. Also customer groups, tax rates, limits of the basic
+        settings (form "Artikel-Import und -Export"), default options and whether the user may import (articlelist/import
+        and article/save) or export (articlelist/export).
+      responses:
+        '200':
+          description: Fields and options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, group, type, clear, createOnly]
+                      properties:
+                        name: {type: string}
+                        group: {type: string, enum: [key, article, variant, price, legal, attribute]}
+                        type: {type: string, enum: [text, html, supplier, tax, ids, boolean, integer, number, date, datetime, select, prices, options, properties, images]}
+                        clear: {type: boolean, description: an empty cell can empty the field (option emptyCells clear)}
+                        createOnly: {type: boolean, description: only read when an article is created}
+                        label: {type: string}
+                        customerGroup: {type: string}
+                        help: {type: string}
+                        options: {type: array, items: {type: object}}
+                  customerGroups: {type: array, items: {type: object, properties: {key: {type: string}, name: {type: string}, taxInput: {type: boolean}}}}
+                  requiredCustomerGroups: {type: array, items: {type: string}}
+                  taxRates: {type: array, items: {type: number}}
+                  limits: {type: object, properties: {maxFileSize: {type: integer, description: bytes}, maxImportRows: {type: integer}, maxExportRows: {type: integer}, maxSelection: {type: integer}}}
+                  formats: {type: array, items: {type: string}}
+                  delimiters: {type: array, items: {type: string}}
+                  encodings: {type: array, items: {type: string}}
+                  importOptions: {$ref: '#/components/schemas/ArticleImportOptions'}
+                  exportOptions: {type: object}
+                  canImport: {type: boolean}
+                  canExport: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/templates:
+    get:
+      tags: [articles]
+      operationId: articles.import.templates
+      summary: Import templates
+      description: Needs the privilege articlelist/import. Templates of all users, by name.
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArticleImportTemplate'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.import.templates.create
+      summary: Save an assignment of columns as template
+      description: Needs the privileges articlelist/import and article/save. Name unique (422 with code taken), at most 200 templates.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArticleImportTemplateInput'}
+      responses:
+        '201':
+          description: The template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/templates/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.import.templates.update
+      summary: Change a template
+      description: Needs the privileges articlelist/import and article/save.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArticleImportTemplateInput'}
+      responses:
+        '200':
+          description: The template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.import.templates.delete
+      summary: Delete a template
+      description: Needs the privileges articlelist/import and article/save.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/example:
+    get:
+      tags: [articles]
+      operationId: articles.import.example
+      summary: Example file
+      description: >-
+        Needs the privilege articlelist/import. The columns of a template (template) or the default columns with the
+        price of every customer group of the shops, and two example rows (one price, graduated prices).
+      parameters:
+        - {name: format, in: query, schema: {type: string, enum: [csv, xlsx], default: csv}}
+        - {name: template, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/files:
+    post:
+      tags: [articles]
+      operationId: articles.import.files.create
+      summary: Upload a CSV or XLSX file
+      description: >-
+        Needs the privileges articlelist/import and article/save. The file is kept outside the web root for a day at
+        most, only for the user who uploaded it. Larger than the basic setting: 413 with code size; another format:
+        422 with code format; unreadable: 422 with code file_<reason> (format, encoding, empty, columns). Answer: the
+        detected CSV options, the column names, the first 5 rows and a proposed assignment (columns named like a
+        field).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: The file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/files/{fileId}:
+    post:
+      tags: [articles]
+      operationId: articles.import.files.analyze
+      summary: Read an uploaded file again with other CSV options
+      description: Needs the privileges articlelist/import and article/save.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: fileId, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delimiter: {type: string, enum: [';', ',', "\t", '|']}
+                encoding: {type: string, enum: [UTF-8, Windows-1252, ISO-8859-15]}
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs:
+    get:
+      tags: [articles]
+      operationId: articles.import.runs
+      summary: The last 50 imports
+      description: Needs the privilege articlelist/import.
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArticleImportRun'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.import.runs.create
+      summary: Create an import from an uploaded file
+      description: >-
+        Needs the privileges articlelist/import and article/save. mapping assigns columns to fields (field name =>
+        column name); "number" (article number of the variant) is required. The rows of the assigned columns are
+        taken into the run and the file is deleted; a second row with the same article number is an error (code
+        duplicate). More rows than the basic setting: 422 with code file_rows. Status "checking"; nothing is saved
+        before the test run (…/check) and the import (…/step).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileId, mapping]
+              properties:
+                fileId: {type: string}
+                mapping: {type: object, additionalProperties: {type: string}}
+                options: {$ref: '#/components/schemas/ArticleImportOptions'}
+                background: {type: boolean, default: false, description: 'true: the background worker starts the test run at once (the backend does so)'}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}:
+    get:
+      tags: [articles]
+      operationId: articles.import.runs.detail
+      summary: An import with its counts
+      description: Needs the privilege articlelist/import.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.import.runs.delete
+      summary: Delete an import with its backup
+      description: Needs the privilege articlelist/import. Saved changes stay; restoring is no longer possible.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}/rows:
+    get:
+      tags: [articles]
+      operationId: articles.import.runs.rows
+      summary: Rows of an import with test result, changes and errors
+      description: >-
+        Needs the privilege articlelist/import. 50 rows per page. filter: a test result (new, change, unchanged,
+        error, skip), a state (failed, created, changed, restored, …) or warning.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: filter, in: query, schema: {type: string}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        '200':
+          description: Rows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        line: {type: integer, description: line in the file}
+                        number: {type: [string, 'null']}
+                        name: {type: [string, 'null']}
+                        variantId: {type: [integer, 'null']}
+                        articleId: {type: [integer, 'null']}
+                        plan: {type: [string, 'null'], enum: [new, change, unchanged, error, skip, null]}
+                        state: {type: string}
+                        changes: {type: array, items: {type: object}}
+                        errors: {type: array, items: {type: object, properties: {field: {type: string}, code: {type: string}}}}
+                        warnings: {type: array, items: {type: object}}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}/pause:
+    post:
+      tags: [articles]
+      operationId: articles.import.runs.pause
+      summary: Pause a run in the background
+      description: >-
+        Needs the privilege articlelist/import. Takes the run out of the background: the worker finishes its current step
+        and leaves the run. Continue with {"background": true} on the step. Body: an empty object.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}/check:
+    post:
+      tags: [articles]
+      operationId: articles.import.runs.check
+      summary: Test run (one step)
+      description: >-
+        Needs the privileges articlelist/import and article/save. Checks the next limit rows (default 25, at most 200)
+        with the checks of the article page and the mass editing, without saving: new, change (with the changes),
+        unchanged, error (field and code), skip. After the last row status "checked". 409 with code closed or busy.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 200, default: 25}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}/step:
+    post:
+      tags: [articles]
+      operationId: articles.import.runs.step
+      summary: Import (one step)
+      description: >-
+        Needs the privileges articlelist/import and article/save. Only after the test run (else 409 with code
+        not_checked). Saves the next limit rows through the article and variant resources of the REST API (existing
+        variants like the mass editing, new articles like the article page); rows are checked again, rows with errors
+        fail and nothing of them is saved. With the option backup the values before are kept per row. After the last
+        row status "done".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 200, default: 25}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/import/runs/{id}/restore:
+    post:
+      tags: [articles]
+      operationId: articles.import.runs.restore
+      summary: Write the values before the import back (one step)
+      description: >-
+        Needs the privileges articlelist/import and article/save. Like the mass editing, the last row first; created
+        articles stay. When all rows are back, status "restored".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 200, default: 25}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/articles/export/runs:
+    get:
+      tags: [articles]
+      operationId: articles.export.runs
+      summary: The last 50 exports
+      description: Needs the privilege articlelist/export.
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArticleExportRun'}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.export.runs.create
+      summary: Create an export
+      description: >-
+        Needs the privilege articlelist/export. The variants of a filter of the article overview (conditions as in
+        /v1/articles/filter-fields, mainVariantsOnly) or chosen variants (variantIds, at most 1000); fields as in
+        /v1/articles/import-export/fields (default: all without free text fields; "number" always first). More rows
+        than the basic setting: 409 with code too_many; no row: 409 with code no_rows.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                conditions: {type: object}
+                mainVariantsOnly: {type: boolean, default: false}
+                variantIds: {type: array, maxItems: 1000, items: {type: integer, minimum: 1}}
+                fields: {type: array, items: {type: string}}
+                options:
+                  type: object
+                  properties:
+                    format: {type: string, enum: [csv, xlsx], default: csv}
+                    delimiter: {type: string, enum: [';', ',', "\t", '|'], default: ';'}
+                    encoding: {type: string, enum: [UTF-8, Windows-1252, ISO-8859-15], default: UTF-8}
+                    decimal: {type: string, enum: [',', '.'], default: ','}
+                background: {type: boolean, default: false, description: 'true: the background worker works on the run at once (the backend does so)'}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/export/runs/{id}:
+    get:
+      tags: [articles]
+      operationId: articles.export.runs.detail
+      summary: An export
+      description: Needs the privilege articlelist/export.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.export.runs.delete
+      summary: Delete an export with its file
+      description: Needs the privilege articlelist/export.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/export/runs/{id}/step:
+    post:
+      tags: [articles]
+      operationId: articles.export.runs.step
+      summary: Collect the next rows (one step)
+      description: >-
+        Needs the privilege articlelist/export. limit default 200, at most 500. The last step writes the file (status
+        "done"). Text starting with =, +, -, @ or a tab gets a leading apostrophe (formula injection); the import
+        removes it again.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 500, default: 200}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/export/runs/{id}/pause:
+    post:
+      tags: [articles]
+      operationId: articles.export.runs.pause
+      summary: Pause a run in the background
+      description: >-
+        Needs the privilege articlelist/export. Takes the run out of the background: the worker finishes its current step
+        and leaves the run. Continue with {"background": true} on the step. Body: an empty object.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/export/runs/{id}/download:
+    get:
+      tags: [articles]
+      operationId: articles.export.runs.download
+      summary: Download the file of an export
+      description: >-
+        Needs the privilege articlelist/export. Files are deleted after a day (409 with code no_file; export again).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            text/csv: {schema: {type: string}}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/articles/rows/{id}:
     put:
       tags: [articles]
@@ -6179,7 +6846,7 @@ components:
         customerGroup: {type: string, description: only for price and pseudoPrice}
     ArticleMassEditRun:
       type: object
-      required: [id, status, createdAt, finishedAt, userName, source, operations, total, counts, warnings, canContinue, canRestore]
+      required: [id, status, createdAt, finishedAt, userName, source, operations, total, counts, warnings, background, backgroundError, canContinue, canRestore]
       properties:
         id: {type: integer}
         status: {type: string, enum: [open, done, restoring, restored]}
@@ -6201,6 +6868,8 @@ components:
         warnings: {type: integer, description: rows with hints}
         canContinue: {type: boolean}
         canRestore: {type: boolean}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
         processed: {type: integer, description: only in answers of step and restore}
         failedItems:
           type: array
@@ -6225,6 +6894,91 @@ components:
               warnings:
                 type: array
                 items: {type: object, properties: {customerGroupKey: {type: string}, from: {type: integer}, previousFrom: {type: integer}, code: {type: string}}}
+    ArticleImportOptions:
+      type: object
+      description: Options of an import file; delimiter and encoding only for CSV.
+      properties:
+        delimiter: {type: string, enum: [';', ',', "\t", '|'], default: ';'}
+        encoding: {type: string, enum: [UTF-8, Windows-1252, ISO-8859-15], default: UTF-8}
+        decimal: {type: string, enum: [',', '.'], default: ',', description: decimal separator of numbers in text cells}
+        emptyCells: {type: string, enum: [keep, clear], default: keep, description: 'keep leaves the field as it is, clear empties it'}
+        create: {type: boolean, default: true, description: create articles for unknown article numbers}
+        update: {type: boolean, default: true, description: change existing variants}
+        backup: {type: boolean, default: true, description: keep the values before the change (restoring)}
+    ArticleImportTemplateInput:
+      type: object
+      required: [name, mapping]
+      properties:
+        name: {type: string, maxLength: 100}
+        mapping: {type: object, additionalProperties: {type: string}, description: field name => column name}
+        options: {$ref: '#/components/schemas/ArticleImportOptions'}
+    ArticleImportTemplate:
+      allOf:
+        - {$ref: '#/components/schemas/ArticleImportTemplateInput'}
+        - type: object
+          properties:
+            id: {type: integer}
+            userName: {type: string}
+            changedAt: {type: [string, 'null'], format: date-time}
+    ArticleImportFile:
+      type: object
+      properties:
+        fileId: {type: string}
+        name: {type: string}
+        format: {type: string, enum: [csv, xlsx]}
+        options: {type: object, properties: {delimiter: {type: string}, encoding: {type: string}}}
+        headers: {type: array, items: {type: string}}
+        sample: {type: array, items: {type: array, items: {type: [string, 'null']}}}
+        mapping: {type: object, additionalProperties: {type: string}}
+    ArticleImportRun:
+      type: object
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [checking, checked, open, done, restoring, restored]}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        userName: {type: string}
+        file: {type: string}
+        format: {type: string}
+        mapping: {type: object, additionalProperties: {type: string}}
+        options: {$ref: '#/components/schemas/ArticleImportOptions'}
+        total: {type: integer}
+        plans: {type: object, description: 'rows per test result (new, change, unchanged, error, skip, pending)', additionalProperties: {type: integer}}
+        counts: {type: object, description: 'rows per state (open, changed, created, unchanged, skipped, failed, restored, restoreFailed)', additionalProperties: {type: integer}}
+        warnings: {type: integer}
+        canCheck: {type: boolean}
+        canRun: {type: boolean}
+        canRestore: {type: boolean}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        processed: {type: integer, description: only in answers of a step}
+    ArticleExportRun:
+      type: object
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [open, done]}
+        createdAt: {type: string, format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        userName: {type: string}
+        source: {type: object}
+        fields: {type: array, items: {type: string}}
+        options: {type: object}
+        total: {type: integer}
+        done: {type: integer}
+        fileReady: {type: boolean}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        processed: {type: integer, description: only in answers of a step}
+    BackgroundRunStatus:
+      type: object
+      required: [lastStartedAt, lastFinishedAt, via, pending, stale, staleSeconds]
+      properties:
+        lastStartedAt: {type: [string, 'null'], format: date-time, description: when a worker last started to work}
+        lastFinishedAt: {type: [string, 'null'], format: date-time}
+        via: {type: [string, 'null'], enum: [cron, console, null], description: 'cron job "Nuevo5BackgroundRuns" or nuevo5:runs:work'}
+        pending: {type: integer, description: runs with work in the background}
+        stale: {type: boolean, description: runs wait and no worker has worked for staleSeconds}
+        staleSeconds: {type: integer}
     ArticleEsd:
       type: object
       required: [esds, candidates, candidatesTotal, settings, canSave]

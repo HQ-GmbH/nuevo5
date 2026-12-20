@@ -59,6 +59,10 @@ use Throwable;
  * The row editing of the list (step C3c13, {@see ArticleRowEditor}) uses the same way for one row, with the fields
  * name, article number, EAN and manufacturer number in addition, which the mass editing does not offer
  * ({@see MassEditOperations::FIELDS}); it also sets the time of change of the article for other variants.
+ *
+ * The article import (docs/ROADMAP.md, "Import und Export von Artikeln"; {@see \Nuevo5\AdminApi\ImportExport\ArticleImporter})
+ * uses it for existing variants as well, with the texts of the article (descriptions, keywords, meta title), some
+ * purchase fields of the variant and whole price lists per customer group ($priceLists) in addition.
  */
 final class ArticleMassEditor
 {
@@ -78,6 +82,10 @@ final class ArticleMassEditor
         'releaseDate' => ['releasedate', 'date', 'releaseDate'],
         'weight' => ['weight', 'float3', 'weight'],
         'purchasePrice' => ['purchaseprice', 'float2', 'purchasePrice'],
+        'packUnit' => ['packunit', 'text', 'packUnit'],
+        'minPurchase' => ['minpurchase', 'int', 'minPurchase'],
+        'purchaseSteps' => ['purchasesteps', 'int', 'purchaseSteps'],
+        'maxPurchase' => ['maxpurchase', 'int', 'maxPurchase'],
     ];
 
     /**
@@ -88,7 +96,16 @@ final class ArticleMassEditor
         'active' => ['active', 'bool'],
         'highlight' => ['topseller', 'bool'],
         'supplierId' => ['supplierID', 'int'],
+        'description' => ['description', 'text'],
+        'descriptionLong' => ['description_long', 'text'],
+        'keywords' => ['keywords', 'text'],
+        'metaTitle' => ['metaTitle', 'text'],
     ];
+
+    /**
+     * Text fields of the article, checked like the article page (ArticleInput).
+     */
+    private const ARTICLE_TEXTS = ['name', 'description', 'descriptionLong', 'keywords', 'metaTitle'];
 
     /**
      * @param Closure(): ArticleResource $articles
@@ -189,17 +206,18 @@ final class ArticleMassEditor
     /**
      * What the operations would change for one row, without saving (preview).
      *
-     * @param list<MassEditOperation> $operations
+     * @param list<MassEditOperation>                             $operations
+     * @param array<string, list<array{from: int, price: float}>> $priceLists whole price lists per customer group (import)
      *
      * @return array{number: string, name: string, additionalText: string|null, changes: list<array<string, mixed>>, errors: list<array{field: string, code: string}>}|null
      */
-    public function preview(int $variantId, bool $articleFirst, array $operations): ?array
+    public function preview(int $variantId, bool $articleFirst, array $operations, array $priceLists = []): ?array
     {
         $state = $this->state($variantId);
         if ($state === null) {
             return null;
         }
-        $plan = $this->plan($state, $articleFirst, $operations);
+        $plan = $this->plan($state, $articleFirst, $operations, $priceLists);
 
         return [
             'number' => (string) $state['ordernumber'],
@@ -215,17 +233,18 @@ final class ArticleMassEditor
      * of the resources, nothing saved. With $touchArticle the time of change of the article is also set when only
      * fields of another variant change (row editing, C3c13), so that "changed" of the other rows notices it.
      *
-     * @param list<MassEditOperation> $operations
+     * @param list<MassEditOperation>                             $operations
+     * @param array<string, list<array{from: int, price: float}>> $priceLists whole price lists per customer group (import)
      *
      * @return array{state: string, backup: array<string, mixed>|null, errors: list<array{field: string, code: string}>, warnings: list<array{customerGroupKey: string, from: int, previousFrom: int, code: string}>}
      */
-    public function apply(int $variantId, bool $articleFirst, array $operations, bool $touchArticle = false): array
+    public function apply(int $variantId, bool $articleFirst, array $operations, bool $touchArticle = false, array $priceLists = []): array
     {
         $state = $this->state($variantId);
         if ($state === null) {
             return ['state' => 'failed', 'backup' => null, 'errors' => [['field' => '', 'code' => 'not_found']], 'warnings' => []];
         }
-        $plan = $this->plan($state, $articleFirst, $operations);
+        $plan = $this->plan($state, $articleFirst, $operations, $priceLists);
         if ($plan['errors'] !== []) {
             return ['state' => 'failed', 'backup' => null, 'errors' => $plan['errors'], 'warnings' => []];
         }
@@ -315,7 +334,9 @@ final class ArticleMassEditor
         $row = $this->connection->fetchAssociative(
             'SELECT d.id, d.articleID AS article_id, d.kind, d.ordernumber, d.additionaltext, d.active, d.instock, d.stockmin,
                     d.ean, d.suppliernumber, d.laststock, d.shippingfree, d.shippingtime, d.releasedate, d.weight, d.purchaseprice,
+                    d.packunit, d.minpurchase, d.purchasesteps, d.maxpurchase,
                     a.name, a.active AS article_active, a.topseller, a.supplierID, a.main_detail_id, COALESCE(t.tax, 0) AS tax,
+                    a.description, a.description_long, a.keywords, a.metaTitle,
                     m.active AS main_active
              FROM s_articles_details d
              INNER JOIN s_articles a ON a.id = d.articleID
@@ -329,14 +350,17 @@ final class ArticleMassEditor
     }
 
     /**
-     * Changes, backup and the values to save for one row.
+     * Changes, backup and the values to save for one row. Whole price lists ($priceLists, import) replace the rows of
+     * their customer group before the operations run; pseudo price, percent and regulation price of a row with the
+     * same quantity are kept.
      *
-     * @param array<string, mixed>    $state
-     * @param list<MassEditOperation> $operations
+     * @param array<string, mixed>                                $state
+     * @param list<MassEditOperation>                             $operations
+     * @param array<string, list<array{from: int, price: float}>> $priceLists
      *
      * @return array{changes: list<array<string, mixed>>, errors: list<array{field: string, code: string}>, warnings: list<array{customerGroupKey: string, from: int, previousFrom: int, code: string}>, backup: array<string, mixed>, set: array<string, mixed>}
      */
-    private function plan(array $state, bool $articleFirst, array $operations): array
+    private function plan(array $state, bool $articleFirst, array $operations, array $priceLists = []): array
     {
         $variantId = (int) $state['id'];
         $changes = [];
@@ -345,6 +369,33 @@ final class ArticleMassEditor
         $prices = null;
         $changedGroups = [];
         $attributes = null;
+
+        foreach ($priceLists as $group => $list) {
+            $prices ??= $this->priceRows($variantId, (float) $state['tax']);
+            $before = $prices[$group] ?? [];
+            $kept = [];
+            foreach ($before as $row) {
+                $kept[$row['from']] = $row;
+            }
+            $after = [];
+            foreach ($list as $row) {
+                $old = $kept[$row['from']] ?? null;
+                $after[] = [
+                    'from' => $row['from'],
+                    'price' => round($row['price'], 2),
+                    'pseudoPrice' => $old['pseudoPrice'] ?? null,
+                    'percent' => $old['percent'] ?? null,
+                    'regulationPrice' => $old['regulationPrice'] ?? null,
+                ];
+            }
+            if ($before === $after) {
+                continue;
+            }
+            $prices[$group] = $after;
+            $changedGroups[$group] = true;
+            $backup['prices'][$group] = $before;
+            $changes[] = ['field' => 'price', 'customerGroup' => $group, 'before' => $before[0]['price'] ?? null, 'after' => $after[0]['price'] ?? null, 'rows' => \count($after)];
+        }
 
         foreach ($operations as $operation) {
             switch ($operation->scope) {
@@ -417,9 +468,10 @@ final class ArticleMassEditor
 
         $errors = [];
         $warnings = [];
-        // The checks of the article page for the name (row editing)
-        if (\array_key_exists('name', $set['article'])) {
-            $checked = $this->input->check(['name' => $set['article']['name']], $variantId);
+        // The checks of the article page for the name (row editing) and the texts (import)
+        $texts = array_intersect_key($set['article'], array_flip(self::ARTICLE_TEXTS));
+        if ($texts !== []) {
+            $checked = $this->input->check($texts, $variantId);
             foreach ($checked['errors'] as $error) {
                 $errors[] = ['field' => $error['field'], 'code' => $error['code']];
             }
