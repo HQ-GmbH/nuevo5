@@ -100,13 +100,13 @@ final class ArticleImportController
     /**
      * @return array{items: list<array<string, mixed>>}
      */
-    #[AdminRoute(path: '/articles/import/templates', methods: ['GET'], name: 'articles.import.templates', acl: 'articlelist:import')]
+    #[AdminRoute(path: '/articles/import-templates', methods: ['GET'], name: 'articles.import.templates', acl: 'articlelist:import')]
     public function templates(Request $request, AdminApiContext $context): array
     {
         return ['items' => $this->templates->list()];
     }
 
-    #[AdminRoute(path: '/articles/import/templates', methods: ['POST'], name: 'articles.import.templates.create', acl: 'articlelist:import')]
+    #[AdminRoute(path: '/articles/import-templates', methods: ['POST'], name: 'articles.import.templates.create', acl: 'articlelist:import')]
     public function createTemplate(Request $request, AdminApiContext $context): Response
     {
         self::requireSave($context);
@@ -118,7 +118,7 @@ final class ArticleImportController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/import/templates/{id}', methods: ['PUT'], name: 'articles.import.templates.update', acl: 'articlelist:import', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/import-templates/{id}', methods: ['PUT'], name: 'articles.import.templates.update', acl: 'articlelist:import', requirements: self::ID)]
     public function updateTemplate(Request $request, AdminApiContext $context): array
     {
         self::requireSave($context);
@@ -127,7 +127,7 @@ final class ArticleImportController
         return $this->templates->get($id);
     }
 
-    #[AdminRoute(path: '/articles/import/templates/{id}', methods: ['DELETE'], name: 'articles.import.templates.delete', acl: 'articlelist:import', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/import-templates/{id}', methods: ['DELETE'], name: 'articles.import.templates.delete', acl: 'articlelist:import', requirements: self::ID)]
     public function deleteTemplate(Request $request, AdminApiContext $context): Response
     {
         self::requireSave($context);
@@ -191,7 +191,7 @@ final class ArticleImportController
      * Upload of a CSV or XLSX file (multipart/form-data, field "file"); answers 201 with the columns, the first rows,
      * the detected CSV options and a proposed assignment.
      */
-    #[AdminRoute(path: '/articles/import/files', methods: ['POST'], name: 'articles.import.files.create', acl: 'articlelist:import')]
+    #[AdminRoute(path: '/articles/import/uploads', methods: ['POST'], name: 'articles.import.files.create', acl: 'articlelist:import')]
     public function upload(Request $request, AdminApiContext $context): Response
     {
         self::requireSave($context);
@@ -214,7 +214,7 @@ final class ArticleImportController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/import/files/{fileId}', methods: ['POST'], name: 'articles.import.files.analyze', acl: 'articlelist:import', requirements: self::FILE_ID)]
+    #[AdminRoute(path: '/articles/import/uploads/{fileId}', methods: ['POST'], name: 'articles.import.files.analyze', acl: 'articlelist:import', requirements: self::FILE_ID)]
     public function analyze(Request $request, AdminApiContext $context): array
     {
         self::requireSave($context);

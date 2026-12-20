@@ -29,7 +29,7 @@ final class AdminPaths
     /**
      * Path segments the Admin API and the new backend must not use, because the shop already uses them.
      */
-    private const RESERVED = ['api', 'backend', 'frontend', 'widgets', 'recovery', 'web', 'media', 'files',
+    private const RESERVED = ['api', 'backend', 'frontend', 'widgets', 'recovery', 'web', 'media', 'files', 'templates',
         'themes', 'engine', 'custom', 'var', 'vendor', 'bin', 'sitemap', 'robots', 'admin-app', 'build', 'docs',
         'tests', 'snippets', 'tools', 'sbom', 'licenses', 'shopware'];
 

@@ -3798,7 +3798,7 @@ paths:
                   canExport: {type: boolean}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
-  /v1/articles/import/templates:
+  /v1/articles/import-templates:
     get:
       tags: [articles]
       operationId: articles.import.templates
@@ -3839,7 +3839,7 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/articles/import/templates/{id}:
+  /v1/articles/import-templates/{id}:
     put:
       tags: [articles]
       operationId: articles.import.templates.update
@@ -3899,7 +3899,7 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/articles/import/files:
+  /v1/articles/import/uploads:
     post:
       tags: [articles]
       operationId: articles.import.files.create
@@ -3932,7 +3932,7 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '413': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/articles/import/files/{fileId}:
+  /v1/articles/import/uploads/{fileId}:
     post:
       tags: [articles]
       operationId: articles.import.files.analyze
@@ -6754,15 +6754,16 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
-  /v1/datev/runs/{id}/files/{file}:
+  /v1/datev/runs/{id}/download/{file}:
     get:
       tags: [datev]
       operationId: datev.runs.file
       summary: Download a file of a finished export run
       description: >-
         Needs the privilege datev/export. extf is the EXTF booking batch (Windows-1252, format 700, category 21),
-        pdfs the ZIP of the document PDFs, debtors the list of customers (CSV). 404 while the run is not finished or
-        after it was deleted.
+        pdfs the DATEV document package (ZIP with the document PDFs and the document.xml; further packages pdfs_2,
+        pdfs_3, …), debtors the EXTF file "Debitoren/Kreditoren". 404 while the run is not finished or after it was
+        deleted.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: file, in: path, required: true, schema: {type: string, pattern: '^(extf|pdfs(_[1-9][0-9]{0,3})?|debtors)$'}}

@@ -959,19 +959,19 @@ Ersetzt den Import/Export des Ext-JS-Backends für Artikel (Roadmap „Import un
 
 Angemeldet, Recht `articlelist` / `read`. `fields` (`name`, `group` (`key`, `article`, `variant`, `price`, `legal`, `attribute`), `type`, `clear` (leere Zelle kann das Feld leeren), `createOnly` (nur beim Anlegen gelesen, z. B. `tax`), bei Preisen `customerGroup`, bei Freitextfeldern `label`, `help`, `options`). Preise: `price.<Kundengruppe>` als `19,99` (ab Menge 1) oder Staffel `1:19,99|10:17,99`, ersetzt alle Staffeln der Kundengruppe; `pseudoPrice.<Kundengruppe>` am Preis ab Menge 1. Kategorien als IDs `3|5|7` (fehlende werden zugeordnet, nicht genannte entfernt). Dazu `customerGroups`, `requiredCustomerGroups`, `taxRates`, `limits` (`maxFileSize` in Byte, `maxImportRows`, `maxExportRows`, `maxSelection`), `formats`, `delimiters`, `encodings`, `importOptions`, `exportOptions`, `canImport` (`articlelist` / `import` und `article` / `save`), `canExport` (`articlelist` / `export`).
 
-### `GET /v1/articles/import/templates` – Importvorlagen
+### `GET /v1/articles/import-templates` – Importvorlagen
 
 Recht `articlelist` / `import`. Vorlagen aller Benutzer nach Name: `id`, `name`, `mapping` (Feld → Spaltenname), `options`, `userName`, `changedAt`.
 
-### `POST /v1/articles/import/templates` – Vorlage speichern
+### `POST /v1/articles/import-templates` – Vorlage speichern
 
 Recht `articlelist` / `import` und `article` / `save`. `name` (bis 100 Zeichen, eindeutig, sonst `422` mit `taken`), `mapping` (mit `number`), `options`. Antwort `201`.
 
-### `PUT /v1/articles/import/templates/{id}` – Vorlage ändern
+### `PUT /v1/articles/import-templates/{id}` – Vorlage ändern
 
 Rechte wie beim Anlegen, Körper wie dort.
 
-### `DELETE /v1/articles/import/templates/{id}` – Vorlage löschen
+### `DELETE /v1/articles/import-templates/{id}` – Vorlage löschen
 
 Rechte wie beim Anlegen. Antwort `204`.
 
@@ -979,11 +979,11 @@ Rechte wie beim Anlegen. Antwort `204`.
 
 Recht `articlelist` / `import`. `?format=csv|xlsx`, optional `?template=<id>`: die Spalten der Vorlage, sonst Standardspalten mit dem Preis jeder Kundengruppe der Shops, dazu zwei Beispielzeilen (ein Preis, Staffelpreise).
 
-### `POST /v1/articles/import/files` – Datei hochladen
+### `POST /v1/articles/import/uploads` – Datei hochladen
 
 Recht `articlelist` / `import` und `article` / `save`. `multipart/form-data` mit dem Feld `file` (`.csv`, `.txt` oder `.xlsx`). Zu groß `413` (`size`), anderes Format `422` (`format`), unlesbar `422` mit `file_<Grund>` (`encoding`, `empty`, `columns`, `format`). Antwort `201`: `fileId`, `name`, `format`, erkannte `options` (`delimiter`, `encoding`), `headers`, `sample` (erste 5 Zeilen) und ein Vorschlag für `mapping` (Spalten, die wie ein Feld heißen). Die Datei gehört nur dem hochladenden Benutzer.
 
-### `POST /v1/articles/import/files/{fileId}` – Datei neu lesen
+### `POST /v1/articles/import/uploads/{fileId}` – Datei neu lesen
 
 Recht wie beim Hochladen. `{"delimiter": ";", "encoding": "Windows-1252"}`; Antwort wie beim Hochladen.
 
@@ -1230,9 +1230,9 @@ Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, nichts wi
 
 Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
 
-### `GET /v1/datev/runs/{id}/files/{file}` – Datei herunterladen
+### `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 
-Angemeldet, Recht `datev` / `export`. `extf` (Buchungsstapel), `pdfs` (ZIP der Beleg-PDFs) oder `debtors` (Kundenliste als CSV). `404`, solange der Lauf nicht fertig ist.
+Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
 
 ### `DELETE /v1/datev/runs/{id}` – Lauf löschen
 

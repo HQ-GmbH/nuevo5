@@ -211,7 +211,7 @@ async function unlock(): Promise<void> {
 }
 
 function fileUrl(item: DatevRun, key: string): string {
-  return apiUrl(config, `/datev/runs/${item.id}/files/${key}`);
+  return apiUrl(config, `/datev/runs/${item.id}/download/${key}`);
 }
 
 function lastMonth(): void {

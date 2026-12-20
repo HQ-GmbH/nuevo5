@@ -357,7 +357,7 @@ final class DatevController
     /**
      * File of a finished export run: extf (EXTF booking batch), pdfs (DATEV document package; further packages pdfs_2, …), debtors (EXTF "Debitoren/Kreditoren").
      */
-    #[AdminRoute(path: '/datev/runs/{id}/files/{file}', methods: ['GET'], name: 'datev.runs.file', acl: 'datev:export', requirements: self::FILE)]
+    #[AdminRoute(path: '/datev/runs/{id}/download/{file}', methods: ['GET'], name: 'datev.runs.file', acl: 'datev:export', requirements: self::FILE)]
     public function file(Request $request): Response
     {
         $run = $this->find($request);
