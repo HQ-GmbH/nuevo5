@@ -923,7 +923,7 @@ Recht `articlelist` / `doBackup`. Löscht den Lauf mit seinen Sicherungen; danac
 
 #### Aufbewahrung der Läufe
 
-Läufe werden mit ihren Sicherungen automatisch gelöscht, wenn ihr Abschluss (`finishedAt`, bei nie abgeschlossenen `createdAt`) länger zurückliegt als die Grundeinstellung `nuevo5MassEditRetentionDays` (Formular „Mehrfachänderung“, Standard 90 Tage, 0 = nie). Betroffen sind die Status `done`, `restored` und `open`; Läufe mit `restoring` bleiben, ebenso ein Lauf, den gerade eine Anfrage bearbeitet (Sperre wie bei `busy`; er wird beim nächsten Mal erneut geprüft). Es löscht der tägliche Cronjob `Nuevo5MassEditCleanup`; von Hand `bin/console nuevo5:mass-edit:cleanup` (listet nur), `--force` (löscht), `--days=<n>` (andere Frist, `0` löscht nichts). Danach liefern die Endpunkte des Laufs `404`.
+Läufe werden mit ihren Sicherungen automatisch gelöscht, wenn ihr Abschluss (`finishedAt`, bei nie abgeschlossenen `createdAt`) länger zurückliegt als die Grundeinstellung `nuevo5MassEditRetentionDays` (Formular „Mehrfachänderung“, Standard 90 Tage, 0 = nie). Betroffen sind die Status `done`, `restored` und `open` (bei Importen auch `checking` und `checked`, siehe „Import und Export von Artikeln“); Läufe mit `restoring` bleiben, ebenso ein Lauf, den gerade eine Anfrage bearbeitet (Sperre wie bei `busy`; er wird beim nächsten Mal erneut geprüft). Es löscht der tägliche Cronjob `Nuevo5MassEditCleanup`; von Hand `bin/console nuevo5:mass-edit:cleanup` (listet nur), `--force` (löscht), `--days=<n>` (andere Frist, `0` löscht nichts). Danach liefern die Endpunkte des Laufs `404`.
 
 #### Zeilenbearbeitung und Freitextfelder als Spalten (C3c13)
 
