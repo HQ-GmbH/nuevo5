@@ -8534,6 +8534,15 @@ components:
             bookings: {type: integer}
             debitCents: {type: integer}
             creditCents: {type: integer}
+            gaps:
+              type: array
+              description: gaps in the numbers of the documents of the period, per document type (at most 50)
+              items:
+                type: object
+                properties:
+                  type: {type: string}
+                  from: {type: integer}
+                  to: {type: integer}
         files:
           type: array
           items:

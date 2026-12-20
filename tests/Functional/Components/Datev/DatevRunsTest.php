@@ -107,6 +107,7 @@ class DatevRunsTest extends TestCase
         static::assertSame(['ok' => 2, 'warning' => 0, 'error' => 0], $preview['summary']['states']);
         static::assertSame(2, $preview['summary']['bookings']);
         static::assertSame([], $preview['files']);
+        static::assertSame([], $preview['summary']['gaps']);
         $account = $preview['summary']['accounts'][0];
         static::assertSame('8400', $account['account']);
         static::assertSame(35700, $account['creditCents']);
@@ -196,6 +197,15 @@ class DatevRunsTest extends TestCase
 
         $this->store->save(DatevSettings::fromStored(['active' => false] + $this->store->load()->toArray()), 'Test');
         $this->assertRefused('inactive', fn () => $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+    }
+
+    public function testGapsInTheNumbers(): void
+    {
+        $this->insertInvoice('A', '2020-02-10', 11900);
+        $this->insertInvoice('D', '2020-02-11', 11900);
+        $preview = $this->complete($this->runs()->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+
+        static::assertSame([['type' => 'invoice', 'from' => $this->number('A') + 1, 'to' => $this->number('D') - 1]], $preview['summary']['gaps']);
     }
 
     public function testManyDocumentsWithConstantMemory(): void

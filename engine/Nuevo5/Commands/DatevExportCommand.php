@@ -110,6 +110,9 @@ class DatevExportCommand extends ShopwareCommand
             microtime(true) - $started,
             memory_get_peak_usage() / 1048576
         ));
+        foreach ($summary['gaps'] as $gap) {
+            $output->writeln(\sprintf('<comment>Gap in the numbers (%s): %d to %d</comment>', $gap['type'], $gap['from'], $gap['to']));
+        }
         if ($present['message'] !== null) {
             $output->writeln('<comment>' . $present['message'] . '</comment>');
         }

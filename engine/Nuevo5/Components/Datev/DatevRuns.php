@@ -80,6 +80,11 @@ class DatevRuns
 
     public const DEFAULT_STEP = 100;
 
+    /**
+     * Gaps in the numbers of the documents listed at most.
+     */
+    public const GAP_LIMIT = 50;
+
     public const MAX_STEP = 500;
 
     public const FILE_EXTF = 'extf';
@@ -484,6 +489,8 @@ class DatevRuns
     {
         $run = $this->run($runId);
         $summary = self::decode($run['summary']) + self::emptySummary();
+        $summary['gaps'] = $this->gaps($runId);
+        $this->connection->update(self::RUNS, ['summary' => self::json($summary)], ['id' => $runId]);
         $files = [];
         if ($run['kind'] !== self::KIND_PREVIEW) {
             $files = $this->closeFiles($runId, $run);
@@ -542,6 +549,46 @@ class DatevRuns
             $this->logger->error('DATEV export: final export could not be locked.', ['run' => $runId, 'exception' => $exception]);
             $this->fail($runId, 'Festschreiben fehlgeschlagen (z. B. Belege gleichzeitig von einem anderen Export festgeschrieben). Nichts wurde festgeschrieben.');
         }
+    }
+
+    /**
+     * Gaps in the numbers of the documents of a run, per document type (only numbers without letters; numbers of
+     * documents outside the period cannot be seen). At most GAP_LIMIT gaps.
+     *
+     * @return list<array{type: string, from: int, to: int}>
+     */
+    private function gaps(int $runId): array
+    {
+        $result = $this->connection->executeQuery(
+            'SELECT t.`key` AS type_key, CAST(i.doc_number AS UNSIGNED) AS number
+             FROM ' . self::ITEMS . " i
+             JOIN s_order_documents d ON d.id = i.document_id
+             JOIN s_core_documents t ON t.id = d.type
+             WHERE i.run_id = ? AND i.doc_number REGEXP '^[0-9]{1,18}$'
+             ORDER BY t.`key`, number",
+            [$runId]
+        );
+        $gaps = [];
+        $type = null;
+        $previous = null;
+        foreach ($result->iterateAssociative() as $row) {
+            $number = (int) $row['number'];
+            if ($row['type_key'] !== $type) {
+                $type = (string) $row['type_key'];
+                $previous = $number;
+                continue;
+            }
+            if ($previous !== null && $number > $previous + 1) {
+                $gaps[] = ['type' => $type, 'from' => $previous + 1, 'to' => $number - 1];
+                if (\count($gaps) >= self::GAP_LIMIT) {
+                    break;
+                }
+            }
+            $previous = $number;
+        }
+        $result->free();
+
+        return $gaps;
     }
 
     private function fail(int $runId, string $message): void
@@ -742,11 +789,11 @@ class DatevRuns
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => []];
     }
 
     /**

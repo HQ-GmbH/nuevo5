@@ -127,7 +127,7 @@ export interface DatevRun {
   finishedAt: string | null;
   total: number;
   processed: number;
-  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number };
+  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number; gaps?: { type: string; from: number; to: number }[] };
   files: { key: 'extf' | 'pdfs' | 'debtors'; name: string; type: string; size: number; sha256: string }[];
   message: string | null;
   exportId: number | null;
