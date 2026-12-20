@@ -270,6 +270,15 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: lowest price of the last 30 days (R7) and GPSR details (R4) in the product exports -->
+        <service id="Nuevo5\Components\ProductExport\ProductExportLegalData" class="Nuevo5\Components\ProductExport\ProductExportLegalData" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
+            <argument type="service" id="config"/>
+            <argument>%shopware.nuevo5_price_history%</argument>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Nuevo5\Components\PriceHistory\PriceHistoryCronSubscriber" class="Nuevo5\Components\PriceHistory\PriceHistoryCronSubscriber">
             <argument type="service" id="Nuevo5\Components\PriceHistory\PriceHistorySynchronizer"/>
             <tag name="shopware.event_subscriber"/>

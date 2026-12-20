@@ -464,8 +464,9 @@ Creates a corner product badge on a product-box.
             .unitize(font-size, 14);
         }
 
-        // Lowest price of the last 30 days (§ 11 PAngV)
-        .price--lowest-30-days {
+        // Lowest price of the last 30 days (§ 11 PAngV) or notice on perishable goods (Abs. 4 Nr. 2)
+        .price--lowest-30-days,
+        .price--perishable-notice {
             .unitize(font-size, 12);
             .unitize-padding(2, 0);
         }

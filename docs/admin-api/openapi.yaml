@@ -2945,6 +2945,7 @@ paths:
                 warnings: {type: [string, 'null'], maxLength: 10000}
                 guaranteeYears: {type: [string, 'null'], maxLength: 20}
                 guaranteeLabel: {type: [string, 'null'], maxLength: 255}
+                perishableNotice: {type: [string, 'null'], maxLength: 255, description: 'notice on a price reduction because of imminent spoilage or end of shelf life (§ 11 Abs. 4 Nr. 2 PAngV, R7); replaces the lowest price of the last 30 days in the shop'}
       responses:
         '200':
           description: Saved legal information
@@ -6079,12 +6080,13 @@ components:
         changed: {type: [string, 'null']}
         values:
           type: object
-          required: [identifier, warnings, guaranteeYears, guaranteeLabel]
+          required: [identifier, warnings, guaranteeYears, guaranteeLabel, perishableNotice]
           properties:
             identifier: {type: [string, 'null'], description: 'product identifier (GPSR Art. 19 c)'}
             warnings: {type: [string, 'null'], description: 'warnings and safety information (GPSR Art. 19 d), plain text'}
             guaranteeYears: {type: [string, 'null'], description: durability guarantee of the manufacturer in years}
             guaranteeLabel: {type: [string, 'null'], description: path of the label image}
+            perishableNotice: {type: [string, 'null'], description: 'notice on a price reduction of perishable goods (§ 11 Abs. 4 Nr. 2 PAngV, R7, migration 3170)'}
         guaranteeLabelUrl: {type: [string, 'null']}
         hints: {type: array, items: {type: string, enum: [label_without_years, years_without_label]}}
         warnings:
@@ -6112,10 +6114,11 @@ components:
         missing: {type: array, items: {type: string, enum: [manufacturer, address, email, responsiblePerson]}}
         settings:
           type: object
-          required: [gpsrActive, guaranteeLabelActive]
+          required: [gpsrActive, guaranteeLabelActive, lowestPriceActive]
           properties:
             gpsrActive: {type: boolean}
             guaranteeLabelActive: {type: boolean}
+            lowestPriceActive: {type: boolean, description: 'lowest price of the last 30 days shown in the shop (config.php nuevo5_price_history.display, R7)'}
         manufacturerModuleId: {type: [integer, 'null'], description: menu entry of the manufacturer module of the classic backend}
         canSave: {type: boolean}
         canSearchMedia: {type: boolean}

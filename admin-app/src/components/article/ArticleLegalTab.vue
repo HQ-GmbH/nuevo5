@@ -5,7 +5,8 @@
 <script setup lang="ts">
 // Legal information of an article (C3c9): GPSR product identifier and warnings (R4), durability guarantee with label
 // (R2). The manufacturer details belong to the manufacturer and are only shown here; missing mandatory details are a
-// hint from the same check as the GPSR overview and never block saving.
+// hint from the same check as the GPSR overview and never block saving. The notice on perishable goods (R7, § 11 Abs. 4
+// Nr. 2 PAngV) replaces the lowest price of the last 30 days in the shop.
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -23,7 +24,7 @@ const { t } = useI18n();
 const session = useSessionStore();
 
 const data = ref<ArticleLegal | null>(null);
-const edit = ref<Record<LegalField, string>>({ identifier: '', warnings: '', guaranteeYears: '', guaranteeLabel: '' });
+const edit = ref<Record<LegalField, string>>({ identifier: '', warnings: '', guaranteeYears: '', guaranteeLabel: '', perishableNotice: '' });
 const labelUrl = ref<string | null>(null);
 const loadError = ref<string | null>(null);
 const picker = ref(false);
@@ -194,6 +195,20 @@ onMounted(load);
             <p class="text-caption mt-1">{{ t('articleTabs.legal.guaranteeLabelHint') }}</p>
             <div v-if="fieldError('guaranteeLabel', 'legal').length > 0" class="text-error text-caption" role="alert">{{ fieldError('guaranteeLabel', 'legal')[0] }}</div>
             <v-alert v-for="hint in hints" :key="hint" type="info" variant="tonal" density="compact" class="mt-2">{{ t(`articleTabs.legal.hint.${hint}`) }}</v-alert>
+          </section>
+
+          <section class="mt-5">
+            <h3 class="text-subtitle-1">{{ t('articleTabs.legal.perishableTitle') }}</h3>
+            <p class="text-body-2 mb-2">{{ t('articleTabs.legal.perishableIntro') }}</p>
+            <v-alert v-if="!data.settings.lowestPriceActive" type="info" variant="tonal" density="compact" class="mb-2">{{ t('articleTabs.legal.perishableInactive') }}</v-alert>
+            <v-text-field
+              v-model="edit.perishableNotice"
+              :label="t('articleTabs.legal.perishableNotice')"
+              :hint="t('articleTabs.legal.perishableNoticeHint')"
+              persistent-hint
+              maxlength="255"
+              :error-messages="fieldError('perishableNotice', 'legal')"
+            />
           </section>
         </v-form>
 

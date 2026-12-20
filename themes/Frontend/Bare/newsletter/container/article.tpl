@@ -72,6 +72,14 @@
                                                         {if $sArticle.priceStartingFrom}{s name='NewsletterBoxArticleStartsAt'}ab{/s} {/if}
                                                         {$sArticle.price|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}
                                                     </strong>
+                                                    {* Lowest price of the last 30 days (§ 11 PAngV) or notice on perishable goods (Abs. 4 Nr. 2) *}
+                                                    {if $sArticle.lowestPrice30Days}
+                                                        <br/>
+                                                        <span style="color:#333; font-size:12px; line-height:16px;">{s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s} {$sArticle.lowestPrice30Days.price|currency} {s name="Star" namespace="frontend/listing/box_article"}{/s}</span>
+                                                    {elseif $sArticle.perishableNotice}
+                                                        <br/>
+                                                        <span style="color:#333; font-size:12px; line-height:16px;">{$sArticle.perishableNotice|escape}</span>
+                                                    {/if}
                                                 {else}
                                                     <strong style="color:#000;font-size:14px;">
                                                         {if $sArticle.priceStartingFrom}{s name='NewsletterBoxArticleStartsAt'}ab{/s} {/if}

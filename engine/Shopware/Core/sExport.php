@@ -844,10 +844,17 @@ class sExport implements Enlight_Hook
             ";
             $pricefield = 'IFNULL(p2.price, p.price)';
             $pseudoprice = 'IFNULL(p2.pseudoprice, p.pseudoprice)';
+            $pricegroupkey = "IF(p2.price IS NULL, 'EK', " . $this->db->quote($this->sCustomergroup['groupkey']) . ')';
         } else {
             $pricefield = 'p.price';
             $pseudoprice = 'p.pseudoprice';
+            $pricegroupkey = "'EK'";
         }
+
+        // nuevo5: stored net price and its customer group, for the lowest price of the last 30 days (R7,
+        // Nuevo5\Components\ProductExport\ProductExportLegalData)
+        $sql_add_select[] = "$pricefield AS nuevo5_base_price";
+        $sql_add_select[] = "$pricegroupkey AS nuevo5_price_group";
 
         if (empty($this->sSettings['variant_export']) || $this->sSettings['variant_export'] == 1) {
             if ($this->sCurrency === false) {
@@ -907,11 +914,8 @@ class sExport implements Enlight_Hook
         }
 
         $sql_add_join = implode(' ', $sql_add_join);
-        if (!empty($sql_add_select)) {
-            $sql_add_select = ', ' . implode(', ', $sql_add_select);
-        } else {
-            $sql_add_select = '';
-        }
+        // Never empty: the columns for the lowest price of the last 30 days are always selected (nuevo5, R7)
+        $sql_add_select = ', ' . implode(', ', $sql_add_select);
         if (!empty($sql_add_where)) {
             $sql_add_where = ' AND ' . implode(' AND ', $sql_add_where);
         } else {

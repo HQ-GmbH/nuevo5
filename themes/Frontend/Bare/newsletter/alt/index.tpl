@@ -27,6 +27,11 @@
 {/if}
 
 {$sArticle.price|currency:use_shortname}
+{if $sArticle.has_pseudoprice && $sArticle.lowestPrice30Days}
+{s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s} {$sArticle.lowestPrice30Days.price|currency:use_shortname}
+{elseif $sArticle.has_pseudoprice && $sArticle.perishableNotice}
+{$sArticle.perishableNotice}
+{/if}
 
 {$sArticle.linkDetails}
 
@@ -48,6 +53,11 @@
 {/if}
 
 {$sArticle.price|currency:use_shortname}
+{if $sArticle.has_pseudoprice && $sArticle.lowestPrice30Days}
+{s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s} {$sArticle.lowestPrice30Days.price|currency:use_shortname}
+{elseif $sArticle.has_pseudoprice && $sArticle.perishableNotice}
+{$sArticle.perishableNotice}
+{/if}
 
 {$sArticle.linkDetails}
 
