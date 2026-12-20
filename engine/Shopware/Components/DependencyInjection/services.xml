@@ -1266,6 +1266,11 @@
             <argument>%kernel.project_dir%/var/datev/runs</argument>
             <argument type="service" id="corelogger"/>
         </service>
+        <service id="Nuevo5\Components\Datev\DatevBackgroundRunHandler" class="Nuevo5\Components\Datev\DatevBackgroundRunHandler">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevRuns"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
         <service id="Nuevo5\Components\Datev\OssTaxRules" class="Nuevo5\Components\Datev\OssTaxRules" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>

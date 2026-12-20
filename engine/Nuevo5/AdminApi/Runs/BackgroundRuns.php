@@ -40,6 +40,8 @@ use Throwable;
  *   are saved in a long running process. After a database error it is closed: the worker ends, the next one goes on.
  * - When a worker last worked is kept in {@see self::WORKER_TABLE}; {@see self::status()} reports whether runs
  *   wait without a worker.
+ * - Kinds with their own run table ({@see OwnTableRunHandler}, e.g. the DATEV export) list their waiting runs, their
+ *   status and the stop themselves; everything else is the same.
  */
 final class BackgroundRuns
 {
@@ -132,7 +134,7 @@ final class BackgroundRuns
                     if ($done !== null) {
                         $progress = true;
                         $rows += $done;
-                        $worked[$run['id']] = true;
+                        $worked[$run['type'] . ':' . $run['id']] = true;
                     }
                     if (!$this->models->isOpen()) {
                         $stopped = 'entity_manager_closed';
@@ -162,6 +164,10 @@ final class BackgroundRuns
         $last = $this->connection->fetchAssociative('SELECT name, started_at, finished_at FROM ' . self::WORKER_TABLE . ' ORDER BY started_at DESC LIMIT 1');
         $pending = 0;
         foreach ($this->handlers as $type => $handler) {
+            if ($handler instanceof OwnTableRunHandler) {
+                $pending += $handler->pendingCount();
+                continue;
+            }
             $statuses = $handler->workingStatuses();
             if ($statuses === []) {
                 continue;
@@ -223,14 +229,24 @@ final class BackgroundRuns
      */
     private function pending(): array
     {
-        if ($this->handlers === []) {
-            return [];
+        $pending = [];
+        $types = [];
+        foreach ($this->handlers as $type => $handler) {
+            if (!$handler instanceof OwnTableRunHandler) {
+                $types[] = $type;
+                continue;
+            }
+            foreach ($handler->pendingRuns(self::PENDING_BATCH) as $run) {
+                $pending[] = ['id' => $run['id'], 'type' => $type, 'status' => $run['status']];
+            }
+        }
+        if ($types === []) {
+            return $pending;
         }
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, type, status FROM ' . self::RUNS . ' WHERE background = 1 AND type IN (' . implode(', ', array_fill(0, \count($this->handlers), '?')) . ') ORDER BY id LIMIT ' . self::PENDING_BATCH,
-            array_keys($this->handlers)
+            'SELECT id, type, status FROM ' . self::RUNS . ' WHERE background = 1 AND type IN (' . implode(', ', array_fill(0, \count($types), '?')) . ') ORDER BY id LIMIT ' . self::PENDING_BATCH,
+            $types
         );
-        $pending = [];
         foreach ($rows as $row) {
             $type = (string) $row['type'];
             $status = (string) $row['status'];
@@ -258,12 +274,12 @@ final class BackgroundRuns
                 // The browser or the console works on it at the moment
                 return null;
             }
-            $this->stop($runId, \is_string($code) ? $code : 'error');
+            $this->stop($runId, \is_string($code) ? $code : 'error', $type);
 
             return null;
         } catch (Throwable $exception) {
             $this->logger->error('Background processing: a step of a run failed.', ['run' => $runId, 'type' => $type, 'exception' => $exception]);
-            $this->stop($runId, 'error');
+            $this->stop($runId, 'error', $type);
 
             return null;
         } finally {
@@ -271,10 +287,11 @@ final class BackgroundRuns
                 $this->models->clear();
             }
         }
-        $after = $this->connection->fetchOne('SELECT status FROM ' . self::RUNS . ' WHERE id = ?', [$runId]);
+        $handler = $this->handlers[$type];
+        $after = $handler instanceof OwnTableRunHandler ? $handler->runStatus($runId) : $this->connection->fetchOne('SELECT status FROM ' . self::RUNS . ' WHERE id = ?', [$runId]);
         if ($rows === 0 && $after === $status) {
             // No row worked on and no change of status: do not try again and again
-            $this->stop($runId, 'stalled');
+            $this->stop($runId, 'stalled', $type);
 
             return null;
         }
@@ -282,8 +299,14 @@ final class BackgroundRuns
         return $rows;
     }
 
-    private function stop(int $runId, string $reason): void
+    private function stop(int $runId, string $reason, string $type): void
     {
+        $handler = $this->handlers[$type] ?? null;
+        if ($handler instanceof OwnTableRunHandler) {
+            $handler->stopRun($runId, mb_substr($reason, 0, 255));
+
+            return;
+        }
         $this->connection->update(self::RUNS, ['background' => 0, 'background_error' => mb_substr($reason, 0, 255)], ['id' => $runId]);
     }
 

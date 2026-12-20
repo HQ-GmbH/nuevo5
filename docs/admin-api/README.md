@@ -1212,7 +1212,7 @@ Angemeldet, Recht `datev` / `read`. Die letzten Läufe, neueste zuerst.
 
 ### `POST /v1/datev/runs` – Lauf anlegen
 
-Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs` und `debtors`. Der Lauf legt seine Belege fest; danach `POST …/step`, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
+Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs`, `debtors` und `background`. Der Lauf legt seine Belege fest. Mit `background` (Standard `true`) setzt ihn der gemeinsame Hintergrund-Ausführer fort (Cronjob `Nuevo5BackgroundRuns`, Konsole `nuevo5:runs:work`); `GET …/runs/{id}` zeigt den Fortschritt, `GET /v1/background-runs/status`, ob ein Ausführer arbeitet. Mit `false` ruft das Skript `POST …/step` auf, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
 
 ### `GET /v1/datev/runs/{id}` – Lauf
 
@@ -1220,7 +1220,7 @@ Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen j
 
 ### `POST /v1/datev/runs/{id}/step` – nächsten Schritt ausführen
 
-Mit `X-CSRF-Token`, Recht der Art des Laufs. `limit` 1–500 (Standard 100). Nach dem letzten Schritt schreibt ein endgültiger Export seine Belege in einer Transaktion fest, aber nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert wurde; sonst `status` `failed` und nichts ist festgeschrieben. `409` mit `closed` oder `busy`.
+Mit `X-CSRF-Token`, Recht der Art des Laufs. `limit` 1–500 (Standard 100). Stattdessen `{"background": true}` übergibt den Lauf (wieder) dem Ausführer, `false` nimmt ihn heraus; dann ohne Schritt. Nach dem letzten Schritt schreibt ein endgültiger Export seine Belege in einer Transaktion fest, aber nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert wurde; sonst `status` `failed` und nichts ist festgeschrieben. `409` mit `closed` oder `busy`.
 
 ### `POST /v1/datev/runs/{id}/cancel` – Lauf abbrechen
 

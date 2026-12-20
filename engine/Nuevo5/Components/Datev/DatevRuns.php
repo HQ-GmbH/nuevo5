@@ -129,7 +129,7 @@ class DatevRuns
      *
      * @return int ID of the run
      */
-    public function create(string $kind, DateTimeImmutable $from, DateTimeImmutable $to, bool $pdfs, bool $debtors, ?int $userId, string $userName, ?DateTimeImmutable $today = null): int
+    public function create(string $kind, DateTimeImmutable $from, DateTimeImmutable $to, bool $pdfs, bool $debtors, ?int $userId, string $userName, ?DateTimeImmutable $today = null, bool $background = false): int
     {
         if (!\in_array($kind, self::KINDS, true)) {
             throw new DatevException('kind', 'Unbekannte Art des Laufs.');
@@ -187,6 +187,7 @@ class DatevRuns
                 'user_id' => $userId,
                 'user_name' => mb_substr($userName, 0, 255),
                 'created_at' => $now,
+                'background' => $background ? 1 : 0,
             ]);
             $runId = (int) $this->connection->lastInsertId();
             $total = (int) $this->connection->executeStatement(
@@ -468,7 +469,19 @@ class DatevRuns
             'files' => $files,
             'message' => $run['message'] !== null ? (string) $run['message'] : null,
             'exportId' => $run['export_id'] !== null ? (int) $run['export_id'] : null,
+            'background' => (int) ($run['background'] ?? 0) === 1,
+            'backgroundError' => \is_string($run['background_error'] ?? null) && $run['background_error'] !== '' ? $run['background_error'] : null,
         ];
+    }
+
+    /**
+     * Hands an open run to the common background worker ({@see DatevBackgroundRunHandler}) or takes it out; clears
+     * the reason of an earlier stop.
+     */
+    public function hand(int $runId, bool $background): void
+    {
+        $this->run($runId);
+        $this->connection->update(self::RUNS, ['background' => $background ? 1 : 0, 'background_error' => null], ['id' => $runId]);
     }
 
     /**

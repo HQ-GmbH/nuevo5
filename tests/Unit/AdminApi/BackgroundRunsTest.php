@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber;
+use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -182,6 +183,27 @@ class BackgroundRunsTest extends TestCase
         static::assertSame([1, null], [$this->runs[7]['background'], $this->runs[7]['error']]);
     }
 
+    // Kinds with their own run table (e.g. the DATEV export)
+    public function testRunsOfOwnTablesTogetherWithTheCommonTable(): void
+    {
+        $this->runs = [1 => ['type' => 'test', 'status' => 'open', 'background' => 1, 'error' => null]];
+        $common = new FakeHandler(function (int $runId): int {
+            $this->runs[$runId]['status'] = 'done';
+
+            return 3;
+        });
+        $own = new FakeOwnTableHandler([1 => 'open', 2 => 'open'], static fn (int $runId): int => $runId === 1 ? 5 : 0);
+
+        static::assertSame(3, $this->worker([$common, $own])->status()['pending']);
+        $result = $this->worker([$common, $own])->work(30, BackgroundRuns::VIA_CRON);
+
+        static::assertSame('done', $this->runs[1]['status']);
+        static::assertSame(['done', 'open'], [$own->runs[1], $own->runs[2]]);
+        static::assertSame([2 => 'stalled'], $own->stopped, 'Run 1 of both tables are different runs; the stop goes to the handler');
+        static::assertSame(2, $result['runs']);
+        static::assertSame(8, $result['rows']);
+    }
+
     /**
      * @param list<BackgroundRunHandler> $handlers
      */
@@ -272,5 +294,71 @@ final class FakeHandler implements BackgroundRunHandler
     public function workStep(int $runId, string $status): int
     {
         return ($this->step)($runId, $status);
+    }
+}
+
+/**
+ * Kind of run "own" with its own run table (id => status); a step that returns rows finishes the run.
+ */
+final class FakeOwnTableHandler implements OwnTableRunHandler
+{
+    /**
+     * @var array<int, string>
+     */
+    public array $stopped = [];
+
+    /**
+     * @param array<int, string>        $runs
+     * @param Closure(int, string): int $step
+     */
+    public function __construct(public array $runs, private readonly Closure $step)
+    {
+    }
+
+    public function runType(): string
+    {
+        return 'own';
+    }
+
+    public function workingStatuses(): array
+    {
+        return ['open'];
+    }
+
+    public function workStep(int $runId, string $status): int
+    {
+        $rows = ($this->step)($runId, $status);
+        if ($rows > 0) {
+            $this->runs[$runId] = 'done';
+        }
+
+        return $rows;
+    }
+
+    public function pendingRuns(int $limit): array
+    {
+        $pending = [];
+        foreach ($this->runs as $id => $status) {
+            if ($status === 'open' && !isset($this->stopped[$id])) {
+                $pending[] = ['id' => $id, 'status' => $status];
+            }
+        }
+
+        return \array_slice($pending, 0, $limit);
+    }
+
+    public function pendingCount(): int
+    {
+        return \count($this->pendingRuns(100));
+    }
+
+    public function runStatus(int $runId): ?string
+    {
+        return $this->runs[$runId] ?? null;
+    }
+
+    public function stopRun(int $runId, string $reason): void
+    {
+        $this->stopped[$runId] = $reason;
     }
 }

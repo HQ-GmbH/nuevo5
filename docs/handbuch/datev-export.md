@@ -166,10 +166,12 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 
 - **Ablauf:**
   - Vorschau, Probeexport und endgültiger Export sind Läufe.
-  - Ein Lauf legt beim Start seine Belege fest und verarbeitet sie in Schritten (Standard 100 Belege je Schritt).
+  - Ein Lauf legt beim Start seine Belege fest und verarbeitet sie in Schritten zu 100 Belegen.
+  - Bearbeitet werden die Läufe von der gemeinsamen Hintergrundverarbeitung des Shops, wie Massenbearbeitung, Import und Export von Artikeln: vom Cronjob „Nuevo5BackgroundRuns“ (jede Minute) oder vom Worker `bin/console nuevo5:runs:work`. Der Browser muss dafür nicht offen bleiben.
   - Die Dateien werden dabei fortlaufend geschrieben; der Speicherbedarf bleibt gleich, egal wie viele Belege es sind.
-  - Die Seite zeigt den Fortschritt und kann abbrechen. Ein offener Lauf lässt sich über „Letzte Läufe“ fortsetzen.
-- **Gleichzeitigkeit:** An einem Lauf arbeitet immer nur eine Anfrage. Es gibt höchstens einen offenen endgültigen Export.
+  - Die Seite zeigt den Fortschritt und kann abbrechen. Arbeitet seit drei Minuten kein Cronjob und kein Worker, weist sie darauf hin.
+  - Hält die Hintergrundverarbeitung einen Lauf an, nennt die Seite den Grund; „Im Hintergrund fortsetzen“ versucht es erneut.
+- **Gleichzeitigkeit:** An einem Lauf arbeitet immer nur ein Schritt zugleich (Seite, Konsole oder Hintergrund). Es gibt höchstens einen offenen endgültigen Export.
 - **Aufräumen:** Vorschauen, Probeexporte, abgebrochene und fehlgeschlagene Läufe werden nach der Aufbewahrungszeit gelöscht, durch den Cronjob „DATEV export: delete old runs“ oder `nuevo5:datev:cleanup`. Endgültige Exporte bleiben mit ihren Dateien.
 - **Dateien:** Die Dateien liegen unter `var/datev/runs/<Lauf>/`.
 - **Speicher:** gemessen mit 20 000 Belegen (Buchungen bilden und EXTF schreiben in Blöcken zu 500): 1,0 s, Spitze 10,9 MB, ohne Anstieg nach dem ersten Block.
@@ -192,7 +194,7 @@ bin/console nuevo5:datev:oss-rules --country AT --tax-group 4 --rate 10   # eine
 bin/console nuevo5:datev:oss-rules --on | --off        # OSS anwenden bzw. nicht mehr anwenden
 ```
 
-Der Export läuft auf der Konsole ohne Zeitlimit. Mit `-v` zeigt er den Fortschritt und den Speicher je Schritt.
+Auf der Konsole wird der Lauf ebenfalls der Hintergrundverarbeitung übergeben; der Befehl arbeitet ihn dann selbst mit dem gemeinsamen Ausführer ab, ohne Zeitlimit, und wartet, solange ein anderer Ausführer arbeitet. Mit `-v` zeigt er den Fortschritt und den Speicher. `--no-wait` legt den Lauf nur an; fertig wird er dann durch Cronjob oder `nuevo5:runs:work`.
 
 ## OSS-Lieferschwelle
 

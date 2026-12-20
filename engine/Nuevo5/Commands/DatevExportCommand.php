@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Commands;
 
 use DateTimeImmutable;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettingsStore;
@@ -29,9 +30,11 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * DATEV export of a period on the console: preview, trial export or final export (--final), as a run of the
- * background runs (DatevRuns), in steps without a time limit. Shows progress and memory; --copy-to copies the
- * files of the run.
+ * DATEV export of a period on the console: preview, trial export or final export (--final). The run is handed to the
+ * common background processing like the runs of the backend; the command then works on it with the common worker
+ * ({@see BackgroundRuns}, as "nuevo5:runs:work" does) until it is finished, without a time limit. While another
+ * worker works (cron job, "nuevo5:runs:work"), it waits for it. --no-wait only creates the run. Shows progress and
+ * memory; --copy-to copies the files of the run.
  */
 class DatevExportCommand extends ShopwareCommand
 {
@@ -47,7 +50,7 @@ class DatevExportCommand extends ShopwareCommand
             ->addOption('final', null, InputOption::VALUE_NONE, 'Final export: locks the documents after the last step')
             ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'PDFs as DATEV document package (1/0, default from the settings)')
             ->addOption('debtors', null, InputOption::VALUE_REQUIRED, 'Customer master data in the DATEV format "Debitoren/Kreditoren" (1/0, default from the settings)')
-            ->addOption('step', null, InputOption::VALUE_REQUIRED, 'Documents per step', (string) DatevRuns::DEFAULT_STEP)
+            ->addOption('no-wait', null, InputOption::VALUE_NONE, 'Only create the run; the background worker (cron job or nuevo5:runs:work) finishes it')
             ->addOption('copy-to', null, InputOption::VALUE_REQUIRED, 'Directory to copy the files of the run into')
             ->addOption('show-errors', null, InputOption::VALUE_NONE, 'List documents with errors and warnings');
     }
@@ -69,24 +72,32 @@ class DatevExportCommand extends ShopwareCommand
 
             return self::INVALID;
         }
-        $step = $input->getOption('step');
-        if (!\is_string($step) || preg_match('/^\d{1,3}$/', $step) !== 1 || (int) $step < 1 || (int) $step > DatevRuns::MAX_STEP) {
-            $output->writeln(\sprintf('<error>--step must be between 1 and %d.</error>', DatevRuns::MAX_STEP));
-
-            return self::INVALID;
-        }
         $kind = $input->getOption('final') ? DatevRuns::KIND_FINAL : ($input->getOption('preview') ? DatevRuns::KIND_PREVIEW : DatevRuns::KIND_TRIAL);
         $pdfs = self::flag($input->getOption('pdfs'), $settings->includePdfs);
         $debtors = self::flag($input->getOption('debtors'), $settings->includeDebtors);
 
         try {
-            $runId = $runs->create($kind, $period[0], $period[1], $pdfs, $debtors, null, 'Konsole');
+            $runId = $runs->create($kind, $period[0], $period[1], $pdfs, $debtors, null, 'Konsole', null, true);
             $run = $runs->run($runId);
             $output->writeln(\sprintf('Run %d (%s), %s to %s: %d documents.', $runId, $kind, $period[0]->format('Y-m-d'), $period[1]->format('Y-m-d'), (int) $run['total']));
+            if ($input->getOption('no-wait')) {
+                $output->writeln('Handed to the background processing (cron job "Nuevo5BackgroundRuns" or nuevo5:runs:work).');
+
+                return self::SUCCESS;
+            }
             $started = microtime(true);
             memory_reset_peak_usage();
-            while ($runs->run($runId)['status'] === 'open') {
-                $runs->step($runId, (int) $step);
+            $worker = $this->container->get(BackgroundRuns::class);
+            while (($run = $runs->run($runId))['status'] === 'open') {
+                if ((int) $run['background'] !== 1) {
+                    $output->writeln(\sprintf('<error>The background processing stopped the run: %s.</error>', (string) ($run['background_error'] ?? 'paused')));
+
+                    return self::FAILURE;
+                }
+                if ($worker->work(5.0, BackgroundRuns::VIA_CONSOLE)['busy']) {
+                    // Another worker works on the runs; wait for it
+                    usleep(1_000_000);
+                }
                 $run = $runs->run($runId);
                 if ($output->isVerbose()) {
                     $output->writeln(\sprintf('  %d/%d, memory %.1f MB (peak %.1f MB)', (int) $run['processed'], (int) $run['total'], memory_get_usage() / 1048576, memory_get_peak_usage() / 1048576));

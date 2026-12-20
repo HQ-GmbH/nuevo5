@@ -149,6 +149,13 @@ class DatevApiTest extends TestCase
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
         $run = $this->decode($response);
         $path = '/v1/datev/runs/' . $run['id'];
+        // Handed to the background worker by default; a script can take it out and step it itself
+        static::assertTrue($run['background']);
+        static::assertSame(422, $this->request('POST', $path . '/step', $cookies, $writing, ['background' => 'no'])->getStatusCode());
+        if ($run['status'] === 'open') {
+            $run = $this->decode($this->request('POST', $path . '/step', $cookies, $writing, ['background' => false]));
+            static::assertFalse($run['background']);
+        }
         while ($run['status'] === 'open') {
             $run = $this->decode($this->request('POST', $path . '/step', $cookies, $writing, ['limit' => 500]));
         }

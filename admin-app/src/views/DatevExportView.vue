@@ -3,13 +3,16 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// DATEV export (docs/handbuch/datev-export.md): preview, trial export and final export of a period as background
-// runs in steps (POST /v1/datev/runs/{id}/step, like the mass editing), with progress, cancelling, totals per account,
-// documents with errors and hints, downloads, the protocol of the final exports and the OSS threshold.
+// DATEV export (docs/handbuch/datev-export.md): preview, trial export and final export of a period as runs of the
+// common background processing (cron job or "nuevo5:runs:work"); the page only loads the run again and again to show
+// the progress, with a hint if no worker runs. Cancelling, totals per account, documents with errors and hints,
+// downloads, the protocol of the final exports and the OSS threshold.
 import { mdiDelete, mdiDownload } from '@mdi/js';
 import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
+import { POLL_MS, sleep } from '../backgroundRuns';
+import BackgroundRunsHint from '../components/BackgroundRunsHint.vue';
 import DatevOssPanel from '../components/DatevOssPanel.vue';
 import InfoHint from '../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../config';
@@ -92,23 +95,35 @@ async function start(kind: RunKind): Promise<void> {
   }
 }
 
-/** Steps until the run is finished, cancelled or the page is left. */
+/**
+ * Shows the progress of a run worked on in the background until it is finished, cancelled, stopped by the worker or
+ * the page is left (the run goes on on the server).
+ */
 async function work(): Promise<void> {
   const api = session.api();
   while (alive && run.value && run.value.status === 'open') {
     if (stopRequested.value) {
-      run.value = await api.post<DatevRun>(`/datev/runs/${run.value.id}/cancel`);
+      try {
+        run.value = await api.post<DatevRun>(`/datev/runs/${run.value.id}/cancel`);
+        break;
+      } catch (problem) {
+        // The worker is just working on a step; try again
+        if (problem instanceof ApiError && problem.problem.code === 'busy') {
+          await sleep(POLL_MS);
+          continue;
+        }
+        throw problem;
+      }
+    }
+    if (!run.value.background) {
+      // Stopped by the worker (reason shown) or created before the background processing: "Fortsetzen" hands it back
       break;
     }
-    try {
-      run.value = await api.post<DatevRun>(`/datev/runs/${run.value.id}/step`, { limit: 100 });
-    } catch (problem) {
-      if (problem instanceof ApiError && problem.problem.code === 'busy') {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        continue;
-      }
-      throw problem;
+    await sleep(POLL_MS);
+    if (!alive) {
+      break;
     }
+    run.value = await api.get<DatevRun>(`/datev/runs/${run.value.id}`);
   }
   if (run.value && run.value.status !== 'open') {
     await Promise.all([loadProblems(run.value.id), loadLists(), loadStatus()]);
@@ -118,6 +133,7 @@ async function work(): Promise<void> {
 async function show(item: DatevRun): Promise<void> {
   run.value = item;
   error.value = null;
+  stopRequested.value = false;
   if (item.status === 'open') {
     busy.value = true;
     try {
@@ -129,6 +145,39 @@ async function show(item: DatevRun): Promise<void> {
     }
   } else {
     await loadProblems(item.id);
+  }
+}
+
+/** Cancels the open run (also while it waits for the worker or was stopped by it). */
+async function requestCancel(): Promise<void> {
+  stopRequested.value = true;
+  if (busy.value) {
+    return;
+  }
+  busy.value = true;
+  try {
+    await work();
+  } catch (problem) {
+    error.value = problemText(problem);
+  } finally {
+    busy.value = false;
+  }
+}
+
+/** Hands an open run (back) to the background processing. */
+async function resume(): Promise<void> {
+  if (!run.value) {
+    return;
+  }
+  error.value = null;
+  busy.value = true;
+  try {
+    run.value = await session.api().post<DatevRun>(`/datev/runs/${run.value.id}/step`, { background: true });
+    await work();
+  } catch (problem) {
+    error.value = problemText(problem);
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -238,7 +287,12 @@ onBeforeUnmount(() => {
             <template v-if="run.status === 'open'">
               <p class="mb-1">{{ t('datev.export.running', { processed: run.processed, total: run.total }) }}</p>
               <v-progress-linear :model-value="percent" color="primary" height="10" rounded :aria-label="t('datev.export.running', { processed: run.processed, total: run.total })" />
-              <v-btn class="mt-2" variant="text" :disabled="stopRequested" @click="stopRequested = true">{{ t('datev.export.cancel') }}</v-btn>
+              <p v-if="run.background" class="text-body-2 mt-1 mb-0">{{ t('datev.export.background') }}</p>
+              <BackgroundRunsHint :run="run" />
+              <div class="d-flex ga-2 mt-2">
+                <v-btn v-if="!run.background" color="primary" variant="tonal" :disabled="busy || stopRequested" @click="resume">{{ t('datev.export.resume') }}</v-btn>
+                <v-btn variant="text" :disabled="stopRequested" @click="requestCancel">{{ t('datev.export.cancel') }}</v-btn>
+              </div>
             </template>
             <v-alert v-else :type="run.status === 'done' ? 'success' : run.status === 'failed' ? 'error' : 'info'" variant="tonal" class="mb-2">
               {{ t(`datev.export.${run.status}`) }} {{ run.message ?? '' }}

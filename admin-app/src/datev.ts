@@ -177,6 +177,10 @@ export interface DatevRun {
   files: { key: 'extf' | 'pdfs' | 'debtors'; name: string; type: string; size: number; sha256: string }[];
   message: string | null;
   exportId: number | null;
+  /** The common background worker continues the run */
+  background: boolean;
+  /** Why the worker stopped the run */
+  backgroundError: string | null;
 }
 
 export interface RunItem {

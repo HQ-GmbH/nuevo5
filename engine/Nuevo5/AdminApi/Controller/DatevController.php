@@ -221,7 +221,9 @@ final class DatevController
 
     /**
      * Creates a run: {"kind": "preview"|"trial"|"final", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "pdfs": bool,
-     * "debtors": bool}. Then POST …/step until "status" is no longer "open".
+     * "debtors": bool, "background": bool}. With "background" (default true) the common background worker continues
+     * the run (cron job "Nuevo5BackgroundRuns", console "nuevo5:runs:work"); GET …/runs/{id} shows the progress.
+     * With false the caller steps the run itself (POST …/step until "status" is no longer "open").
      */
     #[AdminRoute(path: '/datev/runs', methods: ['POST'], name: 'datev.runs.create', acl: 'datev:read')]
     public function createRun(Request $request, AdminApiContext $context): Response
@@ -229,7 +231,7 @@ final class DatevController
         $body = JsonBody::decode($request);
         $errors = [];
         foreach (array_keys($body) as $key) {
-            if (!\in_array($key, ['kind', 'from', 'to', 'pdfs', 'debtors'], true)) {
+            if (!\in_array($key, ['kind', 'from', 'to', 'pdfs', 'debtors', 'background'], true)) {
                 $errors[] = ['field' => (string) $key, 'code' => 'unknown'];
             }
         }
@@ -245,7 +247,7 @@ final class DatevController
         if ($to === null) {
             $errors[] = ['field' => 'to', 'code' => 'format'];
         }
-        foreach (['pdfs', 'debtors'] as $field) {
+        foreach (['pdfs', 'debtors', 'background'] as $field) {
             if (isset($body[$field]) && !\is_bool($body[$field])) {
                 $errors[] = ['field' => $field, 'code' => 'type'];
             }
@@ -266,6 +268,8 @@ final class DatevController
                 \is_bool($body['debtors'] ?? null) ? $body['debtors'] : $settings->includeDebtors,
                 $context->getIntegrationTokenId() === null && $userId > 0 ? $userId : null,
                 self::userName($context),
+                null,
+                ($body['background'] ?? true) === true,
             );
         } catch (DatevException $exception) {
             throw self::conflict($exception->getMessage(), $exception->reason);
@@ -281,7 +285,8 @@ final class DatevController
     }
 
     /**
-     * Processes the next documents of a run ({"limit": 1–500, default 100}).
+     * Processes the next documents of a run ({"limit": 1–500, default 100}). {"background": true} hands the run to the
+     * background worker instead (again after it was stopped), {"background": false} takes it out.
      */
     #[AdminRoute(path: '/datev/runs/{id}/step', methods: ['POST'], name: 'datev.runs.step', acl: 'datev:read', requirements: self::ID)]
     public function step(Request $request, AdminApiContext $context): Response
@@ -289,6 +294,17 @@ final class DatevController
         $run = $this->find($request);
         self::require($context, self::KIND_PRIVILEGE[(string) $run['kind']] ?? 'finalize');
         $body = JsonBody::decode($request);
+        if (\array_key_exists('background', $body)) {
+            if (!\is_bool($body['background'])) {
+                throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+            }
+            if ($run['status'] !== 'open') {
+                throw self::conflict('Der Lauf ist beendet oder abgebrochen.', 'closed');
+            }
+            $this->runs->hand((int) $run['id'], $body['background']);
+
+            return ResponseFactory::json(['processed' => 0] + $this->runs->present($this->runs->run((int) $run['id'])));
+        }
         $limit = $body['limit'] ?? DatevRuns::DEFAULT_STEP;
         if (!\is_int($limit) || $limit < 1 || $limit > DatevRuns::MAX_STEP) {
             throw ProblemException::invalidFields([['field' => 'limit', 'code' => 'range']]);
