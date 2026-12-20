@@ -1,0 +1,132 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import { describe, expect, it } from 'vitest';
+import {
+  applyChart,
+  checkField,
+  type DatevSettings,
+  type DefaultAccount,
+  errorsByField,
+  lines,
+  ossColor,
+  ossNeedsHint,
+  ownAccounts,
+  parseSlot,
+  previousMonth,
+  progress,
+  slotsFor,
+  switchChart,
+} from '../src/datev';
+
+function entry(account: string, taxKey = '', verify = false): DefaultAccount {
+  return { account, taxKey, label: 'Label', source: 'Quelle', verify, note: '' };
+}
+
+const SKR03: Record<string, DefaultAccount> = {
+  'revenue.domestic.19': entry('8400'),
+  'revenue.domestic.7': entry('8300'),
+  'revenue.oss': entry('8320', '10'),
+  'voucher.singlePurpose': entry('', '', true),
+};
+const SKR04: Record<string, DefaultAccount> = {
+  'revenue.domestic.19': entry('4400'),
+  'revenue.domestic.7': entry('4300'),
+  'revenue.oss': entry('4320', '10'),
+};
+
+function settings(accounts: DatevSettings['accounts'], accountLength = 4): DatevSettings {
+  return {
+    active: true, consultantNumber: '', clientNumber: '', fiscalYearStart: '01-01', accountLength, chart: 'SKR03', dictationCode: '', batchLabel: '',
+    debtorMode: 'collective', collectiveDebtor: '', debtorsByCountry: {}, debtorsByCustomerGroup: {}, debtorSource: 'customerNumber',
+    debtorFrom: '10000', debtorTo: '69999', accounts, creditNotes: 'reduction', multiPurposeVouchers: [], singlePurposeVouchers: [],
+    taxFreeVouchersMultiPurpose: false, serviceDate: false, includePdfs: true, includeDebtors: false, ossThreshold: 10000, ossWarnPercent: 80,
+    ossVoluntary: false, retentionDays: 30,
+  };
+}
+
+describe('datev account slots', () => {
+  it('parses slots', () => {
+    expect(parseSlot('revenue.domestic.19')).toEqual({ purpose: 'revenue', case: 'domestic', rate: '19', country: null });
+    expect(parseSlot('credit.oss.FR')).toEqual({ purpose: 'credit', case: 'oss', rate: null, country: 'FR' });
+    expect(parseSlot('shipping.export')).toEqual({ purpose: 'shipping', case: 'export', rate: null, country: null });
+    expect(parseSlot('voucher.multiPurpose')).toEqual({ purpose: 'voucher', case: 'multiPurpose', rate: null, country: null });
+    expect(parseSlot('revenue.unknown')).toBeNull();
+  });
+
+  it('lists the slots of a purpose in a fixed order', () => {
+    const slots = slotsFor('revenue', settings({ 'revenue.domestic.5.5': { account: '', taxKey: '' }, 'revenue.oss.AT': { account: '8321', taxKey: '10' } }), SKR03);
+    expect(slots.slice(0, 3)).toEqual(['revenue.domestic.19', 'revenue.domestic.7', 'revenue.domestic.5.5']);
+    expect(slots.indexOf('revenue.oss')).toBeLessThan(slots.indexOf('revenue.oss.AT'));
+    expect(slots).toContain('revenue.reverseChargeDomestic');
+    expect(slotsFor('shipping', settings({}), SKR03)).toContain('shipping.domestic.19');
+  });
+});
+
+describe('datev chart of accounts', () => {
+  it('fills empty accounts with the defaults, padded to the account length', () => {
+    expect(applyChart({ 'revenue.domestic.19': { account: '84001', taxKey: '' } }, SKR03, 5, false)).toEqual({
+      'revenue.domestic.19': { account: '84001', taxKey: '' },
+      'revenue.domestic.7': { account: '83000', taxKey: '' },
+      'revenue.oss': { account: '83200', taxKey: '10' },
+    });
+    expect(applyChart({ 'revenue.domestic.19': { account: '8401', taxKey: '' } }, SKR03, 4, true)['revenue.domestic.19']).toEqual({ account: '8400', taxKey: '' });
+  });
+
+  it('finds own entries and keeps them when the chart is switched', () => {
+    const current = settings({ 'revenue.domestic.19': { account: '8400', taxKey: '' }, 'revenue.domestic.7': { account: '8301', taxKey: '' }, 'revenue.oss': { account: '8320', taxKey: '10' } });
+    expect(ownAccounts(current, SKR03)).toEqual(['revenue.domestic.7']);
+    expect(switchChart(current, SKR03, SKR04, true)).toEqual({
+      'revenue.domestic.19': { account: '4400', taxKey: '' },
+      'revenue.domestic.7': { account: '8301', taxKey: '' },
+      'revenue.oss': { account: '4320', taxKey: '10' },
+    });
+    expect(switchChart(current, SKR03, SKR04, false)['revenue.domestic.7']).toEqual({ account: '4300', taxKey: '' });
+  });
+});
+
+describe('datev checks at the field', () => {
+  const limits = { accountLength: 4, debtorFrom: '10000', debtorTo: '69999' };
+
+  it('checks numbers and formats', () => {
+    expect(checkField('consultantNumber', '1234567', limits)).toBeNull();
+    expect(checkField('consultantNumber', '0123', limits)).toBe('datev.error.consultantNumber');
+    expect(checkField('clientNumber', '123456', limits)).toBe('datev.error.clientNumber');
+    expect(checkField('fiscalYearStart', '07-01', limits)).toBeNull();
+    expect(checkField('fiscalYearStart', '02-30', limits)).toBe('datev.error.fiscalYearStart');
+    expect(checkField('ledger', '8400', limits)).toBeNull();
+    expect(checkField('ledger', '84000', limits)).toBe('datev.error.ledger_length');
+    expect(checkField('debtor', '10000', limits)).toBeNull();
+    expect(checkField('debtor', '70000', limits)).toBe('datev.error.debtor_range');
+    expect(checkField('debtorBound', '100000', limits)).toBe('datev.error.personal_length');
+    expect(checkField('batchLabel', 'Ausgangsrechnungen Shop', limits)).toBeNull();
+    expect(checkField('taxKey', '12345', limits)).toBe('datev.error.taxKey');
+  });
+
+  it('maps errors of the server to fields', () => {
+    expect(errorsByField([{ field: 'accounts.revenue.domestic.19', code: 'ledger_length' }, { field: 'x', code: 'new_code' }])).toEqual({
+      'accounts.revenue.domestic.19': 'datev.error.ledger_length',
+      x: 'datev.error.type',
+    });
+  });
+});
+
+describe('datev export helpers', () => {
+  it('computes the previous month', () => {
+    expect(previousMonth(new Date(2026, 0, 15))).toEqual({ from: '2025-12-01', to: '2025-12-31' });
+    expect(previousMonth(new Date(2026, 2, 31))).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+
+  it('shows progress and OSS state', () => {
+    expect(progress({ total: 200, processed: 50, status: 'open' })).toBe(25);
+    expect(progress({ total: 0, processed: 0, status: 'done' })).toBe(100);
+    expect(ossColor('warning')).toBe('warning');
+    expect(ossColor('reached')).toBe('error');
+    expect(ossNeedsHint('ok')).toBe(false);
+    expect(ossNeedsHint('previousYear')).toBe(true);
+    expect(ossNeedsHint('voluntary')).toBe(false);
+  });
+
+  it('splits lists', () => {
+    expect(lines('GS1\n GS2 ,GS1\r\n\n')).toEqual(['GS1', 'GS2']);
+  });
+});

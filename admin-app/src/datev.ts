@@ -1,0 +1,351 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+// DATEV export (docs/handbuch/datev-export.md): types of the Admin API (/v1/datev/…) and helpers of the settings page
+// and the export page.
+
+export type Chart = '' | 'SKR03' | 'SKR04';
+
+export interface AccountEntry {
+  account: string;
+  taxKey: string;
+}
+
+/** Settings as GET /v1/datev/settings returns them. */
+export interface DatevSettings {
+  active: boolean;
+  consultantNumber: string;
+  clientNumber: string;
+  fiscalYearStart: string;
+  accountLength: number;
+  chart: Chart;
+  dictationCode: string;
+  batchLabel: string;
+  debtorMode: 'collective' | 'perCustomer';
+  collectiveDebtor: string;
+  debtorsByCountry: Record<string, string>;
+  debtorsByCustomerGroup: Record<string, string>;
+  debtorSource: 'customerNumber' | 'offset';
+  debtorFrom: string;
+  debtorTo: string;
+  accounts: Record<string, AccountEntry>;
+  creditNotes: 'reduction' | 'revenue';
+  multiPurposeVouchers: string[];
+  singlePurposeVouchers: string[];
+  taxFreeVouchersMultiPurpose: boolean;
+  serviceDate: boolean;
+  includePdfs: boolean;
+  includeDebtors: boolean;
+  ossThreshold: number;
+  ossWarnPercent: number;
+  ossVoluntary: boolean;
+  retentionDays: number;
+}
+
+export interface DefaultAccount extends AccountEntry {
+  label: string;
+  source: string;
+  verify: boolean;
+  note: string;
+}
+
+export interface DatevSettingsPayload {
+  settings: DatevSettings;
+  defaults: Record<'SKR03' | 'SKR04', Record<string, DefaultAccount>>;
+  sources: Record<string, string>;
+  missingSettings: string[];
+  missingAccounts: string[];
+}
+
+export type OssStatus = 'ok' | 'warning' | 'reached' | 'previousYear' | 'voluntary';
+
+export interface DatevOss {
+  status: OssStatus;
+  percent: number;
+  thresholdCents: number;
+  warnCents: number;
+  year: number;
+  previousYearCents: number;
+  currentYearCents: number;
+  countries: { country: string; cents: number; taxRules: boolean }[];
+  countriesWithoutTaxRules: string[];
+  source: string;
+  thresholdEuro: number;
+  warnPercent: number;
+  voluntary: boolean;
+  sellerCountry: string;
+}
+
+export interface DatevStatus {
+  active: boolean;
+  chart: Chart;
+  missingSettings: string[];
+  missingAccounts: string[];
+  oss: DatevOss;
+  openRuns: number;
+  lastExport: DatevExport | null;
+}
+
+export interface DatevExport {
+  id: number;
+  runId: number | null;
+  from: string;
+  to: string;
+  createdAt: string;
+  userName: string;
+  documents: number;
+  bookings: number;
+  fileName: string;
+  sha256: string;
+  lockedDocuments: number;
+  unlockedAt: string | null;
+  unlockedBy: string | null;
+  unlockReason: string | null;
+}
+
+export type RunKind = 'preview' | 'trial' | 'final';
+
+export interface RunAccount {
+  account: string;
+  taxKey: string;
+  slot: string;
+  case: string;
+  rate: number;
+  debitCents: number;
+  creditCents: number;
+  count: number;
+}
+
+export interface DatevRun {
+  id: number;
+  kind: RunKind;
+  status: 'open' | 'done' | 'failed' | 'cancelled';
+  from: string;
+  to: string;
+  options: { pdfs?: boolean; debtors?: boolean };
+  userName: string;
+  createdAt: string | null;
+  finishedAt: string | null;
+  total: number;
+  processed: number;
+  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number };
+  files: { key: 'extf' | 'pdfs' | 'debtors'; name: string; type: string; size: number; sha256: string }[];
+  message: string | null;
+  exportId: number | null;
+}
+
+export interface RunItem {
+  documentId: number;
+  type: string | null;
+  number: string;
+  date: string | null;
+  orderId: number | null;
+  orderNumber: string | null;
+  state: string;
+  bookings: Record<string, unknown>[];
+  errors: string[];
+  warnings: string[];
+}
+
+/** Purposes and cases of the account slots, in the order of the settings page. */
+export const PURPOSES = ['revenue', 'shipping', 'discount', 'credit'] as const;
+export const CASES = ['domestic', 'oss', 'intraCommunity', 'export', 'exempt', 'reverseChargeEu', 'reverseChargeDomestic'] as const;
+export const SINGLE_SLOTS = ['voucher.multiPurpose', 'voucher.singlePurpose', 'rounding.income', 'rounding.expense'] as const;
+
+export interface SlotInfo {
+  purpose: string;
+  case: string;
+  rate: string | null;
+  country: string | null;
+}
+
+/** Parts of an account slot ("revenue.domestic.19", "credit.oss.FR", "voucher.multiPurpose"); null if unknown. */
+export function parseSlot(slot: string): SlotInfo | null {
+  let match = /^(revenue|shipping|discount|credit)\.domestic\.(\d{1,2}(?:\.\d{1,2})?)$/.exec(slot);
+  if (match) {
+    return { purpose: match[1]!, case: 'domestic', rate: match[2]!, country: null };
+  }
+  match = /^(revenue|shipping|discount|credit)\.oss(?:\.([A-Z]{2}))?$/.exec(slot);
+  if (match) {
+    return { purpose: match[1]!, case: 'oss', rate: null, country: match[2] ?? null };
+  }
+  match = /^(revenue|shipping|discount|credit)\.(intraCommunity|export|exempt|reverseChargeEu|reverseChargeDomestic)$/.exec(slot);
+  if (match) {
+    return { purpose: match[1]!, case: match[2]!, rate: null, country: null };
+  }
+  if ((SINGLE_SLOTS as readonly string[]).includes(slot)) {
+    const [purpose, kind] = slot.split('.');
+    return { purpose: purpose!, case: kind!, rate: null, country: null };
+  }
+  return null;
+}
+
+/**
+ * Account slots for the settings page per purpose: the slots with a default of the chart, the slots of the settings
+ * and, for the domestic case, the rates 19 and 7; sorted by case, rate (descending) and country.
+ */
+export function slotsFor(purpose: string, settings: DatevSettings, defaults: Record<string, DefaultAccount>): string[] {
+  const slots = new Set<string>([`${purpose}.domestic.19`, `${purpose}.domestic.7`]);
+  for (const slot of [...Object.keys(defaults), ...Object.keys(settings.accounts)]) {
+    if (parseSlot(slot)?.purpose === purpose) {
+      slots.add(slot);
+    }
+  }
+  for (const kind of CASES) {
+    if (kind !== 'domestic') {
+      slots.add(`${purpose}.${kind}`);
+    }
+  }
+  const order = (slot: string): [number, number, string] => {
+    const info = parseSlot(slot);
+    return [CASES.indexOf((info?.case ?? 'domestic') as (typeof CASES)[number]), -Number(info?.rate ?? 0), info?.country ?? ''];
+  };
+  return [...slots].sort((a, b) => {
+    const [ca, ra, xa] = order(a);
+    const [cb, rb, xb] = order(b);
+    return ca - cb || ra - rb || xa.localeCompare(xb);
+  });
+}
+
+/** Slots whose account differs from the default of the chart (own changes, kept when the chart is switched). */
+export function ownAccounts(settings: DatevSettings, defaults: Record<string, DefaultAccount>): string[] {
+  return Object.entries(settings.accounts)
+    .filter(([slot, entry]) => {
+      const fallback = defaults[slot];
+      return entry.account !== '' && (fallback === undefined || fallback.account.padEnd(settings.accountLength, '0') !== entry.account || fallback.taxKey !== entry.taxKey);
+    })
+    .map(([slot]) => slot)
+    .sort();
+}
+
+/**
+ * Accounts after choosing a chart: empty slots get the defaults (four digits, filled up with zeros to the account
+ * length, as the server does); with replace all accounts are replaced.
+ */
+export function applyChart(accounts: Record<string, AccountEntry>, defaults: Record<string, DefaultAccount>, accountLength: number, replace: boolean): Record<string, AccountEntry> {
+  const result: Record<string, AccountEntry> = replace ? {} : { ...accounts };
+  for (const [slot, entry] of Object.entries(defaults)) {
+    if (entry.account === '') {
+      continue;
+    }
+    if (replace || !result[slot] || result[slot]!.account === '') {
+      result[slot] = { account: entry.account.padEnd(accountLength, '0'), taxKey: entry.taxKey };
+    }
+  }
+  return result;
+}
+
+/**
+ * Accounts after switching the chart: the defaults of the new chart; with keepOwn the own entries (accounts that differ
+ * from the defaults of the old chart) stay.
+ */
+export function switchChart(
+  settings: DatevSettings,
+  oldDefaults: Record<string, DefaultAccount>,
+  newDefaults: Record<string, DefaultAccount>,
+  keepOwn: boolean,
+): Record<string, AccountEntry> {
+  const result = applyChart({}, newDefaults, settings.accountLength, true);
+  if (keepOwn) {
+    for (const slot of ownAccounts(settings, oldDefaults)) {
+      result[slot] = { ...settings.accounts[slot]! };
+    }
+  }
+  return result;
+}
+
+/** Message key for an error code of the settings (422). */
+export function errorKey(code: string): string {
+  const known = ['unknown', 'type', 'range', 'format', 'personal_length', 'debtor_range', 'ledger_length', 'choice', 'required'];
+  return `datev.error.${known.includes(code) ? code : 'type'}`;
+}
+
+/** Errors of a 422 answer by field ("accounts.revenue.domestic.19" stays as it is). */
+export function errorsByField(errors: readonly { field: string; code: string }[]): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const error of errors) {
+    result[error.field] ??= errorKey(error.code);
+  }
+  return result;
+}
+
+/** Checks at the field, before saving (the server checks again). Returns a message key or null. */
+export function checkField(field: string, value: string, settings: Pick<DatevSettings, 'accountLength' | 'debtorFrom' | 'debtorTo'>): string | null {
+  const v = value.trim();
+  switch (field) {
+    case 'consultantNumber':
+      return /^(?:|[1-9][0-9]{3,6})$/.test(v) ? null : 'datev.error.consultantNumber';
+    case 'clientNumber':
+      return /^(?:|[1-9][0-9]{0,4})$/.test(v) ? null : 'datev.error.clientNumber';
+    case 'fiscalYearStart': {
+      const match = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.exec(v);
+      if (!match) {
+        return 'datev.error.fiscalYearStart';
+      }
+      const date = new Date(Date.UTC(2001, Number(match[1]) - 1, Number(match[2])));
+      return date.getUTCDate() === Number(match[2]) ? null : 'datev.error.fiscalYearStart';
+    }
+    case 'dictationCode':
+      return /^[A-Za-z0-9]{0,2}$/.test(v) ? null : 'datev.error.dictationCode';
+    case 'batchLabel':
+      return /^[\p{L}\p{N} /._-]{0,30}$/u.test(v) ? null : 'datev.error.batchLabel';
+    case 'ledger':
+      return v === '' || (/^\d+$/.test(v) && v.length === settings.accountLength) ? null : 'datev.error.ledger_length';
+    case 'debtor':
+      if (v === '') {
+        return null;
+      }
+      return /^\d+$/.test(v) && v.length === settings.accountLength + 1 && Number(v) >= Number(settings.debtorFrom) && Number(v) <= Number(settings.debtorTo)
+        ? null
+        : 'datev.error.debtor_range';
+    case 'debtorBound':
+      return /^[1-9]\d+$/.test(v) && v.length === settings.accountLength + 1 ? null : 'datev.error.personal_length';
+    case 'taxKey':
+      return /^\d{0,4}$/.test(v) ? null : 'datev.error.taxKey';
+    default:
+      return null;
+  }
+}
+
+/** Euro amount from cents, German format. */
+export function euro(cents: number, locale = 'de-DE'): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
+/** Colour of the OSS bar. */
+export function ossColor(status: OssStatus): 'success' | 'warning' | 'error' | 'info' {
+  switch (status) {
+    case 'ok':
+      return 'success';
+    case 'warning':
+      return 'warning';
+    case 'voluntary':
+      return 'info';
+    default:
+      return 'error';
+  }
+}
+
+/** Whether the OSS status needs a hint on the start page. */
+export function ossNeedsHint(status: OssStatus): boolean {
+  return status === 'warning' || status === 'reached' || status === 'previousYear';
+}
+
+/** The previous calendar month as period (first and last day, YYYY-MM-DD). */
+export function previousMonth(today: Date = new Date()): { from: string; to: string } {
+  const first = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1, 1));
+  const last = new Date(Date.UTC(today.getFullYear(), today.getMonth(), 0));
+  return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
+}
+
+/** Progress of a run in percent (0–100). */
+export function progress(run: Pick<DatevRun, 'total' | 'processed' | 'status'>): number {
+  if (run.status !== 'open' || run.total === 0) {
+    return run.status === 'open' ? 0 : 100;
+  }
+  return Math.min(100, Math.round((run.processed / run.total) * 100));
+}
+
+/** Text lines (one per line, trimmed, without duplicates) to a list, e.g. voucher codes. */
+export function lines(text: string): string[] {
+  return [...new Set(text.split(/\r?\n|,/).map((line) => line.trim()).filter((line) => line !== ''))];
+}

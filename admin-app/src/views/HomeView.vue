@@ -3,19 +3,40 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-import { inject } from 'vue';
+import { computed, inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { legacyBackendUrl, type AdminConfig } from '../config';
+import { type DatevOss, type DatevStatus, ossColor, ossNeedsHint } from '../datev';
 import ShellLayout from '../layouts/ShellLayout.vue';
+import { useSessionStore } from '../stores/session';
 
 const { t } = useI18n();
 const config = inject<AdminConfig>('config')!;
+const session = useSessionStore();
+
+// OSS threshold of the DATEV export: a hint when the warning level or the threshold is reached, while the DATEV
+// export is switched on. Without the privilege datev/read (403) nothing is shown.
+const oss = ref<DatevOss | null>(null);
+const ossHint = computed(() => (oss.value && ossNeedsHint(oss.value.status) ? t(`datev.oss.status.${oss.value.status}`, { percent: oss.value.percent }) : null));
+
+onMounted(async () => {
+  try {
+    const status = await session.api().get<DatevStatus>('/datev/status');
+    oss.value = status.active ? status.oss : null;
+  } catch {
+    oss.value = null;
+  }
+});
 </script>
 
 <template>
   <ShellLayout>
     <h1 class="text-h4 mb-4">{{ t('home.title') }}</h1>
     <p class="mb-4">{{ t('home.intro') }}</p>
+    <v-alert v-if="oss && ossHint" :type="ossColor(oss.status)" variant="tonal" class="mb-4" role="status">
+      {{ t('datev.oss.homeHint', { text: ossHint }) }} {{ t('datev.oss.action') }}
+      <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link>
+    </v-alert>
     <v-btn :href="legacyBackendUrl(config)" target="_blank" rel="noopener" variant="tonal" color="primary">
       {{ t('home.openClassic') }}
     </v-btn>

@@ -48,6 +48,9 @@ export function createAdminRouter(config: AdminConfig): Router {
       { path: '/articles/:id(\\d+)', name: 'article', component: () => import('./views/ArticleDetailView.vue'), props: true },
       // Articles with missing manufacturer details (GPSR, R4)
       { path: '/legal/gpsr', name: 'gpsr', component: () => import('./views/GpsrView.vue') },
+      // DATEV export: export page and settings (docs/handbuch/datev-export.md)
+      { path: '/datev', name: 'datev-export', component: () => import('./views/DatevExportView.vue') },
+      { path: '/datev/settings', name: 'datev-settings', component: () => import('./views/DatevSettingsView.vue') },
       // Pages of bundled plugins (modules.ts); the menu entry of the plugin links here
       { path: '/hq-enterprise-search', name: 'hq-enterprise-search', component: () => import('./views/EnterpriseSearchView.vue') },
       { path: '/hq-enterprise-search/synonym-groups/new', name: 'hq-synonym-group-new', component: () => import('./views/SynonymGroupDetailView.vue') },
