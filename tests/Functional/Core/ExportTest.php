@@ -158,6 +158,37 @@ class ExportTest extends TestCase
         static::assertArrayHasKey('mainnumber', $result);
     }
 
+    /**
+     * nuevo5 (R7): the stored net price and its customer group are part of every row, so that the lowest price of the
+     * last 30 days can be added (Nuevo5\Components\ProductExport\ProductExportLegalData).
+     */
+    public function testBasePriceForLowestPriceIsIncluded(): void
+    {
+        $this->connection->executeQuery((string) file_get_contents($this->testDir . 'products.sql'));
+
+        $sql = 'REPLACE INTO `s_export` (`id`, `name`, `last_export`, `active`, `hash`, `show`, `count_articles`, `expiry`, `interval`, `formatID`, `last_change`, `filename`, `encodingID`, `categoryID`, `currencyID`, `customergroupID`, `partnerID`, `languageID`, `active_filter`, `image_filter`, `stockmin_filter`, `instock_filter`, `price_filter`, `own_filter`, `header`, `body`, `footer`, `count_filter`, `multishopID`, `variant_export`, `cache_refreshed`, `dirty`) VALUES
+(99, \'Test\', \'2019-11-18 19:26:59\', 1, \'be825a3aec75a7793e11ccf74caffbb9\', 0, 52, \'2019-11-18 22:46:10\', 0, 1, \'2019-11-18 22:46:10\', \'test.csv\', 2, 3, 1, 1, \'\', 1, 1, 0, 0, 0, 0, \'\', \'\', \'{$sArticle.ordernumber}\', \'\', 0, NULL, 2, \'2000-01-01 00:00:00\', 1);';
+        $this->connection->executeQuery($sql);
+
+        $productFeed = $this->repository->find(99);
+        static::assertInstanceOf(ProductFeed::class, $productFeed);
+        $this->setupExportState($productFeed);
+
+        $rows = $this->getContainer()->get('db')->query($this->export->sCreateSql())->fetchAll();
+        static::assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            static::assertArrayHasKey('nuevo5_base_price', $row);
+            static::assertSame('EK', $row['nuevo5_price_group']);
+            $stored = $this->connection->fetchOne(
+                "SELECT price FROM s_articles_prices WHERE articledetailsID = ? AND pricegroup = 'EK' AND `from` = 1",
+                [$row['articledetailsID']]
+            );
+            if ($stored !== false) {
+                static::assertEqualsWithDelta((float) $stored, (float) $row['nuevo5_base_price'], 0.00001);
+            }
+        }
+    }
+
     public function testsGetPremiumDispatchSurchargeInactiveSurcharge(): void
     {
         $testSurcharge = new Dispatch();

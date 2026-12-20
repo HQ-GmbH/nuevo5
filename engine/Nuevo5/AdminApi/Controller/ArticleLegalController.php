@@ -63,12 +63,19 @@ final class ArticleLegalController
         'responsibleEmail' => 'nuevo5_gpsr_rp_email',
     ];
 
+    private readonly bool $lowestPriceActive;
+
+    /**
+     * @param array{display?: bool} $priceHistoryConfig block nuevo5_price_history of config.php (R7)
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly ArticleTabWriter $writer,
         private readonly AttributeForm $attributeForm,
         private readonly MediaServiceInterface $mediaService,
+        array $priceHistoryConfig = [],
     ) {
+        $this->lowestPriceActive = (bool) ($priceHistoryConfig['display'] ?? true);
     }
 
     /**
@@ -81,8 +88,8 @@ final class ArticleLegalController
     }
 
     /**
-     * Changes the fields sent ("identifier", "warnings", "guaranteeYears", "guaranteeLabel"); null or "" empties a
-     * field. A new label must be an image of the media manager. "changed" as for PUT /articles/{id}. A guarantee of
+     * Changes the fields sent ("identifier", "warnings", "guaranteeYears", "guaranteeLabel", "perishableNotice"); null
+     * or "" empties a field. A new label must be an image of the media manager. "changed" as for PUT /articles/{id}. A guarantee of
      * two years or less is saved; the answer lists it in "warnings" (code "years_min").
      *
      * @return array<string, mixed>
@@ -175,6 +182,8 @@ final class ArticleLegalController
             'missing' => $check->missingForArticle($id) ?? [],
             'settings' => [
                 'gpsrActive' => $check->isActive(),
+                // Lowest price of the last 30 days shown in the shop (config.php, nuevo5_price_history.display, R7)
+                'lowestPriceActive' => $this->lowestPriceActive,
                 'guaranteeLabelActive' => $check->isSwitchedOn('nuevo5GuaranteeLabelActive'),
             ],
             'manufacturerModuleId' => $this->manufacturerModuleId($context),

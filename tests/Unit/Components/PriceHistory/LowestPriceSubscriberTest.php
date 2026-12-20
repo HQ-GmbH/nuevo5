@@ -21,13 +21,16 @@ namespace Shopware\Tests\Unit\Components\PriceHistory;
 use Enlight_Event_EventArgs;
 use Nuevo5\Components\PriceHistory\LowestPriceProvider;
 use Nuevo5\Components\PriceHistory\LowestPriceSubscriber;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\StoreFrontBundle\Struct\Attribute;
 use Shopware\Bundle\StoreFrontBundle\Struct\Customer\Group;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 use Shopware\Bundle\StoreFrontBundle\Struct\Product\Price;
 use Shopware\Bundle\StoreFrontBundle\Struct\Product\PriceRule;
 
+#[AllowMockObjectsWithoutExpectations]
 class LowestPriceSubscriberTest extends TestCase
 {
     /**
@@ -115,6 +118,41 @@ class LowestPriceSubscriberTest extends TestCase
         $args->setReturn(['has_pseudoprice' => true, 'price_numeric' => 11.9]);
 
         static::assertArrayNotHasKey('lowestPrice30Days', $this->subscriber->onListProduct($args));
+    }
+
+    public function testPerishableNoticeReplacesLowestPrice(): void
+    {
+        // § 11 Abs. 4 Nr. 2 PAngV: reduction because of imminent spoilage, made recognisable by the notice
+        $this->provider->expects(static::never())->method('get');
+        $this->provider->expects(static::never())->method('preload');
+
+        $product = $this->product(10.0, 20.0);
+        $product->addAttribute('core', new Attribute([LowestPriceSubscriber::PERISHABLE_ATTRIBUTE => ' Reduziert wegen kurzer Haltbarkeit ']));
+        $args = new Enlight_Event_EventArgs(['product' => $product]);
+        $args->setReturn(['has_pseudoprice' => true, 'price_numeric' => 11.9, 'pseudopricePercent' => ['int' => 41, 'float' => 40.5]]);
+
+        $data = $this->subscriber->onListProduct($args);
+
+        static::assertArrayNotHasKey('lowestPrice30Days', $data);
+        static::assertSame('Reduziert wegen kurzer Haltbarkeit', $data['perishableNotice']);
+        static::assertSame(['int' => 41, 'float' => 40.5], $data['pseudopricePercent']);
+
+        $this->subscriber->preloadList(new Enlight_Event_EventArgs(['products' => [$product]]));
+    }
+
+    public function testEmptyPerishableNoticeIsIgnored(): void
+    {
+        $this->provider->method('get')->willReturn(['current' => 10.0, 'lowest' => 12.0]);
+
+        $product = $this->product(10.0, 20.0);
+        $product->addAttribute('core', new Attribute([LowestPriceSubscriber::PERISHABLE_ATTRIBUTE => ' ']));
+        $args = new Enlight_Event_EventArgs(['product' => $product]);
+        $args->setReturn(['has_pseudoprice' => true, 'price_numeric' => 11.9]);
+
+        $data = $this->subscriber->onListProduct($args);
+
+        static::assertArrayNotHasKey('perishableNotice', $data);
+        static::assertSame(14.28, $data['lowestPrice30Days']['price']);
     }
 
     public function testPreloadCollectsAllProductsWithReduction(): void
