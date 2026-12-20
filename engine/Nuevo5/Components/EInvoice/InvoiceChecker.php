@@ -137,12 +137,35 @@ final class InvoiceChecker
             $errors[] = 'E-Mail-Adresse des Käufers ist ungültig (BT-49).';
         }
 
-        // Payment
-        if ($xrechnung && $invoice->iban === '') {
-            $errors[] = 'IBAN fehlt (BG-16, BR-DE-1, BR-DE-23): Einstellung „IBAN“ der E-Rechnung.';
+        // Payment (BG-16). Messages never contain an IBAN: they are logged and stored.
+        $paymentMeans = $invoice->paymentMeans;
+        if (!\in_array($paymentMeans->code, PaymentMeans::SUPPORTED, true)) {
+            $errors[] = sprintf(
+                'Zahlungsart-Code „%s“ wird nicht unterstützt (BT-81); möglich sind %s. Bitte das Plugin der Zahlungsart prüfen (Ereignis Nuevo5_EInvoice_PaymentMeans).',
+                mb_substr($paymentMeans->code, 0, 10),
+                implode(', ', PaymentMeans::SUPPORTED)
+            );
         }
-        if ($invoice->iban !== '' && !self::isIban($invoice->iban)) {
-            $errors[] = 'IBAN ist ungültig (BT-84, BR-DE-19).';
+        if ($paymentMeans->isCreditTransfer()) {
+            if ($xrechnung && $invoice->iban === '') {
+                $errors[] = 'IBAN fehlt (BG-16, BR-DE-1, BR-DE-23): Einstellung „IBAN“ der E-Rechnung.';
+            }
+            if ($invoice->iban !== '' && !self::isIban($invoice->iban)) {
+                $errors[] = 'IBAN ist ungültig (BT-84, BR-DE-19).';
+            }
+        }
+        if ($paymentMeans->isDirectDebit()) {
+            if ($paymentMeans->mandateReference === '') {
+                $errors[] = 'SEPA-Lastschrift: Mandatsreferenz fehlt (BT-89).';
+            }
+            if ($paymentMeans->creditorId === '') {
+                $errors[] = 'SEPA-Lastschrift: Gläubiger-Identifikationsnummer fehlt (BT-90): Einstellung „Gläubiger-Identifikationsnummer“ der E-Rechnung oder der Zahlungsart SEPA.';
+            }
+            if ($paymentMeans->debitedIban === '') {
+                $errors[] = 'SEPA-Lastschrift: IBAN des Kunden fehlt in den Zahlungsdaten der Bestellung (BT-91).';
+            } elseif (!self::isIban($paymentMeans->debitedIban)) {
+                $errors[] = 'SEPA-Lastschrift: IBAN des Kunden ist ungültig (BT-91).';
+            }
         }
 
         // VAT

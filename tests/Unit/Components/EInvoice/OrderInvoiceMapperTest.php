@@ -24,6 +24,8 @@ use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceCalculator;
 use Nuevo5\Components\EInvoice\InvoiceChecker;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
+use Nuevo5\Components\EInvoice\PaymentMeans;
+use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use Nuevo5\Components\EInvoice\TaxCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -328,6 +330,51 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame(EInvoiceSettings::REVERSE_CHARGE_OFF, $settings->reverseChargeTaxFree);
         static::assertSame([3, 4], EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxIds' => '3, 4'])->reverseChargeTaxIds);
         static::assertSame(EInvoiceSettings::REVERSE_CHARGE_EU, EInvoiceSettings::fromConfig(['nuevo5EInvoiceReverseChargeTaxFree' => 'eu'])->reverseChargeTaxFree);
+    }
+
+    public function testCreditorIdFromConfig(): void
+    {
+        static::assertSame(SampleInvoices::CREDITOR_ID, EInvoiceSettings::fromConfig([
+            'nuevo5EInvoiceCreditorId' => ' de98 zzz0 9999 9999 99 ',
+            'sepaSellerId' => 'DE00ZZZ00000000000',
+        ])->creditorId);
+        static::assertSame(SampleInvoices::CREDITOR_ID, EInvoiceSettings::fromConfig(['sepaSellerId' => 'DE98ZZZ09999999999'])->creditorId, 'empty: SEPA configuration of the core');
+        static::assertSame('', EInvoiceSettings::fromConfig([])->creditorId);
+    }
+
+    /**
+     * Code from the free text field of the payment method; empty or unknown: the default of the payment method of the
+     * core, otherwise SEPA credit transfer (58)
+     */
+    public function testCodeOfTheFreeTextFieldOfThePaymentMethod(): void
+    {
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf('59'));
+        static::assertSame(PaymentMeans::MUTUALLY_DEFINED, PaymentMeansResolver::codeOf(' zzz '));
+        static::assertSame(PaymentMeans::IN_CASH, PaymentMeansResolver::codeOf(10));
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, PaymentMeansResolver::codeOf('68', 'sepa'), 'the field wins over the default');
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf('', 'SwagPaymentPayPalUnified'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf('48'), 'card payments are not supported');
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(['59']));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf(null, 'sepa'));
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, PaymentMeansResolver::codeOf('', 'debit'));
+        static::assertSame(PaymentMeans::IN_CASH, PaymentMeansResolver::codeOf('48', 'cash'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null, 'prepayment'));
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, PaymentMeansResolver::codeOf(null, 'invoice'));
+        foreach (PaymentMeansResolver::DEFAULT_CODES as $code) {
+            static::assertContains($code, PaymentMeans::SUPPORTED);
+        }
+    }
+
+    public function testPaymentMeansOfTheDocument(): void
+    {
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $this->map()->paymentMeans->code, 'default without resolver');
+
+        $directDebit = SampleInvoices::directDebit();
+        $invoice = $this->map(document: ['paymentMeans' => $directDebit]);
+
+        static::assertSame($directDebit, $invoice->paymentMeans);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
     }
 
     /**

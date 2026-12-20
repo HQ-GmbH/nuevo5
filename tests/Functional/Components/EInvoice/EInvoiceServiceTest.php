@@ -22,12 +22,16 @@ use Atgp\FacturX\Reader;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
+use Enlight_Event_EventArgs;
+use Enlight_Event_EventManager;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\Components\EInvoice\CiiWriter;
 use Nuevo5\Components\EInvoice\EInvoiceResult;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Nuevo5\Components\EInvoice\Invoice;
+use Nuevo5\Components\EInvoice\PaymentMeans;
+use Nuevo5\Components\EInvoice\PaymentMeansResolver;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -47,6 +51,13 @@ class EInvoiceServiceTest extends TestCase
     use DatabaseTransactionBehaviour;
 
     private const ORDER_ID = 15;
+
+    /**
+     * Fictitious test data with correct check digits (no real account or creditor)
+     */
+    private const DEBTOR_IBAN = 'DE02120300000000202051';
+
+    private const CREDITOR_ID = 'DE98ZZZ09999999999';
 
     /**
      * @var list<string>
@@ -299,6 +310,192 @@ class EInvoiceServiceTest extends TestCase
         static::assertStringContainsString('Steuerschuldnerschaft des Leistungsempfängers', $this->previewHtml());
     }
 
+    public function testInvoicePaymentIsSepaCreditTransferWithPaymentMethodName(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('invoice');
+
+        $xpath = $this->xpath($this->createdXml($this->createInvoice()));
+
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertSame('Rechnung', $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information)'));
+        static::assertSame('DE89370400440532013000', $xpath->evaluate('string(//ram:PayeePartyCreditorFinancialAccount/ram:IBANID)'));
+    }
+
+    public function testSepaDirectDebitWithMandateCreditorAndDebitedAccount(): void
+    {
+        $this->configure(['nuevo5EInvoiceCreditorId' => self::CREDITOR_ID]);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa', self::DEBTOR_IBAN);
+
+        $xml = $this->createdXml($this->createInvoice());
+        $xpath = $this->xpath($xml);
+
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        $orderNumber = (string) $this->connection()->fetchOne('SELECT ordernumber FROM s_order WHERE id = ?', [self::ORDER_ID]);
+        static::assertSame($orderNumber, $xpath->evaluate('string(//ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID)'), 'mandate reference = order number, as in the SEPA mandate of the core');
+        static::assertSame(self::CREDITOR_ID, $xpath->evaluate('string(//ram:ApplicableHeaderTradeSettlement/ram:CreditorReferenceID)'));
+        static::assertSame(self::DEBTOR_IBAN, $xpath->evaluate('string(//ram:PayerPartyDebtorFinancialAccount/ram:IBANID)'));
+        static::assertSame(0.0, $xpath->evaluate('count(//ram:PayeePartyCreditorFinancialAccount)'));
+
+        $this->exportSample('order-' . self::ORDER_ID . '-direct-debit.xml', $xml);
+    }
+
+    public function testSepaDirectDebitInTheZugferdPdf(): void
+    {
+        // Creditor identifier from the SEPA configuration of the core, IBAN with spaces from the payment data of the customer
+        $this->configure(['nuevo5EInvoiceZugferdPdf' => true, 'sepaSellerId' => self::CREDITOR_ID]);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa', '', 'DE02 1203 0000 0000 2020 51');
+
+        $hash = $this->createInvoice();
+        $eInvoice = $this->service()->findByHash($hash);
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceService::PDF_ZUGFERD, $eInvoice['pdf'], implode(' ', $eInvoice['messages']));
+        $xml = $this->createdXml($hash);
+        $xpath = $this->xpath($xml);
+
+        static::assertSame(Invoice::FORMAT_EN16931, $eInvoice['format']);
+        static::assertSame(self::CREDITOR_ID, $xpath->evaluate('string(//ram:CreditorReferenceID)'));
+        static::assertSame(self::DEBTOR_IBAN, $xpath->evaluate('string(//ram:PayerPartyDebtorFinancialAccount/ram:IBANID)'));
+
+        $this->exportSample('order-' . self::ORDER_ID . '-zugferd-direct-debit.xml', $xml);
+        $this->exportSample('order-' . self::ORDER_ID . '-zugferd-direct-debit.pdf', $this->privateFiles()->read(EInvoiceService::pdfPath($hash)));
+    }
+
+    public function testSepaDirectDebitWithoutIbanIsReportedWithoutPersonalData(): void
+    {
+        $this->configure(['nuevo5EInvoiceCreditorId' => '']);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa');
+
+        $eInvoice = $this->service()->findByHash($this->createInvoice());
+
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_FAILED, $eInvoice['status']);
+        $messages = implode("\n", $eInvoice['messages']);
+        static::assertStringContainsString('BT-90', $messages);
+        static::assertStringContainsString('BT-91', $messages);
+    }
+
+    public function testCancellationOfADirectDebitIsACreditTransfer(): void
+    {
+        $this->configure(['nuevo5EInvoiceCreditorId' => self::CREDITOR_ID]);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa', self::DEBTOR_IBAN);
+        $invoice = $this->service()->findByHash($this->createInvoice());
+        static::assertNotNull($invoice);
+
+        $xml = $this->createdXml($this->createDocument(4, ['bid' => $invoice['number']]));
+        $xpath = $this->xpath($xml);
+
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
+    }
+
+    /**
+     * Empty free text field (e.g. after the demo data emptied s_core_paymentmeans_attributes): default of the payment
+     * method; a value in the field wins
+     */
+    public function testEmptyFreeTextFieldMeansTheDefaultOfThePaymentMethod(): void
+    {
+        $this->configure(['nuevo5EInvoiceCreditorId' => self::CREDITOR_ID]);
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('sepa', self::DEBTOR_IBAN);
+        $paymentId = (int) $this->connection()->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'sepa'");
+        $this->connection()->executeStatement('DELETE FROM s_core_paymentmeans_attributes WHERE paymentmeanID = ?', [$paymentId]);
+
+        $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+
+        $this->connection()->insert('s_core_paymentmeans_attributes', ['paymentmeanID' => $paymentId, PaymentMeansResolver::ATTRIBUTE => '']);
+        $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::SEPA_DIRECT_DEBIT, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+
+        $this->connection()->update('s_core_paymentmeans_attributes', [PaymentMeansResolver::ATTRIBUTE => PaymentMeans::SEPA_CREDIT_TRANSFER], ['paymentmeanID' => $paymentId]);
+        $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::SEPA_CREDIT_TRANSFER, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertStringNotContainsString(self::DEBTOR_IBAN, $xml);
+    }
+
+    public function testCashOnDelivery(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('cash');
+
+        $xml = $this->createdXml($this->createInvoice());
+
+        static::assertSame(PaymentMeans::IN_CASH, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        $this->exportSample('order-' . self::ORDER_ID . '-cash.xml', $xml);
+    }
+
+    public function testPaymentMethodOfAPluginByFreeTextFieldAndEvent(): void
+    {
+        $this->connection()->insert('s_core_paymentmeans', [
+            'name' => 'nuevo5_test_online',
+            'description' => 'Online-Zahlungsdienst',
+            'template' => '',
+            'class' => '',
+            '`table`' => '',
+            'hide' => 0,
+            'additionaldescription' => '',
+            'surchargestring' => '',
+            'position' => 99,
+            'active' => 1,
+            'esdactive' => 0,
+            'embediframe' => '',
+            'hideprospect' => 0,
+        ]);
+        // As a plugin would do at its installation: code in the free text field of its payment method
+        $this->connection()->insert('s_core_paymentmeans_attributes', [
+            'paymentmeanID' => (int) $this->connection()->lastInsertId(),
+            PaymentMeansResolver::ATTRIBUTE => PaymentMeans::ONLINE_PAYMENT_SERVICE,
+        ]);
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        $this->setPayment('nuevo5_test_online');
+
+        $xml = $this->createdXml($this->createInvoice());
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertSame('Online-Zahlungsdienst', $this->xpath($xml)->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information)'));
+        $this->exportSample('order-' . self::ORDER_ID . '-online-payment.xml', $xml);
+
+        $calls = [];
+        $listener = static function (Enlight_Event_EventArgs $args) use (&$calls): array {
+            $data = $args->getReturn();
+            static::assertIsArray($data);
+            $calls[] = ['payment' => $args->get('payment'), 'creditNote' => $args->get('creditNote')];
+            $data['code'] = PaymentMeans::MUTUALLY_DEFINED;
+            $data['text'] = 'Zahlung über Plugin';
+
+            return $data;
+        };
+        $events = $this->getContainer()->get('events');
+        static::assertInstanceOf(Enlight_Event_EventManager::class, $events);
+        $events->addListener(PaymentMeansResolver::EVENT, $listener);
+        try {
+            $xml = $this->createdXml($this->createInvoice());
+        } finally {
+            foreach ($events->getListeners(PaymentMeansResolver::EVENT) as $handler) {
+                if ($handler->getListener() === $listener) {
+                    $events->removeListener($handler);
+                }
+            }
+        }
+
+        static::assertCount(1, $calls);
+        static::assertIsArray($calls[0]['payment']);
+        static::assertSame('nuevo5_test_online', $calls[0]['payment']['name']);
+        static::assertSame(PaymentMeans::ONLINE_PAYMENT_SERVICE, $calls[0]['payment']['e_invoice_payment_means']);
+        static::assertFalse($calls[0]['creditNote']);
+        $xpath = $this->xpath($xml);
+        static::assertSame(PaymentMeans::MUTUALLY_DEFINED, $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode)'));
+        static::assertSame('Zahlung über Plugin', $xpath->evaluate('string(//ram:SpecifiedTradeSettlementPaymentMeans/ram:Information)'));
+        $this->exportSample('order-' . self::ORDER_ID . '-mutually-defined.xml', $xml);
+    }
+
     public function testMissingSettingsAreReported(): void
     {
         $this->configure(['nuevo5EInvoiceIban' => '', 'nuevo5EInvoiceContactPhone' => '']);
@@ -364,6 +561,8 @@ class EInvoiceServiceTest extends TestCase
             'nuevo5EInvoiceZugferdPdf' => false,
             'nuevo5EInvoiceReverseChargeTaxIds' => [],
             'nuevo5EInvoiceReverseChargeTaxFree' => 'off',
+            'nuevo5EInvoiceCreditorId' => '',
+            'sepaSellerId' => '',
         ];
         foreach ($values as $name => $value) {
             $elementId = $this->connection()->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
@@ -384,6 +583,50 @@ class EInvoiceServiceTest extends TestCase
             "UPDATE s_order SET language = 1, subshopID = 1, taxfree = 0, currency = 'EUR', currencyFactor = 1, cleared = 17 WHERE id = ?",
             [self::ORDER_ID]
         );
+    }
+
+    /**
+     * Sets the payment method of the order and, for direct debits, the payment data as the core plugin PaymentMethods
+     * stores them: IBAN of the order (s_core_payment_instance) and/or of the customer (s_core_payment_data).
+     */
+    private function setPayment(string $name, string $orderIban = '', string $customerIban = ''): void
+    {
+        $paymentId = (int) $this->connection()->fetchOne('SELECT id FROM s_core_paymentmeans WHERE name = ?', [$name]);
+        static::assertGreaterThan(0, $paymentId, $name);
+        $customerId = (int) $this->connection()->fetchOne('SELECT userID FROM s_order WHERE id = ?', [self::ORDER_ID]);
+        $this->connection()->executeStatement('UPDATE s_order SET paymentID = ? WHERE id = ?', [$paymentId, self::ORDER_ID]);
+        $this->connection()->executeStatement('DELETE FROM s_core_payment_instance WHERE order_id = ?', [self::ORDER_ID]);
+        $this->connection()->executeStatement('DELETE FROM s_core_payment_data WHERE user_id = ? AND payment_mean_id = ?', [$customerId, $paymentId]);
+        if ($orderIban !== '') {
+            $this->connection()->insert('s_core_payment_instance', [
+                'payment_mean_id' => $paymentId,
+                'order_id' => self::ORDER_ID,
+                'user_id' => $customerId,
+                'iban' => $orderIban,
+                'created_at' => '2027-01-10',
+            ]);
+        }
+        if ($customerIban !== '') {
+            $this->connection()->insert('s_core_payment_data', [
+                'payment_mean_id' => $paymentId,
+                'user_id' => $customerId,
+                'iban' => $customerIban,
+                'created_at' => '2027-01-10',
+            ]);
+        }
+    }
+
+    /**
+     * XML of a created e-invoice; fails with the messages otherwise
+     */
+    private function createdXml(string $hash): string
+    {
+        $eInvoice = $this->service()->findByHash($hash);
+        static::assertNotNull($eInvoice);
+        static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+        static::assertNotNull($eInvoice['file']);
+
+        return $this->privateFiles()->read($eInvoice['file']);
     }
 
     private function createInvoice(): string

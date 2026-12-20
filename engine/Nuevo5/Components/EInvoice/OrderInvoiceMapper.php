@@ -75,7 +75,8 @@ class OrderInvoiceMapper
      * @param array<mixed>       $document  "typeKey", "number", "date" and optionally "deliveryDate", "comment",
      *                                      "shippingIncluded", "precedingInvoiceNumber", "precedingInvoiceDate",
      *                                      "buyerReference", "baseCurrency" (default currency of the shop, the
-     *                                      reference of s_order.currencyFactor; default EUR)
+     *                                      reference of s_order.currencyFactor; default EUR), "paymentMeans"
+     *                                      (PaymentMeans from PaymentMeansResolver; default SEPA credit transfer)
      */
     public function map(
         array $order,
@@ -150,6 +151,7 @@ class OrderInvoiceMapper
         $paid = !$creditNote && (int) ($order['cleared'] ?? 0) === self::PAYMENT_STATUS_COMPLETELY_PAID;
         $baseCurrency = strtoupper(self::text($document['baseCurrency'] ?? self::TAX_CURRENCY));
         $currencyFactor = (float) ($order['currencyFactor'] ?? 0);
+        $paymentMeans = $document['paymentMeans'] ?? null;
 
         $seller = new Party(
             name: $settings->sellerName,
@@ -199,6 +201,7 @@ class OrderInvoiceMapper
             taxCurrencyFactor: $currency !== self::TAX_CURRENCY && $baseCurrency === self::TAX_CURRENCY && $currencyFactor > 0 ? $currencyFactor : 0.0,
             paidCents: $paid ? $expectedPayable : 0,
             cancellation: $cancellation,
+            paymentMeans: $paymentMeans instanceof PaymentMeans ? $paymentMeans : new PaymentMeans(),
         );
     }
 

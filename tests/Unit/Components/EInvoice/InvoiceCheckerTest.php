@@ -23,6 +23,7 @@ use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceChecker;
 use Nuevo5\Components\EInvoice\InvoiceLine;
 use Nuevo5\Components\EInvoice\Party;
+use Nuevo5\Components\EInvoice\PaymentMeans;
 use Nuevo5\Components\EInvoice\TaxCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -181,12 +182,62 @@ class InvoiceCheckerTest extends TestCase
         static::assertStringContainsString('BT-111', $errors[0]);
     }
 
+    public function testDirectDebitNeedsMandateCreditorAndDebitedIban(): void
+    {
+        $errors = (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_XRECHNUNG, SampleInvoices::seller(), paymentMeans: new PaymentMeans(PaymentMeans::SEPA_DIRECT_DEBIT)));
+
+        static::assertCount(3, $errors);
+        static::assertStringContainsString('BT-89', $errors[0]);
+        static::assertStringContainsString('BT-90', $errors[1]);
+        static::assertStringContainsString('BT-91', $errors[2]);
+    }
+
+    public function testInvalidDebitedIbanIsReportedWithoutTheIban(): void
+    {
+        $iban = 'DE02120300000000202052';
+        $errors = (new InvoiceChecker())->check($this->invoice(
+            Invoice::FORMAT_XRECHNUNG,
+            SampleInvoices::seller(),
+            paymentMeans: new PaymentMeans(PaymentMeans::SEPA_DIRECT_DEBIT, '', '1', SampleInvoices::CREDITOR_ID, $iban)
+        ));
+
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('BT-91', $errors[0]);
+        static::assertStringNotContainsString($iban, $errors[0]);
+    }
+
+    public function testDirectDebitAndOtherPaymentMeansNeedNoIbanOfTheSeller(): void
+    {
+        $checker = new InvoiceChecker();
+
+        static::assertSame([], $checker->check($this->invoice(Invoice::FORMAT_XRECHNUNG, SampleInvoices::seller(), iban: '', paymentMeans: SampleInvoices::directDebit())));
+        static::assertSame([], $checker->check($this->invoice(Invoice::FORMAT_XRECHNUNG, SampleInvoices::seller(), iban: '', paymentMeans: new PaymentMeans(PaymentMeans::ONLINE_PAYMENT_SERVICE))));
+        static::assertSame([], $checker->check($this->invoice(Invoice::FORMAT_XRECHNUNG, SampleInvoices::seller(), iban: 'invalid', paymentMeans: new PaymentMeans(PaymentMeans::IN_CASH))));
+
+        $errors = $checker->check($this->invoice(Invoice::FORMAT_XRECHNUNG, SampleInvoices::seller(), iban: '', paymentMeans: new PaymentMeans(PaymentMeans::CREDIT_TRANSFER)));
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('IBAN fehlt', $errors[0]);
+    }
+
+    /**
+     * Card payments need the card number (BG-18), which the shop does not have
+     */
+    public function testUnsupportedPaymentMeansCodeIsReported(): void
+    {
+        $errors = (new InvoiceChecker())->check($this->invoice(Invoice::FORMAT_EN16931, SampleInvoices::seller(), paymentMeans: new PaymentMeans('48')));
+
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('„48“', $errors[0]);
+        static::assertStringContainsString('BT-81', $errors[0]);
+    }
+
     private function invoice(
         string $format,
         Party $seller,
         string $iban = SampleInvoices::IBAN,
         string $buyerReference = '1',
-        ?int $expected = null
+        ?int $expected = null,
+        ?PaymentMeans $paymentMeans = null
     ): Invoice {
         return new Invoice(
             format: $format,
@@ -200,6 +251,7 @@ class InvoiceCheckerTest extends TestCase
             buyerReference: $buyerReference,
             iban: $iban,
             expectedPayableCents: $expected,
+            paymentMeans: $paymentMeans ?? new PaymentMeans(),
         );
     }
 }

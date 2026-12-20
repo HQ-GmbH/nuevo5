@@ -38,6 +38,12 @@ final class EInvoiceSettings
     public const REVERSE_CHARGE_MODES = [self::REVERSE_CHARGE_OFF, self::REVERSE_CHARGE_DOMESTIC, self::REVERSE_CHARGE_EU, self::REVERSE_CHARGE_ALL];
 
     /**
+     * Setting of the core plugin PaymentMethods (SEPA): creditor identifier, used for BT-90 if the e-invoice setting
+     * "nuevo5EInvoiceCreditorId" is empty
+     */
+    public const SEPA_CREDITOR_ID_ELEMENT = 'sepaSellerId';
+
+    /**
      * Names of the settings in s_core_config_elements, by property.
      */
     public const ELEMENTS = [
@@ -66,6 +72,7 @@ final class EInvoiceSettings
         'reverseChargeTaxIds' => 'nuevo5EInvoiceReverseChargeTaxIds',
         'reverseChargeTaxFree' => 'nuevo5EInvoiceReverseChargeTaxFree',
         'reasonReverseCharge' => 'nuevo5EInvoiceReasonReverseCharge',
+        'creditorId' => 'nuevo5EInvoiceCreditorId',
     ];
 
     /**
@@ -100,6 +107,8 @@ final class EInvoiceSettings
         public readonly string $reverseChargeTaxFree = self::REVERSE_CHARGE_OFF,
         // BT-120 for category AE; section 14a (5) UStG requires "Steuerschuldnerschaft des Leistungsempfängers"
         public readonly string $reasonReverseCharge = '',
+        // BT-90 for SEPA direct debit: SEPA creditor identifier (Gläubiger-Identifikationsnummer)
+        public readonly string $creditorId = '',
     ) {
     }
 
@@ -149,6 +158,9 @@ final class EInvoiceSettings
             reverseChargeTaxIds: $taxIds,
             reverseChargeTaxFree: \in_array($reverseChargeTaxFree, self::REVERSE_CHARGE_MODES, true) ? $reverseChargeTaxFree : self::REVERSE_CHARGE_OFF,
             reasonReverseCharge: $text('reasonReverseCharge'),
+            creditorId: strtoupper(str_replace(' ', '', $text('creditorId') !== ''
+                ? $text('creditorId')
+                : (\is_scalar($values[self::SEPA_CREDITOR_ID_ELEMENT] ?? null) ? trim((string) $values[self::SEPA_CREDITOR_ID_ELEMENT]) : ''))),
         );
     }
 }

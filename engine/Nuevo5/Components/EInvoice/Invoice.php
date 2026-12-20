@@ -80,7 +80,7 @@ final class Invoice
         public readonly ?DateTimeImmutable $precedingInvoiceDate = null,
         // BG-13: deliver-to address
         public readonly ?Party $deliverTo = null,
-        // BT-84, BT-86, BT-85: account for the credit transfer (payment means 58, SEPA credit transfer)
+        // BT-84, BT-86, BT-85: account of the seller for credit transfers (payment means 30 and 58)
         public readonly string $iban = '',
         public readonly string $bic = '',
         public readonly string $accountName = '',
@@ -102,6 +102,8 @@ final class Invoice
         // Cancellation invoice (Stornorechnung) of the shop: written as credit note (381) and needs the invoice it
         // cancels (BT-25)
         public readonly bool $cancellation = false,
+        // BG-16: payment means type code (BT-81) and, for SEPA direct debit, the data of BG-19
+        public readonly PaymentMeans $paymentMeans = new PaymentMeans(),
     ) {
     }
 }
