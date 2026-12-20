@@ -1,6 +1,6 @@
 # Systemanforderungen
 
-Stand: 17.12.2026 (nginx: `var/` sperren). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
+Stand: 20.12.2026 (Erweiterungen `xmlreader` und `xmlwriter`). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
 
 Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Web-Installer, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
 
@@ -11,7 +11,7 @@ Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/S
 | Anforderung | Wert |
 |---|---|
 | PHP-Version | 8.3, 8.4 oder 8.5 (empfohlen: 8.4); PHP 7.4 bis 8.2 werden nicht unterstützt |
-| Erweiterungen | `ctype`, `curl` (ab 7.0.0), `date`, `dom`, `fileinfo`, `filter`, `ftp`, `gd` (ab 2.0.0, mit JPEG- und FreeType-Unterstützung), `hash`, `iconv`, `intl`, `json`, `libxml` (ab 2.6.26), `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `session`, `simplexml`, `xml`, `zip`, `zlib` |
+| Erweiterungen | `ctype`, `curl` (ab 7.0.0), `date`, `dom`, `fileinfo`, `filter`, `ftp`, `gd` (ab 2.0.0, mit JPEG- und FreeType-Unterstützung), `hash`, `iconv`, `intl`, `json`, `libxml` (ab 2.6.26), `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `session`, `simplexml`, `xml`, `xmlreader`, `xmlwriter` (seit 20.12.2026 für den Artikel-Import und -Export mit PhpSpreadsheet), `zip`, `zlib` |
 | `memory_limit` | mindestens 256M |
 | `max_execution_time` | mindestens 30 Sekunden |
 | `upload_max_filesize` / `post_max_size` | mindestens 6M / 8M |

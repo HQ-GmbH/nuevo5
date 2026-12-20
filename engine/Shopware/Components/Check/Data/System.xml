@@ -62,6 +62,12 @@
         <name>simplexml</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>
+        <name>xmlreader</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
+        <name>xmlwriter</name><group>extension</group><required>1</required>
+    </requirement>
+    <requirement>
         <name>fileinfo</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>

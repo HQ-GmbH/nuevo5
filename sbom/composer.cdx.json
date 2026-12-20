@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:c62977cd-23a9-56b5-93ba-94befc417791",
+    "serialNumber": "urn:uuid:263e00ed-a69d-5a7f-a406-2482dc376859",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "159c83183e4eaa2ad2ce9621b54eea11"
+                "value": "8c079134d12699e28d185b71f8c36c65"
             },
             {
                 "name": "scope",
@@ -207,6 +207,27 @@
                     "type": "vcs",
                     "url": "https://github.com/cocur/slugify.git",
                     "comment": "reference 63c4ca114ad5369422c9ca7b1db1cf337f2166e5"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/composer/pcre@3.3.2",
+            "name": "composer/pcre",
+            "version": "3.3.2",
+            "purl": "pkg:composer/composer/pcre@3.3.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/composer/pcre.git",
+                    "comment": "reference b2bed4734f0cc156ee1fe9c0da2550420d99a21e"
                 }
             ]
         },
@@ -1171,6 +1192,77 @@
         },
         {
             "type": "library",
+            "bom-ref": "pkg:composer/maennchen/zipstream-php@3.2.2",
+            "name": "maennchen/zipstream-php",
+            "version": "3.2.2",
+            "purl": "pkg:composer/maennchen/zipstream-php@3.2.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/maennchen/ZipStream-PHP.git",
+                    "comment": "reference 77bebeb4c6c340bb3c11c843b2cffd8bbfde4d5e"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/markbaker/complex@3.0.2",
+            "name": "markbaker/complex",
+            "version": "3.0.2",
+            "purl": "pkg:composer/markbaker/complex@3.0.2",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/MarkBaker/PHPComplex.git",
+                    "comment": "reference 95c56caa1cf5c766ad6d65b6344b807c1e8405b9"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/MarkBaker/PHPComplex"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/markbaker/matrix@3.0.1",
+            "name": "markbaker/matrix",
+            "version": "3.0.1",
+            "purl": "pkg:composer/markbaker/matrix@3.0.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/MarkBaker/PHPMatrix.git",
+                    "comment": "reference 728434227fe21be27ff6d86621a1b13107a2562c"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/MarkBaker/PHPMatrix"
+                }
+            ]
+        },
+        {
+            "type": "library",
             "bom-ref": "pkg:composer/masterminds/html5@2.13.0",
             "name": "masterminds/html5",
             "version": "2.13.0",
@@ -1308,6 +1400,56 @@
                     "type": "vcs",
                     "url": "https://github.com/nikic/PHP-Parser.git",
                     "comment": "reference 95d3450d7b8421795182fb4e310aa3c949423fa7"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/phpoffice/phpspreadsheet@5.13.0",
+            "name": "phpoffice/phpspreadsheet",
+            "version": "5.13.0",
+            "purl": "pkg:composer/phpoffice/phpspreadsheet@5.13.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/PHPOffice/PhpSpreadsheet.git",
+                    "comment": "reference 5b1987f100a008392e774da82413fb08c9ff13dd"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/PHPOffice/PhpSpreadsheet"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/phpoffice/wmf@0.2.1",
+            "name": "phpoffice/wmf",
+            "version": "0.2.1",
+            "purl": "pkg:composer/phpoffice/wmf@0.2.1",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/PHPOffice/WMF.git",
+                    "comment": "reference d1eafbab74509ee2adfcdda3888737cd8d349820"
+                },
+                {
+                    "type": "website",
+                    "url": "https://phpoffice.github.io/WMF/"
                 }
             ]
         },
@@ -1496,6 +1638,27 @@
                 {
                     "type": "website",
                     "url": "https://github.com/php-fig/log"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/psr/simple-cache@3.0.0",
+            "name": "psr/simple-cache",
+            "version": "3.0.0",
+            "purl": "pkg:composer/psr/simple-cache@3.0.0",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/php-fig/simple-cache.git",
+                    "comment": "reference 764e0b3939f5ca87cb904f570ef9be2d78a07865"
                 }
             ]
         },
