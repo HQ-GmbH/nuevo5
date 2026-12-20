@@ -117,6 +117,9 @@ final class ArticleExporter
             }
         }
         $configurator = \in_array('configurator', $names, true) ? (new ImportConfigurator($this->connection))->variantOptions(array_keys($records)) : [];
+        $properties = array_intersect(['propertyGroup', 'properties'], $names) !== []
+            ? (new ImportProperties($this->connection))->current(array_values(array_unique(array_map(static fn (array $record): int => (int) $record['articleID'], $records))))
+            : [];
         $withPrices = array_filter($names, static fn (string $name): bool => ($fields[$name]['group'] ?? null) === ArticleTableFields::GROUP_PRICE) !== [];
 
         $rows = [];
@@ -134,6 +137,8 @@ final class ArticleExporter
                     isset(self::COLUMNS[$name]) => self::typed($record[self::COLUMNS[$name][0]], self::COLUMNS[$name][1]),
                     $name === 'categories' => $categories[(int) $record['articleID']] ?? null,
                     $name === 'configurator' => ImportConfigurator::format($configurator[$variantId] ?? []),
+                    $name === 'propertyGroup' => $properties[(int) $record['articleID']]['group'] ?? null,
+                    $name === 'properties' => ImportProperties::format(array_map(static fn (array $value): array => ['option' => $value['option'], 'value' => $value['value']], $properties[(int) $record['articleID']]['values'] ?? [])),
                     str_starts_with($name, ArticleTableFields::PRICE_PREFIX) => $prices[(string) $field['customerGroup']] ?? null,
                     str_starts_with($name, ArticleTableFields::PSEUDO_PRICE_PREFIX) => $prices[(string) $field['customerGroup']][0]['pseudoPrice'] ?? null,
                     isset($attributes[$name]) => $values[(string) $attributes[$name]['name']] ?? null,

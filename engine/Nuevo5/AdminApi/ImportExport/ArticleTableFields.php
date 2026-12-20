@@ -33,7 +33,7 @@ use Nuevo5\AdminApi\Form\ConfigFieldMapper;
  *
  * Types: text, html, boolean, integer, number, date, datetime, select (free text fields), ids (category ids),
  * supplier (manufacturer by name), tax (tax rate in percent), prices, options (configurator options,
- * {@see ImportConfigurator}).
+ * {@see ImportConfigurator}), properties (values of properties, {@see ImportProperties}).
  *
  * Variants (second stage, 20.12.2026): "mainNumber" is the number of the main variant of the article; a row with an
  * unknown number and the number of an existing (or earlier created) main variant creates a further variant of that
@@ -82,6 +82,8 @@ final class ArticleTableFields
         'keywords' => ['group' => self::GROUP_ARTICLE, 'type' => 'text', 'clear' => true],
         'metaTitle' => ['group' => self::GROUP_ARTICLE, 'type' => 'text', 'clear' => true],
         'categories' => ['group' => self::GROUP_ARTICLE, 'type' => 'ids', 'clear' => true],
+        'propertyGroup' => ['group' => self::GROUP_ARTICLE, 'type' => 'text'],
+        'properties' => ['group' => self::GROUP_ARTICLE, 'type' => 'properties', 'clear' => true],
         'variantActive' => ['group' => self::GROUP_VARIANT, 'type' => 'boolean'],
         'inStock' => ['group' => self::GROUP_VARIANT, 'type' => 'integer'],
         'stockMin' => ['group' => self::GROUP_VARIANT, 'type' => 'integer'],

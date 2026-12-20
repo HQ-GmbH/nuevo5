@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\ImportExport\ArticleTableFields;
 use Nuevo5\AdminApi\ImportExport\ImportConfigurator;
 use Nuevo5\AdminApi\ImportExport\ImportExportFiles;
 use Nuevo5\AdminApi\ImportExport\ImportExportSettings;
+use Nuevo5\AdminApi\ImportExport\ImportProperties;
 use Nuevo5\AdminApi\ImportExport\ImportTemplates;
 use Nuevo5\AdminApi\ImportExport\TableException;
 use Nuevo5\AdminApi\ImportExport\TableFormula;
@@ -290,6 +291,24 @@ class ArticleImportExportTest extends TestCase
         static::assertSame(ImportConfigurator::key($options), ImportConfigurator::key([['group' => 'GRÖßE', 'option' => 'xl'], ['group' => 'farbe', 'option' => 'ROT']]), 'order and case do not matter');
         static::assertNotSame(ImportConfigurator::key($options), ImportConfigurator::key([['group' => 'Farbe', 'option' => 'Rot'], ['group' => 'Größe', 'option' => 'L']]));
         static::assertSame(['farbe', 'größe'], ImportConfigurator::groupKeys([['group' => 'Größe', 'option' => 'XL'], ['group' => 'Farbe', 'option' => 'Rot']]));
+    }
+
+    public function testPropertyValuesOfACell(): void
+    {
+        $values = [['option' => 'Farbe', 'value' => 'Rot'], ['option' => 'Farbe', 'value' => 'Blau'], ['option' => 'Material', 'value' => 'Baumwolle']];
+        static::assertSame(['values' => $values], ImportProperties::parse('Farbe: Rot| Farbe : Blau|Material:Baumwolle|farbe: ROT'), 'the same value twice is one value');
+        static::assertSame('Farbe: Rot|Farbe: Blau|Material: Baumwolle', ImportProperties::format($values));
+        static::assertNull(ImportProperties::format([]));
+        static::assertSame(['values' => [['option' => 'Inhalt', 'value' => '0,5 l: Flasche']]], ImportProperties::parse('Inhalt: 0,5 l: Flasche'));
+        foreach (['Rot', 'Farbe:', ': Rot', 'Farbe: Rot|'] as $cell) {
+            static::assertSame(['error' => 'properties'], ImportProperties::parse($cell), $cell);
+        }
+        static::assertSame(['error' => 'length'], ImportProperties::parse('Farbe: ' . str_repeat('x', 256)));
+        static::assertSame(ImportProperties::key($values), ImportProperties::key([['option' => 'material', 'value' => 'BAUMWOLLE'], ['option' => 'Farbe', 'value' => 'blau'], ['option' => 'Farbe', 'value' => 'Rot']]));
+
+        $fields = ArticleTableFields::all([], []);
+        static::assertSame(['group' => 'article', 'type' => 'properties', 'clear' => true, 'create' => false], $fields['properties']);
+        static::assertSame(['group' => 'article', 'type' => 'text', 'clear' => false, 'create' => false], $fields['propertyGroup']);
     }
 
     public function testVariantFieldsOnlyWhenCreating(): void

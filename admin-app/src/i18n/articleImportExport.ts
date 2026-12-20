@@ -168,6 +168,8 @@ const de = {
       configurator_change: 'Optionen bestehender Varianten werden nicht geändert (Artikelseite)',
       main_number: 'Variante gehört zu einem anderen Artikel',
       variant_article: 'Artikelfelder in der Zeile einer neuen Variante werden nicht übernommen',
+      properties: 'Eigenschaften im Format „Farbe: Rot{\'|\'}Farbe: Blau{\'|\'}Material: Baumwolle“',
+      property_group_unknown: 'Eigenschaftengruppe nicht gefunden (zuerst in der Eigenschaftenverwaltung anlegen)',
     },
     types: {
       text: 'Text.',
@@ -179,6 +181,7 @@ const de = {
       datetime: 'Datum mit Uhrzeit: TT.MM.JJJJ HH:MM.',
       select: 'Wert einer der Auswahlmöglichkeiten.',
       options: 'Optionen: Gruppe: Option, getrennt durch {\'|\'}.',
+      properties: 'Eigenschaften: Eigenschaft: Wert, getrennt durch {\'|\'}.',
     },
     groups: { key: 'Schlüssel', article: 'Artikel', variant: 'Variante', price: 'Preise', legal: 'Rechtliche Angaben', attribute: 'Freitextfelder' },
     fields: {
@@ -194,6 +197,8 @@ const de = {
       descriptionLong: { label: 'Beschreibung', help: 'Beschreibung auf der Artikelseite, HTML erlaubt.' },
       keywords: { label: 'Keywords', help: 'Suchbegriffe, durch Komma getrennt.' },
       metaTitle: { label: 'Meta-Titel', help: 'Titel für Suchmaschinen.' },
+      propertyGroup: { label: 'Eigenschaftengruppe', help: 'Name der Eigenschaftengruppe (Eigenschaftenverwaltung). Sie muss schon bestehen. Gilt für den ganzen Artikel.' },
+      properties: { label: 'Eigenschaften', help: 'Werte der Eigenschaften, z. B. „Farbe: Rot{\'|\'}Farbe: Blau{\'|\'}Material: Baumwolle“ (mehrere Werte: Eigenschaft wiederholen). Ersetzt alle Werte des Artikels; fehlende Eigenschaften und Werte werden in der Gruppe angelegt.' },
       categories: { label: 'Kategorien', help: 'IDs der Kategorien, getrennt durch {\'|\'} (z. B. 5{\'|\'}12). Fehlende werden zugeordnet, nicht genannte entfernt.' },
       variantActive: { label: 'Variante aktiv', help: 'Ob diese Variante bestellbar ist: 1 oder 0.' },
       inStock: { label: 'Lagerbestand', help: 'Bestand als ganze Zahl.' },
@@ -413,6 +418,8 @@ const en: typeof de = {
       configurator_change: 'options of existing variants are not changed (article page)',
       main_number: 'the variant belongs to another article',
       variant_article: 'article fields in the row of a new variant are not taken',
+      properties: 'properties as "Color: Red{\'|\'}Color: Blue{\'|\'}Material: Cotton"',
+      property_group_unknown: 'property group not found (create it in the property management first)',
     },
     types: {
       text: 'Text.',
@@ -424,6 +431,7 @@ const en: typeof de = {
       datetime: 'Date with time: DD.MM.YYYY HH:MM.',
       select: 'Value of one of the choices.',
       options: 'Options: group: option, separated by {\'|\'}.',
+      properties: 'Properties: property: value, separated by {\'|\'}.',
     },
     groups: { key: 'Key', article: 'Article', variant: 'Variant', price: 'Prices', legal: 'Legal information', attribute: 'Free text fields' },
     fields: {
@@ -439,6 +447,8 @@ const en: typeof de = {
       descriptionLong: { label: 'Description', help: 'Description on the article page, HTML allowed.' },
       keywords: { label: 'Keywords', help: 'Search terms separated by commas.' },
       metaTitle: { label: 'Meta title', help: 'Title for search engines.' },
+      propertyGroup: { label: 'Property group', help: 'Name of the property group (property management). It must exist. Applies to the whole article.' },
+      properties: { label: 'Properties', help: 'Values of the properties, e.g. "Color: Red{\'|\'}Color: Blue{\'|\'}Material: Cotton" (several values: repeat the property). Replaces all values of the article; missing properties and values are created in the group.' },
       categories: { label: 'Categories', help: 'Ids of the categories separated by {\'|\'} (e.g. 5{\'|\'}12). Missing ones are assigned, others removed.' },
       variantActive: { label: 'Variant active', help: 'Whether this variant can be ordered: 1 or 0.' },
       inStock: { label: 'Stock', help: 'Stock as a whole number.' },

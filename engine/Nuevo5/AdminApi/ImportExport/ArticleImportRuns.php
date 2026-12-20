@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\ImportExport;
 
-use Nuevo5\AdminApi\Article\ArticleMassEditor;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
@@ -99,7 +98,6 @@ final class ArticleImportRuns implements BackgroundRunHandler
         private readonly RunStore $store,
         private readonly ModelManager $models,
         private readonly ArticleImporter $importer,
-        private readonly ArticleMassEditor $editor,
         private readonly ImportExportFiles $files,
         private readonly ImportExportSettings $settings,
         private readonly LoggerInterface $logger,
@@ -396,7 +394,7 @@ final class ArticleImportRuns implements BackgroundRunHandler
             );
             foreach ($items as $item) {
                 try {
-                    $errors = $this->editor->restore((int) $item['variant_id'], RunStore::decode($item['backup']));
+                    $errors = $this->importer->restore((int) $item['variant_id'], RunStore::decode($item['backup']));
                 } catch (Throwable $exception) {
                     $this->logger->error('Article import: a row could not be restored.', ['run' => $runId, 'variant' => (int) $item['variant_id'], 'exception' => $exception]);
                     $errors = [['field' => '', 'code' => 'error']];

@@ -295,6 +295,78 @@ class ArticleImportExportApiTest extends TestCase
     }
 
     /**
+     * Properties (second stage): group by name, values replace those of the article, restoring brings the values
+     * before back; new articles get them when created.
+     */
+    public function testProperties(): void
+    {
+        $first = $this->createArticle('Eins', 5, 119.0);
+        $m = $this->marker;
+        $this->connection->insert('s_filter', ['name' => 'Gruppe ' . $m, 'position' => 0, 'comparable' => 1, 'sortmode' => 0]);
+        $groupId = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_filter_options', ['name' => 'Farbe ' . $m, 'filterable' => 1]);
+        $optionId = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_filter_relations', ['groupID' => $groupId, 'optionID' => $optionId, 'position' => 0]);
+        $this->connection->insert('s_filter_values', ['optionID' => $optionId, 'value' => 'Rot', 'position' => 0]);
+        $redId = (int) $this->connection->lastInsertId();
+        $this->connection->update('s_articles', ['filtergroupID' => $groupId], ['id' => $first]);
+        $this->connection->insert('s_filter_articles', ['articleID' => $first, 'valueID' => $redId]);
+
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $color = 'farbe ' . $m;
+        $lines = [
+            'number;propertyGroup;properties;name;supplier;tax;price.EK',
+            "{$m}-Eins;;{$color}: Rot|{$color}: Blau|Material {$m}: Baumwolle;;;;",
+            "{$m}-Neu;Gruppe {$m};{$color}: Grün;Neu {$m};{$m} Hersteller;19;11,90",
+            "{$m}-Fehler;Unbekannt {$m};{$color}: Grün;Fehler {$m};{$m} Hersteller;19;11,90",
+            "{$m}-Falsch;Gruppe {$m};Rot;Falsch {$m};{$m} Hersteller;19;11,90",
+        ];
+        $file = $this->decode($this->upload(implode("\r\n", $lines) . "\r\n", 'eigenschaften.csv', $cookies, $writing));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => ['backup' => true]]));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
+        static::assertSame(['new' => 1, 'change' => 1, 'error' => 2], array_filter($run['plans']));
+        $rows = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=change', $cookies))['items'];
+        static::assertSame([[
+            'field' => 'properties',
+            'before' => "Gruppe {$m} Farbe {$m}: Rot",
+            'after' => "Gruppe {$m} {$color}: Rot|{$color}: Blau|Material {$m}: Baumwolle",
+        ]], $rows[0]['changes']);
+        $errors = [];
+        foreach ($this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=error', $cookies))['items'] as $item) {
+            $errors[$item['line']] = $item['errors'];
+        }
+        static::assertSame([4 => [['field' => 'propertyGroup', 'code' => 'property_group_unknown']], 5 => [['field' => 'properties', 'code' => 'properties']]], $errors);
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['limit' => 200]));
+        static::assertSame(1, $run['counts']['changed']);
+        static::assertSame(1, $run['counts']['created']);
+        $values = fn (int $articleId): array => array_map('strval', $this->connection->fetchFirstColumn(
+            "SELECT CONCAT(o.name, ': ', v.value) FROM s_filter_articles fa JOIN s_filter_values v ON v.id = fa.valueID JOIN s_filter_options o ON o.id = v.optionID WHERE fa.articleID = ? ORDER BY o.name, v.value",
+            [$articleId]
+        ));
+        static::assertSame(["Farbe {$m}: Blau", "Farbe {$m}: Rot", "Material {$m}: Baumwolle"], $values($first), 'the spelling of the shop stays, a new property is created');
+        static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_filter_values WHERE optionID = ? AND value = ?', [$optionId, 'Rot']), 'the existing value is used');
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_filter_relations WHERE groupID = ?', [$groupId]), 'the new property belongs to the group');
+        $created = (int) $this->connection->fetchOne('SELECT articleID FROM s_articles_details WHERE ordernumber = ?', [$m . '-Neu']);
+        static::assertSame($groupId, (int) $this->connection->fetchOne('SELECT filtergroupID FROM s_articles WHERE id = ?', [$created]));
+        static::assertSame(["Farbe {$m}: Grün"], $values($created));
+
+        // Export writes group and values, restoring brings the values before back
+        $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $m . '-Eins']]], 'mainVariantsOnly' => true];
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + ['fields' => ['propertyGroup', 'properties'], 'options' => ['format' => 'csv']]));
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs/' . $export['id'] . '/step', $cookies, $writing, []));
+        $download = $this->request('GET', '/v1/articles/export/runs/' . $export['id'] . '/download', $cookies);
+        static::assertInstanceOf(BinaryFileResponse::class, $download);
+        static::assertStringContainsString("{$m}-Eins;Gruppe {$m};Farbe {$m}: ", (string) file_get_contents($download->getFile()->getPathname()));
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, []));
+        static::assertSame('restored', $run['status']);
+        static::assertSame(["Farbe {$m}: Rot"], $values($first));
+    }
+
+    /**
      * Background processing (decision of the project lead 2026-12-20): the runs are handed to the worker, the
      * browser only reads the progress; pausing takes a run out of the background.
      */

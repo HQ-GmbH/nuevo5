@@ -459,7 +459,6 @@
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\RunStore"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ArticleImporter"/>
-            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportFiles"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportSettings"/>
             <argument type="service" id="corelogger"/>
