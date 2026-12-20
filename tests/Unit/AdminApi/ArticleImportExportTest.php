@@ -440,6 +440,17 @@ class ArticleImportExportTest extends TestCase
         static::assertSame(['Artikelnummer', 'Bestand'], $template['header']);
     }
 
+    public function testCsvCellsAreQuotedOnlyWhereNeeded(): void
+    {
+        static::assertSame('Rotes Kleid', TableWriter::csvQuote('Rotes Kleid', ';'));
+        static::assertSame('Farbe: Rot|Farbe: Blau', TableWriter::csvQuote('Farbe: Rot|Farbe: Blau', ';'));
+        static::assertSame('"a;b"', TableWriter::csvQuote('a;b', ';'));
+        static::assertSame('a;b', TableWriter::csvQuote('a;b', ','));
+        static::assertSame('"Zoll ""24"""', TableWriter::csvQuote('Zoll "24"', ';'));
+        static::assertSame("\"Zeile 1\nZeile 2\"", TableWriter::csvQuote("Zeile 1\nZeile 2", ';'));
+        static::assertSame("\"a\tb\"", TableWriter::csvQuote("a\tb", "\t"));
+    }
+
     /**
      * @param callable(): mixed $work
      */

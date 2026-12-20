@@ -103,6 +103,19 @@ final class TableWriter
     }
 
     /**
+     * Encloses a cell in quotes only where needed (delimiter, quote, line break, as Excel writes); quotes inside are
+     * doubled. fputcsv() would also enclose every cell with a space.
+     */
+    public static function csvQuote(string $cell, string $delimiter): string
+    {
+        if (strpbrk($cell, $delimiter . "\"\r\n") === false) {
+            return $cell;
+        }
+
+        return '"' . str_replace('"', '""', $cell) . '"';
+    }
+
+    /**
      * @param resource                    $handle
      * @param list<string|int|float|null> $row
      */
@@ -110,10 +123,13 @@ final class TableWriter
     {
         $cells = [];
         foreach ($row as $value) {
-            $cell = self::csvCell($value, $decimal);
-            $cells[] = $encoding === 'UTF-8' ? $cell : (string) mb_convert_encoding($cell, $encoding, 'UTF-8');
+            $cells[] = self::csvQuote(self::csvCell($value, $decimal), $delimiter);
         }
-        if (fputcsv($handle, $cells, $delimiter, '"', '', "\r\n") === false) {
+        $line = implode($delimiter, $cells) . "\r\n";
+        if ($encoding !== 'UTF-8') {
+            $line = (string) mb_convert_encoding($line, $encoding, 'UTF-8');
+        }
+        if (fwrite($handle, $line) === false) {
             throw new TableException('write', 'The file cannot be written.');
         }
     }
