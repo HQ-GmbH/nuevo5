@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\ImportExport;
 
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 use Generator;
 use JsonException;
 use Nuevo5\AdminApi\Article\ArticleMassEditor;
@@ -145,7 +146,7 @@ final class ArticleExportRuns implements BackgroundRunHandler
                 $connection->executeStatement(
                     'UPDATE ' . ArticleMassEditController::ITEMS . ' SET state = ? WHERE run_id = ? AND position IN (?)',
                     [ArticleMassEditController::STATE_DONE, $runId, array_map(static fn (array $item): int => (int) $item['position'], $items)],
-                    [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER, ArrayParameterType::INTEGER]
+                    [ParameterType::INTEGER, ParameterType::INTEGER, ArrayParameterType::INTEGER]
                 );
             }
             if ($connection->fetchOne('SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND state = ? LIMIT 1', [$runId, ArticleMassEditController::STATE_OPEN]) === false) {

@@ -424,11 +424,11 @@ final class ArticleImporter
                     if ($name === 'propertyGroup') {
                         $propertyGroup = trim($parsed['value']);
                     } else {
-                        $values = ImportProperties::parse($parsed['value']);
-                        if (isset($values['error'])) {
-                            $errors[] = ['field' => $name, 'code' => $values['error']];
+                        $propertyValues = ImportProperties::parse($parsed['value']);
+                        if (isset($propertyValues['error'])) {
+                            $errors[] = ['field' => $name, 'code' => $propertyValues['error']];
                         } else {
-                            $properties = $values['values'];
+                            $properties = $propertyValues['values'];
                         }
                     }
                 }
