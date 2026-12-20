@@ -275,6 +275,21 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: guarantee notice and labels as PDF with the order confirmation (roadmap R2) -->
+        <service id="Nuevo5\Components\Legal\GuaranteeNoticeAttachment" class="Nuevo5\Components\Legal\GuaranteeNoticeAttachment" public="true">
+            <argument type="service" id="config"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service" id="shopware.pdf.html_renderer"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Legal\GuaranteeNoticeMailSubscriber" class="Nuevo5\Components\Legal\GuaranteeNoticeMailSubscriber">
+            <argument type="service" id="Nuevo5\Components\Legal\GuaranteeNoticeAttachment"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Nuevo5\Components\News\NewsProvider" class="Nuevo5\Components\News\NewsProvider" public="true">
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
             <argument type="service" id="cache"/>
