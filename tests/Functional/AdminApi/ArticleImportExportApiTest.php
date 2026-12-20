@@ -367,6 +367,84 @@ class ArticleImportExportApiTest extends TestCase
     }
 
     /**
+     * Images (second stage): media of the media manager by path or file name, order and preview image, restoring
+     * brings the images before back; addresses are refused while the basic setting is off.
+     */
+    public function testImages(): void
+    {
+        $first = $this->createArticle('Eins', 5, 119.0);
+        $m = $this->marker;
+        /** @var array<string, int> $media */
+        $media = [];
+        foreach (['a' => ['jpg', 'IMAGE', -1], 'b' => ['png', 'IMAGE', -1], 'c' => ['jpg', 'IMAGE', -1], 'doc' => ['pdf', 'PDF', -6], 'doppelt' => ['jpg', 'IMAGE', -1], 'doppelt2' => ['jpg', 'IMAGE', -1]] as $key => [$extension, $type, $album]) {
+            $name = $m . '-' . ($key === 'doppelt2' ? 'doppelt' : $key);
+            $folder = $type === 'IMAGE' ? 'image' : 'pdf';
+            $this->connection->insert('s_media', [
+                'albumID' => $album, 'name' => $name, 'description' => '', 'path' => 'media/' . $folder . '/' . $name . ($key === 'doppelt2' ? '-2' : '') . '.' . $extension,
+                'type' => $type, 'extension' => $extension, 'file_size' => 1000, 'width' => 10, 'height' => 10, 'userID' => 0, 'created' => date('Y-m-d'),
+            ]);
+            $media[$key] = (int) $this->connection->lastInsertId();
+        }
+        $resource = $this->getContainer()->get('shopware.api.article');
+        static::assertInstanceOf(ArticleResource::class, $resource);
+        $resource->update($first, ['images' => [['mediaId' => $media['a'], 'main' => 1, 'position' => 1, 'description' => 'Alt A']]]);
+        $resource->getManager()->clear();
+
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $new = ";Artikel {$m};{$m} Hersteller;19;11,90";
+        $lines = [
+            'number;images;name;supplier;tax;price.EK',
+            "{$m}-Eins;media/image/{$m}-b.png|{$m}-a.jpg;;;;",
+            "{$m}-Neu;{$m}-c.jpg" . $new,
+            "{$m}-F1;{$m}-unbekannt.jpg" . $new,
+            "{$m}-F2;https://bilder.example/{$m}.jpg" . $new,
+            "{$m}-F3;{$m}-doc.pdf" . $new,
+            "{$m}-F4;{$m}-doppelt.jpg" . $new,
+        ];
+        $file = $this->decode($this->upload(implode("\r\n", $lines) . "\r\n", 'bilder.csv', $cookies, $writing));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'options' => ['backup' => true]]));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/check', $cookies, $writing, ['limit' => 200]));
+        static::assertSame(['new' => 1, 'change' => 1, 'error' => 4], array_filter($run['plans']));
+        $rows = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=change', $cookies))['items'];
+        static::assertSame([['field' => 'images', 'before' => "media/image/{$m}-a.jpg", 'after' => "media/image/{$m}-b.png|{$m}-a.jpg"]], $rows[0]['changes']);
+        $errors = [];
+        foreach ($this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'] . '/rows?filter=error', $cookies))['items'] as $item) {
+            $errors[$item['line']] = $item['errors'];
+        }
+        static::assertSame([
+            4 => [['field' => 'images', 'code' => 'image_unknown']],
+            5 => [['field' => 'images', 'code' => 'image_url_disabled']],
+            6 => [['field' => 'images', 'code' => 'image_not_image']],
+            7 => [['field' => 'images', 'code' => 'image_ambiguous']],
+        ], $errors);
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['limit' => 200]));
+        static::assertSame(1, $run['counts']['changed']);
+        static::assertSame(1, $run['counts']['created']);
+        $images = fn (int $articleId): array => array_map(static fn (array $row): string => $row['path'] . ':' . $row['main'] . ':' . $row['description'], $this->connection->fetchAllAssociative(
+            'SELECT m.path, i.main, i.description FROM s_articles_img i JOIN s_media m ON m.id = i.media_id WHERE i.articleID = ? AND i.parent_id IS NULL ORDER BY i.position, i.id',
+            [$articleId]
+        ));
+        static::assertSame(["media/image/{$m}-b.png:1:", "media/image/{$m}-a.jpg:2:Alt A"], $images($first), 'new order, the first is the preview image, a kept image keeps its description');
+        $created = (int) $this->connection->fetchOne('SELECT articleID FROM s_articles_details WHERE ordernumber = ?', [$m . '-Neu']);
+        static::assertSame(["media/image/{$m}-c.jpg:1:"], $images($created));
+
+        $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $m . '-Eins']]], 'mainVariantsOnly' => true];
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + ['fields' => ['images'], 'options' => ['format' => 'csv']]));
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs/' . $export['id'] . '/step', $cookies, $writing, []));
+        $download = $this->request('GET', '/v1/articles/export/runs/' . $export['id'] . '/download', $cookies);
+        static::assertInstanceOf(BinaryFileResponse::class, $download);
+        static::assertStringContainsString("{$m}-Eins;media/image/{$m}-b.png|media/image/{$m}-a.jpg\r\n", (string) file_get_contents($download->getFile()->getPathname()));
+
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, []));
+        static::assertSame('restored', $run['status']);
+        static::assertSame(["media/image/{$m}-a.jpg:1:Alt A"], $images($first));
+        static::assertSame(6, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_media WHERE name LIKE ?', [$m . '-%']), 'media stay in the media manager');
+    }
+
+    /**
      * Background processing (decision of the project lead 2026-12-20): the runs are handed to the worker, the
      * browser only reads the progress; pausing takes a run out of the background.
      */

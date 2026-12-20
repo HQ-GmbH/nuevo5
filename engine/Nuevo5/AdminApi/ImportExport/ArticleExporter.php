@@ -120,6 +120,9 @@ final class ArticleExporter
         $properties = array_intersect(['propertyGroup', 'properties'], $names) !== []
             ? (new ImportProperties($this->connection))->current(array_values(array_unique(array_map(static fn (array $record): int => (int) $record['articleID'], $records))))
             : [];
+        $images = \in_array('images', $names, true)
+            ? ImportImages::current($this->connection, array_values(array_unique(array_map(static fn (array $record): int => (int) $record['articleID'], $records))))
+            : [];
         $withPrices = array_filter($names, static fn (string $name): bool => ($fields[$name]['group'] ?? null) === ArticleTableFields::GROUP_PRICE) !== [];
 
         $rows = [];
@@ -137,6 +140,7 @@ final class ArticleExporter
                     isset(self::COLUMNS[$name]) => self::typed($record[self::COLUMNS[$name][0]], self::COLUMNS[$name][1]),
                     $name === 'categories' => $categories[(int) $record['articleID']] ?? null,
                     $name === 'configurator' => ImportConfigurator::format($configurator[$variantId] ?? []),
+                    $name === 'images' => ($images[(int) $record['articleID']] ?? []) !== [] ? implode('|', array_column($images[(int) $record['articleID']], 'path')) : null,
                     $name === 'propertyGroup' => $properties[(int) $record['articleID']]['group'] ?? null,
                     $name === 'properties' => ImportProperties::format(array_map(static fn (array $value): array => ['option' => $value['option'], 'value' => $value['value']], $properties[(int) $record['articleID']]['values'] ?? [])),
                     str_starts_with($name, ArticleTableFields::PRICE_PREFIX) => $prices[(string) $field['customerGroup']] ?? null,

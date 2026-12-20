@@ -448,7 +448,21 @@
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportImages"/>
         </service>
+
+        <!-- Images of the import (second stage): media of the media manager, addresses only with the setting -->
+        <service id="Nuevo5\AdminApi\ImportExport\ImportImages" class="Nuevo5\AdminApi\ImportExport\ImportImages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
+            <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImageDownloader"/>
+            <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportSettings"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\ImportExport\ImageDownloader" class="Nuevo5\AdminApi\ImportExport\ImageDownloader"/>
 
         <service id="Nuevo5\AdminApi\ImportExport\ArticleExporter" class="Nuevo5\AdminApi\ImportExport\ArticleExporter">
             <argument type="service" id="dbal_connection"/>

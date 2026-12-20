@@ -85,7 +85,7 @@ class Migrations_Migration3180Test extends TestCase
         foreach (ImportExportSettings::LIMITS as $name => [$default]) {
             $expected[$name] = serialize($default);
         }
-        static::assertSame($expected, array_map('strval', $elements));
+        static::assertSame($expected, array_map('strval', array_intersect_key($elements, $expected)));
         static::assertSame(3, (int) $connection->fetchOne(
             "SELECT COUNT(*) FROM s_core_config_element_translations t
              INNER JOIN s_core_config_elements e ON e.id = t.element_id

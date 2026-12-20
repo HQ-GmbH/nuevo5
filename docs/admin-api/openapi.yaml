@@ -3774,7 +3774,7 @@ paths:
                       properties:
                         name: {type: string}
                         group: {type: string, enum: [key, article, variant, price, legal, attribute]}
-                        type: {type: string, enum: [text, html, supplier, tax, ids, boolean, integer, number, date, datetime, select, prices, options, properties]}
+                        type: {type: string, enum: [text, html, supplier, tax, ids, boolean, integer, number, date, datetime, select, prices, options, properties, images]}
                         clear: {type: boolean, description: an empty cell can empty the field (option emptyCells clear)}
                         createOnly: {type: boolean, description: only read when an article is created}
                         label: {type: string}

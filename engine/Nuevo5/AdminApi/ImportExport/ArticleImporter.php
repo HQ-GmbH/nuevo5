@@ -68,6 +68,8 @@ use Throwable;
  * - Properties ("propertyGroup", "properties", {@see ImportProperties}): fields of the article, taken from its first
  *   row, saved through the article resource like the card "Eigenschaften"; the values before are part of the backup
  *   ("properties"), so that restoring brings them back.
+ * - Images ("images", {@see ImportImages}): field of the article as well, saved like the tab "Bilder"; addresses are
+ *   downloaded while saving (background run); the images before are part of the backup ("images").
  *
  * Error and warning codes per field: those of the checks above and "formula", "boolean", "integer", "number",
  * "date", "prices", "ids" (cells), "required", "supplier_unknown", "tax_unknown", "tax_change", "option" (category),
@@ -76,7 +78,7 @@ use Throwable;
  * "configurator_none", "configurator_shared", "configurator_groups", "configurator_taken", "configurator_change",
  * "main_number", "variant_article" (warning).
  *
- * @phpstan-type ImportRow array{number: string, mainNumber: string|null, configurator: list<array{group: string, option: string}>|null, propertyGroup: string|null, properties: list<array{option: string, value: string}>|null, values: array<string, mixed>, errors: list<array{field: string, code: string}>}
+ * @phpstan-type ImportRow array{number: string, mainNumber: string|null, configurator: list<array{group: string, option: string}>|null, propertyGroup: string|null, properties: list<array{option: string, value: string}>|null, images: list<string>|null, values: array<string, mixed>, errors: list<array{field: string, code: string}>}
  * @phpstan-type ImportVariant array{id: int, articleId: int, main: bool, tax: float, name: string}
  */
 final class ArticleImporter
@@ -108,6 +110,7 @@ final class ArticleImporter
         private readonly ArticleMassEditor $editor,
         private readonly ArticleInput $input,
         private readonly AttributeForm $attributeForm,
+        private readonly ImportImages $images,
     ) {
         $this->configurator = new ImportConfigurator($connection);
         $this->properties = new ImportProperties($connection, $articles);
@@ -123,21 +126,21 @@ final class ArticleImporter
     public function restore(int $variantId, array $backup): array
     {
         $properties = \is_array($backup['properties'] ?? null) ? $backup['properties'] : null;
-        unset($backup['properties']);
+        $images = \is_array($backup['images'] ?? null) ? $backup['images'] : null;
+        unset($backup['properties'], $backup['images']);
         $errors = $backup !== [] ? $this->editor->restore($variantId, $backup) : [];
-        if ($errors === [] && $properties !== null) {
-            $articleId = $this->connection->fetchOne('SELECT articleID FROM s_articles_details WHERE id = ?', [$variantId]);
-            if ($articleId === false) {
-                return [['field' => '', 'code' => 'not_found']];
-            }
-            try {
-                $this->properties->restore((int) $articleId, $properties);
-            } catch (ValidationException|CustomValidationException) {
-                $this->rollBack();
-
-                return [['field' => 'properties', 'code' => 'invalid']];
-            }
-            $this->models->clear();
+        if ($errors !== [] || ($properties === null && $images === null)) {
+            return $errors;
+        }
+        $articleId = $this->connection->fetchOne('SELECT articleID FROM s_articles_details WHERE id = ?', [$variantId]);
+        if ($articleId === false) {
+            return [['field' => '', 'code' => 'not_found']];
+        }
+        if ($properties !== null) {
+            $errors = $this->inTransaction('properties', fn () => $this->properties->restore((int) $articleId, $properties));
+        }
+        if ($errors === [] && $images !== null) {
+            $errors = $this->inTransaction('images', fn () => $this->images->restore((int) $articleId, $images));
         }
 
         return $errors;
@@ -200,7 +203,7 @@ final class ArticleImporter
                     'newVariant' => true,
                 ] + $result;
             }
-            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator'], $row['propertyGroup'], $row['properties'] !== [] ? $row['properties'] : null);
+            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator'], $row['propertyGroup'], $row['properties'] !== [] ? $row['properties'] : null, $row['images']);
             $errors = array_merge($row['errors'], $create['errors']);
 
             return [
@@ -224,10 +227,13 @@ final class ArticleImporter
         $update = $this->updatePlan($variant, $row['values'], $fields, $first);
         $preview = $this->editor->preview($variant['id'], $first, $update['operations'], $update['priceLists']);
         $properties = $this->propertyPlan($variant['articleId'], $row, $first, $update['warnings']);
-        $errors = array_merge($row['errors'], $this->keepErrors($variant, $row), $update['errors'], $properties['errors'], $preview['errors'] ?? [['field' => '', 'code' => 'not_found']]);
+        $images = $this->imagePlan($variant['articleId'], $row, $first, $update['warnings']);
+        $errors = array_merge($row['errors'], $this->keepErrors($variant, $row), $update['errors'], $properties['errors'], $images['errors'], $preview['errors'] ?? [['field' => '', 'code' => 'not_found']]);
         $changes = $preview['changes'] ?? [];
-        if ($properties['change'] !== null) {
-            $changes[] = $properties['change'];
+        foreach ([$properties['change'], $images['change']] as $change) {
+            if ($change !== null) {
+                $changes[] = $change;
+            }
         }
 
         return [
@@ -275,9 +281,17 @@ final class ArticleImporter
                 // The article of a new variant is not stored with the row: its article fields are not taken from it
                 return ['state' => 'created', 'variantId' => $created['variantId'], 'articleId' => 0, 'warnings' => $plan['warnings']] + $failed;
             }
-            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator'], $row['propertyGroup'], $row['properties'] !== [] ? $row['properties'] : null);
+            $create = $this->createPlan($row['number'], $row['values'], $fields, $row['configurator'], $row['propertyGroup'], $row['properties'] !== [] ? $row['properties'] : null, $row['images']);
             if ($row['errors'] !== [] || $create['errors'] !== []) {
                 return ['errors' => array_merge($row['errors'], $create['errors'])] + $failed;
+            }
+            if ($create['images'] !== []) {
+                // Downloads before the article is created; a failed download creates nothing
+                $media = $this->images->media($create['images']);
+                if ($media['errors'] !== []) {
+                    return ['errors' => $media['errors']] + $failed;
+                }
+                $create['params']['images'] = ImportImages::createParams($media['mediaIds']);
             }
             $created = $this->create($create['params'], $create['attributes']);
             if ($created['errors'] !== []) {
@@ -296,23 +310,47 @@ final class ArticleImporter
         $update = $this->updatePlan($variant, $row['values'], $fields, $first);
         $keep = $this->keepErrors($variant, $row);
         $properties = $this->propertyPlan($variant['articleId'], $row, $first, $update['warnings']);
-        if ($row['errors'] !== [] || $keep !== [] || $update['errors'] !== [] || $properties['errors'] !== []) {
-            return ['errors' => array_merge($row['errors'], $keep, $update['errors'], $properties['errors'])] + $failed;
+        $images = $this->imagePlan($variant['articleId'], $row, $first, $update['warnings']);
+        if ($row['errors'] !== [] || $keep !== [] || $update['errors'] !== [] || $properties['errors'] !== [] || $images['errors'] !== []) {
+            return ['errors' => array_merge($row['errors'], $keep, $update['errors'], $properties['errors'], $images['errors'])] + $failed;
         }
-        // Properties first: if the other fields cannot be saved, they are written back
+        // Downloads before anything is saved: a failed download leaves the row unchanged
+        $mediaIds = null;
+        if ($images['changed']) {
+            $media = $this->images->media($images['items']);
+            if ($media['errors'] !== []) {
+                return ['errors' => $media['errors']] + $failed;
+            }
+            $mediaIds = $media['mediaIds'];
+        }
+        // Properties and images first: if the other fields cannot be saved, they are written back
+        $extra = [];
         if ($properties['params'] !== null) {
-            $saved = $this->saveProperties($variant['articleId'], $properties['params']);
+            $saved = $this->inTransaction('properties', fn () => $this->properties->save($variant['articleId'], (array) $properties['params']));
             if ($saved !== []) {
                 return ['errors' => $saved] + $failed;
             }
+            $extra['properties'] = $properties['backup'];
         }
+        if ($mediaIds !== null) {
+            $saved = $this->inTransaction('images', fn () => $this->images->save($variant['articleId'], $mediaIds));
+            if ($saved !== []) {
+                if ($extra !== []) {
+                    $this->restore($variant['id'], $extra);
+                }
+
+                return ['errors' => $saved] + $failed;
+            }
+            $extra['images'] = $images['backup'];
+        }
+        $extra = array_filter($extra, static fn (mixed $value): bool => $value !== null);
         $result = $this->editor->apply($variant['id'], $first, $update['operations'], false, $update['priceLists']);
-        if ($properties['params'] !== null && $properties['backup'] !== null) {
+        if ($extra !== []) {
             if ($result['state'] === 'failed') {
-                $this->restore($variant['id'], ['properties' => $properties['backup']]);
+                $this->restore($variant['id'], $extra);
             } else {
                 $result['state'] = 'done';
-                $result['backup'] = ($result['backup'] ?? []) + ['properties' => $properties['backup']];
+                $result['backup'] = ($result['backup'] ?? []) + $extra;
             }
         }
 
@@ -350,6 +388,7 @@ final class ArticleImporter
         $configurator = null;
         $propertyGroup = null;
         $properties = null;
+        $images = null;
         foreach ($cells as $name => $cell) {
             $name = (string) $name;
             $field = $fields[$name] ?? null;
@@ -357,6 +396,23 @@ final class ArticleImporter
                 continue;
             }
             $parsed = TableValues::parse((string) $field['type'], $cell, $options['decimal']);
+            if ($name === 'images') {
+                if (isset($parsed['error'])) {
+                    $errors[] = ['field' => $name, 'code' => $parsed['error']];
+                } elseif (isset($parsed['empty'])) {
+                    if ($options['emptyCells'] === 'clear') {
+                        $images = [];
+                    }
+                } elseif (\is_string($parsed['value'])) {
+                    $refs = ImportImages::parse($parsed['value']);
+                    if (isset($refs['error'])) {
+                        $errors[] = ['field' => $name, 'code' => $refs['error']];
+                    } else {
+                        $images = $refs['refs'];
+                    }
+                }
+                continue;
+            }
             if ($name === 'propertyGroup' || $name === 'properties') {
                 if (isset($parsed['error'])) {
                     $errors[] = ['field' => $name, 'code' => $parsed['error']];
@@ -407,7 +463,7 @@ final class ArticleImporter
             }
         }
 
-        return ['number' => $number, 'mainNumber' => $mainNumber, 'configurator' => $configurator, 'propertyGroup' => $propertyGroup, 'properties' => $properties, 'values' => $values, 'errors' => $errors];
+        return ['number' => $number, 'mainNumber' => $mainNumber, 'configurator' => $configurator, 'propertyGroup' => $propertyGroup, 'properties' => $properties, 'images' => $images, 'values' => $values, 'errors' => $errors];
     }
 
     /**
@@ -448,22 +504,41 @@ final class ArticleImporter
     }
 
     /**
-     * Saves the properties of an existing article in one transaction. Returns the errors.
+     * Images of an existing article: planned from the first row of the article, a warning ("article_first") for the
+     * cell of further rows.
      *
-     * @param array<string, mixed> $params
+     * @param ImportRow                  $row
+     * @param list<array<string, mixed>> $warnings
+     *
+     * @return array{items: list<array{ref: string, mediaId: int|null}>, changed: bool, backup: list<array{mediaId: int, description: string}>|null, change: array<string, mixed>|null, errors: list<array{field: string, code: string}>}
+     */
+    private function imagePlan(int $articleId, array $row, bool $first, array &$warnings): array
+    {
+        if ($row['images'] !== null && !$first) {
+            $warnings[] = ['field' => 'images', 'code' => 'article_first'];
+        }
+
+        return $this->images->plan($articleId, $first ? $row['images'] : null);
+    }
+
+    /**
+     * Saves properties or images of an existing article in one transaction. Returns the errors (code "invalid" with
+     * $field when the resource refuses).
+     *
+     * @param callable(): void $save
      *
      * @return list<array{field: string, code: string}>
      */
-    private function saveProperties(int $articleId, array $params): array
+    private function inTransaction(string $field, callable $save): array
     {
         $this->connection->beginTransaction();
         try {
-            $this->properties->save($articleId, $params);
+            $save();
             $this->connection->commit();
         } catch (ValidationException|CustomValidationException) {
             $this->rollBack();
 
-            return [['field' => 'properties', 'code' => 'invalid']];
+            return [['field' => $field, 'code' => 'invalid']];
         } catch (Throwable $exception) {
             $this->rollBack();
             throw $exception;
@@ -634,10 +709,11 @@ final class ArticleImporter
      * @param array<string, array<string, mixed>>             $fields
      * @param list<array{group: string, option: string}>|null $configurator   options of the main variant
      * @param list<array{option: string, value: string}>|null $propertyValues
+     * @param list<string>|null                               $images
      *
-     * @return array{params: array<string, mixed>, attributes: array<string, mixed>, name: string|null, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
+     * @return array{params: array<string, mixed>, attributes: array<string, mixed>, images: list<array{ref: string, mediaId: int|null}>, name: string|null, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
      */
-    private function createPlan(string $number, array $values, array $fields, ?array $configurator = null, ?string $propertyGroup = null, ?array $propertyValues = null): array
+    private function createPlan(string $number, array $values, array $fields, ?array $configurator = null, ?string $propertyGroup = null, ?array $propertyValues = null, ?array $images = null): array
     {
         $errors = [];
         $warnings = [];
@@ -768,6 +844,8 @@ final class ArticleImporter
         $params['mainDetail'] = $variant;
         $properties = $this->properties->plan(null, $propertyGroup, $propertyValues);
         array_push($errors, ...$properties['errors']);
+        $imagePlan = $this->images->plan(null, $images !== [] ? $images : null);
+        array_push($errors, ...$imagePlan['errors']);
         if ($properties['params'] !== null) {
             $params += $properties['params'];
         }
@@ -775,7 +853,7 @@ final class ArticleImporter
             $params['categories'] = array_map(static fn (int $id): array => ['id' => $id], $categories);
         }
 
-        return ['params' => $params, 'attributes' => $attributes, 'name' => \is_string($body['name'] ?? null) ? $body['name'] : null, 'errors' => $errors, 'warnings' => $warnings];
+        return ['params' => $params, 'attributes' => $attributes, 'images' => $imagePlan['items'], 'name' => \is_string($body['name'] ?? null) ? $body['name'] : null, 'errors' => $errors, 'warnings' => $warnings];
     }
 
     /**
@@ -844,7 +922,7 @@ final class ArticleImporter
             }
         }
 
-        foreach (['propertyGroup', 'properties'] as $name) {
+        foreach (['propertyGroup', 'properties', 'images'] as $name) {
             if ($row[$name] !== null) {
                 $warnings[] = ['field' => $name, 'code' => 'variant_article'];
             }

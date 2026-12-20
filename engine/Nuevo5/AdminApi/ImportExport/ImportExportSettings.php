@@ -39,6 +39,11 @@ final class ImportExportSettings
     public const MAX_EXPORT_ROWS = 'nuevo5ArticleExportMaxRows';
 
     /**
+     * Images of the import may be downloaded from http/https addresses (migration 3182, default off).
+     */
+    public const IMAGE_URLS = 'nuevo5ArticleImportImageUrls';
+
+    /**
      * Setting => [default, minimum, maximum]; the same values as migration 3180.
      */
     public const LIMITS = [
@@ -77,6 +82,13 @@ final class ImportExportSettings
     public function maxExportRows(): int
     {
         return $this->value(self::MAX_EXPORT_ROWS);
+    }
+
+    public function imageUrls(): bool
+    {
+        $value = $this->config->get(self::IMAGE_URLS, false);
+
+        return $value === true || $value === 1 || $value === '1';
     }
 
     /**
