@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Datev;
 
 use DateTimeImmutable;
+use DOMDocument;
+use LibXMLError;
 use Nuevo5\Components\Datev\DatevDocument;
 use Nuevo5\Components\Datev\DocumentPackage;
 use Nuevo5\Components\Datev\Extf\Booking;
@@ -52,6 +54,7 @@ class DocumentPackageTest extends TestCase
             static::assertIsArray($documents);
             static::assertCount(2, $documents);
             static::assertSame('E0A08953-FBAA-4054-AF36-993D5D68F040', (string) $documents[0]['guid']);
+            static::assertSame(DocumentPackage::TYPE_OUTGOING, (string) $documents[0]['type']);
             $xml->registerXPathNamespace('xsi', 'http://www.w3.org/2001/XMLSchema-instance');
             $extension = $xml->xpath('/d:archive/d:content/d:document[1]/d:extension[@xsi:type="File"]/@name');
             static::assertIsArray($extension);
@@ -79,5 +82,37 @@ class DocumentPackageTest extends TestCase
         static::assertFalse(DocumentPackage::fits(1, DocumentPackage::MAX_BYTES - 10, 11));
         static::assertTrue(DocumentPackage::fits(1, DocumentPackage::MAX_BYTES - 10, 10));
         static::assertMatchesRegularExpression('/^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/', DocumentPackage::newGuid());
+    }
+
+    /**
+     * Validates a document.xml against the XSD of DATEV. The schema files are not part of the repository (terms of use
+     * of the DATEV Developer Portal); set DATEV_XSD_DIR to a directory with Document_v060.xsd and
+     * Document_types_v060.xsd (download "XSD" on the page "XML-Schnittstelle online"). No network access.
+     */
+    public function testDocumentXmlMatchesTheSchemaOfDatev(): void
+    {
+        $directory = getenv('DATEV_XSD_DIR');
+        if (!\is_string($directory) || $directory === '' || !is_file($directory . '/' . DocumentPackage::SCHEMA)) {
+            static::markTestSkipped('DATEV_XSD_DIR with ' . DocumentPackage::SCHEMA . ' not set.');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'n5dv');
+        static::assertIsString($path);
+        try {
+            DocumentPackage::writeDocumentXml($path, (static function () {
+                for ($i = 1; $i <= DocumentPackage::MAX_DOCUMENTS; ++$i) {
+                    yield ['guid' => DocumentPackage::newGuid(), 'file' => DocumentPackage::fileName(DatevDocument::TYPE_INVOICE, 'RE-' . $i, $i)];
+                }
+            })(), new DateTimeImmutable('2026-12-01 10:00:00'));
+            $document = new DOMDocument();
+            static::assertTrue($document->load($path, LIBXML_NONET));
+            libxml_use_internal_errors(true);
+            $valid = $document->schemaValidate($directory . '/' . DocumentPackage::SCHEMA, LIBXML_NONET);
+            $errors = array_map(static fn (LibXMLError $error): string => trim($error->message), libxml_get_errors());
+            libxml_clear_errors();
+            libxml_use_internal_errors(false);
+            static::assertTrue($valid, implode("\n", $errors));
+        } finally {
+            @unlink($path);
+        }
     }
 }

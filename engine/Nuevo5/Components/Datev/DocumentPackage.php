@@ -34,16 +34,22 @@ use XMLWriter;
  * - "Zeichensatz": UTF-8; file names ASCII only (e.g. a GUID).
  * - "Formatbeschreibung" > "Verwaltungsdatendatei": file "document.xml", root "archive" with namespace
  *   http://xml.datev.de/bedi/tps/document/v06.0, schema "Document_v060.xsd", version "6.0", optional
- *   "generatingSystem"; "header/date" required, other header elements not recommended; "content" with 1 to 5000
+ *   "generatingSystem"; "header/date" required, other header elements not recommended; "content" with 1 to 4999
  *   "document" elements; "document" attribute "guid" (RFC 4122) to store the document under this ID in the DATEV data
  *   centre and to link bookings, requires an extension of type "File"; "extension xsi:type=File name=…". Elements
  *   and attributes without content are rejected, the order of the elements is fixed.
+ * - XSD "Document_v060.xsd" and "Document_types_v060.xsd" (download "XSD" on the page "XML-Schnittstelle online",
+ *   checked on 20.12.2026; not part of the repository, see the terms of use of the portal): "content" holds 1 to
+ *   4999 "document" elements; "document/@type" 1 = Belegkreis Rechnungseingang, 2 = Belegkreis Rechnungsausgang;
+ *   "document/@processID" 1 = inbox (Posteingang), 2 = filing directory given by "repository", then locked.
  * - Use case "Belegbildern mit GUID zur reinen Archivierung in Belege online (für Belegverlinkung)".
  * DATEV-Format, "Buchungsstapel", field 20 "Beleglink": program code and GUID, e.g. "BEDI ""<GUID>""" (BEDI =
  * Unternehmen online).
  *
- * Not used: optional attributes "type" and "processID" of "document" and the element "repository" (their values are
- * only in the XSD files); DATEV then files the images in its default structure.
+ * Used: type="2" (all exported documents are outgoing: invoices, credit notes, cancellations). Not used:
+ * "processID" and "repository". In the inbox (1) DATEV may propose booking data for the images, which would book them
+ * twice next to the booking batch; filing (2) needs a filing directory of the client and locks the images. Without
+ * both, the images are only stored under their GUID for the document link.
  */
 final class DocumentPackage
 {
@@ -55,7 +61,15 @@ final class DocumentPackage
 
     public const FILE = 'document.xml';
 
-    public const MAX_DOCUMENTS = 5000;
+    /**
+     * Maximum of "document" elements in one document.xml (XSD: maxOccurs 4999).
+     */
+    public const MAX_DOCUMENTS = 4999;
+
+    /**
+     * Belegkreis Rechnungsausgang (XSD type p25).
+     */
+    public const TYPE_OUTGOING = '2';
 
     /**
      * Size of a package recommended by DATEV (the limit is 465 MB).
@@ -137,6 +151,7 @@ final class DocumentPackage
         foreach ($documents as $document) {
             $xml->startElement('document');
             $xml->writeAttribute('guid', $document['guid']);
+            $xml->writeAttribute('type', self::TYPE_OUTGOING);
             $xml->startElement('extension');
             $xml->writeAttribute('xsi:type', 'File');
             $xml->writeAttribute('name', $document['file']);

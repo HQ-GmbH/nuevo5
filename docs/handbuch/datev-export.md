@@ -143,8 +143,10 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Verknüpfung:** Die GUID steht in der Buchung als Beleglink (Feld 20). DATEV ordnet so jedem Buchungssatz sein Belegbild zu.
 - **Hochladen:** Das Paket wird mit der DATEV-App „Belegtransfer“ übertragen; der Buchungsstapel wie gewohnt importiert.
 - **Dateinamen:** `RE_<Belegnummer>_<ID>.pdf` usw., nur ASCII.
-- **Grenzen:** höchstens 5000 Belege und 100 MB je Paket (DATEV empfiehlt 100 MB, erlaubt 465 MB), höchstens 20 MB je Datei. Größere Exporte bekommen mehrere Pakete (`Belege_<Zeitraum>_Teil2.zip` usw.). Fehlt ein PDF oder ist es zu groß, meldet die Vorschau den Beleg; die Buchung geht ohne Beleglink hinaus.
-- **Nicht genutzt:** Die optionalen Angaben `type`, `processID` und `repository` der document.xml. Ihre erlaubten Werte stehen nur im XML-Schema (XSD), das nicht mitgeliefert wird. Die Datei ist deshalb auch nicht gegen das Schema geprüft; bitte den ersten Upload mit der Steuerberatung testen.
+- **Grenzen:** höchstens 4999 Belege (XML-Schema) und 100 MB je Paket (DATEV empfiehlt 100 MB, erlaubt 465 MB), höchstens 20 MB je Datei. Größere Exporte bekommen mehrere Pakete (`Belege_<Zeitraum>_Teil2.zip` usw.). Fehlt ein PDF oder ist es zu groß, meldet die Vorschau den Beleg; die Buchung geht ohne Beleglink hinaus.
+- **Belegkreis:** Jeder Beleg trägt `type="2"` (Belegkreis Rechnungsausgang), weil Rechnungen, Gutschriften und Stornorechnungen Ausgangsbelege sind.
+- **Nicht genutzt:** `processID` und `repository`. Mit `processID` 1 landen die Bilder im Posteingang von Belege online; dort kann DATEV Buchungsdaten vorschlagen, und neben dem Buchungsstapel würde doppelt gebucht. Mit 2 braucht es einen Ablageort des Mandanten, und die Bilder werden festgeschrieben. Ohne beides liegen die Bilder unter ihrer GUID für den Beleglink bereit. Wer einen festen Ablageort möchte, klärt das mit der Steuerberatung.
+- **Prüfung gegen das XML-Schema:** Die document.xml ist gegen `Document_v060.xsd` geprüft (Stand der Schema-Dateien: Download „XSD“ auf der Seite „XML-Schnittstelle online“, gelesen am 20.12.2026). Das Schema liegt nicht im Repository: Die Nutzungsbedingungen des DATEV Developer Portals erlauben die Weitergabe der Portalinhalte nicht. Der Test prüft gegen das Schema, wenn `DATEV_XSD_DIR` auf ein Verzeichnis mit den Schema-Dateien zeigt; sonst wird er übersprungen.
 - **Quelle:** DATEV Developer Portal, „XML-Schnittstelle online“, Abschnitte Document-Package und document.xml (developer.datev.de, gelesen am 20.12.2026).
 
 ## Festschreibung
@@ -247,7 +249,7 @@ Der Shop rechnet nicht von selbst mit den Sätzen anderer Länder. Die Steuerreg
 ## Grenzen und offene Fragen
 
 - **Nicht enthalten:** keine Finanzbuchhaltung im Shop; keine direkte Übertragung an DATEV; Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht enthalten.
-- **Belegpaket:** nicht gegen das XML-Schema von DATEV geprüft (siehe „Belegbilder“).
+- **Belegpaket:** gegen das XML-Schema geprüft, aber noch nicht mit DATEV Belegtransfer hochgeladen; bitte den ersten Upload mit der Steuerberatung testen.
 - **OSS-Steuerregeln:** nur der Normalsatz ist vorbelegt; ermäßigte Sätze, regionale Sätze und Satzänderungen pflegt der Betreiber.
 - **Mit der Steuerberatung abzustimmen:**
   - die Konten (alle sind Vorschläge), besonders Einzweckgutscheine und Reverse Charge Inland, falls sie vorkommen;
