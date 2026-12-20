@@ -178,8 +178,47 @@ class ArticleMassEditApiTest extends TestCase
         $csrf = $this->login('n5_mass_editor', 'secret-password-1');
         $fields = $this->decode($this->request('GET', '/v1/articles/mass-edit/fields', $this->sessionCookie()));
         static::assertFalse($fields['canRun']);
+        static::assertFalse($this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()))['canMassEdit'], 'also needs article/save');
         $response = $this->request('POST', '/v1/articles/mass-edit/runs', $this->sessionCookie(), ['HTTP_X_CSRF_TOKEN' => $csrf], ['variantIds' => [1], 'operations' => [['field' => 'active', 'operator' => 'set', 'value' => true]]]);
         static::assertSame(403, $response->getStatusCode());
+    }
+
+    public function testMassEditIsOfferedWithTheRight(): void
+    {
+        $this->createUser('n5_no_mass_edit', $this->roleWith(['articlelist' => ['read'], 'article' => ['save']]));
+        $this->createUser('n5_may_mass_edit', $this->roleWith(['articlelist' => ['read', 'doMultiEdit'], 'article' => ['save']]));
+        $this->getContainer()->reset('acl');
+
+        $this->login('n5_no_mass_edit', 'secret-password-1');
+        static::assertFalse($this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()))['canMassEdit']);
+
+        $this->login('n5_may_mass_edit', 'secret-password-1');
+        static::assertTrue($this->decode($this->request('GET', '/v1/articles/filter-options', $this->sessionCookie()))['canMassEdit']);
+    }
+
+    public function testPerishableNoticeCanBeChanged(): void
+    {
+        $id = $this->createArticle('Frisch', 5, 10.0);
+        $detailId = (int) $this->connection->fetchOne('SELECT main_detail_id FROM s_articles WHERE id = ?', [$id]);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+
+        $fields = array_column($this->decode($this->request('GET', '/v1/articles/mass-edit/fields', $cookies))['fields'], null, 'name');
+        static::assertArrayHasKey('attr.nuevo5_perishable_notice', $fields);
+        static::assertArrayNotHasKey('attr.nuevo5_gpsr_warnings', $fields, 'the other legal fields keep their checks on the article page');
+
+        $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $this->marker]]], 'mainVariantsOnly' => true];
+        $run = $this->decode($this->request('POST', '/v1/articles/mass-edit/runs', $cookies, $writing, $source + ['operations' => [['field' => 'attr.nuevo5_perishable_notice', 'operator' => 'set', 'value' => 'Reduziert wegen kurzer Haltbarkeit']]]));
+        $this->request('POST', '/v1/articles/mass-edit/runs/' . $run['id'] . '/step', $cookies, $writing, []);
+        static::assertSame('Reduziert wegen kurzer Haltbarkeit', $this->connection->fetchOne('SELECT nuevo5_perishable_notice FROM s_articles_attributes WHERE articledetailsID = ?', [$detailId]));
+
+        $run = $this->decode($this->request('POST', '/v1/articles/mass-edit/runs', $cookies, $writing, $source + ['operations' => [['field' => 'attr.nuevo5_perishable_notice', 'operator' => 'clear']]]));
+        $this->request('POST', '/v1/articles/mass-edit/runs/' . $run['id'] . '/step', $cookies, $writing, []);
+        static::assertNull($this->connection->fetchOne('SELECT nuevo5_perishable_notice FROM s_articles_attributes WHERE articledetailsID = ?', [$detailId]));
+
+        $refused = $this->request('POST', '/v1/articles/mass-edit/runs', $cookies, $writing, $source + ['operations' => [['field' => 'attr.nuevo5_gpsr_warnings', 'operator' => 'set', 'value' => 'x']]]);
+        static::assertSame(400, $refused->getStatusCode());
     }
 
     public function testRunInStepsAndRestore(): void

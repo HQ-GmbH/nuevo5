@@ -34,6 +34,7 @@ class MassEditOperationsTest extends TestCase
         ['name' => 'attr4', 'type' => 'text', 'label' => 'Locked', 'readOnly' => true],
         ['name' => 'nuevo5_gpsr_warnings', 'type' => 'textarea', 'label' => 'Warnings'],
         ['name' => 'attr5', 'type' => 'media', 'label' => 'Unknown type'],
+        ['name' => 'nuevo5_perishable_notice', 'type' => 'text', 'label' => 'Perishable notice', 'maxLength' => 500],
     ];
 
     public function testDescribe(): void
@@ -41,9 +42,10 @@ class MassEditOperationsTest extends TestCase
         $fields = MassEditOperations::describe(self::ATTRIBUTES);
         $names = array_column($fields, 'name');
         static::assertContains('price', $names);
-        static::assertSame(['attr.attr1', 'attr.attr2', 'attr.attr3'], \array_slice($names, \count(MassEditOperations::FIELDS)));
+        static::assertSame(['attr.attr1', 'attr.attr2', 'attr.attr3', 'attr.nuevo5_perishable_notice'], \array_slice($names, \count(MassEditOperations::FIELDS)));
         $attribute = $fields[\count(MassEditOperations::FIELDS)];
         static::assertSame(['name' => 'attr.attr1', 'scope' => 'attribute', 'type' => 'text', 'operators' => ['set', 'clear'], 'label' => 'Note', 'maxLength' => 20], $attribute);
+        static::assertSame(255, $fields[\count(MassEditOperations::FIELDS) + 3]['maxLength']);
     }
 
     public function testValidOperations(): void
@@ -59,9 +61,11 @@ class MassEditOperationsTest extends TestCase
             ['field' => 'shippingTime', 'operator' => 'set', 'value' => '3-5'],
             ['field' => 'attr.attr2', 'operator' => 'add', 'value' => 2],
             ['field' => 'attr.attr3', 'operator' => 'set', 'value' => 'red'],
+            ['field' => 'attr.nuevo5_perishable_notice', 'operator' => 'set', 'value' => 'Reduziert wegen kurzer Haltbarkeit'],
         ], self::ATTRIBUTES, ['EK', 'H']);
         static::assertSame([], $result['errors']);
-        static::assertCount(10, $result['operations']);
+        static::assertCount(11, $result['operations']);
+        static::assertSame('nuevo5_perishable_notice', $result['operations'][10]->column());
         static::assertSame([3, 4], $result['operations'][1]->value);
         static::assertSame(-10.0, $result['operations'][4]->value);
         static::assertSame('EK', $result['operations'][4]->customerGroup);
@@ -113,6 +117,7 @@ class MassEditOperationsTest extends TestCase
         yield 'date' => [[['field' => 'releaseDate', 'operator' => 'set', 'value' => '19.12.2026']], [['field' => 'operations.0.value', 'code' => 'type']]];
         yield 'category id' => [[['field' => 'categories', 'operator' => 'add', 'value' => [1, '2']]], [['field' => 'operations.0.value.1', 'code' => 'type']]];
         yield 'free text option' => [[['field' => 'attr.attr3', 'operator' => 'set', 'value' => 'blue']], [['field' => 'operations.0.value', 'code' => 'option']]];
+        yield 'perishable notice length' => [[['field' => 'attr.nuevo5_perishable_notice', 'operator' => 'set', 'value' => str_repeat('x', 256)]], [['field' => 'operations.0.value', 'code' => 'length']]];
         yield 'free text length' => [[['field' => 'attr.attr1', 'operator' => 'set', 'value' => str_repeat('x', 21)]], [['field' => 'operations.0.value', 'code' => 'length']]];
     }
 

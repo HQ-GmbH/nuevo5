@@ -94,7 +94,9 @@ final class MassEditOperations
 
     /**
      * Free text fields that can be changed: shown in the backend, not read-only, of a supported type; without the
-     * legal information of the article page (C3c9), which has its own checks.
+     * legal information of the article page (C3c9), which has its own checks. Exception: the notice for perishable
+     * goods ("perishableNotice", migration 3170) is a plain text of at most 255 characters (as on the article page) and
+     * can be changed.
      *
      * @param list<array<string, mixed>> $attributeFields descriptions of AttributeForm::describe()
      *
@@ -105,8 +107,11 @@ final class MassEditOperations
         $fields = [];
         foreach ($attributeFields as $field) {
             $column = (string) ($field['name'] ?? '');
-            if (($field['readOnly'] ?? false) === true || \in_array($column, ArticleLegalInput::COLUMNS, true) || !isset(self::ATTRIBUTE_OPERATORS[(string) ($field['type'] ?? '')])) {
+            if (($field['readOnly'] ?? false) === true || (\in_array($column, ArticleLegalInput::COLUMNS, true) && $column !== ArticleLegalInput::COLUMNS['perishableNotice']) || !isset(self::ATTRIBUTE_OPERATORS[(string) ($field['type'] ?? '')])) {
                 continue;
+            }
+            if ($column === ArticleLegalInput::COLUMNS['perishableNotice']) {
+                $field['maxLength'] = ArticleLegalInput::MAX_LENGTH['perishableNotice'];
             }
             $fields[ArticleFilterFields::ATTRIBUTE_PREFIX . $column] = $field;
         }

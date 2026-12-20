@@ -230,6 +230,11 @@ export function listConditions(state: ArticleFilterState, search: string): { con
   };
 }
 
+/** Whether the entries of the mass edit are shown: only with the right to run it (canMassEdit of the filter options; the Admin API checks again). */
+export function massEditAvailable(options: { canMassEdit?: boolean }): boolean {
+  return options.canMassEdit === true;
+}
+
 /** Share of the run that is done, 0 to 100. */
 export function runProgress(run: Pick<MassEditRun, 'status' | 'total' | 'counts'>): number {
   if (run.total <= 0) {

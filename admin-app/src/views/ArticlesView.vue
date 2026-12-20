@@ -27,7 +27,7 @@ import {
   parseColumns,
   type OptionalColumn,
 } from '../articles';
-import { listConditions, type MassEditRun, type MassEditSource } from '../articleMassEdit';
+import { listConditions, massEditAvailable, type MassEditRun, type MassEditSource } from '../articleMassEdit';
 import {
   attributeField,
   attributeText,
@@ -121,7 +121,7 @@ const flagChoices = computed(() => [
   { title: t('articles.no'), value: false },
 ]);
 
-const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false });
+const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false, canMassEdit: false });
 const attributesLoaded = ref(false);
 onMounted(async () => {
   try {
@@ -433,7 +433,7 @@ function article(row: Record<string, unknown>): ArticleListItem {
           </v-list>
         </v-menu>
         <v-btn color="primary" variant="tonal" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
-        <v-menu>
+        <v-menu v-if="massEditAvailable(options)">
           <template #activator="{ props }">
             <v-btn v-bind="props" :prepend-icon="mdiTableEdit" variant="tonal">{{ t('massEdit.title') }}</v-btn>
           </template>
