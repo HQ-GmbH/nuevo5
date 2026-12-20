@@ -137,6 +137,18 @@ class ListDefinitionTest extends TestCase
         new ListColumn('na-me', 't.name');
     }
 
+    public function testColumnNamesWithColumnOfFreeTextField(): void
+    {
+        $definition = new ListDefinition([new ListColumn('id', 'd.id', ListColumn::TYPE_INTEGER), new ListColumn('attr.attr_1', 'at.`attr_1`')], 'id', 'd.id');
+        $query = $definition->parse(Request::create('/x', 'GET', ['sort' => '-attr.attr_1', 'filter' => ['attr.attr_1' => ['contains' => 'x']]]));
+        static::assertSame('attr.attr_1', $query->sort[0]['column']->name);
+        static::assertTrue($query->sort[0]['descending']);
+        static::assertSame('attr.attr_1', $query->filters[0]['column']->name);
+
+        $this->expectException(InvalidArgumentException::class);
+        new ListColumn('attr.a-b', 'at.x');
+    }
+
     public function testColumnsOfLinkedRows(): void
     {
         $column = new ListColumn('articleNumber', 'd.articleordernumber', sortable: false, exists: 'FROM s_order_details d WHERE d.orderID = o.id', operators: ['contains']);
