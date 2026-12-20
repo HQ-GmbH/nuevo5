@@ -395,10 +395,9 @@
 
         <service id="Nuevo5\AdminApi\Controller\ArticleMassEditController" class="Nuevo5\AdminApi\Controller\ArticleMassEditController">
             <argument type="service" id="dbal_connection"/>
-            <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
-            <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\MassEditRuns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -463,6 +462,7 @@
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportFiles"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportSettings"/>
             <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.background_run_handler"/>
         </service>
 
         <service id="Nuevo5\AdminApi\ImportExport\ArticleExportRuns" class="Nuevo5\AdminApi\ImportExport\ArticleExportRuns" public="true">
@@ -472,6 +472,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportFiles"/>
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ImportExportSettings"/>
+            <tag name="nuevo5.background_run_handler"/>
         </service>
 
         <service id="Nuevo5\AdminApi\ImportExport\ImportTemplates" class="Nuevo5\AdminApi\ImportExport\ImportTemplates" public="true">
@@ -496,6 +497,33 @@
         <service id="Nuevo5\AdminApi\Controller\ArticleExportController" class="Nuevo5\AdminApi\Controller\ArticleExportController">
             <argument type="service" id="Nuevo5\AdminApi\ImportExport\ArticleExportRuns"/>
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Background processing of the runs (mass editing, import, export): cron job, console worker, handlers -->
+        <service id="Nuevo5\AdminApi\Article\MassEditRuns" class="Nuevo5\AdminApi\Article\MassEditRuns">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleMassEditor"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Runs\BackgroundRuns" class="Nuevo5\AdminApi\Runs\BackgroundRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="tagged_iterator" tag="nuevo5.background_run_handler"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber" class="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BackgroundRunController" class="Nuevo5\AdminApi\Controller\BackgroundRunController">
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

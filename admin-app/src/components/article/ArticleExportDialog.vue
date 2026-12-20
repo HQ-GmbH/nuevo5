@@ -12,7 +12,6 @@ import { ApiError } from '../../api/client';
 import type { MassEditSource } from '../../articleMassEdit';
 import {
   delimiterTitle,
-  EXPORT_STEP,
   exportProgress,
   fieldHelp,
   fieldLabel,
@@ -25,6 +24,8 @@ import {
 import { apiUrl, type AdminConfig } from '../../config';
 import { useSessionStore } from '../../stores/session';
 import ImportExportHint from '../ImportExportHint.vue';
+import BackgroundRunsHint from '../BackgroundRunsHint.vue';
+import { sleep, watchRun } from '../../backgroundRuns';
 
 const props = defineProps<{
   /** Rows to export; null while the dialog is closed */
@@ -58,6 +59,7 @@ const label = (field: ImportExportField): string => fieldLabel(field, t);
 watch(open, async (value) => {
   if (!value) {
     stopRequested.value = true;
+    void cancelUnfinished();
     return;
   }
   run.value = null;
@@ -86,17 +88,42 @@ async function start(): Promise<void> {
   try {
     // Without a chosen column the file has the article numbers only
     const body = { ...props.source, fields: chosen.value.length > 0 ? chosen.value : ['number'], options: options.value };
-    run.value = await session.api().post<ExportRun>('/articles/export/runs', body);
-    while (!stopRequested.value && run.value.status === 'open') {
-      run.value = await session.api().post<ExportRun>(`/articles/export/runs/${run.value.id}/step`, { limit: EXPORT_STEP });
-      if ((run.value.processed ?? 0) === 0 && run.value.status === 'open') {
-        break;
-      }
-    }
+    run.value = await session.api().post<ExportRun>('/articles/export/runs', { ...body, background: true });
+    // The server writes the file in the background; the dialog shows the progress
+    run.value = await watchRun(
+      run.value,
+      (current) => session.api().get<ExportRun>(`/articles/export/runs/${current.id}`),
+      (current) => {
+        run.value = current;
+      },
+      (current) => current.status !== 'open',
+      () => stopRequested.value,
+    );
   } catch (e) {
     error.value = problemText(e);
   } finally {
     working.value = false;
+  }
+}
+
+/** Closing the dialog before the file is ready cancels the export (deletes the run). */
+async function cancelUnfinished(): Promise<void> {
+  const current = run.value;
+  if (current === null || current.status !== 'open') {
+    return;
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await session.api().delete(`/articles/export/runs/${current.id}`);
+      return;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 409)) {
+        return;
+      }
+      // The worker is writing a step: take the run out of the background and try again
+      await session.api().post(`/articles/export/runs/${current.id}/pause`, {}).catch(() => undefined);
+      await sleep(1000);
+    }
   }
 }
 
@@ -167,6 +194,7 @@ function problemText(e: unknown): string {
             {{ run.status === 'done' ? t('importExport.export.done', { total: run.total }) : t('importExport.export.running', { done: run.done, total: run.total }) }}
           </p>
           <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('importExport.run.progress')" :indeterminate="working && progress === 0" class="mb-4" />
+          <BackgroundRunsHint :run="run" />
           <template v-if="run.fileReady">
             <v-btn :href="downloadUrl" color="primary" variant="flat" :prepend-icon="mdiDownload">{{ t('importExport.export.download') }}</v-btn>
             <p class="text-body-2 mt-2">{{ t('importExport.export.kept') }}</p>

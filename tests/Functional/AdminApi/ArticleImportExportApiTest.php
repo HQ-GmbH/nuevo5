@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 use DateTime;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
@@ -175,6 +176,87 @@ class ArticleImportExportApiTest extends TestCase
         static::assertSame(204, $this->request('DELETE', '/v1/articles/import/runs/' . $run['id'], $cookies, $writing)->getStatusCode());
         static::assertSame(204, $this->request('DELETE', '/v1/articles/export/runs/' . $export['id'], $cookies, $writing)->getStatusCode());
         static::assertSame(404, $this->request('GET', '/v1/articles/export/runs/' . $export['id'], $cookies)->getStatusCode());
+    }
+
+    /**
+     * Background processing (decision of the project lead 2026-12-20): the runs are handed to the worker, the
+     * browser only reads the progress; pausing takes a run out of the background.
+     */
+    public function testBackgroundProcessingOfExportImportAndMassEditing(): void
+    {
+        $first = $this->createArticle('Eins', 5, 119.0);
+        $this->createArticle('Zwei', 2, 59.5);
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $worker = $this->getContainer()->get(BackgroundRuns::class);
+        $source = ['conditions' => ['conditions' => [['field' => 'number', 'operator' => 'startsWith', 'value' => $this->marker]]], 'mainVariantsOnly' => true];
+
+        // Export
+        $export = $this->decode($this->request('POST', '/v1/articles/export/runs', $cookies, $writing, $source + ['fields' => ['inStock'], 'options' => ['format' => 'csv'], 'background' => true]));
+        static::assertTrue($export['background']);
+        static::assertNull($export['backgroundError']);
+        $status = $this->decode($this->request('GET', '/v1/background-runs/status', $cookies));
+        static::assertGreaterThanOrEqual(1, $status['pending']);
+        static::assertSame(BackgroundRuns::STALE_SECONDS, $status['staleSeconds']);
+
+        $result = $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        static::assertFalse($result['busy']);
+        $export = $this->decode($this->request('GET', '/v1/articles/export/runs/' . $export['id'], $cookies));
+        static::assertSame('done', $export['status']);
+        static::assertTrue($export['fileReady']);
+        static::assertFalse($export['background'], 'a finished run leaves the background');
+        $status = $this->decode($this->request('GET', '/v1/background-runs/status', $cookies));
+        static::assertSame('console', $status['via']);
+        static::assertFalse($status['stale']);
+
+        // Import: test run in the background, then waiting for the confirmation
+        $content = "number;inStock\r\n" . $this->marker . "-Eins;9\r\n";
+        $file = $this->decode($this->upload($content, 'artikel.csv', $cookies, $writing));
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs', $cookies, $writing, ['fileId' => $file['fileId'], 'mapping' => $file['mapping'], 'background' => true]));
+        static::assertTrue($run['background']);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        $run = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'], $cookies));
+        static::assertSame('checked', $run['status']);
+        static::assertFalse($run['background'], 'the import waits for the confirmation');
+        static::assertSame(5, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE ordernumber = ?', [$this->marker . '-Eins']));
+
+        // Confirmation, pause, continue
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['background' => true]));
+        static::assertSame('open', $run['status']);
+        static::assertTrue($run['background']);
+        $run = $this->decode($this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/pause', $cookies, $writing, []));
+        static::assertFalse($run['background']);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        static::assertSame(5, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE ordernumber = ?', [$this->marker . '-Eins']), 'a paused run is left alone');
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/step', $cookies, $writing, ['background' => true]);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        $run = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'], $cookies));
+        static::assertSame('done', $run['status']);
+        static::assertSame(9, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE ordernumber = ?', [$this->marker . '-Eins']));
+
+        // Restoring in the background
+        $this->request('POST', '/v1/articles/import/runs/' . $run['id'] . '/restore', $cookies, $writing, ['background' => true]);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        $run = $this->decode($this->request('GET', '/v1/articles/import/runs/' . $run['id'], $cookies));
+        static::assertSame('restored', $run['status']);
+        static::assertSame(5, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE ordernumber = ?', [$this->marker . '-Eins']));
+
+        // Mass editing, unchanged except for the background
+        $response = $this->request('POST', '/v1/articles/mass-edit/runs', $cookies, $writing, $source + ['operations' => [['field' => 'inStock', 'operator' => 'add', 'value' => 2]], 'background' => true]);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $massEdit = $this->decode($response);
+        static::assertTrue($massEdit['background']);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        $massEdit = $this->decode($this->request('GET', '/v1/articles/mass-edit/runs/' . $massEdit['id'], $cookies));
+        static::assertSame('done', $massEdit['status']);
+        static::assertSame(2, $massEdit['counts']['done']);
+        static::assertSame(7, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE articleID = ?', [$first]));
+        $massEdit = $this->decode($this->request('POST', '/v1/articles/mass-edit/runs/' . $massEdit['id'] . '/restore', $cookies, $writing, ['background' => true]));
+        static::assertSame('restoring', $massEdit['status']);
+        $worker->work(60, BackgroundRuns::VIA_CONSOLE);
+        static::assertSame(5, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE articleID = ?', [$first]));
+        static::assertSame(422, $this->request('POST', '/v1/articles/mass-edit/runs/' . $massEdit['id'] . '/step', $cookies, $writing, ['background' => true, 'limit' => 5])->getStatusCode());
     }
 
     public function testTemplatesAndExampleFile(): void

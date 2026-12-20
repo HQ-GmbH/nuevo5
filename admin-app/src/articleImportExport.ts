@@ -92,6 +92,10 @@ export interface ImportRun {
   canRun: boolean;
   canRestore: boolean;
   processed?: number;
+  /** The background worker continues the run */
+  background: boolean;
+  /** Why the background worker stopped the run */
+  backgroundError: string | null;
 }
 
 export interface ImportRowChange {
@@ -126,6 +130,10 @@ export interface ExportRun {
   done: number;
   fileReady: boolean;
   processed?: number;
+  /** The background worker continues the run */
+  background: boolean;
+  /** Why the background worker stopped the run */
+  backgroundError: string | null;
 }
 
 /** Fixed fields with a label and a help text in the language files (i18n/articleImportExport.ts, "fields"). */
@@ -139,10 +147,6 @@ export const LEGAL_FIELDS = ['identifier', 'warnings', 'guaranteeYears', 'perish
 
 /** Order of the groups in choices. */
 export const GROUP_ORDER: FieldGroup[] = ['key', 'article', 'variant', 'price', 'legal', 'attribute'];
-
-export const STEP = 50;
-
-export const EXPORT_STEP = 300;
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 

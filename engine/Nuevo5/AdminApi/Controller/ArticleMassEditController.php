@@ -19,21 +19,20 @@ namespace Nuevo5\AdminApi\Controller;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use JsonException;
 use Nuevo5\AdminApi\Article\ArticleFilterFields;
 use Nuevo5\AdminApi\Article\ArticleMassEditor;
 use Nuevo5\AdminApi\Article\MassEditOperation;
 use Nuevo5\AdminApi\Article\MassEditOperations;
 use Nuevo5\AdminApi\Article\MassEditRunCleaner;
+use Nuevo5\AdminApi\Article\MassEditRuns;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Filter\ConditionGroup;
 use Nuevo5\AdminApi\Form\ArticlePriceRows;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Psr\Log\LoggerInterface;
-use Shopware\Components\Model\ModelManager;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -45,8 +44,9 @@ use Throwable;
  *
  * Rows are the variants of a filter of the filter builder (with "mainVariantsOnly" only main variants, as the list
  * without "Varianten anzeigen") or chosen variants of the list. A run fixes its rows when it is created; its steps
- * (POST …/runs/{id}/step) then change "limit" rows each, so that the browser can show the progress and pause (as the
- * generation of variants, C3c6; the queue of the core follows with C4). Every row is saved through the REST resources
+ * (POST …/runs/{id}/step) then change "limit" rows each. Since 2026-12-20 the backend hands a run to the background
+ * worker instead ("background": true on creating, {"background": true} on …/step and …/restore, …/pause;
+ * {@see BackgroundRuns}) and only shows the progress; the steps stay for scripts. Every row is saved through the REST resources
  * ({@see ArticleMassEditor}), and the values before the change are kept per row. Restoring writes them back, also in
  * steps, the last changed row first.
  *
@@ -99,10 +99,9 @@ final class ArticleMassEditController
 
     public function __construct(
         private readonly Connection $connection,
-        private readonly ModelManager $models,
         private readonly ArticleMassEditor $editor,
         private readonly ArticleFilterFields $filterFields,
-        private readonly LoggerInterface $logger,
+        private readonly MassEditRuns $runs,
     ) {
     }
 
@@ -142,7 +141,12 @@ final class ArticleMassEditController
     public function preview(Request $request, AdminApiContext $context): array
     {
         $body = JsonBody::decode($request);
-        self::refuseUnknown($body, ['conditions', 'mainVariantsOnly', 'variantIds', 'operations']);
+        self::refuseUnknown($body, ['conditions', 'mainVariantsOnly', 'variantIds', 'operations', 'background']);
+        $background = $body['background'] ?? false;
+        if (!\is_bool($background)) {
+            throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+        }
+        unset($body['background']);
         $source = $this->source($body);
         $operations = \array_key_exists('operations', $body) ? $this->editor->checkOperations($body['operations']) : [];
 
@@ -188,7 +192,12 @@ final class ArticleMassEditController
     {
         self::requireSave($context);
         $body = JsonBody::decode($request);
-        self::refuseUnknown($body, ['conditions', 'mainVariantsOnly', 'variantIds', 'operations']);
+        self::refuseUnknown($body, ['conditions', 'mainVariantsOnly', 'variantIds', 'operations', 'background']);
+        $background = $body['background'] ?? false;
+        if (!\is_bool($background)) {
+            throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+        }
+        unset($body['background']);
         $source = $this->source($body);
         $operations = $this->editor->checkOperations($body['operations'] ?? null);
 
@@ -209,6 +218,7 @@ final class ArticleMassEditController
                 'user_name' => mb_substr((string) ($identity->name ?? $identity->username ?? ''), 0, 255),
                 'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
                 'status' => 'open',
+                'background' => $background ? 1 : 0,
                 'source' => self::json($source['stored']),
                 'operations' => self::json(array_map(static fn (MassEditOperation $operation): array => $operation->toArray(), $operations)),
                 'total' => \count($targets),
@@ -273,6 +283,8 @@ final class ArticleMassEditController
 
     /**
      * One step of a run: changes the next "limit" open rows (default 20, at most 100) and answers with the run.
+     * With {"background": true} instead: hands the run to the background worker (cron job or console worker,
+     * {@see BackgroundRuns}) and answers at once; the browser then only shows the progress.
      *
      * @return array<string, mixed>
      */
@@ -280,58 +292,22 @@ final class ArticleMassEditController
     public function step(Request $request, AdminApiContext $context): array
     {
         self::requireSave($context);
-        $limit = self::limit(JsonBody::decode($request));
+        $body = JsonBody::decode($request);
         $runId = (int) $request->attributes->get('id');
+        if (self::background($body)) {
+            $this->runs->background($runId, 'step');
 
-        return $this->locked($runId, function () use ($runId, $limit, $context): array {
-            $run = $this->run($runId);
-            if ($run['status'] !== 'open') {
-                throw self::conflict('The run is finished or being restored.', 'closed');
-            }
-            try {
-                $operations = $this->editor->checkOperations(json_decode((string) $run['operations'], true, 64, JSON_THROW_ON_ERROR));
-            } catch (ProblemException|JsonException) {
-                // e.g. a free text field or a manufacturer was deleted in the meantime
-                throw self::conflict('The changes of the run are no longer valid.', 'operations_invalid');
-            }
+            return $this->present($this->run($runId), $context);
+        }
+        $processed = $this->runs->step($runId, self::limit($body));
 
-            $items = $this->connection->fetchAllAssociative(
-                'SELECT position, variant_id, article_first FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
-                [$runId, self::STATE_OPEN]
-            );
-            foreach ($items as $item) {
-                try {
-                    $result = $this->editor->apply((int) $item['variant_id'], (int) $item['article_first'] === 1, $operations);
-                } catch (Throwable $exception) {
-                    $this->logger->error('Mass editing of articles: a row could not be saved.', ['run' => $runId, 'variant' => (int) $item['variant_id'], 'exception' => $exception]);
-                    $result = ['state' => 'failed', 'backup' => null, 'errors' => [['field' => '', 'code' => 'error']], 'warnings' => []];
-                }
-                $this->connection->update(self::ITEMS, [
-                    'state' => match ($result['state']) {
-                        'done' => self::STATE_DONE,
-                        'unchanged' => self::STATE_UNCHANGED,
-                        default => self::STATE_FAILED,
-                    },
-                    'backup' => $result['backup'] !== null ? self::json($result['backup']) : null,
-                    'errors' => $result['errors'] !== [] ? self::json($result['errors']) : null,
-                    'warnings' => $result['warnings'] !== [] ? self::json($result['warnings']) : null,
-                ], ['run_id' => $runId, 'position' => (int) $item['position']]);
-                if (!$this->models->isOpen()) {
-                    // The entity manager is closed after a database error; the next request continues
-                    break;
-                }
-            }
-            if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_OPEN]) === 0) {
-                $this->finish($runId, 'done');
-            }
-
-            return $this->present($this->run($runId), $context) + ['processed' => \count($items)];
-        });
+        return $this->present($this->run($runId), $context) + ['processed' => $processed];
     }
 
     /**
      * One step of restoring: writes back the values before the change of the next "limit" changed rows, the last
-     * changed row first. The run cannot be continued afterwards.
+     * changed row first. The run cannot be continued afterwards. With {"background": true}: restoring in the
+     * background, as for a step.
      *
      * @return array<string, mixed>
      */
@@ -339,43 +315,36 @@ final class ArticleMassEditController
     public function restore(Request $request, AdminApiContext $context): array
     {
         self::requireSave($context);
-        $limit = self::limit(JsonBody::decode($request));
+        $body = JsonBody::decode($request);
         $runId = (int) $request->attributes->get('id');
+        if (self::background($body)) {
+            $this->runs->background($runId, 'restore');
 
-        return $this->locked($runId, function () use ($runId, $limit, $context): array {
-            $run = $this->run($runId);
-            if ($run['status'] === 'restored') {
-                throw self::conflict('The run is restored already.', 'restored');
-            }
-            if ($run['status'] !== 'restoring') {
-                $this->connection->update(self::RUNS, ['status' => 'restoring', 'finished_at' => null], ['id' => $runId]);
-            }
-            $items = $this->connection->fetchAllAssociative(
-                'SELECT position, variant_id, backup FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position DESC LIMIT ' . $limit,
-                [$runId, self::STATE_DONE]
-            );
-            foreach ($items as $item) {
-                $backup = self::decode($item['backup']);
-                try {
-                    $errors = $this->editor->restore((int) $item['variant_id'], $backup);
-                } catch (Throwable $exception) {
-                    $this->logger->error('Mass editing of articles: a row could not be restored.', ['run' => $runId, 'variant' => (int) $item['variant_id'], 'exception' => $exception]);
-                    $errors = [['field' => '', 'code' => 'error']];
-                }
-                $this->connection->update(self::ITEMS, [
-                    'state' => $errors === [] ? self::STATE_RESTORED : self::STATE_RESTORE_FAILED,
-                    'errors' => $errors !== [] ? self::json($errors) : null,
-                ], ['run_id' => $runId, 'position' => (int) $item['position']]);
-                if (!$this->models->isOpen()) {
-                    break;
-                }
-            }
-            if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_DONE]) === 0) {
-                $this->finish($runId, 'restored');
-            }
+            return $this->present($this->run($runId), $context);
+        }
+        $processed = $this->runs->restore($runId, self::limit($body));
 
-            return $this->present($this->run($runId), $context) + ['processed' => \count($items)];
-        });
+        return $this->present($this->run($runId), $context) + ['processed' => $processed];
+    }
+
+    /**
+     * Pauses a run in the background: the worker finishes its current step and leaves the run (continue with
+     * {"background": true} on …/step or …/restore).
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/articles/mass-edit/runs/{id}/pause', methods: ['POST'], name: 'articles.mass_edit.runs.pause', acl: 'articlelist:read', requirements: self::ID)]
+    public function pause(Request $request, AdminApiContext $context): array
+    {
+        if (!$context->isAllowed('articlelist', 'doMultiEdit') && !$context->isAllowed('articlelist', 'doBackup')) {
+            throw ProblemException::forbidden('Pausing a run needs the privilege articlelist/doMultiEdit or articlelist/doBackup.');
+        }
+        self::refuseUnknown(JsonBody::decode($request), []);
+        $runId = (int) $request->attributes->get('id');
+        $this->run($runId);
+        BackgroundRuns::hand($this->connection, $runId, false);
+
+        return $this->present($this->run($runId), $context);
     }
 
     /**
@@ -385,7 +354,7 @@ final class ArticleMassEditController
     public function delete(Request $request, AdminApiContext $context): Response
     {
         $runId = (int) $request->attributes->get('id');
-        $this->locked($runId, function () use ($runId): array {
+        $this->runs->locked($runId, function () use ($runId): array {
             $this->run($runId);
             $this->connection->delete(self::ITEMS, ['run_id' => $runId]);
             $this->connection->delete(self::RUNS, ['id' => $runId]);
@@ -437,43 +406,11 @@ final class ArticleMassEditController
     }
 
     /**
-     * Runs $work while holding the lock of the run (one request at a time per run).
-     *
-     * @template T
-     *
-     * @param callable(): T $work
-     *
-     * @return T
-     */
-    private function locked(int $runId, callable $work): mixed
-    {
-        $name = self::LOCK_PREFIX . $runId;
-        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, 0)', [$name]) !== 1) {
-            throw self::conflict('The run is being worked on by another request.', 'busy');
-        }
-        try {
-            return $work();
-        } finally {
-            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
-        }
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function run(int $id): array
     {
-        $run = $this->connection->fetchAssociative('SELECT * FROM ' . self::RUNS . " WHERE id = ? AND type = 'mass_edit'", [$id]);
-        if ($run === false) {
-            throw ProblemException::notFound('Unknown run.');
-        }
-
-        return $run;
-    }
-
-    private function finish(int $runId, string $status): void
-    {
-        $this->connection->update(self::RUNS, ['status' => $status, 'finished_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')], ['id' => $runId]);
+        return $this->runs->run($id);
     }
 
     /**
@@ -505,6 +442,7 @@ final class ArticleMassEditController
             'total' => (int) $run['total'],
             'counts' => $counts,
             'warnings' => $warnings,
+            ...BackgroundRuns::present($run),
             'canContinue' => $status === 'open' && $counts['open'] > 0 && $context->isAllowed('articlelist', 'doMultiEdit') && $context->isAllowed('article', 'save'),
             'canRestore' => $status !== 'restored' && ($counts['done'] > 0 || $status === 'restoring') && $context->isAllowed('articlelist', 'doBackup') && $context->isAllowed('article', 'save'),
         ];
@@ -522,6 +460,24 @@ final class ArticleMassEditController
         }
 
         return $limit;
+    }
+
+    /**
+     * {"background": true} (nothing else) hands the run to the background worker.
+     *
+     * @param array<string, mixed> $body
+     */
+    private static function background(array $body): bool
+    {
+        if (!\array_key_exists('background', $body)) {
+            return false;
+        }
+        self::refuseUnknown($body, ['background']);
+        if ($body['background'] !== true) {
+            throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+        }
+
+        return true;
     }
 
     /**

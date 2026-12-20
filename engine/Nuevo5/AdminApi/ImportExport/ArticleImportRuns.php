@@ -20,6 +20,8 @@ namespace Nuevo5\AdminApi\ImportExport;
 use Nuevo5\AdminApi\Article\ArticleMassEditor;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Throwable;
@@ -38,10 +40,13 @@ use Throwable;
  * 5. Restore ({@see self::restore()}): writes the backups back, the last row first, like the mass editing. New
  *    articles stay (delete them in the article overview).
  *
+ * Each of the steps 3 to 5 runs in the background if the run is handed to the worker ({@see self::background()},
+ * {@see BackgroundRuns}); the test run starts in the background when the run is created with $background.
+ *
  * Row states (column "state"): those of the mass editing ({@see ArticleMassEditController}) and 6 created,
  * 7 skipped. Test run (column "plan"): {@see ArticleImporter::PLAN_NEW} … PLAN_SKIP.
  */
-final class ArticleImportRuns
+final class ArticleImportRuns implements BackgroundRunHandler
 {
     public const STATE_CREATED = 6;
 
@@ -183,7 +188,7 @@ final class ArticleImportRuns
      * Creates a run from an upload: checks assignment (field => column header) and options, takes the rows into the
      * run and deletes the file. Answers the id of the run.
      */
-    public function create(string $fileId, string $owner, mixed $mapping, mixed $input, ?int $userId, string $userName): int
+    public function create(string $fileId, string $owner, mixed $mapping, mixed $input, ?int $userId, string $userName, bool $background = false): int
     {
         $upload = $this->files->upload($fileId, $owner) ?? throw ProblemException::notFound('Unknown file.');
         $options = self::options(\is_array($input) ? $input : [], $upload['format'], array_keys(self::DEFAULT_OPTIONS));
@@ -243,6 +248,9 @@ final class ArticleImportRuns
             throw $exception;
         }
         $this->files->deleteUpload($fileId);
+        if ($background) {
+            BackgroundRuns::hand($connection, $runId, true);
+        }
 
         return $runId;
     }
@@ -398,6 +406,59 @@ final class ArticleImportRuns
 
             return \count($items);
         });
+    }
+
+    public function runType(): string
+    {
+        return RunStore::TYPE_IMPORT;
+    }
+
+    public function workingStatuses(): array
+    {
+        return ['checking', 'open', 'restoring'];
+    }
+
+    public function workStep(int $runId, string $status): int
+    {
+        return match ($status) {
+            'checking' => $this->check($runId, self::DEFAULT_STEP),
+            'restoring' => $this->restore($runId, self::DEFAULT_STEP),
+            default => $this->execute($runId, self::DEFAULT_STEP),
+        };
+    }
+
+    /**
+     * Hands the run to the background worker: "check" continues the test run, "step" starts (after the test run,
+     * as the confirmation) or continues the import, "restore" starts or continues restoring.
+     */
+    public function background(int $runId, string $kind): void
+    {
+        $this->store->locked($runId, function () use ($runId, $kind): bool {
+            $run = $this->store->run($runId, RunStore::TYPE_IMPORT);
+            $status = (string) $run['status'];
+            $next = match ($kind) {
+                'check' => $status === 'checking' ? 'checking' : throw RunStore::conflict('The test run of this import is finished.', 'closed'),
+                'step' => match ($status) {
+                    'checking' => throw RunStore::conflict('The test run must be finished first.', 'not_checked'),
+                    'checked', 'open' => 'open',
+                    default => throw RunStore::conflict('The import is finished or being restored.', 'closed'),
+                },
+                default => \in_array($status, ['open', 'done', 'restoring'], true) ? 'restoring' : throw RunStore::conflict('The import has not run or is restored already.', 'closed'),
+            };
+            // Status and "background" in one statement: the worker never sees "background" with the old status
+            $this->store->connection()->update(ArticleMassEditController::RUNS, ['status' => $next, 'finished_at' => null, 'background' => 1, 'background_error' => null], ['id' => $runId]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Takes the run out of the background: the worker finishes its current step and leaves it.
+     */
+    public function pause(int $runId): void
+    {
+        $this->store->run($runId, RunStore::TYPE_IMPORT);
+        BackgroundRuns::hand($this->store->connection(), $runId, false);
     }
 
     public function delete(int $runId): void
@@ -675,6 +736,7 @@ final class ArticleImportRuns
             'plans' => $plans,
             'counts' => $states,
             'warnings' => $warnings,
+            ...BackgroundRuns::present($run),
             'canCheck' => $status === 'checking' && $mayImport,
             'canRun' => \in_array($status, ['checked', 'open'], true) && $states['open'] > 0 && $mayImport,
             'canRestore' => $backup && $mayImport && ($restorable > 0 || $status === 'restoring'),

@@ -192,6 +192,44 @@ final class RunStore
     }
 
     /**
+     * {"background": true} (nothing else) in the body of a step: hand the run to the background worker
+     * ({@see \Nuevo5\AdminApi\Runs\BackgroundRuns}) instead of working on a step.
+     *
+     * @param array<string, mixed> $body
+     */
+    public static function background(array $body): bool
+    {
+        if (!\array_key_exists('background', $body)) {
+            return false;
+        }
+        foreach (array_keys($body) as $key) {
+            if ($key !== 'background') {
+                throw ProblemException::invalidFields([['field' => (string) $key, 'code' => 'unknown']]);
+            }
+        }
+        if ($body['background'] !== true) {
+            throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+        }
+
+        return true;
+    }
+
+    /**
+     * "background" of the body of a create request (default false).
+     *
+     * @param array<string, mixed> $body
+     */
+    public static function createInBackground(array $body): bool
+    {
+        $background = $body['background'] ?? false;
+        if (!\is_bool($background)) {
+            throw ProblemException::invalidFields([['field' => 'background', 'code' => 'type']]);
+        }
+
+        return $background;
+    }
+
+    /**
      * Number of rows of a step from a request body ({"limit": n}).
      *
      * @param array<string, mixed> $body

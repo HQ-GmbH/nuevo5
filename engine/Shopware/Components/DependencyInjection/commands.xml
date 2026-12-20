@@ -289,6 +289,11 @@
             <tag name="console.command" command="nuevo5:article:export"/>
         </service>
 
+        <!-- nuevo5: background processing of the runs (mass editing, import, export) -->
+        <service id="Nuevo5\Commands\BackgroundRunsWorkCommand" class="Nuevo5\Commands\BackgroundRunsWorkCommand" public="true">
+            <tag name="console.command" command="nuevo5:runs:work"/>
+        </service>
+
         <!-- nuevo5: configurator sets left behind by deleted articles -->
         <service id="Nuevo5\Commands\ConfiguratorCleanupCommand" class="Nuevo5\Commands\ConfiguratorCleanupCommand" public="true">
             <tag name="console.command" command="nuevo5:configurator:cleanup"/>

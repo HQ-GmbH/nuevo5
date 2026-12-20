@@ -24,7 +24,6 @@ import {
   mappingToApi,
   megabytes,
   proposeMapping,
-  STEP,
   type ImportExportField,
   type ImportExportFieldsResponse,
   type ImportFile,
@@ -39,6 +38,8 @@ import { apiUrl, type AdminConfig } from '../config';
 import { formatDate } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
+import { watchRun } from '../backgroundRuns';
+import BackgroundRunsHint from '../components/BackgroundRunsHint.vue';
 
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
@@ -60,7 +61,8 @@ const options = ref<ImportOptions>({ delimiter: ';', encoding: 'UTF-8', decimal:
 
 const run = ref<ImportRun | null>(null);
 const working = ref<'upload' | 'check' | 'step' | 'restore' | null>(null);
-const pauseRequested = ref(false);
+/** Stop watching the run (page left); the run goes on on the server */
+const watchStopped = ref(false);
 const confirmImport = ref(false);
 const confirmRestore = ref(false);
 const deleteRunId = ref<number | null>(null);
@@ -78,7 +80,7 @@ const label = (field: ImportExportField): string => fieldLabel(field, t);
 
 onMounted(load);
 onBeforeUnmount(() => {
-  pauseRequested.value = true;
+  watchStopped.value = true;
 });
 
 async function load(): Promise<void> {
@@ -300,7 +302,7 @@ const statusText = computed(() => {
     case 'checked':
       return t('importExport.check.done', { total: done(current.total) });
     case 'open':
-      return working.value === 'step'
+      return current.background
         ? t('importExport.run.running', { done: done(current.total - current.counts.open), total: done(current.total) })
         : t('importExport.run.paused');
     case 'done':
@@ -320,7 +322,7 @@ async function startCheck(): Promise<void> {
   error.value = null;
   notice.value = null;
   try {
-    const body = { fileId: file.value.fileId, mapping: mapping.value, options: options.value };
+    const body = { fileId: file.value.fileId, mapping: mapping.value, options: options.value, background: true };
     run.value = await session.api().post<ImportRun>('/articles/import/runs', body);
     file.value = null;
     chosenFile.value = null;
@@ -330,28 +332,47 @@ async function startCheck(): Promise<void> {
     return;
   }
   working.value = null;
-  await work('check');
+  await follow('check');
 }
 
-/** Runs steps until the test run, the import or the undo is finished or paused. */
+/** Hands the test run, the import or the undo to the background and shows the progress. */
 async function work(kind: 'check' | 'step' | 'restore'): Promise<void> {
   if (run.value === null || working.value !== null) {
     return;
   }
-  working.value = kind;
-  pauseRequested.value = false;
   error.value = null;
   try {
-    while (!pauseRequested.value && run.value !== null && !finished(run.value, kind)) {
-      run.value = await session.api().post<ImportRun>(`/articles/import/runs/${run.value.id}/${kind}`, { limit: STEP });
-      if ((run.value.processed ?? 0) === 0 && !finished(run.value, kind)) {
-        break;
-      }
-    }
+    run.value = await session.api().post<ImportRun>(`/articles/import/runs/${run.value.id}/${kind}`, { background: true });
   } catch (e) {
     error.value = e instanceof ApiError && e.status === 409 && e.problem.code === 'busy' ? t('importExport.busy') : problemText(e, '');
+    return;
+  }
+  await follow(kind);
+}
+/** Shows the progress of the run in the background until it is finished, paused or the page is left. */
+async function follow(kind: 'check' | 'step' | 'restore'): Promise<void> {
+  if (run.value === null || working.value !== null) {
+    return;
+  }
+  working.value = kind;
+  watchStopped.value = false;
+  try {
+    await watchRun(
+      run.value,
+      (current) => session.api().get<ImportRun>(`/articles/import/runs/${current.id}`),
+      (current) => {
+        run.value = current;
+      },
+      (current) => finished(current, kind),
+      () => watchStopped.value,
+    );
+  } catch (e) {
+    error.value = problemText(e, '');
   } finally {
     working.value = null;
+  }
+  if (watchStopped.value) {
+    return;
   }
   rowsPage.value = 1;
   await Promise.all([loadRows(), loadRuns()]);
@@ -365,8 +386,16 @@ function finished(current: ImportRun, kind: 'check' | 'step' | 'restore'): boole
   }
   return current.status === 'restored';
 }
-function pause(): void {
-  pauseRequested.value = true;
+/** Pauses the run: the server finishes the current rows and stops. */
+async function pause(): Promise<void> {
+  if (run.value === null) {
+    return;
+  }
+  try {
+    run.value = await session.api().post<ImportRun>(`/articles/import/runs/${run.value.id}/pause`, {});
+  } catch (e) {
+    error.value = problemText(e, '');
+  }
 }
 async function runImport(): Promise<void> {
   confirmImport.value = false;
@@ -392,6 +421,9 @@ async function openRun(item: ImportRun): Promise<void> {
   rowsFilter.value = 'all';
   rowsPage.value = 1;
   await loadRows();
+  if (item.background) {
+    await follow(item.status === 'checking' ? 'check' : item.status === 'restoring' ? 'restore' : 'step');
+  }
 }
 async function deleteRun(): Promise<void> {
   const id = deleteRunId.value;
@@ -666,7 +698,9 @@ function problemText(e: unknown, fallback: string): string {
         <v-card-text>
           <p v-if="run.status === 'checking' && working === null" class="mb-2">{{ t('importExport.check.intro') }}</p>
           <p class="mb-2" role="status" aria-live="polite">{{ statusText }}</p>
-          <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('importExport.run.progress')" :indeterminate="working !== null && progress === 0" class="mb-4" />
+          <p v-if="run.background" class="text-body-2 mb-2">{{ t('backgroundRuns.running') }}</p>
+          <BackgroundRunsHint :run="run" />
+          <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('importExport.run.progress')" :indeterminate="working !== null && progress === 0" class="mb-4 mt-2" />
 
           <div class="d-flex flex-wrap ga-2 mb-4">
             <template v-if="['checking', 'checked'].includes(run.status)">
@@ -732,7 +766,7 @@ function problemText(e: unknown, fallback: string): string {
         <v-card-actions class="flex-wrap">
           <v-btn variant="text" :disabled="working !== null" @click="reset">{{ t('importExport.run.again') }}</v-btn>
           <v-spacer />
-          <v-btn v-if="working !== null" variant="tonal" @click="pause">{{ t('importExport.run.pause') }}</v-btn>
+          <v-btn v-if="run.background" variant="tonal" @click="pause">{{ t('importExport.run.pause') }}</v-btn>
           <template v-else>
             <v-btn v-if="run.canCheck" color="primary" variant="tonal" @click="work('check')">{{ t('importExport.run.continue') }}</v-btn>
             <v-btn v-if="run.status === 'open' && run.canRun" color="primary" variant="tonal" @click="work('step')">{{ t('importExport.run.continue') }}</v-btn>

@@ -243,7 +243,7 @@ final class ArticleImportController
         self::requireSave($context);
         $body = JsonBody::decode($request);
         foreach (array_keys($body) as $key) {
-            if (!\in_array($key, ['fileId', 'mapping', 'options'], true)) {
+            if (!\in_array($key, ['fileId', 'mapping', 'options', 'background'], true)) {
                 throw ProblemException::invalidFields([['field' => (string) $key, 'code' => 'unknown']]);
             }
         }
@@ -253,7 +253,7 @@ final class ArticleImportController
         }
         $identity = $context->getIdentity();
         $userId = (int) ($identity->id ?? 0);
-        $runId = $this->runs->create($fileId, self::owner($context), $body['mapping'] ?? null, $body['options'] ?? [], $context->getIntegrationTokenId() === null && $userId > 0 ? $userId : null, self::userName($context));
+        $runId = $this->runs->create($fileId, self::owner($context), $body['mapping'] ?? null, $body['options'] ?? [], $context->getIntegrationTokenId() === null && $userId > 0 ? $userId : null, self::userName($context), RunStore::createInBackground($body));
 
         return ResponseFactory::json($this->runs->present($runId, self::mayImport($context)), Response::HTTP_CREATED);
     }
@@ -285,7 +285,7 @@ final class ArticleImportController
     }
 
     /**
-     * One step of the test run (body: {"limit": n}, default 25, at most 200).
+     * One step of the test run (body: {"limit": n}, default 25, at most 200); with {"background": true} the background worker does it instead.
      *
      * @return array<string, mixed>
      */
@@ -294,13 +294,19 @@ final class ArticleImportController
     {
         self::requireSave($context);
         $id = (int) $request->attributes->get('id');
-        $processed = $this->runs->check($id, self::limit($request));
+        $body = JsonBody::decode($request);
+        if (RunStore::background($body)) {
+            $this->runs->background($id, 'check');
+
+            return $this->runs->present($id, self::mayImport($context));
+        }
+        $processed = $this->runs->check($id, RunStore::limit($body, ArticleImportRuns::DEFAULT_STEP, ArticleImportRuns::MAX_STEP));
 
         return $this->runs->present($id, self::mayImport($context)) + ['processed' => $processed];
     }
 
     /**
-     * One step of the import after the test run (body: {"limit": n}).
+     * One step of the import after the test run (body: {"limit": n}); with {"background": true} the background worker does it instead.
      *
      * @return array<string, mixed>
      */
@@ -309,13 +315,19 @@ final class ArticleImportController
     {
         self::requireSave($context);
         $id = (int) $request->attributes->get('id');
-        $processed = $this->runs->execute($id, self::limit($request));
+        $body = JsonBody::decode($request);
+        if (RunStore::background($body)) {
+            $this->runs->background($id, 'step');
+
+            return $this->runs->present($id, self::mayImport($context));
+        }
+        $processed = $this->runs->execute($id, RunStore::limit($body, ArticleImportRuns::DEFAULT_STEP, ArticleImportRuns::MAX_STEP));
 
         return $this->runs->present($id, self::mayImport($context)) + ['processed' => $processed];
     }
 
     /**
-     * One step of restoring the values before the import (body: {"limit": n}).
+     * One step of restoring the values before the import (body: {"limit": n}); with {"background": true} the background worker does it instead.
      *
      * @return array<string, mixed>
      */
@@ -324,9 +336,30 @@ final class ArticleImportController
     {
         self::requireSave($context);
         $id = (int) $request->attributes->get('id');
-        $processed = $this->runs->restore($id, self::limit($request));
+        $body = JsonBody::decode($request);
+        if (RunStore::background($body)) {
+            $this->runs->background($id, 'restore');
+
+            return $this->runs->present($id, self::mayImport($context));
+        }
+        $processed = $this->runs->restore($id, RunStore::limit($body, ArticleImportRuns::DEFAULT_STEP, ArticleImportRuns::MAX_STEP));
 
         return $this->runs->present($id, self::mayImport($context)) + ['processed' => $processed];
+    }
+
+    /**
+     * Pauses a run in the background (test run, import or restoring); continue with {"background": true}.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/articles/import/runs/{id}/pause', methods: ['POST'], name: 'articles.import.runs.pause', acl: 'articlelist:import', requirements: self::ID)]
+    public function pause(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        self::refuseBody($request);
+        $this->runs->pause($id);
+
+        return $this->runs->present($id, self::mayImport($context));
     }
 
     #[AdminRoute(path: '/articles/import/runs/{id}', methods: ['DELETE'], name: 'articles.import.runs.delete', acl: 'articlelist:import', requirements: self::ID)]
@@ -354,6 +387,16 @@ final class ArticleImportController
         return (string) ($identity->name ?? $identity->username ?? '');
     }
 
+    /**
+     * A body without fields (an empty object or none).
+     */
+    public static function refuseBody(Request $request): void
+    {
+        foreach (array_keys(JsonBody::decode($request)) as $key) {
+            throw ProblemException::invalidFields([['field' => (string) $key, 'code' => 'unknown']]);
+        }
+    }
+
     private static function mayImport(AdminApiContext $context): bool
     {
         return $context->isAllowed('articlelist', 'import') && $context->isAllowed('article', 'save');
@@ -364,10 +407,5 @@ final class ArticleImportController
         if (!$context->isAllowed('article', 'save')) {
             throw ProblemException::forbidden('Importing articles needs the privilege article/save.');
         }
-    }
-
-    private static function limit(Request $request): int
-    {
-        return RunStore::limit(JsonBody::decode($request), ArticleImportRuns::DEFAULT_STEP, ArticleImportRuns::MAX_STEP);
     }
 }

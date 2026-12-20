@@ -92,6 +92,10 @@ export interface MassEditRun {
   canContinue: boolean;
   canRestore: boolean;
   processed?: number;
+  /** The background worker continues the run */
+  background: boolean;
+  /** Why the background worker stopped the run */
+  backgroundError: string | null;
   failedItems?: Array<{ variantId: number; number: string | null; name: string | null; restore: boolean; errors: Array<{ field: string; code: string }> }>;
   warningItems?: Array<{ variantId: number; number: string | null; name: string | null; warnings: Array<{ customerGroupKey: string; from: number; code: string }> }>;
 }

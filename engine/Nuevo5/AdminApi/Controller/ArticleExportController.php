@@ -68,7 +68,7 @@ final class ArticleExportController
     {
         $body = JsonBody::decode($request);
         foreach (array_keys($body) as $key) {
-            if (!\in_array($key, ['conditions', 'mainVariantsOnly', 'variantIds', 'fields', 'options'], true)) {
+            if (!\in_array($key, ['conditions', 'mainVariantsOnly', 'variantIds', 'fields', 'options', 'background'], true)) {
                 throw ProblemException::invalidFields([['field' => (string) $key, 'code' => 'unknown']]);
             }
         }
@@ -76,20 +76,21 @@ final class ArticleExportController
         $userId = (int) ($identity->id ?? 0);
         $userName = ArticleImportController::userName($context);
         $owner = $context->getIntegrationTokenId() === null && $userId > 0 ? $userId : null;
+        $background = RunStore::createInBackground($body);
 
         if (\array_key_exists('variantIds', $body)) {
             if (\array_key_exists('conditions', $body)) {
                 throw ProblemException::invalidFields([['field' => 'conditions', 'code' => 'unknown']]);
             }
             $ids = self::variantIds($body['variantIds']);
-            $runId = $this->runs->create(null, false, $ids, ['variants' => \count($ids)], $body['fields'] ?? null, $body['options'] ?? [], $owner, $userName);
+            $runId = $this->runs->create(null, false, $ids, ['variants' => \count($ids)], $body['fields'] ?? null, $body['options'] ?? [], $owner, $userName, $background);
         } else {
             $mainVariantsOnly = $body['mainVariantsOnly'] ?? false;
             if (!\is_bool($mainVariantsOnly)) {
                 throw ProblemException::invalidFields([['field' => 'mainVariantsOnly', 'code' => 'type']]);
             }
             $conditions = $this->filterFields->check($body['conditions'] ?? ['match' => 'all', 'conditions' => []]);
-            $runId = $this->runs->create($conditions, $mainVariantsOnly, null, ['conditions' => $conditions->toArray(), 'mainVariantsOnly' => $mainVariantsOnly], $body['fields'] ?? null, $body['options'] ?? [], $owner, $userName);
+            $runId = $this->runs->create($conditions, $mainVariantsOnly, null, ['conditions' => $conditions->toArray(), 'mainVariantsOnly' => $mainVariantsOnly], $body['fields'] ?? null, $body['options'] ?? [], $owner, $userName, $background);
         }
 
         return ResponseFactory::json($this->runs->present($runId), Response::HTTP_CREATED);
@@ -105,7 +106,8 @@ final class ArticleExportController
     }
 
     /**
-     * One step (body: {"limit": n}, default 200, at most 500); the last step writes the file.
+     * One step (body: {"limit": n}, default 200, at most 500); the last step writes the file. With
+     * {"background": true} the background worker does the steps instead.
      *
      * @return array<string, mixed>
      */
@@ -113,9 +115,30 @@ final class ArticleExportController
     public function step(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
-        $processed = $this->runs->step($id, RunStore::limit(JsonBody::decode($request), ArticleExportRuns::DEFAULT_STEP, ArticleExportRuns::MAX_STEP));
+        $body = JsonBody::decode($request);
+        if (RunStore::background($body)) {
+            $this->runs->background($id);
+
+            return $this->runs->present($id);
+        }
+        $processed = $this->runs->step($id, RunStore::limit($body, ArticleExportRuns::DEFAULT_STEP, ArticleExportRuns::MAX_STEP));
 
         return $this->runs->present($id) + ['processed' => $processed];
+    }
+
+    /**
+     * Pauses an export in the background; continue with {"background": true} on …/step.
+     *
+     * @return array<string, mixed>
+     */
+    #[AdminRoute(path: '/articles/export/runs/{id}/pause', methods: ['POST'], name: 'articles.export.runs.pause', acl: 'articlelist:export', requirements: self::ID)]
+    public function pause(Request $request, AdminApiContext $context): array
+    {
+        $id = (int) $request->attributes->get('id');
+        ArticleImportController::refuseBody($request);
+        $this->runs->pause($id);
+
+        return $this->runs->present($id);
     }
 
     #[AdminRoute(path: '/articles/export/runs/{id}/download', methods: ['GET'], name: 'articles.export.runs.download', acl: 'articlelist:export', requirements: self::ID)]

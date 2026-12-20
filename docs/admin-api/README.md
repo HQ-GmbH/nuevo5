@@ -899,7 +899,7 @@ Angemeldet, Recht `articlelist` / `read`. Zeilen entweder `{"variantIds": [...]}
 
 ### `POST /v1/articles/mass-edit/runs` – Massenbearbeitung anlegen
 
-Recht `articlelist` / `doMultiEdit` und `article` / `save`. Körper wie die Vorschau, `operations` Pflicht. Prüft die Änderungen (`422`, auch unbekannte Hersteller und Kategorien mit Code `option`) und hält die Zeilen fest, nach Artikel geordnet, Hauptvariante zuerst; geändert wird noch nichts. Keine Zeile `409` mit `no_rows`, mehr als 50 000 `409` mit `too_many`. Antwort `201` mit dem Lauf: `id`, `status` (`open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `source`, `operations`, `total`, `counts` (`open`, `done`, `failed`, `restored`, `unchanged`, `restoreFailed`), `warnings`, `canContinue`, `canRestore`.
+Recht `articlelist` / `doMultiEdit` und `article` / `save`. Körper wie die Vorschau, `operations` Pflicht. Prüft die Änderungen (`422`, auch unbekannte Hersteller und Kategorien mit Code `option`) und hält die Zeilen fest, nach Artikel geordnet, Hauptvariante zuerst; geändert wird noch nichts. Keine Zeile `409` mit `no_rows`, mehr als 50 000 `409` mit `too_many`. Mit `"background": true` arbeitet die Hintergrundverarbeitung den Lauf sofort ab (so macht es das neue Backend, siehe „Hintergrundverarbeitung der Läufe“); ohne bleibt er für Schritte per `…/step`. Antwort `201` mit dem Lauf: `id`, `status` (`open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `source`, `operations`, `total`, `counts` (`open`, `done`, `failed`, `restored`, `unchanged`, `restoreFailed`), `warnings`, `background`, `backgroundError`, `canContinue`, `canRestore`.
 
 ### `GET /v1/articles/mass-edit/runs` – Läufe
 
@@ -911,11 +911,25 @@ Angemeldet, Recht `articlelist` / `read`. Wie bei `POST`, dazu `failedItems` (`v
 
 ### `POST /v1/articles/mass-edit/runs/{id}/step` – Nächster Schritt
 
-Recht `articlelist` / `doMultiEdit` und `article` / `save`. `{"limit": 20}` (1 bis 100, Standard 20). Ändert die nächsten offenen Zeilen und speichert jede für sich über die Artikel- bzw. Varianten-Ressource der REST-API (Preise wie `PUT /v1/articles/{id}`: Preishistorie, Cache und Ereignisse des Kerns laufen mit). Je Zeile werden die Werte vor der Änderung gesichert. Regeln wie auf der Artikelseite: `active` des Artikels setzt auch die Hauptvariante, Pflichtpreise der Kundengruppen bleiben Pflicht, Staffelpreise, die nicht niedriger als die vorige Staffel sind, sind ein Hinweis (`warnings`). Preise: `set` ändert den Preis ab Menge 1 (oder legt ihn an), `add`, `subtract` und `percent` ändern alle Staffeln; Beträge wie die Kundengruppe sie eingibt, auf 2 Stellen gerundet. Zeilen ohne Änderung zählen als `unchanged`, abgelehnte als `failed`. Antwort: der Lauf mit `processed`; ist keine Zeile mehr offen, `status` `done`. Abgeschlossene oder wiederhergestellte Läufe `409` mit `closed`; sind Felder, Hersteller oder Kategorien der Änderungen inzwischen gelöscht, `409` mit `operations_invalid`; ein Lauf wird nur von einer Anfrage zugleich bearbeitet (`409`, `busy`).
+Recht `articlelist` / `doMultiEdit` und `article` / `save`. `{"limit": 20}` (1 bis 100, Standard 20). Ändert die nächsten offenen Zeilen und speichert jede für sich über die Artikel- bzw. Varianten-Ressource der REST-API (Preise wie `PUT /v1/articles/{id}`: Preishistorie, Cache und Ereignisse des Kerns laufen mit). Je Zeile werden die Werte vor der Änderung gesichert. Regeln wie auf der Artikelseite: `active` des Artikels setzt auch die Hauptvariante, Pflichtpreise der Kundengruppen bleiben Pflicht, Staffelpreise, die nicht niedriger als die vorige Staffel sind, sind ein Hinweis (`warnings`). Preise: `set` ändert den Preis ab Menge 1 (oder legt ihn an), `add`, `subtract` und `percent` ändern alle Staffeln; Beträge wie die Kundengruppe sie eingibt, auf 2 Stellen gerundet. Zeilen ohne Änderung zählen als `unchanged`, abgelehnte als `failed`. Antwort: der Lauf mit `processed`; ist keine Zeile mehr offen, `status` `done`. Abgeschlossene oder wiederhergestellte Läufe `409` mit `closed`; sind Felder, Hersteller oder Kategorien der Änderungen inzwischen gelöscht, `409` mit `operations_invalid`; ein Lauf wird nur von einer Anfrage zugleich bearbeitet (`409`, `busy`). Statt eines Schritts übergibt `{"background": true}` den Lauf der Hintergrundverarbeitung (Fortsetzen nach dem Anhalten); Antwort sofort, ohne `processed`.
+
+### `POST /v1/articles/mass-edit/runs/{id}/pause` – Anhalten
+
+Recht `articlelist` / `doMultiEdit` oder `articlelist` / `doBackup` (in der Anwendung geprüft), mit `X-CSRF-Token`, Körper `{}`. Nimmt den Lauf aus der Hintergrundverarbeitung: Sie beendet den laufenden Schritt und lässt den Lauf dann liegen (`background` `false`). Fortsetzen mit `{"background": true}` bei `…/step` bzw. `…/restore`. Antwort: der Lauf.
 
 ### `POST /v1/articles/mass-edit/runs/{id}/restore` – Wiederherstellen (ein Schritt)
 
-Recht `articlelist` / `doBackup` und `article` / `save`. `{"limit": 20}` wie bei `step`. Schreibt die gesicherten Werte der geänderten Zeilen zurück, die zuletzt geänderte zuerst; der Lauf hat danach `status` `restoring` und kann nicht mehr fortgesetzt werden. Hinzugefügte Kategorien werden entfernt, entfernte wieder zugeordnet (mit ihrer SEO-Kategorie), soweit es sie noch gibt. Sind alle Zeilen zurück, `status` `restored`; ein zweites Mal `409` mit `restored`.
+Recht `articlelist` / `doBackup` und `article` / `save`. `{"limit": 20}` wie bei `step`. Schreibt die gesicherten Werte der geänderten Zeilen zurück, die zuletzt geänderte zuerst; der Lauf hat danach `status` `restoring` und kann nicht mehr fortgesetzt werden. Hinzugefügte Kategorien werden entfernt, entfernte wieder zugeordnet (mit ihrer SEO-Kategorie), soweit es sie noch gibt. Sind alle Zeilen zurück, `status` `restored`; ein zweites Mal `409` mit `restored`. `{"background": true}` startet bzw. setzt das Wiederherstellen in der Hintergrundverarbeitung fort.
+
+#### Hintergrundverarbeitung der Läufe
+
+Massenbearbeitung, Import und Export laufen seit dem 20.12.2026 im Hintergrund, unabhängig vom Browser: Der Cronjob `Nuevo5BackgroundRuns` (jede Minute, Arbeitszeit je Aufruf Grundeinstellung `nuevo5BackgroundRunsCronSeconds`, Formular „Hintergrundverarbeitung“, Standard 45 Sekunden) oder der Worker `bin/console nuevo5:runs:work` (für Supervisor oder systemd; `--time`, `--max-runtime`, `--memory-limit`, `--sleep`, `--once`) setzen jeden Lauf mit `background` `true` in Schritten fort, reihum, immer nur ein Worker zugleich (Sperre). Ein Lauf, den der Worker nicht fortsetzen kann (z. B. `409` mit `operations_invalid`, unerwarteter Fehler `error`, kein Fortschritt `stalled`), wird angehalten; der Grund steht in `backgroundError`. Die Schritt-Endpunkte bleiben für Skripte; ein Lauf, an dem der Worker gerade arbeitet, antwortet dort `409` mit `busy`.
+
+### `GET /v1/background-runs/status` – Stand der Hintergrundverarbeitung
+
+Angemeldet. `lastStartedAt`, `lastFinishedAt` und `via` (`cron` oder `console`) des Workers, der zuletzt gearbeitet hat, `pending` (Läufe mit Arbeit im Hintergrund) und `stale` (`true`, wenn Läufe warten und seit `staleSeconds` kein Worker gearbeitet hat; das neue Backend zeigt dann einen Hinweis, den Cronjob einzurichten).
+
+Weitere Arten von Läufen (z. B. ein Export der Belege) melden sich über das Interface `Nuevo5\AdminApi\Runs\BackgroundRunHandler` (Dienst mit dem Tag `nuevo5.background_run_handler`, eigener Wert der Spalte `type` in `s_nuevo5_article_mass_edit_runs`); Einzelheiten in `docs/BACKEND-ARCHITEKTUR.md`, „Hintergrundverarbeitung der Läufe“.
 
 ### `DELETE /v1/articles/mass-edit/runs/{id}` – Lauf löschen
 
@@ -939,7 +953,7 @@ Recht `articlelist` / `editSingleArticle` und `article` / `save` (wie im Ext-JS-
 
 #### Import und Export von Artikeln (CSV, XLSX)
 
-Ersetzt den Import/Export des Ext-JS-Backends für Artikel (Roadmap „Import und Export von Artikeln“, erste Stufe ohne Varianten-Konfiguratoren und Bilder). Spaltennamen sind die Feldnamen von `GET /v1/articles/import-export/fields`; ein Export lässt sich unverändert wieder importieren. Zugeordnet wird über die Artikelnummer der Variante (`number`). Grenzen sind Grundeinstellungen (Formular „Artikel-Import und -Export“): größte Datei (Standard 20 MB), Zeilen je Import und je Export (Standard je 10 000). Dateien liegen außerhalb des Web-Verzeichnisses in `var/nuevo5/article-import-export/` und werden gelöscht, sobald ihre Zeilen im Lauf stehen, spätestens nach einem Tag (Cronjob `Nuevo5MassEditCleanup`). Formeln in XLSX-Dateien werden nicht berechnet, die Zelle ist ein Fehler (`formula`); Texte, die mit `=`, `+`, `-`, `@` oder Tabulator beginnen, bekommen beim Export ein führendes `'` (Formel-Injection), der Import entfernt es wieder. Läufe liegen in den Tabellen der Massenbearbeitung (Spalte `type`) und werden wie diese nach der Aufbewahrungsfrist gelöscht. Konsole: `bin/console nuevo5:article:import <Datei> [--template=<id>] [--dry-run]` und `bin/console nuevo5:article:export <Datei.csv|.xlsx> [--fields=…] [--main-only]`.
+Ersetzt den Import/Export des Ext-JS-Backends für Artikel (Roadmap „Import und Export von Artikeln“, erste Stufe ohne Varianten-Konfiguratoren und Bilder). Spaltennamen sind die Feldnamen von `GET /v1/articles/import-export/fields`; ein Export lässt sich unverändert wieder importieren. Zugeordnet wird über die Artikelnummer der Variante (`number`). Grenzen sind Grundeinstellungen (Formular „Artikel-Import und -Export“): größte Datei (Standard 20 MB), Zeilen je Import und je Export (Standard je 10 000). Dateien liegen außerhalb des Web-Verzeichnisses in `var/nuevo5/article-import-export/` und werden gelöscht, sobald ihre Zeilen im Lauf stehen, spätestens nach einem Tag (Cronjob `Nuevo5MassEditCleanup`). Formeln in XLSX-Dateien werden nicht berechnet, die Zelle ist ein Fehler (`formula`); Texte, die mit `=`, `+`, `-`, `@` oder Tabulator beginnen, bekommen beim Export ein führendes `'` (Formel-Injection), der Import entfernt es wieder. Läufe liegen in den Tabellen der Massenbearbeitung (Spalte `type`), laufen wie diese im Hintergrund (siehe „Hintergrundverarbeitung der Läufe“; Anlegen mit `"background": true`, Schritte mit `{"background": true}`, Anhalten mit `…/pause`) und werden wie diese nach der Aufbewahrungsfrist gelöscht. Konsole: `bin/console nuevo5:article:import <Datei> [--template=<id>] [--dry-run]` und `bin/console nuevo5:article:export <Datei.csv|.xlsx> [--fields=…] [--main-only]`.
 
 ### `GET /v1/articles/import-export/fields` – Felder, Optionen und Grenzen
 
@@ -975,11 +989,11 @@ Recht wie beim Hochladen. `{"delimiter": ";", "encoding": "Windows-1252"}`; Antw
 
 ### `GET /v1/articles/import/runs` – Importe
 
-Recht `articlelist` / `import`. Die letzten 50 Importe: `id`, `status` (`checking`, `checked`, `open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `file`, `format`, `mapping`, `options`, `total`, `plans` (Zeilen je Testergebnis `new`, `change`, `unchanged`, `error`, `skip`, `pending`), `counts` (je Zustand `open`, `changed`, `created`, `unchanged`, `skipped`, `failed`, `restored`, `restoreFailed`), `warnings`, `canCheck`, `canRun`, `canRestore`.
+Recht `articlelist` / `import`. Die letzten 50 Importe: `id`, `status` (`checking`, `checked`, `open`, `done`, `restoring`, `restored`), `createdAt`, `finishedAt`, `userName`, `file`, `format`, `mapping`, `options`, `total`, `plans` (Zeilen je Testergebnis `new`, `change`, `unchanged`, `error`, `skip`, `pending`), `counts` (je Zustand `open`, `changed`, `created`, `unchanged`, `skipped`, `failed`, `restored`, `restoreFailed`), `warnings`, `background`, `backgroundError`, `canCheck`, `canRun`, `canRestore`.
 
 ### `POST /v1/articles/import/runs` – Import anlegen
 
-Recht `articlelist` / `import` und `article` / `save`. `fileId`, `mapping` (Feld → Spaltenname, `number` Pflicht; unbekannte Spalte `422` mit `column`, doppelte `column_duplicate`) und `options`: `delimiter`, `encoding`, `decimal` (`,` oder `.`), `emptyCells` (`keep` lässt das Feld, `clear` leert es), `create` (neue Artikel anlegen), `update` (bestehende ändern), `backup` (Werte vorher sichern), Standard wie in `importOptions`. Übernimmt die Zeilen und löscht die Datei; eine Artikelnummer zum zweiten Mal ist ein Fehler (`duplicate`), mehr Zeilen als erlaubt `422` mit `file_rows`. Antwort `201` mit dem Lauf im Status `checking`.
+Recht `articlelist` / `import` und `article` / `save`. `fileId`, `mapping` (Feld → Spaltenname, `number` Pflicht; unbekannte Spalte `422` mit `column`, doppelte `column_duplicate`) und `options`: `delimiter`, `encoding`, `decimal` (`,` oder `.`), `emptyCells` (`keep` lässt das Feld, `clear` leert es), `create` (neue Artikel anlegen), `update` (bestehende ändern), `backup` (Werte vorher sichern), Standard wie in `importOptions`. Übernimmt die Zeilen und löscht die Datei; eine Artikelnummer zum zweiten Mal ist ein Fehler (`duplicate`), mehr Zeilen als erlaubt `422` mit `file_rows`. Mit `"background": true` beginnt der Testlauf sofort im Hintergrund. Antwort `201` mit dem Lauf im Status `checking`.
 
 ### `GET /v1/articles/import/runs/{id}` – Ein Import
 
@@ -991,15 +1005,19 @@ Recht `articlelist` / `import`. 50 je Seite (`?page=`), `?filter=` ein Testergeb
 
 ### `POST /v1/articles/import/runs/{id}/check` – Testlauf (ein Schritt)
 
-Recht `articlelist` / `import` und `article` / `save`. `{"limit": 25}` (1 bis 200). Prüft die nächsten Zeilen mit den Prüfungen von Artikelseite und Massenbearbeitung (Pflichtfelder, Pflichtpreise, Staffeln, rechtliche Angaben, Freitextfelder), ohne zu speichern. Fehlercodes je Feld wie dort, dazu `formula`, `number`, `integer`, `boolean`, `date`, `prices`, `ids`, `supplier_unknown`, `tax_unknown`, `tax_change`, `option` (unbekannte Kategorie), `main_variant` (Artikel- und rechtliche Felder nur in der Zeile der Hauptvariante). Nach der letzten Zeile `status` `checked`.
+Recht `articlelist` / `import` und `article` / `save`. `{"limit": 25}` (1 bis 200). Prüft die nächsten Zeilen mit den Prüfungen von Artikelseite und Massenbearbeitung (Pflichtfelder, Pflichtpreise, Staffeln, rechtliche Angaben, Freitextfelder), ohne zu speichern. Fehlercodes je Feld wie dort, dazu `formula`, `number`, `integer`, `boolean`, `date`, `prices`, `ids`, `supplier_unknown`, `tax_unknown`, `tax_change`, `option` (unbekannte Kategorie), `main_variant` (Artikel- und rechtliche Felder nur in der Zeile der Hauptvariante). Nach der letzten Zeile `status` `checked`. `{"background": true}` setzt den Testlauf im Hintergrund fort.
+
+### `POST /v1/articles/import/runs/{id}/pause` – Anhalten
+
+Recht `articlelist` / `import`, mit `X-CSRF-Token`, Körper `{}`. Nimmt Testlauf, Import oder Wiederherstellen aus der Hintergrundverarbeitung wie bei der Massenbearbeitung. Antwort: der Lauf.
 
 ### `POST /v1/articles/import/runs/{id}/step` – Import (ein Schritt)
 
-Recht `articlelist` / `import` und `article` / `save`. Erst nach dem Testlauf (sonst `409` mit `not_checked`). `{"limit": 25}`. Speichert die nächsten Zeilen über die Artikel- und Varianten-Ressource der REST-API: bestehende Varianten wie die Massenbearbeitung (mit Sicherung), neue Artikel wie die Artikelseite (inaktiv, wenn `active` fehlt). Jede Zeile wird erneut geprüft; Zeilen mit Fehlern scheitern, von ihnen wird nichts gespeichert. Nach der letzten Zeile `status` `done`.
+Recht `articlelist` / `import` und `article` / `save`. Erst nach dem Testlauf (sonst `409` mit `not_checked`). `{"limit": 25}`. Speichert die nächsten Zeilen über die Artikel- und Varianten-Ressource der REST-API: bestehende Varianten wie die Massenbearbeitung (mit Sicherung), neue Artikel wie die Artikelseite (inaktiv, wenn `active` fehlt). Jede Zeile wird erneut geprüft; Zeilen mit Fehlern scheitern, von ihnen wird nichts gespeichert. Nach der letzten Zeile `status` `done`. `{"background": true}` bestätigt den Import nach dem Testlauf und lässt ihn im Hintergrund laufen.
 
 ### `POST /v1/articles/import/runs/{id}/restore` – Wiederherstellen (ein Schritt)
 
-Recht `articlelist` / `import` und `article` / `save`. Wie bei der Massenbearbeitung, letzte Zeile zuerst; angelegte Artikel bleiben. Danach `status` `restored`.
+Recht `articlelist` / `import` und `article` / `save`. Wie bei der Massenbearbeitung, letzte Zeile zuerst; angelegte Artikel bleiben. Danach `status` `restored`. `{"background": true}` im Hintergrund.
 
 ### `DELETE /v1/articles/import/runs/{id}` – Import löschen
 
@@ -1007,11 +1025,11 @@ Recht `articlelist` / `import`. Löscht den Lauf mit seinen Sicherungen. Antwort
 
 ### `GET /v1/articles/export/runs` – Exporte
 
-Recht `articlelist` / `export`. Die letzten 50 Exporte: `id`, `status` (`open`, `done`), `createdAt`, `finishedAt`, `userName`, `source`, `fields`, `options`, `total`, `done`, `fileReady`.
+Recht `articlelist` / `export`. Die letzten 50 Exporte: `id`, `status` (`open`, `done`), `createdAt`, `finishedAt`, `userName`, `source`, `fields`, `options`, `total`, `done`, `fileReady`, `background`, `backgroundError`.
 
 ### `POST /v1/articles/export/runs` – Export anlegen
 
-Recht `articlelist` / `export`. Zeilen wie bei der Massenbearbeitung: `conditions` (Filter der Artikelübersicht) mit `mainVariantsOnly` oder `variantIds` (bis 1000); `fields` (Standard alle außer Freitextfeldern, `number` immer zuerst) und `options` (`format` `csv` oder `xlsx`, `delimiter`, `encoding`, `decimal`). Mehr Zeilen als erlaubt `409` mit `too_many`, keine `409` mit `no_rows`. Antwort `201`.
+Recht `articlelist` / `export`. Zeilen wie bei der Massenbearbeitung: `conditions` (Filter der Artikelübersicht) mit `mainVariantsOnly` oder `variantIds` (bis 1000); `fields` (Standard alle außer Freitextfeldern, `number` immer zuerst) und `options` (`format` `csv` oder `xlsx`, `delimiter`, `encoding`, `decimal`). Mehr Zeilen als erlaubt `409` mit `too_many`, keine `409` mit `no_rows`. Mit `"background": true` schreibt die Hintergrundverarbeitung die Datei. Antwort `201`.
 
 ### `GET /v1/articles/export/runs/{id}` – Ein Export
 
@@ -1019,7 +1037,11 @@ Recht `articlelist` / `export`. Wie in der Liste.
 
 ### `POST /v1/articles/export/runs/{id}/step` – Export (ein Schritt)
 
-Recht `articlelist` / `export`. `{"limit": 200}` (1 bis 500). Der letzte Schritt schreibt die Datei (`status` `done`, `fileReady`).
+Recht `articlelist` / `export`. `{"limit": 200}` (1 bis 500). Der letzte Schritt schreibt die Datei (`status` `done`, `fileReady`). `{"background": true}` im Hintergrund.
+
+### `POST /v1/articles/export/runs/{id}/pause` – Anhalten
+
+Recht `articlelist` / `export`, mit `X-CSRF-Token`, Körper `{}`. Nimmt den Export aus der Hintergrundverarbeitung. Antwort: der Lauf.
 
 ### `GET /v1/articles/export/runs/{id}/download` – Datei herunterladen
 

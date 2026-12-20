@@ -24,6 +24,8 @@ use Nuevo5\AdminApi\Article\ArticleMassEditor;
 use Nuevo5\AdminApi\Controller\ArticleMassEditController;
 use Nuevo5\AdminApi\Filter\ConditionGroup;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Runs\BackgroundRunHandler;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Throwable;
 
 /**
@@ -34,7 +36,7 @@ use Throwable;
  *
  * The fields are those of the import; the article number comes first, so that the file can be imported again.
  */
-final class ArticleExportRuns
+final class ArticleExportRuns implements BackgroundRunHandler
 {
     public const DEFAULT_STEP = 200;
 
@@ -61,7 +63,7 @@ final class ArticleExportRuns
      * @param list<int>|null       $variantIds
      * @param array<string, mixed> $stored     source as kept with the run for display
      */
-    public function create(?ConditionGroup $conditions, bool $mainVariantsOnly, ?array $variantIds, array $stored, mixed $fields, mixed $input, ?int $userId, string $userName): int
+    public function create(?ConditionGroup $conditions, bool $mainVariantsOnly, ?array $variantIds, array $stored, mixed $fields, mixed $input, ?int $userId, string $userName, bool $background = false): int
     {
         $all = $this->importer->fields();
         $names = self::names($fields, $all);
@@ -95,6 +97,9 @@ final class ArticleExportRuns
         } catch (Throwable $exception) {
             $connection->rollBack();
             throw $exception;
+        }
+        if ($background) {
+            BackgroundRuns::hand($connection, $runId, true);
         }
 
         return $runId;
@@ -167,6 +172,46 @@ final class ArticleExportRuns
         $date = substr((string) $run['created_at'], 0, 10);
 
         return ['path' => $path, 'name' => 'artikel-export-' . $runId . '-' . $date . '.' . $options['format'], 'format' => $options['format']];
+    }
+
+    public function runType(): string
+    {
+        return RunStore::TYPE_EXPORT;
+    }
+
+    public function workingStatuses(): array
+    {
+        return ['open'];
+    }
+
+    public function workStep(int $runId, string $status): int
+    {
+        return $this->step($runId, self::DEFAULT_STEP);
+    }
+
+    /**
+     * Hands an open export to the background worker.
+     */
+    public function background(int $runId): void
+    {
+        $this->store->locked($runId, function () use ($runId): bool {
+            $run = $this->store->run($runId, RunStore::TYPE_EXPORT);
+            if ($run['status'] !== 'open') {
+                throw RunStore::conflict('The export is finished.', 'closed');
+            }
+            BackgroundRuns::hand($this->store->connection(), $runId, true);
+
+            return true;
+        });
+    }
+
+    /**
+     * Takes the run out of the background: the worker finishes its current step and leaves it.
+     */
+    public function pause(int $runId): void
+    {
+        $this->store->run($runId, RunStore::TYPE_EXPORT);
+        BackgroundRuns::hand($this->store->connection(), $runId, false);
     }
 
     public function delete(int $runId): void
@@ -335,6 +380,7 @@ final class ArticleExportRuns
             'options' => $options,
             'total' => (int) $run['total'],
             'done' => $counts[ArticleMassEditController::STATE_DONE] ?? 0,
+            ...BackgroundRuns::present($run),
             'fileReady' => $status === 'done' && is_file($this->files->exportPath($runId, $options['format'])),
         ];
     }

@@ -52,6 +52,8 @@ function run(partial: Partial<ImportRun>): ImportRun {
     counts: { open: 10, changed: 0, created: 0, unchanged: 0, skipped: 0, failed: 0, restored: 0, restoreFailed: 0 },
     warnings: 0,
     canCheck: true,
+    background: false,
+    backgroundError: null,
     canRun: false,
     canRestore: false,
     ...partial,
