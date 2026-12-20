@@ -176,7 +176,8 @@ export function isWebLink(link: string): boolean {
 
 // ---- Legal information (C3c9) ----
 
-export type LegalField = 'identifier' | 'warnings' | 'guaranteeYears' | 'guaranteeLabel';
+/** perishableNotice: exception of § 11 Abs. 4 Nr. 2 PAngV for perishable goods (R7, migration 3170). */
+export type LegalField = 'identifier' | 'warnings' | 'guaranteeYears' | 'guaranteeLabel' | 'perishableNotice';
 
 /** Answer of GET/PUT /v1/articles/{id}/legal. */
 export interface ArticleLegal {
@@ -199,17 +200,17 @@ export interface ArticleLegal {
   } | null;
   /** Same values as the GPSR overview; texts with missingKeys() from gpsr.ts. */
   missing: GpsrMissing[];
-  settings: { gpsrActive: boolean; guaranteeLabelActive: boolean };
+  settings: { gpsrActive: boolean; guaranteeLabelActive: boolean; lowestPriceActive: boolean };
   manufacturerModuleId: number | null;
   canSave: boolean;
   canSearchMedia: boolean;
   canUploadMedia: boolean;
 }
 
-export const LEGAL_FIELDS: readonly LegalField[] = ['identifier', 'warnings', 'guaranteeYears', 'guaranteeLabel'];
+export const LEGAL_FIELDS: readonly LegalField[] = ['identifier', 'warnings', 'guaranteeYears', 'guaranteeLabel', 'perishableNotice'];
 
-/** Free text fields of migration 3030 that the tab "Legal information" edits; the attributes card leaves them out. */
-export const LEGAL_ATTRIBUTES: readonly string[] = ['nuevo5_gpsr_identifier', 'nuevo5_gpsr_warnings', 'nuevo5_guarantee_years', 'nuevo5_guarantee_label'];
+/** Free text fields of migrations 3030 and 3170 that the tab "Legal information" edits; the attributes card leaves them out. */
+export const LEGAL_ATTRIBUTES: readonly string[] = ['nuevo5_gpsr_identifier', 'nuevo5_gpsr_warnings', 'nuevo5_guarantee_years', 'nuevo5_guarantee_label', 'nuevo5_perishable_notice'];
 
 export function withoutLegalAttributes<T extends { name: string }>(fields: readonly T[]): T[] {
   return fields.filter((field) => !LEGAL_ATTRIBUTES.includes(field.name));
@@ -252,7 +253,7 @@ export function guaranteeYearsWarning(value: string): 'years_min' | null {
 }
 
 /** Hints of the form (as the server's "hints"), from the values being edited. */
-export function legalHints(edit: Record<LegalField, string>): string[] {
+export function legalHints(edit: Pick<Record<LegalField, string>, 'guaranteeYears' | 'guaranteeLabel'>): string[] {
   const years = edit.guaranteeYears.trim() !== '';
   const label = edit.guaranteeLabel.trim() !== '';
   if (label && !years) {

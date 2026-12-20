@@ -264,7 +264,9 @@ return array_replace_recursive([
     'nuevo5_price_history' => [
         // nuevo5: price history for the lowest price of the last 30 days (§ 11 PAngV, docs/ROADMAP.md R7). The history is
         // always recorded, so that the data exists when the display is switched on. 'display' => false hides the
-        // line "Lowest price in the last 30 days" in the storefront (not recommended: the duty applies to price reductions).
+        // line "Lowest price in the last 30 days" in the storefront and the newsletter and leaves the variables
+        // nuevo5_lowest_price_30_days / nuevo5_lowest_netprice_30_days out of the product exports (not recommended:
+        // the duty applies to price reductions).
         'display' => true,
     ],
     'nuevo5_news' => [

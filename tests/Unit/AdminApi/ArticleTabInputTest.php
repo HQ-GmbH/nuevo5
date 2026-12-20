@@ -170,6 +170,7 @@ class ArticleTabInputTest extends TestCase
             'warnings' => "Nicht für Kinder.\r\nNur im Freien.",
             'guaranteeYears' => '3,5',
             'guaranteeLabel' => '',
+            'perishableNotice' => ' Reduziert wegen kurzer Haltbarkeit ',
         ]);
 
         static::assertSame([], $result['errors']);
@@ -178,6 +179,7 @@ class ArticleTabInputTest extends TestCase
             'warnings' => "Nicht für Kinder.\nNur im Freien.",
             'guaranteeYears' => '3,5',
             'guaranteeLabel' => null,
+            'perishableNotice' => 'Reduziert wegen kurzer Haltbarkeit',
         ], $result['values']);
         static::assertSame(3.5, ArticleLegalInput::years('3.5'));
         static::assertNull(ArticleLegalInput::years('drei'));
@@ -201,6 +203,7 @@ class ArticleTabInputTest extends TestCase
         yield 'not text' => [['identifier' => 5], 'identifier', 'type'];
         yield 'years format' => [['guaranteeYears' => '5 Jahre'], 'guaranteeYears', 'years_format'];
         yield 'identifier too long' => [['identifier' => str_repeat('x', 256)], 'identifier', 'too_long'];
+        yield 'perishable notice too long' => [['perishableNotice' => str_repeat('x', 256)], 'perishableNotice', 'too_long'];
     }
 
     public function testGuaranteeOfTwoYearsIsOnlyAWarning(): void

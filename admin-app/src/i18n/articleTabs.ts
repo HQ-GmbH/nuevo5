@@ -142,6 +142,11 @@ const de = {
     chooseLabel: 'Bild wählen',
     removeLabel: 'Label entfernen',
     labelPreview: 'Vorschau des Garantie-Labels',
+    perishableTitle: 'Preisermäßigung bei verderblichen Waren',
+    perishableIntro: 'Bei Preisermäßigungen nennt der Shop den niedrigsten Preis der letzten 30 Tage (§ 11 PAngV). Das gilt nicht, wenn der Preis schnell verderblicher Waren oder von Waren mit kurzer Haltbarkeit wegen drohenden Verderbs oder Ablaufs der Haltbarkeit gesenkt wird und dies kenntlich gemacht wird (§ 11 Abs. 4 Nr. 2 PAngV). Dann hier einen Hinweis eintragen; der Shop zeigt ihn statt des niedrigsten Preises (Produktseite, Listen, Newsletter) und lässt den Preis in Produktexporten weg. Nach Ende der Aktion leeren. Gilt für die Hauptvariante; Übersetzungen im Reiter „Übersetzungen“.',
+    perishableInactive: 'Die Angabe des niedrigsten Preises der letzten 30 Tage ist im Shop ausgeschaltet (config.php, nuevo5_price_history).',
+    perishableNotice: 'Hinweis zur Preisermäßigung',
+    perishableNoticeHint: 'Z. B. „Reduziert wegen kurzer Haltbarkeit“. Leer = normale Angabe des niedrigsten Preises.',
     warning: {
       years_min: 'Gespeichert, aber eine Garantie von zwei Jahren oder weniger geht nicht über die gesetzliche Gewährleistung hinaus; das Label gilt nur für Garantien von mehr als zwei Jahren.',
     },
@@ -295,6 +300,11 @@ const en: typeof de = {
     chooseLabel: 'Choose image',
     removeLabel: 'Remove label',
     labelPreview: 'Preview of the guarantee label',
+    perishableTitle: 'Price reduction of perishable goods',
+    perishableIntro: 'For price reductions the shop states the lowest price of the last 30 days (section 11 PAngV). This does not apply if the price of perishable goods or goods with a short shelf life is reduced because they are about to spoil or reach the end of their shelf life and this is made recognisable (section 11 (4) no. 2 PAngV). Then enter a notice here; the shop shows it instead of the lowest price (product page, listings, newsletter) and leaves the price out of product exports. Empty it when the offer ends. Applies to the main variant; translations in the tab "Translations".',
+    perishableInactive: 'Stating the lowest price of the last 30 days is switched off in the shop (config.php, nuevo5_price_history).',
+    perishableNotice: 'Notice on the price reduction',
+    perishableNoticeHint: 'E.g. "Reduced because of short shelf life". Empty = the lowest price is stated as usual.',
     warning: {
       years_min: 'Saved, but a guarantee of two years or less does not go beyond the statutory warranty; the label applies only to guarantees of more than two years.',
     },

@@ -49,6 +49,9 @@
                         {s name="priceLowest30DaysLabel" namespace="frontend/detail/data"}{/s}
                         <span class="is--nowrap">{$sArticle.lowestPrice30Days.price|currency} {s name="Star"}{/s}</span>
                     </div>
+                {elseif $sArticle.has_pseudoprice && $sArticle.perishableNotice}
+                    {* Reduction because of imminent spoilage or end of shelf life (§ 11 Abs. 4 Nr. 2 PAngV) *}
+                    <div class="price--perishable-notice">{$sArticle.perishableNotice|escape}</div>
                 {/if}
             {/block}
 
