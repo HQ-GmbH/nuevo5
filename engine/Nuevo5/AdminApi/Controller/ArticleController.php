@@ -21,7 +21,10 @@ use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Article\ArticleFilterFields;
+use Nuevo5\AdminApi\Article\MassEditOperations;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\AttributeForm;
+use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
@@ -42,8 +45,9 @@ use Throwable;
  * As there, a row is a variant (s_articles_details); "only main variants" is a filter (mainVariant). Price and
  * pseudo price are the gross prices of the customer group "EK" from quantity 1, as in DqlHelper::getProductsForListing.
  * The query language and the saved filters of the Ext JS module are replaced by the fixed filters of the list schema
- * and, since C3c12, by the filter builder (query parameter "conditions", {@see ArticleFilterFields}); inline editing
- * stays in the classic module.
+ * and, since C3c12, by the filter builder (query parameter "conditions", {@see ArticleFilterFields}). Since C3c13 the
+ * free text fields of s_articles_attributes are optional columns ("attr.<column>", query parameter "attributes"),
+ * sortable and, where the type allows, filterable; editing a row is {@see ArticleRowController}.
  *
  * Privileges as in the Ext JS backend: the list is the module "articlelist" (menu entry "Übersicht", privilege
  * "read"); deleting needs "article" / "delete", which the Ext JS list asks for before it shows the delete buttons
@@ -72,6 +76,26 @@ final class ArticleController
     private const HAS_BLOCK_PRICES = '(EXISTS (SELECT 1 FROM s_articles_prices bp WHERE bp.articledetailsID = d.id AND bp.`from` > 1))';
 
     /**
+     * Free text fields a list request may ask for (query parameter "attributes").
+     */
+    private const MAX_ATTRIBUTE_COLUMNS = 30;
+
+    /**
+     * Types of free text fields that can be columns of the list: type of the list schema, filterable, operators.
+     */
+    private const ATTRIBUTE_TYPES = [
+        ConfigFieldMapper::TYPE_TEXT => [ListColumn::TYPE_STRING, true, ['eq', 'contains']],
+        ConfigFieldMapper::TYPE_TEXTAREA => [ListColumn::TYPE_STRING, true, ['contains']],
+        ConfigFieldMapper::TYPE_HTML => [ListColumn::TYPE_STRING, true, ['contains']],
+        ConfigFieldMapper::TYPE_SELECT => [ListColumn::TYPE_STRING, true, ['eq', 'in']],
+        ConfigFieldMapper::TYPE_INTEGER => [ListColumn::TYPE_INTEGER, true, null],
+        ConfigFieldMapper::TYPE_FLOAT => [ListColumn::TYPE_STRING, false, null],
+        ConfigFieldMapper::TYPE_BOOLEAN => [ListColumn::TYPE_BOOLEAN, true, null],
+        ConfigFieldMapper::TYPE_DATE => [ListColumn::TYPE_DATETIME, true, null],
+        ConfigFieldMapper::TYPE_DATETIME => [ListColumn::TYPE_DATETIME, true, null],
+    ];
+
+    /**
      * @param Closure(): ArticleResource $articles
      * @param Closure(): VariantResource $variants
      */
@@ -83,7 +107,10 @@ final class ArticleController
     ) {
     }
 
-    public static function definition(): ListDefinition
+    /**
+     * @param list<array<string, mixed>> $attributeFields free text fields (AttributeForm::describe()) as further columns
+     */
+    public static function definition(array $attributeFields = []): ListDefinition
     {
         return new ListDefinition([
             new ListColumn('id', 'd.id', ListColumn::TYPE_INTEGER),
@@ -117,7 +144,28 @@ final class ArticleController
             new ListColumn('categoryId', 'cro.categoryID', ListColumn::TYPE_INTEGER, sortable: false, exists: 'FROM s_articles_categories_ro cro WHERE cro.articleID = a.id', operators: ['eq', 'in']),
             // Prices of a customer group ("Artikel mit Händlerpreisen": PRICE.CUSTOMERGROUPKEY IN (…))
             new ListColumn('priceGroup', 'pg.pricegroup', sortable: false, exists: 'FROM s_articles_prices pg WHERE pg.articledetailsID = d.id', operators: ['eq', 'in']),
+            ...array_values(array_map(static fn (array $field): ListColumn => self::attributeColumn($field), self::attributeColumns($attributeFields))),
         ], 'number', 'd.id');
+    }
+
+    /**
+     * Free text fields that can be columns of the list (C3c13), by name ("attr.<column>"), with a checked column name.
+     *
+     * @param list<array<string, mixed>> $attributeFields
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function attributeColumns(array $attributeFields): array
+    {
+        $columns = [];
+        foreach ($attributeFields as $field) {
+            $column = (string) ($field['name'] ?? '');
+            if (preg_match('/^[a-z0-9_]{1,64}$/i', $column) === 1 && isset(self::ATTRIBUTE_TYPES[(string) ($field['type'] ?? '')])) {
+                $columns[ArticleFilterFields::ATTRIBUTE_PREFIX . $column] = $field;
+            }
+        }
+
+        return $columns;
     }
 
     /**
@@ -126,7 +174,7 @@ final class ArticleController
     #[AdminRoute(path: '/articles/schema', methods: ['GET'], name: 'articles.schema', acl: 'articlelist:read')]
     public function schema(Request $request, AdminApiContext $context): array
     {
-        return self::definition()->describe();
+        return self::definition($this->attributeFields())->describe();
     }
 
     /**
@@ -135,101 +183,47 @@ final class ArticleController
     #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read')]
     public function list(Request $request, AdminApiContext $context): array
     {
-        $definition = self::definition();
-        $query = $definition->parse($request);
-        $builder = $this->connection->createQueryBuilder()
-            ->select(
-                'd.id',
-                'a.id AS article_id',
-                'd.ordernumber',
-                'a.name',
-                'd.additionaltext',
-                'a.supplierID',
-                's.name AS supplier_name',
-                'a.active',
-                'd.active AS variant_active',
-                'd.kind',
-                self::PRICE . ' AS price',
-                self::PSEUDO_PRICE . ' AS pseudo_price',
-                'a.taxID',
-                't.tax',
-                't.description AS tax_name',
-                'd.instock',
-                'd.stockmin',
-                'd.laststock',
-                'a.topseller',
-                'd.ean',
-                'd.suppliernumber',
-                'a.datum',
-                'a.changetime',
-                'd.releasedate',
-                'a.configurator_set_id',
-                self::HAS_IMAGE . ' AS has_image',
-                self::HAS_CATEGORY . ' AS has_category'
-            )
-            ->from('s_articles_details', 'd')
-            ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID')
-            ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')
-            ->leftJoin('a', 's_core_tax', 't', 't.id = a.taxID')
-            ->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'");
-        // Conditions of the filter builder (C3c12), JSON in the query parameter "conditions"
-        if ($this->filterFields !== null) {
-            $conditions = $this->filterFields->fromQuery($request->query->all()['conditions'] ?? null);
-            if ($conditions !== null) {
-                $this->filterFields->tree()->apply($builder, $conditions);
-            }
-        }
-        $total = $definition->apply($builder, $query);
+        return $this->rows($request);
+    }
 
-        $rows = $builder->executeQuery()->fetchAllAssociative();
-        $optionTexts = $this->optionTexts(array_values(array_map(
-            static fn (array $row): int => (int) $row['id'],
-            array_filter($rows, static fn (array $row): bool => (int) $row['configurator_set_id'] > 0 && (string) $row['additionaltext'] === '')
-        )));
+    /**
+     * One row of the list with all free text fields that can be columns, as after saving it (C3c13); null if the
+     * variant does not exist.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function row(int $variantId): ?array
+    {
+        $attributes = implode(',', array_keys(self::attributeColumns($this->attributeFields())));
+        $request = new Request(['filter' => ['id' => (string) $variantId]] + ($attributes !== '' ? ['attributes' => $attributes] : []));
 
-        $data = [];
-        foreach ($rows as $row) {
-            $id = (int) $row['id'];
-            $data[] = [
-                'id' => $id,
-                'articleId' => (int) $row['article_id'],
-                'number' => (string) $row['ordernumber'],
-                'name' => (string) $row['name'],
-                'additionalText' => self::text($row['additionaltext']) ?? $optionTexts[$id] ?? null,
-                'supplier' => $row['supplier_name'] !== null ? ['id' => (int) $row['supplierID'], 'name' => (string) $row['supplier_name']] : null,
-                'active' => (int) $row['active'] === 1,
-                'variantActive' => (int) $row['variant_active'] === 1,
-                'mainVariant' => (int) $row['kind'] === 1,
-                'price' => $row['price'] !== null ? (float) $row['price'] : null,
-                'pseudoPrice' => $row['pseudo_price'] !== null && (float) $row['pseudo_price'] > 0 ? (float) $row['pseudo_price'] : null,
-                'tax' => $row['tax'] !== null ? ['id' => (int) $row['taxID'], 'name' => (string) $row['tax_name'], 'rate' => (float) $row['tax']] : null,
-                'inStock' => (int) $row['instock'],
-                'stockMin' => (int) $row['stockmin'],
-                'lastStock' => (int) $row['laststock'] === 1,
-                'highlight' => (int) $row['topseller'] === 1,
-                'ean' => self::text($row['ean']),
-                'supplierNumber' => self::text($row['suppliernumber']),
-                'added' => self::date($row['datum']),
-                'changed' => self::dateTime($row['changetime']),
-                'releaseDate' => self::date($row['releasedate']),
-                // Info column of the Ext JS list
-                'configurator' => (int) $row['configurator_set_id'] > 0,
-                'hasImage' => (int) $row['has_image'] === 1,
-                'hasCategory' => (int) $row['has_category'] === 1,
-            ];
-        }
-
-        return ListDefinition::result($data, $total, $query);
+        return $this->rows($request)['data'][0] ?? null;
     }
 
     /**
      * Choices for the filters of the list: manufacturers, tax rates and customer groups (for prices).
      *
-     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null}
+     * Since C3c13 also the free text fields that can be columns of the list ("editable": also in the row editing) and
+     * whether the user may edit rows (articlelist / editSingleArticle and article / save).
+     *
+     * @return array{suppliers: list<array{id: int, name: string}>, taxes: list<array{id: int, name: string, rate: float}>, customerGroups: list<array{key: string, name: string}>, editModuleId: int|null, attributeColumns: list<array<string, mixed>>, canEditRows: bool}
      */
     #[AdminRoute(path: '/articles/filter-options', methods: ['GET'], name: 'articles.filter_options', acl: 'articlelist:read')]
     public function filterOptions(Request $request, AdminApiContext $context): array
     {
+        $attributeFields = $this->attributeFields($context->getIdentity()->locale ?? null);
+        $editable = MassEditOperations::attributeFields($attributeFields);
+        $attributeColumns = [];
+        foreach (self::attributeColumns($attributeFields) as $name => $field) {
+            $column = ['name' => $name, 'column' => (string) $field['name'], 'label' => (string) ($field['label'] ?? $field['name']), 'type' => (string) $field['type'], 'editable' => isset($editable[$name])];
+            foreach (['options', 'maxLength'] as $key) {
+                if (isset($field[$key])) {
+                    $column[$key] = $field[$key];
+                }
+            }
+            $attributeColumns[] = $column;
+        }
+
         return [
             'suppliers' => array_map(
                 static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name']],
@@ -244,6 +238,8 @@ final class ArticleController
                 $this->connection->fetchAllAssociative('SELECT groupkey, description FROM s_core_customergroups ORDER BY description, id')
             ),
             'editModuleId' => self::classicModuleId($this->connection, $context),
+            'attributeColumns' => $attributeColumns,
+            'canEditRows' => $context->isAllowed('articlelist', 'editSingleArticle') && $context->isAllowed('article', 'save'),
         ];
     }
 
@@ -377,6 +373,122 @@ final class ArticleController
         return $id === false ? null : (int) $id;
     }
 
+    /**
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     */
+    private function rows(Request $request): array
+    {
+        $attributeFields = self::attributeColumns($this->attributeFields());
+        $definition = self::definition(array_values($attributeFields));
+        $query = $definition->parse($request);
+        $chosen = self::chosenAttributes($request->query->get('attributes'), $attributeFields);
+        $builder = $this->connection->createQueryBuilder()
+            ->select(
+                'd.id',
+                'a.id AS article_id',
+                'd.ordernumber',
+                'a.name',
+                'd.additionaltext',
+                'a.supplierID',
+                's.name AS supplier_name',
+                'a.active',
+                'd.active AS variant_active',
+                'd.kind',
+                self::PRICE . ' AS price',
+                self::PSEUDO_PRICE . ' AS pseudo_price',
+                'a.taxID',
+                't.tax',
+                't.description AS tax_name',
+                'd.instock',
+                'd.stockmin',
+                'd.laststock',
+                'a.topseller',
+                'd.ean',
+                'd.suppliernumber',
+                'a.datum',
+                'a.changetime',
+                'd.releasedate',
+                'a.configurator_set_id',
+                self::HAS_IMAGE . ' AS has_image',
+                self::HAS_CATEGORY . ' AS has_category'
+            )
+            ->from('s_articles_details', 'd')
+            ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID')
+            ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')
+            ->leftJoin('a', 's_core_tax', 't', 't.id = a.taxID')
+            ->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'")
+            // Free text fields (C3c13); the Ext JS list joined them as well
+            ->leftJoin('d', 's_articles_attributes', 'at', 'at.articledetailsID = d.id');
+        foreach (array_keys($chosen) as $index => $name) {
+            $builder->addSelect('at.`' . substr($name, \strlen(ArticleFilterFields::ATTRIBUTE_PREFIX)) . '` AS attr_' . $index);
+        }
+        // Conditions of the filter builder (C3c12), JSON in the query parameter "conditions"
+        if ($this->filterFields !== null) {
+            $conditions = $this->filterFields->fromQuery($request->query->all()['conditions'] ?? null);
+            if ($conditions !== null) {
+                $this->filterFields->tree()->apply($builder, $conditions);
+            }
+        }
+        $total = $definition->apply($builder, $query);
+
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        $optionTexts = $this->optionTexts(array_values(array_map(
+            static fn (array $row): int => (int) $row['id'],
+            array_filter($rows, static fn (array $row): bool => (int) $row['configurator_set_id'] > 0 && (string) $row['additionaltext'] === '')
+        )));
+
+        $data = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $item = [
+                'id' => $id,
+                'articleId' => (int) $row['article_id'],
+                'number' => (string) $row['ordernumber'],
+                'name' => (string) $row['name'],
+                'additionalText' => self::text($row['additionaltext']) ?? $optionTexts[$id] ?? null,
+                'supplier' => $row['supplier_name'] !== null ? ['id' => (int) $row['supplierID'], 'name' => (string) $row['supplier_name']] : null,
+                'active' => (int) $row['active'] === 1,
+                'variantActive' => (int) $row['variant_active'] === 1,
+                'mainVariant' => (int) $row['kind'] === 1,
+                'price' => $row['price'] !== null ? (float) $row['price'] : null,
+                'pseudoPrice' => $row['pseudo_price'] !== null && (float) $row['pseudo_price'] > 0 ? (float) $row['pseudo_price'] : null,
+                'tax' => $row['tax'] !== null ? ['id' => (int) $row['taxID'], 'name' => (string) $row['tax_name'], 'rate' => (float) $row['tax']] : null,
+                'inStock' => (int) $row['instock'],
+                'stockMin' => (int) $row['stockmin'],
+                'lastStock' => (int) $row['laststock'] === 1,
+                'highlight' => (int) $row['topseller'] === 1,
+                'ean' => self::text($row['ean']),
+                'supplierNumber' => self::text($row['suppliernumber']),
+                'added' => self::date($row['datum']),
+                'changed' => self::dateTime($row['changetime']),
+                'releaseDate' => self::date($row['releasedate']),
+                // Info column of the Ext JS list
+                'configurator' => (int) $row['configurator_set_id'] > 0,
+                'hasImage' => (int) $row['has_image'] === 1,
+                'hasCategory' => (int) $row['has_category'] === 1,
+            ];
+            if ($chosen !== []) {
+                $item['attributes'] = [];
+                foreach (array_values($chosen) as $index => $field) {
+                    $item['attributes'][(string) $field['name']] = AttributeForm::fromDatabase((string) $field['type'], $row['attr_' . $index] ?? null);
+                }
+            }
+            $data[] = $item;
+        }
+
+        return ListDefinition::result($data, $total, $query);
+    }
+
+    /**
+     * Free text fields of s_articles_attributes shown in the backend; none without the filter fields (tests).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function attributeFields(mixed $locale = null): array
+    {
+        return $this->filterFields?->attributeFields($locale) ?? [];
+    }
+
     private function deleteArticle(int $id): bool
     {
         return $this->inTransaction(fn () => ($this->articles)()->delete($id));
@@ -449,6 +561,50 @@ final class ArticleController
         }
 
         return $texts;
+    }
+
+    /**
+     * Free text fields of the query parameter "attributes" (comma-separated names "attr.<column>").
+     *
+     * @param array<string, array<string, mixed>> $columns
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function chosenAttributes(mixed $value, array $columns): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        if (!\is_string($value)) {
+            throw ProblemException::badRequest('"attributes" must be a comma-separated list of free text fields (attr.<column>).');
+        }
+        $chosen = [];
+        $names = array_unique(explode(',', $value));
+        if (\count($names) > self::MAX_ATTRIBUTE_COLUMNS) {
+            throw ProblemException::badRequest(sprintf('"attributes" takes at most %d free text fields.', self::MAX_ATTRIBUTE_COLUMNS));
+        }
+        foreach ($names as $name) {
+            if (!isset($columns[$name])) {
+                throw ProblemException::badRequest(sprintf('"%s" is not a free text field of the list.', mb_substr($name, 0, 80)));
+            }
+            $chosen[$name] = $columns[$name];
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * Column of the list schema of a free text field; yes/no without stored row counts as "no", as in the form.
+     *
+     * @param array<string, mixed> $field
+     */
+    private static function attributeColumn(array $field): ListColumn
+    {
+        $column = (string) $field['name'];
+        [$type, $filterable, $operators] = self::ATTRIBUTE_TYPES[(string) $field['type']];
+        $expression = $type === ListColumn::TYPE_BOOLEAN ? 'COALESCE(at.`' . $column . '`, 0)' : 'at.`' . $column . '`';
+
+        return new ListColumn(ArticleFilterFields::ATTRIBUTE_PREFIX . $column, $expression, $type, filterable: $filterable, operators: $operators);
     }
 
     private static function id(mixed $value): int

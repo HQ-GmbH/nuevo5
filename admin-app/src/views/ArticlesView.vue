@@ -6,12 +6,13 @@
 // Articles (C3c1, preview): article overview of the Ext JS backend (module "ArticleList") with filters instead of the
 // query language, search, sorting, page size, chosen columns and deleting. Editing opens the classic article module.
 // C3c12: filter builder with templates and mass editing of the chosen rows or all hits.
-import { mdiFilterCogOutline, mdiFilterVariant, mdiHistory, mdiPencil, mdiPlus, mdiTableColumn, mdiTableEdit } from '@mdi/js';
-import { computed, onMounted, ref, watch } from 'vue';
+// C3c13: row editing ("editSingleArticle" of the Ext JS list) and free text fields as columns.
+import { mdiCheck, mdiClose, mdiFilterCogOutline, mdiFilterVariant, mdiHistory, mdiPencil, mdiPencilBoxOutline, mdiPlus, mdiTableColumn, mdiTableEdit } from '@mdi/js';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { ApiError } from '../api/client';
-import type { ArticleFilterOptions, ArticleListItem, CategoryOption } from '../api/types';
+import { ApiError, type FieldError } from '../api/client';
+import type { ArticleFilterOptions, ArticleListItem, ArticleRowSaved, CategoryOption } from '../api/types';
 import {
   categoryLabel,
   COLUMNS_STORAGE_KEY,
@@ -27,7 +28,22 @@ import {
   type OptionalColumn,
 } from '../articles';
 import { listConditions, type MassEditRun, type MassEditSource } from '../articleMassEdit';
+import {
+  attributeField,
+  attributeText,
+  ATTRIBUTE_COLUMNS_STORAGE_KEY,
+  cellError,
+  draftFrom,
+  parseAttributeColumns,
+  rowChanges,
+  rowField,
+  rowValue,
+  withArticleFields,
+  type RowDraft,
+  type RowField,
+} from '../articleRowEdit';
 import ArticleAdvancedFilter from '../components/article/ArticleAdvancedFilter.vue';
+import RowEditCell from '../components/article/RowEditCell.vue';
 import MassEditDialog from '../components/article/MassEditDialog.vue';
 import MassEditRunsDialog from '../components/article/MassEditRunsDialog.vue';
 import ResourceList from '../components/ResourceList.vue';
@@ -46,19 +62,23 @@ const session = useSessionStore();
 // click on a row opens the new article page (C3c2); the pencil stays as fallback for variants, images, categories.
 const classicModule = computed(() => findMenuItemByController(session.menu, 'ArticleList'));
 
-const chosenColumns = ref<OptionalColumn[]>(parseColumns(readStorage()));
-watch(chosenColumns, (value) => {
+const chosenColumns = ref<OptionalColumn[]>(parseColumns(readStorage(COLUMNS_STORAGE_KEY)));
+watch(chosenColumns, (value) => writeStorage(COLUMNS_STORAGE_KEY, value));
+// Free text fields as columns (C3c13), also kept in the browser
+const chosenAttributes = ref<string[]>(parseAttributeColumns(readStorage(ATTRIBUTE_COLUMNS_STORAGE_KEY)));
+watch(chosenAttributes, (value) => writeStorage(ATTRIBUTE_COLUMNS_STORAGE_KEY, value));
+function readStorage(key: string): string | null {
   try {
-    window.localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(value));
-  } catch {
-    // storage not available: the choice lasts until the page is left
-  }
-});
-function readStorage(): string | null {
-  try {
-    return window.localStorage.getItem(COLUMNS_STORAGE_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+function writeStorage(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage not available: the choice lasts until the page is left
   }
 }
 
@@ -86,6 +106,11 @@ const columns = computed(() => [
     title: t(`articles.${key}`),
     ...(['id', 'pseudoPrice', 'stockMin'].includes(key) ? { align: 'end' as const } : {}),
   })),
+  ...shownAttributes.value.map((column) => ({
+    key: column.name,
+    title: column.label,
+    ...(['integer', 'float'].includes(column.type) ? { align: 'end' as const } : {}),
+  })),
   { key: 'info', title: t('articles.info') },
   { key: 'actions', title: '' },
 ]);
@@ -96,14 +121,20 @@ const flagChoices = computed(() => [
   { title: t('articles.no'), value: false },
 ]);
 
-const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null });
+const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false });
+const attributesLoaded = ref(false);
 onMounted(async () => {
   try {
     options.value = await session.api().get<ArticleFilterOptions>('/articles/filter-options');
+    // Free text fields that are no longer shown in the backend are dropped from the choice
+    chosenAttributes.value = chosenAttributes.value.filter((name) => (options.value.attributeColumns ?? []).some((column) => column.name === name));
   } catch {
     // the list shows its own error if the user may not read the article overview
+  } finally {
+    attributesLoaded.value = true;
   }
 });
+const shownAttributes = computed(() => (options.value.attributeColumns ?? []).filter((column) => chosenAttributes.value.includes(column.name)));
 
 // Category filter: search by name, as the category tree of the Ext JS module could not be searched
 // Vuetify may set the search to null when it is cleared
@@ -151,7 +182,7 @@ function resetFilters(): void {
 }
 
 const showFilters = ref(false);
-const list = ref<{ reload: () => Promise<void>; search: string; total: number } | null>(null);
+const list = ref<{ reload: () => Promise<void>; patchItems: (update: (item: Record<string, unknown>) => Record<string, unknown>) => void; search: string; total: number } | null>(null);
 const selected = ref<unknown[]>([]);
 const confirmDelete = ref(false);
 // Kept while the dialog closes, so its text does not jump to 0 after the list reloads.
@@ -181,7 +212,17 @@ async function deleteSelected(): Promise<void> {
 const showAdvanced = ref(false);
 const advancedConditions = ref<ApiGroup | null>(null);
 const advancedCount = computed(() => (advancedConditions.value === null ? 0 : countConditions(advancedConditions.value)));
-const extraQuery = computed(() => (advancedConditions.value === null ? undefined : { conditions: JSON.stringify(advancedConditions.value) }));
+// The list waits for the free text fields, so that the chosen ones are not loaded twice
+const extraQuery = computed(() => {
+  const query: Record<string, string> = {};
+  if (advancedConditions.value !== null) {
+    query.conditions = JSON.stringify(advancedConditions.value);
+  }
+  if (shownAttributes.value.length > 0) {
+    query.attributes = shownAttributes.value.map((column) => column.name).join(',');
+  }
+  return Object.keys(query).length > 0 ? query : undefined;
+});
 
 // Mass editing (C3c12): the chosen rows, or all hits of filter panel, search and filter builder
 const massOpen = ref(false);
@@ -212,8 +253,136 @@ function resume(run: MassEditRun): void {
   massOpen.value = true;
 }
 
+// Row editing (C3c13): the visible columns that can be edited, as the row editor of the Ext JS list
+const editableFields = computed<RowField[]>(() => [
+  ...columns.value.map((column) => rowField(column.key)).filter((field): field is RowField => field !== undefined),
+  ...shownAttributes.value.map(attributeField).filter((field): field is RowField => field !== null),
+]);
+const editableKeys = computed(() => new Set(editableFields.value.map((field) => field.key)));
+const editing = ref<{ row: ArticleListItem; draft: RowDraft } | null>(null);
+const rowErrors = ref<FieldError[]>([]);
+const rowSaving = ref(false);
+const rowConflict = ref(false);
+const rowMessage = ref<{ type: 'error' | 'warning'; text: string } | null>(null);
+// Read by screen readers after saving, discarding or failing (aria-live)
+const announcement = ref('');
+
+function columnTitle(key: string): string {
+  return columns.value.find((column) => column.key === key)?.title ?? key;
+}
+function inputId(key: string): string {
+  return `article-row-edit-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+}
+function editButtonId(id: number): string {
+  return `article-row-edit-button-${id}`;
+}
+function focusLater(id: string): void {
+  void nextTick(() => document.getElementById(id)?.focus());
+}
+
+function startEditing(row: ArticleListItem): void {
+  // As the Ext JS row editor (autoCancel): opening another row discards the open one
+  editing.value = { row, draft: draftFrom(row, editableFields.value, locale.value) };
+  rowErrors.value = [];
+  rowConflict.value = false;
+  rowMessage.value = null;
+  announcement.value = t('rowEdit.hint', { number: row.number });
+  const first = editableFields.value[0];
+  if (first !== undefined) {
+    focusLater(inputId(first.key));
+  }
+}
+function cancelEditing(): void {
+  const row = editing.value?.row;
+  editing.value = null;
+  rowErrors.value = [];
+  rowConflict.value = false;
+  rowMessage.value = null;
+  if (row !== undefined) {
+    announcement.value = t('rowEdit.cancelled', { number: row.number });
+    focusLater(editButtonId(row.id));
+  }
+}
+async function saveRow(force = false): Promise<void> {
+  const current = editing.value;
+  if (current === null || rowSaving.value) {
+    return;
+  }
+  const { values, errors } = rowChanges(current.row, current.draft, editableFields.value);
+  rowErrors.value = errors;
+  rowMessage.value = null;
+  if (errors.length > 0) {
+    announcement.value = t('rowEdit.invalid');
+    focusLater(inputId(errors[0]?.field ?? ''));
+    return;
+  }
+  if (Object.keys(values).length === 0) {
+    editing.value = null;
+    announcement.value = t('rowEdit.unchanged', { number: current.row.number });
+    focusLater(editButtonId(current.row.id));
+    return;
+  }
+  rowSaving.value = true;
+  try {
+    const result = await session.api().put<ArticleRowSaved>(`/articles/rows/${current.row.id}`, { changed: current.row.changed, values, ...(force ? { force: true } : {}) });
+    editing.value = null;
+    rowConflict.value = false;
+    const saved = result.row;
+    if (saved !== null) {
+      // As the Ext JS list: if "active" of the article changed while variants are shown, all rows are loaded again
+      if ('active' in values && filterState.value.showVariants) {
+        await list.value?.reload();
+      } else {
+        list.value?.patchItems((item) => withArticleFields(item as unknown as ArticleListItem, saved) as unknown as Record<string, unknown>);
+      }
+    }
+    const text = t(result.saved ? 'rowEdit.saved' : 'rowEdit.unchanged', { number: saved?.number ?? current.row.number });
+    announcement.value = result.warnings.length > 0 ? `${text} ${t('rowEdit.warnings')}` : text;
+    if (result.warnings.length > 0) {
+      rowMessage.value = { type: 'warning', text: t('rowEdit.warnings') };
+    }
+    focusLater(editButtonId(current.row.id));
+  } catch (e) {
+    if (e instanceof ApiError && e.problem.status === 409 && e.problem.code === 'changed') {
+      rowConflict.value = true;
+      announcement.value = t('rowEdit.conflict');
+    } else if (e instanceof ApiError && e.problem.status === 422 && e.problem.errors) {
+      rowErrors.value = e.problem.errors;
+      const shown = e.problem.errors.find((error) => editableKeys.value.has(error.field));
+      rowMessage.value = shown ? null : { type: 'error', text: t('rowEdit.failed') };
+      announcement.value = t('rowEdit.invalid');
+      if (shown) {
+        focusLater(inputId(shown.field));
+      }
+    } else {
+      const text = e instanceof ApiError && e.problem.status === 403 ? t('rowEdit.forbidden') : e instanceof ApiError && e.problem.status === 404 ? t('rowEdit.notFound') : t('rowEdit.failed');
+      rowMessage.value = { type: 'error', text };
+      announcement.value = text;
+    }
+  } finally {
+    rowSaving.value = false;
+  }
+}
+async function reloadAfterConflict(): Promise<void> {
+  editing.value = null;
+  rowConflict.value = false;
+  rowErrors.value = [];
+  await list.value?.reload();
+}
+function setDraft(key: string, value: string | boolean): void {
+  if (editing.value !== null) {
+    editing.value.draft[key] = value;
+  }
+}
+function errorOf(key: string): string | null {
+  return cellError(rowErrors.value, key);
+}
+
 /** Opens the article page of the row's article (variants open their article, as in the Ext JS list). */
 function openArticle(row: Record<string, unknown>): void {
+  if (editing.value !== null && editing.value.row.id === article(row).id) {
+    return;
+  }
   void router.push({ name: 'article', params: { id: String(article(row).articleId) } });
 }
 
@@ -248,6 +417,18 @@ function article(row: Record<string, unknown>): ArticleListItem {
           <v-list density="compact" :aria-label="t('articles.columns')">
             <v-list-item v-for="key in OPTIONAL_COLUMNS" :key="key">
               <v-checkbox v-model="chosenColumns" :value="key" :label="t(`articles.${key}`)" density="compact" hide-details />
+            </v-list-item>
+            <v-list-subheader>{{ t('rowEdit.attributeColumns') }}</v-list-subheader>
+            <v-list-item v-if="(options.attributeColumns ?? []).length === 0" :subtitle="t('rowEdit.noAttributeColumns')" />
+            <v-list-item v-for="column in options.attributeColumns ?? []" :key="column.name">
+              <v-checkbox
+                v-model="chosenAttributes"
+                :value="column.name"
+                :label="column.label"
+                :disabled="chosenAttributes.length >= 30 && !chosenAttributes.includes(column.name)"
+                density="compact"
+                hide-details
+              />
             </v-list-item>
           </v-list>
         </v-menu>
@@ -313,8 +494,20 @@ function article(row: Record<string, unknown>): ArticleListItem {
       </div>
 
       <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+      <v-alert v-if="rowMessage" :type="rowMessage.type" variant="tonal" class="mb-2" closable @click:close="rowMessage = null">{{ rowMessage.text }}</v-alert>
+      <v-alert v-if="rowConflict" type="warning" variant="tonal" class="mb-2">
+        {{ t('rowEdit.conflict') }}
+        <template #append>
+          <div class="d-flex flex-wrap ga-2">
+            <v-btn variant="text" @click="reloadAfterConflict">{{ t('rowEdit.reload') }}</v-btn>
+            <v-btn color="warning" variant="tonal" :loading="rowSaving" @click="saveRow(true)">{{ t('rowEdit.overwrite') }}</v-btn>
+          </div>
+        </template>
+      </v-alert>
+      <div class="d-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
 
       <ResourceList
+        v-if="attributesLoaded"
         ref="list"
         v-model:selected="selected"
         resource="/articles"
@@ -322,9 +515,27 @@ function article(row: Record<string, unknown>): ArticleListItem {
         :columns="columns"
         :operator-filters="applied"
         :extra-query="extraQuery"
+        :editing-key="editing?.row.id"
         selectable
         @select="openArticle"
       >
+        <template v-for="field in editableFields" :key="field.key" #[`edit.${field.key}`]>
+          <RowEditCell
+            v-if="editing"
+            :model-value="editing.draft[field.key] ?? ''"
+            @update:model-value="setDraft(field.key, $event)"
+            :field="field"
+            :label="field.key === 'name' ? t('articles.name') : columnTitle(field.key)"
+            :input-id="inputId(field.key)"
+            :error="errorOf(field.key)"
+            :disabled="rowSaving"
+            @save="saveRow()"
+            @cancel="cancelEditing"
+          />
+        </template>
+        <template v-for="column in shownAttributes" :key="column.name" #[`item.${column.name}`]="{ item }">
+          {{ attributeText(rowValue(article(item), column.name), column, t('articles.yes'), t('articles.no'), locale) }}
+        </template>
         <template #item.name="{ item }">
           <router-link :to="{ name: 'article', params: { id: String(article(item).articleId) } }" class="font-weight-bold" @click.stop>{{ displayName(article(item)) }}</router-link>
         </template>
@@ -352,6 +563,20 @@ function article(row: Record<string, unknown>): ArticleListItem {
           </v-chip>
         </template>
         <template #item.actions="{ item }">
+          <template v-if="editing?.row.id === article(item).id">
+            <v-btn :icon="mdiCheck" size="small" variant="text" color="primary" :loading="rowSaving" :aria-label="t('rowEdit.save')" :title="t('rowEdit.save')" @click.stop="saveRow()" />
+            <v-btn :icon="mdiClose" size="small" variant="text" :disabled="rowSaving" :aria-label="t('rowEdit.cancel')" :title="t('rowEdit.cancel')" @click.stop="cancelEditing" />
+          </template>
+          <v-btn
+            v-else-if="options.canEditRows && editableFields.length > 0"
+            :id="editButtonId(article(item).id)"
+            :icon="mdiPencilBoxOutline"
+            size="small"
+            variant="text"
+            :aria-label="t('rowEdit.editRow', { number: article(item).number })"
+            :title="t('rowEdit.edit')"
+            @click.stop="startEditing(article(item))"
+          />
           <v-btn
             v-if="options.editModuleId"
             :icon="mdiPencil"

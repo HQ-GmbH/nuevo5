@@ -26,6 +26,8 @@ const props = defineProps<{
   /** Further query parameters, e.g. "conditions" of the filter builder of the article overview (C3c12) */
   extraQuery?: Record<string, string>;
   itemKey: string;
+  /** Key (itemKey) of the row being edited: its cells use the slots "edit.<column>" where the parent has them (C3c13) */
+  editingKey?: unknown;
 }>();
 const emit = defineEmits<{ select: [item: T] }>();
 /** Keys (itemKey) of the selected rows */
@@ -100,8 +102,15 @@ async function reload(): Promise<void> {
   selected.value = [];
   await load();
 }
+/** Changes rows of the current page without loading it again, e.g. after saving one row (C3c13). */
+function patchItems(update: (item: T) => T): void {
+  items.value = items.value.map(update);
+}
+function isEditing(item: unknown): boolean {
+  return props.editingKey !== undefined && props.editingKey !== null && (item as Record<string, unknown>)[props.itemKey] === props.editingKey;
+}
 // search and total: e.g. for editing all hits of the list (C3c12)
-defineExpose({ reload, search, total });
+defineExpose({ reload, patchItems, search, total });
 
 onMounted(async () => {
   try {
@@ -158,7 +167,8 @@ onMounted(async () => {
     @click:row="(_event: Event, row: { item: T }) => emit('select', row.item)"
   >
     <template v-for="column in columns" :key="column.key" #[`item.${column.key}`]="slotProps">
-      <slot :name="`item.${column.key}`" v-bind="slotProps">{{ slotProps.value ?? '' }}</slot>
+      <slot v-if="isEditing(slotProps.item) && $slots[`edit.${column.key}`]" :name="`edit.${column.key}`" v-bind="slotProps" />
+      <slot v-else :name="`item.${column.key}`" v-bind="slotProps">{{ slotProps.value ?? '' }}</slot>
     </template>
   </v-data-table-server>
 </template>

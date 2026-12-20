@@ -55,6 +55,10 @@ use Throwable;
  * Backup: the values before the change, only of the fields that changed (article, variant, the price rows of the
  * changed customer groups, free text fields, added and removed categories with their SEO categories). Restoring
  * writes them back the same way.
+ *
+ * The row editing of the list (step C3c13, {@see ArticleRowEditor}) uses the same way for one row, with the fields
+ * name, article number, EAN and manufacturer number in addition, which the mass editing does not offer
+ * ({@see MassEditOperations::FIELDS}); it also sets the time of change of the article for other variants.
  */
 final class ArticleMassEditor
 {
@@ -62,6 +66,9 @@ final class ArticleMassEditor
      * Fields of the variant: name of the operation => [column of s_articles_details, kind, name in the resource].
      */
     private const VARIANT_FIELDS = [
+        'number' => ['ordernumber', 'text', 'number'],
+        'ean' => ['ean', 'text', 'ean'],
+        'supplierNumber' => ['suppliernumber', 'text', 'supplierNumber'],
         'variantActive' => ['active', 'bool', 'active'],
         'inStock' => ['instock', 'int', 'inStock'],
         'stockMin' => ['stockmin', 'int', 'stockMin'],
@@ -77,6 +84,7 @@ final class ArticleMassEditor
      * Fields of the article: name of the operation => [column of s_articles, kind].
      */
     private const ARTICLE_FIELDS = [
+        'name' => ['name', 'text'],
         'active' => ['active', 'bool'],
         'highlight' => ['topseller', 'bool'],
         'supplierId' => ['supplierID', 'int'],
@@ -204,13 +212,14 @@ final class ArticleMassEditor
 
     /**
      * Applies the operations to one row and saves it. "unchanged": nothing to do; "failed": errors of the checks or
-     * of the resources, nothing saved.
+     * of the resources, nothing saved. With $touchArticle the time of change of the article is also set when only
+     * fields of another variant change (row editing, C3c13), so that "changed" of the other rows notices it.
      *
      * @param list<MassEditOperation> $operations
      *
      * @return array{state: string, backup: array<string, mixed>|null, errors: list<array{field: string, code: string}>, warnings: list<array{customerGroupKey: string, from: int, previousFrom: int, code: string}>}
      */
-    public function apply(int $variantId, bool $articleFirst, array $operations): array
+    public function apply(int $variantId, bool $articleFirst, array $operations, bool $touchArticle = false): array
     {
         $state = $this->state($variantId);
         if ($state === null) {
@@ -223,7 +232,7 @@ final class ArticleMassEditor
         if ($plan['changes'] === []) {
             return ['state' => 'unchanged', 'backup' => null, 'errors' => [], 'warnings' => []];
         }
-        $errors = $this->write($state, $plan['set']);
+        $errors = $this->write($state, $plan['set'], $touchArticle);
         if ($errors !== []) {
             return ['state' => 'failed', 'backup' => null, 'errors' => $errors, 'warnings' => []];
         }
@@ -305,7 +314,7 @@ final class ArticleMassEditor
     {
         $row = $this->connection->fetchAssociative(
             'SELECT d.id, d.articleID AS article_id, d.kind, d.ordernumber, d.additionaltext, d.active, d.instock, d.stockmin,
-                    d.laststock, d.shippingfree, d.shippingtime, d.releasedate, d.weight, d.purchaseprice,
+                    d.ean, d.suppliernumber, d.laststock, d.shippingfree, d.shippingtime, d.releasedate, d.weight, d.purchaseprice,
                     a.name, a.active AS article_active, a.topseller, a.supplierID, a.main_detail_id, COALESCE(t.tax, 0) AS tax,
                     m.active AS main_active
              FROM s_articles_details d
@@ -408,6 +417,14 @@ final class ArticleMassEditor
 
         $errors = [];
         $warnings = [];
+        // The checks of the article page for the name (row editing)
+        if (\array_key_exists('name', $set['article'])) {
+            $checked = $this->input->check(['name' => $set['article']['name']], $variantId);
+            foreach ($checked['errors'] as $error) {
+                $errors[] = ['field' => $error['field'], 'code' => $error['code']];
+            }
+            $set['article'] = array_merge($set['article'], $checked['article']);
+        }
         // The checks of the article page for the changed fields of the variant
         $checkable = array_diff_key($set['variant'], ['active' => true]);
         if ($checkable !== []) {
@@ -485,7 +502,7 @@ final class ArticleMassEditor
      *
      * @return list<array{field: string, code: string}>
      */
-    private function write(array $state, array $set): array
+    private function write(array $state, array $set, bool $touchArticle = false): array
     {
         $variantId = (int) $state['id'];
         $articleId = (int) $state['article_id'];
@@ -526,7 +543,7 @@ final class ArticleMassEditor
 
         $this->connection->beginTransaction();
         try {
-            if ($article !== []) {
+            if ($article !== [] || $touchArticle) {
                 if ($removeCategories !== []) {
                     $this->removeCategories($articleId, $removeCategories);
                 }
