@@ -649,7 +649,7 @@ class DatevRuns
                 $previous = $number;
                 continue;
             }
-            if ($previous !== null && $number > $previous + 1) {
+            if ($number > $previous + 1) {
                 $gaps[] = ['type' => $type, 'from' => $previous + 1, 'to' => $number - 1];
                 if (\count($gaps) >= self::GAP_LIMIT) {
                     break;
