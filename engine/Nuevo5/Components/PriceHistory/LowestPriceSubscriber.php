@@ -33,9 +33,16 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Product\Price;
  * in the storefront has to be calculated from the lowest price of the last 30 days (CJEU, C-330/23).
  *
  * Nothing is set if no reliable value exists (no history, history shorter than 30 days, price shown as "from").
+ *
+ * Exception of § 11 Abs. 4 Nr. 2 PAngV: if the free text field nuevo5_perishable_notice of the variant is filled (the
+ * price was reduced because the goods are about to spoil or reach the end of their shelf life), the lowest price is
+ * not determined; the key perishableNotice carries the notice, which the templates show instead, so that the reason
+ * is made recognisable to consumers. The percentage then stays as calculated by the core.
  */
 class LowestPriceSubscriber implements SubscriberInterface
 {
+    public const PERISHABLE_ATTRIBUTE = 'nuevo5_perishable_notice';
+
     /**
      * @param array{display?: bool} $config Block nuevo5_price_history of config.php
      */
@@ -67,7 +74,8 @@ class LowestPriceSubscriber implements SubscriberInterface
                 continue;
             }
             $price = $product->getListingPrice();
-            if ($price === null || !$this->hasReduction($price->getCalculatedPrice(), $price->getCalculatedPseudoPrice())) {
+            if ($price === null || !$this->hasReduction($price->getCalculatedPrice(), $price->getCalculatedPseudoPrice())
+                || self::perishableNotice($product) !== null) {
                 continue;
             }
             // The price history is kept per variant (s_articles_details.id).
@@ -109,6 +117,20 @@ class LowestPriceSubscriber implements SubscriberInterface
     }
 
     /**
+     * Notice of the variant for the exception of § 11 Abs. 4 Nr. 2 PAngV (translated by the core), or null.
+     */
+    public static function perishableNotice(ListProduct $product): ?string
+    {
+        $attribute = $product->getAttribute('core');
+        if ($attribute === null) {
+            return null;
+        }
+        $value = $attribute->get(self::PERISHABLE_ATTRIBUTE);
+
+        return \is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
      * @param array<string, mixed> $data
      *
      * @return array<string, mixed>
@@ -116,6 +138,13 @@ class LowestPriceSubscriber implements SubscriberInterface
     private function enrich(array $data, ListProduct $product, ?Price $price): array
     {
         if ($price === null || empty($data['has_pseudoprice']) || !\is_numeric($data['price_numeric'] ?? null)) {
+            return $data;
+        }
+
+        $notice = self::perishableNotice($product);
+        if ($notice !== null) {
+            $data['perishableNotice'] = $notice;
+
             return $data;
         }
 

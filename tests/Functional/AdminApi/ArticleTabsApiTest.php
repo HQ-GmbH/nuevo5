@@ -327,9 +327,12 @@ class ArticleTabsApiTest extends TestCase
             'warnings' => "Nicht für Kinder unter 3 Jahren.\nVerschluckbare Kleinteile.",
             'guaranteeYears' => '5',
             'guaranteeLabel' => 'media/image/' . $this->marker . '-label.png',
+            'perishableNotice' => 'Reduziert wegen kurzer Haltbarkeit',
         ]);
         static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $saved = $this->decode($response);
+        static::assertSame('Reduziert wegen kurzer Haltbarkeit', $saved['values']['perishableNotice']);
+        static::assertIsBool($saved['settings']['lowestPriceActive']);
         static::assertSame('Typ ' . $this->marker, $saved['values']['identifier']);
         static::assertSame('5', $saved['values']['guaranteeYears']);
         static::assertSame([], $saved['hints']);
@@ -340,6 +343,10 @@ class ArticleTabsApiTest extends TestCase
             "Nicht für Kinder unter 3 Jahren.\nVerschluckbare Kleinteile.",
             $this->connection->fetchOne('SELECT nuevo5_gpsr_warnings FROM s_articles_attributes WHERE articledetailsID = ?', [$variantId]),
             'stored in the attribute the shop reads'
+        );
+        static::assertSame(
+            'Reduziert wegen kurzer Haltbarkeit',
+            $this->connection->fetchOne('SELECT nuevo5_perishable_notice FROM s_articles_attributes WHERE articledetailsID = ?', [$variantId])
         );
 
         $response = $this->request('PUT', '/v1/articles/' . $id . '/legal', $cookies, $writing, ['changed' => $saved['changed'], 'guaranteeYears' => null]);

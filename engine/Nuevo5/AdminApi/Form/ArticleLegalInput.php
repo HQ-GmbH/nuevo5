@@ -27,6 +27,9 @@ namespace Nuevo5\AdminApi\Form;
  * - "guaranteeYears" (nuevo5_guarantee_years): durability guarantee of the manufacturer in years; two years or less
  *   are saved with a warning (decided 19.12.2026), as the statutory warranty is two years already
  * - "guaranteeLabel" (nuevo5_guarantee_label): path of the label image (Implementing Regulation (EU) 2025/1960)
+ * - "perishableNotice" (nuevo5_perishable_notice, migration 3170): notice that the price was reduced because the goods
+ *   are about to spoil or reach the end of their shelf life (§ 11 Abs. 4 Nr. 2 PAngV, roadmap R7); the shop shows it
+ *   instead of the lowest price of the last 30 days
  */
 final class ArticleLegalInput
 {
@@ -35,9 +38,10 @@ final class ArticleLegalInput
         'warnings' => 'nuevo5_gpsr_warnings',
         'guaranteeYears' => 'nuevo5_guarantee_years',
         'guaranteeLabel' => 'nuevo5_guarantee_label',
+        'perishableNotice' => 'nuevo5_perishable_notice',
     ];
 
-    public const MAX_LENGTH = ['identifier' => 255, 'warnings' => 10000, 'guaranteeYears' => 20, 'guaranteeLabel' => 255];
+    public const MAX_LENGTH = ['identifier' => 255, 'warnings' => 10000, 'guaranteeYears' => 20, 'guaranteeLabel' => 255, 'perishableNotice' => 255];
 
     /**
      * Checks the fields sent; fields not sent keep their value, null or "" empties a field.
@@ -114,7 +118,7 @@ final class ArticleLegalInput
      * Hints on the durability guarantee (not errors): the shop needs the years for the text alternative of the
      * label, and a guarantee of more than two years needs the label.
      *
-     * @param array<string, string|null> $values all four fields
+     * @param array<string, string|null> $values all fields
      *
      * @return list<string> some of "label_without_years", "years_without_label"
      */

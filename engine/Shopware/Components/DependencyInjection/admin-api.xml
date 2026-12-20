@@ -317,6 +317,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument>%shopware.nuevo5_price_history%</argument>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

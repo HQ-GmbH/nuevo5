@@ -75,13 +75,13 @@ describe('cross-selling (C3c8)', () => {
 describe('legal information (C3c9)', () => {
   const data: ArticleLegal = {
     changed: null,
-    values: { identifier: 'Typ A', warnings: null, guaranteeYears: '5', guaranteeLabel: 'media/image/l.png' },
+    values: { identifier: 'Typ A', warnings: null, guaranteeYears: '5', guaranteeLabel: 'media/image/l.png', perishableNotice: null },
     guaranteeLabelUrl: null,
     hints: [],
     warnings: [],
     manufacturer: null,
     missing: ['manufacturer'],
-    settings: { gpsrActive: true, guaranteeLabelActive: true },
+    settings: { gpsrActive: true, guaranteeLabelActive: true, lowestPriceActive: true },
     manufacturerModuleId: null,
     canSave: true,
     canSearchMedia: true,
@@ -94,6 +94,8 @@ describe('legal information (C3c9)', () => {
     edit.identifier = '';
     edit.warnings = 'Achtung\r\nheiß ';
     expect(legalBody(edit, data.values)).toEqual({ identifier: null, warnings: 'Achtung\nheiß' });
+    edit.perishableNotice = ' Reduziert wegen kurzer Haltbarkeit ';
+    expect(legalBody(edit, data.values)).toEqual({ identifier: null, warnings: 'Achtung\nheiß', perishableNotice: 'Reduziert wegen kurzer Haltbarkeit' });
   });
 
   it('checks the years as the server', () => {
@@ -114,13 +116,13 @@ describe('legal information (C3c9)', () => {
   });
 
   it('gives hints for label and years', () => {
-    expect(legalHints({ identifier: '', warnings: '', guaranteeYears: '', guaranteeLabel: 'x.png' })).toEqual(['label_without_years']);
-    expect(legalHints({ identifier: '', warnings: '', guaranteeYears: '5', guaranteeLabel: '' })).toEqual(['years_without_label']);
-    expect(legalHints({ identifier: '', warnings: '', guaranteeYears: '5', guaranteeLabel: 'x.png' })).toEqual([]);
+    expect(legalHints({ guaranteeYears: '', guaranteeLabel: 'x.png' })).toEqual(['label_without_years']);
+    expect(legalHints({ guaranteeYears: '5', guaranteeLabel: '' })).toEqual(['years_without_label']);
+    expect(legalHints({ guaranteeYears: '5', guaranteeLabel: 'x.png' })).toEqual([]);
   });
 
   it('leaves the legal fields out of the attributes card', () => {
-    expect(withoutLegalAttributes([{ name: 'attr1' }, { name: 'nuevo5_gpsr_warnings' }, { name: 'nuevo5_guarantee_label' }])).toEqual([{ name: 'attr1' }]);
+    expect(withoutLegalAttributes([{ name: 'attr1' }, { name: 'nuevo5_gpsr_warnings' }, { name: 'nuevo5_guarantee_label' }, { name: 'nuevo5_perishable_notice' }])).toEqual([{ name: 'attr1' }]);
   });
 });
 
