@@ -1,0 +1,52 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "article-variants" (docs/backend/README.md):
+    configurator and variants of an article
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <!-- Duplicating copies all variants (decided 19.12.2026) -->
+        <service id="Nuevo5\AdminApi\Article\VariantCopier" class="Nuevo5\AdminApi\Article\VariantCopier">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <!-- Variants of an article (step C3c6): configurator through the models, variants through the REST resources -->
+        <service id="Nuevo5\AdminApi\Article\ArticleConfigurator" class="Nuevo5\AdminApi\Article\ArticleConfigurator">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleConfiguratorController" class="Nuevo5\AdminApi\Controller\ArticleConfiguratorController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleVariantController" class="Nuevo5\AdminApi\Controller\ArticleVariantController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <argument type="service" id="shopware_attribute.data_loader"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="events"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

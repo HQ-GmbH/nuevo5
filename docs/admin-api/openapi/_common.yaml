@@ -1,0 +1,286 @@
+# nuevo5 Admin API – OpenAPI description, common part
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Head of the document, tags of the first modules and components used by several modules.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+openapi: 3.1.0
+info:
+  title: nuevo5 Admin API
+  version: '1'
+  description: >-
+    Versioned API of the new nuevo5 backend. Every function of the new backend is available here.
+    Guide: docs/admin-api/README.md. The paths are relative to the Admin API path of the installation
+    (default "/admin-api", configurable in config.php).
+    Query parameters a route does not list are rejected with 400 (unknownParameters, allowedParameters in
+    the problem), so that a typo does not silently return unfiltered data.
+  license:
+    name: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+servers:
+  - url: /admin-api
+    description: default path below the base URL of the installation
+tags:
+  - name: auth
+    description: Sign-in and sign-out
+  - name: user
+    description: The signed-in user
+  - name: navigation
+    description: Menu of the backend
+  - name: integrations
+    description: Access tokens of integrations (ERP, scripts, assistants)
+  - name: configuration
+    description: Configuration of plugins (config.xml)
+  - name: plugins
+    description: Installed and available plugins
+  - name: legal
+    description: Legal product information (manufacturer details, GPSR)
+  - name: attributes
+    description: Free text fields (s_attribute_configuration)
+  - name: customers
+    description: Customers (new backend, wave 1, step C3a)
+  - name: customer-streams
+    description: Customer streams (new backend, wave 1, step C3a6)
+  - name: orders
+    description: Orders (new backend, wave 1, step C3b)
+  - name: articles
+    description: Articles (new backend, wave 1, step C3c)
+  - name: datev
+    description: >-
+      DATEV export of invoices, credit notes and cancellations as EXTF booking batch, with settings (SKR 03/04), OSS
+      threshold, background runs and lock of the final exports (docs/handbuch/datev-export.md). Resource "datev".
+  - name: plugin-migration
+    description: >-
+      Adapting Shopware 5 plugins to nuevo5 (docs/handbuch/plugin-anpassen.md). Off unless enabled in config.php
+      ('plugin_migration' => ['enabled' => true]); then only for administrators signed in with a session, not with
+      an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
+security:
+  - backendSession: []
+  - integrationToken: []
+components:
+  securitySchemes:
+    backendSession:
+      type: apiKey
+      in: cookie
+      name: SHOPWAREBACKEND
+      description: Session of the backend, shared with the Ext JS backend. Writing requests also need the header X-CSRF-Token.
+    integrationToken:
+      type: http
+      scheme: bearer
+      description: 'Access token of an integration ("Authorization: Bearer nv5at_…"), acts with the privileges of its role. No session and no CSRF token.'
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: CSRF token from the sign-in answer or GET /v1/me
+      schema: {type: string}
+    ListLimit:
+      name: limit
+      in: query
+      description: Rows per page, 1 to 500
+      schema: {type: integer, minimum: 1, maximum: 500, default: 25}
+    ListPage:
+      name: page
+      in: query
+      description: Page, from 1
+      schema: {type: integer, minimum: 1, default: 1}
+    ListAfter:
+      name: after
+      in: query
+      description: >-
+        Keyset pagination: meta.next of the previous answer with the same sort, filters and search; continues behind
+        its last row instead of skipping rows by page. Not together with page > 1.
+      schema: {type: string, maxLength: 2048, pattern: '^[A-Za-z0-9_-]+$'}
+    ListSort:
+      name: sort
+      in: query
+      description: 'Up to 3 sortable columns, comma-separated; "-" for descending, e.g. "-active,label"'
+      schema: {type: string}
+    ListFilter:
+      name: filter
+      in: query
+      style: deepObject
+      explode: true
+      description: >-
+        filter[column]=value (equals) or filter[column][operator]=value. Operators per column in the list schema:
+        eq, ne, lt, lte, gt, gte, contains, in (comma-separated). Booleans as true/false, dates as YYYY-MM-DD or ISO 8601.
+      schema:
+        type: object
+        additionalProperties: true
+    ListSearch:
+      name: q
+      in: query
+      description: Search text, at most 100 characters
+      schema: {type: string, maxLength: 100}
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    ArticleListItem:
+      type: object
+      description: Row of the article list (one variant)
+      required: [id, articleId, number, name, additionalText, supplier, active, variantActive, mainVariant, price, pseudoPrice, tax, inStock, stockMin, lastStock, highlight, ean, supplierNumber, added, changed, releaseDate, configurator, hasImage, hasCategory]
+      properties:
+        id: {type: integer, description: Variant id (s_articles_details.id)}
+        articleId: {type: integer}
+        number: {type: string}
+        name: {type: string}
+        additionalText: {type: [string, 'null']}
+        supplier:
+          oneOf:
+            - type: 'null'
+            - {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+        active: {type: boolean, description: Article active}
+        variantActive: {type: boolean}
+        mainVariant: {type: boolean}
+        price: {type: [number, 'null'], description: Gross price of the customer group EK from quantity 1}
+        pseudoPrice: {type: [number, 'null'], description: Gross pseudo price of the customer group EK from quantity 1}
+        tax:
+          oneOf:
+            - type: 'null'
+            - {type: object, required: [id, name, rate], properties: {id: {type: integer}, name: {type: string}, rate: {type: number}}}
+        inStock: {type: integer}
+        stockMin: {type: integer}
+        lastStock: {type: boolean, description: Clearance sale of the variant}
+        highlight: {type: boolean}
+        ean: {type: [string, 'null']}
+        supplierNumber: {type: [string, 'null']}
+        added: {type: [string, 'null'], format: date}
+        changed: {type: [string, 'null'], format: date-time}
+        releaseDate: {type: [string, 'null'], format: date}
+        configurator: {type: boolean, description: Article with variants (configurator)}
+        hasImage: {type: boolean}
+        hasCategory: {type: boolean}
+        attributes:
+          type: object
+          description: 'Values of the free text fields asked for with "attributes" (C3c13), by column; types as in the attribute forms'
+          additionalProperties: true
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string, example: about:blank}
+        title: {type: string, example: Unauthorized}
+        status: {type: integer, example: 401}
+        detail: {type: string, example: Sign in first.}
+        errors:
+          type: array
+          description: 'Only with status 422: one entry per field. Codes: unknown, unsupported, scope, type, required, length, min, max, option'
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: {type: string}
+              code: {type: string}
+        unknownParameters:
+          type: array
+          description: 'Only with status 400 for query parameters the route does not know (e.g. "search" instead of "q")'
+          items: {type: string}
+        allowedParameters:
+          type: array
+          description: Only together with unknownParameters, the query parameters of the route (may be empty)
+          items: {type: string}
+    IdNameList:
+      type: array
+      items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
+    IdName:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+    ListMeta:
+      type: object
+      required: [total, page, limit, next]
+      properties:
+        total: {type: integer, description: 'rows matching filters and search'}
+        page: {type: integer, description: '1 when the page was requested with after'}
+        limit: {type: integer}
+        next:
+          type: [string, 'null']
+          description: cursor for the parameter after (following page), null if this page is not full
+    ListSchema:
+      type: object
+      required: [columns, defaultSort, maxLimit]
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name, type, sortable, slowSort, filters, searchable]
+            properties:
+              name: {type: string}
+              type: {type: string, enum: [string, integer, boolean, datetime]}
+              sortable: {type: boolean}
+              slowSort: {type: boolean, description: 'sortable, but without database index (free text fields): sorting reads all matching rows'}
+              filters: {type: array, items: {type: string, enum: [eq, ne, lt, lte, gt, gte, contains, in]}}
+              searchable: {type: boolean, description: 'included in the search with q'}
+        defaultSort: {type: string}
+        maxLimit: {type: integer}
+    AttributeField:
+      type: object
+      description: Field description of a free text field (docs/BACKEND-ARCHITEKTUR.md, C2c)
+      required: [name, type, label, help, required, scope, default, readOnly, translatable]
+      properties:
+        name: {type: string, description: column name, example: attr1}
+        type: {type: string, enum: [text, textarea, html, boolean, integer, float, select, date, datetime], description: 'date as Y-m-d, datetime as Y-m-d H:i:s'}
+        label: {type: string}
+        help: {type: [string, 'null'], description: 'plain text (help text and support text)'}
+        required: {type: boolean, enum: [false]}
+        scope: {type: string, enum: [record]}
+        default: {description: default value of the configuration}
+        readOnly: {type: boolean, description: 'the field is shown, but not edited in the backend'}
+        translatable: {type: boolean, description: 'the value can be translated per language shop'}
+        maxLength: {type: integer}
+        multiple: {type: boolean, enum: [false], description: 'only for select'}
+        options:
+          type: array
+          description: only for select
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: string}
+              label: {type: string}
+    ArticlePrice:
+      type: object
+      description: >-
+        Price row of a customer group. Amounts as the customer group enters them: gross if the group has tax input,
+        otherwise net. The rows of a group start at quantity 1 and rise; "to" follows from the next row (null for
+        "beliebig") and is ignored when saving.
+      required: [customerGroupKey, from, price]
+      properties:
+        customerGroupKey: {type: string}
+        from: {type: integer, minimum: 1}
+        to: {type: [integer, 'null'], readOnly: true}
+        price: {type: number, exclusiveMinimum: 0}
+        pseudoPrice: {type: [number, 'null'], minimum: 0, description: crossed-out price}
+        percent: {type: [number, 'null'], minimum: 0, maximum: 100, description: discount in percent (shown in the shop)}
+        regulationPrice: {type: [number, 'null'], minimum: 0, description: 'price "before" (Streichpreis-Regelung)'}
+    ArticleVariantFields:
+      type: object
+      description: Fields of the main variant
+      properties:
+        number: {type: string, maxLength: 255}
+        additionalText: {type: [string, 'null'], maxLength: 255}
+        inStock: {type: integer}
+        stockMin: {type: [integer, 'null'], minimum: 0}
+        lastStock: {type: boolean, description: clearance sale (also set on the article)}
+        shippingTime: {type: [string, 'null'], maxLength: 11}
+        releaseDate: {type: [string, 'null'], format: date}
+        weight: {type: [number, 'null'], minimum: 0}
+        width: {type: [number, 'null'], minimum: 0}
+        height: {type: [number, 'null'], minimum: 0}
+        length: {type: [number, 'null'], minimum: 0}
+        ean: {type: [string, 'null'], maxLength: 255}
+        supplierNumber: {type: [string, 'null'], maxLength: 255}
+        purchasePrice: {type: number, minimum: 0}
+        unitId: {type: [integer, 'null']}
+        purchaseUnit: {type: [number, 'null'], minimum: 0}
+        referenceUnit: {type: [number, 'null'], minimum: 0}
+        packUnit: {type: [string, 'null'], maxLength: 255}
+        minPurchase: {type: integer, minimum: 1}
+        purchaseSteps: {type: [integer, 'null'], minimum: 0}
+        maxPurchase: {type: [integer, 'null'], minimum: 0}
+        shippingFree: {type: boolean}

@@ -2,7 +2,7 @@
 
 **Zweck:** Das Handbuch von nuevo5 wird während der Entwicklung in Stichpunkten geführt. Daraus wird am Ende in einer eigenen Sitzung das vollständige Handbuch in ganzen Sätzen erstellt. Deshalb steht hier alles, was dafür nötig ist: Wirkung, Fundstelle im Bedienfeld oder in der Konfiguration, Voraussetzungen, Hinweise und Fundstellen im Code.
 
-**Pflege:** Jede Änderung mit sichtbarer Wirkung aktualisiert diese Datei und [`FEATURELISTE.md`](../../FEATURELISTE.md) im selben PR (siehe [`.github/PROGRAMMIERANWEISUNGEN.md`](../../.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11). Die Anker der Überschriften werden in der Featureliste verlinkt und dürfen nicht ohne Anpassung dort umbenannt werden.
+**Pflege:** Jede Änderung mit sichtbarer Wirkung aktualisiert diese Datei und [`FEATURELISTE.md`](../../FEATURELISTE.md), über ein Fragment in [`changelog.d/`](../../changelog.d/README.md) im selben PR (siehe [`.github/PROGRAMMIERANWEISUNGEN.md`](../../.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11). Die Anker der Überschriften werden in der Featureliste verlinkt und dürfen nicht ohne Anpassung dort umbenannt werden.
 
 **Geltungsbereich:** Beschrieben sind nur die Änderungen von nuevo5 gegenüber Shopware 5.7.20, nicht der Funktionsumfang von Shopware 5 selbst. Stand: 2026-12-11 (Entwicklungs- und Testversion, noch kein Release).
 
@@ -1536,7 +1536,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Umbau: Regeln mit Umbau nennen in `rules.php` einen Fixer (`'fix' => ['fixer' => …]`, Klassen unter `Fix/Fixer/`). Ein Fixer ändert nur Zeilen, für die die Regel einen Fund gemeldet hat; damit gelten die Typprüfungen der Regel auch für den Umbau. Die Fixer arbeiten auf dem Syntaxbaum von `nikic/php-parser` und drucken nur geänderte Knoten neu (Formatierung und Kommentare bleiben). Methoden werden nicht umbenannt, wenn das Plugin selbst eine Methode dieses Namens deklariert. Eine Regel mit Ergebnis „blockiert“ und Umbau zählt als „geht nach Anpassung“; bei „geht“ ist der Umbau eine Modernisierung, die die Deprecation vermeidet. Neuer Fixer: Klasse unter `Fix/Fixer/`, Eintrag in `FixerRegistry`, Testfall in `tests/Unit/PluginMigration/PluginFixerTest.php` (der Test bricht sonst ab).
 - ZIP-Dateien: Die Befehle entpacken nur in ein eigenes Arbeitsverzeichnis unter `var/plugin-migration/` (zufälliger Name, wird danach gelöscht; `.htaccess` sperrt den Webzugriff). Abgelehnt werden Pfade mit `..`, absolute Pfade, Laufwerksbuchstaben, Backslashes, Steuerzeichen, doppelte Einträge (auch nur in Groß-/Kleinschreibung verschieden), symbolische Verknüpfungen und verschlüsselte Einträge. Grenzen: 20.000 Einträge, 64 MB je Datei, 256 MB insgesamt; die Größen werden beim Entpacken gezählt, nicht aus dem Archiv übernommen. Dateien werden ohne Ausführungsrecht geschrieben.
 - Bericht: Text (Deutsch) und JSON (`formatVersion` 1; je Fund `rule`, `title`, `step`, `severity`, `outcome`, `file`, `line`, `subject`, `message`, `hint`, `documentation`, `fixable`, `code`).
-- Admin-API (Stand 17.12.2026, Schritt M1c1): Upload als ZIP-Datei, Bericht, Bestätigung der Zustimmung des Herstellers, Vergleich, angepasste Kopie und Download unter `/admin-api/v1/plugin-migration/jobs` (`docs/admin-api/README.md`, Abschnitt „Plugin-Migration“).
+- Admin-API (Stand 17.12.2026, Schritt M1c1): Upload als ZIP-Datei, Bericht, Bestätigung der Zustimmung des Herstellers, Vergleich, angepasste Kopie und Download unter `/admin-api/v1/plugin-migration/jobs` (`docs/admin-api/plugin-migration.md`).
   - Standardmäßig aus. Einschalten nur in einer Testumgebung, in `config.php`: `'plugin_migration' => ['enabled' => true]`.
   - Nur für Administratoren, angemeldet im Backend; nicht mit Zugangsschlüssel.
   - Uploads liegen je Benutzer unter `var/plugin-migration/jobs/` (einstellbar mit `'directory' => …` im selben Abschnitt), höchstens 10 je Benutzer, nach 24 Stunden gelöscht. Das Verzeichnis darf nicht über das Web erreichbar sein: Apache sperrt es über die mitgelieferte `.htaccess`, bei nginx sperrt es die Vorlage `nginx.conf.dist` (eigene Konfiguration: `docs/SYSTEMANFORDERUNGEN.md`, Abschnitt „nginx: `var/` sperren“) oder das Verzeichnis außerhalb des Web-Verzeichnisses wählen.
@@ -1685,7 +1685,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
   - Bibliothek: Tiptap 3 (MIT), lokal ausgeliefert, kein CDN. Fundstellen: `admin-app/src/components/HtmlEditor.vue`, `admin-app/src/html.ts`.
 - Nicht im neuen Backend: Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
-- Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/README.md`.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/plugin-config.md`.
 
 <a id="kunden-vorschau"></a>
 ### Kunden im neuen Backend (Vorschau)
@@ -1708,7 +1708,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Die Customer Streams eines Kunden stehen rechts auf der Detailseite; ein Klick öffnet den Stream (siehe Customer Streams im neuen Backend).
 - Abweichungen: Plugins, die über das Event `Shopware_Controllers_Backend_CustomerQuickView_listQuerySearchFields` weitere Suchfelder ergänzen, wirken in der neuen Liste nicht. Eine Elasticsearch-Suche nutzt die neue Liste nicht.
 - Rechte: wie im klassischen Backend „customer“: lesen (Liste), Details, bearbeiten, anlegen, löschen. Adressen ändern braucht „bearbeiten“.
-- Über die Admin-API: `GET /admin-api/v1/customers` usw. Einzelheiten: `docs/admin-api/README.md`.
+- Über die Admin-API: `GET /admin-api/v1/customers` usw. Einzelheiten: `docs/admin-api/customers.md`.
 
 <a id="customer-streams-vorschau"></a>
 ### Customer Streams im neuen Backend (Vorschau)
@@ -1723,7 +1723,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Zugeordnete Kunden: Liste mit Suche. Bei dynamischen Streams berechnet „Stream indizieren“ die Zuordnung aus den gespeicherten Bedingungen neu (vorher speichern). Bei statischen Streams Kunden über die Kunden-ID zuordnen oder einzeln entfernen.
 - „Bestellungen je Monat“: Säulendiagramm der Bestellungen der zugeordneten Kunden in den letzten zwölf Monaten; „Als Tabelle“ zeigt zusätzlich kleinsten und größten Betrag und den Durchschnittspreis eines Artikels. Ohne Bestellungen mit Status „Abgebrochen“, Beträge in der Standardwährung.
 - Rechte: wie im klassischen Backend „customerstream“: lesen, speichern, löschen, Suchindex (Kunden analysieren), Diagramme.
-- Über die Admin-API: `GET /admin-api/v1/customer-streams` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Customer Streams“.
+- Über die Admin-API: `GET /admin-api/v1/customer-streams` usw. Einzelheiten: `docs/admin-api/customer-streams.md`.
 
 <a id="bestellungen-vorschau"></a>
 ### Bestellungen im neuen Backend (Vorschau)
@@ -1756,7 +1756,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: wie im klassischen Backend „order“: lesen (Liste, Bestellung, Positionen, Dokumente öffnen, Statusverlauf), bearbeiten (auch Positionen, Artikelsuche, Dokumente erzeugen und Vorschau), löschen; Dokumente löschen mit dem Recht „deleteDocument“.
 - Für Plugin-Anbieter: Dokumente entstehen wie bisher über `Shopware_Components_Document`; die Ereignisse `Shopware_Models_Order_Document_Filter_Config`, `Shopware_Components_Document_Render_FilterHtml`, `…_FilterMpdfConfig` und `Shopware_Controllers_Order_OpenPdf_FilterName` laufen auch im neuen Backend. Neu: `renderHtml()` und `renderPdf(string $html)` liefern HTML bzw. PDF ohne Ausgabe; `render()` verhält sich unverändert. Hooks auf `Shopware_Controllers_Backend_Order::createDocumentAction` oder `deleteDocumentAction` greifen im neuen Backend nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/OrderDocumentController.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchController.php`, `engine/Nuevo5/AdminApi/Order/OrderDocuments.php`, `admin-app/src/features/orders/OrderDocuments.vue`, `admin-app/src/features/orders/OrderBatchDialog.vue`, `admin-app/src/features/cancelled-orders/CancelledOrdersView.vue`; erzeugt wird über `engine/Shopware/Components/Document.php`.
-- Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Bestellungen“.
+- Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/orders.md`.
 
 <a id="artikel-vorschau"></a>
 ### Artikel im neuen Backend (Vorschau)
@@ -1773,7 +1773,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: Liste wie das Modul „Artikel > Übersicht“: „articlelist“ lesen. Löschen braucht „article“ löschen; anders als im klassischen Modul prüft das der Server.
 - Nicht übernommen: Abfragesprache und gespeicherte Filter (ersetzt durch den erweiterten Filter mit Vorlagen, siehe [Erweiterter Filter und Massenbearbeitung](#artikel-massenbearbeitung)), geteilte Ansicht; Plugins, die Spalten über `SwagMultiEdit_Product_DqlHelper_getColumnsForProductListing_filterColumns` ergänzen, wirken in der neuen Liste nicht; keine Elasticsearch-Suche.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleController.php`, `admin-app/src/features/articles/ArticlesView.vue`, `admin-app/src/features/articles/articles.ts`.
-- Über die Admin-API: `GET /admin-api/v1/articles` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
+- Über die Admin-API: `GET /admin-api/v1/articles` usw. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikelseite-vorschau"></a>
 ### Artikelseite: Stammdaten und Preise (Vorschau)
@@ -1796,7 +1796,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nicht übernommen: verfügbar von/bis (wird vom Shop nicht ausgewertet). ESD und Statistik haben eigene Karten (C3c11, siehe unten). Kategorien, Bilder, Varianten, Eigenschaften, Cross-Selling, rechtliche Angaben, Übersetzungen, SEO und Vorschau im Shop: siehe unten.
 - Für Plugin-Anbieter: Gespeichert wird über die Artikel-Ressource der REST-API; Doctrine-Ereignisse der Modelle (`Shopware\Models\Article\Article::postUpdate` usw.) laufen wie im klassischen Backend. Hooks auf `Shopware_Controllers_Backend_Article::saveAction` greifen auf der neuen Seite nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleDetailController.php`, `engine/Nuevo5/AdminApi/Form/ArticleInput.php`, `engine/Nuevo5/AdminApi/Form/ArticlePriceInput.php`, `admin-app/src/features/articles/ArticleDetailView.vue`, `admin-app/src/features/articles/articleDetail.ts`.
-- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}`, `POST /admin-api/v1/articles`, `POST /admin-api/v1/articles/{id}/duplicate`, `GET /admin-api/v1/articles/{id}/price-history` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}`, `POST /admin-api/v1/articles`, `POST /admin-api/v1/articles/{id}/duplicate`, `GET /admin-api/v1/articles/{id}/price-history` usw. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikel-varianten"></a>
 ### Artikelseite: Varianten und Konfigurator (Vorschau)
@@ -1818,7 +1818,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nicht übernommen: Sortieren per Ziehen, Löschen von Gruppen und Optionen (nur über die Admin-API).
 - Für Plugin-Anbieter: Varianten werden über die Varianten-Ressource der REST-API angelegt, geändert und gelöscht; Doctrine-Ereignisse laufen wie im klassischen Backend. Das Ereignis `Shopware_Controllers_Article_CreateConfiguratorVariants_FilterData` wird beim Erzeugen je Variante ausgelöst, die Daten haben aber das Format der Varianten-Ressource (nicht das des Doctrine-Modells), `subject` ist der Controller der Admin-API. Hooks auf `Shopware_Controllers_Backend_Article` greifen im neuen Bereich nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleConfiguratorController.php`, `engine/Nuevo5/AdminApi/Controller/ArticleVariantController.php`, `engine/Nuevo5/AdminApi/Article/`, `admin-app/src/features/articles/components/VariantsTab.vue`, `admin-app/src/features/articles/articleVariants.ts`.
-- Über die Admin-API: `/admin-api/v1/articles/configurator/…`, `/admin-api/v1/articles/{id}/configurator`, `/admin-api/v1/articles/{id}/variants…`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Varianten und Konfigurator (C3c6)“.
+- Über die Admin-API: `/admin-api/v1/articles/configurator/…`, `/admin-api/v1/articles/{id}/configurator`, `/admin-api/v1/articles/{id}/variants…`. Einzelheiten: `docs/admin-api/article-variants.md`.
 <a id="artikel-kategorien-bilder"></a>
 ### Artikelseite: Kategorien und Bilder (Vorschau)
 
@@ -1838,7 +1838,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nicht übernommen: Bildbearbeitung und Freitextfelder der Bilder (klassisches Modul bzw. Medienverwaltung).
 - Für Plugin-Anbieter: Gespeichert wird über die Artikel-Ressource der REST-API und die Doctrine-Modelle; die Tabelle `s_articles_categories_ro` pflegt der Kern. Hooks auf `Shopware_Controllers_Backend_Article::saveAction`, `saveMediaMappingAction` und `Shopware_Controllers_Backend_MediaManager::uploadAction` greifen auf der neuen Seite nicht; die Doctrine-Ereignisse der Modelle (Artikel, Bild, Medium) laufen wie dort.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleCategoryController.php`, `engine/Nuevo5/AdminApi/Controller/ArticleImageController.php`, `engine/Nuevo5/AdminApi/Form/ArticleCategoryInput.php`, `engine/Nuevo5/AdminApi/Form/ArticleImageInput.php`, `admin-app/src/features/articles/components/`.
-- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/categories`, `GET`/`PUT /admin-api/v1/articles/{id}/images`, `GET`/`POST /admin-api/v1/articles/media`, `GET /admin-api/v1/articles/category-tree`, `GET /admin-api/v1/articles/category-search`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Artikel“.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/categories`, `GET`/`PUT /admin-api/v1/articles/{id}/images`, `GET`/`POST /admin-api/v1/articles/media`, `GET /admin-api/v1/articles/category-tree`, `GET /admin-api/v1/articles/category-search`. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikelseite-eigenschaften-crossselling-recht"></a>
 ### Artikelseite: Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben (Vorschau)
@@ -1857,7 +1857,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Nicht übernommen: Eigenschaften und rechtliche Angaben je Variante eines Variantenartikels (die Karten bearbeiten die Hauptvariante), Übersetzungen von Links, Downloads und Warnhinweisen (seit C3c10 in der Karte „Übersetzungen“, siehe unten), eigene Sortierung von Zubehör und Product Streams. Dafür bleibt „Im klassischen Modul öffnen“.
 - Für Plugin-Anbieter: gespeichert wird über die Artikel-Ressource der REST-API (`filterGroupId`, `propertyValues`, `related`, `similar`, `links`, `downloads`, `relatedProductStreams`); Doctrine-Ereignisse der Modelle laufen wie dort. Hochladen über `Shopware\Models\Media\Media` wie die Medienverwaltung.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticlePropertyController.php`, `ArticleCrossSellingController.php`, `ArticleLegalController.php` (Dateiauswahl und Upload über `ArticleImageController.php`), `engine/Nuevo5/AdminApi/Article/ArticleTabWriter.php`, `admin-app/src/features/articles/components/`.
-- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/properties`, `…/cross-selling`, `…/legal`, `GET /admin-api/v1/articles/media?type=any`, `POST /admin-api/v1/articles/media` mit `purpose=download` usw. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben“.
+- Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/properties`, `…/cross-selling`, `…/legal`, `GET /admin-api/v1/articles/media?type=any`, `POST /admin-api/v1/articles/media` mit `purpose=download` usw. Einzelheiten: `docs/admin-api/articles.md`, Abschnitt „Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben“.
 
 <a id="artikelseite-uebersetzungen-seo-vorschau"></a>
 ### Artikelseite: Übersetzungen, SEO und Vorschau im Shop (Vorschau)
@@ -1876,7 +1876,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Protokoll: Jede Vorschau (Link erzeugt, gezeigt, abgewiesen) steht im Systemlog des Backends (Eintrag „Article preview“ mit Artikel, Shop und Backend-Benutzer).
 - Für Plugin-Anbieter: gespeichert wird über `Shopware_Components_Translation` (Typen `article`, `variant`, `link`, `download`, `articleimage`, `configuratorgroup`, `configuratoroption`); die Zeit der Änderung des Artikels über die Artikel-Ressource. Die Produktabfrage des Shops (`ListProductQueryHelper`) hat ein optionales viertes Argument `ArticlePreviewScope`; Plugins, die den Dienst ersetzen, zeigen inaktive Artikel in der Vorschau nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleTranslationController.php`, `ArticleSeoController.php`, `engine/Nuevo5/Components/ArticlePreview/`, `engine/Nuevo5/Frontend/ArticlePreviewController.php`, `admin-app/src/features/articles/components/ArticleTranslationsTab.vue`, `ConfiguratorTranslations.vue`, `ArticleSeoTab.vue`.
-- Über die Admin-API: `GET /admin-api/v1/articles/{id}/translations`, `GET`/`PUT …/translations/{shopId}`, `GET`/`PUT …/translations/{shopId}/variants`, `GET`/`PUT …/translations/{shopId}/configurator`, `GET …/seo`, `POST …/preview`. Einzelheiten: `docs/admin-api/README.md`.
+- Über die Admin-API: `GET /admin-api/v1/articles/{id}/translations`, `GET`/`PUT …/translations/{shopId}`, `GET`/`PUT …/translations/{shopId}/variants`, `GET`/`PUT …/translations/{shopId}/configurator`, `GET …/seo`, `POST …/preview`. Einzelheiten: `docs/admin-api/articles.md`.
 <a id="artikel-massenbearbeitung"></a>
 ### Artikelübersicht: erweiterter Filter und Massenbearbeitung (Vorschau)
 
@@ -1895,7 +1895,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Zeilenbearbeitung direkt in der Liste und Freitextfelder als Spalten: siehe [Zeilenbearbeitung und Freitextfelder als Spalten](#artikel-zeilenbearbeitung) (C3c13). Nicht übernommen: geteilte Ansicht; die Sicherungen des klassischen Moduls bleiben dort. Geplant als späterer Zusatz: Übernahme einfacher gespeicherter Filter des klassischen Moduls in Filtervorlagen.
 - Für Plugin-Anbieter: Speichern über die Artikel- und Varianten-Ressource der REST-API (Doctrine-Ereignisse der Modelle laufen); die Ereignisse von `SwagMultiEdit`/`ArticleList` (z. B. `…_DqlHelper_…`) wirken hier nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Filter/`, `engine/Nuevo5/AdminApi/Article/ArticleFilterFields.php`, `ArticleMassEditor.php`, `MassEditOperations.php`, `engine/Nuevo5/AdminApi/Controller/ArticleFilterTemplateController.php`, `ArticleMassEditController.php`, `MassEditRunCleaner.php` (Aufbewahrung), `engine/Nuevo5/Commands/MassEditCleanupCommand.php`, `admin-app/src/components/FilterBuilder.vue`, `admin-app/src/features/articles/components/ArticleAdvancedFilter.vue`, `MassEditDialog.vue`, `MassEditRunsDialog.vue`.
-- Über die Admin-API: `GET /admin-api/v1/articles?conditions=…`, `/admin-api/v1/articles/filter-fields`, `…/filter-templates`, `…/mass-edit/…`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Filterbaukasten, Filtervorlagen und Massenbearbeitung (C3c12)“.
+- Über die Admin-API: `GET /admin-api/v1/articles?conditions=…`, `/admin-api/v1/articles/filter-fields`, `…/filter-templates`, `…/mass-edit/…`. Einzelheiten: `docs/admin-api/article-mass-edit.md`.
 
 <a id="artikel-zeilenbearbeitung"></a>
 ### Artikelübersicht: Zeilenbearbeitung und Freitextfelder als Spalten (Vorschau)
@@ -1912,7 +1912,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Freitextfelder in der Zeilenbearbeitung: Text, Auswahl, Zahlen, Ja/Nein und Datum, sofern die Massenbearbeitung sie ändern darf; langer Text und HTML nur auf der Artikelseite.
 - Für Plugin-Anbieter: Spalten, die Plugins im klassischen Modul über `SwagMultiEdit_Product_DqlHelper_getColumnsForProductListing_filterColumns` ergänzen, gibt es hier nicht. Gespeichert wird über die Artikel- und Varianten-Ressource (Doctrine-Ereignisse der Modelle laufen), die Ereignisse von `ArticleList::saveSingleEntity` wirken nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Article/ArticleRowEditor.php`, `ArticleMassEditor.php`, `engine/Nuevo5/AdminApi/Controller/ArticleRowController.php`, `ArticleController.php`, `admin-app/src/features/articles/articleRowEdit.ts`, `admin-app/src/features/articles/components/RowEditCell.vue`, `admin-app/src/features/articles/ArticlesView.vue`.
-- Über die Admin-API: `PUT /admin-api/v1/articles/rows/{id}` (Variante der Zeile), `GET /admin-api/v1/articles?attributes=attr.attr1,…`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Zeilenbearbeitung und Freitextfelder als Spalten (C3c13)“.
+- Über die Admin-API: `PUT /admin-api/v1/articles/rows/{id}` (Variante der Zeile), `GET /admin-api/v1/articles?attributes=attr.attr1,…`. Einzelheiten: `docs/admin-api/article-mass-edit.md`, Abschnitt „Zeilenbearbeitung und Freitextfelder als Spalten (C3c13)“.
 
 <a id="hintergrundverarbeitung"></a>
 ### Hintergrundverarbeitung (Massenbearbeitung, Import, Export)
@@ -1924,9 +1924,9 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Worker statt Cron (für große Shops, schneller): `bin/console nuevo5:runs:work` dauerhaft laufen lassen, z. B. mit Supervisor oder einem systemd-Dienst, der ihn bei Ende neu startet. Optionen: `--time=30` (Sekunden je Durchgang), `--max-runtime=3600` (endet danach, der Dienst startet neu), `--memory-limit=256` (MB), `--sleep=5` (Wartezeit ohne Arbeit), `--once` (ein Durchgang wie der Cronjob). Cron und Worker dürfen gleichzeitig eingerichtet sein; es arbeitet immer nur einer.
 - Anhalten: „Anhalten“ beendet den laufenden Schritt und lässt den Lauf liegen; „Fortsetzen“ übergibt ihn wieder. Kann die Hintergrundverarbeitung einen Lauf nicht fortsetzen (z. B. weil ein Hersteller der Massenbearbeitung inzwischen gelöscht wurde), hält sie ihn an und das Backend nennt den Grund.
 - Ein Export wird abgebrochen und gelöscht, wenn der Dialog vor dem Ende geschlossen wird.
-- Für Plugin-Anbieter: weitere Arten von Läufen über das Interface `Nuevo5\AdminApi\Runs\BackgroundRunHandler` und das Tag `nuevo5.background_run_handler`, siehe `docs/BACKEND-ARCHITEKTUR.md`, „Hintergrundverarbeitung der Läufe“.
+- Für Plugin-Anbieter: weitere Arten von Läufen über das Interface `Nuevo5\AdminApi\Runs\BackgroundRunHandler` und das Tag `nuevo5.background_run_handler`, siehe `docs/backend/background-runs.md`.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Runs/`, `engine/Nuevo5/Commands/BackgroundRunsWorkCommand.php`, `engine/Nuevo5/AdminApi/Article/MassEditRuns.php`, `_sql/migrations/3181-background-runs.php`, `admin-app/src/backgroundRuns.ts`, `admin-app/src/components/BackgroundRunsHint.vue`.
-- Über die Admin-API: `GET /admin-api/v1/background-runs/status`; `"background": true` beim Anlegen und an den Schritten, `POST …/pause`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Hintergrundverarbeitung der Läufe“.
+- Über die Admin-API: `GET /admin-api/v1/background-runs/status`; `"background": true` beim Anlegen und an den Schritten, `POST …/pause`. Einzelheiten: `docs/admin-api/background-runs.md`.
 
 <a id="artikel-import-export"></a>
 ### Import und Export von Artikeln (CSV, XLSX, Vorschau)
@@ -1959,7 +1959,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Mengentest: Workflow „Artikelimport Mengentest“ (`.github/workflows/import-volume.yml`, nur von Hand unter Actions > „Run workflow“, 10 000 oder 50 000 Zeilen) installiert einen Shop mit Demodaten und führt `.github/scripts/import-volume.sh` aus: Testlauf neuer Artikel, Anlegen und anschließendes Ändern aller Zeilen über `nuevo5:article:import`; Dauer je Zeile und Datenbankabfragen je Zeile (Zähler „Questions“ des Servers) stehen in der Zusammenfassung des Laufs. Lokal in einem Testshop: `MYSQL="mysql -uroot -p…" bash .github/scripts/import-volume.sh 10000` (legt Artikel mit dem Präfix `vol…` an; nicht in einem Produktivshop). Vor einem Release-Kandidaten mit beiden Größen auf `main` laufen lassen.
 - Für Plugin-Anbieter: gespeichert wird über die Artikel- und Varianten-Ressource der REST-API (Doctrine-Ereignisse, Preishistorie, Cache wie auf der Artikelseite); eigene Ereignisse des Imports gibt es noch nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/ImportExport/`, `engine/Nuevo5/AdminApi/Controller/ArticleImportController.php`, `ArticleExportController.php`, `engine/Nuevo5/Commands/ArticleImportCommand.php`, `ArticleExportCommand.php`, `admin-app/src/features/article-import/ArticleImportView.vue`, `admin-app/src/features/articles/components/ArticleExportDialog.vue`, `admin-app/src/features/article-import/ImportExportHint.vue`.
-- Über die Admin-API: `/admin-api/v1/articles/import-export/fields`, `/admin-api/v1/articles/import/…`, `/admin-api/v1/articles/export/…`. Einzelheiten: `docs/admin-api/README.md`, Abschnitt „Import und Export von Artikeln (CSV, XLSX)“.
+- Über die Admin-API: `/admin-api/v1/articles/import-export/fields`, `/admin-api/v1/articles/import/…`, `/admin-api/v1/articles/export/…`. Einzelheiten: `docs/admin-api/article-import-export.md`.
 
 <a id="artikelseite-esd-statistik"></a>
 ### Artikelseite: Download (ESD) und Statistik (Vorschau)
@@ -1977,7 +1977,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: Lesen (auch Seriennummern und Statistik) `article` / `read`, Ändern `article` / `save`. Ohne Leserecht sind Seriennummern nirgends sichtbar; sie werden nicht protokolliert.
 - Für Plugin-Anbieter: gespeichert wird über die Doctrine-Modelle `Shopware\Models\Article\Esd`, `EsdSerial` und `Detail` wie im Ext-JS-Controller. Das Filterereignis `Shopware_Controllers_Backend_Article_UploadEsdFile_Filter_EsdFileUploadBlacklist` gilt auch für Uploads im neuen Backend (`subject` ist dort der Admin-API-Controller).
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleEsdController.php`, `ArticleStatisticController.php`, `engine/Nuevo5/AdminApi/Form/ArticleEsdInput.php`, `admin-app/src/features/articles/components/ArticleEsdTab.vue`, `ArticleStatisticTab.vue`, `admin-app/src/features/articles/articleEsd.ts`, `admin-app/src/features/articles/i18n/articleEsdStatistic.ts`; Diagramm `admin-app/src/components/SalesChart.vue` (aus C3a4).
-- Über die Admin-API: `GET`/`POST /admin-api/v1/articles/{id}/esd`, `PUT`/`DELETE …/esd/{esdId}`, `GET`/`POST …/esd/{esdId}/serials`, `POST …/serials/delete`, `GET`/`POST /admin-api/v1/articles/esd-files`, `GET …/esd-files/download`, `GET /admin-api/v1/articles/{id}/statistic`; Beschreibung in `docs/admin-api/README.md`.
+- Über die Admin-API: `GET`/`POST /admin-api/v1/articles/{id}/esd`, `PUT`/`DELETE …/esd/{esdId}`, `GET`/`POST …/esd/{esdId}/serials`, `POST …/serials/delete`, `GET`/`POST /admin-api/v1/articles/esd-files`, `GET …/esd-files/download`, `GET /admin-api/v1/articles/{id}/statistic`; Beschreibung in `docs/admin-api/articles.md`.
 
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend
@@ -1987,7 +1987,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Sprache: Bezeichnungen und Hilfetexte in der Sprache des Benutzers, wenn dafür Textbausteine gepflegt sind (Namespace `backend/attribute_columns`), sonst wie in der Freitextfeld-Verwaltung angegeben.
 - Noch nicht im neuen Backend: Felder, die Datensätze auswählen (Einfach- und Mehrfachauswahl von Artikeln, Kategorien usw.), und die Freitextfeld-Verwaltung selbst. Beides bleibt vorerst im klassischen Backend.
 - Rechte: wie im klassischen Backend darf jeder angemeldete Backend-Benutzer die Beschreibungen lesen; die Werte gehören zu den Datensätzen und deren Rechten.
-- Über die Admin-API: `GET /admin-api/v1/attributes/{tabelle}`, z. B. `s_articles_attributes`. Einzelheiten: `docs/admin-api/README.md`.
+- Über die Admin-API: `GET /admin-api/v1/attributes/{tabelle}`, z. B. `s_articles_attributes`. Einzelheiten: `docs/admin-api/attributes.md`.
 
 <a id="admin-api"></a>
 ### Admin-API
@@ -1998,7 +1998,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: die Rollen der Benutzerverwaltung gelten unverändert.
 - Pfad ändern: in `config.php` unter `'admin' => ['path' => …, 'api_path' => …]`. Ein eigener Pfad verringert automatisierte Anmeldeversuche, ersetzt aber kein sicheres Passwort.
 - Für Plugin-Hersteller: eigene Endpunkte mit dem DI-Tag `nuevo5.admin_api.controller`; alle Routen zeigt `bin/console nuevo5:admin-api:routes`.
-- Einzelheiten: `docs/admin-api/README.md`, `docs/admin-api/plugins.md`, `docs/admin-api/openapi.yaml`.
+- Einzelheiten: `docs/admin-api/README.md` (Grundlagen, Liste der Seiten je Modul), `docs/admin-api/plugins.md`, `docs/admin-api/openapi.yaml`.
 
 <a id="barrierefreiheit-aenderungen-fuer-themes-und-plugins"></a>
 
@@ -2049,7 +2049,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Was: Ein Workflow `CI` prüft jede Änderung.
 - Enthalten (aus `.github/workflows/ci.yml`):
   - PHP-Lint (`.github/scripts/php-lint.sh`, Ausnahmen in `.github/lint-known-failures.txt`, derzeit leer) für PHP 8.3 bis 8.5 (Job „PHP-Lint 8.x“) und experimentell 8.6 (eigener Job „PHP-Lint 8.6 (experimentell)“, nur Bericht). Lint 8.2 entfällt seit B2. Parse-Fehler brechen immer ab. Kompilier-Deprecations (`php -d error_reporting=-1 -l`) sind auf PHP 8.3, 8.4 und 8.5 ein Fehler (Liste `strict_versions` im Skript), auf 8.6 nur Bericht. Jede Meldung steht als Annotation im Job-Log, die Liste in der Zusammenfassung des Laufs. Stand 2026-12-12: 0 Deprecations auf 8.2 bis 8.5 (8.6: in der CI zu prüfen).
-  - Größe des Start-Bundles des neuen Backends (Job „Neues Backend (Vue)“, `.github/scripts/check-admin-bundle.sh`, seit 21.12.2026): misst das JavaScript und CSS, das `web/admin/index.html` vor der ersten Seite lädt, schreibt die Werte in die Zusammenfassung des Laufs und schlägt fehl, wenn das JavaScript größer als 750 kB ist (`ADMIN_BUNDLE_BUDGET_JS_KB`). Stand 21.12.2026: 603 kB (gzip 198 kB), vorher 679 kB. Seiten und Texte der Module werden mit `import()` geladen, wie in `admin-app/src/features/<modul>/module.ts` angegeben; `loadModuleMessages()` (`admin-app/src/i18n/index.ts`) lädt die Texte mit der Seite. Zum Start-Bundle gehören nur die Menütexte (`navTexts`) und die Texte des Rahmens und gemeinsamer Bausteine. Anleitung: `docs/BACKEND-ARCHITEKTUR.md`, „Neues Modul anlegen“.
+  - Größe des Start-Bundles des neuen Backends (Job „Neues Backend (Vue)“, `.github/scripts/check-admin-bundle.sh`, seit 21.12.2026): misst das JavaScript und CSS, das `web/admin/index.html` vor der ersten Seite lädt, schreibt die Werte in die Zusammenfassung des Laufs und schlägt fehl, wenn das JavaScript größer als 750 kB ist (`ADMIN_BUNDLE_BUDGET_JS_KB`). Stand 21.12.2026: 679 kB (gzip 223 kB), vorher 901 kB. Seiten werden im Router per `import()` geladen; Texte der Module Artikel, Enterprise Search und DATEV lädt `loadModuleMessages()` (`admin-app/src/i18n/index.ts`) mit der Seite (Gruppe in `meta.messages` der Route). Texte, die Menü und Startseite vorher brauchen, stehen zusätzlich in `admin-app/src/i18n/de.ts`, `admin-app/src/i18n/en.ts` (Test `i18nLazy.test.ts` hält sie gleich). Neue Module mit eigener Textdatei: Datei in eine Gruppe aufnehmen und die Routen kennzeichnen.
   - Lizenz-Dateiköpfe (`check-php-headers.sh`), Fremdlizenzen (`check-third-party-notices.sh`), SBOM (`sbom.php check`), Aufräumliste für Updates (`check-cleanup-list.sh`)
   - Job „DCO“ (nur bei Pull Requests, `check-dco.sh`): Jeder Commit des PRs außer Merge-Commits braucht `Signed-off-by: Name <E-Mail>` mit der E-Mail des Commit-Autors. Commits, die schon auf dem Zielbranch liegen (etwa nach einem Merge von `main`), zählen nicht. Bei Fehlern nennt der Job die Commits und die Befehle zum Nachtragen (`git commit --amend -s --no-edit`, `git rebase --signoff origin/main`), siehe `CONTRIBUTING.md` Abschnitt 8.
   - Workflow „Herkunft“ (`provenance.yml`, `check-provenance.sh`, seit 18.12.2026): bei jedem PR, bei Änderungen an Titel oder Beschreibung und bei neuen Kommentaren oder Reviews. Schlägt fehl, wenn PR, Kommentar oder Review über eine GitHub-App angelegt wurde (außer Dependabot und GitHub Actions) oder wenn Titel, Beschreibung, Branch-Name, Kommentare, Commits (Autor, Committer, Text) oder geänderte Dateien (Pfad, neue Zeilen) einen Code-Assistenten oder ein KI-Werkzeug nennen. PRs bis #97 sind nur von der App-Prüfung ausgenommen (Entscheidung vom 18.12.2026). Als Pflichtprüfung in den Branch-Regeln von `main` eintragen.

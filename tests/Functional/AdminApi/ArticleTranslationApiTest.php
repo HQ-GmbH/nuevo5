@@ -31,8 +31,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Translations, SEO and preview link of the article page (C3c10) through the Admin API (docs/admin-api/README.md,
- * "Artikel"). The shop side of the preview is tested in ArticlePreviewControllerTest.
+ * Translations, SEO and preview link of the article page (C3c10) through the Admin API (docs/admin-api/articles.md).
+ * The shop side of the preview is tested in ArticlePreviewControllerTest.
  */
 class ArticleTranslationApiTest extends TestCase
 {

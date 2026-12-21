@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Documents of orders (step C3b6) through the Admin API (docs/admin-api/README.md): creating with the core, preview,
+ * Documents of orders (step C3b6) through the Admin API (docs/admin-api/orders.md): creating with the core, preview,
  * file, deleting; accounting documents are kept (GoBD).
  */
 class OrderDocumentApiTest extends TestCase

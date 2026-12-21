@@ -1,0 +1,16 @@
+# Plugin-Migrationstool (M1c)
+
+Modul `plugin-migration` des neuen Backends. Grundlagen: [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md); Endpunkte: [`../admin-api/plugin-migration.md`](../admin-api/plugin-migration.md).
+
+Ablauf für Betreiber: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md). Die Oberfläche nutzt dieselbe Regel-Engine und denselben Umbau wie die Befehle `nuevo5:plugin:migrate:check` und `…:apply` (M1a, M1b).
+
+- **Uploads:** Jeder Upload bekommt ein eigenes Arbeitsverzeichnis (`Nuevo5\PluginMigration\Job\MigrationJobs`) mit dem entpackten Plugin, dem Bericht, nach dem Umbau der angepassten Kopie, ihrem Bericht und einer ZIP-Datei für den Plugin-Manager. Entpackt wird mit denselben Grenzen wie bei den Befehlen. Ein Upload gehört dem Benutzer, der ihn hochgeladen hat, und wird nach 24 Stunden gelöscht; höchstens 10 je Benutzer. Der hochgeladene Code wird nur gelesen.
+- **Zustimmung:** Wie bei den Befehlen zeigt die Admin-API Bericht und Änderungen eines Plugins ohne erkannte Open-Source-Lizenz erst, wenn die schriftliche Zustimmung des Herstellers bestätigt ist. Die Bestätigung wird mit Zeitpunkt beim Upload vermerkt.
+- **Zugang:** nur Administratoren mit Sitzung, nicht mit Zugangsschlüssel. Eingeschaltet wird das Tool mit einem Schalter in `config.php` (`'plugin_migration' => ['enabled' => true]`, Standard aus; entschieden am 17.12.2026 statt eines eigenen Plugins). Der Menüeintrag „Plugin anpassen“ erscheint nur für Administratoren. Das Arbeitsverzeichnis (`var/plugin-migration/jobs/`, einstellbar) darf nicht über das Web erreichbar sein.
+
+| Schritt | Inhalt | Abnahme |
+|---|---|---|
+| M1c1 | Stand: in Arbeit seit 17.12.2026. Uploads, Zustimmung, Vergleich, angepasste Kopie und Download über die Admin-API (`/v1/plugin-migration/jobs`) | Unit-Tests für Uploads, Besitzer, Ablauf, Grenzen und ZIP-Datei; Funktionstests für die Endpunkte, Rechte und abgelehnte Dateien |
+| M1c2 | Stand: in Arbeit seit 17.12.2026. Vue-Modul im neuen Backend (Seite „Plugin anpassen“): Upload, Bericht mit den drei Ergebnissen, Zustimmung mit Vorlage zum Kopieren, Vergleich je Datei, Download | Durchlauf auf einem Testshop mit einem Open-Source-Plugin und einem ohne erkannte Lizenz |
+| M1c3 | Stand: in Arbeit seit 17.12.2026. Angepasstes Plugin direkt aus dem Tool im Testshop installieren und aktivieren (entschieden am 17.12.2026), in zwei Anfragen (`install` kopiert und trägt ein, `activate` installiert und aktiviert, weil der Kernel neue Plugins erst ab der nächsten Anfrage kennt); `nikic/php-parser` als Laufzeit-Abhängigkeit; Menüeintrag nur für Administratoren; Hinweis für nginx | Funktionstest: Installation einer angepassten Kopie, vorhandenes Plugin wird nicht überschrieben; Durchlauf auf den Testshops |
+| M1c4 | Verarbeitung großer Plugins im Hintergrund mit Fortschritt. Entschieden am 17.12.2026: über eine allgemeine Warteschlange im Kern mit Cron bzw. Worker (siehe Roadmap, Hintergrundverarbeitung), nicht über schrittweise Anfragen des Browsers. Messwerte vom 17.12.2026 (PHP 8.3): 1.122 Dateien 1,5 s, 4.172 Dateien 7,1 s, 6.451 Dateien 15,2 s; höchster Speicherbedarf 264 MB beim Parsen einzelner großer Dateien | wird mit dem Schritt festgelegt |

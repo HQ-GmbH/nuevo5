@@ -25,232 +25,159 @@ use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Routing\RouteLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Route;
 
 /**
  * Route attributes, route loading and the configurable paths of the Admin API.
  */
 class RoutingTest extends TestCase
 {
+    /**
+     * Pairs "first.route and second.route" that share no request although the check cannot see it: two placeholders at
+     * the same place with requirements that exclude each other.
+     */
+    private const SEPARATE_ROUTES = [];
+
     public function testRequirementsKeepStaticPathsApart(): void
     {
-        $routes = RouteLoader::load(OpenApiDocumentationTest::coreControllers());
+        $routes = RouteLoader::load(AdminApiModules::controllers());
         $detail = $routes->get('customers.detail');
         static::assertNotNull($detail);
         static::assertSame('[1-9][0-9]{0,9}', $detail->getRequirement('id'));
         static::assertNull($routes->get('customers.schema')?->getRequirement('id'));
     }
 
-    public function testCoreRoutesHaveAnAclDecision(): void
+    /**
+     * The loader of the container has no wildcard imports: a service file without its line in admin-api.xml would be
+     * ignored silently.
+     */
+    public function testEveryServiceFileIsImported(): void
     {
-        $routes = RouteLoader::describe(RouteLoader::load(OpenApiDocumentationTest::coreControllers()));
-        $byName = array_column($routes, 'acl', 'name');
+        $files = array_map(static fn (string $module): string => 'admin-api/' . $module . '.xml', AdminApiModules::names());
+        $imports = AdminApiModules::imports();
+        sort($imports);
 
-        static::assertSame('public', $byName['auth.login']);
-        static::assertSame('authenticated', $byName['auth.logout']);
-        static::assertSame('authenticated', $byName['me']);
-        static::assertSame('authenticated', $byName['menu']);
-        static::assertSame('usermanager:read', $byName['integration_tokens.list']);
-        static::assertSame('usermanager:create', $byName['integration_tokens.create']);
-        static::assertSame('usermanager:delete', $byName['integration_tokens.revoke']);
-        static::assertSame('usermanager:read', $byName['roles.list']);
-        static::assertSame('config:read', $byName['plugin_config.list']);
-        static::assertSame('config:read', $byName['plugin_config.read']);
-        static::assertSame('config:update', $byName['plugin_config.update']);
-        static::assertSame('authenticated', $byName['attributes.fields']);
-        static::assertSame('authenticated', $byName['plugin_migration.create'], 'administrators only, checked in the controller');
-        static::assertSame('authenticated', $byName['plugin_migration.install'], 'administrators only, checked in the controller');
-        static::assertSame('authenticated', $byName['plugin_migration.activate'], 'administrators only, checked in the controller');
-        static::assertSame('pluginmanager:read', $byName['plugins.list']);
-        static::assertSame('pluginmanager:read', $byName['plugins.schema']);
-        static::assertSame('customer:read', $byName['customers.list']);
-        static::assertSame('customer:read', $byName['customers.schema']);
-        static::assertSame('customer:read', $byName['customers.filter_options']);
-        static::assertSame('customer:delete', $byName['customers.delete']);
-        static::assertSame('customer:delete', $byName['customers.delete_many']);
-        static::assertSame('customer:read', $byName['customers.form_options']);
-        static::assertSame('customer:detail', $byName['customers.detail']);
-        static::assertSame('customer:update', $byName['customers.update']);
-        static::assertSame('customer:create', $byName['customers.create']);
-        static::assertSame('customer:detail', $byName['customers.addresses.list']);
-        static::assertSame('customer:update', $byName['customers.addresses.create']);
-        static::assertSame('customer:update', $byName['customers.addresses.update']);
-        static::assertSame('customer:update', $byName['customers.addresses.delete']);
-        // The order list and the chart also check order/read in the controller
-        static::assertSame('customer:detail', $byName['customers.orders.list']);
-        static::assertSame('customer:detail', $byName['customers.orders.chart']);
-        static::assertSame('customer:update', $byName['customers.unlock']);
-        static::assertSame('customer:update', $byName['customers.convert_guest']);
-        static::assertSame('customer:perform_order', $byName['customers.login_as']);
-        static::assertSame('customerstream:read', $byName['customer_streams.list']);
-        static::assertSame('customerstream:read', $byName['customer_streams.schema']);
-        static::assertSame('customerstream:read', $byName['customer_streams.form_options']);
-        static::assertSame('customerstream:read', $byName['customer_streams.detail']);
-        static::assertSame('customerstream:read', $byName['customer_streams.preview']);
-        static::assertSame('customerstream:read', $byName['customer_streams.customers']);
-        static::assertSame('customerstream:save', $byName['customer_streams.create']);
-        static::assertSame('customerstream:save', $byName['customer_streams.update']);
-        static::assertSame('customerstream:save', $byName['customer_streams.customers.add']);
-        static::assertSame('customerstream:save', $byName['customer_streams.customers.remove']);
-        static::assertSame('customerstream:delete', $byName['customer_streams.delete']);
-        static::assertSame('customerstream:read', $byName['customer_streams.index_state']);
-        static::assertSame('customerstream:search_index', $byName['customer_streams.search_index']);
-        static::assertSame('customerstream:save', $byName['customer_streams.index']);
-        static::assertSame('customerstream:charts', $byName['customer_streams.chart']);
-        static::assertSame('customerstream:charts', $byName['customer_streams.chart_per_stream']);
-        static::assertSame('order:read', $byName['orders.list']);
-        static::assertSame('order:read', $byName['orders.schema']);
-        static::assertSame('order:read', $byName['orders.filter_options']);
-        static::assertSame('order:read', $byName['orders.positions']);
-        static::assertSame('order:read', $byName['orders.documents']);
-        static::assertSame('order:delete', $byName['orders.delete']);
-        static::assertSame('order:read', $byName['orders.detail']);
-        static::assertSame('order:update', $byName['orders.update']);
-        static::assertSame('order:read', $byName['orders.history']);
-        static::assertSame('order:read', $byName['orders.mail_templates']);
-        static::assertSame('order:read', $byName['orders.form_options']);
-        static::assertSame('order:update', $byName['orders.status']);
-        static::assertSame('order:update', $byName['orders.mail_draft']);
-        static::assertSame('order:update', $byName['orders.mail_send']);
-        static::assertSame('order:read', $byName['orders.position_options']);
-        static::assertSame('order:update', $byName['orders.product_search']);
-        static::assertSame('canceledorder:read', $byName['orders.cancelled.schema']);
-        static::assertSame('order:update', $byName['orders.batch']);
-        static::assertSame('order:read', $byName['orders.documents.merged']);
-        static::assertSame('canceledorder:read', $byName['orders.cancelled']);
-        static::assertSame('order:update', $byName['orders.cancelled.convert']);
-        static::assertSame('order:read', $byName['orders.document_options']);
-        static::assertSame('order:update', $byName['orders.documents.create']);
-        static::assertSame('order:update', $byName['orders.documents.preview']);
-        static::assertSame('order:read', $byName['orders.documents.numbers']);
-        static::assertSame('order:read', $byName['orders.documents.file']);
-        static::assertSame('order:deleteDocument', $byName['orders.documents.delete']);
-        static::assertSame('order:update', $byName['orders.positions.create']);
-        static::assertSame('order:update', $byName['orders.positions.update']);
-        static::assertSame('order:update', $byName['orders.positions.delete']);
-        static::assertSame('order:read', $byName['orders.withdrawals']);
-        static::assertSame('articlelist:read', $byName['articles.list']);
-        static::assertSame('articlelist:read', $byName['articles.schema']);
-        static::assertSame('article:delete', $byName['articles.delete']);
-        static::assertSame('article:delete', $byName['articles.delete_many']);
-        static::assertSame('article:read', $byName['articles.detail']);
-        static::assertSame('article:read', $byName['articles.form_options']);
-        static::assertSame('article:read', $byName['articles.number_check']);
-        static::assertSame('article:read', $byName['articles.price_history']);
-        static::assertSame('article:save', $byName['articles.update']);
-        static::assertSame('article:save', $byName['articles.create']);
-        static::assertSame('article:save', $byName['articles.duplicate']);
-        static::assertSame('article:read', $byName['articles.category_tree']);
-        static::assertSame('article:read', $byName['articles.category_search']);
-        static::assertSame('article:read', $byName['articles.categories']);
-        static::assertSame('article:save', $byName['articles.categories.update']);
-        static::assertSame('article:read', $byName['articles.images']);
-        static::assertSame('article:save', $byName['articles.images.update']);
-        static::assertSame('mediamanager:read', $byName['articles.media']);
-        static::assertSame('mediamanager:upload', $byName['articles.media.upload']);
-        static::assertSame('article:read', $byName['articles.configurator.groups']);
-        static::assertSame('article:save', $byName['articles.configurator.groups.create']);
-        static::assertSame('article:save', $byName['articles.configurator.groups.update']);
-        static::assertSame('article:delete', $byName['articles.configurator.groups.delete']);
-        static::assertSame('article:save', $byName['articles.configurator.options.create']);
-        static::assertSame('article:save', $byName['articles.configurator.options.update']);
-        static::assertSame('article:delete', $byName['articles.configurator.options.delete']);
-        static::assertSame('article:read', $byName['articles.configurator.sets']);
-        static::assertSame('article:read', $byName['articles.configurator']);
-        static::assertSame('article:save', $byName['articles.configurator.update']);
-        static::assertSame('article:save', $byName['articles.configurator.load_set']);
-        static::assertSame('article:read', $byName['articles.variants']);
-        static::assertSame('article:read', $byName['articles.variants.generation']);
-        static::assertSame('article:save', $byName['articles.variants.generate']);
-        static::assertSame('article:delete', $byName['articles.variants.delete']);
-        static::assertSame('article:delete', $byName['articles.variants.delete_one']);
-        static::assertSame('article:read', $byName['articles.variants.detail']);
-        static::assertSame('article:save', $byName['articles.variants.update']);
-        static::assertSame('article:save', $byName['articles.variants.batch']);
-        static::assertSame('article:save', $byName['articles.variants.main']);
-        static::assertSame('article:save', $byName['articles.variants.numbers']);
-        static::assertSame('article:save', $byName['articles.variants.apply_main_data']);
-        // Properties, cross-selling, links, downloads, legal information (C3c7 to C3c9)
-        static::assertSame('article:read', $byName['articles.property_groups']);
-        static::assertSame('article:read', $byName['articles.property_values']);
-        static::assertSame('article:read', $byName['articles.properties']);
-        static::assertSame('article:save', $byName['articles.properties.update']);
-        static::assertSame('article:read', $byName['articles.cross_selling']);
-        static::assertSame('article:save', $byName['articles.cross_selling.update']);
-        static::assertSame('article:read', $byName['articles.cross_selling.article_options']);
-        static::assertSame('article:read', $byName['articles.cross_selling.stream_options']);
-        static::assertSame('article:read', $byName['articles.legal']);
-        static::assertSame('article:save', $byName['articles.legal.update']);
-        // Translations, SEO and preview in the shop (C3c10)
-        static::assertSame('article:read', $byName['articles.translations']);
-        static::assertSame('article:read', $byName['articles.translations.shop']);
-        static::assertSame('article:save', $byName['articles.translations.shop.update']);
-        static::assertSame('article:read', $byName['articles.translations.variants']);
-        static::assertSame('article:save', $byName['articles.translations.variants.update']);
-        static::assertSame('article:read', $byName['articles.translations.configurator']);
-        static::assertSame('article:save', $byName['articles.translations.configurator.update']);
-        static::assertSame('article:read', $byName['articles.seo']);
-        static::assertSame('article:read', $byName['articles.preview']);
-        // C3c11: ESD and statistic
-        static::assertSame('article:read', $byName['articles.esd']);
-        static::assertSame('article:save', $byName['articles.esd.create']);
-        static::assertSame('article:save', $byName['articles.esd.update']);
-        static::assertSame('article:save', $byName['articles.esd.delete']);
-        static::assertSame('article:read', $byName['articles.esd.serials']);
-        static::assertSame('article:save', $byName['articles.esd.serials.add']);
-        static::assertSame('article:save', $byName['articles.esd.serials.delete']);
-        static::assertSame('article:read', $byName['articles.esd_files']);
-        static::assertSame('article:save', $byName['articles.esd_files.upload']);
-        static::assertSame('article:read', $byName['articles.esd_files.download']);
-        static::assertSame('article:read', $byName['articles.statistic']);
-        // Filter builder, filter templates and mass editing (C3c12); running and restoring also check article/save
-        static::assertSame('articlelist:read', $byName['articles.filter_fields']);
-        static::assertSame('articlelist:read', $byName['articles.filter_templates']);
-        static::assertSame('articlelist:createFilters', $byName['articles.filter_templates.create']);
-        static::assertSame('articlelist:editFilters', $byName['articles.filter_templates.update']);
-        static::assertSame('articlelist:deleteFilters', $byName['articles.filter_templates.delete']);
-        static::assertSame('articlelist:read', $byName['articles.mass_edit.fields']);
-        static::assertSame('articlelist:read', $byName['articles.mass_edit.preview']);
-        static::assertSame('articlelist:read', $byName['articles.mass_edit.runs']);
-        static::assertSame('articlelist:read', $byName['articles.mass_edit.runs.detail']);
-        static::assertSame('articlelist:doMultiEdit', $byName['articles.mass_edit.runs.create']);
-        static::assertSame('articlelist:doMultiEdit', $byName['articles.mass_edit.runs.step']);
-        static::assertSame('articlelist:doBackup', $byName['articles.mass_edit.runs.restore']);
-        static::assertSame('articlelist:doBackup', $byName['articles.mass_edit.runs.delete']);
-        // Pausing a run in the background: doMultiEdit or doBackup, checked in the controller
-        static::assertSame('articlelist:read', $byName['articles.mass_edit.runs.pause']);
-        // State of the background processing (hint in the backend)
-        static::assertSame('authenticated', $byName['background_runs.status']);
-        static::assertSame('articlelist:editSingleArticle', $byName['articles.rows.update']);
-        // Import and export of articles: own privileges (migration 3180); saving also checks article/save
-        static::assertSame('articlelist:read', $byName['articles.import_export.fields']);
-        foreach (['templates', 'templates.create', 'templates.update', 'templates.delete', 'example', 'files.create', 'files.analyze', 'runs', 'runs.create', 'runs.detail', 'runs.rows', 'runs.check', 'runs.step', 'runs.restore', 'runs.pause', 'runs.delete'] as $name) {
-            static::assertSame('articlelist:import', $byName['articles.import.' . $name], $name);
+        static::assertNotEmpty($files);
+        static::assertSame($files, $imports, 'Every file in DependencyInjection/admin-api/ needs one import in admin-api.xml');
+        foreach (AdminApiModules::names() as $module) {
+            static::assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $module);
         }
-        foreach (['runs', 'runs.create', 'runs.detail', 'runs.step', 'runs.pause', 'runs.download', 'runs.delete'] as $name) {
-            static::assertSame('articlelist:export', $byName['articles.export.' . $name], $name);
-        }
-        // DATEV export: creating, stepping and cancelling a run also check the privilege of its kind (preview, export, finalize)
-        static::assertSame('datev:read', $byName['datev.settings']);
-        static::assertSame('datev:settings', $byName['datev.settings.update']);
-        static::assertSame('datev:read', $byName['datev.status']);
-        static::assertSame('datev:read', $byName['datev.oss']);
-        static::assertSame('datev:read', $byName['datev.exports']);
-        static::assertSame('datev:unlock', $byName['datev.exports.unlock']);
-        static::assertSame('datev:read', $byName['datev.runs']);
-        static::assertSame('datev:read', $byName['datev.runs.create']);
-        static::assertSame('datev:read', $byName['datev.runs.detail']);
-        static::assertSame('datev:read', $byName['datev.runs.step']);
-        static::assertSame('datev:read', $byName['datev.runs.cancel']);
-        static::assertSame('datev:read', $byName['datev.runs.items']);
-        static::assertSame('datev:export', $byName['datev.runs.file']);
-        static::assertSame('datev:export', $byName['datev.runs.delete']);
-        static::assertSame('datev:read', $byName['datev.oss.rules']);
-        static::assertSame('datev:settings', $byName['datev.oss.rules.apply']);
-        static::assertSame('datev:settings', $byName['datev.oss.rules.applied']);
+    }
+
+    public function testRouteTablesBelongToModules(): void
+    {
         static::assertSame(
-            ['/v1/articles', '/v1/articles', '/v1/articles/category-options', '/v1/articles/category-search', '/v1/articles/category-tree', '/v1/articles/configurator/groups', '/v1/articles/configurator/groups', '/v1/articles/configurator/groups/{id}', '/v1/articles/configurator/groups/{id}', '/v1/articles/configurator/groups/{id}/options', '/v1/articles/configurator/options/{id}', '/v1/articles/configurator/options/{id}', '/v1/articles/configurator/sets', '/v1/articles/cross-selling/stream-options', '/v1/articles/delete', '/v1/articles/esd-files', '/v1/articles/esd-files', '/v1/articles/esd-files/download', '/v1/articles/export/runs', '/v1/articles/export/runs', '/v1/articles/export/runs/{id}', '/v1/articles/export/runs/{id}', '/v1/articles/export/runs/{id}/download', '/v1/articles/export/runs/{id}/pause', '/v1/articles/export/runs/{id}/step', '/v1/articles/filter-fields', '/v1/articles/filter-options', '/v1/articles/filter-templates', '/v1/articles/filter-templates', '/v1/articles/filter-templates/{id}', '/v1/articles/filter-templates/{id}', '/v1/articles/form-options', '/v1/articles/import-export/fields', '/v1/articles/import-templates', '/v1/articles/import-templates', '/v1/articles/import-templates/{id}', '/v1/articles/import-templates/{id}', '/v1/articles/import/example', '/v1/articles/import/runs', '/v1/articles/import/runs', '/v1/articles/import/runs/{id}', '/v1/articles/import/runs/{id}', '/v1/articles/import/runs/{id}/check', '/v1/articles/import/runs/{id}/pause', '/v1/articles/import/runs/{id}/restore', '/v1/articles/import/runs/{id}/rows', '/v1/articles/import/runs/{id}/step', '/v1/articles/import/uploads', '/v1/articles/import/uploads/{fileId}', '/v1/articles/mass-edit/fields', '/v1/articles/mass-edit/preview', '/v1/articles/mass-edit/runs', '/v1/articles/mass-edit/runs', '/v1/articles/mass-edit/runs/{id}', '/v1/articles/mass-edit/runs/{id}', '/v1/articles/mass-edit/runs/{id}/pause', '/v1/articles/mass-edit/runs/{id}/restore', '/v1/articles/mass-edit/runs/{id}/step', '/v1/articles/media', '/v1/articles/media', '/v1/articles/number-check', '/v1/articles/property-groups', '/v1/articles/property-values', '/v1/articles/rows/{id}', '/v1/articles/schema', '/v1/articles/{id}', '/v1/articles/{id}', '/v1/articles/{id}', '/v1/articles/{id}/categories', '/v1/articles/{id}/categories', '/v1/articles/{id}/configurator', '/v1/articles/{id}/configurator', '/v1/articles/{id}/configurator/load-set', '/v1/articles/{id}/cross-selling', '/v1/articles/{id}/cross-selling', '/v1/articles/{id}/cross-selling/article-options', '/v1/articles/{id}/duplicate', '/v1/articles/{id}/esd', '/v1/articles/{id}/esd', '/v1/articles/{id}/esd/{esdId}', '/v1/articles/{id}/esd/{esdId}', '/v1/articles/{id}/esd/{esdId}/serials', '/v1/articles/{id}/esd/{esdId}/serials', '/v1/articles/{id}/esd/{esdId}/serials/delete', '/v1/articles/{id}/images', '/v1/articles/{id}/images', '/v1/articles/{id}/legal', '/v1/articles/{id}/legal', '/v1/articles/{id}/preview', '/v1/articles/{id}/price-history', '/v1/articles/{id}/properties', '/v1/articles/{id}/properties', '/v1/articles/{id}/seo', '/v1/articles/{id}/statistic', '/v1/articles/{id}/translations', '/v1/articles/{id}/translations/{shopId}', '/v1/articles/{id}/translations/{shopId}', '/v1/articles/{id}/translations/{shopId}/configurator', '/v1/articles/{id}/translations/{shopId}/configurator', '/v1/articles/{id}/translations/{shopId}/variants', '/v1/articles/{id}/translations/{shopId}/variants', '/v1/articles/{id}/variants', '/v1/articles/{id}/variants/apply-main-data', '/v1/articles/{id}/variants/batch', '/v1/articles/{id}/variants/delete', '/v1/articles/{id}/variants/generate', '/v1/articles/{id}/variants/generation', '/v1/articles/{id}/variants/numbers', '/v1/articles/{id}/variants/{variantId}', '/v1/articles/{id}/variants/{variantId}', '/v1/articles/{id}/variants/{variantId}', '/v1/articles/{id}/variants/{variantId}/main', '/v1/attributes/{table}', '/v1/auth/login', '/v1/auth/logout', '/v1/background-runs/status', '/v1/customer-streams', '/v1/customer-streams', '/v1/customer-streams/chart', '/v1/customer-streams/chart/amount-per-stream', '/v1/customer-streams/form-options', '/v1/customer-streams/index-state', '/v1/customer-streams/preview', '/v1/customer-streams/schema', '/v1/customer-streams/search-index', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}', '/v1/customer-streams/{id}/customers', '/v1/customer-streams/{id}/customers', '/v1/customer-streams/{id}/customers/{customerId}', '/v1/customer-streams/{id}/index', '/v1/customers', '/v1/customers', '/v1/customers/delete', '/v1/customers/filter-options', '/v1/customers/form-options', '/v1/customers/schema', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/addresses/{addressId}', '/v1/customers/{id}/convert-guest', '/v1/customers/{id}/login-as', '/v1/customers/{id}/orders', '/v1/customers/{id}/orders/chart', '/v1/customers/{id}/unlock', '/v1/datev/exports', '/v1/datev/exports/{id}/unlock', '/v1/datev/oss', '/v1/datev/oss/rules', '/v1/datev/oss/rules/applied', '/v1/datev/oss/rules/apply', '/v1/datev/runs', '/v1/datev/runs', '/v1/datev/runs/{id}', '/v1/datev/runs/{id}', '/v1/datev/runs/{id}/cancel', '/v1/datev/runs/{id}/download/{file}', '/v1/datev/runs/{id}/items', '/v1/datev/runs/{id}/step', '/v1/datev/settings', '/v1/datev/settings', '/v1/datev/status', '/v1/integration-tokens', '/v1/integration-tokens', '/v1/integration-tokens/{id}', '/v1/legal/gpsr/articles', '/v1/legal/gpsr/articles/schema', '/v1/legal/gpsr/status', '/v1/me', '/v1/menu', '/v1/orders', '/v1/orders/batch', '/v1/orders/cancelled', '/v1/orders/cancelled/schema', '/v1/orders/cancelled/{id}/convert', '/v1/orders/document-options', '/v1/orders/documents/merged', '/v1/orders/filter-options', '/v1/orders/form-options', '/v1/orders/mail-templates', '/v1/orders/position-options', '/v1/orders/schema', '/v1/orders/{id}', '/v1/orders/{id}', '/v1/orders/{id}', '/v1/orders/{id}/documents', '/v1/orders/{id}/documents', '/v1/orders/{id}/documents/numbers', '/v1/orders/{id}/documents/preview', '/v1/orders/{id}/documents/{documentId}', '/v1/orders/{id}/documents/{documentId}/e-invoice', '/v1/orders/{id}/documents/{documentId}/e-invoice/xml', '/v1/orders/{id}/documents/{documentId}/file', '/v1/orders/{id}/history', '/v1/orders/{id}/mail', '/v1/orders/{id}/mail', '/v1/orders/{id}/positions', '/v1/orders/{id}/positions', '/v1/orders/{id}/positions/delete', '/v1/orders/{id}/positions/{positionId}', '/v1/orders/{id}/product-search', '/v1/orders/{id}/status', '/v1/orders/{id}/withdrawals', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}', '/v1/plugin-migration/jobs/{id}/activate', '/v1/plugin-migration/jobs/{id}/apply', '/v1/plugin-migration/jobs/{id}/changes', '/v1/plugin-migration/jobs/{id}/consent', '/v1/plugin-migration/jobs/{id}/download', '/v1/plugin-migration/jobs/{id}/install', '/v1/plugins', '/v1/plugins/configurable', '/v1/plugins/schema', '/v1/plugins/{name}/config', '/v1/plugins/{name}/config', '/v1/roles'],
-            array_column($routes, 'path')
+            [],
+            array_values(array_diff(AdminApiModules::filesIn(AdminApiModules::ROUTE_DIR, 'php'), AdminApiModules::names())),
+            'Route tables without a service file of the same name'
         );
+    }
+
+    /**
+     * Every route of the core has an expected method, path and privilege. The check runs in both directions, so no
+     * route gets in without a decision on its privilege.
+     */
+    #[DataProvider('modules')]
+    public function testRoutesOfTheModule(string $module): void
+    {
+        static::assertSame(
+            AdminApiModules::expectedRoutes($module),
+            AdminApiModules::routes($module),
+            sprintf('tests/Unit/AdminApi/routes/%s.php must list exactly the routes of the module with [method and path, privilege]', $module)
+        );
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function modules(): iterable
+    {
+        foreach (AdminApiModules::names() as $module) {
+            yield $module => [$module];
+        }
+    }
+
+    /**
+     * Route names and paths are unique across all modules ({@see RouteLoader::load()} throws otherwise), and no request
+     * matches two routes. So the order of the modules in admin-api.xml has no influence.
+     */
+    public function testNoRequestMatchesTwoRoutes(): void
+    {
+        $routes = RouteLoader::load(AdminApiModules::controllers())->all();
+        static::assertGreaterThan(200, \count($routes));
+
+        $names = array_keys($routes);
+        $overlaps = [];
+        foreach ($names as $index => $first) {
+            foreach (\array_slice($names, $index + 1) as $second) {
+                if (array_intersect($routes[$first]->getMethods(), $routes[$second]->getMethods()) !== [] && self::overlap($routes[$first], $routes[$second])) {
+                    $overlaps[] = $first . ' and ' . $second;
+                }
+            }
+        }
+        static::assertSame(
+            [],
+            array_values(array_diff($overlaps, self::SEPARATE_ROUTES)),
+            'Fixed text against a placeholder: add a requirement, e.g. requirements: [\'id\' => \'[1-9][0-9]{0,9}\']. '
+            . 'Two placeholders at the same place: use a fixed segment to tell the routes apart, or add the pair to '
+            . 'SEPARATE_ROUTES if the requirements exclude each other'
+        );
+        static::assertSame([], array_values(array_diff(self::SEPARATE_ROUTES, $overlaps)), 'Pairs in SEPARATE_ROUTES that are not needed');
+    }
+
+    /**
+     * {@see overlap()} compares segment by segment, so a placeholder must not match a slash.
+     */
+    public function testPlaceholdersMatchOneSegment(): void
+    {
+        $found = [];
+        foreach (RouteLoader::load(AdminApiModules::controllers())->all() as $name => $route) {
+            foreach ($route->getRequirements() as $placeholder => $requirement) {
+                if (preg_match('{^(?:' . $requirement . ')$}D', 'a/b') === 1 || preg_match('{^(?:' . $requirement . ')$}D', '1/1') === 1) {
+                    $found[] = $name . ': ' . $placeholder;
+                }
+            }
+        }
+        static::assertSame([], $found);
+    }
+
+    /**
+     * @param array<string, string> $firstRequirements
+     * @param array<string, string> $secondRequirements
+     */
+    #[DataProvider('routePairs')]
+    public function testOverlappingRoutesAreFound(bool $expected, string $first, string $second, array $firstRequirements = [], array $secondRequirements = []): void
+    {
+        $a = new Route($first, [], $firstRequirements);
+        $b = new Route($second, [], $secondRequirements);
+
+        static::assertSame($expected, self::overlap($a, $b));
+        static::assertSame($expected, self::overlap($b, $a));
+    }
+
+    /**
+     * @return iterable<string, array{0: bool, 1: string, 2: string, 3?: array<string, string>, 4?: array<string, string>}>
+     */
+    public static function routePairs(): iterable
+    {
+        $number = ['id' => '[0-9]+'];
+
+        yield 'placeholder and text' => [true, '/v1/items/{id}', '/v1/items/schema'];
+        yield 'placeholders at different places' => [true, '/v1/items/{id}', '/v1/{type}/schema'];
+        yield 'different length' => [false, '/v1/items/{id}', '/v1/items/{id}/files'];
+        yield 'different text' => [false, '/v1/items/{id}/files', '/v1/items/{id}/notes'];
+        yield 'requirement excludes the text' => [false, '/v1/items/{id}', '/v1/items/schema', $number];
+        yield 'requirement matches the text' => [true, '/v1/items/{id}', '/v1/items/1', $number];
+        yield 'placeholder after text' => [true, '/v1/items/x-{id}', '/v1/items/x-1', $number];
+        yield 'placeholder after other text' => [false, '/v1/items/x-{id}', '/v1/items/y-1', $number];
+        yield 'placeholder before text' => [true, '/v1/items/{id}.csv', '/v1/items/1.csv', $number];
+        yield 'placeholder before other text' => [false, '/v1/items/{id}.csv', '/v1/items/schema', $number];
+        yield 'two placeholders in a segment' => [true, '/v1/items/{id}.{format}', '/v1/items/1.csv', $number];
+        yield 'two placeholders' => [true, '/v1/items/{id}', '/v1/items/{key}', $number];
+        yield 'placeholders with different beginnings' => [false, '/v1/items/x-{id}', '/v1/items/y-{id}'];
+        yield 'placeholders with different ends' => [false, '/v1/items/{id}.csv', '/v1/items/{id}.pdf'];
+        yield 'one beginning contains the other' => [true, '/v1/items/x{id}', '/v1/items/x-{id}'];
+        yield 'excluding requirements count as overlap' => [true, '/v1/items/{id}', '/v1/items/{key}', $number, ['key' => '[a-z]+']];
     }
 
     /**
@@ -336,6 +263,46 @@ class RoutingTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         new AdminPaths($config);
+    }
+
+    /**
+     * True if a path can match both routes. Two segments with placeholders count as a match unless their fixed
+     * beginnings or ends differ: whether two requirements exclude each other is not decided here.
+     */
+    private static function overlap(Route $first, Route $second): bool
+    {
+        $a = explode('/', $first->getPath());
+        $b = explode('/', $second->getPath());
+        if (\count($a) !== \count($b)) {
+            return false;
+        }
+        foreach ($a as $index => $segment) {
+            if (!self::segmentsOverlap($first, $segment, $second, $b[$index])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function segmentsOverlap(Route $first, string $a, Route $second, string $b): bool
+    {
+        $firstIsFixed = !str_contains($a, '{');
+        $secondIsFixed = !str_contains($b, '{');
+        if ($firstIsFixed && $secondIsFixed) {
+            return $a === $b;
+        }
+        if ($firstIsFixed || $secondIsFixed) {
+            [$route, $segment, $text] = $firstIsFixed ? [$second, $b, $a] : [$first, $a, $b];
+
+            return preg_match((new Route('/' . $segment, [], $route->getRequirements()))->compile()->getRegex(), '/' . $text) === 1;
+        }
+
+        $beginnings = [explode('{', $a, 2)[0], explode('{', $b, 2)[0]];
+        $ends = [strrev(explode('}', strrev($a), 2)[0]), strrev(explode('}', strrev($b), 2)[0])];
+
+        return (str_starts_with($beginnings[0], $beginnings[1]) || str_starts_with($beginnings[1], $beginnings[0]))
+            && (str_ends_with($ends[0], $ends[1]) || str_ends_with($ends[1], $ends[0]));
     }
 }
 

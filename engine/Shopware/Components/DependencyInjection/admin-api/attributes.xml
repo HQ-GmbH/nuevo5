@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "attributes" (docs/backend/README.md):
+    field descriptions and form part of the free text fields
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\Form\AttributeForm" class="Nuevo5\AdminApi\Form\AttributeForm">
+            <argument type="service" id="shopware_attribute.table_mapping"/>
+            <argument type="service" id="shopware_attribute.crud_service"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="shopware_attribute.data_loader"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

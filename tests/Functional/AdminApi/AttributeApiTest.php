@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Field descriptions of free text fields through the Admin API (step C2c, docs/admin-api/README.md).
+ * Field descriptions of free text fields through the Admin API (step C2c, docs/admin-api/attributes.md).
  */
 class AttributeApiTest extends TestCase
 {

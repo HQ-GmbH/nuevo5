@@ -32,6 +32,6 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo "$summary" >> "$GITHUB_STEP_SUMMARY"
 fi
 if [ $((js / 1024)) -gt "$budget_js_kb" ]; then
-    echo "::error::The initial JavaScript of the new backend is larger than ${budget_js_kb} kB; load pages or texts lazily (admin-app/src/router.ts, admin-app/src/i18n/index.ts)"
+    echo "::error::The initial JavaScript of the new backend is larger than ${budget_js_kb} kB; load pages or texts lazily (admin-app/src/features/<module>/module.ts)"
     exit 1
 fi

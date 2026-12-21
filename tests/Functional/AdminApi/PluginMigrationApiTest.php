@@ -44,7 +44,7 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Plugin migration through the Admin API (step M1c, docs/admin-api/README.md, "Plugin-Migration").
+ * Plugin migration through the Admin API (step M1c, docs/admin-api/plugin-migration.md).
  */
 class PluginMigrationApiTest extends TestCase
 {

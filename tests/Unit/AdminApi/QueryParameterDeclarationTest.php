@@ -25,7 +25,6 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Routing\RouteLoader;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch\PluginAutoloader;
-use SimpleXMLElement;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -173,15 +172,6 @@ class QueryParameterDeclarationTest extends TestCase
      */
     private static function controllers(): array
     {
-        $classes = OpenApiDocumentationTest::coreControllers();
-        $xml = new SimpleXMLElement((string) file_get_contents(self::PLUGIN_DI_FILE));
-        $xml->registerXPathNamespace('c', 'http://symfony.com/schema/dic/services');
-        foreach ($xml->xpath('//c:service[c:tag[@name="nuevo5.admin_api.controller"]]') ?: [] as $service) {
-            /** @var class-string $class */
-            $class = (string) $service['class'];
-            $classes[] = $class;
-        }
-
-        return $classes;
+        return array_merge(AdminApiModules::controllers(), AdminApiModules::controllersOf(self::PLUGIN_DI_FILE));
     }
 }

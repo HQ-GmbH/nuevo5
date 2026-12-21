@@ -1,0 +1,34 @@
+# nuevo5 Admin API – OpenAPI description, module "background-runs"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/background-runs/status:
+    get:
+      tags: [articles]
+      operationId: background_runs.status
+      summary: State of the background processing
+      description: >-
+        For every signed-in user. When the cron job "Nuevo5BackgroundRuns" or the console worker nuevo5:runs:work
+        last worked and how many runs (mass editing, import, export) wait for them. stale: runs wait and no worker has
+        worked for staleSeconds; the backend then shows how to set up the cron job.
+      responses:
+        '200':
+          description: The state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackgroundRunStatus'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    BackgroundRunStatus:
+      type: object
+      required: [lastStartedAt, lastFinishedAt, via, pending, stale, staleSeconds]
+      properties:
+        lastStartedAt: {type: [string, 'null'], format: date-time, description: when a worker last started to work}
+        lastFinishedAt: {type: [string, 'null'], format: date-time}
+        via: {type: [string, 'null'], enum: [cron, console, null], description: 'cron job "Nuevo5BackgroundRuns" or nuevo5:runs:work'}
+        pending: {type: integer, description: runs with work in the background}
+        stale: {type: boolean, description: runs wait and no worker has worked for staleSeconds}
+        staleSeconds: {type: integer}

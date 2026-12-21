@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "background-runs" (docs/backend/README.md):
+    background processing of runs (cron job, console worker, handlers)
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\Runs\BackgroundRuns" class="Nuevo5\AdminApi\Runs\BackgroundRuns" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="tagged_iterator" tag="nuevo5.background_run_handler"/>
+            <argument type="service" id="corelogger"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber" class="Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BackgroundRunController" class="Nuevo5\AdminApi\Controller\BackgroundRunController">
+            <argument type="service" id="Nuevo5\AdminApi\Runs\BackgroundRuns"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Row editing of the article overview and free text fields as columns (step C3c13) through the Admin API
- * (docs/admin-api/README.md, "Artikel").
+ * (docs/admin-api/article-mass-edit.md).
  */
 class ArticleRowApiTest extends TestCase
 {

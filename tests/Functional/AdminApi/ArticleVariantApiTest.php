@@ -33,8 +33,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Configurator and variants of an article (step C3c6) through the Admin API (docs/admin-api/README.md, "Varianten
- * und Konfigurator").
+ * Configurator and variants of an article (step C3c6) through the Admin API
+ * (docs/admin-api/article-variants.md).
  */
 class ArticleVariantApiTest extends TestCase
 {

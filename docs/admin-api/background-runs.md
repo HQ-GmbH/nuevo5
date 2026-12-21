@@ -1,0 +1,11 @@
+# Admin-API: Hintergrundverarbeitung der Läufe
+
+Modul `background-runs` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/background-runs.yaml`](./openapi/background-runs.yaml).
+
+Massenbearbeitung, Import und Export laufen seit dem 20.12.2026 im Hintergrund, unabhängig vom Browser: Der Cronjob `Nuevo5BackgroundRuns` (jede Minute, Arbeitszeit je Aufruf Grundeinstellung `nuevo5BackgroundRunsCronSeconds`, Formular „Hintergrundverarbeitung“, Standard 45 Sekunden) oder der Worker `bin/console nuevo5:runs:work` (für Supervisor oder systemd; `--time`, `--max-runtime`, `--memory-limit`, `--sleep`, `--once`) setzen jeden Lauf mit `background` `true` in Schritten fort, reihum, immer nur ein Worker zugleich (Sperre). Ein Lauf, den der Worker nicht fortsetzen kann (z. B. `409` mit `operations_invalid`, unerwarteter Fehler `error`, kein Fortschritt `stalled`), wird angehalten; der Grund steht in `backgroundError`. Die Schritt-Endpunkte bleiben für Skripte; ein Lauf, an dem der Worker gerade arbeitet, antwortet dort `409` mit `busy`.
+
+## `GET /v1/background-runs/status` – Stand der Hintergrundverarbeitung
+
+Angemeldet. `lastStartedAt`, `lastFinishedAt` und `via` (`cron` oder `console`) des Workers, der zuletzt gearbeitet hat, `pending` (Läufe mit Arbeit im Hintergrund) und `stale` (`true`, wenn Läufe warten und seit `staleSeconds` kein Worker gearbeitet hat; das neue Backend zeigt dann einen Hinweis, den Cronjob einzurichten).
+
+Weitere Arten von Läufen (z. B. ein Export der Belege) melden sich über das Interface `Nuevo5\AdminApi\Runs\BackgroundRunHandler` (Dienst mit dem Tag `nuevo5.background_run_handler`, eigener Wert der Spalte `type` in `s_nuevo5_article_mass_edit_runs`); Einzelheiten in [`docs/backend/background-runs.md`](../backend/background-runs.md).

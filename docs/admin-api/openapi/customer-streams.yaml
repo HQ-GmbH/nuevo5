@@ -1,0 +1,507 @@
+# nuevo5 Admin API – OpenAPI description, module "customer-streams"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/customer-streams:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.list
+      summary: Customer streams as a list (list schema, see /v1/customer-streams/schema)
+      description: >-
+        Needs the privilege customerstream/read. Search (q) in name and description. Unlike the Ext JS backend,
+        reading never writes: a stream whose freeze time has passed is returned with frozen false.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of streams
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CustomerStreamSummary'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.create
+      summary: Create a customer stream
+      description: >-
+        Needs the privilege customerstream/save. Required: name; for a dynamic stream at least one condition. HTML tags
+        are removed from name and description. The customers of a dynamic stream are assigned by the indexing
+        (POST /v1/customer-streams/{id}/index or the cron job), not by saving.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerStreamInput'}
+      responses:
+        '201':
+          description: The new stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/schema:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.schema
+      summary: Columns of the stream list for sorting, filtering and search
+      description: Needs the privilege customerstream/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/form-options:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.form_options
+      summary: Condition types and the choices conditions refer to
+      description: >-
+        Needs the privilege customerstream/read. conditionTypes lists each type with its parameters and their kind
+        (ids, strings, weekdays, devices, count, amount, compare, date, text, accountMode, ageOperator, ageValue,
+        field, attributeOperator, attributeValue). Payment names in the language of the user.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conditionTypes, customerGroups, shops, countries, payments, dispatches, manufacturers, salutations, weekdays, devices, attributeFields, attributes]
+                properties:
+                  conditionTypes:
+                    type: array
+                    items:
+                      type: object
+                      required: [type, parameters]
+                      properties:
+                        type: {type: string}
+                        parameters: {type: object, additionalProperties: {type: string}}
+                  customerGroups: {$ref: '#/components/schemas/IdNameList'}
+                  shops: {$ref: '#/components/schemas/IdNameList'}
+                  countries: {$ref: '#/components/schemas/IdNameList'}
+                  payments: {$ref: '#/components/schemas/IdNameList'}
+                  dispatches: {$ref: '#/components/schemas/IdNameList'}
+                  manufacturers: {$ref: '#/components/schemas/IdNameList'}
+                  salutations:
+                    type: array
+                    items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  weekdays: {type: array, items: {type: string}}
+                  devices: {type: array, items: {type: string}}
+                  attributeFields: {type: array, items: {type: string}, description: 'columns of s_user_attributes for customerAttribute'}
+                  attributes:
+                    type: object
+                    description: free text fields of the stream (s_customer_streams_attributes), as GET /v1/attributes/{table}
+                    additionalProperties: true
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/preview:
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.preview
+      summary: Customers that match conditions
+      description: >-
+        Needs the privilege customerstream/read. Searches the customer search index, as the preview of the Ext JS
+        backend; nothing is saved. Body: conditions (required, may be empty), page, limit (1 to 200, default 20),
+        sort (number, lastname, age, customerGroup, customerSince, street, zipcode, city, orderCount, totalAmount,
+        averageAmount, averageProductAmount, lastOrder; "-" for descending).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conditions]
+              properties:
+                conditions: {type: array, items: {$ref: '#/components/schemas/CustomerStreamCondition'}}
+                page: {type: integer, minimum: 1}
+                limit: {type: integer, minimum: 1, maximum: 200}
+                sort: {type: string}
+      responses:
+        '200':
+          description: One page of customers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerStreamCustomerPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/{id}:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.detail
+      summary: A customer stream with its conditions
+      description: Needs the privilege customerstream/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [customer-streams]
+      operationId: customer_streams.update
+      summary: Change a customer stream
+      description: >-
+        Needs the privilege customerstream/save. Fields left out keep their value; conditions replace all conditions
+        the API understands, conditions of plugins (unsupportedConditions) are kept. Switching a dynamic stream to
+        static keeps the customers assigned by the last indexing.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CustomerStreamInput'}
+      responses:
+        '200':
+          description: The changed stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [customer-streams]
+      operationId: customer_streams.delete
+      summary: Delete a customer stream with its customer assignments
+      description: Needs the privilege customerstream/delete.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/{id}/customers:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.customers
+      summary: Customers assigned to a stream
+      description: >-
+        Needs the privilege customerstream/read. The result of the last indexing of a dynamic stream, the chosen
+        customers of a static one. Parameters page, limit (1 to 200), search (number, e-mail address, name).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200}}
+        - {name: search, in: query, schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: One page of customers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerStreamCustomerPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.customers.add
+      summary: Assign a customer to a static stream
+      description: Needs the privilege customerstream/save. 409 with code not_static for a dynamic stream. Assigning twice is no error.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [customerId], properties: {customerId: {type: integer, minimum: 1}}}
+      responses:
+        '204': {description: Assigned}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/{id}/customers/{customerId}:
+    delete:
+      tags: [customer-streams]
+      operationId: customer_streams.customers.remove
+      summary: Remove a customer from a static stream
+      description: Needs the privilege customerstream/save. 409 with code not_static for a dynamic stream, 404 if not assigned.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: customerId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/index-state:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.index_state
+      summary: State of the customer search index
+      description: Needs the privilege customerstream/read. lastIndexTime is the oldest analysis in the index.
+      responses:
+        '200':
+          description: State
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customerCount, notIndexedCount, lastIndexTime]
+                properties:
+                  customerCount: {type: integer}
+                  notIndexedCount: {type: integer, description: 'customers not analysed today'}
+                  lastIndexTime: {type: [string, 'null'], format: date-time}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/search-index:
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.search_index
+      summary: Analyse customers (one step of 250)
+      description: >-
+        Needs the privilege customerstream/search_index. Rebuilds the search index entries of the next customers after
+        lastId, ordered by id; with full all customers, else those not analysed today. The last step removes entries
+        of deleted customers.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lastId: {type: integer, minimum: 0, default: 0}
+                full: {type: boolean, default: false}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [processed, lastId, finished]
+                properties:
+                  processed: {type: integer}
+                  lastId: {type: integer}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/{id}/index:
+    post:
+      tags: [customer-streams]
+      operationId: customer_streams.index
+      summary: Index a dynamic stream (one step of 250)
+      description: >-
+        Needs the privilege customerstream/save. Assigns the customers matching the stored conditions from offset on;
+        offset 0 removes the old assignments first. Static and frozen streams are not indexed (indexed false).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {offset: {type: integer, minimum: 0, default: 0}}}
+      responses:
+        '200':
+          description: Step done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indexed, total, offset, finished]
+                properties:
+                  indexed: {type: boolean}
+                  total: {type: integer}
+                  offset: {type: integer, description: 'offset of the next step'}
+                  finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/chart:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.chart
+      summary: Orders per month of all customers or of a stream
+      description: >-
+        Needs the privilege customerstream/charts. Amounts in the default currency, without orders with status -1 (cancelled).
+      parameters:
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 120, default: 12}}
+        - {name: streamId, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Months
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, months]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, orderCount, minAmount, maxAmount, averageProductAmount]
+                      properties:
+                        month: {type: string}
+                        orderCount: {type: integer}
+                        minAmount: {type: number}
+                        maxAmount: {type: number}
+                        averageProductAmount: {type: number}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/customer-streams/chart/amount-per-stream:
+    get:
+      tags: [customer-streams]
+      operationId: customer_streams.chart_per_stream
+      summary: Sales per month for each stream and for customers in no stream
+      description: Needs the privilege customerstream/charts. A customer in several streams counts for each.
+      parameters:
+        - {name: months, in: query, schema: {type: integer, minimum: 1, maximum: 120, default: 12}}
+      responses:
+        '200':
+          description: Months
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, to, streams, months]
+                properties:
+                  from: {type: string, format: date}
+                  to: {type: string, format: date}
+                  streams: {$ref: '#/components/schemas/IdNameList'}
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, unassigned, streams]
+                      properties:
+                        month: {type: string}
+                        unassigned: {type: number}
+                        streams: {type: object, additionalProperties: {type: number}, description: 'sales by stream id'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    CustomerStreamSummary:
+      type: object
+      required: [id, name, description, static, freezeUp, frozen, hasConditions, customerCount, newsletterCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        static: {type: boolean}
+        freezeUp: {type: [string, 'null'], format: date-time}
+        frozen: {type: boolean, description: 'freezeUp lies in the future'}
+        hasConditions: {type: boolean}
+        customerCount: {type: integer, description: 'assigned customers'}
+        newsletterCount: {type: integer, description: 'assigned customers with a newsletter subscription'}
+    CustomerStream:
+      allOf:
+        - {$ref: '#/components/schemas/CustomerStreamSummary'}
+        - type: object
+          required: [conditions, unsupportedConditions, attributes]
+          properties:
+            conditions: {type: array, items: {$ref: '#/components/schemas/CustomerStreamCondition'}}
+            unsupportedConditions: {type: array, items: {type: string}, description: 'classes of stored conditions the API does not edit (plugins); kept when saving'}
+            attributes: {type: object, additionalProperties: true}
+    CustomerStreamInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        description: {type: string, maxLength: 5000}
+        static: {type: boolean}
+        freezeUp: {type: [string, 'null'], format: date-time, description: 'only for static streams, in the future (code past otherwise)'}
+        conditions: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/CustomerStreamCondition'}}
+        attributes: {type: object, additionalProperties: true}
+    CustomerStreamCondition:
+      type: object
+      required: [type]
+      description: >-
+        One condition: type plus the parameters listed for it in GET /v1/customer-streams/form-options, named as
+        the constructor arguments of the condition classes (e.g. {"type": "hasOrderCount", "minimumOrderCount": 2,
+        "operator": ">="}). Each type at most once; customerAttribute once per field. All conditions must match.
+      properties:
+        type: {type: string}
+      additionalProperties: true
+    CustomerStreamCustomerPage:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, number, email, firstname, lastname, indexed, streams]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              email: {type: string}
+              salutation: {type: string}
+              title: {type: [string, 'null']}
+              firstname: {type: string}
+              lastname: {type: string}
+              company: {type: [string, 'null']}
+              customerGroup: {type: [string, 'null']}
+              age: {type: [integer, 'null']}
+              firstLogin: {type: [string, 'null'], format: date}
+              street: {type: [string, 'null']}
+              zipcode: {type: [string, 'null']}
+              city: {type: [string, 'null']}
+              country: {type: [string, 'null']}
+              orderCount: {type: [integer, 'null']}
+              totalAmount: {type: [number, 'null']}
+              averageAmount: {type: [number, 'null']}
+              averageProductAmount: {type: [number, 'null']}
+              lastOrder: {type: [string, 'null'], format: date}
+              indexed: {type: boolean, description: 'false: the customer is not in the search index yet, figures are null'}
+              streams: {type: array, items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}}
+        total: {type: integer}
+        page: {type: integer}
+        limit: {type: integer}

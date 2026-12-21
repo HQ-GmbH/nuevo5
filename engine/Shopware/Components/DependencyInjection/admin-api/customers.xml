@@ -1,0 +1,81 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "customers" (docs/backend/README.md):
+    customers, addresses, orders of a customer, log in as customer
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\Form\CustomerAddressInput" class="Nuevo5\AdminApi\Form\CustomerAddressInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerController" class="Nuevo5\AdminApi\Controller\CustomerController">
+            <argument type="service" id="dbal_connection"/>
+            <!-- REST resource only when deleting; the list reads with DBAL -->
+            <argument type="service_closure" id="shopware.api.customer"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerDetailController" class="Nuevo5\AdminApi\Controller\CustomerDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.customer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerAddressInput"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="validator.email"/>
+            <argument type="service" id="shopware.number_range_incrementer"/>
+            <argument type="service" id="shopware_account.customer_unlock_service"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerPaymentInput"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Log in as customer (step C3a8): one-time link of the Admin API, redeemed by the shop -->
+        <service id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" class="Nuevo5\Components\CustomerLogin\LoginAsCustomerService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="acl"/>
+            <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerLoginController" class="Nuevo5\AdminApi\Controller\CustomerLoginController">
+            <argument type="service" id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService"/>
+            <argument type="service" id="models"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Frontend\LoginAsCustomerController" class="Nuevo5\Frontend\LoginAsCustomerController" public="true">
+            <argument type="service" id="Nuevo5\Components\CustomerLogin\LoginAsCustomerService"/>
+            <tag name="shopware.controller" module="frontend" controller="loginascustomer"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Form\CustomerPaymentInput" class="Nuevo5\AdminApi\Form\CustomerPaymentInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerAddressController" class="Nuevo5\AdminApi\Controller\CustomerAddressController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.address"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerAddressInput"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\CustomerOrderController" class="Nuevo5\AdminApi\Controller\CustomerOrderController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>
