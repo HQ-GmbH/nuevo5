@@ -156,7 +156,7 @@ final class ArticleVariantController
     /**
      * Variants of an article, as the list of the tab "Varianten" (list schema: limit, page, sort, filter, q).
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, priceGroup: string, taxInput: bool}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null, priceGroup: string, taxInput: bool}}
      */
     #[AdminRoute(path: '/articles/{id}/variants', methods: ['GET'], name: 'articles.variants', acl: 'article:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array

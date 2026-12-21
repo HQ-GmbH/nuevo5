@@ -105,7 +105,7 @@ final class CustomerStreamController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/customer-streams/schema', methods: ['GET'], name: 'customer_streams.schema', acl: 'customerstream:read')]
     public function schema(Request $request, AdminApiContext $context): array
@@ -114,7 +114,7 @@ final class CustomerStreamController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array

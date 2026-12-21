@@ -97,7 +97,7 @@ class ListKeysetTest extends TestCase
     /**
      * @param array<string, mixed> $parameters
      *
-     * @return array{data: list<array{id: int}>, meta: array{total: int, page: int, limit: int, next: string|null}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     private function list(array $parameters): array
     {

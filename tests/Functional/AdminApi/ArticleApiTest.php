@@ -215,7 +215,7 @@ class ArticleApiTest extends TestCase
         static::assertSame(400, $typo->getStatusCode(), (string) $typo->getContent());
         $problem = $this->decode($typo);
         static::assertSame(['search'], $problem['unknownParameters']);
-        static::assertSame(['attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'], $problem['allowedParameters']);
+        static::assertSame(['after', 'attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'], $problem['allowedParameters']);
 
         $search = $this->request('GET', '/v1/articles?q=' . $this->marker . '&limit=10&page=1&sort=number&filter[mainVariant]=true', $cookies);
         static::assertSame(200, $search->getStatusCode(), (string) $search->getContent());
