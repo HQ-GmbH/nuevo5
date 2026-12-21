@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Head, main menu and content area around every page except the sign-in (parent route in router.ts)
 import { mdiAccountCircleOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
-import { computed, inject, ref, watch } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
@@ -14,6 +14,7 @@ import LegalNotice from '../components/LegalNotice.vue';
 import MainMenu from '../components/MainMenu.vue';
 import { legacyBackendUrl, type AdminConfig } from '../config';
 import { LOCALES, type Locale } from '../i18n';
+import { useMenuReload } from '../menuReload';
 import { buildNavigation } from '../navigation';
 import { useSessionStore } from '../stores/session';
 
@@ -28,24 +29,11 @@ const { smAndDown } = useDisplay();
 
 // null: Vuetify decides (open on wide screens, closed on small ones)
 const drawer = ref<boolean | null>(null);
-const menuError = ref(false);
+const { failed: menuError } = useMenuReload(route, session);
 
 // Classic menu with the pages of the new backend in place of their Ext JS modules (navigation.ts)
 const navigation = computed(() => buildNavigation(session.menu, (key, values) => t(key, values ?? {}), { admin: session.session?.user.role?.admin === true }));
 const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
-
-// With every change of the page, as rights and plugins may have changed in the classic backend in the meantime
-watch(() => route.name, async () => {
-  if (route.meta.public === true) {
-    return;
-  }
-  try {
-    await session.loadMenu();
-    menuError.value = false;
-  } catch {
-    menuError.value = true;
-  }
-}, { immediate: true });
 
 function setLocale(value: Locale): void {
   locale.value = value;

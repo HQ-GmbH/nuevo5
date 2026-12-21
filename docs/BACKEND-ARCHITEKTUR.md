@@ -479,7 +479,7 @@ Seit 21.12.2026 ist jeder Ordner `admin-app/src/features/<modul>/` mit einer Dat
 3. Seiten (`*View.vue`), eigene Komponenten und Hilfsfunktionen in den Ordner. Kopf und Menü kommen vom Rahmen (`layouts/ShellLayout.vue`, Elternroute), die Seite enthält nur ihren Inhalt. Listen und Formulare aus den Bausteinen unter `admin-app/src/components/`.
 4. Texte nach `i18n.ts` im Ordner, `export default { de, en }`, unter einem eigenen Schlüssel. Sie werden mit der ersten Seite des Moduls geladen.
 5. `module.ts` schreiben. Die Datei gehört zum Start-Bundle: darin nur Typen importieren, Seiten und Texte immer über `import()`.
-6. Hilfsfunktionen testen: `admin-app/tests/<modul>.test.ts`. Routen, Menü und Texte prüfen `modules.test.ts` und `moduleTexts.test.ts` für alle Module mit: keine doppelten Routen, Menüanker im klassischen Menü vorhanden, gleiche Schlüssel in Deutsch und Englisch, alle Texte einer Seite geladen.
+6. Hilfsfunktionen testen: `admin-app/tests/<modul>.test.ts`. Routen, Menü und Texte prüfen `modules.test.ts` und `moduleTexts.test.ts` für alle Module mit: keine doppelten Routen, Menüanker im klassischen Menü vorhanden, gleiche Schlüssel in Deutsch und Englisch, alle Texte einer Seite geladen. `router.test.ts` prüft, dass der Router sie vor der Seite lädt.
 
 Beispiel (MIT-0: frei kopierbarer eigener Beispielcode; echte Dateien tragen den üblichen Kopf):
 
@@ -490,6 +490,7 @@ export default {
   routes: [
     { path: '/suppliers', name: 'suppliers', component: () => import('./SuppliersView.vue') },
     { path: '/suppliers/:id(\\d+)', name: 'supplier', component: () => import('./SupplierView.vue'), props: true },
+    { path: '/suppliers/report', name: 'supplier-report', component: () => import('./SupplierReportView.vue') },
   ],
   classicPages: [
     { controller: 'Supplier', action: 'Index', route: 'suppliers', preview: true },

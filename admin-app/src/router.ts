@@ -1,6 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { createRouter, createWebHistory, type Router, type RouteRecordRaw } from 'vue-router';
+import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from 'vue-router';
 import type { AdminConfig } from './config';
 import { loadModuleMessages } from './i18n';
 import { MODULES } from './modules';
@@ -33,9 +33,10 @@ export function pageRoutes(): RouteRecordRaw {
   return { path: '/', component: () => import('./layouts/ShellLayout.vue'), children };
 }
 
-export function createAdminRouter(config: AdminConfig): Router {
+/** $history is only passed by the tests, which have no browser. */
+export function createAdminRouter(config: AdminConfig, history: RouterHistory = createWebHistory(`${config.baseUrl}/${config.adminPath}/`)): Router {
   const router = createRouter({
-    history: createWebHistory(`${config.baseUrl}/${config.adminPath}/`),
+    history,
     routes: [
       { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
       pageRoutes(),
