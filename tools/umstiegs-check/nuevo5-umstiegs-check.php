@@ -748,7 +748,8 @@ final class TemplateLabelScanner
                 continue;
             }
             if (preg_match('/\sid\s*=\s*("([^"]*)"|\'([^\']*)\')/i', $tag, $id)) {
-                $value = $id[2] !== '' ? $id[2] : ($id[3] ?? '');
+                // Only one of the two alternatives (double or single quotes) is set.
+                $value = ($id[2] ?? '') . ($id[3] ?? '');
                 if ($value !== '' && preg_match('/\sfor\s*=\s*["\']' . preg_quote($value, '/') . '["\']/i', $template)) {
                     continue;
                 }
