@@ -77,6 +77,7 @@ class DatabaseRequirementTest extends TestCase
         yield 'MariaDB 10.11 with prefix, without suffix' => ['5.5.5-10.11.6-log', 'MariaDB', '10.11.6', true];
         yield 'MariaDB 11.4' => ['11.4.2-MariaDB-ubu2404', 'MariaDB', '11.4.2', true];
         yield 'MariaDB with name in front' => ['mariadb-10.6.5', 'MariaDB', '10.6.5', true];
+        yield 'MariaDB without patch level' => ['5.5.5-10.6-MariaDB', 'MariaDB', '10.6', true];
         yield 'MariaDB 5.5.5 itself' => ['5.5.5-MariaDB', 'MariaDB', '5.5.5', false];
     }
 

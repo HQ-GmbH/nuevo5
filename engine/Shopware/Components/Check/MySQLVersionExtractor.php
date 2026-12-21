@@ -58,13 +58,13 @@ class MySQLVersionExtractor
     private static function getVersionNumber(string $versionString): string
     {
         if (!preg_match(
-            '/^(?:5\.5\.5-)?(mariadb-)?(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)/i',
+            '/^(?:5\.5\.5-)?(mariadb-)?(?P<version>\d+\.\d+(?:\.\d+)?)/i',
             $versionString,
             $versionParts
         )) {
             throw new RuntimeException(sprintf('Invalid version string: %s', $versionString));
         }
 
-        return $versionParts['major'] . '.' . $versionParts['minor'] . '.' . $versionParts['patch'];
+        return $versionParts['version'];
     }
 }

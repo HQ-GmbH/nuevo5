@@ -44,7 +44,20 @@ class DatabaseFactory
      */
     public function createPDOConnection(DatabaseConnectionInformation $info)
     {
-        $conn = new PDO(
+        $conn = $this->connect($info);
+
+        $this->setNonStrictSQLMode($conn);
+
+        DatabaseRequirement::fromFile(\dirname(__DIR__, 3) . DatabaseRequirement::SYSTEM_XML)->checkConnection($conn);
+        $this->checkEngineSupport($conn);
+        $this->checkSQLMode($conn);
+
+        return $conn;
+    }
+
+    protected function connect(DatabaseConnectionInformation $info): PDO
+    {
+        return new PDO(
             $this->buildDsn($info),
             $info->username,
             $info->password,
@@ -55,14 +68,6 @@ class DatabaseFactory
                 \PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8',
             ]
         );
-
-        $this->setNonStrictSQLMode($conn);
-
-        DatabaseRequirement::fromFile(\dirname(__DIR__, 3) . DatabaseRequirement::SYSTEM_XML)->checkConnection($conn);
-        $this->checkEngineSupport($conn);
-        $this->checkSQLMode($conn);
-
-        return $conn;
     }
 
     protected function setNonStrictSQLMode(PDO $conn)

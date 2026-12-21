@@ -26,6 +26,8 @@ Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/S
 
 Auf einem älteren Server bricht der Installer beim Schritt „Datenbank Konfiguration“ ab und der Updater, bevor er die Datenbank ändert, jeweils mit einer Meldung, die die gefundene und die nötige Version nennt. Das gilt im Browser und auf der Konsole. Die Systeminfo im Backend und der Umstiegs-Check melden die Version ebenfalls. Manche MariaDB-Server stellen ihrer Version `5.5.5-` voran (z. B. `5.5.5-10.6.12-MariaDB`); die Prüfungen werten dann die eigentliche Version aus (hier 10.6.12).
 
+Nach einem Abbruch des Updaters bleibt der Shop im Wartungsmodus. Aktualisiere den Datenbank-Server und rufe den Updater erneut auf. Soll stattdessen der bisherige Stand weiterlaufen: Wurde das Update im Backend gestartet, genügt es, `files/update/update.json` zu löschen, denn die Shop-Dateien sind noch nicht ersetzt. Hast Du die Dateien selbst kopiert, geht es nur mit der Sicherung zurück ([Anleitung zum Umstieg](./handbuch/umstieg-von-shopware-5.md)).
+
 Doctrine DBAL 4.6 kennzeichnet MySQL vor 8.4 und MariaDB vor 10.11 als veraltet; mit DBAL 5 entfällt ihre Unterstützung. Für neue Installationen sind deshalb neuere Versionen sinnvoll. Details für Plugin-Hersteller: [`docs/handbuch/STICHPUNKTE.md`](./handbuch/STICHPUNKTE.md), Abschnitt DBAL 4.
 
 ## Webserver
