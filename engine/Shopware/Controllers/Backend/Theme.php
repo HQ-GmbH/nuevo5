@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Theme\ContrastCheck;
 use Shopware\Bundle\PluginInstallerBundle\Service\ZipUtils;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -228,7 +232,15 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
             $data['values']
         );
 
-        return ['success' => true];
+        // Contrast of the saved colors (WCAG 2.1 AA), shown as a hint after saving; never blocks saving.
+        $colors = [];
+        foreach ((array) $data['values'] as $value) {
+            if (\is_array($value) && isset($value['elementName']) && \is_string($value['elementName'])) {
+                $colors[$value['elementName']] = $value['value'] ?? null;
+            }
+        }
+
+        return ['success' => true, 'contrastWarnings' => (new ContrastCheck())->check($colors)];
     }
 
     /**

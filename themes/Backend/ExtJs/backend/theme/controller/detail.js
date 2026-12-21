@@ -27,6 +27,9 @@
  * @category  Shopware
  * @package   Shopware
  * @copyright Copyright (c) shopware AG (http://www.shopware.de)
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/theme/main"}
@@ -293,12 +296,16 @@ Ext.define('Shopware.apps.Theme.controller.Detail', {
         );
 
         theme.save({
-            callback: function() {
+            callback: function(record) {
+                var rawData = record.getProxy().getReader().rawData || {};
+
                 Shopware.Notification.createGrowlMessage(
                     '{s name="application"}Theme manager{/s}',
                     '{s name="save_message"}Theme configuration saved{/s}',
                     'Theme manager'
                 );
+
+                me.showContrastWarnings(rawData.contrastWarnings);
 
                 if (window instanceof Ext.window.Window) {
                     window.destroy();
@@ -310,6 +317,38 @@ Ext.define('Shopware.apps.Theme.controller.Detail', {
             }
         });
 
+    },
+
+    /**
+     * Lists color pairs below the WCAG 2.1 AA contrast (computed by the server after saving).
+     * Only a hint: the configuration is saved anyway.
+     *
+     * @param { Array } warnings
+     */
+    showContrastWarnings: function(warnings) {
+        var lines;
+
+        if (!Ext.isArray(warnings) || warnings.length === 0) {
+            return;
+        }
+
+        lines = Ext.Array.map(warnings, function(warning) {
+            return '<li>' + Ext.String.htmlEncode(warning.foreground + ' (' + warning.foregroundColor + ')')
+                + ' {s name="contrast_on"}on{/s} '
+                + Ext.String.htmlEncode(warning.background + ' (' + warning.backgroundColor + ')')
+                + ': ' + Ext.util.Format.number(warning.ratio, '0.00') + ' : 1 ({s name="contrast_minimum"}minimum{/s} '
+                + Ext.util.Format.number(warning.minimum, '0.0') + ' : 1)</li>';
+        });
+
+        Ext.Msg.show({
+            title: '{s name="contrast_title"}Check contrast{/s}',
+            msg: '{s name="contrast_intro"}The configuration has been saved. These colour pairs are below the contrast required by WCAG 2.1 AA, so text or fields may be hard to read:{/s}'
+                + '<ul style="list-style: disc; margin: 8px 0 8px 20px;">' + lines.join('') + '</ul>'
+                + '{s name="contrast_hint"}Values that use other LESS functions or transparency are not checked.{/s}',
+            buttons: Ext.Msg.OK,
+            icon: Ext.Msg.WARNING,
+            minWidth: 480
+        });
     },
 
     /**

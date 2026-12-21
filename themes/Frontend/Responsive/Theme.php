@@ -229,7 +229,7 @@ class Theme extends BaseTheme
         'input-focus-color' => '@brand-secondary',
         'input-error-bg' => 'desaturate(lighten(@highlight-error, 38%), 20%)',
         'input-error-border' => '@highlight-error',
-        'input-error-color' => '@highlight-error',
+        'input-error-color' => 'darken(@highlight-error, 10%)',
         'input-success-bg' => '#FFFFFF',
         'input-success-border' => '@highlight-success',
         'input-success-color' => '@brand-secondary-dark',
