@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
 use Exception;
+use Nuevo5\Components\Filesystem\ZipEntries;
 use RuntimeException;
 use ZipArchive;
 
@@ -60,22 +64,8 @@ class LegacyPluginExtractor
      */
     private function validatePluginZip(ZipArchive $archive)
     {
-        $prefix = $this->getLegacyPluginPrefix($archive);
-
-        $this->assertValid($archive, $prefix);
-    }
-
-    /**
-     * @param string $prefix
-     */
-    private function assertValid(ZipArchive $archive, $prefix)
-    {
-        for ($i = 2; $i < $archive->numFiles; ++$i) {
-            $stat = $archive->statIndex($i);
-
-            $this->assertNoDirectoryTraversal($stat['name']);
-            $this->assertPrefix($stat['name'], $prefix);
-        }
+        ZipEntries::names($archive);
+        ZipEntries::assertDirectory($archive, $this->getLegacyPluginPrefix($archive));
     }
 
     /**
@@ -110,27 +100,6 @@ class LegacyPluginExtractor
 
         if (\function_exists('apcu_clear_cache')) {
             apcu_clear_cache();
-        }
-    }
-
-    /**
-     * @param string $filename
-     * @param string $prefix
-     */
-    private function assertPrefix($filename, $prefix)
-    {
-        if (strpos($filename, $prefix) !== 0) {
-            throw new RuntimeException(sprintf('Detected invalid file/directory %s in the plugin zip: %s', $filename, $prefix));
-        }
-    }
-
-    /**
-     * @param string $filename
-     */
-    private function assertNoDirectoryTraversal($filename)
-    {
-        if (strpos($filename, '../') !== false) {
-            throw new RuntimeException('Directory Traversal detected');
         }
     }
 }

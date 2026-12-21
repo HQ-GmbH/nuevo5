@@ -1979,6 +1979,48 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleEsdController.php`, `ArticleStatisticController.php`, `engine/Nuevo5/AdminApi/Form/ArticleEsdInput.php`, `admin-app/src/components/article/ArticleEsdTab.vue`, `ArticleStatisticTab.vue`, `admin-app/src/articleEsd.ts`, `admin-app/src/i18n/articleEsdStatistic.ts`; Diagramm `admin-app/src/components/SalesChart.vue` (aus C3a4).
 - Über die Admin-API: `GET`/`POST /admin-api/v1/articles/{id}/esd`, `PUT`/`DELETE …/esd/{esdId}`, `GET`/`POST …/esd/{esdId}/serials`, `POST …/serials/delete`, `GET`/`POST /admin-api/v1/articles/esd-files`, `GET …/esd-files/download`, `GET /admin-api/v1/articles/{id}/statistic`; Beschreibung in `docs/admin-api/README.md`.
 
+<a id="rechte-im-klassischen-backend"></a>
+### Rechte im klassischen Backend
+
+- Seit: 21.12.2026.
+- Was: Jede Funktion des klassischen Backends verlangt ein Recht des zugehörigen Moduls. Ohne das Recht meldet das Backend, dass die Berechtigung fehlt.
+- Wen es betrifft: nur Rollen ohne „alle Rechte“. Administratoren merken nichts.
+- Umstieg: Nach dem Update mit einem Benutzer jeder Rolle die täglichen Aufgaben durchgehen und fehlende Rechte ergänzen (*Einstellungen > Benutzerverwaltung > Regeln und Berechtigungen*).
+- Neue Rechte, einmalig an alle Rollen vergeben, die die Funktion bisher nutzen konnten (Migration 3197):
+  - `productstream` (`read`, `create`, `update`, `delete`): Product Streams.
+  - `property` (`read`, `create`, `update`, `delete`): Eigenschaften.
+  - `canceledorder` `update`: Mails an Kunden abgebrochener Bestellungen, Umwandeln in eine Bestellung.
+- Vorhandene Rechte, die jetzt zusätzlich gebraucht werden:
+
+| Funktion | Recht |
+|---|---|
+| Cache leeren, Themes neu kompilieren | `performance` `clear` (Einstellungen: `update`) |
+| Suchindex, SEO-Adressen, Topseller, „Kunden kauften auch“ neu aufbauen | `performance` `update` |
+| Freitextfeld-Verwaltung | `attributes` `read` bzw. `update` |
+| Filter und Sortierungen (Grundeinstellungen) | `config`; Lesen auch mit `category` `read` |
+| Einträge der Grundeinstellungen anlegen, ändern, löschen | `config` `create`, `update`, `delete` |
+| Plugins installieren, hochladen, aktualisieren | `pluginmanager` `install`, `upload`, `update` |
+| Dateien der Medienverwaltung umbenennen, verschieben | `mediamanager` `update` |
+| Kundenkonto eines Partners anzeigen, auswählen | zusätzlich `customer` `read` oder `detail` bzw. `order` `read` |
+| Einkaufswelten und Vorlagen speichern, importieren | `emotion` `create` bzw. `update` |
+| Bewertungen freigeben, beantworten | `vote` `accept` bzw. `comment` |
+| Bestellmails und Belege | `order` `update` |
+| Widgets der Startseite | jeweiliges Recht unter `widgets` |
+
+- Anlegen und Ändern sind getrennt: Wer nur `update` hat, kann vorhandene Datensätze ändern, aber keine neuen anlegen.
+- Benutzerverwaltung: Vergeben lassen sich nur Rechte, die der angemeldete Benutzer selbst hat. Eine Rolle zuweisen und Benutzer mit dieser Rolle ändern, entsperren oder löschen kann nur, wer alle Rechte dieser Rolle hat; Rechte einer übergeordneten Rolle zählen mit. Rollen mit allen Rechten ändert nur ein Benutzer mit allen Rechten. Eine Ressource löschen kann nur, wer alle ihre Rechte hat.
+- Suche in Auswahlfeldern, Freitextfelder und Übersetzungen (auch die der Freitextfelder): Es zählt das Recht des Moduls, zu dem die Daten gehören. Artikel, Kategorien, Shops und andere Stammdaten für Auswahlfelder bleiben für alle Benutzer lesbar. Daten von Plugins sind nicht eingeschränkt.
+- Ohne Anmeldung erreichbar bleiben Anmeldung, Cronjob-, Newsletter- und Export-Adressen.
+- Hochgeladene ZIP-Dateien (Plugins, Themes, Einkaufswelten): Alle Pfade müssen im Verzeichnis des Plugins oder Themes liegen; sonst wird die Datei abgelehnt.
+- Für Plugin-Hersteller: `initAcl()` und `addAclPermission()` funktionieren unverändert. Aktionen ohne Regel verlangen wie bisher `read` der Ressource des Controllers, sofern es die Ressource gibt. Neue Hilfsmethoden in `Shopware_Controllers_Backend_ExtJs`:
+  - `addAclPermissions('update', ['save', 'move'])`: ein Recht für mehrere Aktionen, dritter Parameter: andere Ressource.
+  - `addAclPermissionAnyOf([['order', 'read'], ['customer', 'read']], ['getList'])`: eines der Rechte genügt.
+  - `allowForSignedInUsers(['get'])`: jeder angemeldete Benutzer.
+  - `denyUnlessAllowed('update', 'order')`: Prüfung in der Aktion, wenn das Recht vom Datensatz abhängt.
+- Fehlt das Recht, antwortet das Backend mit HTTP 403; 401 bedeutet, dass die Anmeldung abgelaufen ist.
+- Entwicklung: `tests/Unit/Controllers/Backend/ActionRulesCoverageTest.php` verlangt für jede Aktion des Kerns eine Regel.
+- Dateien: `engine/Nuevo5/Components/Acl/ActionRules.php`, `EntityAccess.php`, `RoleRights.php`, `engine/Nuevo5/Components/Filesystem/ZipEntries.php`, `engine/Shopware/Controllers/Backend/ExtJs.php`; Tests `tests/Functional/Controllers/Backend/BackendAccessTest.php`, `BackendDataKeptTest.php`.
+
 <a id="freitextfelder"></a>
 ### Freitextfelder im neuen Backend
 
@@ -2163,8 +2205,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - nginx: Vorlage `nginx.conf.dist` (MIT-0) mit den Umschreibregeln und Sperren der `.htaccess`-Dateien; Stellen mit `ANPASSEN` vor dem Einsatz anpassen. CI-Job „Webserver-Vorlage (nginx)“ startet sie mit nginx und PHP (FastCGI) und prüft rund 80 Pfade (`.github/scripts/check-nginx-config.sh`; lokal ausführbar, braucht `nginx` und `php-cgi`).
 - Apache: `var/.htaccess` sperrt das ganze Verzeichnis (bisher nur einzelne Unterverzeichnisse); die `.htaccess` liefert keine `.map`-Dateien aus (404). Die Regeln stehen zwischen den Markierungen `# BEGIN Shopware` und `# END Shopware` und kommen deshalb mit dem Updater in bestehende Installationen.
 - Source-Maps: Keine `.map`-Dateien im Repository (zwei mitgelieferte jQuery-Maps entfernt, Verweis aus der minifizierten Datei des Installers entfernt; der Theme-Build kopiert keine Map mehr). Die CI prüft das (Job „Lizenz-Dateiköpfe“) und prüft, dass der Build des neuen Backends unter `web/admin/` keine Maps enthält.
-- Selbsttest in *Einstellungen > Systeminfo*, Gruppe „Webserver“: Ruft `/admin-app/package.json`, eine kurzzeitig angelegte Prüfdatei unter `var/` und `files/documents/`, `.git/HEAD` und `.env` über die Adresse des Hauptshops ab. Status „gesperrt (HTTP …)“, „ERREICHBAR (HTTP …)“ (nur wenn der Inhalt wirklich ausgeliefert wird) oder „nicht geprüft“ (Datei fehlt, Shop nicht erreichbar, Prüfdatei nicht anlegbar). Zusätzlich Warnung, wenn der Theme-Compiler Source-Maps erzeugt.
-- Konsole: `bin/console nuevo5:webserver:check`; Rückgabewert 0 (alles gesperrt), 1 (mindestens ein Pfad erreichbar), 2 (mindestens eine Prüfung nicht möglich). Für Monitoring geeignet.
+- Selbsttest in *Einstellungen > Systeminfo*, Gruppe „Webserver“: Ruft `/admin-app/package.json`, eine kurzzeitig angelegte Prüfdatei unter `var/` und `files/documents/`, `.git/HEAD` und `.env` über die Adresse des Hauptshops ab. Status „gesperrt (HTTP …)“, „ERREICHBAR (HTTP …)“ (nur wenn der Inhalt wirklich ausgeliefert wird) oder „nicht geprüft“ (Shop nicht erreichbar, Prüfdatei nicht anlegbar, Passwortschutz vor dem Shop). Zusätzlich Warnung, wenn der Theme-Compiler Source-Maps erzeugt.
+- Konsole: `bin/console nuevo5:webserver:check`; Rückgabewert 0 (alles gesperrt), 1 (mindestens ein Pfad erreichbar), 2 (mindestens eine Prüfung nicht möglich). Antwortet der Shop mit HTTP 401 (vorgeschalteter Passwortschutz), steht dort „nicht geprüft“ mit Hinweis; der Rückgabewert ändert sich dadurch nicht. Für Monitoring geeignet.
 - Dateien: `engine/Nuevo5/Components/Webserver/WebserverProtectionCheck.php`, `engine/Nuevo5/Commands/WebserverCheckCommand.php`, `engine/Shopware/Controllers/Backend/Systeminfo.php`, `themes/Backend/ExtJs/backend/systeminfo/view/systeminfo/configlist.js`, `snippets/backend/systeminfo/view.ini`; Test `tests/Unit/Components/Webserver/WebserverProtectionCheckTest.php`.
 
 ### Theme-Compiler frische Installation

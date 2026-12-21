@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\NoResultException;
@@ -37,6 +40,8 @@ use Shopware\Models\Shop\Locale as ShopLocale;
 
 class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Backend_ExtJs
 {
+    private const IMAGE_TYPES = ['gif', 'jpg', 'jpeg', 'png', 'svg', 'webp'];
+
     /**
      * @return void
      */
@@ -90,10 +95,6 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
      */
     public function loadPresetAction()
     {
-        if (!$this->_isAllowed('save', 'emotion')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to load a preset.', 401);
-        }
-
         $id = $this->Request()->getParam('id');
 
         if (!$id) {
@@ -133,9 +134,7 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
      */
     public function saveAction()
     {
-        if (!$this->_isAllowed('save', 'emotion')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to save a preset.', 401);
-        }
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
 
         $resource = $this->container->get(EmotionPreset::class);
         $transformer = $this->container->get(EmotionToPresetDataTransformerInterface::class);
@@ -165,10 +164,6 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
      */
     public function deleteAction()
     {
-        if (!$this->_isAllowed('delete', 'emotion')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to delete a preset.', 401);
-        }
-
         $id = $this->Request()->getParam('id');
 
         $resource = $this->container->get(EmotionPreset::class);
@@ -188,10 +183,6 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
      */
     public function importAssetAction()
     {
-        if (!$this->_isAllowed('save', 'emotion')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to import assets.', 401);
-        }
-
         $id = $this->Request()->getParam('id');
         $syncKey = $this->Request()->getParam('syncKey');
 
@@ -223,6 +214,20 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
         }
 
         $this->View()->assign(['success' => true]);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('emotion');
+        $this->addAclPermissions('read', ['list', 'preview']);
+        $this->addAclPermissionAnyOf(
+            [['emotion', 'create'], ['emotion', 'update']],
+            ['loadPreset', 'save', 'importAsset']
+        );
+        $this->addAclPermissions('delete', ['delete']);
     }
 
     private function getLocale(): string
@@ -271,27 +276,47 @@ class Shopware_Controllers_Backend_EmotionPreset extends Shopware_Controllers_Ba
             return $path;
         }
 
-        $mediaService = $this->container->get(MediaServiceInterface::class);
+        // URLs are loaded by the browser
+        if (preg_match('#^https?://#i', $path) === 1) {
+            return $path;
+        }
+
+        $type = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if (!\in_array($type, self::IMAGE_TYPES, true)) {
+            return '';
+        }
 
         if (str_starts_with($path, 'media')) {
-            $path = $mediaService->getUrl($path);
+            $data = $this->container->get(MediaServiceInterface::class)->read($path);
+        } else {
+            $data = $this->readPluginImage($path);
         }
-
-        if (!\is_string($path)) {
-            return '';
-        }
-
-        $type = pathinfo($path, PATHINFO_EXTENSION);
-        if (!\is_string($type)) {
-            return '';
-        }
-
-        $data = file_get_contents($path);
         if (!\is_string($data)) {
             return '';
         }
 
-        return 'data:image/' . $type . ';base64,' . base64_encode($data);
+        return 'data:image/' . ($type === 'svg' ? 'svg+xml' : $type) . ';base64,' . base64_encode($data);
+    }
+
+    /**
+     * Presets of plugins may name an image in the directory of the plugin.
+     */
+    private function readPluginImage(string $path): ?string
+    {
+        $path = realpath((string) preg_replace('#^file://#', '', $path));
+        $rootDir = $this->container->getParameter('shopware.app.rootDir');
+        if ($path === false || !\is_string($rootDir)) {
+            return null;
+        }
+
+        foreach (['custom', 'engine/Shopware/Plugins'] as $directory) {
+            $directory = realpath(rtrim($rootDir, '/') . '/' . $directory);
+            if ($directory !== false && str_starts_with($path, $directory . DIRECTORY_SEPARATOR)) {
+                return file_get_contents($path) ?: null;
+            }
+        }
+
+        return null;
     }
 
     /**

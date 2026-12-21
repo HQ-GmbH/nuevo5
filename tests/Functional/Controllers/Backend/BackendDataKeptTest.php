@@ -1,0 +1,198 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+namespace Shopware\Tests\Functional\Controllers\Backend;
+
+use Doctrine\DBAL\Connection;
+use Enlight_Components_Test_Controller_TestCase;
+use Shopware\Components\Api\Resource\CustomerGroup;
+use Shopware\Models\Mail\Log;
+use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Controllers_Backend_Performance;
+
+/**
+ * Saving or deleting in the classic backend keeps the data that is not part of the change.
+ */
+class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
+{
+    use ContainerTrait;
+    use DatabaseTransactionBehaviour;
+
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->connection = $this->getContainer()->get(Connection::class);
+        $auth = $this->getContainer()->get('plugins')->Backend()->Auth();
+        $auth->setNoAuth();
+        $auth->setNoAcl();
+    }
+
+    public function testDeletingAPageGroupKeepsTheOtherGroups(): void
+    {
+        $this->connection->insert('s_cms_static_groups', ['name' => 'n5 group', '`key`' => 'n5Group', 'active' => 1]);
+        $several = $this->insertPage('gLeft|n5Group|gBottom');
+        $only = $this->insertPage('n5Group');
+        $similar = $this->insertPage('n5Group2|gLeft');
+
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['templateVar' => 'n5Group']);
+        $this->dispatch('backend/Site/deleteGroup');
+
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame('gLeft|gBottom', $this->groupsOfPage($several));
+        static::assertSame('disabled', $this->groupsOfPage($only));
+        static::assertSame('n5Group2|gLeft', $this->groupsOfPage($similar));
+    }
+
+    public function testSavingATaxKeepsTheIdsOfItsRules(): void
+    {
+        $taxId = (int) $this->connection->fetchOne('SELECT id FROM s_core_tax ORDER BY id LIMIT 1');
+        $customerGroupId = (int) $this->connection->fetchOne("SELECT id FROM s_core_customergroups WHERE groupkey = 'EK'");
+        $ids = [];
+        foreach (['n5 kept', 'n5 removed'] as $name) {
+            $this->connection->insert('s_core_tax_rules', [
+                'groupID' => $taxId,
+                'customer_groupID' => $customerGroupId,
+                'tax' => 5,
+                'name' => $name,
+                'active' => 1,
+            ]);
+            $ids[$name] = (int) $this->connection->lastInsertId();
+        }
+
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost([
+            'id' => $taxId,
+            'name' => 'n5 tax',
+            'tax' => '19',
+            'rules' => [
+                ['id' => $ids['n5 kept'], 'name' => 'n5 changed', 'tax' => 6, 'active' => true, 'customerGroupId' => $customerGroupId, 'groupId' => $taxId],
+                ['id' => 0, 'name' => 'n5 new', 'tax' => 7, 'active' => true, 'customerGroupId' => $customerGroupId, 'groupId' => $taxId],
+            ],
+        ]);
+        $this->dispatch('backend/Config/saveValues?_repositoryClass=tax');
+
+        static::assertTrue($this->View()->getAssign('success'));
+        $rules = $this->connection->fetchAllKeyValue("SELECT name, id FROM s_core_tax_rules WHERE groupID = ? AND name LIKE 'n5 %'", [$taxId]);
+        ksort($rules);
+        static::assertSame(['n5 changed', 'n5 new'], array_keys($rules));
+        static::assertSame($ids['n5 kept'], (int) $rules['n5 changed']);
+        static::assertSame('n5 tax', $this->connection->fetchOne('SELECT description FROM s_core_tax WHERE id = ?', [$taxId]));
+    }
+
+    public function testDeletingALoggedMailKeepsTheRecipientOfOtherMails(): void
+    {
+        $this->connection->insert('s_mail_log_contact', ['mail_address' => 'n5-recipient@example.org']);
+        $contactId = (int) $this->connection->lastInsertId();
+        $logIds = [];
+        foreach ([1, 2] as $number) {
+            $this->connection->insert('s_mail_log', ['subject' => 'n5 ' . $number, 'sender' => 'shop@example.org', 'sent_at' => '2026-01-01 00:00:00']);
+            $logIds[$number] = (int) $this->connection->lastInsertId();
+            $this->connection->insert('s_mail_log_recipient', ['log_id' => $logIds[$number], 'contact_id' => $contactId]);
+        }
+
+        $models = $this->getContainer()->get('models');
+        $log = $models->find(Log::class, $logIds[1]);
+        static::assertInstanceOf(Log::class, $log);
+        $models->remove($log);
+        $models->flush();
+
+        static::assertSame(
+            [$logIds[2]],
+            array_map('\intval', $this->connection->fetchFirstColumn('SELECT log_id FROM s_mail_log_recipient WHERE contact_id = ?', [$contactId]))
+        );
+    }
+
+    public function testCustomerGroupKeepsItsDiscountsWithoutTheField(): void
+    {
+        $groupId = (int) $this->connection->fetchOne("SELECT id FROM s_core_customergroups WHERE groupkey = 'EK'");
+        $this->connection->insert('s_core_customergroups_discounts', ['groupID' => $groupId, 'basketdiscount' => 5, 'basketdiscountstart' => 100]);
+
+        $resource = $this->getContainer()->get(CustomerGroup::class);
+        $resource->setManager($this->getContainer()->get('models'));
+        $resource->update($groupId, ['name' => 'n5 name']);
+        static::assertSame(1, $this->countDiscounts($groupId));
+
+        $resource->update($groupId, ['discounts' => []]);
+        static::assertSame(0, $this->countDiscounts($groupId));
+    }
+
+    public function testPerformanceSettingsKeepTheValuesOfOtherShops(): void
+    {
+        $elementId = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'chartinterval'");
+        $defaultShopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
+        $otherShopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 0 LIMIT 1');
+        static::assertGreaterThan(0, $otherShopId);
+        $this->connection->delete('s_core_config_values', ['element_id' => $elementId]);
+        $this->connection->insert('s_core_config_values', ['element_id' => $elementId, 'shop_id' => $otherShopId, 'value' => serialize('33')]);
+
+        $controller = new Shopware_Controllers_Backend_Performance();
+        $controller->setContainer($this->getContainer());
+        $values = fn (): array => array_map(
+            static fn (?string $value) => unserialize((string) $value, ['allowed_classes' => false]),
+            $this->connection->fetchAllKeyValue('SELECT shop_id, value FROM s_core_config_values WHERE element_id = ? ORDER BY shop_id', [$elementId])
+        );
+
+        foreach (['17', '18'] as $value) {
+            $controller->saveConfigData(['topSeller' => ['chartinterval' => $value]]);
+            static::assertEquals([$defaultShopId => $value, $otherShopId => '33'], $values());
+        }
+
+        // the default value is not stored
+        $default = unserialize((string) $this->connection->fetchOne('SELECT value FROM s_core_config_elements WHERE id = ?', [$elementId]), ['allowed_classes' => false]);
+        $controller->saveConfigData(['topSeller' => ['chartinterval' => $default]]);
+        static::assertEquals([$otherShopId => '33'], $values());
+    }
+
+    private function countDiscounts(int $groupId): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_customergroups_discounts WHERE groupID = ?', [$groupId]);
+    }
+
+    private function insertPage(string $grouping): int
+    {
+        $this->connection->insert('s_cms_static', [
+            'tpl1variable' => '',
+            'tpl1path' => '',
+            'tpl2variable' => '',
+            'tpl2path' => '',
+            'tpl3variable' => '',
+            'tpl3path' => '',
+            'description' => 'n5 page',
+            'html' => '',
+            '`grouping`' => $grouping,
+            'position' => 0,
+            'link' => '',
+            'target' => '',
+            'parentID' => 0,
+            'page_title' => '',
+            'meta_keywords' => '',
+            'meta_description' => '',
+            'changed' => '2026-01-01 00:00:00',
+        ]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    private function groupsOfPage(int $id): string
+    {
+        return (string) $this->connection->fetchOne('SELECT `grouping` FROM s_cms_static WHERE id = ?', [$id]);
+    }
+}

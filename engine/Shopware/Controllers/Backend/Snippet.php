@@ -707,10 +707,10 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $builder = $this->get('models')->createQueryBuilder();
 
         $builder->delete('Shopware\Models\Snippet\Snippet', 's')
-                ->andWhere('s.namespace LIKE :namespace')
+                ->andWhere('s.namespace = :namespace')
                 ->orWhere('s.namespace LIKE :namespaceWildcard')
                 ->setParameter('namespace', $namespace)
-                ->setParameter('namespaceWildcard', $namespace . '/%');
+                ->setParameter('namespaceWildcard', addcslashes((string) $namespace, '\\%_') . '/%');
 
         $result = $result = $builder->getQuery()->execute();
 
@@ -760,6 +760,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $this->addAclPermission('importSnippet', 'create');
         $this->addAclPermission('exportSnippet', 'read');
         $this->addAclPermission('getNamespaces', 'read');
+        $this->addAclPermissions('read', ['getLocales']);
+        $this->addAclPermissions('delete', ['removeNamespace']);
     }
 
     /**

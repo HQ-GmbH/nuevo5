@@ -255,6 +255,25 @@ class Shopware_Controllers_Backend_FirstRunWizardPluginManager extends Shopware_
         ]);
     }
 
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('pluginmanager');
+        $this->addAclPermissions('read', [
+            'getIntegratedPlugins',
+            'getRecommendedPlugins',
+            'getDemoDataPlugins',
+            'getLicensePlugin',
+            'getLocalizationPlugins',
+            'getLocalizations',
+            'getIntegratedPluginsCountries',
+            'getAvailableLocalizations',
+        ]);
+        $this->addAclPermissions('update', ['saveConfiguration'], 'config');
+    }
+
     private function getVersion(): string
     {
         $version = $this->container->getParameter('shopware.release.version');

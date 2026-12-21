@@ -63,6 +63,80 @@ use Shopware\Models\Widget\Widget;
 class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_ExtJs
 {
     /**
+     * Records of other modules with the required right by operation; a missing operation is not possible here. All other
+     * repositories need the rights of the resource "config".
+     */
+    private const REPOSITORY_RIGHTS = [
+        'auth' => [],
+        'plugin' => [
+            'read' => ['pluginmanager', 'read'],
+        ],
+        'form' => [
+            'read' => ['config', 'read'],
+        ],
+        'widget' => [
+            'read' => ['widgets', 'read'],
+        ],
+        'widgetView' => [
+            'read' => ['widgets', 'read'],
+            'create' => ['widgets', 'read'],
+            'update' => ['widgets', 'read'],
+            'delete' => ['widgets', 'read'],
+        ],
+        'category' => [
+            'read' => ['category', 'read'],
+            'create' => ['category', 'create'],
+            'update' => ['category', 'update'],
+            'delete' => ['category', 'delete'],
+        ],
+        'template' => [
+            'read' => ['theme', 'read'],
+        ],
+        'documentTemplate' => [
+            'read' => ['theme', 'read'],
+        ],
+    ];
+
+    /**
+     * Fields to filter and sort the widgets with their column
+     */
+    private const WIDGET_FIELDS = [
+        'widget' => [
+            'id' => 'widget.id',
+            'name' => 'widget.name',
+            'label' => 'widget.label',
+        ],
+        'widgetView' => [
+            'id' => 'widgetView.id',
+            'name' => 'widget.name',
+            'label' => 'widget.label',
+            'column' => 'widgetView.column',
+            'position' => 'widgetView.position',
+        ],
+    ];
+
+    /**
+     * Columns that can be changed with saveTableValues
+     */
+    private const TABLE_COLUMNS = [
+        'searchField' => ['name', 'relevance', 'field', 'tableID', 'do_not_split'],
+        'cronJob' => [
+            'name',
+            'action',
+            'data',
+            'next',
+            'start',
+            'interval',
+            'active',
+            'disable_on_error',
+            'end',
+            'inform_template',
+            'inform_mail',
+            'pluginID',
+        ],
+    ];
+
+    /**
      * @var array<string, ModelRepository>
      */
     public static $repositories = [];
@@ -253,7 +327,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         if (!$shopRepository instanceof ShopRepository) {
             throw new RuntimeException(sprintf('%s needed', ShopRepository::class));
         }
-        $elements = $this->Request()->getParam('elements');
+        $elements = (array) $this->Request()->getParam('elements', []);
 
         $defaultShop = $shopRepository->getDefault();
 
@@ -271,7 +345,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
      */
     public function getListAction()
     {
-        $name = (string) $this->Request()->get('_repositoryClass');
+        $name = $this->getRequestedRepository('read');
         $builder = $this->getRepository($name)->createQueryBuilder($name);
 
         switch ($name) {
@@ -307,13 +381,13 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 break;
 
             case 'widgetView':
-                $builder->leftJoin('widgetView.auth', 'auth')
-                    ->leftJoin('widgetView.widget', 'widget')
+                $builder->leftJoin('widgetView.widget', 'widget')
                     ->select([
                         'widgetView',
-                        'PARTIAL auth.{id}',
                         'PARTIAL widget.{id,name,label}',
                     ])
+                    ->where('widgetView.authId = :currentUserId')
+                    ->setParameter('currentUserId', $this->getCurrentUserId())
                     ->orderBy('widgetView.column')
                     ->addOrderBy('widgetView.position');
                 break;
@@ -322,8 +396,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 break;
         }
 
-        $builder->addFilter((array) $this->Request()->getParam('filter', []))
-            ->addOrderBy((array) $this->Request()->getParam('sort', []));
+        $builder->addFilter($this->getRequestedConditions('filter', $name))
+            ->addOrderBy($this->getRequestedConditions('sort', $name));
         $builder->setFirstResult((int) $this->Request()->getParam('start'))
             ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
 
@@ -469,10 +543,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
      */
     public function getValuesAction()
     {
-        $name = (string) $this->Request()->get('_repositoryClass');
+        $name = $this->getRequestedRepository('read');
         $builder = $this->getRepository($name)->createQueryBuilder($name);
 
         switch ($name) {
+            case 'widgetView':
+                $builder->leftJoin('widgetView.widget', 'widget')
+                    ->where('widgetView.authId = :currentUserId')
+                    ->setParameter('currentUserId', $this->getCurrentUserId());
+                break;
+
             case 'shop':
                 $builder->leftJoin('shop.locale', 'locale')
                     ->leftJoin('shop.main', 'main')
@@ -531,7 +611,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 break;
         }
 
-        $builder->addFilter((array) $this->Request()->getParam('filter', []));
+        $builder->addFilter($this->getRequestedConditions('filter', $name));
 
         $data = $builder->getQuery()->getArrayResult();
         $total = \count($data);
@@ -547,11 +627,11 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     public function saveValuesAction()
     {
         $manager = $this->get('models');
-        $name = $this->Request()->get('_repositoryClass');
-        $repository = $this->getRepository($name);
-
         $data = $this->Request()->getPost();
         $data = isset($data[0]) ? array_pop($data) : $data;
+
+        $name = $this->getRequestedRepository(empty($data['id']) ? 'create' : 'update');
+        $repository = $this->getRepository($name);
 
         if (!empty($data['id'])) {
             $model = $repository->find($data['id']);
@@ -655,6 +735,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 break;
 
             case 'widgetView':
+                $this->denyUnlessOwnView($model);
                 if (isset($data['widgetId'])) {
                     $mappingRepository = $this->getRepository('widget');
                     $data['widget'] = $mappingRepository->find($data['widgetId']);
@@ -665,6 +746,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     $authId = Shopware()->Container()->get('auth')->getIdentity()->id;
                     $data['auth'] = $mappingRepository->find($authId);
                 }
+                $data = array_intersect_key($data, array_flip(['widget', 'auth', 'column', 'position', 'data']));
                 break;
 
             case 'pageGroup':
@@ -675,11 +757,19 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 } else {
                     $data['mapping'] = null;
                 }
-                $connection = $this->container->get(Connection::class);
+                if (\array_key_exists('key', $data) && !$this->isValidGroupKey($data['key'])) {
+                    $this->View()->assign(['success' => false, 'message' => 'Invalid key for the page group.']);
 
-                $currentKey = $connection->fetchOne('SELECT `key` FROM s_cms_static_groups WHERE id = ?', [
-                    (int) $this->Request()->getParam('id'),
-                ]);
+                    return;
+                }
+
+                $currentKey = $model instanceof SiteGroup ? (string) $model->getKey() : '';
+                // Pages only follow a changed key of an existing group.
+                if ($currentKey === '' || !isset($data['key']) || $currentKey === $data['key']) {
+                    break;
+                }
+
+                $connection = $this->container->get(Connection::class);
 
                 $qb = $connection->createQueryBuilder();
 
@@ -705,6 +795,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     $groups = array_filter(explode('|', $site['grouping']));
 
                     $key = array_search($currentKey, $groups, true);
+                    if ($key === false) {
+                        continue;
+                    }
                     $groups[$key] = $data['key'];
 
                     $site['grouping'] = implode('|', $groups);
@@ -725,12 +818,18 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     throw new RuntimeException(sprintf('Model object is not an instance of expected class "%s"', Document::class));
                 }
 
-                if ($data['id']) {
+                if (!empty($data['id'])) {
+                    if (!isset($data['elements']) || !\is_array($data['elements'])) {
+                        // The elements stay as they are.
+                        unset($data['elements']);
+                        break;
+                    }
+
                     $elements = new ArrayCollection();
                     foreach ($data['elements'] as $element) {
                         $elementModel = $this->getRepository('documentElement')->find($element['id']);
 
-                        if (!$elementModel instanceof DocumentElement) {
+                        if (!$elementModel instanceof DocumentElement || $elementModel->getDocument() !== $model) {
                             $elementModel = new DocumentElement();
                             $elementModel->setDocument($model);
                         }
@@ -798,8 +897,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $name = $this->Request()->get('_repositoryClass');
         $data = $this->Request()->getPost();
         $data = isset($data[0]) ? array_pop($data) : $data;
-        $id = !empty($data['id']) ? $data['id'] : null;
+        $id = !empty($data['id']) ? (int) $data['id'] : null;
         unset($data['id']);
+        $this->denyUnlessMaySave($id);
 
         $table = $this->getTable($name);
         if ($table === null) {
@@ -812,19 +912,26 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         switch ($name) {
             case 'searchTable':
-                $data['table'] = $data['name'];
-                unset($data['name']);
-                break;
+                // The tables of the search index are part of the installation, only plugins add some.
+                $this->View()->assign(['success' => false, 'message' => 'Search tables can not be changed.']);
+
+                return;
             case 'searchField':
-                $data['tableID'] = isset($data['tableId']) ? $data['tableId'] : null;
-                unset($data['table'], $data['tableID']);
+                if (isset($data['tableId'])) {
+                    $data['tableID'] = (int) $data['tableId'];
+                }
+                if (isset($data['field']) && preg_match('/^\w+$/D', (string) $data['field']) !== 1) {
+                    $this->View()->assign(['success' => false, 'message' => 'Invalid field name.']);
+
+                    return;
+                }
                 break;
             case 'cronJob':
                 $data['pluginID'] = isset($data['pluginId']) ? $data['pluginId'] : null;
                 $data['inform_mail'] = isset($data['informMail']) ? $data['informMail'] : '';
                 $data['inform_template'] = isset($data['informTemplate']) ? $data['informTemplate'] : '';
                 $data['disable_on_error'] = isset($data['disableOnError']) ? $data['disableOnError'] : false;
-                if ($data['data'] !== '') {
+                if (($data['data'] ?? null) !== '') {
                     unset($data['data']);
                 }
                 if (empty($data['next'])) {
@@ -835,10 +942,13 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 } else {
                     unset($data['end']);
                 }
-                unset($data['deletable'], $data['pluginId'], $data['informMail'], $data['informTemplate'], $data['disableOnError']);
                 break;
             default:
                 break;
+        }
+
+        if (isset(self::TABLE_COLUMNS[$name])) {
+            $data = array_intersect_key($data, array_flip(self::TABLE_COLUMNS[$name]));
         }
 
         if ($id !== null) {
@@ -861,7 +971,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     public function deleteValuesAction()
     {
         $manager = $this->get('models');
-        $name = $this->Request()->get('_repositoryClass');
+        $name = $this->getRequestedRepository('delete');
         $repository = $this->getRepository($name);
 
         $data = $this->Request()->getPost();
@@ -873,6 +983,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $this->View()->assign(['success' => false, 'message' => 'Entity not found.']);
 
             return;
+        }
+        if ($name === 'widgetView') {
+            $this->denyUnlessOwnView($model);
         }
 
         try {
@@ -906,7 +1019,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         $table = $this->getTable($name);
 
-        if ($table !== null && !empty($data['id'])) {
+        if ($table !== null && $name !== 'searchTable' && !empty($data['id'])) {
             Shopware()->Db()->delete($table, ['id=?' => $data['id']]);
             $this->View()->assign(['success' => true]);
         } else {
@@ -923,8 +1036,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $this->addAclPermission('getValues', 'read', 'Insufficient Permissions');
 
         $this->addAclPermission('saveForm', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('saveValues', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('saveTableValues', 'update', 'Insufficient Permissions');
+        // Creating and changing are told apart in the actions.
+        $this->addAclPermissionAnyOf([['config', 'create'], ['config', 'update']], ['saveValues', 'saveTableValues']);
 
         $this->addAclPermission('deleteValues', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('deleteTableValues', 'delete', 'Insufficient Permissions');
@@ -1019,6 +1132,88 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     protected function getTable($name)
     {
         return $this->tables[$name] ?? null;
+    }
+
+    /**
+     * Name of the repository of the request. Some records belong to another module: they need the rights of that module
+     * or can not be changed here at all.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function getRequestedRepository(string $privilege): string
+    {
+        $name = $this->Request()->get('_repositoryClass');
+        if (!\is_string($name)) {
+            throw new RuntimeException('Invalid parameter "_repositoryClass" given');
+        }
+
+        $rules = self::REPOSITORY_RIGHTS[$name] ?? null;
+        if ($rules !== null) {
+            if (!isset($rules[$privilege])) {
+                throw new Enlight_Controller_Exception('Permission denied', 401);
+            }
+            [$resource, $requiredPrivilege] = $rules[$privilege];
+            $this->denyUnlessAllowed($requiredPrivilege, $resource);
+
+            return $name;
+        }
+
+        $this->denyUnlessAllowed($privilege);
+
+        return $name;
+    }
+
+    private function getCurrentUserId(): int
+    {
+        $identity = Shopware()->Container()->get('auth')->getIdentity();
+
+        return $identity === null ? 0 : (int) $identity->id;
+    }
+
+    /**
+     * @throws Enlight_Controller_Exception
+     */
+    private function denyUnlessOwnView(ModelEntity $model): void
+    {
+        if (!$model instanceof View || ($model->getId() && (int) $model->getAuth()?->getId() !== $this->getCurrentUserId())) {
+            throw new Enlight_Controller_Exception('Permission denied', 401);
+        }
+    }
+
+    /**
+     * Conditions of the parameter "filter" or "sort". Records of the signed-in user can only be filtered and sorted by
+     * some fields, and only in addition to the restriction to this user.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function getRequestedConditions(string $parameter, string $repositoryName): array
+    {
+        $conditions = (array) $this->Request()->getParam($parameter, []);
+        $fields = self::WIDGET_FIELDS[$repositoryName] ?? null;
+        if ($fields === null) {
+            return $conditions;
+        }
+
+        $result = [];
+        foreach ($conditions as $condition) {
+            $property = \is_array($condition) ? ($condition['property'] ?? null) : null;
+            if (!\is_string($property) || !isset($fields[$property])) {
+                continue;
+            }
+            unset($condition['operator']);
+            $condition['property'] = $fields[$property];
+            $result[] = $condition;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Groups of a page are stored as a list of keys separated with "|".
+     */
+    private function isValidGroupKey(mixed $key): bool
+    {
+        return \is_string($key) && trim($key) !== '' && !str_contains($key, '|') && !str_contains($key, ',');
     }
 
     /**
@@ -1329,22 +1524,42 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
     private function saveTaxRules(array $data, Tax $model): void
     {
-        if (isset($data['rules'])) {
-            $model->getRules()->clear();
-            $rules = [];
+        if (isset($data['rules']) && \is_array($data['rules'])) {
+            $existing = [];
+            foreach ($model->getRules() as $rule) {
+                $existing[(int) $rule->getId()] = $rule;
+            }
+
+            $kept = [];
             foreach ($data['rules'] as $ruleData) {
-                $rule = new Rule();
+                if (!\is_array($ruleData)) {
+                    continue;
+                }
+
+                $id = (int) ($ruleData['id'] ?? 0);
+                $rule = $existing[$id] ?? new Rule();
+                unset($ruleData['id'], $ruleData['groupId'], $ruleData['group']);
                 $rule->fromArray($ruleData);
                 $rule->setGroup($model);
-                $rules[] = $rule;
+                if (isset($existing[$id])) {
+                    $kept[$id] = true;
+                } else {
+                    $model->getRules()->add($rule);
+                }
             }
-            $data['rules'] = $rules;
 
-            $model->fromArray($data);
-
-            $this->getModelManager()->persist($model);
-            $this->getModelManager()->flush();
+            foreach ($existing as $id => $rule) {
+                if (!isset($kept[$id])) {
+                    $model->getRules()->removeElement($rule);
+                }
+            }
         }
+        unset($data['rules']);
+
+        $model->fromArray($data);
+
+        $this->getModelManager()->persist($model);
+        $this->getModelManager()->flush();
 
         $this->View()->assign(['success' => true]);
     }
@@ -1409,12 +1624,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
-     * @param array<string, mixed>      $elementData
-     * @param array<string>|string|null $value
-     *
-     * @return array<string>|string|null
+     * @param array<string, mixed> $elementData
      */
-    private function prepareValue(array $elementData, $value)
+    private function prepareValue(array $elementData, mixed $value): mixed
     {
         switch ($elementData['name']) {
             case 'shopsalutations':
@@ -1441,18 +1653,37 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             throw new ModelNotFoundException(ConfigElement::class, $elementData['id']);
         }
 
-        $removedValues = [];
-        $modelManager = $this->get('models');
-        foreach ($element->getValues() as $value) {
-            $modelManager->remove($value);
-            $removedValues[] = $value;
+        // SQL for the shipping costs needs the same right as in the shipping module; the form sends all of its fields.
+        if ($element->getName() === 'premiumshippiungasketselect'
+            && Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
+            && !$this->_isAllowed('sql_rule', 'shipping')
+        ) {
+            return;
         }
-        $modelManager->flush();
+
+        // The stored element decides how a value is checked, not the request.
+        $elementData = array_merge($elementData, [
+            'name' => $element->getName(),
+            'type' => $element->getType(),
+            'scope' => $element->getScope(),
+            'options' => \is_array($element->getOptions()) ? $element->getOptions() : [],
+        ]);
+
+        $modelManager = $this->get('models');
+        $currentValues = [];
+        foreach ($element->getValues() as $currentValue) {
+            if ($currentValue->getShop() !== null) {
+                $currentValues[$currentValue->getShop()->getId()] = $currentValue->getValue();
+            }
+        }
 
         $values = [];
-        foreach ($elementData['values'] as $valueData) {
-            /** @var Shop $shop */
-            $shop = $shopRepository->find($valueData['shopId']);
+        foreach ((array) ($elementData['values'] ?? []) as $valueData) {
+            $shop = $shopRepository->find((int) ($valueData['shopId'] ?? 0));
+            if (!$shop instanceof Shop) {
+                continue;
+            }
+            $valueData['value'] ??= null;
 
             //  Scope not match
             if (empty($elementData['scope']) && $shop->getId() != $defaultShop->getId()) {
@@ -1470,13 +1701,17 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
 
             // Do not save default value
-            if ($valueData['value'] === $elementData['value'] && (empty($elementData['scope']) || $shop->getId() == $defaultShop->getId())) {
+            if ($valueData['value'] === ($elementData['value'] ?? null) && (empty($elementData['scope']) || $shop->getId() == $defaultShop->getId())) {
                 continue;
             }
 
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
-                continue;
+                // An invalid value does not remove the current one.
+                if (!\array_key_exists($shop->getId(), $currentValues)) {
+                    continue;
+                }
+                $valueData['value'] = $currentValues[$shop->getId()];
             }
 
             $valueData['value'] = $this->prepareValue($elementData, $valueData['value']);
@@ -1498,6 +1733,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 'element' => $element,
             ]
         );
+
+        // The new values use the same unique key, therefore the old ones are removed first.
+        foreach ($element->getValues() as $value) {
+            $modelManager->remove($value);
+        }
+        $modelManager->flush();
 
         $element->setValues(new ArrayCollection($values));
 

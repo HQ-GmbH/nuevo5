@@ -68,12 +68,28 @@ class Shopware_Controllers_Backend_CustomFacet extends Shopware_Controllers_Back
         $connection->executeStatement(
             'UPDATE s_categories SET `hidefilter` = :hideFilter, `facet_ids` = :facetIds WHERE path LIKE :path',
             [
-                'hideFilter' => (int) ($data['hideFilter'] ?? 0),
+                'hideFilter' => (int) ($data['hidefilter'] ?? 0),
                 'facetIds' => (string) ($data['facet_ids'] ?? ''),
                 'path' => '%|' . $categoryId . '|%',
             ]
         );
 
         $this->View()->assign('success', true);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('config');
+        $this->addAclPermissionAnyOf(
+            [['config', 'read'], ['category', 'read']],
+            ['list', 'detail', 'searchAssociation', 'reloadAssociation']
+        );
+        $this->addAclPermissions('create', ['create']);
+        $this->addAclPermissions('update', ['update', 'changePosition']);
+        $this->addAclPermissions('delete', ['delete']);
+        $this->addAclPermissions('update', ['copyCategorySettings'], 'category');
     }
 }

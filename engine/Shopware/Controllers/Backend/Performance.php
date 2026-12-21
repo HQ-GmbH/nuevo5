@@ -25,7 +25,6 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\SitemapBundle\Service\ConfigHandler;
@@ -150,7 +149,7 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
 
         // Save the config
         $sitemapData = $data['sitemap'][0];
-        $data = $this->prepareDataForSaving($data);
+        $data = $this->filterKnownConfig($this->prepareDataForSaving($data));
         $this->saveConfigData($data);
         $this->saveSitemapData($sitemapData);
 
@@ -299,7 +298,8 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
             )
         );
 
-        unset($data['id']);
+        // "enabled" is the status of the plugin, see above
+        unset($data['id'], $data['enabled']);
 
         return $data;
     }
@@ -341,24 +341,32 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
             return;
         }
 
-        $removedValues = [];
-        foreach ($element->getValues() as $valueModel) {
-            $removedValues[] = $valueModel;
-            $modelManager->remove($valueModel);
+        // This module only edits the default shop; values of other shops stay as they are.
+        $valueModel = null;
+        foreach ($element->getValues() as $existingValue) {
+            if ($existingValue->getShop() !== null && $existingValue->getShop()->getId() === $shop->getId()) {
+                $valueModel = $existingValue;
+                break;
+            }
         }
-        $modelManager->flush();
 
-        $values = [];
         // Do not save default value
-        if ($value !== $element->getValue()) {
+        if ($value === $element->getValue()) {
+            if ($valueModel !== null) {
+                $element->getValues()->removeElement($valueModel);
+                $modelManager->remove($valueModel);
+            }
+        } elseif ($valueModel !== null) {
+            $valueModel->setValue($value);
+        } else {
             $valueModel = new Shopware\Models\Config\Value();
             $valueModel->setElement($element);
             $valueModel->setShop($shop);
             $valueModel->setValue($value);
-            $values[$shop->getId()] = $valueModel;
+            $element->getValues()->add($valueModel);
+            $modelManager->persist($valueModel);
         }
 
-        $element->setValues(new ArrayCollection($values));
         $modelManager->flush();
     }
 
@@ -399,14 +407,15 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
             return $defaultValue;
         }
 
-        $values = $element->getValues();
-        if ($values->count() === 0 || empty($values[0])) {
-            return $element->getValue();
+        // like saveConfig(): only the value of the default shop
+        $defaultShop = $this->container->get(ModelManager::class)->getRepository(Shop::class)->getActiveDefault();
+        foreach ($element->getValues() as $value) {
+            if ($value->getShop() !== null && $value->getShop()->getId() === $defaultShop?->getId()) {
+                return $value->getValue();
+            }
         }
 
-        $firstValue = $values[0];
-
-        return $firstValue->getValue();
+        return $element->getValue();
     }
 
     /**
@@ -552,6 +561,9 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
 
     protected function initAcl()
     {
+        $this->addAclPermissions('read', ['getProductiveMode', 'getShops', 'getConfig', 'getActiveShops', 'getHttpURLs']);
+        $this->addAclPermissions('update', ['toggleProductiveMode', 'saveConfig', 'fixCategories', 'prepareTree', 'buildSitemapCache']);
+        $this->addAclPermissionAnyOf([['performance', 'update'], ['performance', 'clear']], ['warmUpCache']);
     }
 
     /**
@@ -724,6 +736,25 @@ class Shopware_Controllers_Backend_Performance extends Shopware_Controllers_Back
             'HttpCache:admin' => $this->readConfig('HttpCache:admin'),
             'HttpCache:proxy' => $this->readConfig('HttpCache:proxy'),
         ];
+    }
+
+    /**
+     * Settings of this module only, see prepareConfigData().
+     *
+     * @param array<string, array<string, mixed>> $data
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function filterKnownConfig(array $data): array
+    {
+        $known = $this->prepareConfigData();
+        $known['seo']['routerlastupdate'] = null;
+
+        foreach ($data as $group => $values) {
+            $data[$group] = array_intersect_key($values, $known[$group] ?? []);
+        }
+
+        return $data;
     }
 
     private function activeHttpCache(Plugin $httpCache): void

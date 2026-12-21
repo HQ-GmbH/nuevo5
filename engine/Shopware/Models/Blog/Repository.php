@@ -413,8 +413,7 @@ class Repository extends ModelRepository
         }
 
         if (!empty($filter) && $filter[0]['property'] === 'filter' && !empty($filter[0]['value'])) {
-            $builder->andWhere('blog.title LIKE ?1')
-                    ->orWhere('blog.views LIKE ?1')
+            $builder->andWhere('blog.title LIKE ?1 OR blog.views LIKE ?1')
                     ->setParameter(1, '%' . $filter[0]['value'] . '%');
         }
 
@@ -572,8 +571,7 @@ class Repository extends ModelRepository
                 ->setParameter(1, $blogId);
 
         if (!empty($filter) && $filter[0]['property'] == 'filter' && !empty($filter[0]['value'])) {
-            $builder->andWhere('comment.headline LIKE ?2')
-                    ->orWhere('comment.name LIKE ?2')
+            $builder->andWhere('comment.headline LIKE ?2 OR comment.name LIKE ?2')
                     ->setParameter(2, '%' . $filter[0]['value'] . '%');
         }
 

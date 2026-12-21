@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\MailBundle\DependencyInjection\EventListener;
@@ -39,6 +42,11 @@ class MailLogCleanupCronSubscriber implements SubscriberInterface
     private $logRepository;
 
     /**
+     * @var EntityManagerInterface
+     */
+    private $entityManager;
+
+    /**
      * @var int
      */
     private $maximumAgeInDays;
@@ -47,6 +55,7 @@ class MailLogCleanupCronSubscriber implements SubscriberInterface
     {
         $logRepo = $entityManager->getRepository(Log::class);
         $this->logRepository = $logRepo;
+        $this->entityManager = $entityManager;
         $this->maximumAgeInDays = $maximumAgeInDays > 0 ? $maximumAgeInDays : 0;
     }
 
@@ -66,5 +75,12 @@ class MailLogCleanupCronSubscriber implements SubscriberInterface
         $maximumAgeInterval = new DateInterval(sprintf('P%dD', $this->maximumAgeInDays));
 
         $this->logRepository->deleteByDate(null, $now->sub($maximumAgeInterval));
+
+        // An address belongs to all mails sent to it, it is removed with the last one.
+        $this->entityManager->getConnection()->executeStatement(
+            'DELETE contact FROM s_mail_log_contact AS contact
+             LEFT JOIN s_mail_log_recipient AS recipient ON recipient.contact_id = contact.id
+             WHERE recipient.contact_id IS NULL'
+        );
     }
 }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Controllers\Backend;
@@ -269,6 +272,24 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
         }
 
         return $plugin;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('pluginmanager');
+        $this->addAclPermissions('install', [
+            'installPlugin',
+            'uninstallPlugin',
+            'secureUninstallPlugin',
+            'deletePlugin',
+            'activatePlugin',
+            'deactivatePlugin',
+        ]);
+        $this->addAclPermissions('update', ['update']);
+        $this->addAclPermissions('upload', ['upload']);
     }
 
     /**

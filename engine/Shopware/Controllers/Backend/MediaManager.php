@@ -325,6 +325,8 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         $params = $this->Request()->getParams();
         if (!isset($params['id']) || empty($params['id'])) {
             $this->View()->assign(['success' => false, 'message' => 'No valid media Id']);
+
+            return;
         }
 
         $id = $params['id'];
@@ -471,6 +473,8 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
      */
     public function saveAlbumAction()
     {
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
+
         $data = $this->Request()->getParams();
         $album = null;
 
@@ -660,8 +664,11 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         // Upload
         $this->addAclPermission('upload', 'upload', 'Insufficient Permissions');
         // Create
-        $this->addAclPermission('saveAlbum', 'create', 'Insufficient Permissions');
-        $this->addAclPermission('saveMedia', 'create', 'Insufficient Permissions');
+        // creating or changing an album, see saveAlbumAction() for the exact right
+        $this->addAclPermissionAnyOf([['mediamanager', 'create'], ['mediamanager', 'update']], ['saveAlbum']);
+        $this->addAclPermissions('read', ['download', 'getMedia', 'getMediaUrls']);
+        $this->addAclPermissions('update', ['saveMedia', 'createThumbnails', 'singleReplace']);
+        $this->addAclPermissions('delete', ['emptyTrash']);
     }
 
     /**

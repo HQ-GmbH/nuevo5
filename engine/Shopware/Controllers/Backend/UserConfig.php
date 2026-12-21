@@ -58,4 +58,13 @@ class Shopware_Controllers_Backend_UserConfig extends Shopware_Controllers_Backe
 
         $this->View()->assign('success', true);
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // Only settings of the current user
+        $this->allowForSignedInUsers(['get', 'save']);
+    }
 }

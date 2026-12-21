@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
@@ -230,12 +233,14 @@ class Shopware_Controllers_Backend_Attributes extends Shopware_Controllers_Backe
         ]);
     }
 
-    protected function addAclPermission($action, $privilege, $errorMessage = '')
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
     {
-        $this->addAclPermission('create', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('update', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('delete', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('generateModels', 'update', 'Insufficient Permissions');
-        $this->addAclPermission('resetData', 'update', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['getTables', 'getTypes', 'getEntities', 'columnNameExists']);
+        $this->addAclPermissions('update', ['create', 'update', 'delete', 'generateModels', 'resetData']);
+        // The settings of the filters show the type of an attribute.
+        $this->addAclPermissionAnyOf([['attributes', 'read'], ['config', 'read']], ['getColumn']);
     }
 }

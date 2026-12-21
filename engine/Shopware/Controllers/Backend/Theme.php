@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Filesystem\ZipEntries;
 use Nuevo5\Components\Theme\ContrastCheck;
 use Shopware\Bundle\PluginInstallerBundle\Service\ZipUtils;
 use Shopware\Components\CSRFWhitelistAware;
@@ -169,6 +170,11 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
             throw new Exception('Each theme requires a defined readable name!');
         }
 
+        // The name is used for the directory and the PHP namespace of the theme.
+        if (!\is_string($template) || preg_match('/^[A-Za-z]\w*$/D', $template) !== 1) {
+            throw new Exception('The source code name may only contain letters, digits and underscores');
+        }
+
         if ($this->getRepository()->findOneByTemplate($template)) {
             throw new Exception('A theme with that name already exists');
         }
@@ -308,23 +314,25 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
     protected function initAcl()
     {
         // read
-        $this->addAclPermission('assign', 'read', 'Insufficient Permissions');
         $this->addAclPermission('list', 'read', 'Insufficient Permissions');
 
         // preview
         $this->addAclPermission('preview', 'preview', 'Insufficient Permissions');
+        $this->addAclPermission('resetPreviewSession', 'preview', 'Insufficient Permissions');
 
         // changeTheme
         $this->addAclPermission('assign', 'changeTheme', 'Insufficient Permissions');
 
         // createTheme
         $this->addAclPermission('create', 'createTheme', 'Insufficient Permissions');
+        $this->addAclPermission('delete', 'createTheme', 'Insufficient Permissions');
 
         // uploadTheme
         $this->addAclPermission('upload', 'uploadTheme', 'Insufficient Permissions');
 
         // configureTheme
         $this->addAclPermission('getConfigSets', 'configureTheme', 'Insufficient Permissions');
+        $this->addAclPermission('update', 'configureTheme', 'Insufficient Permissions');
 
         // configureSystem
         $this->addAclPermission('loadSettings', 'configureSystem', 'Insufficient Permissions');
@@ -421,8 +429,16 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
     private function unzip(UploadedFile $file, string $targetDirectory): void
     {
         $filePath = $file->getPath() . DIRECTORY_SEPARATOR . $file->getFilename();
-        $zipUtils = ZipUtils::openZip($filePath);
-        $zipUtils->extractTo($targetDirectory);
+        $archive = ZipUtils::openZip($filePath);
+        // Themes are directories; loose files and metadata of the operating system are left out.
+        $entries = array_values(array_filter(
+            ZipEntries::names($archive),
+            static fn (string $name): bool => str_contains($name, '/') && !str_starts_with($name, '__MACOSX/')
+        ));
+        if ($entries === [] || !$archive->extractTo($targetDirectory, $entries)) {
+            throw new Exception('The zip file contains no theme');
+        }
+        $archive->close();
     }
 
     /**

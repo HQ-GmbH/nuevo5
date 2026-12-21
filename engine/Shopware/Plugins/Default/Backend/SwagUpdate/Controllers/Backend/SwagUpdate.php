@@ -373,6 +373,16 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
         );
     }
 
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermissions('read', ['changelog', 'requirements', 'plugins', 'isUpdateAllowed']);
+        $this->addAclPermissionAnyOf([['swagupdate', 'notification'], ['swagupdate', 'read']], ['popup']);
+        $this->addAclPermissions('update', ['startUpdate', 'download', 'unpack']);
+    }
+
     private function replaceRecoveryFiles(string $fileDir): void
     {
         $recoveryDir = $fileDir . '/recovery';

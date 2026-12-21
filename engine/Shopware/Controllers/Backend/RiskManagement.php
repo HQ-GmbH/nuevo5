@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Payment\RuleSet;
@@ -116,7 +119,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
                 foreach ($params as $values) {
                     $ruleModel = $this->get('models')->find(RuleSet::class, $values['id']);
 
-                    $ruleModel->fromArray($values);
+                    $ruleModel->fromArray($this->checkRuleNames($values));
 
                     $this->get('models')->persist($ruleModel);
                     $this->get('models')->flush();
@@ -126,7 +129,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
             } else {
                 $ruleModel = $this->get('models')->find(RuleSet::class, $params['id']);
 
-                $ruleModel->fromArray($params);
+                $ruleModel->fromArray($this->checkRuleNames($params));
 
                 $this->get('models')->persist($ruleModel);
                 $this->get('models')->flush();
@@ -150,7 +153,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
             $params = $this->Request()->getParams();
 
             $ruleModel = new RuleSet();
-            $ruleModel->fromArray($params);
+            $ruleModel->fromArray($this->checkRuleNames($params));
 
             $this->get('models')->persist($ruleModel);
             $this->get('models')->flush();
@@ -159,5 +162,25 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * The checkout calls the rule as a method "sRisk<name>", so a name consists of letters, digits and "_" only.
+     *
+     * @param array<array-key, mixed> $values
+     *
+     * @throws InvalidArgumentException
+     *
+     * @return array<array-key, mixed>
+     */
+    private function checkRuleNames(array $values): array
+    {
+        foreach (['rule1', 'rule2'] as $name) {
+            if (!empty($values[$name]) && (!\is_string($values[$name]) || preg_match('/^\w+$/D', $values[$name]) !== 1)) {
+                throw new InvalidArgumentException(sprintf('Invalid name in "%s"', $name));
+            }
+        }
+
+        return $values;
     }
 }

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -450,6 +453,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         // Create
         $this->addAclPermission('createCostsMatrixAction', 'create', $namespace->get('no_create_rights', 'Create access denied.'));
         $this->addAclPermission('createDispatchAction', 'create', $namespace->get('no_create_rights', 'Create access denied.'));
+        $this->addAclPermissions('read', ['getList']);
     }
 
     /**
@@ -460,6 +464,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         $params = $this->Request()->getParams();
         $dispatchModel = null;
         $id = (int) $this->Request()->get('id');
+        $this->denyUnlessMaySave($id > 0 ? $id : null);
         if ($id > 0) {
             $dispatchModel = $this->getRepository()->find($id);
         }

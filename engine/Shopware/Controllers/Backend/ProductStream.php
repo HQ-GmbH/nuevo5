@@ -310,6 +310,22 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermissions('read', ['list', 'detail', 'loadPreview', 'loadSelectedProducts', 'getAttributes', 'searchAssociation', 'reloadAssociation']);
+        $this->addAclPermissions('create', ['create']);
+        $this->addAclPermissions('delete', ['delete']);
+        $this->addAclPermissions('update', ['update', 'removeSelectedProduct', 'addSelectedProduct']);
+        // A new stream gets its products and attributes after it has been created.
+        $this->addAclPermissionAnyOf(
+            [['productstream', 'create'], ['productstream', 'update']],
+            ['copyStreamAttributes', 'copySelectedProducts']
+        );
+    }
+
+    /**
      * @throws ModelNotFoundException if the specified shop couldn't be found
      */
     private function createContext(int $shopId, int $currencyId, ?string $customerGroupKey = null): ShopContextInterface

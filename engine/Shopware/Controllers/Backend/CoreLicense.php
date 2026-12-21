@@ -174,6 +174,16 @@ class Shopware_Controllers_Backend_CoreLicense extends Shopware_Controllers_Back
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('config');
+        $this->addAclPermissions('read', ['loadSavedLicense']);
+        $this->addAclPermissions('update', ['checkLicense', 'uninstallLicense']);
+    }
+
+    /**
      * Returns the license string from a currently installed
      * core license, if present.
      *

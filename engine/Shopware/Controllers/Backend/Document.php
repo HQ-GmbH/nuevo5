@@ -34,6 +34,8 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
      */
     public function indexAction()
     {
+        $this->denyUnlessDocumentAllowed();
+
         $id = $this->Request()->id;
         $netto = $this->Request()->ust_free;
         if ($netto === 'false') {
@@ -77,7 +79,13 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
     public function duplicatePropertiesAction()
     {
         $this->View()->setTemplate();
-        $id = $this->Request()->id;
+        $this->denyUnlessAnyAllowed([['config', 'update']]);
+        $id = (int) $this->Request()->id;
+
+        // Without a source the boxes of all other types would only be removed.
+        if (!Shopware()->Db()->fetchOne('SELECT 1 FROM s_core_documents_box WHERE documentID = ? LIMIT 1', [$id])) {
+            return;
+        }
 
         // Update statement
         $getDocumentTypes = Shopware()->Db()->fetchAll(
@@ -104,8 +112,47 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
      */
     public function getWhitelistedCSRFActions()
     {
-        return [
-            'index',
-        ];
+        // Only the preview is opened as a link, it changes nothing.
+        return $this->isPreview() ? ['index'] : [];
+    }
+
+    private function isPreview(): bool
+    {
+        return (bool) $this->Request()->getParam('preview');
+    }
+
+    /**
+     * The preview of the document settings uses sample data, other documents belong to an order. Without preview the
+     * document is stored for the order.
+     */
+    private function denyUnlessDocumentAllowed(): void
+    {
+        if (!$this->isPreview()) {
+            $this->denyUnlessAnyAllowed([['order', 'update']]);
+        } elseif ($this->Request()->getParam('sampleData')) {
+            $this->denyUnlessAnyAllowed([['config', 'read'], ['order', 'read']]);
+        } else {
+            $this->denyUnlessAnyAllowed([['order', 'read']]);
+        }
+    }
+
+    /**
+     * @param list<array{string, string}> $rights pairs of resource and privilege, one of them is enough
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function denyUnlessAnyAllowed(array $rights): void
+    {
+        $auth = Shopware()->Plugins()->Backend()->Auth();
+        if (!$auth->shouldAuth()) {
+            return;
+        }
+        foreach ($rights as [$resource, $privilege]) {
+            if ($auth->isAllowed(['resource' => $resource, 'privilege' => $privilege])) {
+                return;
+            }
+        }
+
+        throw new Enlight_Controller_Exception('Permission denied', 401);
     }
 }

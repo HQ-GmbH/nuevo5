@@ -75,6 +75,15 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
 
         $result = $builder->getQuery()->getArrayResult();
 
+        if (!empty($result) && $result[0]['status'] !== Status::ORDER_STATE_CANCELLED) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->translateMessage('errorMessage/noCanceledOrder', 'This order has not been canceled.'),
+            ]);
+
+            return;
+        }
+
         // Check required fields
         if (empty($result) || $result[0]['customer'] === null || $result[0]['customer']['defaultBillingAddress'] === null) {
             $this->View()->assign([
@@ -317,7 +326,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         }
 
         $template = $this->Request()->getParam('template');
-        if (!$template) {
+        if (!\in_array($template, ['sCANCELEDQUESTION', 'sCANCELEDVOUCHER'], true)) {
             $this->View()->assign([
                 'success' => false,
                 'message' => $this->translateMessage('errorMessage/noTemplate', 'No template passed.'),
@@ -356,6 +365,21 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             return;
         }
 
+        // The mail goes to the customer of the canceled order.
+        $orderModel = $this->get('models')->find(Order::class, (int) $orderId);
+        $customer = $orderModel instanceof Order && $orderModel->getOrderStatus()->getId() === Status::ORDER_STATE_CANCELLED
+            ? $orderModel->getCustomer()
+            : null;
+        if (!$customer instanceof Customer || $customer->getId() !== (int) $customerId) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->translateMessage('errorMessage/noCustomerData', 'Could not get required customer data.'),
+            ]);
+
+            return;
+        }
+        $mailTo = $customer->getEmail();
+
         $code = null;
         // Set the template depending on the voucherId. -1 is a special ID, which defines the 'Ask for Reason' question.
         if ($template === 'sCANCELEDQUESTION') {
@@ -386,12 +410,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         }
 
         // Find the shop matching the order
-        $orderModel = $this->get('models')->find(Order::class, $orderId);
-        if (!$orderModel instanceof Order) {
-            $shop = $this->get('models')->getRepository(Shop::class)->getActiveDefault();
-        } else {
-            $shop = $orderModel->getLanguageSubShop();
-        }
+        $shop = $orderModel->getLanguageSubShop();
 
         $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
 
@@ -400,11 +419,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             $mail = Shopware()->TemplateMail()->createMail($template, $context, $shop);
             $mail->addTo($mailTo);
 
-            if ($orderModel !== null) {
-                $mail->setAssociation(LogEntryBuilder::ORDER_ASSOCIATION, $orderModel);
-            } else {
-                $mail->setAssociation(LogEntryBuilder::ORDER_ID_ASSOCIATION, $orderId);
-            }
+            $mail->setAssociation(LogEntryBuilder::ORDER_ASSOCIATION, $orderModel);
 
             $mail->send();
         } catch (Exception $e) {
@@ -752,6 +767,11 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
 
         // Delete
         $this->addAclPermission('deleteOrder', 'delete', 'Insufficient Permissions');
+
+        $this->addAclPermissions('read', ['getViewports', 'getVoucher']);
+        $this->addAclPermissions('update', ['sendCanceledQuestionMail']);
+        // The order module offers the conversion as well.
+        $this->addAclPermissionAnyOf([['canceledorder', 'update'], ['order', 'update']], ['convertOrder']);
     }
 
     /**

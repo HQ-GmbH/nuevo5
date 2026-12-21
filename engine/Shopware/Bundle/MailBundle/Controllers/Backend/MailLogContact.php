@@ -68,6 +68,7 @@ class MailLogContact extends Shopware_Controllers_Backend_Application
      */
     protected function initAcl(): void
     {
+        $this->setAclResourceName('maillog');
         $this->addAclPermission('index', 'read', 'Insufficient permissions');
         $this->addAclPermission('load', 'read', 'Insufficient permissions');
         $this->addAclPermission('list', 'read', 'Insufficient permissions');

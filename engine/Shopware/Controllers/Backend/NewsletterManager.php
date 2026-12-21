@@ -761,6 +761,8 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $this->addAclPermission('deleteRecipientGroup', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('deleteRecipient', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('deleteSender', 'delete', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['getGroups', 'listSender']);
+        $this->addAclPermissions('write', ['createRecipient', 'updateNewsletter', 'createNewsletterGroup', 'releaseNewsletter']);
     }
 
     /**

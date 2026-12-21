@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
@@ -144,10 +147,24 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         $params = $this->Request()->getParams();
 
         $feedId = $params['id'];
+        $this->denyUnlessMaySave($feedId);
+        // Same rule as in the form: the file is created in a public directory
+        if (preg_match('/\.(php|phtml|phar|htaccess)/i', basename((string) ($params['fileName'] ?? ''))) === 1) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->get('snippets')->getNamespace('backend/product_feed/view/feed')->get('invalid_filename', 'Invalid file name'),
+            ]);
+
+            return;
+        }
         if (!empty($feedId)) {
             // Edit Product Feed
-            /** @var ProductFeed $productFeed */
             $productFeed = $this->get('models')->getRepository(ProductFeed::class)->find($feedId);
+            if (!$productFeed instanceof ProductFeed) {
+                $this->View()->assign(['success' => false, 'message' => 'Product feed not found']);
+
+                return;
+            }
             // Clear all previous associations
             $productFeed->getCategories()->clear();
             $productFeed->getSuppliers()->clear();
@@ -172,8 +189,13 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
             $params['languageId'] = null;
         }
 
-        if (!$this->_isAllowed('sqli') && !empty($params['ownFilter'])) {
+        // Without the right the filter stays as it is
+        if (!$this->_isAllowed('sqli', 'productfeed')) {
             unset($params['ownFilter']);
+        }
+        // The hash is part of the name of the exported file
+        if (isset($params['hash']) && preg_match('/^\w+$/D', (string) $params['hash']) !== 1) {
+            unset($params['hash']);
         }
 
         // Save data of the category tree
@@ -283,6 +305,8 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
          * Permission to delete the feed
          */
         $this->addAclPermission('deleteFeedAction', 'delete', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['getSuppliers', 'getShops', 'getArticles']);
+        $this->addAclPermissionAnyOf([['productfeed', 'create'], ['productfeed', 'update']], ['saveFeed']);
     }
 
     /**

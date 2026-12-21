@@ -29,6 +29,7 @@ namespace Shopware\Bundle\AttributeBundle\Repository\Searcher;
 
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Components\Model\ModelEntity;
@@ -116,7 +117,10 @@ class GenericSearcher implements SearcherInterface
 
         return array_map(function ($field) {
             return 'entity.' . $field;
-        }, $classMetaData->fieldNames);
+        }, array_filter(
+            $classMetaData->fieldNames,
+            fn (string $field): bool => !EntityAccess::isProtectedField((string) $this->entity, $field)
+        ));
     }
 
     /**

@@ -30,6 +30,9 @@ namespace Shopware\Components\Emotion;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
+use Nuevo5\Components\Filesystem\ZipEntries;
+use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
+use RuntimeException;
 use Shopware\Components\Api\Resource\EmotionPreset;
 use Shopware\Components\Emotion\Exception\EmotionImportException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -65,7 +68,7 @@ class EmotionImporter implements EmotionImporterInterface
      */
     public function import($filePath)
     {
-        $extractPath = \dirname($filePath) . '/' . pathinfo($filePath, PATHINFO_FILENAME);
+        $extractPath = $this->getExtractPath($filePath);
         $emotionData = $this->extractEmotionArchive($filePath, $extractPath);
 
         if (!$emotionData['presetData']) {
@@ -101,9 +104,8 @@ class EmotionImporter implements EmotionImporterInterface
      */
     public function cleanupImport($filePath, $presetId = null)
     {
-        $extractPath = \dirname($filePath) . '/' . basename($filePath);
-
-        $this->filesystem->remove($extractPath);
+        // The archive itself is already removed after extracting, but not if the import failed before.
+        $this->filesystem->remove([$filePath, $this->getExtractPath($filePath)]);
 
         if ($presetId) {
             $this->presetResource->delete($presetId);
@@ -128,6 +130,12 @@ class EmotionImporter implements EmotionImporterInterface
 
         if ($zip->locateName('emotion.json') === false) {
             throw new EmotionImportException(sprintf('Missing emotion.json in %s!', $filePath));
+        }
+
+        try {
+            ZipEntries::names($zip);
+        } catch (RuntimeException $e) {
+            throw new EmotionImportException($e->getMessage());
         }
 
         if ($zip->extractTo($extractPath) !== true) {
@@ -182,17 +190,31 @@ class EmotionImporter implements EmotionImporterInterface
     }
 
     /**
+     * Assets are files of the archive, named by their relative path. Others (e.g. a file that was missing at the
+     * export) are left out, the element keeps its value.
+     *
      * @param string $extractPath
      */
     private function setFilePaths(ParameterBag $syncData, $extractPath)
     {
-        $assets = $syncData->get('assets', []);
+        $assets = (array) $syncData->get('assets', []);
 
-        foreach ($assets as $key => &$path) {
-            $path = 'file://' . $extractPath . '/' . $path;
+        foreach ($assets as $key => $path) {
+            if (!\is_string($path) || SafeZipExtractor::safeName($path) === null) {
+                unset($assets[$key]);
+                continue;
+            }
+            $assets[$key] = 'file://' . $extractPath . '/' . $path;
         }
-        unset($path);
 
         $syncData->set('assets', $assets);
+    }
+
+    /**
+     * @param string $filePath
+     */
+    private function getExtractPath($filePath): string
+    {
+        return \dirname($filePath) . '/' . pathinfo($filePath, PATHINFO_FILENAME);
     }
 }

@@ -378,12 +378,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      */
     public function importAction()
     {
-        $filePath = sprintf(
-            '%s%s%s',
-            sys_get_temp_dir(),
-            DIRECTORY_SEPARATOR,
-            basename($this->Request()->get('filePath'))
-        );
+        $filePath = $this->getUploadPath((string) $this->Request()->get('filePath'));
 
         $preset = $this->container->get('shopware.emotion.emotion_importer')->import($filePath);
 
@@ -412,12 +407,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
                 throw new InvalidArgumentException('File path can not be empty', 1);
             }
 
-            $filePath = sprintf(
-                '%s%s%s',
-                sys_get_temp_dir(),
-                DIRECTORY_SEPARATOR,
-                basename($filePath)
-            );
+            $filePath = $this->getUploadPath($filePath);
 
             $this->container->get('shopware.emotion.emotion_importer')->cleanupImport($filePath, $presetId);
 
@@ -512,6 +502,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      */
     public function saveAction()
     {
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
+
         try {
             $data = $this->Request()->getParams();
 
@@ -771,6 +763,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      */
     public function createTemplateAction()
     {
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
+
         $this->View()->assign(
             $this->saveTemplate(
                 $this->Request()->getParams()
@@ -789,6 +783,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      */
     public function updateTemplateAction()
     {
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
+
         $this->View()->assign(
             $this->saveTemplate(
                 $this->Request()->getParams()
@@ -868,13 +864,21 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         $this->addAclPermission('delete', 'delete', 'Insufficient permissions');
 
-        $this->addAclPermission('save', 'save', 'Insufficient permissions');
-        $this->addAclPermission('updateStatusAndPosition', 'save', 'Insufficient permissions');
-        $this->addAclPermission('upload', 'save', 'Insufficient permissions');
-        $this->addAclPermission('import', 'save', 'Insufficient permissions');
-        $this->addAclPermission('afterImport', 'save', 'Insufficient permissions');
+        // "save" creates or changes a shopping world, see saveAction() for the exact right.
+        $this->addAclPermissionAnyOf(
+            [['emotion', 'create'], ['emotion', 'update']],
+            ['save', 'savePreview', 'importTranslations']
+        );
+        $this->addAclPermission('updateStatusAndPosition', 'update', 'Insufficient permissions');
+        $this->addAclPermission('upload', 'create', 'Insufficient permissions');
+        $this->addAclPermission('import', 'create', 'Insufficient permissions');
+        $this->addAclPermission('afterImport', 'create', 'Insufficient permissions');
 
         $this->addAclPermission('duplicate', 'create', 'Insufficient permissions');
+        $this->addAclPermissions('read', ['getMasterLandingPages', 'export', 'getTemplates']);
+        $this->addAclPermissions('create', ['createTemplate', 'duplicateTemplate']);
+        $this->addAclPermissions('update', ['updateTemplate']);
+        $this->addAclPermissions('delete', ['deleteTemplate', 'deleteManyTemplates']);
     }
 
     /**
@@ -1245,7 +1249,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             foreach ($data['shops'] as $shop) {
                 $subShop = $this->get('models')->find(Shop::class, $shop['id']);
 
-                if ($shop !== null) {
+                if ($subShop !== null) {
                     $shops->add($subShop);
                 }
             }
@@ -1578,6 +1582,19 @@ EOD;
             $module->baseSetup();
             $module->sCreateRewriteTableForSingleCampaign($translator, $shop->getId(), $fallbackShopId, $emotionData, $routerCampaignTemplate);
         }
+    }
+
+    /**
+     * Path of a file stored by uploadAction().
+     */
+    private function getUploadPath(string $fileName): string
+    {
+        $fileName = basename($fileName);
+        if (preg_match('/^[A-Za-z0-9]{32}\.zip$/D', $fileName) !== 1) {
+            throw new InvalidArgumentException('Invalid file path');
+        }
+
+        return sys_get_temp_dir() . DIRECTORY_SEPARATOR . $fileName;
     }
 
     private function getSeoUrlFromRouter(int $emotionId, int $shopId): ?string

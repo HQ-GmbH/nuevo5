@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\AttributeBundle\Repository\ProductRepository;
@@ -66,9 +69,12 @@ class Shopware_Controllers_Backend_ArticleList extends Shopware_Controllers_Back
         $this->addAclPermission('batchAction', 'doMultiEdit', 'Insufficient Permissions');
         $this->addAclPermission('getGrammarAction', 'read', 'Insufficient Permissions');
         $this->addAclPermission('getValuesAction', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('saveFilterAction', 'editFilters', 'Insufficient Permissions');
+        // creating or changing a filter, see saveFilterAction() for the exact right
+        $this->addAclPermissionAnyOf([['articlelist', 'createFilters'], ['articlelist', 'editFilters']], ['saveFilter']);
         $this->addAclPermission('deleteFilterAction', 'deleteFilters', 'Insufficient Permissions');
         $this->addAclPermission('createQueueAction', 'doMultiEdit', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['columnConfig', 'list', 'filter', 'getFilter']);
+        $this->addAclPermissions('delete', ['deleteProduct'], 'article');
     }
 
     /**
@@ -444,6 +450,8 @@ class Shopware_Controllers_Backend_ArticleList extends Shopware_Controllers_Back
     {
         $data = $this->Request()->getParams();
         $id = \is_null($this->Request()->getParam('id')) ? null : (int) $this->Request()->getParam('id');
+
+        $this->denyUnlessAllowed(empty($id) ? 'createFilters' : 'editFilters', 'articlelist');
 
         $filter = null;
         if (\is_int($id)) {

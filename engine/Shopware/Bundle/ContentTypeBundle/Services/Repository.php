@@ -27,7 +27,9 @@
 
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Query\Expression\CompositeExpression;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Exception;
 use Shopware\Bundle\ContentTypeBundle\Field\CheckboxField;
@@ -41,6 +43,8 @@ use Shopware_Components_Translation;
 
 class Repository implements RepositoryInterface
 {
+    private const EXPRESSIONS = ['=', '!=', '<>', '<', '<=', '>', '>=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'IS NULL', 'IS NOT NULL'];
+
     /**
      * @var Connection
      */
@@ -150,12 +154,15 @@ class Repository implements RepositoryInterface
 
         if (!empty($sort)) {
             foreach ($sort as $item) {
-                if ($item['property'] === 'RANDOM') {
+                if (($item['property'] ?? null) === 'RANDOM') {
                     $query->addOrderBy('RAND()');
                     continue;
                 }
 
-                $query->addOrderBy($item['property'], $item['direction']);
+                $query->addOrderBy(
+                    $this->getColumn($item['property'] ?? null),
+                    strtoupper((string) ($item['direction'] ?? '')) === 'DESC' ? 'DESC' : 'ASC'
+                );
             }
         }
 
@@ -165,15 +172,21 @@ class Repository implements RepositoryInterface
                 if ($item['property'] === 'search') {
                     $query->setParameter('search', '%' . $item['value'] . '%');
 
+                    $searchConditions = [];
                     foreach ($this->type->getFields() as $field) {
                         if (!$field->isSearchAble()) {
                             continue;
                         }
 
-                        $query->orWhere(sprintf('`%s` LIKE :search', $field->getName()));
+                        $searchConditions[] = sprintf('`%s` LIKE :search', $field->getName());
+                    }
+
+                    if ($searchConditions !== []) {
+                        $query->andWhere(CompositeExpression::or(...$searchConditions));
                     }
                 } else {
-                    $where = $item['value'];
+                    $where = $item['value'] ?? null;
+                    $column = $this->getColumn($item['property'] ?? null);
                     $expression = null;
 
                     if ($item['property'] === 'id') {
@@ -181,7 +194,10 @@ class Repository implements RepositoryInterface
                     }
 
                     if (isset($item['expression'])) {
-                        $expression = $item['expression'];
+                        $expression = strtoupper(trim((string) $item['expression']));
+                        if (!\in_array($expression, self::EXPRESSIONS, true)) {
+                            throw new CustomValidationException(sprintf('Invalid expression for the filter of field %s', $column));
+                        }
                     }
 
                     if ($expression === null) {
@@ -202,18 +218,22 @@ class Repository implements RepositoryInterface
                         }
                     }
 
-                    if ($where === null) {
+                    if ($where === null && $expression !== 'IS NOT NULL') {
                         $expression = 'IS NULL';
                     }
 
-                    $cond = '`' . $item['property'] . '` ' . $expression;
-
-                    if ($where) {
-                        if ($expression === 'IN') {
-                            $cond = $query->expr()->in('`' . $item['property'] . '`', $where);
-                        } else {
-                            $cond .= ' ' . $query->createNamedParameter($where);
-                        }
+                    if (\in_array($expression, ['IS NULL', 'IS NOT NULL'], true)) {
+                        $cond = $column . ' ' . $expression;
+                    } elseif (\is_array($where) || \in_array($expression, ['IN', 'NOT IN'], true)) {
+                        $values = array_values(array_filter((array) $where, '\is_scalar'));
+                        $cond = sprintf(
+                            '%s %s (%s)',
+                            $column,
+                            \in_array($expression, ['NOT IN', '!=', '<>', 'NOT LIKE'], true) ? 'NOT IN' : 'IN',
+                            $query->createNamedParameter($values === [] ? [null] : $values, ArrayParameterType::STRING)
+                        );
+                    } else {
+                        $cond = $column . ' ' . $expression . ' ' . $query->createNamedParameter($where);
                     }
 
                     if (isset($item['operator'])) {
@@ -226,10 +246,10 @@ class Repository implements RepositoryInterface
         }
 
         // Sorting result by given ids
-        if ($idSearch && \count($filters) === 1) {
+        if ($idSearch && \count((array) $filters) === 1) {
             $idSearch = array_map('intval', $idSearch);
 
-            $orderBy = sprintf('FIELD(id, %s)', implode(',', $idSearch));
+            $orderBy = sprintf('FIELD(`entity`.`id`, %s)', implode(',', $idSearch));
 
             $query->addOrderBy($orderBy);
         }
@@ -280,6 +300,26 @@ class Repository implements RepositoryInterface
         }
 
         return $fields;
+    }
+
+    /**
+     * Quoted column of a field of the type.
+     *
+     * @throws CustomValidationException if the type has no such field
+     */
+    private function getColumn(mixed $property): string
+    {
+        $name = \is_string($property) ? (string) preg_replace('/^entity\./', '', $property) : '';
+        $names = ['id', 'created_at', 'updated_at'];
+        foreach ($this->type->getFields() as $field) {
+            $names[] = $field->getName();
+        }
+
+        if (!\in_array($name, $names, true)) {
+            throw new CustomValidationException('Unknown field for sorting or filtering');
+        }
+
+        return '`entity`.`' . $name . '`';
     }
 
     private function validateFields(array $data): void

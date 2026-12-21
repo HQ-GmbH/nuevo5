@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\OptimisticLockException;
@@ -291,17 +294,16 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
     public function changeFieldPositionAction()
     {
         $data = $this->Request()->getParam('data');
-        $positions = json_decode($data);
+        $positions = (array) json_decode((string) $data, true);
 
-        $qb = $this->getManager()->createQueryBuilder();
-        $qb->update(Field::class, 'field')
-            ->andWhere('field.id = :fieldId');
+        $query = $this->getManager()->createQueryBuilder()
+            ->update(Field::class, 'field')
+            ->set('field.position', ':position')
+            ->andWhere('field.id = :fieldId')
+            ->getQuery();
 
-        foreach ($positions as $position => $fieldid) {
-            $qb->set('field.position', $position)
-                ->setParameter('fieldId', $fieldid)
-                ->getQuery()
-                ->execute();
+        foreach ($positions as $position => $fieldId) {
+            $query->execute(['position' => (int) $position, 'fieldId' => (int) $fieldId]);
         }
 
         $this->View()->assign(['success' => true]);

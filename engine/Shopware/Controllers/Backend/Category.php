@@ -544,6 +544,7 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
 
         $params = $this->Request()->getParams();
         $categoryId = (int) $params['id'];
+        $this->denyUnlessMaySave($categoryId);
 
         $repo = $this->em->getRepository(Category::class);
 
@@ -821,6 +822,25 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
 
         // Create
         $this->addAclPermission('createDetail', 'create', 'Insufficient Permissions');
+        $this->addAclPermissions('read', [
+            'getArticles',
+            'getCategoryArticles',
+            'getCustomerGroups',
+            'getCategoryTreeCount',
+            'getRebuildCategoryPathCount',
+            'getRemoveOldAssignmentsCount',
+            'getRebuildAssignmentsCount',
+        ]);
+        $this->addAclPermissions('update', [
+            'addCategoryArticles',
+            'removeCategoryArticles',
+            'moveTreeItem',
+            'saveNewChildPositions',
+            'rebuildCategoryPath',
+            'removeOldAssignments',
+            'rebuildAssignments',
+        ]);
+        $this->addAclPermissions('create', ['duplicateCategory']);
     }
 
     /**

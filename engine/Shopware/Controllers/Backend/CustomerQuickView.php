@@ -45,46 +45,11 @@ class Shopware_Controllers_Backend_CustomerQuickView extends Shopware_Controller
     /**
      * {@inheritdoc}
      */
-    public function deleteAction()
-    {
-        if (!$this->_isAllowed('delete', 'customer')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to delete a customer.', 401);
-        }
-        parent::deleteAction();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
     public function save($data)
     {
-        if (!$this->_isAllowed('save', 'customer')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to update a customer.', 401);
-        }
+        $this->denyUnlessMaySave($data['id'] ?? null, 'customer');
 
         return parent::save($data);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function detailAction()
-    {
-        if (!$this->_isAllowed('detail', 'customer')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to delete a customer.', 401);
-        }
-        parent::detailAction();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function listAction()
-    {
-        if (!$this->_isAllowed('read', 'customer')) {
-            throw new Enlight_Controller_Exception('You do not have sufficient rights to view the list of customers.', 401);
-        }
-        parent::listAction();
     }
 
     /**
@@ -223,6 +188,19 @@ class Shopware_Controllers_Backend_CustomerQuickView extends Shopware_Controller
         ]);
 
         return $fields;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('customer');
+        $this->addAclPermissions('read', ['list', 'searchAssociation', 'reloadAssociation']);
+        $this->addAclPermissions('detail', ['detail']);
+        $this->addAclPermissions('create', ['create']);
+        $this->addAclPermissions('update', ['update']);
+        $this->addAclPermissions('delete', ['delete']);
     }
 
     private function fetchAttributes(array $ids): array

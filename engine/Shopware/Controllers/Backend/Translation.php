@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Models\Shop\Shop;
 
 class Shopware_Controllers_Backend_Translation extends Shopware_Controllers_Backend_ExtJs
@@ -60,6 +64,8 @@ class Shopware_Controllers_Backend_Translation extends Shopware_Controllers_Back
      */
     public function readTranslationAction()
     {
+        $this->denyUnlessTranslationAllowed(false);
+
         $type = (string) $this->Request()->getParam('type');
         $merge = (bool) $this->Request()->getParam('merge');
         $key = (int) $this->Request()->getParam('key', 1);
@@ -77,6 +83,8 @@ class Shopware_Controllers_Backend_Translation extends Shopware_Controllers_Back
      */
     public function saveTranslationAction()
     {
+        $this->denyUnlessTranslationAllowed(true);
+
         $type = (string) $this->Request()->getParam('type');
         $merge = (bool) $this->Request()->getParam('merge');
         $key = (int) $this->Request()->getParam('key', 1);
@@ -104,5 +112,25 @@ class Shopware_Controllers_Backend_Translation extends Shopware_Controllers_Back
         }
 
         return $this->translation;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // The rights for reading and saving depend on the type, see denyUnlessTranslationAllowed().
+        $this->allowForSignedInUsers(['getLanguages', 'readTranslation', 'saveTranslation']);
+    }
+
+    /**
+     * Translations need the rights of the module the translated record belongs to.
+     */
+    private function denyUnlessTranslationAllowed(bool $write): void
+    {
+        $rights = EntityAccess::translationRights((string) $this->Request()->getParam('type'), $write);
+        if ($rights !== null) {
+            $this->denyUnlessAnyAllowed($rights);
+        }
     }
 }

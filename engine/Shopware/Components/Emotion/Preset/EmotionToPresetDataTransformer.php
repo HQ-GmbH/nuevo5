@@ -276,7 +276,7 @@ class EmotionToPresetDataTransformer implements EmotionToPresetDataTransformerIn
             ->leftJoin('translation', 's_core_shops', 'shop', 'translation.objectlanguage = shop.id')
             ->leftJoin('shop', 's_core_locales', 'locale', 'shop.locale_id = locale.id')
             ->where('translation.objecttype = "emotion" AND translation.objectkey = :emotionId')
-            ->orWhere('translation.objectkey IN (:ids)')
+            ->orWhere('translation.objecttype = "emotionElement" AND translation.objectkey IN (:ids)')
             ->setParameter('emotionId', $emotionId)
             ->setParameter('ids', $elementIds, ArrayParameterType::INTEGER)
             ->executeQuery()

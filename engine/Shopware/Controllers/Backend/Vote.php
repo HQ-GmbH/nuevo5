@@ -40,6 +40,8 @@ class Shopware_Controllers_Backend_Vote extends Shopware_Controllers_Backend_App
 
     public function save($data)
     {
+        $this->denyUnlessFieldsAllowed($data);
+
         if (!empty($data['answer']) && $data['answer_date'] == null) {
             $data['answerDate'] = new DateTime();
         }
@@ -120,6 +122,17 @@ class Shopware_Controllers_Backend_Vote extends Shopware_Controllers_Backend_App
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermissions('read', ['list', 'detail', 'searchAssociation', 'reloadAssociation']);
+        $this->addAclPermissions('delete', ['delete']);
+        // The right depends on the changed fields, see save().
+        $this->addAclPermissionAnyOf([['vote', 'accept'], ['vote', 'comment']], ['create', 'update']);
+    }
+
+    /**
      * @param array<int, int|string> $shopIds
      *
      * @return array<int, array<string, mixed>> indexed by id
@@ -137,5 +150,24 @@ class Shopware_Controllers_Backend_Vote extends Shopware_Controllers_Backend_App
         $query->setParameter('ids', $shopIds, ArrayParameterType::INTEGER);
 
         return $query->executeQuery()->fetchAllAssociativeIndexed();
+    }
+
+    /**
+     * Releasing a review needs the right "accept", answering it the right "comment".
+     *
+     * @param array<string, mixed> $data
+     */
+    private function denyUnlessFieldsAllowed(array $data): void
+    {
+        $vote = $this->getRepository()->find((int) ($data['id'] ?? 0));
+        $isActive = $vote instanceof Vote && (bool) $vote->getActive();
+        if (\array_key_exists('active', $data) && filter_var($data['active'], FILTER_VALIDATE_BOOLEAN) !== $isActive) {
+            $this->denyUnlessAllowed('accept', 'vote');
+        }
+
+        $answer = $vote instanceof Vote ? (string) $vote->getAnswer() : '';
+        if (\array_key_exists('answer', $data) && (string) $data['answer'] !== $answer) {
+            $this->denyUnlessAllowed('comment', 'vote');
+        }
     }
 }

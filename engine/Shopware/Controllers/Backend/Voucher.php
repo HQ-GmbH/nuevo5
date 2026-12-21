@@ -325,19 +325,14 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
     {
         $params = $this->Request()->getParams();
         $voucherId = empty($params['voucherID']) ? $params['id'] : $params['voucherID'];
+        $this->denyUnlessMaySave($voucherId);
         if (!empty($voucherId)) {
-            if (!$this->_isAllowed('update', 'voucher')) {
-                return;
-            }
             // edit voucher
             $voucher = $this->getVoucherRepository()->find($voucherId);
             if (!$voucher instanceof Voucher) {
                 throw new ModelNotFoundException(Voucher::class, $voucherId);
             }
         } else {
-            if (!$this->_isAllowed('create', 'voucher')) {
-                return;
-            }
             // new voucher
             $voucher = new Voucher();
         }
@@ -449,6 +444,8 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
          * permission to export individual voucher codes
          */
         $this->addAclPermission('exportVoucherCodeAction', 'export', 'Insufficient Permissions');
+        $this->addAclPermissionAnyOf([['voucher', 'create'], ['voucher', 'update']], ['saveVoucher']);
+        $this->addAclPermissions('read', ['getVoucherDetail', 'getTaxConfiguration', 'validateVoucherCode', 'validateOrderCode']);
     }
 
     /**

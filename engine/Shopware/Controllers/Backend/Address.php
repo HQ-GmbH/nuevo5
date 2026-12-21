@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -82,6 +85,8 @@ class Shopware_Controllers_Backend_Address extends Shopware_Controllers_Backend_
      */
     public function save($data)
     {
+        $this->denyUnlessAllowed('update');
+
         if (!empty($data['id'])) {
             $model = $this->getRepository()->find($data['id']);
         } else {
@@ -193,6 +198,20 @@ class Shopware_Controllers_Backend_Address extends Shopware_Controllers_Backend_
         $query = parent::getDetailQuery($id);
 
         return $this->addAssociations($query);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('customer');
+        $this->addAclPermissionAnyOf(
+            [['customer', 'read'], ['customer', 'detail']],
+            ['list', 'detail', 'searchAssociation', 'reloadAssociation']
+        );
+        // Addresses are part of the customer.
+        $this->addAclPermissions('update', ['create', 'update', 'delete', 'syncAttribute']);
     }
 
     private function addAssociations(QueryBuilder $query): QueryBuilder

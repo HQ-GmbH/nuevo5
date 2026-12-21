@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -96,8 +99,12 @@ class Shopware_Controllers_Frontend_Error extends Enlight_Controller_Action impl
             case 404:
                 $this->forward('pageNotFoundError');
                 break;
-            case 400:
             case 401:
+                // A signed-in backend user without the right: the backend must not take this for an expired session.
+                $isSignedIn = $this->Request()->getModuleName() === 'backend' && $this->get('auth')->hasIdentity();
+                $this->forward('genericError', null, null, ['code' => $isSignedIn ? 403 : 401]);
+                break;
+            case 400:
             case 413:
                 $this->forward('genericError', null, null, ['code' => $code]);
                 break;

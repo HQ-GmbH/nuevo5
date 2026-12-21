@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -335,6 +338,8 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
 
         if (!$this->Request()->getParam('value')) {
             $this->View()->assign(['success' => false, 'message' => 'Value not found']);
+
+            return;
         }
 
         $recipient = Shopware()->Config()->get('mail');
@@ -379,6 +384,8 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
 
         if (!($value = $this->Request()->getParam('value'))) {
             $this->View()->assign(['success' => false, 'message' => 'Value not found']);
+
+            return;
         }
 
         $compiler = new Shopware_Components_StringCompiler($this->View()->Engine());
@@ -648,6 +655,8 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
         $this->addAclPermission('addAttachment', 'update');
         $this->addAclPermission('removeAttachment', 'update');
         $this->addAclPermission('updateAttachment', 'update');
+        $this->addAclPermissions('read', ['validateName', 'getMailVariables']);
+        $this->addAclPermissions('update', ['sendTestmail', 'verifySmarty']);
     }
 
     /**

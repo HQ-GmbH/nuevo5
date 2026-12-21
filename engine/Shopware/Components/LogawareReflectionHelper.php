@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -62,6 +65,14 @@ class LogawareReflectionHelper
             $className = explode('|', $className);
             /** @var class-string<ConditionInterface|SortingInterface|FacetInterface> $className */
             $className = $className[0];
+
+            if (!is_a($className, ConditionInterface::class, true)
+                && !is_a($className, SortingInterface::class, true)
+                && !is_a($className, FacetInterface::class, true)
+            ) {
+                $this->logger->critical($errorSource . ': ' . sprintf('Class "%s" is no condition, sorting or facet', $className));
+                continue;
+            }
 
             try {
                 $classes[] = $this->reflector->createInstanceFromNamedArguments($className, $arguments);

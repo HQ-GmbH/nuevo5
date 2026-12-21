@@ -704,9 +704,7 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             'id' => 'user.id',
             'roleId' => 'user.roleId',
             'username' => 'user.username',
-            'password' => 'user.password',
             'localeId' => 'user.localeId',
-            'sessionId' => 'user.sessionId',
             'lastLogin' => 'user.lastLogin',
             'name' => 'user.name',
             'email' => 'user.email',
@@ -716,8 +714,8 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         ];
         $builder->select($fields);
 
-        $builder->addFilter($this->Request()->getParam('filter', []));
-        $builder->addOrderBy($this->Request()->getParam('sort', []));
+        $builder->addFilter($this->mapToFields((array) $this->Request()->getParam('filter', []), $fields));
+        $builder->addOrderBy($this->mapToFields((array) $this->Request()->getParam('sort', []), $fields));
 
         $builder->setFirstResult((int) $this->Request()->getParam('start'))
             ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')));
@@ -1272,6 +1270,33 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
         }
 
         return $properties;
+    }
+
+    /**
+     * Keeps only conditions for the given fields and uses the column of the field.
+     *
+     * @param array<array-key, mixed> $conditions
+     * @param array<string, string>   $fields     column by name of the field
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function mapToFields(array $conditions, array $fields): array
+    {
+        $result = [];
+        foreach ($conditions as $condition) {
+            $property = \is_array($condition) ? ($condition['property'] ?? null) : null;
+            if (!\is_string($property)) {
+                continue;
+            }
+
+            $column = $fields[$property] ?? (\in_array($property, $fields, true) ? $property : null);
+            if ($column !== null) {
+                $condition['property'] = $column;
+                $result[] = $condition;
+            }
+        }
+
+        return $result;
     }
 
     /**

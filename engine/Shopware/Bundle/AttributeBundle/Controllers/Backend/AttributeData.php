@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\AttributeBundle\Service\ConfigurationStruct;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
@@ -30,6 +34,8 @@ class Shopware_Controllers_Backend_AttributeData extends Shopware_Controllers_Ba
 {
     public function loadDataAction()
     {
+        $this->denyUnlessAttributesAllowed(false);
+
         /** @var DataLoaderInterface $dataLoader */
         $dataLoader = $this->get(DataLoaderInterface::class);
 
@@ -59,6 +65,8 @@ class Shopware_Controllers_Backend_AttributeData extends Shopware_Controllers_Ba
 
     public function saveDataAction()
     {
+        $this->denyUnlessAttributesAllowed(true);
+
         /** @var \Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface $dataPersister */
         $dataPersister = $this->get(\Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface::class);
 
@@ -113,7 +121,27 @@ class Shopware_Controllers_Backend_AttributeData extends Shopware_Controllers_Ba
     }
 
     /**
-     * @param ConfigurationStruct[] $columns
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // The rights for loading and saving depend on the table, see denyUnlessAttributesAllowed().
+        $this->allowForSignedInUsers(['list', 'loadData', 'saveData']);
+    }
+
+    /**
+     * The attributes of a record need the rights of the module the record belongs to.
+     */
+    private function denyUnlessAttributesAllowed(bool $write): void
+    {
+        $rights = EntityAccess::attributeRights((string) $this->Request()->getParam('_table'), $write);
+        if ($rights !== null) {
+            $this->denyUnlessAnyAllowed($rights);
+        }
+    }
+
+    /**
+     * @param array<ConfigurationStruct> $columns
      */
     private function translateColumns(array $columns): void
     {

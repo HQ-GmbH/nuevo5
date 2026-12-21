@@ -198,17 +198,15 @@ class Shopware_Controllers_Backend_Banner extends Shopware_Controllers_Backend_E
             $createMode = true;
         }
         unset($tmpId);
-        // Check if we are allowed to create a new db entry
-        if (!$this->_isAllowed('create') && $createMode) {
+        // A new entry needs the right to create, an existing one the right to update
+        if (!$this->_isAllowed($createMode ? 'create' : 'update', 'banner')) {
             $this->View()->assign([
                 'success' => false,
-                'data' => $this->namespace->get('no_create_rights', 'Create access denied.'), ]);
-        }
-        // Check if we are allowed to update a db entry
-        if (!$this->_isAllowed('update')) {
-            $this->View()->assign([
-                'success' => false,
-                'errorMsg' => $this->namespace->get('no_update_rights', 'Update access denied.'), ]);
+                'errorMsg' => $createMode
+                    ? $this->namespace->get('no_create_rights', 'Create access denied.')
+                    : $this->namespace->get('no_update_rights', 'Update access denied.'), ]);
+
+            return;
         }
 
         $params = $this->Request()->getParams();

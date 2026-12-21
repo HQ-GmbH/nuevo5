@@ -20,9 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\AttributeBundle\Repository\RegistryInterface;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 
@@ -30,8 +34,21 @@ class Shopware_Controllers_Backend_EntitySearch extends Shopware_Controllers_Bac
 {
     public function searchAction()
     {
+        $entity = (string) $this->Request()->getParam('model');
+        if (!EntityAccess::isValidEntityName($entity)) {
+            $this->View()->assign(['success' => false, 'message' => 'Invalid parameter "model"']);
+
+            return;
+        }
+        $rights = EntityAccess::entityRights($entity);
+        if ($rights !== null) {
+            $this->denyUnlessAnyAllowed($rights);
+        }
+
         try {
             $criteria = $this->createCriteria($this->Request());
+            $criteria->sortings = $this->removeProtectedConditions($entity, $criteria->sortings);
+            $criteria->conditions = $this->removeProtectedConditions($entity, $criteria->conditions);
 
             /** @var RegistryInterface $registry */
             $registry = $this->get('shopware_attribute.repository_registry');
@@ -41,12 +58,32 @@ class Shopware_Controllers_Backend_EntitySearch extends Shopware_Controllers_Bac
 
             $this->View()->assign([
                 'success' => true,
-                'data' => array_values($result->getData()),
+                'data' => EntityAccess::removeProtectedFields($entity, array_values($result->getData())),
                 'total' => $result->getCount(),
             ]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => true, 'message' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // The rights depend on the entity, see searchAction().
+        $this->allowForSignedInUsers(['search']);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function removeProtectedConditions(string $entity, mixed $conditions): array
+    {
+        return array_values(array_filter(
+            \is_array($conditions) ? $conditions : [],
+            static fn ($condition): bool => !\is_array($condition) || !EntityAccess::isProtectedField($entity, (string) ($condition['property'] ?? ''))
+        ));
     }
 
     private function createCriteria(Request $request): SearchCriteria

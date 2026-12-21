@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -214,6 +217,7 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $params = $this->Request()->getParams();
 
         $id = (int) $this->Request()->getParam('id');
+        $this->denyUnlessMaySave($id);
 
         if (!empty($id)) {
             // Edit Data
@@ -456,12 +460,14 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         /*
          * permission to save the blog article
          */
-        $this->addAclPermission('saveBlogArticleAction', 'update', 'Insufficient Permissions');
+        // creating or changing an article, see saveBlogArticleAction() for the exact right
+        $this->addAclPermissionAnyOf([['blog', 'create'], ['blog', 'update']], ['saveBlogArticle']);
 
         /*
          * Permission to delete/accept blog comments
          */
         $this->addAclPermission('deleteBlogComment', 'comments', 'Insufficient Permissions');
+        $this->addAclPermission('updateBlogComment', 'comments', 'Insufficient Permissions');
         $this->addAclPermission('acceptBlogComment', 'comments', 'Insufficient Permissions');
     }
 

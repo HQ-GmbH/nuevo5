@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Acl\ActionRules;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
@@ -205,7 +206,7 @@ class Shopware_Plugins_Backend_Auth_Bootstrap extends Shopware_Components_Plugin
     {
         $this->action = $args->getSubject();
         $this->request = $this->action->Request();
-        $this->aclResource = strtolower(str_replace('_', '', $this->request->getControllerName()));
+        $this->aclResource = ActionRules::normalizeName($this->request->getControllerName());
 
         if ($this->aclResource === 'error' || $this->request->getModuleName() !== 'backend') {
             return;
@@ -244,22 +245,15 @@ class Shopware_Plugins_Backend_Auth_Bootstrap extends Shopware_Components_Plugin
             $this->acl = Shopware()->Acl();
             $this->aclRole = $identity->role;
 
-            if (!$this->acl->has($this->aclResource)) {
-                return $auth;
-            }
-
-            $actionName = $this->request->getActionName();
+            $rule = null;
             if ($this->action instanceof Shopware_Controllers_Backend_ExtJs) {
-                $rules = $this->action->getAclRules();
+                $this->aclResource = $this->action->getAclResourceName() ?? $this->aclResource;
+                $rule = ActionRules::find($this->action->getAclRules(), $this->request->getActionName());
             }
-            if (isset($rules[$actionName])) {
-                $test = $rules[$actionName];
-            } else {
-                $test = ['privilege' => 'read'];
-            }
+            $rule ??= ['privilege' => 'read'];
 
-            if (!$this->isAllowed($test)) {
-                throw new Enlight_Controller_Exception($test['errorMessage'] ?: 'Permission denied', 401);
+            if (!ActionRules::isGranted($rule, [$this, 'isAllowed'])) {
+                throw new Enlight_Controller_Exception(($rule['errorMessage'] ?? '') ?: 'Permission denied', 401);
             }
 
             return $auth;

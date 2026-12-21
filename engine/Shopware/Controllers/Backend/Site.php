@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
@@ -155,46 +159,38 @@ class Shopware_Controllers_Backend_Site extends Shopware_Controllers_Backend_Ext
 
         $key = empty($data['templateVar']) ? null : $data['templateVar'];
 
-        /** @var Group $model */
-        $model = $repository->findOneBy(['key' => $key]);
-        if ($model !== null) {
-            $manager->remove($model);
-            $manager->flush();
+        $model = \is_string($key) ? $repository->findOneBy(['key' => $key]) : null;
+        if (!$model instanceof Group) {
+            $this->View()->assign(['success' => false, 'message' => 'Group not found']);
+
+            return;
         }
 
         try {
-            // First, get an array containing all sites id and grouping
-            $sites = Shopware()->Db()->fetchAssoc('SELECT id,grouping FROM s_cms_static');
+            $connection = $this->get(Connection::class);
+            $sites = $connection->fetchAllAssociative(
+                'SELECT id, `grouping` FROM s_cms_static WHERE LOCATE(:key, `grouping`) > 0',
+                ['key' => $key]
+            );
 
-            // Check is associated with the requested group
-            // If so, either just delete it or, if the site would become an orphan, move it to the group disabled
             foreach ($sites as $site) {
-                // Try to explode into an array
-                $groups = explode('|', $site['grouping']);
-
-                // If we only have one group, exploding isn't possible, thus we create the array
-                (\count($groups) == 1) ? $groups = [$site['grouping']] : null;
-
-                // If the current site is associated with the requested group and has no other groups
-                if (\in_array($key, $groups) && \count($groups) == 1) {
-                    // set group to gDisabled to prevent orphanage
-                    Shopware()->Db()->query(
-                        'UPDATE s_cms_static SET grouping = ? WHERE id = ?',
-                        ['disabled', $site['id']]
-                    );
-                } // If the current site is associated with the requested group and does have other associations
-                else {
-                    if (\in_array($key, $groups) && \count($groups) > 1) {
-                        // Remove the requested group from the groupings field
-                        $site['grouping'] = str_replace($key, '', $site['grouping']);
-                        $site['grouping'] = str_replace('|', '', $site['grouping']);
-
-                        // Update the table
-                        $sql = 'UPDATE s_cms_static SET grouping = ? WHERE id = ?';
-                        Shopware()->Db()->query($sql, [$site['grouping'], $site['id']]);
-                    }
+                $groups = array_filter(explode('|', (string) $site['grouping']), static fn (string $group): bool => $group !== '');
+                if (!\in_array($key, $groups, true)) {
+                    continue;
                 }
+
+                // The page keeps its other groups; without any it moves to the group "disabled".
+                $groups = array_diff($groups, [$key]);
+                $connection->update(
+                    's_cms_static',
+                    ['`grouping`' => $groups === [] ? 'disabled' : implode('|', $groups)],
+                    ['id' => (int) $site['id']]
+                );
             }
+
+            $manager->remove($model);
+            $manager->flush();
+
             // Success
             $this->View()->assign(['success' => true]);
         } catch (Exception $e) {
@@ -372,10 +368,9 @@ class Shopware_Controllers_Backend_Site extends Shopware_Controllers_Backend_Ext
          */
         $this->addAclPermission('getNodes', 'read', 'Insufficient Permissions');
 
-        /*
-         * Permission to create a site
-         */
-        $this->addAclPermission('saveSite', 'updateSite', 'Insufficient Permissions');
+        // Creating and changing are told apart in the action.
+        $this->addAclPermissionAnyOf([['site', 'createSite'], ['site', 'updateSite']], ['saveSite']);
+        $this->addAclPermissions('read', ['getGroups', 'getSelectedGroups']);
     }
 
     /**

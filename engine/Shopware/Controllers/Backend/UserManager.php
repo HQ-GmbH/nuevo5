@@ -27,6 +27,8 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Acl\ActionRules;
+use Nuevo5\Components\Acl\RoleRights;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Password\Manager;
 use Shopware\Models\User\Privilege;
@@ -38,6 +40,30 @@ use Shopware\Models\User\User;
 
 class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Backend_ExtJs
 {
+    /**
+     * Fields of a user that can be saved with updateUser
+     */
+    private const USER_FIELDS = [
+        'username',
+        'password',
+        'encoder',
+        'localeId',
+        'roleId',
+        'name',
+        'email',
+        'active',
+        'apiKey',
+        'lockedUntil',
+        'extendedEditor',
+        'disabledCache',
+        'attribute',
+    ];
+
+    /**
+     * Fields of a role that can be saved with updateRole
+     */
+    private const ROLE_FIELDS = ['name', 'description', 'source', 'enabled', 'admin', 'parentId'];
+
     /**
      * @var Repository
      */
@@ -141,11 +167,11 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             ->getUserDetailQuery($id)
             ->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
 
-        if (!$this->_isAllowed('create') && !$this->_isAllowed('update')) {
-            unset($data['apiKey'], $data['sessionId']);
+        if ((!$this->_isAllowed('create') && !$this->_isAllowed('update')) || !$this->hasRightsOfRole((int) ($data['roleId'] ?? 0))) {
+            unset($data['apiKey']);
         }
 
-        unset($data['password']); // Do not send password hash to client
+        unset($data['password'], $data['sessionId']); // Do not send password hash and session to client
         $this->View()->assign(['success' => true, 'data' => $data, 'total' => 1]);
     }
 
@@ -195,6 +221,7 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             throw new Exception('Role has assigned users');
         }
 
+        $this->denyUnlessMayManageRole((int) $roleId);
         $entity = $rolesRepository->find($roleId);
         $this->modelManager->remove($entity);
         // Performs all of the collected actions.
@@ -214,8 +241,10 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
     {
         $id = $this->Request()->getParam('id', null);
         $rolesRepository = $this->modelManager->getRepository(Role::class);
+        $this->denyUnlessMaySave($id, 'usermanager');
 
         if (!empty($id)) {
+            $this->denyUnlessMayManageRole((int) $id);
             /** @var Role $role */
             $role = $rolesRepository->find((int) $id);
         } else {
@@ -235,7 +264,24 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             $params['admin'] = false;
         }
 
-        $role->fromArray($params);
+        if ($params['admin'] && !$this->isAdministrator()) {
+            throw new Enlight_Controller_Exception('Only administrators can grant all rights', 401);
+        }
+
+        $data = array_intersect_key($params, array_flip(self::ROLE_FIELDS));
+        if (\array_key_exists('parentId', $data)) {
+            $data['parentId'] = (int) $data['parentId'] ?: null;
+            if ($data['parentId'] !== null && $data['parentId'] !== (int) $role->getParentId()) {
+                $this->denyUnlessHasRightsOfRole($data['parentId']);
+                $roles = $this->loadRoleRights();
+                if (!$roles->exists($data['parentId']) || \in_array((int) $role->getId(), $roles->lineage($data['parentId']), true)) {
+                    $this->View()->assign(['success' => false, 'message' => 'Invalid parent role']);
+
+                    return;
+                }
+            }
+        }
+        $role->fromArray($data);
 
         $this->modelManager->persist($role);
         $this->modelManager->flush();
@@ -313,10 +359,16 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
     {
         $id = $this->Request()->getParam('id');
         $isNewUser = false;
+        $this->denyUnlessMaySave($id, 'usermanager');
 
         if (!empty($id)) {
-            /** @var User $user */
             $user = $this->getUserRepository()->find((int) $id);
+            if (!$user instanceof User) {
+                $this->View()->assign(['success' => false, 'message' => sprintf('User with ID "%s" not found', $id)]);
+
+                return;
+            }
+            $this->denyUnlessHasRightsOfRole((int) $user->getRoleId());
         } else {
             $user = new User();
             $isNewUser = true;
@@ -327,10 +379,21 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             $params['encoder'] = $this->manager->getDefaultPasswordEncoderName();
             $params['password'] = $this->manager->encodePassword($params['password'], $params['encoder']);
         } else {
-            unset($params['password']);
+            unset($params['password'], $params['encoder']);
         }
 
-        $user->fromArray($params);
+        $data = array_intersect_key($params, array_flip(self::USER_FIELDS));
+        if (isset($data['roleId'])) {
+            $data['roleId'] = (int) $data['roleId'];
+            $this->denyUnlessHasRightsOfRole($data['roleId']);
+            if (!$this->loadRoleRights()->exists($data['roleId'])) {
+                $this->View()->assign(['success' => false, 'message' => sprintf('Role with ID "%d" not found', $data['roleId'])]);
+
+                return;
+            }
+        }
+
+        $user->fromArray($data);
 
         $this->modelManager->persist($user);
         $this->modelManager->flush();
@@ -346,9 +409,12 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             );
         }
 
+        $data = $this->modelManager->toArray($user);
+        unset($data['password'], $data['sessionId']);
+
         $this->View()->assign([
             'success' => true,
-            'data' => $this->modelManager->toArray($user),
+            'data' => $data,
         ]);
     }
 
@@ -358,6 +424,10 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
     public function unlockUserAction()
     {
         $userId = (int) $this->Request()->getParam('userId');
+        $user = $this->getUserRepository()->find($userId);
+        if ($user instanceof User) {
+            $this->denyUnlessHasRightsOfRole((int) $user->getRoleId());
+        }
 
         try {
             $connection = $this->container->get(Connection::class);
@@ -397,6 +467,8 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
 
             return;
         }
+
+        $this->denyUnlessHasRightsOfRole((int) $entity->getRoleId());
 
         $this->modelManager->remove($entity);
 
@@ -475,6 +547,12 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             ]);
 
             return;
+        }
+
+        $resource = $this->modelManager->find(Resource::class, (int) $id);
+        if ($resource instanceof Resource) {
+            // Deleting a resource changes the access of all roles to its module.
+            $this->denyUnlessAnyAllowed([[$resource->getName(), null]]);
         }
 
         // Remove the privilege
@@ -635,8 +713,11 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
 
             return;
         }
+        $this->denyUnlessMayManageRole((int) $role->getId());
+
         // Get new role rules
-        $newRules = $this->Request()->getParam('privileges', null);
+        $newRules = (array) $this->Request()->getParam('privileges', []);
+        $this->denyUnlessMayGrant((int) $role->getId(), $newRules);
 
         // Iterate the new rules and create shopware models
         foreach ($newRules as $newRule) {
@@ -679,9 +760,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $this->addAclPermission('getUserDetails', 'read', 'Insufficient Permissions');
         $this->addAclPermission('getUsers', 'read', 'Insufficient Permissions');
         $this->addAclPermission('deleteRole', 'delete', 'Insufficient Permissions');
-        $this->addAclPermission('updateRole', 'update', 'Insufficient Permissions');
         $this->addAclPermission('getRoles', 'read', 'Insufficient Permissions');
-        $this->addAclPermission('updateUser', 'update', 'Insufficient Permissions');
+        // creating or changing a user, see updateUserAction() for the exact right
+        $this->addAclPermissionAnyOf([['usermanager', 'create'], ['usermanager', 'update']], ['updateUser', 'updateRole']);
         $this->addAclPermission('deleteUser', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('getResources', 'read', 'Insufficient Permissions');
         $this->addAclPermission('getResourceNode', 'read', 'Insufficient Permissions');
@@ -691,6 +772,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         $this->addAclPermission('saveResource', 'update', 'Insufficient Permissions');
         $this->addAclPermission('savePrivilege', 'update', 'Insufficient Permissions');
         $this->addAclPermission('updateRolePrivileges', 'update', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['passwordConfirmationRequired']);
+        $this->addAclPermissions('update', ['unlockUser']);
+        $this->addAclPermissions('delete', ['deletePrivilege']);
     }
 
     /**
@@ -698,7 +782,7 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
      */
     private function isPasswordConfirmProtectedAction(string $name): bool
     {
-        return \in_array(strtolower($name), $this->getPasswordConfirmProtectedActions(), true);
+        return \in_array(ActionRules::normalizeName($name), $this->getPasswordConfirmProtectedActions(), true);
     }
 
     /**
@@ -715,9 +799,120 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             'deleteuser',
             'deleteresource',
             'deleteprivilege',
-            'updateroleprivilege',
+            'updateroleprivileges',
+            'unlockuser',
+            'saveresource',
             'saveprivilege',
         ];
+    }
+
+    /**
+     * Whether the current user has all rights.
+     */
+    private function isAdministrator(): bool
+    {
+        $auth = Shopware()->Plugins()->Backend()->Auth();
+        if (!$auth->shouldAuth() || !$auth->shouldUseAcl()) {
+            return true;
+        }
+
+        $identity = $this->get('auth')->getIdentity();
+
+        return $identity !== null && $this->get('acl')->isAllowed($identity->role);
+    }
+
+    /**
+     * Roles with all rights and their users can only be changed by administrators.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function denyUnlessMayManageRole(int $roleId): void
+    {
+        if (!$this->isAdministrator() && $this->loadRoleRights()->isAdministrator($roleId)) {
+            throw new Enlight_Controller_Exception('Only administrators can change administrators', 401);
+        }
+    }
+
+    /**
+     * Users can only be managed, and roles only be assigned or inherited, by users who have all rights of the role.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function denyUnlessHasRightsOfRole(int $roleId): void
+    {
+        if (!$this->hasRightsOfRole($roleId)) {
+            throw new Enlight_Controller_Exception('The role has rights the current user does not have', 401);
+        }
+    }
+
+    private function hasRightsOfRole(int $roleId): bool
+    {
+        return $this->isAdministrator() || $this->loadRoleRights()->isCoveredBy(
+            $roleId,
+            fn (string $resource, ?string $privilege): bool => $this->_isAllowed($privilege, $resource)
+        );
+    }
+
+    private function loadRoleRights(): RoleRights
+    {
+        $connection = $this->get(Connection::class);
+        $parents = [];
+        foreach ($connection->fetchAllAssociative('SELECT id, parentID FROM s_core_auth_roles') as $role) {
+            $parents[(int) $role['id']] = $role['parentID'] === null ? null : (int) $role['parentID'];
+        }
+
+        $rights = [];
+        $rows = $connection->fetchAllAssociative(
+            'SELECT rule.roleID, resource.name AS resource, privilege.name AS privilege
+             FROM s_core_acl_roles AS rule
+             LEFT JOIN s_core_acl_resources AS resource ON resource.id = rule.resourceID
+             LEFT JOIN s_core_acl_privileges AS privilege ON privilege.id = rule.privilegeID
+             WHERE (rule.resourceID IS NULL OR resource.id IS NOT NULL)
+             AND (rule.privilegeID IS NULL OR privilege.id IS NOT NULL)'
+        );
+        foreach ($rows as $row) {
+            $rights[(int) $row['roleID']][] = ['resource' => $row['resource'], 'privilege' => $row['privilege']];
+        }
+
+        return new RoleRights($parents, $rights);
+    }
+
+    /**
+     * A user can only add rights to a role that the user has as well.
+     *
+     * @param array<array-key, mixed> $rules
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function denyUnlessMayGrant(int $roleId, array $rules): void
+    {
+        if ($this->isAdministrator()) {
+            return;
+        }
+
+        $connection = $this->get(Connection::class);
+        $existing = [];
+        foreach ($connection->fetchAllAssociative('SELECT resourceID, privilegeID FROM s_core_acl_roles WHERE roleID = :roleId', ['roleId' => $roleId]) as $row) {
+            $existing[(int) $row['resourceID'] . '-' . (int) $row['privilegeID']] = true;
+        }
+        /** @var array<int, string> $resources */
+        $resources = $connection->fetchAllKeyValue('SELECT id, name FROM s_core_acl_resources');
+        /** @var array<int, string> $privileges */
+        $privileges = $connection->fetchAllKeyValue('SELECT id, name FROM s_core_acl_privileges');
+
+        foreach ($rules as $rule) {
+            $resourceId = \is_array($rule) ? (int) ($rule['resourceId'] ?? 0) : 0;
+            $privilegeId = \is_array($rule) ? (int) ($rule['privilegeId'] ?? 0) : 0;
+            if (isset($existing[$resourceId . '-' . $privilegeId])) {
+                continue;
+            }
+            if (!isset($resources[$resourceId])
+                || ($privilegeId !== 0 && !isset($privileges[$privilegeId]))
+                || !$this->_isAllowed($privilegeId === 0 ? null : $privileges[$privilegeId], $resources[$resourceId])
+            ) {
+                throw new Enlight_Controller_Exception('Rights can only be granted by users who have them', 401);
+            }
+        }
     }
 
     /**

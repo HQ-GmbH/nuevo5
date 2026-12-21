@@ -97,7 +97,14 @@ class EmotionTranslationImporter
             ->executeQuery()
             ->fetchFirstColumn();
 
-        foreach ($translations as &$translation) {
+        // An export only contains translations of the shopping world and its elements.
+        $translations = array_filter(
+            $translations,
+            static fn ($translation): bool => \is_array($translation) && \in_array($translation['objecttype'] ?? null, ['emotion', 'emotionElement'], true)
+        );
+
+        $prepared = [];
+        foreach ($translations as $translation) {
             $translation['objectdata'] = unserialize($translation['objectdata'], ['allowed_classes' => false]);
             switch ($translation['objecttype']) {
                 case 'emotion':
@@ -105,22 +112,22 @@ class EmotionTranslationImporter
                     break;
                 case 'emotionElement':
                     $elementIndex = explode('-', $translation['objectkey']);
-                    $key = $elements[$elementIndex[1]];
+                    $key = $elements[$elementIndex[1] ?? -1] ?? null;
 
-                    if (!isset($key)) {
+                    if ($key === null) {
                         continue 2;
                     }
                     $translation['objectkey'] = $key;
                     break;
             }
+            $prepared[] = $translation;
         }
-        unset($translation);
 
         if ($autoMapping) {
-            $translations = $this->processAutoMapping($translations);
+            return $this->processAutoMapping($prepared);
         }
 
-        return $translations;
+        return $prepared;
     }
 
     /**

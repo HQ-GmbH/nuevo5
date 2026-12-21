@@ -31,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Backend\GlobalSearch;
 use Shopware\Components\Model\ModelManager;
@@ -53,7 +54,16 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
      */
     public function searchAction()
     {
-        $entity = $this->Request()->getParam('entity');
+        $entity = (string) $this->Request()->getParam('entity');
+        if (!EntityAccess::isValidEntityName($entity)) {
+            $this->View()->assign(['success' => false, 'message' => 'Invalid parameter "entity"']);
+
+            return;
+        }
+        $rights = EntityAccess::entityRights($entity);
+        if ($rights !== null) {
+            $this->denyUnlessAnyAllowed($rights);
+        }
         $ids = $this->Request()->getParam('ids', []);
         $id = $this->Request()->getParam('id');
         $term = $this->Request()->getParam('query');
@@ -79,7 +89,7 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
         $pagination = $this->getPaginator($builder);
         $data = iterator_to_array($pagination);
 
-        $data = $this->hydrateSearchResult($entity, $data);
+        $data = EntityAccess::removeProtectedFields($entity, $this->hydrateSearchResult($entity, $data));
 
         $this->View()->assign([
             'success' => true,
@@ -185,6 +195,15 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // The rights depend on the entity, see searchAction() and indexAction().
+        $this->allowForSignedInUsers(['index', 'search']);
+    }
+
+    /**
      * @param array[] $data
      *
      * @return array[]
@@ -221,8 +240,12 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
         $entityManager = $this->get(ModelManager::class);
         $metaData = $entityManager->getClassMetadata($this->getModelClass($entity));
 
-        $fields = array_filter(
+        $fieldNames = array_filter(
             $metaData->getFieldNames(),
+            static fn (string $field): bool => !EntityAccess::isProtectedField($entity, $field)
+        );
+        $fields = array_filter(
+            $fieldNames,
             static function ($field) use ($metaData) {
                 $type = $metaData->getTypeOfField($field);
 
@@ -231,7 +254,7 @@ class Shopware_Controllers_Backend_Search extends Shopware_Controllers_Backend_E
         );
 
         if (empty($fields)) {
-            return $metaData->getFieldNames();
+            return $fieldNames;
         }
 
         return $fields;

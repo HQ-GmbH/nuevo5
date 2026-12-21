@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Doctrine\ORM\AbstractQuery;
@@ -257,12 +260,22 @@ class Shopware_Controllers_Backend_Cache extends Shopware_Controllers_Backend_Ex
      */
     protected function initAcl()
     {
-        // read
-        $this->addAclPermission('getInfo', 'read', 'Insufficient Permissions');
-        // update
-        $this->addAclPermission('config', 'update', 'Insufficient Permissions');
-        // clear
-        $this->addAclPermission('clearCache', 'clear', 'Insufficient Permissions');
-        $this->addAclPermission('clearDirect', 'clear', 'Insufficient Permissions');
+        $this->setAclResourceName('performance');
+        $this->addAclPermissions('read', ['getInfo']);
+        $this->addAclPermissions('update', ['config']);
+        $this->addAclPermissions('clear', ['clearDirect']);
+        // Installing plugins, changing a theme and the first run wizard clear caches as well.
+        $this->addAclPermissionAnyOf(
+            [
+                ['performance', 'clear'],
+                ['pluginmanager', 'install'],
+                ['pluginmanager', 'update'],
+                ['theme', 'changeTheme'],
+                ['theme', 'configureTheme'],
+                ['theme', 'configureSystem'],
+                ['config', 'update'],
+            ],
+            ['clearCache', 'themeCacheWarmUp', 'moveThemeFiles']
+        );
     }
 }

@@ -618,6 +618,14 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
         $this->addAclPermission('delete', 'delete', 'You do not have sufficient rights to delete a customers.');
         // nuevo5: "perform order" (log in as the customer) needs its own privilege, as in the new backend (C3a8)
         $this->addAclPermission('performOrder', 'perform_order', 'You do not have sufficient rights to perform an order for this customer.');
+        $this->addAclPermissions('update', ['unlockCustomer']);
+        $this->addAclPermissionAnyOf(
+            [['customer', 'read'], ['customer', 'detail'], ['customer', 'create'], ['customer', 'update']],
+            ['loadStores', 'validateEmail']
+        );
+        $this->addAclPermissionAnyOf([['customer', 'create'], ['customer', 'update']], ['save']);
+        // Reached without a backend session: the link contains a one-time hash, see init().
+        $this->allowForSignedInUsers(['performOrderRedirect']);
     }
 
     /**

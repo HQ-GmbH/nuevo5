@@ -62,13 +62,14 @@ class Logger extends Enlight_Controller_Action
         $this->front->Plugins()->Json()->setRenderer(true);
 
         try {
-            $params = $request->request->all();
-            $params['key'] = html_entity_decode(\is_scalar($params['key'] ?? null) ? (string) $params['key'] : '');
-
             $ip = $this->ipAnonymizer->anonymize($request->getClientIp());
 
             $logModel = new Log();
-            $logModel->fromArray($params);
+            $logModel->setType($this->getText($request, 'type') ?: 'backend');
+            $logModel->setKey(html_entity_decode($this->getText($request, 'key')));
+            $logModel->setText($this->getText($request, 'text'));
+            $logModel->setValue4($this->getText($request, 'value4'));
+            $logModel->setUser($this->getUserName());
             $logModel->setDate(new DateTime('now'));
             $logModel->setIpAddress($ip);
             $logModel->setUserAgent($request->server->get('HTTP_USER_AGENT', 'Unknown'));
@@ -82,5 +83,22 @@ class Logger extends Enlight_Controller_Action
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
+    }
+
+    private function getText(Request $request, string $name): string
+    {
+        $value = $request->request->all()[$name] ?? null;
+
+        return \is_scalar($value) ? (string) $value : '';
+    }
+
+    /**
+     * Entries always carry the name of the signed-in user.
+     */
+    private function getUserName(): string
+    {
+        $identity = $this->get('auth')->getIdentity();
+
+        return \is_object($identity) && isset($identity->name) ? (string) $identity->name : '';
     }
 }

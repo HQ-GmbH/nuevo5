@@ -5005,12 +5005,6 @@ parameters:
 			path: engine/Shopware/Bundle/AttributeBundle/Controllers/Backend/AttributeData.php
 
 		-
-			rawMessage: 'Method Shopware_Controllers_Backend_Attributes::addAclPermission() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Bundle/AttributeBundle/Controllers/Backend/Attributes.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Attributes::columnNameExistsAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -9429,25 +9423,7 @@ parameters:
 		-
 			rawMessage: 'Cannot access offset ''name'' on array{name: string, index: int, crc: int, size: int, mtime: int, comp_size: int, comp_method: int, encryption_method: int}|false.'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 4
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
-
-		-
-			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::assertNoDirectoryTraversal() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
-
-		-
-			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::assertPrefix() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
-
-		-
-			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::assertValid() has no return type specified.'
-			identifier: missingType.return
-			count: 1
+			count: 2
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
 
 		-
@@ -19003,12 +18979,6 @@ parameters:
 			path: engine/Shopware/Components/Emotion/EmotionExporter.php
 
 		-
-			rawMessage: Foreach key variable $key is never read.
-			identifier: foreach.unusedKey
-			count: 1
-			path: engine/Shopware/Components/Emotion/EmotionImporter.php
-
-		-
 			rawMessage: 'Method Shopware\Components\Emotion\EmotionImporter::checkRequiredPlugins() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -19077,12 +19047,6 @@ parameters:
 		-
 			rawMessage: 'Method Shopware\Components\Emotion\EmotionTranslationImporter::processAutoMapping() return type has no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Components/Emotion/EmotionTranslationImporter.php
-
-		-
-			rawMessage: Offset string does not exist on list<mixed>.
-			identifier: offsetAccess.notFound
 			count: 1
 			path: engine/Shopware/Components/Emotion/EmotionTranslationImporter.php
 

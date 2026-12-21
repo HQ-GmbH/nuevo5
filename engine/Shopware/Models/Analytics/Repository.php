@@ -39,6 +39,27 @@ use Shopware\Models\Shop\Shop;
 
 class Repository
 {
+    private const PRODUCT_IMPRESSION_SORTINGS = [
+        'articleId',
+        'articleName',
+        'desktopImpressions',
+        'tabletImpressions',
+        'mobileImpressions',
+        'totalImpressions',
+    ];
+
+    private const VISITOR_SORTINGS = [
+        'datum',
+        'desktopImpressions',
+        'tabletImpressions',
+        'mobileImpressions',
+        'totalImpressions',
+        'desktopVisits',
+        'tabletVisits',
+        'mobileVisits',
+        'totalVisits',
+    ];
+
     /**
      * @var Connection
      */
@@ -490,14 +511,7 @@ class Repository
             ->setFirstResult((int) $offset)
             ->setMaxResults(ResultLimit::toNullableInt($limit));
 
-        if (!empty($sort)) {
-            foreach ($sort as $condition) {
-                $builder->addOrderBy(
-                    $condition['property'],
-                    $condition['direction']
-                );
-            }
-        }
+        $this->addSort($builder, (array) $sort, ['countRequests', 'searchterm', 'countResults', 'shop']);
         if (!empty($shopIds)) {
             $builder->andWhere('search.shop_id IN (:shopIds)')
                 ->setParameter('shopIds', $shopIds, ArrayParameterType::INTEGER);
@@ -969,7 +983,7 @@ class Repository
                 ->setParameter('toDate', $to->format('Y-m-d H:i:s'));
         }
         if ($sort !== []) {
-            $this->addSort($builder, $sort);
+            $this->addSort($builder, $sort, self::PRODUCT_IMPRESSION_SORTINGS);
         }
         if (!empty($shopIds)) {
             foreach ($shopIds as $shopId) {
@@ -1185,7 +1199,7 @@ class Repository
             ->leftJoin('articleImpression', 's_articles', 'article', 'articleImpression.articleId = article.id')
             ->addGroupBy('articleImpression.articleId');
 
-        $this->addSort($builder, $sort)
+        $this->addSort($builder, $sort, self::PRODUCT_IMPRESSION_SORTINGS)
             ->addPagination($builder, $offset, $limit);
 
         return $builder;
@@ -1295,7 +1309,7 @@ class Repository
             ->leftJoin('visitors', 's_core_shops', 'shops', 'visitors.shopID = shops.id')
             ->groupBy('visitors.datum');
 
-        $this->addSort($builder, $sort)
+        $this->addSort($builder, $sort, self::VISITOR_SORTINGS)
             ->addDateRangeCondition($builder, 'datum', $from, $to)
             ->addPagination($builder, $offset, $limit);
 
@@ -1511,19 +1525,24 @@ class Repository
     /**
      * Helper function which iterates all sort arrays and at them as order by condition.
      *
-     * @param array<array{property: string, direction: string}> $sort
+     * Only the given columns can be sorted, also those of single shops (column name with the id of the shop).
+     *
+     * @param array<array-key, mixed> $sort
+     * @param list<string>            $columns
      */
-    private function addSort(DBALQueryBuilder $builder, array $sort): Repository
+    private function addSort(DBALQueryBuilder $builder, array $sort, array $columns): Repository
     {
-        if (empty($sort)) {
-            return $this;
-        }
-
         foreach ($sort as $condition) {
-            $builder->addOrderBy(
-                $condition['property'],
-                $condition['direction']
-            );
+            $property = \is_array($condition) ? ($condition['property'] ?? null) : null;
+            if (!\is_string($property)
+                || preg_match('/^(?:\w+\.)?([A-Za-z]+)\d*$/D', $property, $matches) !== 1
+                || !\in_array($matches[1], $columns, true)
+            ) {
+                continue;
+            }
+
+            $direction = $condition['direction'] ?? null;
+            $builder->addOrderBy($property, \is_string($direction) && strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC');
         }
 
         return $this;

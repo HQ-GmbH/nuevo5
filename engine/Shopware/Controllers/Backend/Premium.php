@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Models\Article\Detail;
@@ -40,6 +43,9 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
         $this->addAclPermission('createPremiumArticle', 'create', "You're not allowed to create an article.");
         $this->addAclPermission('editPremiumArticle', 'update', "You're not allowed to update the article.");
         $this->addAclPermission('deletePremiumArticle', 'delete', "You're not allowed to delete the article.");
+        $this->addAclPermissions('read', ['validateArticle']);
+        // The risk management offers the shops as well.
+        $this->addAclPermissionAnyOf([['premium', 'read'], ['riskmanagement', 'read']], ['getSubShops']);
     }
 
     /**

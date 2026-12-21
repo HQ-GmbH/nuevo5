@@ -559,6 +559,21 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('config');
+        $this->addAclPermissions('read', ['loadConfiguration', 'pingServer', 'getAlternativeLocales', 'payPalStartView']);
+        $this->addAclPermissions('update', ['saveEnabled', 'saveConfiguration']);
+        // The plugin manager uses the login as well.
+        $this->addAclPermissionAnyOf(
+            [['config', 'update'], ['pluginmanager', 'install'], ['pluginmanager', 'download']],
+            ['registerNewId', 'login', 'registerDomain']
+        );
+    }
+
+    /**
      * renderPayPalView is a helper-method to render templates for the PayPal integration in
      * the First-Run-Wizard.
      */

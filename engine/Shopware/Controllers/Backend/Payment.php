@@ -57,6 +57,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
         $this->addAclPermission('createPayments', 'create', "You're not allowed to create a payment.");
         $this->addAclPermission('updatePayments', 'update', "You're not allowed to update the payment.");
         $this->addAclPermission('deletePayment', 'delete', "You're not allowed to delete the payment.");
+        $this->addAclPermissions('read', ['getCountries']);
     }
 
     /**

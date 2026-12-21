@@ -29,6 +29,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Parameter;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -177,6 +178,8 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
      */
     public function savePartnerAction()
     {
+        $this->denyUnlessMaySave($this->Request()->getParam('id'));
+
         $params = $this->Request()->getParams();
 
         $id = $this->Request()->getParam('id');
@@ -215,6 +218,12 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
      */
     public function mapCustomerAccountAction()
     {
+        // The customer is chosen from the entity search, which needs the same rights.
+        $rights = EntityAccess::entityRights(Customer::class);
+        if ($rights !== null) {
+            $this->denyUnlessAnyAllowed($rights);
+        }
+
         $mapCustomerAccountValue = (int) $this->Request()->request->get('mapCustomerAccountValue');
 
         $repository = $this->getModelManager()->getRepository(Customer::class);
@@ -349,6 +358,8 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
          * permission to delete the partner
          */
         $this->addAclPermission('deletePartner', 'delete', 'Insufficient Permissions');
+        $this->addAclPermissions('read', ['validateTrackingCode', 'redirectToPartnerLink']);
+        $this->addAclPermissionAnyOf([['partner', 'create'], ['partner', 'update']], ['savePartner', 'mapCustomerAccount']);
     }
 
     /**

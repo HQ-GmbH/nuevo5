@@ -512,17 +512,16 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
     public function changeOptionPositionAction()
     {
         $data = $this->Request()->getParam('data');
-        $positions = json_decode($data);
+        $positions = (array) json_decode((string) $data, true);
 
-        $qb = $this->getManager()->createQueryBuilder();
-        $qb->update(Value::class, 'value')
-           ->andWhere('value.id = :valueId');
+        $query = $this->getManager()->createQueryBuilder()
+            ->update(Value::class, 'value')
+            ->set('value.position', ':position')
+            ->andWhere('value.id = :valueId')
+            ->getQuery();
 
         foreach ($positions as $position => $valueId) {
-            $qb->set('value.position', $position)
-               ->setParameter('valueId', $valueId)
-               ->getQuery()
-               ->execute();
+            $query->execute(['position' => (int) $position, 'valueId' => (int) $valueId]);
         }
 
         $this->View()->assign(['success' => true]);
@@ -548,6 +547,26 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
         }
 
         $this->View()->assign(['success' => true]);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermissions('read', ['getSets', 'getSetAssigns', 'getGroups', 'getOptions']);
+        $this->addAclPermissions('create', ['createSet', 'createGroup', 'createOption']);
+        $this->addAclPermissions('delete', ['deleteSet', 'deleteGroup', 'deleteOption']);
+        $this->addAclPermissions('update', [
+            'updateSet',
+            'onAddAssignment',
+            'removeOptionFromGroup',
+            'updateGroup',
+            'updateOption',
+            'changeGroupPosition',
+            'changeOptionPosition',
+            'changeAssignmentPosition',
+        ]);
     }
 
     /**

@@ -133,7 +133,7 @@ class CustomerGroup extends Resource
 
         $result = new Group();
 
-        $discounts = $params['discounts'];
+        $discounts = $params['discounts'] ?? null;
         unset($params['discounts']);
 
         $result->fromArray($params);
@@ -145,7 +145,10 @@ class CustomerGroup extends Resource
 
         $this->getManager()->persist($result);
 
-        $this->saveDiscounts($discounts, $result);
+        // Without the key "discounts" the discounts stay as they are.
+        if ($discounts !== null) {
+            $this->saveDiscounts($discounts, $result);
+        }
 
         $this->flush();
 
@@ -178,7 +181,7 @@ class CustomerGroup extends Resource
 
         $params = $this->prepareCustomerGroupData($params, $result);
 
-        $discounts = $params['discounts'];
+        $discounts = $params['discounts'] ?? null;
         unset($params['discounts']);
 
         $result->fromArray($params);
@@ -188,7 +191,10 @@ class CustomerGroup extends Resource
             throw new ValidationException($violations);
         }
 
-        $this->saveDiscounts($discounts, $result);
+        // Without the key "discounts" the discounts stay as they are.
+        if ($discounts !== null) {
+            $this->saveDiscounts($discounts, $result);
+        }
 
         $this->flush();
 
@@ -313,7 +319,7 @@ class CustomerGroup extends Resource
             }
             $params['discounts'] = $discounts;
         } else {
-            $params['discounts'] = [];
+            unset($params['discounts']);
         }
 
         return $params;

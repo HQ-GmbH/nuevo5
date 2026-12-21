@@ -164,4 +164,13 @@ class OrderProductSearch extends Shopware_Controllers_Backend_Base
 
         $this->View()->assign(['success' => true, 'data' => $result, 'total' => $total]);
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('order');
+        $this->addAclPermissions('read', ['getProductVariants']);
+    }
 }

@@ -76,4 +76,20 @@ class Shopware_Controllers_Backend_CustomSorting extends Shopware_Controllers_Ba
 
         $this->View()->assign('success', true);
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('config');
+        $this->addAclPermissionAnyOf(
+            [['config', 'read'], ['category', 'read']],
+            ['list', 'detail', 'searchAssociation', 'reloadAssociation']
+        );
+        $this->addAclPermissions('create', ['create']);
+        $this->addAclPermissions('update', ['update', 'changePosition']);
+        $this->addAclPermissions('delete', ['delete']);
+        $this->addAclPermissions('update', ['copyCategorySettings'], 'category');
+    }
 }

@@ -258,6 +258,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function createAction()
     {
+        $this->denyUnlessSaveActionAllowed('create');
+
         $this->View()->assign(
             $this->save(
                 $this->Request()->getParams()
@@ -278,6 +280,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function updateAction()
     {
+        $this->denyUnlessSaveActionAllowed('update');
+
         $this->View()->assign(
             $this->save(
                 $this->Request()->getParams()
@@ -1282,5 +1286,19 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
             ->setParameter('id', $id)
             ->setFirstResult(0)
             ->setMaxResults(1);
+    }
+
+    /**
+     * "create" and "update" save the record in the same way. If the called action does not fit the passed id, the rule
+     * of the other action applies as well.
+     */
+    private function denyUnlessSaveActionAllowed(string $calledAction): void
+    {
+        $id = (int) $this->Request()->getParam('id', 0);
+        $action = $id > 0 && $this->getRepository()->find($id) !== null ? 'update' : 'create';
+
+        if ($action !== $calledAction) {
+            $this->denyUnlessActionAllowed($action);
+        }
     }
 }

@@ -20,7 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
+
+use Nuevo5\Components\Acl\ActionRules;
 
 abstract class Shopware_Controllers_Backend_ExtJs extends Enlight_Controller_Action
 {
@@ -30,6 +35,13 @@ abstract class Shopware_Controllers_Backend_ExtJs extends Enlight_Controller_Act
      * @var array
      */
     protected $aclPermissions = [];
+
+    /**
+     * ACL resource of this controller; null: the resource has the name of the controller
+     *
+     * @var string|null
+     */
+    private $aclResourceName;
 
     /**
      * Enable script renderer and json request plugin
@@ -68,6 +80,14 @@ abstract class Shopware_Controllers_Backend_ExtJs extends Enlight_Controller_Act
     public function getAclRules()
     {
         return $this->aclPermissions;
+    }
+
+    /**
+     * ACL resource of this controller, null if it has the name of the controller
+     */
+    public function getAclResourceName(): ?string
+    {
+        return $this->aclResourceName;
     }
 
     /**
@@ -119,14 +139,126 @@ abstract class Shopware_Controllers_Backend_ExtJs extends Enlight_Controller_Act
      */
     protected function addAclPermission($action, $privilege, $errorMessage = '')
     {
-        if (strpos($action, 'Action') !== false) {
-            $action = str_replace('Action', '', $action);
-        }
-
-        $this->aclPermissions[$action] = [
+        $this->aclPermissions[$this->aclActionName($action)] = [
             'privilege' => $privilege,
             'errorMessage' => $errorMessage,
         ];
+    }
+
+    /**
+     * Sets the ACL resource of this controller. Actions without a rule need its privilege "read".
+     */
+    protected function setAclResourceName(string $resource): void
+    {
+        $this->aclResourceName = $resource;
+    }
+
+    /**
+     * Assigns one privilege to several actions.
+     *
+     * @param list<string> $actions
+     * @param string|null  $resource null: resource of this controller
+     */
+    protected function addAclPermissions(string $privilege, array $actions, ?string $resource = null): void
+    {
+        foreach ($actions as $action) {
+            $this->aclPermissions[$this->aclActionName($action)] = [
+                'privilege' => $privilege,
+                'errorMessage' => '',
+                'resource' => $resource,
+            ];
+        }
+    }
+
+    /**
+     * One of the given rights is enough to call the actions.
+     *
+     * @param list<array{0: string, 1: string}> $rights  pairs of resource and privilege
+     * @param list<string>                      $actions
+     */
+    protected function addAclPermissionAnyOf(array $rights, array $actions): void
+    {
+        foreach ($actions as $action) {
+            $this->aclPermissions[$this->aclActionName($action)] = [
+                'privilege' => null,
+                'errorMessage' => '',
+                'anyOf' => $rights,
+            ];
+        }
+    }
+
+    /**
+     * Every signed-in backend user may call these actions.
+     *
+     * @param list<string> $actions
+     */
+    protected function allowForSignedInUsers(array $actions): void
+    {
+        foreach ($actions as $action) {
+            $this->aclPermissions[$this->aclActionName($action)] = [
+                'privilege' => null,
+                'errorMessage' => '',
+                'signedIn' => true,
+            ];
+        }
+    }
+
+    /**
+     * Stops the action unless the user has the privilege.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    protected function denyUnlessAllowed(string $privilege, ?string $resource = null): void
+    {
+        $this->denyUnlessAnyAllowed([[$resource, $privilege]]);
+    }
+
+    /**
+     * Stops the action unless the user has one of the rights. Nothing is checked if the action can be called without
+     * signing in (setNoAuth).
+     *
+     * @param list<array{0: string|null, 1: string|null}> $rights pairs of resource and privilege (null: all privileges)
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    protected function denyUnlessAnyAllowed(array $rights): void
+    {
+        if (!Shopware()->Plugins()->Backend()->Auth()->shouldAuth()) {
+            return;
+        }
+
+        foreach ($rights as [$resource, $privilege]) {
+            if ($this->_isAllowed($privilege, $resource)) {
+                return;
+            }
+        }
+
+        throw new Enlight_Controller_Exception('Permission denied', 401);
+    }
+
+    /**
+     * Stops the action unless the rule of another action of this controller is met. Without such a rule nothing is
+     * checked.
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    protected function denyUnlessActionAllowed(string $action): void
+    {
+        $rule = ActionRules::find($this->getAclRules(), $action);
+        $auth = Shopware()->Plugins()->Backend()->Auth();
+        if ($rule !== null && $auth->shouldAuth() && !ActionRules::isGranted($rule, static fn (array $params): bool => $auth->isAllowed($params))) {
+            throw new Enlight_Controller_Exception(($rule['errorMessage'] ?? '') ?: 'Permission denied', 401);
+        }
+    }
+
+    /**
+     * For actions that save a record: a new record needs "create", an existing one "update".
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    protected function denyUnlessMaySave(mixed $id, ?string $resource = null): void
+    {
+        $this->denyUnlessAllowed(empty($id) ? 'create' : 'update', $resource);
     }
 
     /**
@@ -165,6 +297,11 @@ abstract class Shopware_Controllers_Backend_ExtJs extends Enlight_Controller_Act
         }
 
         return 'en';
+    }
+
+    private function aclActionName(string $action): string
+    {
+        return str_ends_with($action, 'Action') ? substr($action, 0, -6) : $action;
     }
 
     private function enableBrowserCache(): void

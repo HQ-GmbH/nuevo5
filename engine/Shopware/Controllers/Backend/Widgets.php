@@ -30,6 +30,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Nuevo5\Components\News\NewsProvider;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Validator\EmailValidatorInterface;
 use Shopware\Models\Mail\Mail;
 use Shopware\Models\Shop\Locale;
 use Shopware\Models\User\User;
@@ -125,10 +126,11 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
             return;
         }
 
-        $widgets = $this->Request()->getParam('widgets');
-
-        foreach ($widgets as $widget) {
-            $this->setWidgetPosition((int) $widget['id'], (int) $widget['position'], (int) $widget['column']);
+        foreach ((array) $this->Request()->getParam('widgets', []) as $widget) {
+            if (!\is_array($widget)) {
+                continue;
+            }
+            $this->setWidgetPosition((int) ($widget['id'] ?? 0), (int) ($widget['position'] ?? 0), (int) ($widget['column'] ?? 0));
         }
 
         $this->View()->assign(['success' => true]);
@@ -158,8 +160,15 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         $position = $request->getParam('position');
         $data = $request->getParam('data', []);
 
+        $widget = $this->get(ModelManager::class)->find(Widget::class, $widgetId);
+        if (!$widget instanceof Widget || !$this->_isAllowed($widget->getName(), 'widgets')) {
+            $this->View()->assign(['success' => false]);
+
+            return;
+        }
+
         $model = new View();
-        $model->setWidget($this->get(ModelManager::class)->find(Widget::class, $widgetId));
+        $model->setWidget($widget);
         $model->setAuth($this->get(ModelManager::class)->find(User::class, $userID));
         $model->setColumn($column);
         $model->setPosition($position);
@@ -188,9 +197,9 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         }
 
         $request = $this->Request();
-        $id = $request->getParam('id');
+        $id = (int) $request->getParam('id');
 
-        if ($model = $this->get(ModelManager::class)->find(View::class, $id)) {
+        if ($model = $this->findOwnView($id)) {
             $this->get(ModelManager::class)->remove($model);
             $this->get(ModelManager::class)->flush();
         }
@@ -643,8 +652,8 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
                     'success' => true,
                     'data' => [
                         'content' => '',
-                        'fromMail' => '{config name=mail}',
-                        'fromName' => '{config name=shopName}',
+                        'fromMail' => $this->renderMailText('{config name=mail}'),
+                        'fromName' => $this->renderMailText('{config name=shopName}'),
                         'subject' => '',
                         'toMail' => $customer['email'],
                         'userId' => $userId,
@@ -660,11 +669,12 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
         $translation = $translationReader->read($customer['languageId'], 'config_mails', $mailModel->getId());
         $mailModel->setTranslation($translation);
 
+        // The template is rendered here, the user edits and sends the finished text.
         $mailData = [
-            'content' => nl2br($mailModel->getContent()) ?: '',
-            'fromMail' => $mailModel->getFromMail() ?: '{config name=mail}',
-            'fromName' => $mailModel->getFromName() ?: '{config name=shopName}',
-            'subject' => $mailModel->getSubject(),
+            'content' => nl2br($this->renderMailText((string) $mailModel->getContent())),
+            'fromMail' => $this->renderMailText($mailModel->getFromMail() ?: '{config name=mail}'),
+            'fromName' => $this->renderMailText($mailModel->getFromName() ?: '{config name=shopName}'),
+            'subject' => $this->renderMailText((string) $mailModel->getSubject()),
             'toMail' => $customer['email'],
             'userId' => $userId,
             'status' => ($mode === 'allow' ? 'accepted' : 'rejected'),
@@ -680,37 +690,49 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
      */
     public function sendMailToMerchantAction()
     {
-        $params = $this->Request()->getParams();
-        $mail = clone $this->get('mail');
+        $request = $this->Request();
+        $fromName = trim((string) $request->getParam('fromName'));
+        $fromMail = trim((string) $request->getParam('fromMail'));
+        $subject = trim((string) $request->getParam('subject'));
+        $content = (string) $request->getParam('content');
+        $userId = (int) $request->getParam('userId');
+        $status = (string) $request->getParam('status');
 
-        $toMail = $params['toMail'];
-        $fromName = $params['fromName'];
-        $fromMail = $params['fromMail'];
-        $subject = $params['subject'];
-        $content = $params['content'];
-        $userId = $params['userId'];
-        $status = $params['status'];
-
-        if (!$toMail || !$fromName || !$fromMail || !$subject || !$content || !$userId) {
+        if ($fromName === '' || $fromMail === '' || $subject === '' || $content === '' || $userId <= 0) {
             $this->View()->assign(['success' => false, 'message' => 'All required fields needs to be filled.']);
 
             return;
         }
 
-        $content = preg_replace('`<br(?: /)?>([\\n\\r])`', '$1', $params['content']);
+        if (!$this->get(EmailValidatorInterface::class)->isValid($fromMail)) {
+            $this->View()->assign(['success' => false, 'message' => 'The sender address is invalid.']);
 
-        $compiler = new Shopware_Components_StringCompiler($this->View()->Engine());
-        $defaultContext = [
-            'sConfig' => Shopware()->Config(),
-        ];
-        $compiler->setContext($defaultContext);
+            return;
+        }
+
+        // Only customers with an open request, the mail goes to the address of the customer.
+        $toMail = $this->get('db')->fetchOne(
+            "SELECT email FROM s_user WHERE id = ? AND validation != '' AND validation != '0'",
+            [$userId]
+        );
+        if (!\is_string($toMail) || $toMail === '') {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->container->get('snippets')->getNamespace('backend/widget/controller')
+                    ->get('merchantNoUserId', 'There is no user for the specific user id'),
+            ]);
+
+            return;
+        }
+
+        $mail = clone $this->get('mail');
 
         // Send eMail to customer
         $mail->IsHTML(false);
-        $mail->From = $compiler->compileString($fromMail);
-        $mail->FromName = $compiler->compileString($fromName);
-        $mail->Subject = $compiler->compileString($subject);
-        $mail->Body = $compiler->compileString($content);
+        $mail->From = $fromMail;
+        $mail->FromName = $fromName;
+        $mail->Subject = $subject;
+        $mail->Body = (string) preg_replace('`<br(?: /)?>([\n\r])`', '$1', $content);
         $mail->clearRecipients();
         $mail->addTo($toMail);
 
@@ -739,13 +761,68 @@ class Shopware_Controllers_Backend_Widgets extends Shopware_Controllers_Backend_
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->addAclPermissions('read', [
+            'getList',
+            'savePosition',
+            'savePositions',
+            'addWidgetView',
+            'removeWidgetView',
+            'getShopwareNews',
+        ]);
+        $this->addAclPermissions('swag-sales-widget', ['getTurnOverVisitors']);
+        $this->addAclPermissions('swag-visitors-customers-widget', ['getVisitors']);
+        $this->addAclPermissions('swag-last-orders-widget', ['getLastOrders']);
+        $this->addAclPermissions('swag-notice-widget', ['getNotice', 'saveNotice']);
+        $this->addAclPermissionAnyOf([['widgets', 'swag-rating-widget'], ['vote', 'read']], ['getUnverifiedRatings']);
+        $this->addAclPermissions('swag-merchant-widget', ['getLastMerchant', 'requestMerchantForm', 'sendMailToMerchant']);
+    }
+
+    /**
+     * Renders a text of a mail template from the database.
+     */
+    private function renderMailText(string $text): string
+    {
+        $compiler = new Shopware_Components_StringCompiler($this->View()->Engine());
+        $compiler->setContext([
+            'sConfig' => Shopware()->Config(),
+            'sShop' => Shopware()->Config()->get('shopName'),
+        ]);
+
+        return (string) $compiler->compileString($text);
+    }
+
+    /**
+     * Widget of the current user.
+     */
+    private function findOwnView(int $viewId): ?View
+    {
+        $identity = $this->get('auth')->getIdentity();
+        if ($identity === null) {
+            return null;
+        }
+
+        return $this->get(ModelManager::class)->getRepository(View::class)->findOneBy([
+            'id' => $viewId,
+            'authId' => (int) $identity->id,
+        ]);
+    }
+
+    /**
      * Gets a widget by id and sets its column / row position
      *
      * @throws ORMException
      */
     private function setWidgetPosition(int $viewId, int $position, int $column): void
     {
-        $model = $this->get(ModelManager::class)->find(View::class, $viewId);
+        $model = $this->findOwnView($viewId);
+        if (!$model instanceof View) {
+            return;
+        }
+
         $model->setPosition($position);
         $model->setColumn($column);
 

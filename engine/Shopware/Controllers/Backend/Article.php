@@ -184,6 +184,45 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         $this->addAclPermission('duplicateArticle', 'save', 'Insufficient Permissions');
         $this->addAclPermission('save', 'save', 'Insufficient Permissions');
         $this->addAclPermission('delete', 'delete', 'Insufficient Permissions');
+        $this->addAclPermissions('read', [
+            'getConfiguratorSets',
+            'getArticle',
+            'getPropertyList',
+            'getPropertyValues',
+            'detailList',
+            'getEsd',
+            'getSerials',
+            'getEsdFiles',
+            'getEsdDownload',
+            'getStatistic',
+            'validateNumber',
+            'previewDetail',
+        ]);
+        $this->addAclPermissions('save', [
+            'saveConfiguratorSet',
+            'acceptMainData',
+            'deleteAllVariants',
+            'saveMediaMapping',
+            'saveDetail',
+            'saveConfiguratorDependency',
+            'deleteConfiguratorDependency',
+            'createPropertyValue',
+            'setPropertyList',
+            'saveConfiguratorGroup',
+            'saveConfiguratorOption',
+            'createConfiguratorVariants',
+            'deleteConfiguratorGroup',
+            'deleteDetail',
+            'deleteConfiguratorOption',
+            'createEsd',
+            'saveEsd',
+            'deleteEsd',
+            'deleteSerials',
+            'deleteUnusedSerials',
+            'saveSerials',
+            'uploadEsdFile',
+            'regenerateVariantOrderNumbers',
+        ]);
     }
 
     /**
@@ -2049,7 +2088,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
     public function getEsdDownloadAction()
     {
         $filesystem = $this->container->get('shopware.filesystem.private');
-        $path = $this->container->get(Shopware_Components_Config::class)->offsetGet('esdKey') . '/' . $this->Request()->getParam('filename');
+        $path = $this->container->get(Shopware_Components_Config::class)->offsetGet('esdKey') . '/' . basename((string) $this->Request()->getParam('filename'));
 
         if ($filesystem->has($path) === false) {
             $this->Front()->Plugins()->Json()->setRenderer();

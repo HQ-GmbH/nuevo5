@@ -147,6 +147,20 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $this->addAclPermission('delete', 'delete', 'Insufficient Permissions');
         $this->addAclPermission('deleteDocument', 'deleteDocument', 'Insufficient Permissions');
         $this->addAclPermission('openEInvoice', 'read', 'Insufficient Permissions');
+        $this->addAclPermissions('read', [
+            'getPaymentStatus',
+            'loadList',
+            'getList',
+            'getTax',
+            'getVouchers',
+            'getDocumentTypes',
+            'getStatusHistory',
+            'mergeDocuments',
+            'getMailTemplates',
+            'openPdf',
+            'getPartners',
+        ]);
+        $this->addAclPermissions('update', ['createMail', 'sendMail']);
     }
 
     /**

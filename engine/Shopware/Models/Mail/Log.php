@@ -68,7 +68,7 @@ class Log extends ModelEntity
     #[ORM\JoinTable(name: 's_mail_log_recipient')]
     #[ORM\JoinColumn(name: 'log_id', referencedColumnName: 'id', onDelete: 'CASCADE', nullable: false)]
     #[ORM\InverseJoinColumn(name: 'contact_id', referencedColumnName: 'id', onDelete: 'CASCADE', nullable: false)]
-    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Mail\Contact::class, cascade: ['persist', 'remove'], fetch: 'EXTRA_LAZY')]
+    #[ORM\ManyToMany(targetEntity: \Shopware\Models\Mail\Contact::class, cascade: ['persist'], fetch: 'EXTRA_LAZY')]
     protected $recipients;
 
     /**

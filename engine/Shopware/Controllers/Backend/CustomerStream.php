@@ -297,8 +297,8 @@ class Shopware_Controllers_Backend_CustomerStream extends Shopware_Controllers_B
 
     protected function initAcl()
     {
-        $this->addAclPermission('read', 'list', 'You do not have sufficient rights to delete a customer.');
-        $this->addAclPermission('read', 'detail', 'You do not have sufficient rights to delete a customer.');
+        $this->addAclPermission('list', 'read', 'You do not have sufficient rights to view the list of customers.');
+        $this->addAclPermission('detail', 'read', 'You do not have sufficient rights to view the list of customers.');
         $this->addAclPermission('delete', 'delete', 'You do not have sufficient rights to delete a customer.');
         $this->addAclPermission('update', 'save', 'You do not have sufficient rights to update a customer.');
         $this->addAclPermission('create', 'save', 'You do not have sufficient rights to create a customer.');
@@ -306,6 +306,8 @@ class Shopware_Controllers_Backend_CustomerStream extends Shopware_Controllers_B
         $this->addAclPermission('buildSearchIndex', 'search_index', 'You do not have sufficient rights to index customer search.');
         $this->addAclPermission('loadChart', 'charts', 'You do not have sufficient rights to load this data.');
         $this->addAclPermission('loadAmountPerStreamChart', 'charts', 'You do not have sufficient rights to load this data.');
+        $this->addAclPermissions('read', ['getLastFullIndexTime', 'getNotIndexedCount', 'getCustomerCount', 'loadStream']);
+        $this->addAclPermissions('save', ['addCustomerToStream', 'removeCustomerFromStream']);
     }
 
     protected function getList($offset, $limit, $sort = [], $filter = [], array $wholeParams = [])

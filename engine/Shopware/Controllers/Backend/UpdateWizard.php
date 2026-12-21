@@ -91,6 +91,15 @@ class Shopware_Controllers_Backend_UpdateWizard extends Shopware_Controllers_Bac
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        $this->setAclResourceName('swagupdate');
+        $this->addAclPermissions('update', ['update']);
+    }
+
+    /**
      * @return string
      */
     private function getLocale()

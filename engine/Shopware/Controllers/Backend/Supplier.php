@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -160,8 +163,14 @@ class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend
             return;
         }
         $id = (int) $this->Request()->get('id');
+        $this->denyUnlessMaySave($id);
         if ($id > 0) {
             $supplierModel = $this->get('models')->find(Supplier::class, $id);
+            if (!$supplierModel instanceof Supplier) {
+                $this->View()->assign(['success' => false, 'errorMsg' => 'Supplier not found']);
+
+                return;
+            }
         } else {
             $supplierModel = new Supplier();
         }

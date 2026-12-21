@@ -942,6 +942,32 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
         $this->addAclPermission('orderDetailAnalytics', 'read', 'Insufficient Permissions');
         $this->addAclPermission('searchAnalytics', 'read', 'Insufficient Permissions');
         $this->addAclPermission('conversionRate', 'read', 'Insufficient Permissions');
+        $this->addAclPermissions('read', [
+            'getOverview',
+            'getRating',
+            'getReferrerRevenue',
+            'getPartnerRevenue',
+            'getCustomerGroupAmount',
+            'getReferrerVisitors',
+            'getArticleSales',
+            'getCustomers',
+            'getCustomerAge',
+            'getMonth',
+            'getCalendarWeeks',
+            'getWeekdays',
+            'getTime',
+            'getCategories',
+            'getCountries',
+            'getPayment',
+            'getShippingMethods',
+            'getVendors',
+            'getDevice',
+            'getSearchTerms',
+            'getVisitors',
+            'getArticleImpressions',
+            'getReferrerSearchTerms',
+            'getSearchUrls',
+        ]);
     }
 
     /**

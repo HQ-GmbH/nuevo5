@@ -714,6 +714,36 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
     }
 
     /**
+     * {@inheritdoc}
+     */
+    protected function initAcl()
+    {
+        // The backend calls these actions for every user when it starts.
+        $this->allowForSignedInUsers(['checkSecret', 'getPluginInformation']);
+        $this->addAclPermissions('read', [
+            'pingStore',
+            'checkIonCubeLoader',
+            'getCategories',
+            'storeListing',
+            'refreshPluginList',
+            'localListing',
+            'isInSafeMode',
+            'getAllCaches',
+            'detail',
+            'licenceList',
+            'updateListing',
+            'expiredListing',
+            'getAccessToken',
+            'login',
+        ]);
+        $this->addAclPermissions('install', ['toggleSafeMode']);
+        $this->addAclPermissionAnyOf(
+            [['pluginmanager', 'download'], ['pluginmanager', 'update']],
+            ['metaDownload', 'rangeDownload', 'extract', 'purchasePlugin', 'checkout']
+        );
+    }
+
+    /**
      * Returns the sorting criteria for the plugin listing
      * Shows installed plugins, then inactive, then uninstalled.
      * Afterwards applies the custom sorting from the request,
