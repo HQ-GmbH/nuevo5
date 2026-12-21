@@ -35,6 +35,15 @@ export function emptyFilters(): CustomerFilterState {
   return { text: {}, customerGroupId: null, shopId: null, countryId: null, firstLoginFrom: '', lastLoginFrom: '', lockedUntilTo: '', birthdayFrom: '', birthdayTo: '' };
 }
 
+/** Number of filled fields of the filter panel, shown on its button. */
+export function countCustomerFilters(state: CustomerFilterState): number {
+  const texts = TEXT_FILTERS.filter((key) => (state.text[key]?.trim() ?? '') !== '').length;
+  const ids = [state.customerGroupId, state.shopId, state.countryId].filter((value) => value !== null).length;
+  const dates = [state.firstLoginFrom, state.lastLoginFrom, state.lockedUntilTo, state.birthdayFrom, state.birthdayTo].filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)).length;
+
+  return texts + ids + dates;
+}
+
 /** Filter panel to operator filters of the list schema. */
 export function operatorFilters(state: CustomerFilterState): Record<string, Record<string, string | number | null>> {
   const filters: Record<string, Record<string, string | number | null>> = {};

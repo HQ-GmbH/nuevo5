@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate } from '../src/orders';
+import { documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice } from '../src/orders';
 
 describe('documents (C3b6)', () => {
   it('starts with the date of today on the document', () => {
@@ -23,6 +23,20 @@ describe('documents (C3b6)', () => {
       overwrite: true,
     });
     expect(documentBody({ ...form, comment: '   ' })).not.toHaveProperty('comment');
+  });
+
+  it('sends the invoice reference only for credit notes and cancellations', () => {
+    const form = { ...emptyDocumentForm('2026-12-18'), typeId: 1, invoiceNumber: '20001' };
+    expect(documentBody(form, false, 'invoice')).not.toHaveProperty('invoiceNumber');
+    expect(documentBody(form, false, 'delivery_note')).not.toHaveProperty('invoiceNumber');
+    expect(new URLSearchParams(documentPreviewQuery(form, 'invoice')).has('invoiceNumber')).toBe(false);
+    expect(documentBody(form, false, 'cancellation')).toHaveProperty('invoiceNumber', '20001');
+    expect(new URLSearchParams(documentPreviewQuery(form, 'credit')).get('invoiceNumber')).toBe('20001');
+    expect(refersToInvoice('invoice')).toBe(false);
+    expect(refersToInvoice('delivery_note')).toBe(false);
+    expect(refersToInvoice(null)).toBe(false);
+    expect(refersToInvoice('cancellation')).toBe(true);
+    expect(refersToInvoice('credit')).toBe(true);
   });
 
   it('builds the preview query without voucher', () => {

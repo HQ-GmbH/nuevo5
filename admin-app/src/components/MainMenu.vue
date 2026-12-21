@@ -3,24 +3,26 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-import type { MenuItem } from '../api/types';
-import { opensLegacyModule } from '../legacy';
-import { pluginPageRoute } from '../modules';
+// Entries of the main menu (navigation.ts): pages of the new backend, otherwise the embedded Ext JS module (C1c).
+import type { NavEntry } from '../navigation';
 
-defineProps<{ items: MenuItem[] }>();
+defineProps<{ items: NavEntry[] }>();
 </script>
 
 <template>
-  <template v-for="item in items" :key="item.id">
-    <v-list-group v-if="item.children.length > 0" :value="item.id">
+  <template v-for="item in items" :key="item.key">
+    <v-list-group v-if="item.children.length > 0" :value="item.key">
       <template #activator="{ props }">
-        <v-list-item v-bind="props" :title="item.label" />
+        <v-list-item v-bind="props" :title="item.label" :prepend-icon="item.icon ?? undefined" />
       </template>
       <MainMenu :items="item.children" />
     </v-list-group>
-    <!-- Plugin with a Vue page (modules.ts): the entry exists only while the plugin is active -->
-    <v-list-item v-else-if="pluginPageRoute(item) !== null" :title="item.label" :to="{ name: pluginPageRoute(item) ?? 'home' }" />
-    <!-- Compatibility mode (C1c): until a Vue module exists, the Ext JS module opens embedded -->
-    <v-list-item v-else-if="opensLegacyModule(item)" :title="item.label" :to="{ name: 'legacy', params: { id: String(item.id) } }" />
+    <v-list-item
+      v-else
+      :title="item.label"
+      :prepend-icon="item.icon ?? undefined"
+      :to="item.route !== null ? { name: item.route } : { name: 'legacy', params: { id: String(item.legacyId) } }"
+      :exact="item.route === 'articles' || item.route === 'customers' || item.route === 'orders'"
+    />
   </template>
 </template>

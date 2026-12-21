@@ -7,13 +7,14 @@
 // draft of the status mail, or from the order page with a template of choice. Recipient and sender come from
 // the template; subject, text and HTML can be changed, documents of the order are attached by choice. From the
 // document list (C3b6) it opens with the document attached and the template of its document type.
+import { mdiClose, mdiCodeTags } from '@mdi/js';
 import { computed, ref, watch } from 'vue';
 import { useDisplay } from 'vuetify';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { OrderDocument, OrderMailDraft } from '../api/types';
 import { errorsByField } from '../forms';
-import { mailBody } from '../orders';
+import { mailBody, mailPreviewDocument } from '../orders';
 import { useSessionStore } from '../stores/session';
 
 const props = defineProps<{
@@ -38,18 +39,15 @@ const documents = ref<OrderDocument[]>([]);
 const mail = ref<OrderMailDraft | null>(null);
 const attachments = ref<number[]>([]);
 const tab = ref<'html' | 'text'>('html');
-const preview = ref(false);
+// The HTML version opens as rendered preview; the source only for those who switch to editing it
+const editSource = ref(false);
 const loading = ref(false);
 const sending = ref(false);
 const errors = ref<Record<string, string>>({});
 const message = ref<string | null>(null);
 
-/**
- * The preview runs in a sandbox without any permission (no scripts, no forms, own origin). Its own policy also
- * keeps it from loading anything, e.g. tracking images of a template; inline styles and embedded images stay.
- */
-const PREVIEW_POLICY = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">';
-const previewDocument = computed(() => PREVIEW_POLICY + (mail.value?.bodyHtml ?? ''));
+// Shown in a sandbox without any permission (no scripts, no forms, own origin), see mailPreviewDocument
+const previewDocument = computed(() => mailPreviewDocument(mail.value?.bodyHtml ?? ''));
 
 /** Whether the template has an HTML version; only then the format can be chosen. */
 const hasHtml = ref(false);
@@ -82,7 +80,7 @@ function use(draft: OrderMailDraft): void {
   mail.value = { ...draft };
   hasHtml.value = draft.bodyHtml !== '';
   tab.value = draft.isHtml ? 'html' : 'text';
-  preview.value = false;
+  editSource.value = false;
   errors.value = {};
 }
 
@@ -158,10 +156,17 @@ function formatDate(value: string): string {
 
 <template>
   <v-dialog v-model="open" max-width="960" :fullscreen="smAndDown" scrollable>
-    <v-card :title="t('orderMail.title')">
-      <v-card-text>
-        <v-alert v-if="notice" type="success" variant="tonal" density="compact" class="mb-4" role="status">{{ notice }}</v-alert>
-        <v-alert v-if="message" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ message }}</v-alert>
+    <v-card>
+      <div class="mail-head">
+        <div class="d-flex align-center ga-2">
+          <h2 class="text-h6 flex-grow-1">{{ t('orderMail.title') }}</h2>
+          <v-btn :icon="mdiClose" variant="text" size="small" :aria-label="t('orderMail.close')" :disabled="sending" @click="open = false" />
+        </div>
+        <v-alert v-if="notice" type="success" variant="tonal" density="compact" class="mt-2" role="status">{{ notice }}</v-alert>
+        <v-alert v-if="message" type="warning" variant="tonal" density="compact" class="mt-2" role="alert">{{ message }}</v-alert>
+      </div>
+      <v-divider />
+      <v-card-text class="pt-4">
         <v-progress-linear v-if="loading" indeterminate class="mb-4" />
         <template v-if="mail">
           <v-select
@@ -184,23 +189,34 @@ function formatDate(value: string): string {
             <dd class="break">{{ mail.from || '–' }}</dd>
           </dl>
           <v-text-field v-model="mail.subject" :label="t('orderMail.subject')" maxlength="255" :error-messages="errorText(errors.subject)" />
-          <v-switch v-if="hasHtml" v-model="mail.isHtml" :label="t('orderMail.asHtml')" color="primary" hide-details class="mb-2" />
-          <v-tabs v-if="hasHtml" v-model="tab" density="compact" class="mb-2">
-            <v-tab value="html">{{ t('orderMail.html') }}</v-tab>
-            <v-tab value="text">{{ t('orderMail.text') }}</v-tab>
-          </v-tabs>
+          <div v-if="hasHtml" class="d-flex flex-wrap align-center ga-2 mb-2">
+            <v-tabs v-model="tab" density="compact" class="flex-grow-1">
+              <v-tab value="html">{{ t('orderMail.html') }}</v-tab>
+              <v-tab value="text">{{ t('orderMail.text') }}</v-tab>
+            </v-tabs>
+            <v-switch v-model="mail.isHtml" :label="t('orderMail.asHtml')" color="primary" density="compact" hide-details class="flex-grow-0" />
+          </div>
           <template v-if="hasHtml && tab === 'html'">
-            <div class="d-flex justify-end">
-              <v-btn variant="text" size="small" @click="preview = !preview">{{ preview ? t('orderMail.source') : t('orderMail.preview') }}</v-btn>
-            </div>
-            <iframe v-if="preview" sandbox="" :srcdoc="previewDocument" :title="t('orderMail.preview')" class="preview" />
+            <iframe v-if="!editSource" sandbox="" :srcdoc="previewDocument" :title="t('orderMail.preview')" class="preview" />
             <v-textarea v-else v-model="mail.bodyHtml" :label="t('orderMail.htmlSource')" rows="14" class="source" :error-messages="errorText(errors.bodyHtml)" />
-            <p v-if="preview" class="text-caption text-medium-emphasis">{{ t('orderMail.previewNote') }}</p>
+            <div class="d-flex flex-wrap align-center ga-2 mt-1">
+              <p class="text-caption text-medium-emphasis flex-grow-1 ma-0">{{ editSource ? t('orderMail.sourceNote') : t('orderMail.previewNote') }}</p>
+              <v-btn
+                variant="text"
+                size="small"
+                :prepend-icon="mdiCodeTags"
+                :aria-pressed="editSource"
+                @click="editSource = !editSource"
+              >
+                {{ editSource ? t('orderMail.showPreview') : t('orderMail.editSource') }}
+              </v-btn>
+            </div>
+            <p v-if="errors.bodyHtml && !editSource" class="text-error text-caption">{{ errorText(errors.bodyHtml)[0] }}</p>
           </template>
           <v-textarea
             v-else
             v-model="mail.bodyText"
-            :label="t('orderMail.text')"
+            :label="hasHtml ? t('orderMail.text') : t('orderMail.body')"
             :hint="hasHtml ? t('orderMail.textHint') : undefined"
             :persistent-hint="hasHtml"
             rows="14"
@@ -222,6 +238,7 @@ function formatDate(value: string): string {
           </fieldset>
         </template>
       </v-card-text>
+      <v-divider />
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="sending" @click="open = false">{{ t('orderMail.skip') }}</v-btn>
@@ -232,6 +249,12 @@ function formatDate(value: string): string {
 </template>
 
 <style scoped>
+.mail-head {
+  padding: 12px 12px 12px 24px;
+}
+.mail-head h2 {
+  margin: 0;
+}
 .facts {
   display: grid;
   gap: 4px 16px;
@@ -245,7 +268,8 @@ function formatDate(value: string): string {
 }
 .preview {
   width: 100%;
-  height: 420px;
+  height: min(420px, 55vh);
+  display: block;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 4px;
   background: #fff;

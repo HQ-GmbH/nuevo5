@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n';
 import { mdiDelete } from '@mdi/js';
 import { ApiError } from '../api/client';
 import type { CustomerStreamAmountChart, CustomerStreamIndexState, CustomerStreamSummary, ListPage } from '../api/types';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { formatAmount, formatMonth } from '../customers';
 import { formatDateTime } from '../integrationTokens';
@@ -145,14 +146,19 @@ onMounted(loadState);
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('streams.heading') }} <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip></h1>
-    <p class="mb-4">
-      {{ t('streams.intro') }}
-      <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('streams.classic') }}</router-link>
-    </p>
+    <PageHeader
+      :title="t('streams.heading')"
+      :subtitle="t('streams.intro')"
+      preview
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('streams.classic')"
+    >
+      <template #actions>
+        <v-btn color="primary" variant="flat" :to="{ name: 'customer-stream-new' }">{{ t('streams.create') }}</v-btn>
+      </template>
+    </PageHeader>
 
     <div class="d-flex flex-wrap align-center ga-2 mb-2">
-      <v-btn color="primary" variant="tonal" :to="{ name: 'customer-stream-new' }">{{ t('streams.create') }}</v-btn>
       <v-btn variant="tonal" :loading="running" @click="analyse">{{ t('streams.analyse') }}</v-btn>
       <span v-if="state" class="text-body-2 text-medium-emphasis">
         {{ t('streams.lastAnalysis', { time: state.lastIndexTime ? formatDateTime(state.lastIndexTime, locale) : '–' }) }}

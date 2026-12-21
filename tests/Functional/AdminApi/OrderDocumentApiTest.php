@@ -96,6 +96,17 @@ class OrderDocumentApiTest extends TestCase
         static::assertFalse($types['delivery_note']['accounting']);
         static::assertIsArray($options['vouchers']);
 
+        // Numbers of the form: read from the number range, nothing reserved; no invoices yet
+        $numbers = $this->decode($this->request('GET', $path . '/numbers', $cookies));
+        $next = array_column($numbers['types'], null, 'id');
+        $range = (int) $this->connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_0'");
+        static::assertSame((string) ($range + 1), $next[$invoice]['nextNumber']);
+        static::assertFalse($next[$invoice]['kept']);
+        static::assertNull($next[$this->typeId('cancellation')]['nextNumber']);
+        static::assertSame([], $numbers['invoices']);
+        static::assertSame($numbers, $this->decode($this->request('GET', $path . '/numbers', $cookies)));
+        static::assertSame(404, $this->request('GET', '/v1/orders/999999999/documents/numbers', $cookies)->getStatusCode());
+
         // Validation
         static::assertSame(403, $this->request('POST', $path, $cookies, [], ['typeId' => $deliveryNote])->getStatusCode(), 'without CSRF token');
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => 999999, 'displayDate' => '2026-02-30', 'taxFree' => 'yes', 'hash' => 'x', 'invoiceNumber' => str_repeat('1', 31)]);
@@ -144,17 +155,34 @@ class OrderDocumentApiTest extends TestCase
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame($note['number'], $this->decode($response)['document']['number']);
 
-        // Invoice: kept as created (GoBD), also with "overwrite"
+        // Invoice: the number comes from the number range; a number given for it is refused, also in the preview
+        $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $invoice, 'invoiceNumber' => '4711']);
+        static::assertSame(422, $response->getStatusCode());
+        static::assertSame([['field' => 'invoiceNumber', 'code' => 'readOnly']], $this->decode($response)['errors']);
+        static::assertSame(422, $this->request('GET', $path . '/preview?typeId=' . $invoice . '&invoiceNumber=4711', $cookies)->getStatusCode());
+        $expected = array_column($this->decode($this->request('GET', $path . '/numbers', $cookies))['types'], null, 'id')[$invoice]['nextNumber'];
+        // kept as created (GoBD), also with "overwrite"
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $invoice, 'taxFree' => false]);
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
         $invoiceDocument = $this->decode($response)['document'];
         static::assertTrue($invoiceDocument['accounting']);
+        static::assertSame($expected, $invoiceDocument['number']);
+        $numbers = $this->decode($this->request('GET', $path . '/numbers', $cookies));
+        static::assertSame([$invoiceDocument['number']], array_column($numbers['invoices'], 'number'));
+        static::assertSame(['id' => $invoice, 'nextNumber' => $invoiceDocument['number'], 'kept' => true], array_column($numbers['types'], null, 'id')[$invoice]);
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $invoice, 'overwrite' => true]);
         static::assertSame(409, $response->getStatusCode());
         $problem = $this->decode($response);
         static::assertSame('accounting_document_exists', $problem['code']);
         static::assertSame([$invoiceDocument['number']], $problem['documents']);
 
+        // The reference of a credit note or cancellation must be an invoice of this order
+        $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $this->typeId('credit'), 'invoiceNumber' => 'X-1']);
+        static::assertSame([['field' => 'invoiceNumber', 'code' => 'option']], $this->decode($response)['errors']);
+        $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $this->typeId('cancellation'), 'invoiceNumber' => 'X-1']);
+        static::assertSame([['field' => 'invoiceNumber', 'code' => 'option']], $this->decode($response)['errors']);
+        $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $deliveryNote, 'overwrite' => true, 'invoiceNumber' => $invoiceDocument['number']]);
+        static::assertSame([['field' => 'invoiceNumber', 'code' => 'readOnly']], $this->decode($response)['errors']);
         // The cancellation takes the number of the invoice
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());

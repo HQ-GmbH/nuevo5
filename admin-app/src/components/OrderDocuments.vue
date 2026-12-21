@@ -15,7 +15,7 @@ import { apiUrl, type AdminConfig } from '../config';
 import { formatDate, formatMoney } from '../customers';
 import { errorsByField } from '../forms';
 import {
-  documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, type DocumentForm,
+  documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice, type DocumentForm, type DocumentNumbers,
 } from '../orders';
 import { useSessionStore } from '../stores/session';
 import OrderMailDialog from './OrderMailDialog.vue';
@@ -45,7 +45,41 @@ const vouchers = computed(() => (options.value?.vouchers ?? []).map((voucher) =>
   ...voucher,
   title: `${voucher.description} (${voucher.code})`,
 })));
-const previewUrl = computed(() => (form.value.typeId === null ? '' : apiUrl(config, `/orders/${props.orderId}/documents/preview?${documentPreviewQuery(form.value)}`)));
+const previewUrl = computed(() => (form.value.typeId === null ? '' : apiUrl(config, `/orders/${props.orderId}/documents/preview?${documentPreviewQuery(form.value, selectedType.value?.key ?? null)}`)));
+// The own number of a document always comes from its number range when it is created (s_order_number), shown here
+// only read. Credit notes and cancellations refer to an invoice of the order, chosen from a list.
+const numbers = ref<DocumentNumbers | null>(null);
+const showsReference = computed(() => refersToInvoice(selectedType.value?.key));
+const invoiceChoices = computed(() => (numbers.value?.invoices ?? []).map((invoice) => ({
+  value: invoice.number,
+  title: `${invoice.number} · ${formatDate(invoice.date, locale.value)}`,
+})));
+const ownNumber = computed(() => numbers.value?.types.find((type) => type.id === form.value.typeId) ?? null);
+const numberText = computed(() => {
+  if (ownNumber.value === null) {
+    return '';
+  }
+  return ownNumber.value.nextNumber ?? t('orderDocument.noOwnNumber');
+});
+const numberHint = computed(() => {
+  if (ownNumber.value === null) {
+    return t('orderDocument.numberAuto');
+  }
+  if (ownNumber.value.kept) {
+    return t('orderDocument.numberKept');
+  }
+  return ownNumber.value.nextNumber === null ? t('orderDocument.numberOfInvoice') : t('orderDocument.numberNext');
+});
+// Reference: the newest invoice of the order when a credit note or cancellation is chosen, nothing for other types
+watch([showsReference, () => numbers.value?.invoices], ([shows]) => {
+  const invoices = numbers.value?.invoices ?? [];
+  if (!shows) {
+    form.value.invoiceNumber = '';
+  } else if (!invoices.some((invoice) => invoice.number === form.value.invoiceNumber)) {
+    form.value.invoiceNumber = invoices[0]?.number ?? '';
+  }
+}, { immediate: true });
+
 const headers = computed(() => [
   { key: 'date', title: t('orderList.documentDate'), sortable: false },
   { key: 'type', title: t('orderList.documentType'), sortable: false },
@@ -65,8 +99,14 @@ function errorText(code: string | undefined): string[] {
   return [te(`orderDocument.error.${code}`) ? t(`orderDocument.error.${code}`) : t('form.error.invalid')];
 }
 
+/** Numbers of the form, only read; again after creating, as the next numbers change. */
+async function loadNumbers(): Promise<void> {
+  numbers.value = await session.api().get<DocumentNumbers>(`/orders/${props.orderId}/documents/numbers`).catch(() => null);
+}
+
 async function load(): Promise<void> {
   loading.value = true;
+  void loadNumbers();
   try {
     documents.value = (await session.api().get<{ items: OrderDocument[] }>(`/orders/${props.orderId}/documents`)).items;
   } catch {
@@ -95,8 +135,9 @@ async function create(overwrite = false): Promise<void> {
   errors.value = {};
   overwriteText.value = null;
   try {
-    const result = await session.api().post<{ document: OrderDocument | null; items: OrderDocument[] }>(`/orders/${props.orderId}/documents`, documentBody(form.value, overwrite));
+    const result = await session.api().post<{ document: OrderDocument | null; items: OrderDocument[] }>(`/orders/${props.orderId}/documents`, documentBody(form.value, overwrite, selectedType.value?.key ?? null));
     documents.value = result.items;
+    void loadNumbers();
     message.value = { type: 'success', text: t('orderDocument.created', { type: result.document?.type.name ?? '', number: result.document?.number ?? '' }) };
     emit('changed');
   } catch (error) {
@@ -190,30 +231,54 @@ defineExpose({ reload: load });
     <v-alert v-if="!options" type="info" variant="tonal" density="compact" class="mb-2">{{ t('orderDocument.noOptions') }}</v-alert>
     <template v-else>
       <div class="form-grid">
-        <v-select v-model="form.typeId" :items="options.types" item-title="name" item-value="id" :label="t('orderDocument.type')" :error-messages="errorText(errors.typeId)" />
+        <v-select
+          v-model="form.typeId"
+          :items="options.types"
+          item-title="name"
+          item-value="id"
+          :label="t('orderDocument.type')"
+          hide-details="auto"
+          :error-messages="errorText(errors.typeId)"
+        />
         <v-text-field
+          :model-value="numberText"
+          :label="t('orderDocument.number')"
+          :placeholder="t('orderDocument.numberPending')"
+          persistent-placeholder
+          readonly
+          variant="filled"
+          :hint="numberHint"
+          persistent-hint
+        />
+        <v-select
+          v-if="showsReference"
           v-model="form.invoiceNumber"
+          :items="invoiceChoices"
           :label="t('orderDocument.invoiceNumber')"
-          maxlength="30"
-          :hint="selectedType?.key === 'cancellation' ? t('orderDocument.invoiceNumberCancellation') : t('orderDocument.invoiceNumberHint')"
+          :clearable="selectedType?.key === 'credit'"
+          :disabled="invoiceChoices.length === 0"
+          :hint="invoiceChoices.length === 0
+            ? t(selectedType?.key === 'cancellation' ? 'orderDocument.noInvoiceCancellation' : 'orderDocument.noInvoice')
+            : t(selectedType?.key === 'cancellation' ? 'orderDocument.invoiceNumberCancellation' : 'orderDocument.invoiceNumberHint')"
           persistent-hint
           :error-messages="errorText(errors.invoiceNumber)"
+          @update:model-value="form.invoiceNumber = $event ?? ''"
         />
-        <v-text-field v-model="form.displayDate" type="date" :label="t('orderDocument.displayDate')" :error-messages="errorText(errors.displayDate)" />
-        <v-text-field v-model="form.deliveryDate" type="date" :label="t('orderDocument.deliveryDate')" clearable :error-messages="errorText(errors.deliveryDate)" />
+        <v-text-field v-model="form.displayDate" type="date" :label="t('orderDocument.displayDate')" hide-details="auto" :error-messages="errorText(errors.displayDate)" />
+        <v-text-field v-model="form.deliveryDate" type="date" :label="t('orderDocument.deliveryDate')" clearable hide-details="auto" :error-messages="errorText(errors.deliveryDate)" />
         <v-autocomplete
           v-model="form.voucherId"
           :items="vouchers"
           item-title="title"
           item-value="id"
           :label="t('orderDocument.voucher')"
-          :hint="t('orderDocument.voucherHint')"
+          :hint="vouchers.length === 0 ? t('orderDocument.noVouchers') : t('orderDocument.voucherHint')"
           persistent-hint
           clearable
           :disabled="vouchers.length === 0"
           :error-messages="errorText(errors.voucherId)"
         />
-        <v-checkbox v-model="form.taxFree" :label="t('orderDocument.taxFree')" hide-details />
+        <v-checkbox v-model="form.taxFree" :label="t('orderDocument.taxFree')" hide-details class="form-grid__check" />
       </div>
       <v-textarea
         v-model="form.comment"
@@ -223,7 +288,7 @@ defineExpose({ reload: load });
         rows="2"
         auto-grow
         maxlength="5000"
-        class="mt-2"
+        class="mt-4"
         :error-messages="errorText(errors.comment)"
       />
       <v-alert v-if="selectedType?.accounting" type="info" variant="tonal" density="compact" class="mt-2">{{ t('orderDocument.accountingHint') }}</v-alert>
@@ -268,7 +333,12 @@ defineExpose({ reload: load });
 <style scoped>
 .form-grid {
   display: grid;
-  gap: 8px 16px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+}
+/* Same height as the input of the text fields next to it */
+.form-grid__check :deep(.v-selection-control) {
+  min-height: 56px;
 }
 </style>

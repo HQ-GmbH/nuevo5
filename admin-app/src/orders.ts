@@ -359,10 +359,27 @@ export function localDate(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Body of POST /orders/{id}/documents: empty fields are left out, so the server uses its defaults. */
-export function documentBody(form: DocumentForm, overwrite = false): Record<string, unknown> {
+/**
+ * True if documents of the type refer to an invoice of the order ("bid" of the core): credit note (optional) and
+ * cancellation. The own number of every document comes from its number range, never from the form.
+ */
+export function refersToInvoice(typeKey: string | null | undefined): boolean {
+  return typeKey === 'credit' || typeKey === 'cancellation';
+}
+
+/** Numbers of the document form (GET /orders/{id}/documents/numbers). */
+export interface DocumentNumbers {
+  types: Array<{ id: number; nextNumber: string | null; kept: boolean }>;
+  invoices: Array<{ id: number; number: string; date: string }>;
+}
+
+/**
+ * Body of POST /orders/{id}/documents: empty fields are left out, so the server uses its defaults. With the key of the
+ * type, the invoice reference is only sent for types that refer to an invoice (refersToInvoice).
+ */
+export function documentBody(form: DocumentForm, overwrite = false, typeKey: string | null = null): Record<string, unknown> {
   const body: Record<string, unknown> = { typeId: form.typeId, taxFree: form.taxFree };
-  const texts = { invoiceNumber: form.invoiceNumber.trim(), displayDate: form.displayDate, deliveryDate: form.deliveryDate, comment: form.comment };
+  const texts = { invoiceNumber: typeKey !== null && !refersToInvoice(typeKey) ? '' : form.invoiceNumber.trim(), displayDate: form.displayDate, deliveryDate: form.deliveryDate, comment: form.comment };
   for (const [name, value] of Object.entries(texts)) {
     if (value.trim() !== '') {
       body[name] = value;
@@ -379,11 +396,11 @@ export function documentBody(form: DocumentForm, overwrite = false): Record<stri
 }
 
 /** Query of GET /orders/{id}/documents/preview: the options of the form without voucher. */
-export function documentPreviewQuery(form: DocumentForm): string {
+export function documentPreviewQuery(form: DocumentForm, typeKey: string | null = null): string {
   const query = new URLSearchParams();
   query.set('typeId', String(form.typeId ?? ''));
   query.set('taxFree', form.taxFree ? '1' : '0');
-  const body = documentBody(form);
+  const body = documentBody(form, false, typeKey);
   for (const name of ['invoiceNumber', 'displayDate', 'deliveryDate', 'comment']) {
     if (typeof body[name] === 'string') {
       query.set(name, body[name] as string);
@@ -513,4 +530,13 @@ export function convertError(problem: Problem | null): { key: string; params: Re
     return { key: 'cancelledOrders.gone', params: {} };
   }
   return { key: 'cancelledOrders.convertFailed', params: {} };
+}
+
+/**
+ * Document of the HTML preview of a mail, shown in an iframe with an empty sandbox (no scripts, no forms, own origin).
+ * Its own policy also keeps it from loading anything, e.g. tracking images of a template; inline styles and embedded
+ * images stay.
+ */
+export function mailPreviewDocument(html: string): string {
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">${html}`;
 }
