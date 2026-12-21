@@ -369,6 +369,34 @@ async function keyboardChecks(browser) {
         return checkDialog(page, '[role="dialog"].is--open, .container--ajax-cart.is--open', '.buybox--button');
     });
 
+    await check(page, 'kb-search-combobox', 'Suchvorschläge als Combobox (Pfeiltasten, Escape, Ansage)', async () => {
+        await page.goto(url('/'));
+        await settle(page);
+        const field = page.locator('.main-search--field').first();
+        expect(await field.getAttribute('role') === 'combobox', 'search field: role "combobox" missing');
+        expect(await field.getAttribute('aria-expanded') === 'false', 'search field: aria-expanded not "false" before typing');
+        const controls = await field.getAttribute('aria-controls');
+        expect(!!controls && (await page.locator(`#${controls}`).count()) === 1, 'search field: aria-controls does not point to the results');
+        await field.focus();
+        await page.keyboard.type(env('A11Y_SEARCH', 'Sommer'), { delay: 50 });
+        await page.locator('.main-search--results [role="listbox"]').first().waitFor({ state: 'visible', timeout: 20000 });
+        expect(await field.getAttribute('aria-expanded') === 'true', 'aria-expanded not "true" with suggestions');
+        const options = await page.locator('.main-search--results [role="option"]').count();
+        expect(options > 0, 'no options in the listbox');
+        await page.keyboard.press('ArrowDown');
+        const active = await field.getAttribute('aria-activedescendant');
+        expect(!!active, 'ArrowDown: aria-activedescendant not set');
+        expect(await page.locator(`#${active}`).getAttribute('aria-selected') === 'true', 'highlighted option without aria-selected="true"');
+        expect(await focused(page) !== 'body' && await field.evaluate((el) => el === document.activeElement), 'focus left the search field');
+        const status = ((await page.locator('#a11y--status').textContent().catch(() => '')) ?? '').trim();
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+        expect(await field.getAttribute('aria-expanded') === 'false', 'Escape: aria-expanded not "false"');
+        expect(!(await field.getAttribute('aria-activedescendant')), 'Escape: aria-activedescendant not removed');
+        expect(await field.evaluate((el) => el === document.activeElement), 'Escape: focus left the search field');
+        return `${options} options${status ? `, announced "${status}"` : ''}`;
+    });
+
     await check(page, 'kb-labels-register', 'Sichtbare Labels (Anmeldung und Registrierung)', async () => {
         await page.goto(url('/account'));
         await settle(page);
