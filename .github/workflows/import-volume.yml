@@ -1,0 +1,87 @@
+name: Artikelimport Mengentest
+
+# Manual only (Actions, "Run workflow"): imports 10,000 or 50,000 generated rows into a freshly installed shop and
+# reports time and database queries per row (.github/scripts/import-volume.sh). Run it on main and on a branch to
+# compare; before a release candidate with both sizes. Not a required check.
+on:
+    workflow_dispatch:
+        inputs:
+            rows:
+                description: 'Rows of the file'
+                type: choice
+                options: [ '10000', '50000' ]
+                default: '10000'
+
+permissions:
+    contents: read
+
+jobs:
+    volume:
+        name: Mengentest (${{ inputs.rows }} Zeilen)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 300
+        services:
+            mysql:
+                image: mysql:8.0
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: ''
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.3'
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, session, simplexml, xml, zip, zlib
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, zend.assertions=0, short_open_tag=Off
+
+            -   name: Environment
+                run: mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-8.3-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-8.3-
+
+            -   name: Install shop with demo data (make init)
+                run: make init
+
+            -   name: Allow the largest import (basic settings)
+                run: |
+                    php bin/console sw:config:set nuevo5ArticleImportMaxRows 50000 --decode
+                    php bin/console sw:cache:clear
+
+            -   name: Import ${{ inputs.rows }} rows
+                env:
+                    ROWS: ${{ inputs.rows }}
+                    WORK_DIR: ${{ runner.temp }}/import-volume
+                run: |
+                    mkdir -p "$WORK_DIR"
+                    bash .github/scripts/import-volume.sh "$ROWS"

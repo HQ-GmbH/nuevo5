@@ -273,32 +273,17 @@ final class ArticleImportRuns implements BackgroundRunHandler
                 'SELECT position, data FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND plan IS NULL ORDER BY position LIMIT ' . $limit,
                 [$runId]
             );
-            foreach ($items as $item) {
-                $position = (int) $item['position'];
-                try {
-                    $result = $this->importer->check(self::cells($item['data']), $options, $fields, $this->firstOfArticle($runId, $position), $this->planned($runId, $position));
-                } catch (Throwable $exception) {
-                    $this->logger->error('Article import: a row could not be checked.', ['run' => $runId, 'position' => $position, 'exception' => $exception]);
-                    $result = ['plan' => ArticleImporter::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => '', 'name' => null, 'changes' => [], 'errors' => [['field' => '', 'code' => 'error']], 'warnings' => [], 'mainNumber' => null, 'groups' => null, 'combination' => null, 'newVariant' => false];
+            $this->importer->beginStep(self::numbers($items));
+            // The results of the step are written in one transaction (the test run saves nothing else)
+            $connection->beginTransaction();
+            try {
+                foreach ($items as $item) {
+                    $this->checkItem($runId, $item, $options, $fields);
                 }
-                $new = $result['plan'] === ArticleImporter::PLAN_NEW;
-                $stored = ['number' => $result['number'], 'name' => $result['name'], 'changes' => $result['changes']];
-                if ($new) {
-                    // For later rows of the file that create variants of this article ({@see self::planned()})
-                    $stored += array_filter(['groups' => $result['groups'], 'combination' => $result['combination'], 'articleId' => $result['newVariant'] ? $result['articleId'] : null], static fn (mixed $value): bool => $value !== null);
-                }
-                // The article of a new variant is not stored with the row: its article fields are not taken from it
-                $articleId = $result['newVariant'] ? 0 : $result['articleId'];
-                $connection->update(ArticleMassEditController::ITEMS, [
-                    'plan' => $result['plan'],
-                    'variant_id' => $result['variantId'],
-                    'article_id' => $articleId,
-                    'article_first' => $articleId > 0 && $this->firstOfArticle($runId, $position)($articleId) ? 1 : 0,
-                    'main_number' => $new ? $result['mainNumber'] : null,
-                    'result' => RunStore::json($stored),
-                    'errors' => $result['errors'] !== [] ? RunStore::json($result['errors']) : null,
-                    'warnings' => $result['warnings'] !== [] ? RunStore::json($result['warnings']) : null,
-                ], ['run_id' => $runId, 'position' => $position]);
+                $connection->commit();
+            } catch (Throwable $exception) {
+                $connection->rollBack();
+                throw $exception;
             }
             if ($connection->fetchOne('SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND plan IS NULL LIMIT 1', [$runId]) === false) {
                 $this->store->status($runId, 'checked');
@@ -334,6 +319,9 @@ final class ArticleImportRuns implements BackgroundRunHandler
                 'SELECT position, data FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
                 [$runId, ArticleMassEditController::STATE_OPEN]
             );
+            $this->importer->beginStep(self::numbers($items));
+            // Each row is marked right after it is saved (not in one transaction): a step that stops in between
+            // does not save a row twice
             foreach ($items as $item) {
                 $position = (int) $item['position'];
                 try {
@@ -661,6 +649,44 @@ final class ArticleImportRuns implements BackgroundRunHandler
     }
 
     /**
+     * Checks one row of the test run and stores its result.
+     *
+     * @param array<string, mixed>                                                   $item
+     * @param array{decimal: string, emptyCells: string, create: bool, update: bool} $options
+     * @param array<string, array<string, mixed>>                                    $fields
+     */
+    private function checkItem(int $runId, array $item, array $options, array $fields): void
+    {
+        $connection = $this->store->connection();
+        $position = (int) $item['position'];
+        $articleFirst = $this->firstOfArticle($runId, $position);
+        try {
+            $result = $this->importer->check(self::cells($item['data']), $options, $fields, $articleFirst, $this->planned($runId, $position));
+        } catch (Throwable $exception) {
+            $this->logger->error('Article import: a row could not be checked.', ['run' => $runId, 'position' => $position, 'exception' => $exception]);
+            $result = ['plan' => ArticleImporter::PLAN_ERROR, 'variantId' => 0, 'articleId' => 0, 'number' => '', 'name' => null, 'changes' => [], 'errors' => [['field' => '', 'code' => 'error']], 'warnings' => [], 'mainNumber' => null, 'groups' => null, 'combination' => null, 'newVariant' => false];
+        }
+        $new = $result['plan'] === ArticleImporter::PLAN_NEW;
+        $stored = ['number' => $result['number'], 'name' => $result['name'], 'changes' => $result['changes']];
+        if ($new) {
+            // For later rows of the file that create variants of this article ({@see self::planned()})
+            $stored += array_filter(['groups' => $result['groups'], 'combination' => $result['combination'], 'articleId' => $result['newVariant'] ? $result['articleId'] : null], static fn (mixed $value): bool => $value !== null);
+        }
+        // The article of a new variant is not stored with the row: its article fields are not taken from it
+        $articleId = $result['newVariant'] ? 0 : $result['articleId'];
+        $connection->update(ArticleMassEditController::ITEMS, [
+            'plan' => $result['plan'],
+            'variant_id' => $result['variantId'],
+            'article_id' => $articleId,
+            'article_first' => $articleId > 0 && $articleFirst($articleId) ? 1 : 0,
+            'main_number' => $new ? $result['mainNumber'] : null,
+            'result' => RunStore::json($stored),
+            'errors' => $result['errors'] !== [] ? RunStore::json($result['errors']) : null,
+            'warnings' => $result['warnings'] !== [] ? RunStore::json($result['warnings']) : null,
+        ], ['run_id' => $runId, 'position' => $position]);
+    }
+
+    /**
      * @param list<array{0: int, 1: array<string, mixed>, 2: bool}> $batch
      */
     private function insertItems(int $runId, array $batch): void
@@ -719,18 +745,45 @@ final class ArticleImportRuns implements BackgroundRunHandler
     }
 
     /**
-     * Whether a row is the first row of its article in the run (article fields are taken from that row).
+     * Whether a row is the first row of its article in the run (article fields are taken from that row); asked once
+     * per article and row.
      *
      * @return callable(int): bool
      */
     private function firstOfArticle(int $runId, int $position): callable
     {
         $connection = $this->store->connection();
+        $known = [];
 
-        return static fn (int $articleId): bool => $connection->fetchOne(
-            'SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND article_id = ? AND position < ? LIMIT 1',
-            [$runId, $articleId, $position]
-        ) === false;
+        return static function (int $articleId) use ($connection, $runId, $position, &$known): bool {
+            return $known[$articleId] ??= $connection->fetchOne(
+                'SELECT 1 FROM ' . ArticleMassEditController::ITEMS . ' WHERE run_id = ? AND article_id = ? AND position < ? LIMIT 1',
+                [$runId, $articleId, $position]
+            ) === false;
+        };
+    }
+
+    /**
+     * Article numbers and main variant numbers of the rows of a step, for {@see ArticleImporter::beginStep()}.
+     *
+     * @param list<array<string, mixed>> $items
+     *
+     * @return list<string>
+     */
+    private static function numbers(array $items): array
+    {
+        $numbers = [];
+        foreach ($items as $item) {
+            $cells = self::cells($item['data']);
+            foreach ([ArticleTableFields::KEY, 'mainNumber'] as $name) {
+                $cell = $cells[$name] ?? null;
+                if (\is_string($cell) || \is_int($cell)) {
+                    $numbers[] = (string) $cell;
+                }
+            }
+        }
+
+        return $numbers;
     }
 
     /**
