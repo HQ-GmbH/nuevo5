@@ -37,6 +37,7 @@ import ArticleEsdTab from './components/ArticleEsdTab.vue';
 import ArticleStatisticTab from './components/ArticleStatisticTab.vue';
 import { attributeFormFields } from '../customers/customers';
 import { changedValues, initialValues } from '../../forms';
+import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 // Tiptap is loaded only when the page is opened
@@ -288,11 +289,11 @@ watch(() => edit.value.mainVariant.number, (number) => {
 onBeforeUnmount(() => clearTimeout(numberTimer));
 
 function formatAmount(value: number | null): string {
-  return value === null ? '–' : new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return formatNumber(value, 2, locale.value);
 }
 
 function dateTime(value: string | null): string {
-  return value ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '–';
+  return formatDateTime(value, locale.value);
 }
 
 // Variants (C3c6): changes of the main variant or the configurator change the article; reload it when nothing on

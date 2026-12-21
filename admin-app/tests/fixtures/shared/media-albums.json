@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": -1,
+      "name": "Artikel",
+      "parentId": null,
+      "position": 2,
+      "icon": "sprite-inbox",
+      "mediaCount": 340,
+      "trash": false,
+      "children": [
+        {
+          "id": 7,
+          "name": "Sommer",
+          "parentId": -1,
+          "position": 0,
+          "icon": null,
+          "mediaCount": 12,
+          "trash": false,
+          "children": []
+        }
+      ]
+    }
+  ]
+}

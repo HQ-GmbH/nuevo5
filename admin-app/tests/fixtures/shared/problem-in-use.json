@@ -1,0 +1,28 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "The record is still in use.",
+  "code": "in_use",
+  "forceable": false,
+  "suggestion": "deactivate",
+  "usages": [
+    {
+      "type": "article",
+      "count": 128,
+      "effect": "blocks",
+      "examples": [
+        {
+          "id": 17,
+          "label": "Strandtuch Ibiza",
+          "description": "SW10178"
+        },
+        {
+          "id": 21,
+          "label": "Sonnenschirm",
+          "description": "SW10182"
+        }
+      ]
+    }
+  ]
+}

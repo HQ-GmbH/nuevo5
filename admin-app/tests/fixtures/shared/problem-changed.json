@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "The record was changed in the meantime.",
+  "code": "changed",
+  "changed": "2026-12-21 10:15:00"
+}

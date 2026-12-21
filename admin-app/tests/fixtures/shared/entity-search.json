@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "id": 17,
+      "value": "SW10178",
+      "label": "Strandtuch Ibiza",
+      "description": "SW10178 · Beispielhersteller",
+      "active": true,
+      "image": "media/image/strandtuch_140x140.jpg"
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "page": 1,
+    "limit": 25
+  }
+}

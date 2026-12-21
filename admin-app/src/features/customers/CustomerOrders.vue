@@ -12,6 +12,7 @@ import { ApiError } from '../../api/client';
 import type { CustomerOrder, CustomerSalesChart } from '../../api/types/customers';
 import { formatMoney } from './customers';
 import { findMenuItemByController } from '../../legacy';
+import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import SalesChart from '../../components/SalesChart.vue';
 
@@ -112,11 +113,7 @@ watch(search, () => {
 onBeforeUnmount(() => clearTimeout(timer));
 
 function formatTime(value: string | null): string {
-  if (value === null) {
-    return '';
-  }
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return value === null ? '' : formatDateTime(value, locale.value);
 }
 
 // the list loads through update:options, which the table emits when it is mounted

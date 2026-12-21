@@ -27,6 +27,7 @@ import type { AddressEdit } from '../customers/customers';
 import {
   addressChanged, addressErrors, decimalSeparator, orderAddressBody, orderAddressState, orderChanges, orderEditState, type OrderEdit,
 } from './orders';
+import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id: string }>();
@@ -213,11 +214,7 @@ watch(() => props.id, () => void load());
 onMounted(() => void load());
 
 function formatTime(value: string | null): string {
-  if (value === null) {
-    return '–';
-  }
-  const date = new Date(value.replace(' ', 'T'));
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return formatDateTime(value, locale.value);
 }
 
 function statusChange(previous: { name: string } | null, next: { name: string } | null): string {

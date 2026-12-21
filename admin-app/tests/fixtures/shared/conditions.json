@@ -1,0 +1,90 @@
+[
+  {
+    "value": "smtp",
+    "condition": {
+      "field": "mailer",
+      "op": "eq",
+      "value": "smtp"
+    },
+    "met": true
+  },
+  {
+    "value": null,
+    "condition": {
+      "field": "mailer",
+      "op": "ne",
+      "value": "smtp"
+    },
+    "met": true
+  },
+  {
+    "value": "mail",
+    "condition": {
+      "field": "mailer",
+      "op": "in",
+      "value": [
+        "smtp",
+        "mail"
+      ]
+    },
+    "met": true
+  },
+  {
+    "value": "",
+    "condition": {
+      "field": "mailer",
+      "op": "notEmpty"
+    },
+    "met": false
+  },
+  {
+    "value": null,
+    "condition": {
+      "field": "mailer",
+      "op": "notEmpty"
+    },
+    "met": false
+  },
+  {
+    "value": [],
+    "condition": {
+      "field": "mailer",
+      "op": "notEmpty"
+    },
+    "met": false
+  },
+  {
+    "value": 0,
+    "condition": {
+      "field": "mailer",
+      "op": "notEmpty"
+    },
+    "met": true
+  },
+  {
+    "value": false,
+    "condition": {
+      "field": "mailer",
+      "op": "notEmpty"
+    },
+    "met": true
+  },
+  {
+    "value": 1,
+    "condition": {
+      "field": "mailer",
+      "op": "eq",
+      "value": true
+    },
+    "met": false
+  },
+  {
+    "value": "SMTP",
+    "condition": {
+      "field": "mailer",
+      "op": "eq",
+      "value": "smtp"
+    },
+    "met": false
+  }
+]

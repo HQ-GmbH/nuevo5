@@ -1,0 +1,24 @@
+{
+  "changed": "h:5f1c0e7a9b3d4c21",
+  "shopId": 2,
+  "values": {
+    "description": {
+      "original": "<p>Text</p>",
+      "fallback": null,
+      "value": "<p>Text in English</p>"
+    },
+    "metaTitle": {
+      "original": "Beispiel",
+      "fallback": null,
+      "value": null
+    }
+  },
+  "attributes": {
+    "attr1": {
+      "original": "Hinweis",
+      "fallback": null,
+      "value": null
+    }
+  },
+  "canSave": true
+}

@@ -1,0 +1,106 @@
+{
+  "groups": [
+    {
+      "name": "mail",
+      "label": "E-Mail-Versand",
+      "help": null,
+      "collapsed": false
+    }
+  ],
+  "fields": [
+    {
+      "name": "logo",
+      "type": "media",
+      "label": "Logo",
+      "help": null,
+      "required": false,
+      "default": null,
+      "inherited": false,
+      "readOnly": false,
+      "scope": "shop",
+      "value": "media/image/logo.png",
+      "multiple": false,
+      "media": {
+        "accept": "image",
+        "albumId": -12,
+        "store": "path",
+        "allowExternal": false
+      }
+    },
+    {
+      "name": "recommended",
+      "type": "entity",
+      "label": "Empfohlene Artikel",
+      "help": null,
+      "required": false,
+      "default": null,
+      "inherited": false,
+      "readOnly": false,
+      "scope": "record",
+      "value": [
+        "SW10178",
+        "SW10182"
+      ],
+      "multiple": true,
+      "maxItems": 50,
+      "entity": {
+        "type": "article",
+        "key": "number",
+        "sortable": true,
+        "filter": {
+          "active": true
+        }
+      }
+    },
+    {
+      "name": "mailer",
+      "type": "select",
+      "label": "Versandart",
+      "help": null,
+      "required": false,
+      "default": null,
+      "inherited": false,
+      "readOnly": false,
+      "scope": "shop",
+      "value": "mail",
+      "group": "mail",
+      "options": [
+        {
+          "value": "mail",
+          "label": "PHP"
+        },
+        {
+          "value": "smtp",
+          "label": "SMTP"
+        }
+      ]
+    },
+    {
+      "name": "smtpHost",
+      "type": "text",
+      "label": "SMTP-Server",
+      "help": null,
+      "required": false,
+      "default": null,
+      "inherited": false,
+      "readOnly": false,
+      "scope": "shop",
+      "value": "",
+      "group": "mail",
+      "visibleWhen": [
+        {
+          "field": "mailer",
+          "op": "eq",
+          "value": "smtp"
+        }
+      ],
+      "requiredWhen": [
+        {
+          "field": "mailer",
+          "op": "eq",
+          "value": "smtp"
+        }
+      ]
+    }
+  ]
+}

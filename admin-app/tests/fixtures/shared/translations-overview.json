@@ -1,0 +1,40 @@
+{
+  "type": "manufacturer",
+  "id": 4,
+  "label": "Beispielhersteller",
+  "canSave": true,
+  "fields": [
+    {
+      "name": "description",
+      "type": "html",
+      "label": null,
+      "maxLength": null
+    },
+    {
+      "name": "metaTitle",
+      "type": "text",
+      "label": null,
+      "maxLength": 255
+    }
+  ],
+  "attributes": [
+    {
+      "name": "attr1",
+      "type": "text",
+      "label": "Zusatztext",
+      "maxLength": 500
+    }
+  ],
+  "shops": [
+    {
+      "id": 2,
+      "name": "Hauptshop Englisch",
+      "locale": "en_GB",
+      "mainId": 1,
+      "fallbackId": 1,
+      "fallbackName": "Hauptshop",
+      "active": true,
+      "translated": true
+    }
+  ]
+}
