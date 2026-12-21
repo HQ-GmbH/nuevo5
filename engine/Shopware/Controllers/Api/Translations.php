@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\Api\Resource\Translation;
@@ -55,6 +58,8 @@ class Shopware_Controllers_Api_Translations extends Shopware_Controllers_Api_Res
      * Get list of translations
      *
      * GET /api/translations/
+     *
+     * @return void
      */
     public function indexAction()
     {
@@ -73,6 +78,8 @@ class Shopware_Controllers_Api_Translations extends Shopware_Controllers_Api_Res
      * Create new translation
      *
      * POST /api/translations
+     *
+     * @return void
      */
     public function postAction()
     {
@@ -99,6 +106,8 @@ class Shopware_Controllers_Api_Translations extends Shopware_Controllers_Api_Res
      * Update translation
      *
      * PUT /api/translations/{id}
+     *
+     * @return void
      */
     public function putAction()
     {
@@ -126,6 +135,8 @@ class Shopware_Controllers_Api_Translations extends Shopware_Controllers_Api_Res
      * Delete translation
      *
      * DELETE /api/translation/{id}
+     *
+     * @return void
      */
     public function deleteAction()
     {
