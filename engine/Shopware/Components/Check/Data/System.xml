@@ -12,8 +12,8 @@
     <requirement>
         <name>database</name>
         <group>core</group>
-        <mysql>5.7.0</mysql>
-        <mariadb>10.4.3</mariadb>
+        <mysql>8.0</mysql>
+        <mariadb>10.6</mariadb>
         <database>1</database>
     </requirement>
     <requirement>

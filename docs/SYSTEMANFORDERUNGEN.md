@@ -1,10 +1,10 @@
 # Systemanforderungen
 
-Stand: 20.12.2026 (Erweiterungen `xmlreader` und `xmlwriter`). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
+Stand: 21.12.2026 (Datenbank ab MySQL 8.0 oder MariaDB 10.6). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
 
-Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Web-Installer, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
+Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Installer, Updater, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
 
-*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 5.7.0 or later or MariaDB 10.4.3 or later, the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0, and with PHP 8.4 against MySQL 8.4 and MariaDB 10.11; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
+*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 8.0 or later or MariaDB 10.6 or later (installer and updater stop on older servers), the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0, and with PHP 8.4 against MySQL 8.4 and MariaDB 10.11; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
 
 ## PHP
 
@@ -21,10 +21,12 @@ Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/S
 
 | Anforderung | Wert |
 |---|---|
-| MySQL | ab 5.7.0 |
-| MariaDB | ab 10.4.3 (seit 14.12.2026, vorher 10.1.0; Grund: Doctrine DBAL 4) |
+| MySQL | ab 8.0 (seit 21.12.2026, vorher 5.7.0) |
+| MariaDB | ab 10.6 (seit 21.12.2026, vorher 10.4.3) |
 
-Doctrine DBAL 4.6 kennzeichnet MySQL 5.7 bis 8.3 und MariaDB vor 10.11 als veraltet; mit DBAL 5 entfällt ihre Unterstützung. Für neue Installationen sind deshalb neuere Versionen sinnvoll. Details für Plugin-Hersteller: [`docs/handbuch/STICHPUNKTE.md`](./handbuch/STICHPUNKTE.md), Abschnitt DBAL 4.
+Auf einem älteren Server bricht der Installer beim Schritt „Datenbank Konfiguration“ ab und der Updater, bevor er die Datenbank ändert, jeweils mit einer Meldung, die die gefundene und die nötige Version nennt. Das gilt im Browser und auf der Konsole. Die Systeminfo im Backend und der Umstiegs-Check melden die Version ebenfalls. Manche MariaDB-Server stellen ihrer Version `5.5.5-` voran (z. B. `5.5.5-10.6.12-MariaDB`); die Prüfungen werten dann die eigentliche Version aus (hier 10.6.12).
+
+Doctrine DBAL 4.6 kennzeichnet MySQL vor 8.4 und MariaDB vor 10.11 als veraltet; mit DBAL 5 entfällt ihre Unterstützung. Für neue Installationen sind deshalb neuere Versionen sinnvoll. Details für Plugin-Hersteller: [`docs/handbuch/STICHPUNKTE.md`](./handbuch/STICHPUNKTE.md), Abschnitt DBAL 4.
 
 ## Webserver
 
@@ -65,7 +67,7 @@ Danach den Selbsttest in der Systeminfo aufrufen oder prüfen, dass zum Beispiel
 - **Automatisch:** Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**. Die Testsuite läuft zusätzlich mit PHP 8.4 gegen **MySQL 8.4** und **MariaDB 10.11** (seit 21.12.2026; die Versionen, die Doctrine DBAL 4.6 nicht als veraltet kennzeichnet).
 - **Persönlich:** Code-Änderungen prüfen wir vor dem Merge zusätzlich von Hand in Testshops mit PHP 8.3, 8.4 und 8.5 auf **Apache 2.4** und **MariaDB 10.11**, jeweils mit Demodaten. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront und Backend.
 
-Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft; die nginx-Vorlage prüft die CI nur auf die Antworten der Pfade (siehe „Webserver“), nicht mit einem vollständigen Shop. Grenzen der Tests: siehe [`README.md`](../README.md).
+Andere Datenbankversionen, darunter die Mindestversion MariaDB 10.6, andere Webserver und Elasticsearch sind nicht geprüft; die nginx-Vorlage prüft die CI nur auf die Antworten der Pfade (siehe „Webserver“), nicht mit einem vollständigen Shop. Grenzen der Tests: siehe [`README.md`](../README.md).
 
 ## Umstieg von Shopware 5
 

@@ -97,6 +97,7 @@ EOT
     'database-configuration_field_password' => 'Datenbank Passwort:',
     'database-configuration_field_database' => 'Datenbank Name:',
     'database-configuration_info' => 'Um nuevo5 auf Deinem System zu installieren, werden die Zugangsdaten zur Datenbank benötigt. Wenn Du Dir nicht sicher bist, was Du eintragen musst, kontaktiere Deinen Administrator / Hoster.',
+    'database-configuration_version_error' => 'Dein Datenbank-Server (%1$s) ist zu alt. nuevo5 benötigt mindestens MySQL %2$s oder MariaDB %3$s. Bitte aktualisiere den Datenbank-Server oder wende Dich an Deinen Hoster.',
     'database-configuration-create_new_database' => 'Neue Datenbank anlegen',
 
     'database-import_header' => 'Installation',

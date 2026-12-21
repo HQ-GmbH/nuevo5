@@ -54,6 +54,7 @@ return [
     'step2_files_info' => 'Die nachfolgenden Dateien und Verzeichnisse müssen vorhanden sein und Schreibrechte besitzen',
     'step2_files_delete_info' => 'Die nachfolgenden Verzeichnisse müssen <strong>gelöscht</strong> sein.',
     'step2_error' => 'Einige Voraussetzungen werden nicht erfüllt',
+    'step2_database_error' => 'Ihr Datenbank-Server (%1$s) ist zu alt. nuevo5 benötigt mindestens MySQL %2$s oder MariaDB %3$s. Bitte aktualisieren Sie den Datenbank-Server oder wenden Sie sich an Ihren Hoster. Die Datenbank wurde nicht verändert.',
     'step2_php_info' => 'Ihr Server muss die folgenden Systemvoraussetzungen erfüllen, damit nuevo5 lauffähig ist',
     'step2_system_colcheck' => 'Voraussetzung',
     'step2_system_colrequired' => 'Erforderlich',

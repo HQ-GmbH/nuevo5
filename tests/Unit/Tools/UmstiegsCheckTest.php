@@ -312,6 +312,28 @@ XML;
         static::assertSame(2147483648, Util::iniBytes('2G'));
     }
 
+    #[DataProvider('databaseVersions')]
+    public function testDatabaseVersion(string $raw, bool $isMariaDb, string $version, bool $supported): void
+    {
+        static::assertSame([$isMariaDb, $version], Util::databaseVersion($raw));
+        static::assertSame($supported, version_compare($version, $isMariaDb ? MIN_MARIADB : MIN_MYSQL, '>='));
+    }
+
+    /**
+     * @return Generator<string, array{string, bool, string, bool}>
+     */
+    public static function databaseVersions(): Generator
+    {
+        yield 'MySQL 5.7' => ['5.7.44-log', false, '5.7.44', false];
+        yield 'MySQL 8.0' => ['8.0.35-0ubuntu0.22.04.1', false, '8.0.35', true];
+        yield 'Amazon Aurora' => ['8.0.mysql_aurora.3.05.2', false, '8.0.0', true];
+        yield 'MariaDB 10.5' => ['10.5.29-MariaDB', true, '10.5.29', false];
+        yield 'MariaDB 10.5 with prefix' => ['5.5.5-10.5.29-MariaDB-log', true, '10.5.29', false];
+        yield 'MariaDB 10.6 with prefix' => ['5.5.5-10.6.12-MariaDB-0ubuntu0.22.04.1', true, '10.6.12', true];
+        yield 'MariaDB with prefix, without suffix' => ['5.5.5-10.11.6-log', true, '10.11.6', true];
+        yield 'MariaDB 5.5.5 itself' => ['5.5.5-MariaDB', true, '5.5.5', false];
+    }
+
     public function testParseArguments(): void
     {
         $options = parseArguments(['check.php', '--json', '--bericht=bericht.txt', '--shop=/srv/shop', '--ohne-groesse', '--x']);

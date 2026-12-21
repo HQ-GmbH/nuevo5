@@ -32,6 +32,7 @@ use PDO;
 use Shopware\Components\Migrations\Manager as MigrationManager;
 use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\IOHelper;
+use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
 use Shopware\Recovery\Update\Cleanup;
 use Shopware\Recovery\Update\CleanupFilesFinder;
 use Shopware\Recovery\Update\DependencyInjection\Container;
@@ -45,6 +46,7 @@ use Shopware\Recovery\Update\Steps\UnpackStep;
 use Shopware\Recovery\Update\Steps\ValidResult;
 use Shopware\Recovery\Update\Utils;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -85,6 +87,15 @@ class UpdateCommand extends Command
 
         if (!is_dir(UPDATE_FILES_PATH) && !is_dir(UPDATE_ASSET_PATH)) {
             $ioService->writeln('No update files found.');
+
+            return 1;
+        }
+
+        // Before any file or table is changed
+        try {
+            $this->container->get('database.requirement')->checkConnection($this->container->get('db'));
+        } catch (UnsupportedDatabaseVersionException $e) {
+            $ioService->writeln('<error>' . OutputFormatter::escape($e->getMessage()) . '</error>');
 
             return 1;
         }

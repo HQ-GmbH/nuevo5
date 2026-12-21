@@ -8,6 +8,12 @@
     </div>
 <?php endif; ?>
 
+<?php if ($databaseError !== null): ?>
+    <div class="alert alert-error">
+        <?= htmlspecialchars($databaseError, ENT_QUOTES, 'UTF-8'); ?>
+    </div>
+<?php endif; ?>
+
 <p>
     <?= $language['step2_files_info']; ?>
 </p>

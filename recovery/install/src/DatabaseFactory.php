@@ -31,6 +31,7 @@ use Exception;
 use PDO;
 use PDOException;
 use RuntimeException;
+use Shopware\Recovery\Common\DatabaseRequirement;
 use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
 
 class DatabaseFactory
@@ -57,7 +58,7 @@ class DatabaseFactory
 
         $this->setNonStrictSQLMode($conn);
 
-        $this->checkVersion($conn);
+        DatabaseRequirement::fromFile(\dirname(__DIR__, 3) . DatabaseRequirement::SYSTEM_XML)->checkConnection($conn);
         $this->checkEngineSupport($conn);
         $this->checkSQLMode($conn);
 
@@ -111,18 +112,6 @@ class DatabaseFactory
         }
 
         return false;
-    }
-
-    /**
-     * @throws RuntimeException
-     */
-    private function checkVersion(PDO $conn)
-    {
-        $sql = 'SELECT VERSION()';
-        $result = $conn->query($sql)->fetchColumn(0);
-        if (version_compare($result, '5.5.0', '<')) {
-            throw new RuntimeException("Database error!: Your database server is running MySQL $result, but nuevo5 requires at least MySQL 5.5");
-        }
     }
 
     /**

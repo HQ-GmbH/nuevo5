@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\Controller;
@@ -27,10 +30,12 @@ namespace Shopware\Recovery\Update\Controller;
 use Gaufrette\Filesystem;
 use RuntimeException;
 use Shopware\Components\Migrations\Manager;
+use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
 use Shopware\Recovery\Common\Utils;
 use Shopware\Recovery\Update\DependencyInjection\Container;
 use Shopware\Recovery\Update\FilesystemFactory;
 use Shopware\Recovery\Update\PathBuilder;
+use Shopware\Recovery\Update\Steps\ErrorResult;
 use Shopware\Recovery\Update\Steps\FinishResult;
 use Shopware\Recovery\Update\Steps\MigrationStep;
 use Shopware\Recovery\Update\Steps\ResultMapper;
@@ -101,6 +106,28 @@ class BatchController
         $result = $migrationStep->run($offset, $total);
 
         $this->toJson(200, $this->resultMapper->toExtJs($result));
+    }
+
+    /**
+     * First step of the update: stops before any file or table is changed, even if the page "checks" was skipped.
+     *
+     * @return bool false if the database server is too old; the response then contains the error
+     */
+    public function checkDatabase(): bool
+    {
+        if ((int) $this->request->get('offset') !== 0) {
+            return true;
+        }
+
+        try {
+            $this->container->get('database.requirement')->checkConnection($this->container->get('db'));
+        } catch (UnsupportedDatabaseVersionException $e) {
+            $this->toJson(200, $this->resultMapper->toExtJs(new ErrorResult($e->getMessage(), $e)));
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

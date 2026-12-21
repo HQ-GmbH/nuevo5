@@ -27,6 +27,7 @@
 
 use Pimple\Container;
 use Shopware\Recovery\Common\Middelware\XssMiddleware;
+use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
 use Shopware\Recovery\Common\Utils;
 use Shopware\Recovery\Install\ContainerProvider;
 use Shopware\Recovery\Install\DatabaseFactory;
@@ -307,6 +308,11 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
     try {
         $databaseFactory = new DatabaseFactory();
         $databaseFactory->createPDOConnection($connectionInfo); // check connection
+    } catch (UnsupportedDatabaseVersionException $e) {
+        $message = $e->format($container->offsetGet('translation.service')->t('database-configuration_version_error'));
+        $app->render('database-configuration.php', ['error' => htmlspecialchars($message, ENT_QUOTES, 'UTF-8')]);
+
+        return;
     } catch (\Exception $e) {
         $app->render('database-configuration.php', ['error' => $e->getMessage()]);
 

@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\Controller;
 
 use Shopware\Recovery\Common\DependencyInjection\Container;
+use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
 use Shopware\Recovery\Common\Utils as CommonUtils;
 use Shopware\Recovery\Update\Utils;
 use Slim\Http\Request;
@@ -86,6 +90,14 @@ class RequirementsController
             }
         }
 
+        $databaseError = null;
+        try {
+            $this->container->get('database.requirement')->checkConnection($this->container->get('db'));
+        } catch (UnsupportedDatabaseVersionException $e) {
+            $databaseError = $e->format($this->app->view()->get('language')['step2_database_error']);
+            $hasErrors = true;
+        }
+
         $directoriesToDelete = [
             'engine/Library/Mpdf/tmp' => false,
             'engine/Library/Mpdf/ttfontdata' => false,
@@ -124,6 +136,7 @@ class RequirementsController
             'systemCheckResultsWritePermissions' => $systemCheckPathResults,
             'filesToDelete' => $results,
             'error' => $hasErrors,
+            'databaseError' => $databaseError,
         ]);
     }
 }
