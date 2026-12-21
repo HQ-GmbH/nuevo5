@@ -215,25 +215,41 @@ section "Caching-Header öffentlicher Seiten (Bericht)"
 category_id="$("${sql[@]}" -e "SELECT c.id FROM s_categories c JOIN s_core_shops s ON s.id = 1 WHERE c.parent = s.category_id AND c.active = 1 ORDER BY c.position, c.id LIMIT 1" || true)"
 article_id="$("${sql[@]}" -e "SELECT a.id FROM s_articles a JOIN s_articles_details d ON d.id = a.main_detail_id WHERE a.active = 1 AND d.active = 1 ORDER BY a.id LIMIT 1" || true)"
 header_report() {
-    local label="$1" path="$2" round code cache cookies
+    local label="$1" path="$2" round code cache cookies proxy
     for round in 1 2; do
         code="$(curl -sS -o /dev/null -D "$work/headers.txt" -w '%{http_code}' "$base$path" || echo '000')"
         cache="$(grep -i '^cache-control:' "$work/headers.txt" | cut -d: -f2- | tr -d '\r' | xargs || true)"
         cookies="$(grep -i '^set-cookie:' "$work/headers.txt" | sed -E 's/^[Ss]et-[Cc]ookie: *([^=;]+).*/\1/' | tr -d '\r' | sort -u | paste -sd, - || true)"
-        printf '| %s (%s) | %s | %s | %s | %s |\n' "$label" "$path" "$round" "$code" "${cache:--}" "${cookies:--}" | tee -a "$work/header-report.md"
+        proxy="$(grep -iE '^(x-symfony-cache|age):' "$work/headers.txt" | tr -d '\r' | paste -sd' ' - || true)"
+        printf '| %s (%s) | %s | %s | %s | %s | %s |\n' "$label" "$path" "$round" "$code" "${cache:--}" "${cookies:--}" "${proxy:--}" | tee -a "$work/header-report.md"
     done
 }
-{
-    echo '### Caching-Header öffentlicher Seiten (Besucher ohne Cookies)'
-    echo
-    echo '| Seite | Abruf | HTTP | Cache-Control | Set-Cookie (Namen) |'
-    echo '|---|---:|---:|---|---|'
-} > "$work/header-report.md"
-header_report "Startseite" "/"
-[[ -n "$category_id" ]] && header_report "Kategorie" "/cat/index/sCategory/$category_id"
-[[ -n "$article_id" ]] && header_report "Artikel" "/detail/index/sArticle/$article_id"
-header_report "Suche" "/search?sSearch=Sommer"
-echo "HttpCache-Plugin aktiv: $("${sql[@]}" -e "SELECT IF(active = 1, 'ja', 'nein') FROM s_core_plugins WHERE name = 'HttpCache'" || echo '?')" | tee -a "$work/header-report.md"
+header_table() {
+    {
+        echo
+        echo "### Caching-Header öffentlicher Seiten (Besucher ohne Cookies, $1)"
+        echo
+        echo '| Seite | Abruf | HTTP | Cache-Control | Set-Cookie (Namen) | Reverse Proxy |'
+        echo '|---|---:|---:|---|---|---|'
+    } | tee -a "$work/header-report.md"
+    header_report "Startseite" "/"
+    [[ -n "$category_id" ]] && header_report "Kategorie" "/cat/index/sCategory/$category_id"
+    [[ -n "$article_id" ]] && header_report "Artikel" "/detail/index/sArticle/$article_id"
+    header_report "Suche" "/search?sSearch=Sommer"
+}
+: > "$work/header-report.md"
+header_table "HttpCache-Plugin $("${sql[@]}" -e "SELECT IF(active = 1, 'aktiv', 'inaktiv') FROM s_core_plugins WHERE name = 'HttpCache'" || echo '?')"
+# The same pages with the HTTP cache of Shopware (plugin HttpCache, reverse proxy in PHP, config "httpcache"),
+# which a shop with a reverse proxy uses; activated only here, at the end of the test.
+# Like the backend module "Performance" (InstallerService::activatePlugin); the plugin has capability_enable = 0.
+if ! "${console[@]}" sw:plugin:activate HttpCache > /dev/null 2>&1; then
+    "${sql[@]}" -e "UPDATE s_core_plugins SET active = 1 WHERE name = 'HttpCache' AND installation_date IS NOT NULL" || true
+fi
+if "${console[@]}" sw:cache:clear > /dev/null 2>&1 && [[ "$("${sql[@]}" -e "SELECT active FROM s_core_plugins WHERE name = 'HttpCache'" || true)" == 1 ]]; then
+    header_table "HttpCache-Plugin aktiv"
+else
+    echo "HttpCache-Plugin ließ sich nicht aktivieren" | tee -a "$work/header-report.md"
+fi
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     cat "$work/header-report.md" >> "$GITHUB_STEP_SUMMARY"
 fi
