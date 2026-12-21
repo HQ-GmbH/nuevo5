@@ -9,6 +9,8 @@ info:
     Versioned API of the new nuevo5 backend. Every function of the new backend is available here.
     Guide: docs/admin-api/README.md. The paths are relative to the Admin API path of the installation
     (default "/admin-api", configurable in config.php).
+    Query parameters a route does not list are rejected with 400 (unknownParameters, allowedParameters in
+    the problem), so that a typo does not silently return unfiltered data.
   license:
     name: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 servers:
@@ -87,6 +89,7 @@ paths:
                         name: {type: string}
                         label: {type: string}
                         reason: {type: string, enum: [type]}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
   /v1/auth/login:
@@ -131,6 +134,7 @@ paths:
         - {$ref: '#/components/parameters/CsrfToken'}
       responses:
         '204': {description: Signed out; the session cookie is removed for both paths}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/background-runs/status:
@@ -148,6 +152,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/BackgroundRunStatus'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
   /v1/me:
     get:
@@ -160,6 +165,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
   /v1/menu:
     get:
@@ -178,6 +184,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/MenuItem'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
   /v1/integration-tokens:
     get:
@@ -199,6 +206,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/IntegrationToken'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -252,6 +260,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer}}
       responses:
         '204': {description: Revoked}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -330,6 +339,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customers/filter-options:
@@ -356,6 +366,7 @@ paths:
                   countries:
                     type: array
                     items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customers/form-options:
@@ -436,6 +447,7 @@ paths:
                       unsupported:
                         type: array
                         items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customers/{id}:
@@ -453,6 +465,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Customer'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -519,6 +532,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Unlocked}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -539,6 +553,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Customer'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -574,6 +589,7 @@ paths:
                     properties:
                       id: {type: integer}
                       name: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -608,6 +624,7 @@ paths:
                       unsupported:
                         type: array
                         items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -678,6 +695,7 @@ paths:
         - {name: addressId, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -825,6 +843,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customer-streams/form-options:
@@ -869,6 +888,7 @@ paths:
                     type: object
                     description: free text fields of the stream (s_customer_streams_attributes), as GET /v1/attributes/{table}
                     additionalProperties: true
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customer-streams/preview:
@@ -1043,6 +1063,7 @@ paths:
                   customerCount: {type: integer}
                   notIndexedCount: {type: integer, description: 'customers not analysed today'}
                   lastIndexTime: {type: [string, 'null'], format: date-time}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/customer-streams/search-index:
@@ -1296,6 +1317,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/filter-options:
@@ -1349,6 +1371,7 @@ paths:
                   customerGroups:
                     type: array
                     items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/category-options:
@@ -1441,6 +1464,7 @@ paths:
                         type: array
                         items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
                   classicModuleId: {type: [integer, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/number-check:
@@ -1488,6 +1512,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -1542,6 +1567,7 @@ paths:
         - {name: id, in: path, required: true, description: Article id (s_articles.id), schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -1638,6 +1664,7 @@ paths:
                               validUntil: {type: [string, 'null'], format: date-time, description: null for the current price}
                               reduction: {type: boolean}
                               seed: {type: boolean, description: first row taken from the stored price when R7 was installed}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -1725,6 +1752,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleCategories'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -1792,6 +1820,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleImages'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -1968,6 +1997,7 @@ paths:
                 required: [groups]
                 properties:
                   groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -2033,6 +2063,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2099,6 +2130,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2128,6 +2160,7 @@ paths:
                         name: {type: string}
                         type: {type: integer, enum: [0, 1, 2]}
                         groups: {type: array, items: {$ref: '#/components/schemas/ConfiguratorGroup'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/{id}/configurator:
@@ -2146,6 +2179,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleConfigurator'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2297,6 +2331,7 @@ paths:
                   confirmAbove: {type: integer}
                   maxCombinations: {type: integer}
                   tooMany: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2575,6 +2610,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleVariantDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2628,6 +2664,7 @@ paths:
         - {name: variantId, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2656,6 +2693,7 @@ paths:
                 properties:
                   mainVariantId: {type: integer}
                   articleChanged: {type: [string, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2696,6 +2734,7 @@ paths:
                               id: {type: integer}
                               name: {type: string}
                               filterable: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/property-values:
@@ -2746,6 +2785,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleProperties'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2811,6 +2851,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleCrossSelling'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -2941,6 +2982,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleLegal'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3001,6 +3043,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleTranslationOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3019,6 +3062,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleTranslation'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3091,6 +3135,7 @@ paths:
         - {$ref: '#/components/parameters/ListPage'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListSearch'}
+        - {$ref: '#/components/parameters/ListFilter'}
       responses:
         '200':
           description: Variants with originals and translations
@@ -3199,6 +3244,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleConfiguratorTranslation'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3279,6 +3325,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleSeo'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3373,6 +3420,7 @@ paths:
                   canCreate: {type: boolean}
                   canEdit: {type: boolean}
                   canDelete: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/filter-templates:
@@ -3392,6 +3440,7 @@ paths:
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/ArticleFilterTemplate'}}
                   categoryNames: {type: object, additionalProperties: {type: string}, description: 'names of the categories used in the conditions, by id'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -3468,6 +3517,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3512,6 +3562,7 @@ paths:
                   canRun: {type: boolean}
                   canRestore: {type: boolean}
                   canDelete: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/mass-edit/preview:
@@ -3589,6 +3640,7 @@ paths:
                 required: [items]
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/ArticleMassEditRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -3639,6 +3691,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3652,6 +3705,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3712,6 +3766,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3796,6 +3851,7 @@ paths:
                   exportOptions: {type: object}
                   canImport: {type: boolean}
                   canExport: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/articles/import-templates:
@@ -3813,6 +3869,7 @@ paths:
                 type: object
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/ArticleImportTemplate'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -3875,6 +3932,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3895,6 +3953,7 @@ paths:
           content:
             text/csv: {schema: {type: string}}
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -3977,6 +4036,7 @@ paths:
                 type: object
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/ArticleImportRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -4029,6 +4089,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4042,6 +4103,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4084,6 +4146,7 @@ paths:
                   total: {type: integer}
                   page: {type: integer}
                   limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4105,6 +4168,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleImportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4227,6 +4291,7 @@ paths:
                 type: object
                 properties:
                   items: {type: array, items: {$ref: '#/components/schemas/ArticleExportRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     post:
@@ -4285,6 +4350,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4298,6 +4364,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4353,6 +4420,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleExportRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4373,6 +4441,7 @@ paths:
           content:
             text/csv: {schema: {type: string}}
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4573,6 +4642,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ArticleEsd'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -4729,6 +4799,7 @@ paths:
                         name: {type: string}
                         size: {type: [integer, 'null']}
                         modified: {type: [string, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
@@ -4889,6 +4960,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/filter-options:
@@ -4925,6 +4997,7 @@ paths:
                   partners:
                     type: array
                     items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/position-options:
@@ -4957,6 +5030,7 @@ paths:
                         name: {type: string}
                         rate: {type: number}
                   attributes: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/form-options:
@@ -5010,6 +5084,7 @@ paths:
                     properties:
                       billingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
                       shippingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/mail-templates:
@@ -5040,6 +5115,7 @@ paths:
                       properties:
                         name: {type: string}
                         label: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}:
@@ -5059,6 +5135,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/OrderDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5160,6 +5237,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/OrderHistoryEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5243,6 +5321,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/OrderPosition'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5417,6 +5496,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/OrderDocument'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5499,6 +5579,7 @@ paths:
                         id: {type: integer}
                         number: {type: string}
                         date: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5541,6 +5622,7 @@ paths:
                         value: {type: number}
                         percental: {type: boolean}
                         minimumCharge: {type: number}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/documents/preview:
@@ -5590,6 +5672,7 @@ paths:
           content:
             application/pdf:
               schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5607,6 +5690,7 @@ paths:
         - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5634,6 +5718,7 @@ paths:
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/OrderWithdrawal'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5759,6 +5844,7 @@ paths:
           content:
             application/pdf:
               schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5807,6 +5893,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/cancelled/{id}/convert:
@@ -5843,6 +5930,7 @@ paths:
                 properties:
                   id: {type: integer}
                   number: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5884,6 +5972,7 @@ paths:
                         applied: {type: boolean}
                         installed: {type: boolean, description: 'the adapted copy was copied into the shop'}
                         activated: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5934,6 +6023,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -5946,6 +6036,7 @@ paths:
         - {$ref: '#/components/parameters/MigrationJobId'}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6005,6 +6096,7 @@ paths:
                         file: {type: string, description: path relative to the plugin directory}
                         rules: {type: array, items: {type: string}}
                         diff: {type: string, description: unified diff}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6024,6 +6116,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6072,6 +6165,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6090,6 +6184,7 @@ paths:
           content:
             application/zip:
               schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6149,6 +6244,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/legal/gpsr/status:
@@ -6169,6 +6265,7 @@ paths:
                   active: {type: boolean, description: 'the option to show manufacturer details is on in at least one shop'}
                   articles: {type: integer}
                   manufacturers: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/legal/gpsr/articles:
@@ -6177,6 +6274,12 @@ paths:
       operationId: legal.gpsr.articles.list
       summary: Active articles with missing manufacturer details (list schema, see /v1/legal/gpsr/articles/schema)
       description: Needs the privilege article/read.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
       responses:
         '200':
           description: Page of articles
@@ -6216,6 +6319,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/configurable:
@@ -6242,6 +6346,7 @@ paths:
                         name: {type: string, example: SwagExample}
                         label: {type: string}
                         active: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/{name}/config:
@@ -6327,6 +6432,7 @@ paths:
                         description: {type: string}
                         enabled: {type: boolean}
                         admin: {type: boolean, description: 'all privileges'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/documents/{documentId}/e-invoice:
@@ -6359,6 +6465,7 @@ paths:
                   messages: {type: array, items: {type: string}}
                   downloadable: {type: boolean}
                   pdf: {type: string, enum: ['', zugferd, failed]}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6377,6 +6484,7 @@ paths:
           content:
             application/xml:
               schema: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6396,6 +6504,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DatevSettingsPayload'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
     put:
@@ -6450,6 +6559,7 @@ paths:
                   oss: {$ref: '#/components/schemas/DatevOss'}
                   openRuns: {type: integer}
                   lastExport: {oneOf: [{$ref: '#/components/schemas/DatevExport'}, {type: 'null'}]}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/datev/oss:
@@ -6467,6 +6577,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DatevOss'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/datev/oss/rules:
@@ -6487,6 +6598,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DatevOssRules'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/datev/oss/rules/apply:
@@ -6587,6 +6699,7 @@ paths:
                 type: object
                 properties:
                   data: {type: array, items: {$ref: '#/components/schemas/DatevExport'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
@@ -6642,6 +6755,7 @@ paths:
                 type: object
                 properties:
                   data: {type: array, items: {$ref: '#/components/schemas/DatevRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
@@ -6699,6 +6813,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DatevRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6712,6 +6827,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6767,6 +6883,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/DatevRun'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6794,6 +6911,7 @@ paths:
                   total: {type: integer}
                   page: {type: integer}
                   limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -6817,6 +6935,7 @@ paths:
           content:
             text/csv: {schema: {type: string, format: binary}}
             application/zip: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -7672,6 +7791,14 @@ components:
             properties:
               field: {type: string}
               code: {type: string}
+        unknownParameters:
+          type: array
+          description: 'Only with status 400 for query parameters the route does not know (e.g. "search" instead of "q")'
+          items: {type: string}
+        allowedParameters:
+          type: array
+          description: Only together with unknownParameters, the query parameters of the route (may be empty)
+          items: {type: string}
     Customer:
       type: object
       required: [id, number, email, active, guest, customerGroupKey, languageShopId, shopId, salutation, firstname, lastname, changed, paymentId, paymentData, stats, streams, attributes, canLoginAs]

@@ -180,7 +180,7 @@ final class ArticleTranslationController
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID, query: ['filter', 'limit', 'page', 'q', 'sort'])]
     public function variants(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');

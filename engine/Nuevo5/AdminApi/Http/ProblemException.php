@@ -49,6 +49,24 @@ class ProblemException extends RuntimeException
         return new self(400, 'Bad Request', $detail);
     }
 
+    /**
+     * Query parameters the route does not know (AdminRoute "query"): 400 with both lists, so that a typo is
+     * noticed instead of being ignored.
+     *
+     * @param list<string> $unknown
+     * @param list<string> $allowed
+     */
+    public static function unknownQueryParameters(array $unknown, array $allowed): self
+    {
+        $detail = sprintf('Unknown query parameter(s): %s. ', implode(', ', $unknown))
+            . ($allowed === [] ? 'This route accepts no query parameters.' : sprintf('Allowed: %s.', implode(', ', $allowed)));
+
+        return new self(400, 'Bad Request', $detail, 'about:blank', [], null, [
+            'unknownParameters' => $unknown,
+            'allowedParameters' => $allowed,
+        ]);
+    }
+
     public static function unauthorized(?string $detail = null): self
     {
         return new self(401, 'Unauthorized', $detail);

@@ -56,6 +56,7 @@ paths:
                       create: {type: boolean}
                       delete: {type: boolean}
                       index: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/settings:
@@ -123,6 +124,7 @@ paths:
           content:
             application/json:
               schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/synonym-groups:
@@ -204,6 +206,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -241,6 +244,7 @@ paths:
         - $ref: '#/components/parameters/CsrfToken'
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -262,6 +266,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SynonymGroup'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -277,6 +282,7 @@ paths:
           content:
             application/json:
               schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/relevance:
@@ -344,6 +350,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Relevance'}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -379,6 +386,7 @@ paths:
         - $ref: '#/components/parameters/CsrfToken'
       responses:
         '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
@@ -447,6 +455,7 @@ paths:
           content:
             application/json:
               schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/statistics:
@@ -524,6 +533,7 @@ paths:
                     properties:
                       lastId: {type: integer}
                       pending: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/index/plan:
@@ -551,6 +561,7 @@ paths:
                         shopId: {type: integer}
                         shop: {type: string}
                         index: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /v1/plugins/hq-enterprise-search/index/rebuild:
@@ -609,6 +620,7 @@ paths:
           content:
             application/json:
               schema: {type: object, properties: {cleaned: {type: boolean}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '502': {$ref: '#/components/responses/Problem'}
@@ -635,6 +647,7 @@ paths:
                   lastId: {type: integer}
                   pending: {type: integer}
                   finished: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '502': {$ref: '#/components/responses/Problem'}
@@ -698,7 +711,8 @@ components:
         (unknown, type, required, length, min, max, option) and, for this plugin, url (only http(s) addresses or paths in
         the shop), characters (synonym with a comma, "=>" or a line break) and duplicate (synonym twice in a group).
         Synonyms are named "synonyms.<position>". Some errors carry a "code": es_unavailable, search_failed,
-        index_failed, cleanup_failed, backlog_failed.
+        index_failed, cleanup_failed, backlog_failed. 400 with "unknownParameters" and "allowedParameters" for query
+        parameters the route does not know (core rule).
       content:
         application/problem+json:
           schema:
@@ -712,6 +726,8 @@ components:
               errors:
                 type: array
                 items: {type: object, properties: {field: {type: string}, code: {type: string}}}
+              unknownParameters: {type: array, items: {type: string}}
+              allowedParameters: {type: array, items: {type: string}}
   schemas:
     ShopRef:
       type: object

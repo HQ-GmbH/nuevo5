@@ -93,7 +93,7 @@ final class CustomerController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read')]
+    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

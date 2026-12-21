@@ -95,7 +95,7 @@ final class ArticleEsdController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/{id}/esd', methods: ['GET'], name: 'articles.esd', acl: 'article:read', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/{id}/esd', methods: ['GET'], name: 'articles.esd', acl: 'article:read', requirements: self::ID, query: ['q'])]
     public function read(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
@@ -193,7 +193,7 @@ final class ArticleEsdController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/{id}/esd/{esdId}', methods: ['DELETE'], name: 'articles.esd.delete', acl: 'article:save', requirements: self::IDS)]
+    #[AdminRoute(path: '/articles/{id}/esd/{esdId}', methods: ['DELETE'], name: 'articles.esd.delete', acl: 'article:save', requirements: self::IDS, query: ['force'])]
     public function delete(Request $request, AdminApiContext $context): array
     {
         [$id, $esd] = $this->esd($request);
@@ -224,7 +224,7 @@ final class ArticleEsdController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/{id}/esd/{esdId}/serials', methods: ['GET'], name: 'articles.esd.serials', acl: 'article:read', requirements: self::IDS)]
+    #[AdminRoute(path: '/articles/{id}/esd/{esdId}/serials', methods: ['GET'], name: 'articles.esd.serials', acl: 'article:read', requirements: self::IDS, query: ['limit', 'page', 'q', 'state'])]
     public function serials(Request $request, AdminApiContext $context): array
     {
         [, $esd] = $this->esd($request);
@@ -494,7 +494,7 @@ final class ArticleEsdController
     /**
      * A file of the ESD folder as attachment (getEsdDownloadAction), for checking it. "name" as listed.
      */
-    #[AdminRoute(path: '/articles/esd-files/download', methods: ['GET'], name: 'articles.esd_files.download', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/esd-files/download', methods: ['GET'], name: 'articles.esd_files.download', acl: 'article:read', query: ['name'])]
     public function download(Request $request, AdminApiContext $context): Response
     {
         $name = $request->query->get('name');

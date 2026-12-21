@@ -152,7 +152,7 @@ final class CustomerStreamIndexController
      *
      * @return array{from: string, to: string, months: list<array{month: string, orderCount: int, minAmount: float, maxAmount: float, averageProductAmount: float}>}
      */
-    #[AdminRoute(path: '/customer-streams/chart', methods: ['GET'], name: 'customer_streams.chart', acl: 'customerstream:charts')]
+    #[AdminRoute(path: '/customer-streams/chart', methods: ['GET'], name: 'customer_streams.chart', acl: 'customerstream:charts', query: ['months', 'streamId'])]
     public function chart(Request $request, AdminApiContext $context): array
     {
         [$from, $months] = self::period($request);
@@ -198,7 +198,7 @@ final class CustomerStreamIndexController
      *
      * @return array{from: string, to: string, streams: list<array{id: int, name: string}>, months: list<array{month: string, unassigned: float, streams: object}>}
      */
-    #[AdminRoute(path: '/customer-streams/chart/amount-per-stream', methods: ['GET'], name: 'customer_streams.chart_per_stream', acl: 'customerstream:charts')]
+    #[AdminRoute(path: '/customer-streams/chart/amount-per-stream', methods: ['GET'], name: 'customer_streams.chart_per_stream', acl: 'customerstream:charts', query: ['months'])]
     public function amountPerStream(Request $request, AdminApiContext $context): array
     {
         [$from, $months] = self::period($request);

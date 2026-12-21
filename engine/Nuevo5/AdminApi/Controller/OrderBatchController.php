@@ -187,7 +187,7 @@ final class OrderBatchController
      * "typeId"), in the order of the ids, as the merged document of the batch window of the Ext JS backend. 404 if
      * none of the orders has such a document.
      */
-    #[AdminRoute(path: '/orders/documents/merged', methods: ['GET'], name: 'orders.documents.merged', acl: 'order:read')]
+    #[AdminRoute(path: '/orders/documents/merged', methods: ['GET'], name: 'orders.documents.merged', acl: 'order:read', query: ['download', 'orderIds', 'typeId'])]
     public function merged(Request $request, AdminApiContext $context): Response
     {
         $ids = $request->query->get('orderIds');
@@ -259,7 +259,7 @@ final class OrderBatchController
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read')]
+    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
     public function cancelled(Request $request, AdminApiContext $context): array
     {
         $definition = self::cancelledDefinition();

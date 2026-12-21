@@ -46,7 +46,7 @@ final class SettingsController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/plugins/hq-enterprise-search/settings', methods: ['GET'], name: 'plugin.hq_enterprise_search.settings', acl: 'hq_enterprise_search:read')]
+    #[AdminRoute(path: '/plugins/hq-enterprise-search/settings', methods: ['GET'], name: 'plugin.hq_enterprise_search.settings', acl: 'hq_enterprise_search:read', query: ['shopId'])]
     public function read(Request $request, AdminApiContext $context): array
     {
         return $this->answer($this->lookup->shopFromQuery($request));
@@ -55,7 +55,7 @@ final class SettingsController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/plugins/hq-enterprise-search/settings', methods: ['PUT'], name: 'plugin.hq_enterprise_search.settings_save', acl: 'hq_enterprise_search:update')]
+    #[AdminRoute(path: '/plugins/hq-enterprise-search/settings', methods: ['PUT'], name: 'plugin.hq_enterprise_search.settings_save', acl: 'hq_enterprise_search:update', query: ['shopId'])]
     public function save(Request $request, AdminApiContext $context): array
     {
         $shopId = $this->lookup->shopFromQuery($request);

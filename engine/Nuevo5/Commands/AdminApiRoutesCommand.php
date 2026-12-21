@@ -36,7 +36,7 @@ class AdminApiRoutesCommand extends ShopwareCommand
     {
         $this
             ->setName('nuevo5:admin-api:routes')
-            ->setDescription('Lists the routes of the Admin API with method, path and required privilege.')
+            ->setDescription('Lists the routes of the Admin API with method, path, required privilege and accepted query parameters.')
             ->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON');
     }
 
@@ -53,9 +53,9 @@ class AdminApiRoutesCommand extends ShopwareCommand
         }
 
         $table = new Table($output);
-        $table->setHeaders(['Method', 'Path', 'Name', 'Privilege']);
+        $table->setHeaders(['Method', 'Path', 'Name', 'Privilege', 'Query']);
         foreach ($routes as $route) {
-            $table->addRow([$route['method'], $prefix . $route['path'], $route['name'], $route['acl']]);
+            $table->addRow([$route['method'], $prefix . $route['path'], $route['name'], $route['acl'], implode(', ', $route['query'])]);
         }
         $table->render();
 

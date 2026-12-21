@@ -208,7 +208,7 @@ final class ArticleImageController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/media', methods: ['GET'], name: 'articles.media', acl: 'mediamanager:read')]
+    #[AdminRoute(path: '/articles/media', methods: ['GET'], name: 'articles.media', acl: 'mediamanager:read', query: ['albumId', 'limit', 'page', 'q', 'type'])]
     public function media(Request $request, AdminApiContext $context): array
     {
         $limit = self::queryInt($request, 'limit', self::MEDIA_LIMIT, 1, self::MAX_MEDIA_LIMIT);

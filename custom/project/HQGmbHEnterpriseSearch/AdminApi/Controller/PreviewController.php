@@ -64,7 +64,7 @@ final class PreviewController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/plugins/hq-enterprise-search/preview', methods: ['GET'], name: 'plugin.hq_enterprise_search.preview', acl: 'hq_enterprise_search:read')]
+    #[AdminRoute(path: '/plugins/hq-enterprise-search/preview', methods: ['GET'], name: 'plugin.hq_enterprise_search.preview', acl: 'hq_enterprise_search:read', query: ['limit', 'page', 'q', 'shopId'])]
     public function preview(Request $request, AdminApiContext $context): array
     {
         $shopId = $this->lookup->shopFromQuery($request);

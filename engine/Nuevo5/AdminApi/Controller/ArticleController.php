@@ -180,7 +180,7 @@ final class ArticleController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read')]
+    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         return $this->rows($request);
@@ -253,7 +253,7 @@ final class ArticleController
      *
      * @return array{items: list<array{id: int, name: string, path: list<string>, active: bool}>}
      */
-    #[AdminRoute(path: '/articles/category-options', methods: ['GET'], name: 'articles.category_options', acl: 'articlelist:read')]
+    #[AdminRoute(path: '/articles/category-options', methods: ['GET'], name: 'articles.category_options', acl: 'articlelist:read', query: ['q'])]
     public function categoryOptions(Request $request, AdminApiContext $context): array
     {
         $search = $request->query->get('q');

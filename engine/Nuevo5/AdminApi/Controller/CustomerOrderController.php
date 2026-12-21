@@ -72,7 +72,7 @@ final class CustomerOrderController
     /**
      * @return array{items: list<array<string, mixed>>, total: int, page: int, limit: int}
      */
-    #[AdminRoute(path: '/customers/{id}/orders', methods: ['GET'], name: 'customers.orders.list', acl: 'customer:detail', requirements: self::ID)]
+    #[AdminRoute(path: '/customers/{id}/orders', methods: ['GET'], name: 'customers.orders.list', acl: 'customer:detail', requirements: self::ID, query: ['limit', 'page', 'search', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $customerId = $this->customer($request, $context);
@@ -155,7 +155,7 @@ final class CustomerOrderController
      *
      * @return array{from: string, to: string, months: list<array{month: string, amount: float, count: int}>}
      */
-    #[AdminRoute(path: '/customers/{id}/orders/chart', methods: ['GET'], name: 'customers.orders.chart', acl: 'customer:detail', requirements: self::ID)]
+    #[AdminRoute(path: '/customers/{id}/orders/chart', methods: ['GET'], name: 'customers.orders.chart', acl: 'customer:detail', requirements: self::ID, query: ['from', 'to'])]
     public function chart(Request $request, AdminApiContext $context): array
     {
         $customerId = $this->customer($request, $context);

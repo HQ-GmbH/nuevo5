@@ -142,7 +142,7 @@ final class ArticleDetailController
      *
      * @return array{valid: bool, code: string|null}
      */
-    #[AdminRoute(path: '/articles/number-check', methods: ['GET'], name: 'articles.number_check', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/number-check', methods: ['GET'], name: 'articles.number_check', acl: 'article:read', query: ['number', 'variantId'])]
     public function numberCheck(Request $request, AdminApiContext $context): array
     {
         $number = $request->query->get('number');
