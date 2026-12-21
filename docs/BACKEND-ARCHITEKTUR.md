@@ -1,6 +1,6 @@
 # Neues Backend und Admin-API: Architektur (Schritt C1)
 
-Stand: 17.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). Dieses Dokument legt fest, wie das Grundgerüst des neuen Backends (C1) gebaut wird. Es wird mit jedem Teilschritt fortgeschrieben.
+Stand: 21.12.2026. Grundlage: [`ROADMAP.md`](./ROADMAP.md), Phase C, und [`BACKEND-INVENTAR.md`](./BACKEND-INVENTAR.md). Dieses Dokument legt fest, wie das Grundgerüst des neuen Backends (C1) gebaut wird. Es wird mit jedem Teilschritt fortgeschrieben.
 
 ## Ziele
 
@@ -46,7 +46,7 @@ Danach C2 (generische Listen, Formulare, Plugin-Konfiguration, Freitextfelder; s
 - Jeder Menüeintrag lädt das klassische Backend im Frame neu. Schneller wird es erst, wenn Module in Vue vorliegen (C3).
 - Das Ext-JS-Backend darf nur noch vom eigenen Ursprung eingebettet werden (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`); vorher setzte es keinen solchen Kopf.
 - Verbindung zwischen Rahmen und eingebettetem Modul (seit 21.12.2026, `window.postMessage`, nur gleicher Ursprung): Das Ext-JS-Backend (`backend/index/controller/main.js`, `startEmbedBridge`) meldet „bereit“, ungespeicherte Änderungen (sichtbares Formular mit geänderten Feldern, Prüfung alle 1,5 Sekunden), jede Hinweismeldung (Growl) und das Ende der Sitzung (Antwort 401 auf eine Anfrage). Das neue Backend (`admin-app/src/legacyBridge.ts`, `LegacyModuleView.vue`) nimmt nur Nachrichten aus dem eigenen Frame und vom eigenen Ursprung an, prüft ihre Form und zeigt Hinweise als reinen Text. Bei ungespeicherten Änderungen erscheint ein Hinweis in der Kopfzeile; vor dem Wechsel zu einer anderen Seite oder dem Schließen des Tabs fragt der Browser nach. Endet die Sitzung, führt das neue Backend zur Anmeldung und danach zurück zum Modul. In die Gegenrichtung (Befehle an das Ext-JS-Modul) gibt es bewusst keine Nachrichten. Zu verifizieren auf den Testshops: ob das Ext-JS-Backend beim Ablauf der Sitzung tatsächlich mit 401 antwortet.
-- Ablösung eines Moduls aus dem Kompatibilitätsmodus (Vorschlag, noch nicht entschieden): Ein Menüeintrag führt erst dann auf die Vue-Seite statt auf das Ext-JS-Modul, wenn (1) alle Funktionen der Funktionsliste des Moduls (z. B. C3a/C3b) in Vue vorhanden oder ausdrücklich gestrichen sind, (2) die Admin-API dieselben Rechte prüft wie das Ext-JS-Modul, (3) Erweiterungspunkte für Plugins dokumentiert sind (oder der Verweis in den Kompatibilitätsmodus für Plugin-Erweiterungen bleibt) und (4) der Ablauf auf den Testshops geprüft ist. Bis dahin bleibt der Ext-JS-Eintrag erreichbar („Im klassischen Modul öffnen“).
+- Ablösung eines Moduls aus dem Kompatibilitätsmodus (entschieden am 21.12.2026): Ein Menüeintrag führt erst dann auf die Vue-Seite statt auf das Ext-JS-Modul, wenn (1) alle Funktionen der Funktionsliste des Moduls (z. B. C3a/C3b) in Vue vorhanden oder ausdrücklich gestrichen sind, (2) die Admin-API dieselben Rechte prüft wie das Ext-JS-Modul, (3) Erweiterungspunkte für Plugins dokumentiert sind (oder der Verweis in den Kompatibilitätsmodus für Plugin-Erweiterungen bleibt) und (4) der Ablauf auf den Testshops geprüft ist. Bis dahin bleibt der Ext-JS-Eintrag erreichbar („Im klassischen Modul öffnen“).
 
 ## Zugangsschlüssel (C1d)
 
@@ -208,3 +208,8 @@ export default {
 
 - **Vorrang der Pfade:** `/admin/` und `/admin-api/` haben Vorrang vor SEO-URLs des Shops (etwa einer Kategorie „admin“). Der Umstiegs-Check meldet vorhandene SEO-URLs, die mit diesen Pfaden beginnen, als WARNUNG mit Empfehlung.
 - **Eigener Pfad:** Die Pfade von Backend und Admin-API sind in `config.php` einstellbar (z. B. `'admin' => ['path' => 'verwaltung', 'api_path' => 'verwaltung-api']`). Voreinstellung `admin` und `admin-api`. Ein eigener Pfad ist kein Ersatz für sichere Passwörter; er verringert nur automatisierte Anmeldeversuche. Der Umstiegs-Check prüft auch den eingestellten Pfad auf Kollisionen. Die Admin-API meldet die eingestellten Pfade in `GET /v1/me`; die Seite des neuen Backends bekommt sie vom Server eingesetzt (C1b). Das Backend nutzt keine fest eingetragenen Pfade.
+
+## Entschieden am 21.12.2026
+
+- **Ablösung klassischer Module:** Die vier Kriterien im Abschnitt „Kompatibilitätsmodus (C1c)“ gelten für jedes Modul.
+- **Belege und Mails bei Massenvorgängen:** Sie laufen über die vorhandenen [Hintergrundläufe](./backend/background-runs.md) (Cronjob oder Konsolen-Worker, Erweiterungspunkt `BackgroundRunHandler`). Symfony Messenger kommt nicht dazu. Der Checkout bleibt synchron: Bestellung, Bestellnummer und Bestellmail entstehen wie bisher in der Anfrage. Stand: offen, Umsetzung in einem eigenen Schritt.
