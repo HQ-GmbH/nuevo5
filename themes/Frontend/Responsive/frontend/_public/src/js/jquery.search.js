@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-21; see CHANGELOG.md and the Git history for details. */
 (function ($, StateManager, window) {
     'use strict';
 
@@ -132,7 +134,8 @@
             keyMap: {
                 UP: 38,
                 DOWN: 40,
-                ENTER: 13
+                ENTER: 13,
+                ESCAPE: 27
             }
         },
 
@@ -253,7 +256,78 @@
              */
             me._isSubmitting = false;
 
+            me.initAria();
+
             me.registerListeners();
+        },
+
+        /**
+         * Search field as ARIA combobox (WAI-ARIA 1.2, pattern "combobox with listbox popup"): the field keeps the
+         * focus, the highlighted suggestion is announced via aria-activedescendant.
+         *
+         * @public
+         * @method initAria
+         */
+        initAria: function () {
+            var me = this,
+                resultsId = me.$results.attr('id') || ('main-search--results-' + (me.$el.attr('id') || 'default'));
+
+            me.$results.attr('id', resultsId);
+            me.$searchField.attr({
+                'role': 'combobox',
+                'aria-autocomplete': 'list',
+                'aria-expanded': 'false',
+                'aria-controls': resultsId
+            });
+        },
+
+        /**
+         * Marks the loaded suggestions as listbox with options and announces the number of hits.
+         *
+         * @public
+         * @method updateAria
+         */
+        updateAria: function () {
+            var me = this,
+                opts = me.opts,
+                resultsId = me.$results.attr('id'),
+                $items = me.$results.find(opts.resultItemSelector),
+                summary = me.$results.find('.entry--all-results-number, .entry--no-results').first().text();
+
+            me.$results.find('.results--list').attr({ 'role': 'listbox', 'aria-label': me.$searchField.attr('aria-label') || '' });
+            $items.each(function (index) {
+                $(this).attr({ 'id': resultsId + '--option-' + index, 'role': 'option', 'aria-selected': 'false' });
+            });
+            // Links inside the options are reached with the arrow keys, not with Tab.
+            $items.find(opts.resultLinkSelector).attr('tabindex', '-1');
+
+            me.$searchField.attr('aria-expanded', 'true').removeAttr('aria-activedescendant');
+
+            if ($.a11y && summary) {
+                $.a11y.announce(summary);
+            }
+        },
+
+        /**
+         * Points aria-activedescendant to the highlighted suggestion.
+         *
+         * @public
+         * @method setActiveDescendant
+         */
+        setActiveDescendant: function () {
+            var me = this,
+                $items = me.$results.find(me.opts.resultItemSelector),
+                $active = $items.filter('.' + me.opts.activeCls).first();
+
+            $items.attr('aria-selected', 'false');
+
+            if ($active.length) {
+                $active.attr('aria-selected', 'true');
+                me.$searchField.attr('aria-activedescendant', $active.attr('id'));
+                return;
+            }
+
+            me.$searchField.removeAttr('aria-activedescendant');
         },
 
         /**
@@ -310,6 +384,13 @@
                 navKeyPressed = opts.keyBoardNavigation && (keyCode === keyMap.UP || keyCode === keyMap.DOWN || keyCode === keyMap.ENTER);
 
             $.publish('plugin/swSearch/onKeyDown', [me, event]);
+
+            if (keyCode === keyMap.ESCAPE && me.$results.hasClass(opts.activeCls)) {
+                // Closes the suggestions, the entered text and the focus stay.
+                me.closeResult();
+                event.preventDefault();
+                return false;
+            }
 
             if (navKeyPressed && me.$results.hasClass(opts.activeCls)) {
                 me.onKeyboardNavigation(keyCode);
@@ -425,6 +506,7 @@
 
             me.$loader.fadeOut(opts.animationSpeed);
             me.$results.empty().html(response).addClass(opts.activeCls).show();
+            me.updateAria();
 
             if (!StateManager.isCurrentState('xs')) {
                 $body.on(me.getEventName('click touchstart'), $.proxy(me.onClickBody, me));
@@ -445,6 +527,7 @@
             var me = this;
 
             me.$results.removeClass(me.opts.activeCls).hide().empty();
+            me.$searchField.attr('aria-expanded', 'false').removeAttr('aria-activedescendant');
 
             $.publish('plugin/swSearch/onCloseResult', [me]);
         },
@@ -496,17 +579,20 @@
                 // First time the user hits the navigation key "DOWN"
                 if (!$selected.length && keyCode == keyMap.DOWN) {
                     me.selectFirstResultItem($resultItems);
+                    me.setActiveDescendant();
                     return;
                 }
 
                 // First time the user hits the navigation key "UP"
                 if (!$selected.length && keyCode == keyMap.UP) {
                     me.selectLastResultItem($resultItems);
+                    me.setActiveDescendant();
                     return;
                 }
 
                 $resultItems.removeClass(activeClass);
                 if (me.selectResultItem(keyCode, $selected)) {
+                    me.setActiveDescendant();
                     return;
                 }
             }
@@ -523,6 +609,8 @@
                     me.onPressEnter($selected);
                     break;
             }
+
+            me.setActiveDescendant();
         },
 
         /**
