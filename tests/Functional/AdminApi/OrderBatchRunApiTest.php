@@ -164,9 +164,9 @@ class OrderBatchRunApiTest extends TestCase
         $invoice = $this->typeId('invoice');
         $run = $this->decode($this->request('POST', '/v1/orders/batch/runs', $cookies, $writing, ['orderIds' => [$mail, $document], 'document' => ['typeId' => $invoice], 'mail' => true, 'sendMail' => true]));
         // As after a crash: while sending the first mail, and after the row of the second document was written
-        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_MAIL_STARTED, 'attempts' => 1], ['run_id' => $run['id'], 'order_id' => $mail]);
-        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_DOCUMENT_STARTED, 'attempts' => 1, 'document_before' => 0], ['run_id' => $run['id'], 'order_id' => $document]);
-        $this->connection->insert('s_order_documents', ['date' => '2026-01-02', 'type' => $invoice, 'userID' => 1, 'orderID' => $document, 'amount' => 1, 'docID' => 0, 'hash' => '']);
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_MAIL_STARTED, 'attempts' => 1], ['run_id' => (int) $run['id'], 'order_id' => $mail]);
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_DOCUMENT_STARTED, 'attempts' => 1, 'document_before' => 0], ['run_id' => (int) $run['id'], 'order_id' => $document]);
+        $this->connection->insert('s_order_documents', ['date' => '2026-01-02', 'type' => $invoice, 'userID' => 1, 'orderID' => $document, 'amount' => 1, 'docID' => '0', 'hash' => '']);
         $number = $this->connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_0'");
 
         $this->work();
@@ -197,7 +197,7 @@ class OrderBatchRunApiTest extends TestCase
         $invoice = $this->typeId('invoice');
         $run = $this->decode($this->request('POST', '/v1/orders/batch/runs', $cookies, $writing, ['orderIds' => [$mail, $waiting], 'document' => ['typeId' => $invoice], 'mail' => true, 'sendMail' => true]));
         $path = '/v1/orders/batch/runs/' . $run['id'];
-        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_MAIL_STARTED, 'attempts' => 1], ['run_id' => $run['id'], 'order_id' => $mail]);
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_MAIL_STARTED, 'attempts' => 1], ['run_id' => (int) $run['id'], 'order_id' => $mail]);
 
         $run = $this->decode($this->request('POST', $path . '/cancel', $cookies, $writing));
         static::assertSame(['cancelled', false, 1, 1], [$run['status'], $run['background'], $run['states']['unclear'], $run['states']['open']]);
@@ -207,8 +207,8 @@ class OrderBatchRunApiTest extends TestCase
         static::assertSame([$mail], (new OrderBatchRuns($this->connection))->mergePart((int) $run['id'], 1, 200));
 
         // The worker was on the run while it was cancelled and was interrupted then: it reports the order later
-        $this->connection->update(OrderBatchRuns::RUNS, ['background' => 1], ['id' => $run['id']]);
-        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_STATUS_DONE], ['run_id' => $run['id'], 'order_id' => $waiting]);
+        $this->connection->update(OrderBatchRuns::RUNS, ['background' => 1], ['id' => (int) $run['id']]);
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_STATUS_DONE], ['run_id' => (int) $run['id'], 'order_id' => $waiting]);
         $this->work();
         $run = $this->decode($this->request('GET', $path, $cookies));
         static::assertSame([false, null, 1, 0], [$run['background'], $run['backgroundError'], $run['states']['failed'], $run['states']['open']]);
