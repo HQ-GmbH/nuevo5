@@ -3,52 +3,25 @@
 // Main menu of the new backend: the menu of the classic backend (GET /v1/menu, filtered by the role), where entries
 // with a page of the new backend lead to that page and only the others open the embedded Ext JS module (C1c).
 // Pages of the new backend without an entry in the classic menu are placed next to the entry they belong to.
+// Which pages there are is declared by the modules (modules.ts, features/<module>/module.ts).
 import { mdiAccountMultipleOutline, mdiChartBoxOutline, mdiCogOutline, mdiDotsHorizontalCircleOutline, mdiFileDocumentMultipleOutline, mdiHelpCircleOutline, mdiPackageVariantClosed } from '@mdi/js';
-import type { MenuItem } from './api/types';
+import type { MenuItem } from './api/types/common';
 import { opensLegacyModule } from './legacy';
-import { pluginPageRoute } from './modules';
+import { type AdminModule, type ClassicPage, type ExtraPage, MODULES } from './modules';
 
-/**
- * Ext JS module (controller and action of s_core_menu) => route of the page of the new backend that replaces it.
- * Only modules whose main task the new page covers; the new page links back to the classic module for the rest.
- * Not here, as their new page covers only a part: PluginManager/Index (installing, updating), CanceledOrder/Index
- * (the analysis), Config/Index (basic settings).
- */
-export const CLASSIC_PAGES: ReadonlyArray<{ controller: string; action: string; route: string }> = [
-  { controller: 'Article', action: 'Detail', route: 'article-new' },
-  { controller: 'ArticleList', action: 'Index', route: 'articles' },
-  { controller: 'Customer', action: 'Index', route: 'customers' },
-  { controller: 'Customer', action: 'Detail', route: 'customer-new' },
-  { controller: 'Customer', action: 'customer_stream', route: 'customer-streams' },
-  { controller: 'Order', action: 'Index', route: 'orders' },
-  // Import/export of the classic backend (only an advert for a plugin there) => import of articles; export is in the overview
-  { controller: 'PluginManager', action: 'ImportExport', route: 'article-import' },
-];
-
-/** Page of the new backend without its own entry in the classic menu, shown after the entry it belongs to. */
-export interface ExtraPage {
-  route: string;
-  /** i18n key of the label */
-  label: string;
-  /** Entries (controller and action) after which the page is placed, the first one found wins */
-  after: ReadonlyArray<{ controller: string; action: string }>;
-  /** Only for roles with admin rights */
-  adminOnly?: boolean;
+/** Pages of the modules for the menu, as declared in their module.ts. */
+export interface MenuPages {
+  classicPages: readonly ClassicPage[];
+  extraPages: readonly ExtraPage[];
 }
 
-export const EXTRA_PAGES: readonly ExtraPage[] = [
-  // Reached through "Inhalte > Import/Export" when the role sees that entry, otherwise placed in the article menu
-  { route: 'article-import', label: 'importExport.nav', after: [{ controller: 'ArticleList', action: 'Index' }, { controller: 'Article', action: 'Detail' }] },
-  { route: 'gpsr', label: 'gpsr.nav', after: [{ controller: 'ArticleList', action: 'Index' }, { controller: 'Supplier', action: 'Index' }] },
-  { route: 'customer-streams', label: 'streams.nav', after: [{ controller: 'Customer', action: 'Index' }] },
-  { route: 'cancelled-orders', label: 'cancelledOrders.nav', after: [{ controller: 'Order', action: 'Index' }, { controller: 'CanceledOrder', action: 'Index' }] },
-  { route: 'datev-export', label: 'datev.nav', after: [{ controller: 'Order', action: 'Index' }] },
-  { route: 'datev-settings', label: 'datev.navSettings', after: [{ controller: 'Payment', action: 'Index' }, { controller: 'Config', action: 'Index' }] },
-  { route: 'plugins', label: 'plugins.nav', after: [{ controller: 'PluginManager', action: 'Index' }] },
-  { route: 'plugin-config', label: 'pluginConfig.nav', after: [{ controller: 'PluginManager', action: 'Index' }] },
-  { route: 'plugin-migration', label: 'migration.nav', after: [{ controller: 'PluginManager', action: 'Index' }], adminOnly: true },
-  { route: 'integration-tokens', label: 'tokens.nav', after: [{ controller: 'UserManager', action: 'Index' }] },
-];
+/** Collects the menu pages of the modules; extra pages by "order", independent of the order of the modules. */
+export function menuPages(modules: readonly AdminModule[] = MODULES): MenuPages {
+  return {
+    classicPages: modules.flatMap((module) => module.classicPages ?? []),
+    extraPages: modules.flatMap((module) => module.extraPages ?? []).sort((a, b) => a.order - b.order || (a.route < b.route ? -1 : 1)),
+  };
+}
 
 /** Entry of the main menu of the new backend. */
 export interface NavEntry {
@@ -79,21 +52,30 @@ function sameModule(item: MenuItem, controller: string, action: string): boolean
   return item.controller === controller && (item.action ?? '').toLowerCase() === action.toLowerCase();
 }
 
+/** Declared page for a classic menu entry; a page for exactly this action comes before one for the whole controller. */
+function classicPage(item: MenuItem, pages: readonly ClassicPage[]): ClassicPage | null {
+  return pages.find((page) => page.action !== undefined && sameModule(item, page.controller, page.action))
+    ?? pages.find((page) => page.action === undefined && page.controller === item.controller)
+    ?? null;
+}
+
 /** Route of the page of the new backend for a classic menu entry, or null if it opens the Ext JS module. */
-export function classicPageRoute(item: MenuItem): string | null {
-  const page = CLASSIC_PAGES.find((entry) => sameModule(item, entry.controller, entry.action));
-  return page?.route ?? pluginPageRoute(item);
+export function classicPageRoute(item: MenuItem, pages: readonly ClassicPage[] = menuPages().classicPages): string | null {
+  const page = classicPage(item, pages);
+  return page !== null && page.preview !== true ? page.route : null;
 }
 
 /**
  * Builds the main menu: classic entries lead to the new page where there is one, otherwise to the embedded module;
- * categories without entries are left out. Extra pages follow the first entry of "after" the role can see; those
- * without such an entry are returned in "others" (as before, they were shown to every role).
+ * categories without entries are left out. A preview page follows its classic entry, which stays. Extra pages follow the
+ * first entry of "after" the role can see; those without such an entry are returned in "others" (as before, they were
+ * shown to every role).
  */
 export function buildNavigation(
   menu: readonly MenuItem[],
-  translate: (key: string) => string,
+  translate: (key: string, values?: Record<string, unknown>) => string,
   options: { admin: boolean },
+  pages: MenuPages = menuPages(),
 ): { entries: NavEntry[]; others: NavEntry[] } {
   const reached = new Set<string>();
 
@@ -110,12 +92,16 @@ export function buildNavigation(
         }
         continue;
       }
-      const route = classicPageRoute(item);
-      if (route !== null) {
-        reached.add(route);
-        result.push({ key: `menu-${item.id}`, label, route, legacyId: null, shortcut: item.shortcut, icon, children: [] });
+      const page = classicPage(item, pages.classicPages);
+      if (page !== null && page.preview !== true) {
+        reached.add(page.route);
+        result.push({ key: `menu-${item.id}`, label, route: page.route, legacyId: null, shortcut: item.shortcut, icon, children: [] });
       } else if (opensLegacyModule(item)) {
         result.push({ key: `menu-${item.id}`, label, route: null, legacyId: item.id, shortcut: item.shortcut, icon, children: [] });
+      }
+      if (page?.preview === true && !reached.has(page.route)) {
+        reached.add(page.route);
+        result.push(pageEntry(page.route, translate('shell.previewPage', { label })));
       }
     }
     return result;
@@ -123,11 +109,11 @@ export function buildNavigation(
 
   const entries = convert(menu, 0);
   const others: NavEntry[] = [];
-  for (const page of EXTRA_PAGES) {
+  for (const page of pages.extraPages) {
     if (reached.has(page.route) || (page.adminOnly === true && !options.admin)) {
       continue;
     }
-    const entry: NavEntry = { key: `page-${page.route}`, label: translate(page.label), route: page.route, legacyId: null, shortcut: null, icon: null, children: [] };
+    const entry = pageEntry(page.route, translate(page.label));
     if (!insertAfter(entries, menu, page.after, entry)) {
       others.push(entry);
     }
@@ -135,6 +121,11 @@ export function buildNavigation(
   }
 
   return { entries, others };
+}
+
+/** Entry of a page of the new backend without its own entry in the classic menu. */
+function pageEntry(route: string, label: string): NavEntry {
+  return { key: `page-${route}`, label, route, legacyId: null, shortcut: null, icon: null, children: [] };
 }
 
 function mainIcon(item: MenuItem): string {

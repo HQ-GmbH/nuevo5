@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { ArticleAttributeColumn, ArticleListItem } from '../src/api/types';
+import type { ArticleAttributeColumn, ArticleListItem } from '../src/api/types/articles';
 import {
   attributeField,
   attributeText,
@@ -13,7 +13,7 @@ import {
   rowChanges,
   withArticleFields,
   type RowField,
-} from '../src/articleRowEdit';
+} from '../src/features/articles/articleRowEdit';
 
 function row(changes: Partial<ArticleListItem> = {}): ArticleListItem {
   return {

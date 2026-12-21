@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   addCategory, categoriesBody, categoryLabel, childCategory, inShopTree, removeCategory, seoChoices, setSeoCategory, treeEntry,
   type ArticleCategory,
-} from '../src/articleCategories';
+} from '../src/features/articles/articleCategories';
 import {
   addMedia, addRule, imagesBody, imagesSignature, imageState, mediaSrc, missingAlt, missingAltCount, moveImage, removeImage, ruleLabel, setMain,
   type ArticleImage, type ArticleMedia, type ConfiguratorGroup,
-} from '../src/articleImages';
-import i18n from '../src/i18n/articleCategoriesImages';
+} from '../src/features/articles/articleImages';
+import i18n from '../src/features/articles/i18n/articleCategoriesImages';
 
 function category(id: number, name: string, pathIds: number[] = [], path: string[] = []): ArticleCategory {
   return { id, name, path, pathIds, active: true, blog: false };

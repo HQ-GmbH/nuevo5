@@ -9,8 +9,8 @@
 // net, count = quantity sold.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { CustomerSalesChart } from '../api/types';
-import { axisTicks, formatAmount, formatMonth, formatTick, type SalesChartTexts } from '../customers';
+import type { CustomerSalesChart } from '../api/types/customers';
+import { axisTicks, formatAmount, formatMonth, formatTick, type SalesChartTexts } from '../features/customers/customers';
 
 const props = withDefaults(defineProps<{ chart: CustomerSalesChart; table: boolean; measure?: 'amount' | 'count'; texts?: SalesChartTexts }>(), { measure: 'amount', texts: undefined });
 const { t, locale } = useI18n();

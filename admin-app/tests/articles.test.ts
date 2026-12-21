@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { categoryLabel, countFilters, displayName, emptyFilters, formatPrice, infoHints, operatorFilters, parseColumns } from '../src/articles';
+import { categoryLabel, countFilters, displayName, emptyFilters, formatPrice, infoHints, operatorFilters, parseColumns } from '../src/features/articles/articles';
 
 describe('article filters (C3c1)', () => {
   it('lists only main variants unless variants are shown', () => {

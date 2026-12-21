@@ -1,13 +1,13 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { ArticleConfigurator, ArticleVariantRow, VariantStep } from '../src/api/types';
-import { variantBody, variantEditState } from '../src/articleDetail';
+import type { ArticleConfigurator, ArticleVariantRow, VariantStep } from '../src/api/types/articles';
+import { variantBody, variantEditState } from '../src/features/articles/articleDetail';
 import {
   batchErrors, batchRows, bulkRows, combinationCount, configuratorBody, configuratorEdit, moveItem, prunedRules, rowChanges, rowEdit, runSteps,
   selectedOptions, validPattern,
-} from '../src/articleVariants';
-import texts from '../src/i18n/articleVariants';
+} from '../src/features/articles/articleVariants';
+import texts from '../src/features/articles/i18n/articleVariants';
 
 function configurator(): ArticleConfigurator {
   return {

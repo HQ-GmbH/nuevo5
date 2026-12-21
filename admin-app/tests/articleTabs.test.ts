@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addPropertyValue, crossSellingBody, crossSellingState, foreignValues, guaranteeYearsError, guaranteeYearsWarning, isWebLink, legalBody, legalHints, legalState,
   propertiesBody, propertyState, withoutLegalAttributes, type ArticleCrossSelling, type ArticleLegal, type PropertyGroup,
-} from '../src/articleTabs';
-import articleTabs from '../src/i18n/articleTabs';
+} from '../src/features/articles/articleTabs';
+import articleTabs from '../src/features/articles/i18n/articleTabs';
 
 const group: PropertyGroup = { id: 3, name: 'Kleidung', sortMode: 3, options: [{ id: 5, name: 'Material', filterable: true }, { id: 4, name: 'Farbe', filterable: true }] };
 

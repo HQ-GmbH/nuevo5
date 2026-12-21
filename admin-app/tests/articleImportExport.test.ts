@@ -17,9 +17,9 @@ import {
   proposeMapping,
   type ImportExportField,
   type ImportRun,
-} from '../src/articleImportExport';
+} from '../src/features/article-import/articleImportExport';
 import { i18n, loadModuleMessages } from '../src/i18n';
-import texts from '../src/i18n/articleImportExport';
+import texts from '../src/features/article-import/i18n';
 
 const FIELDS: ImportExportField[] = [
   { name: 'number', group: 'key', type: 'text', clear: false, createOnly: false },

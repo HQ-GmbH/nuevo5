@@ -1,23 +1,80 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Vue pages of plugins in the menu (docs/BACKEND-ARCHITEKTUR.md, "Seiten von Plugins im neuen Backend").
-//
-// The menu (GET /v1/menu) lists the entries of s_core_menu, and an entry of a plugin only while the plugin is
-// installed and active and the role may see it. A plugin page of the new backend is therefore bound to the menu
-// entry of the plugin's Ext JS module (its controller): the entry appears and disappears with the plugin, and the
-// page needs no menu of its own. Plugins cannot ship Vue code into the build yet; the pages of bundled plugins
-// live here and are registered in this table.
-import type { MenuItem } from './api/types';
+// Modules of the new backend: every folder src/features/<module>/ with a module.ts is a module (docs/BACKEND-ARCHITEKTUR.md,
+// "Neues Modul anlegen"). The router, the menu and the texts read this list, so a new module changes no shared file.
+import type { Component } from 'vue';
 
-/** Ext JS controller of a plugin menu entry => name of the route of its Vue page. */
-export const PLUGIN_PAGES: Readonly<Record<string, string>> = {
-  HQGmbHEnterpriseSearch: 'hq-enterprise-search',
-};
-
-/** Route of the Vue page that replaces the Ext JS module of a menu entry, or null if there is none. */
-export function pluginPageRoute(item: MenuItem, pages: Readonly<Record<string, string>> = PLUGIN_PAGES): string | null {
-  if (item.controller === null || !Object.hasOwn(pages, item.controller)) {
-    return null;
-  }
-  return pages[item.controller] ?? null;
+/**
+ * Page of a module, shown inside layouts/ShellLayout.vue (head, menu). Pages are always loaded on demand, so they are
+ * not part of the initial bundle.
+ */
+export interface ModuleRoute {
+  path: string;
+  /** Unique name, used by links, classicPages and extraPages */
+  name: string;
+  component: () => Promise<{ default: Component }>;
+  /** Passes the parameters of the path to the page as props */
+  props?: boolean;
+  /** Uses the whole width, for wide tables */
+  fluid?: boolean;
 }
+
+/** Entry of the classic menu (controller and action of s_core_menu). */
+export interface MenuAnchor {
+  controller: string;
+  action: string;
+}
+
+/** Entry of the classic menu that a page of the new backend replaces. */
+export interface ClassicPage {
+  controller: string;
+  /**
+   * Omitted only for the entry of a plugin: then every action of the controller. The menu lists an entry of a plugin
+   * only while the plugin is installed and active, so the page appears and disappears with it.
+   */
+  action?: string;
+  route: string;
+  /**
+   * The page does not cover the whole module yet: the entry keeps opening the classic module, and the page follows it
+   * as an entry of its own, marked as preview. Remove the flag to switch the menu over.
+   */
+  preview?: true;
+}
+
+/** Page of the new backend without its own entry in the classic menu, shown after the entry it belongs to. */
+export interface ExtraPage {
+  route: string;
+  /** i18n key of the label, in navTexts */
+  label: string;
+  /** Entries after which the page is placed, the first one the role can see wins */
+  after: readonly MenuAnchor[];
+  /** Order among the pages of all modules at the same place, ascending */
+  order: number;
+  /** Only for roles with admin rights */
+  adminOnly?: boolean;
+}
+
+export type Messages = Record<string, unknown>;
+export type ModuleMessages = { de: Messages; en: Messages };
+
+/** Default export of src/features/<module>/module.ts. That file is in the initial bundle: import only types there. */
+export interface AdminModule {
+  routes: readonly ModuleRoute[];
+  classicPages?: readonly ClassicPage[];
+  extraPages?: readonly ExtraPage[];
+  /** Labels of extraPages; part of the initial bundle, as the menu needs them before the module is opened */
+  navTexts?: ModuleMessages;
+  /** Text files of the pages, loaded with the first page of the module; also those of shared components and other modules */
+  messages?: ReadonlyArray<() => Promise<{ default: ModuleMessages }>>;
+}
+
+export interface RegisteredModule extends AdminModule {
+  /** Name of the folder */
+  name: string;
+}
+
+const files = import.meta.glob<AdminModule>('./features/*/module.ts', { eager: true, import: 'default' });
+
+export const MODULES: readonly RegisteredModule[] = Object.entries(files)
+  .map(([path, module]) => ({ ...module, name: path.split('/').at(-2) ?? path }))
+  .sort((a, b) => (a.name < b.name ? -1 : 1));

@@ -1,8 +1,9 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { OrderBatchResult } from '../src/api/types';
-import { batchBody, batchChunks, batchHasWork, batchOutcome, convertError, emptyBatchForm } from '../src/orders';
+import type { OrderBatchResult } from '../src/api/types/orders';
+import { convertError } from '../src/features/cancelled-orders/cancelledOrders';
+import { batchBody, batchChunks, batchHasWork, batchOutcome, emptyBatchForm } from '../src/features/orders/orders';
 
 function result(changes: Partial<OrderBatchResult>): OrderBatchResult {
   return {
