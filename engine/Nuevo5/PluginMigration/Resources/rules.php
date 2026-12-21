@@ -590,7 +590,7 @@ $rules = [
         'severity' => 'info',
         'outcome' => 'works',
         'anchor' => 'zend-db-select-order-expression',
-        'hint' => 'zf1-future nimmt Funktionsaufrufe als Zeichenkette nicht mehr als SQL-Ausdruck an. nuevo5 lässt sie über eine Brücke weiter zu und meldet eine Deprecation; Ersatz `new Zend_Db_Expr(\'…\')`. Sortier- oder Gruppierwerte aus der Anfrage nie ungeprüft übergeben.',
+        'hint' => 'zf1-future nimmt Funktionsaufrufe als Zeichenkette nicht mehr als SQL-Ausdruck an. nuevo5 lässt sie über eine Brücke weiter zu, wenn alle Funktionen in `Zend_Db_Select::BRIDGE_FUNCTIONS` stehen, und meldet eine Deprecation; Ersatz `new Zend_Db_Expr(\'…\')`. Sortier- oder Gruppierwerte aus der Anfrage nie ungeprüft übergeben.',
         'fix' => ['fixer' => 'zend-db-expr'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['order', 'group'], 'unknownReceiver' => true, 'argString' => ['index' => 0, 'pattern' => '/^\s*[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)\s*(ASC|DESC)?\s*$/is']],
