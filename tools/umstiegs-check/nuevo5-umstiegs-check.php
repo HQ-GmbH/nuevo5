@@ -43,6 +43,7 @@ use FilesystemIterator;
 use PDO;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 use Throwable;
 use UnexpectedValueException;
 
@@ -715,6 +716,54 @@ final class Redactor
         }
 
         return $text;
+    }
+}
+
+/**
+ * Input fields of Smarty templates that have a placeholder but no label (WCAG 2.1, 1.3.1 and 3.3.2: a placeholder
+ * disappears while typing and is not a label). Heuristic over the text of the template: a field counts as labelled
+ * with aria-label or aria-labelledby, when a label with for="<its id>" is in the same file, or when it stands inside
+ * an open label element. Smarty expressions inside tags are kept as text.
+ */
+final class TemplateLabelScanner
+{
+    /**
+     * Fields with placeholder and without label: "line: tag" (tag shortened to 120 characters).
+     *
+     * @return list<string>
+     */
+    public static function unlabelledFields(string $template): array
+    {
+        $found = [];
+        if (!preg_match_all('/<(input|textarea)\b(?:[^>{]|\{[^}]*\})*>/i', $template, $matches, PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+        foreach ($matches[0] as $match) {
+            $tag = (string) $match[0];
+            $offset = (int) $match[1];
+            if (!preg_match('/\splaceholder\s*=/i', $tag) || preg_match('/\saria-label(ledby)?\s*=/i', $tag)) {
+                continue;
+            }
+            if (preg_match('/\stype\s*=\s*["\']?(hidden|submit|button|image|reset|checkbox|radio)\b/i', $tag)) {
+                continue;
+            }
+            if (preg_match('/\sid\s*=\s*("([^"]*)"|\'([^\']*)\')/i', $tag, $id)) {
+                $value = $id[2] !== '' ? $id[2] : ($id[3] ?? '');
+                if ($value !== '' && preg_match('/\sfor\s*=\s*["\']' . preg_quote($value, '/') . '["\']/i', $template)) {
+                    continue;
+                }
+            }
+            $before = substr($template, 0, $offset);
+            $open = strripos($before, '<label');
+            if ($open !== false && stripos(substr($before, $open), '</label') === false) {
+                continue;
+            }
+            $line = substr_count($before, "\n") + 1;
+            $text = (string) preg_replace('/\s+/', ' ', $tag);
+            $found[] = $line . ': ' . (\strlen($text) > 120 ? substr($text, 0, 117) . '...' : $text);
+        }
+
+        return $found;
     }
 }
 
@@ -1513,6 +1562,43 @@ final class Checker
         $this->report->add('Themes', STATUS_OK, 'Themes der Shops', 'Verwendete Themes je Hauptshop.', '', $used);
         if ($custom !== []) {
             $this->report->add('Themes', STATUS_OK, 'Eigene Themes', 'Anzahl eigener Themes: ' . \count($custom) . '. Themes, die von „Responsive“ erben und nur Vorlagen und LESS anpassen, laufen in der Regel weiter; mit dem ersten Release kommt aber Smarty 4, dann können Vorlagen Anpassungen brauchen (siehe Roadmap).', 'Nach dem Umstieg die Themes neu kompilieren lassen und die Storefront in der Testkopie durchklicken.', $custom);
+        }
+        $this->checkThemeLabels();
+    }
+
+    /**
+     * Fields with a placeholder but without a label in the templates of own themes (accessibility of the storefront).
+     */
+    private function checkThemeLabels(): void
+    {
+        $directories = array_merge(
+            glob($this->root . '/themes/Frontend/*', GLOB_ONLYDIR) ?: [],
+            glob($this->root . '/custom/plugins/*/Resources/Themes/Frontend/*', GLOB_ONLYDIR) ?: [],
+            glob($this->root . '/engine/Shopware/Plugins/{Community,Local}/*/*/Themes/Frontend/*', GLOB_ONLYDIR | GLOB_BRACE) ?: []
+        );
+        $found = [];
+        $files = 0;
+        foreach ($directories as $directory) {
+            if (\in_array(basename($directory), ['Bare', 'Responsive'], true) && strpos($directory, $this->root . '/themes/') === 0) {
+                continue;
+            }
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+            foreach ($iterator as $file) {
+                if (!$file instanceof SplFileInfo || $file->getExtension() !== 'tpl' || ++$files > 5000) {
+                    continue;
+                }
+                $content = @file_get_contents($file->getPathname(), false, null, 0, 1048576);
+                if (!\is_string($content)) {
+                    continue;
+                }
+                foreach (TemplateLabelScanner::unlabelledFields($content) as $field) {
+                    $found[] = substr($file->getPathname(), \strlen($this->root) + 1) . ':' . $field;
+                }
+            }
+        }
+        if ($found !== []) {
+            $count = \count($found);
+            $this->report->add('Themes', STATUS_WARNING, 'Eingabefelder ohne Label', sprintf('%d Eingabefeld(er) in eigenen Themes haben nur einen Platzhalter und kein Label. Der Platzhalter verschwindet bei der Eingabe und wird von Hilfsmitteln nicht zuverlässig vorgelesen (WCAG 2.1, 1.3.1 und 3.3.2). Prüfung nach dem Text der Vorlagen, Treffer bitte ansehen.', $count), 'Ein Label ergänzen (sichtbar oder nur für Screenreader, z. B. Klasse „is--visually-hidden“, mit for=„<id>“) oder aria-label setzen; der Platzhalter kann als Beispiel bleiben.', \array_slice($found, 0, 50));
         }
     }
 

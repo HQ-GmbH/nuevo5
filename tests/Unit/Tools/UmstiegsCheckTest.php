@@ -26,6 +26,7 @@ use Nuevo5\UmstiegsCheck\GrantParser;
 use Nuevo5\UmstiegsCheck\PluginMetaParser;
 use Nuevo5\UmstiegsCheck\Redactor;
 use Nuevo5\UmstiegsCheck\Report;
+use Nuevo5\UmstiegsCheck\TemplateLabelScanner;
 use Nuevo5\UmstiegsCheck\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -256,6 +257,32 @@ XML;
             Checker::adminPathCollisions(['admin', 'admin/', 'admin/schuhe/', 'administration/', 'Admin/', 'admin-api/v1', 'shop/admin/'], $segments)
         );
         static::assertSame([], Checker::adminPathCollisions(['admins/', 'adminbereich'], $segments));
+    }
+
+    public function testFieldsWithPlaceholderButWithoutLabel(): void
+    {
+        $template = <<<'TPL'
+            <form>
+                <input type="text" name="search" placeholder="{s name="SearchPlaceholder"}Suchbegriff …{/s}" />
+                <input type="email" id="newsletter" name="email" placeholder="E-Mail" />
+                <label for="newsletter">E-Mail</label>
+                <label>Name <input name="name" placeholder="Max"></label>
+                <input name="zip" placeholder="PLZ" aria-label="Postleitzahl">
+                <input type="hidden" name="token" placeholder="x">
+                <input name="plain">
+                <textarea name="comment"
+                    placeholder="Ihre Nachricht"></textarea>
+            </form>
+            TPL;
+
+        static::assertSame(
+            [
+                '2: <input type="text" name="search" placeholder="{s name="SearchPlaceholder"}Suchbegriff …{/s}" />',
+                '9: <textarea name="comment" placeholder="Ihre Nachricht">',
+            ],
+            TemplateLabelScanner::unlabelledFields($template)
+        );
+        static::assertSame([], TemplateLabelScanner::unlabelledFields('<p>Kein Formular</p>'));
     }
 
     public function testReportExitCodes(): void
