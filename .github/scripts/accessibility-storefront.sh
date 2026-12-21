@@ -45,6 +45,18 @@ A11Y_VARIANT_RADIO_ID="$("${sql[@]}" -e "
       AND (SELECT COUNT(*) FROM s_articles_details d WHERE d.articleID = a.id AND d.active = 1 AND d.instock > 0) > 1
     ORDER BY a.id LIMIT 1" || true)"
 export A11Y_VARIANT_RADIO_ID
+# The variant switch (jquery.ajax-variant.js, upstream) requests the path of the page without its query string, so it
+# only works with SEO URLs (default of a shop); "/shopware.php?sViewport=detail&sArticle=…" ends in 404. Use the SEO
+# URL of that article.
+A11Y_VARIANT_RADIO_PATH=""
+if [[ -n "$A11Y_VARIANT_RADIO_ID" ]]; then
+    php bin/console sw:rebuild:seo:index > /dev/null
+    A11Y_VARIANT_RADIO_PATH="$("${sql[@]}" -e "
+        SELECT path FROM s_core_rewrite_urls
+        WHERE org_path = 'sViewport=detail&sArticle=${A11Y_VARIANT_RADIO_ID}' AND main = 1 AND subshopID = 1
+        LIMIT 1" || true)"
+fi
+export A11Y_VARIANT_RADIO_PATH
 # The article of the order test in reference-smoke.sh.
 A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE ordernumber = 'SW10239' LIMIT 1")"
 A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"

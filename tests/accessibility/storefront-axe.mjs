@@ -33,6 +33,7 @@
 //   A11Y_CATEGORY_ID       category with products (listing with filter)
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
 //   A11Y_VARIANT_RADIO_ID  article with the configurator type "image" (radio buttons), optional
+//   A11Y_VARIANT_RADIO_PATH  its SEO URL without leading slash, optional
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
 //   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
@@ -375,7 +376,9 @@ async function keyboardChecks(browser) {
         if (!id) {
             throw new Skip('no article with the configurator type "image" in the demo data');
         }
-        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${id}`));
+        // SEO URL: the variant switch requests the path of the page without its query string (see the script)
+        const path = env('A11Y_VARIANT_RADIO_PATH', '');
+        await page.goto(url(path ? `/${path}` : `/shopware.php?sViewport=detail&sArticle=${id}`));
         await settle(page);
         const group = page.locator('.configurator--variant [role="radiogroup"]').first();
         expect(await group.count() === 1, 'no element with role "radiogroup"');
