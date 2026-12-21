@@ -195,6 +195,42 @@
             $.a11y.announce(text || $.a11y.snippet('cartAdded', ''));
         });
 
+        // WCAG 2.4.3 and 4.1.3: the variant switch (swAjaxVariant) replaces the buy box including the selection, so
+        // the focus would fall back to the page. Put it back on the same selection field and announce price and
+        // delivery time of the new variant.
+        var variantField = null;
+
+        $.subscribe('plugin/swAjaxVariant/onChange', function (event, plugin, values, $target) {
+            var field = $target && $target.length ? $target[0] : null,
+                active = document.activeElement;
+
+            // Only when the selection had the keyboard focus (not after a click elsewhere on the page).
+            variantField = field && field.name && active && $(active).closest('.configurator--form').length ? field.name : null;
+        });
+
+        $.subscribe('plugin/swAjaxVariant/onRequestData', function () {
+            var $fields, $field, text;
+
+            if (variantField) {
+                $fields = $('.configurator--form [name]').filter(function () {
+                    return this.name === variantField;
+                });
+                $field = $fields.filter(':checked');
+                $field = $field.length ? $field.first() : $fields.first();
+
+                if ($field.length) {
+                    $field.trigger('focus');
+                }
+            }
+            variantField = null;
+
+            text = [
+                $('.product--buybox .product--price.price--default .price--content').first().text(),
+                $('.product--buybox .delivery--information .delivery--text').first().text()
+            ].join(' ');
+            $.a11y.announce(text);
+        });
+
         // WCAG 4.1.3: number of products after changing a filter.
         $.subscribe('plugin/swListingActions/onGetFilterResultFinished', function (event, plugin, response) {
             var template = $.a11y.snippet('filterResults', '');

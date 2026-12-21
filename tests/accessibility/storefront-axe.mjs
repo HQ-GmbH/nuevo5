@@ -32,6 +32,8 @@
 //   A11Y_BASE_URL          base URL of the shop, e.g. http://localhost:8000
 //   A11Y_CATEGORY_ID       category with products (listing with filter)
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
+//   A11Y_VARIANT_RADIO_ID  article with the configurator type "image" (radio buttons), optional
+//   A11Y_VARIANT_RADIO_PATH  its SEO URL without leading slash, optional
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
 //   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
@@ -395,6 +397,65 @@ async function keyboardChecks(browser) {
         expect(!(await field.getAttribute('aria-activedescendant')), 'Escape: aria-activedescendant not removed');
         expect(await field.evaluate((el) => el === document.activeElement), 'Escape: focus left the search field');
         return `${options} options${status ? `, announced "${status}"` : ''}`;
+    });
+
+    await check(page, 'kb-variant-radio', 'Variantenauswahl (Radiogruppe, Fokus, Ansage)', async () => {
+        const id = env('A11Y_VARIANT_RADIO_ID', '');
+        if (!id) {
+            throw new Skip('no article with the configurator type "image" in the demo data');
+        }
+        // SEO URL: the variant switch requests the path of the page without its query string (see the script)
+        const path = env('A11Y_VARIANT_RADIO_PATH', '');
+        await page.goto(url(path ? `/${path}` : `/shopware.php?sViewport=detail&sArticle=${id}`));
+        await settle(page);
+        const group = page.locator('.configurator--variant [role="radiogroup"]').first();
+        expect(await group.count() === 1, 'no element with role "radiogroup"');
+        const nameId = await group.getAttribute('aria-labelledby');
+        expect(!!nameId && ((await page.locator(`[id="${nameId}"]`).textContent()) ?? '').trim() !== '', 'radio group without name');
+        const radios = group.locator('.option--input:not([disabled])');
+        expect(await radios.count() > 1, 'fewer than two selectable options');
+        await tabTo(page, () => !!document.activeElement?.matches('.configurator--variant .option--input'), 120);
+        const outline = await page.evaluate(() => {
+            const label = document.activeElement?.parentElement?.querySelector('.option--label');
+            const style = label ? window.getComputedStyle(label) : null;
+            return !!style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+        });
+        expect(outline, 'focused option without visible focus on its label');
+        const before = await page.evaluate(() => document.activeElement?.getAttribute('name'));
+        const pageErrors = [];
+        page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
+        page.on('console', (message) => {
+            if (message.type() === 'error' || message.type() === 'warning') {
+                pageErrors.push(`${message.type()}: ${message.text().slice(0, 300)}`);
+            }
+        });
+        await page.evaluate(() => {
+            window.a11yVariantLog = [];
+            ['onChange', 'onBeforeRequestData', 'onRequestData', 'onRequestDataCompleted'].forEach((name) => {
+                window.jQuery.subscribe(`plugin/swAjaxVariant/${name}`, () => window.a11yVariantLog.push(name));
+            });
+            window.jQuery.subscribe('plugin/swAjaxVariant/onRequestDataCompleted', (event, plugin, response, status) => window.a11yVariantLog.push(`completed:${status}:${response?.status}:${String(response?.responseText ?? '').length}`));
+            window.jQuery.subscribe('plugin/a11y/onAnnounce', (event, text) => window.a11yVariantLog.push(`announce:${text}`));
+        });
+        const request = page.waitForResponse((response) => response.url().includes('template=ajax'), { timeout: 20000 }).catch(() => null);
+        await page.keyboard.press('ArrowRight');
+        expect(await request, `ArrowRight did not switch the variant (no AJAX request; checked: ${await page.evaluate(() => document.activeElement?.getAttribute('id'))})`);
+        await page.waitForFunction(() => (document.getElementById('a11y--status')?.textContent ?? '').trim() !== '', null, { timeout: 20000 })
+            .catch(async () => {
+                const found = await page.evaluate(() => ({
+                    price: document.querySelector('.product--buybox .product--price.price--default .price--content')?.textContent?.trim() ?? null,
+                    delivery: document.querySelector('.product--buybox .delivery--information .delivery--text')?.textContent?.trim() ?? null,
+                    region: document.getElementById('a11y--status') !== null,
+                    a11y: typeof window.jQuery?.a11y?.announce === 'function',
+                    log: window.a11yVariantLog ?? null,
+                }));
+                found.errors = pageErrors;
+                throw new Error(`no status message after changing the variant (${JSON.stringify(found)})`);
+            });
+        await page.waitForTimeout(300);
+        const after = await page.evaluate(() => (document.activeElement?.matches('.configurator--variant .option--input') ? document.activeElement.getAttribute('name') : null));
+        expect(after === before, `focus not back on the selection after the variant switch (focus on ${await focused(page)})`);
+        return `${await radios.count()} options`;
     });
 
     await check(page, 'kb-labels-register', 'Sichtbare Labels (Anmeldung und Registrierung)', async () => {
