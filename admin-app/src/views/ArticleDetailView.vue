@@ -9,6 +9,7 @@
 // configurator in VariantsTab (C3c6), properties, cross-selling and legal information in their own cards (C3c7 to
 // C3c9). The other tabs of the Ext JS module stay in the classic module (link in the
 // header). Saves through PUT/POST /v1/articles.
+import { mdiArrowLeft, mdiContentCopy } from '@mdi/js';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -16,6 +17,7 @@ import { ApiError } from '../api/client';
 import type { ArticleDetail, ArticleFormOptions, ArticlePriceHistory, FieldValue } from '../api/types';
 import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, type ArticleEdit, type PriceEdit } from '../articleDetail';
 import ConfigForm from '../components/ConfigForm.vue';
+import PageHeader from '../components/PageHeader.vue';
 import ArticlePriceEditor from '../components/article/ArticlePriceEditor.vue';
 import VariantsTab from '../components/article/VariantsTab.vue';
 // C3c4 categories and C3c5 images: own cards with their own save
@@ -318,14 +320,18 @@ onMounted(load);
 
 <template>
   <ShellLayout>
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <h1 class="text-h4">{{ heading }}</h1>
-      <v-chip size="small" color="primary" variant="tonal">{{ t('articles.preview') }}</v-chip>
-      <v-spacer />
-      <v-btn variant="text" :to="{ name: 'articles' }">{{ t('article.back') }}</v-btn>
-      <v-btn v-if="classicLink" variant="text" :to="classicLink">{{ t('article.classic') }}</v-btn>
-      <v-btn v-if="article && canSave" variant="tonal" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
-      <v-btn v-if="canSave" color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
+    <!-- Head stays visible while scrolling, so saving is always one click away -->
+    <div class="article-head">
+      <router-link :to="{ name: 'articles' }" class="article-head__back text-body-2">
+        <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('article.back') }}
+      </router-link>
+      <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
+        <template #actions>
+          <span v-if="dirty && canSave" class="text-body-2 text-medium-emphasis" role="status">{{ t('article.unsaved') }}</span>
+          <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
+          <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
+        </template>
+      </PageHeader>
     </div>
 
     <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
@@ -602,6 +608,26 @@ onMounted(load);
 </template>
 
 <style scoped>
+.article-head {
+  position: sticky;
+  top: var(--v-layout-top, 48px);
+  z-index: 2;
+  margin: -16px -16px 16px;
+  padding: 8px 16px 12px;
+  background: rgb(var(--v-theme-background));
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.article-head__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+}
+.article-head__back:hover,
+.article-head__back:focus-visible {
+  text-decoration: underline;
+}
 :deep(.v-card-title) {
   white-space: normal;
 }

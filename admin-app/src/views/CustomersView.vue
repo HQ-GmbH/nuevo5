@@ -7,11 +7,14 @@
 // deleting several customers. The classic module stays the default until the dev shops release this one.
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { mdiFilterVariant } from '@mdi/js';
+import { mdiDeleteOutline, mdiFilterVariant, mdiPlus } from '@mdi/js';
+import { useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import type { CustomerFilterOptions, CustomerListItem } from '../api/types';
+import FlagIcon from '../components/FlagIcon.vue';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
-import { emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from '../customers';
+import { countCustomerFilters, emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from '../customers';
 import { formatDateTime } from '../integrationTokens';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../legacy';
@@ -19,6 +22,7 @@ import { useSessionStore } from '../stores/session';
 
 const { t, te, locale } = useI18n();
 const session = useSessionStore();
+const router = useRouter();
 
 const columns = computed(() => [
   { key: 'active', title: t('customers.active') },
@@ -50,6 +54,7 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Cus
 
 const showFilters = ref(false);
 const filterState = ref(emptyFilters());
+const filterCount = computed(() => countCustomerFilters(filterState.value));
 const applied = ref<Record<string, Record<string, string | number | null>>>({});
 let filterTimer: ReturnType<typeof setTimeout> | undefined;
 watch(filterState, () => {
@@ -95,6 +100,11 @@ function customer(row: Record<string, unknown>): CustomerListItem {
   return row as unknown as CustomerListItem;
 }
 
+/** A click on a row opens the customer page; number and name are links for the keyboard. */
+function openCustomer(row: Record<string, unknown>): void {
+  void router.push({ name: 'customer', params: { id: String(customer(row).id) } });
+}
+
 function salutation(value: string | null): string {
   return value === null ? '' : te(`customers.salutations.${value}`) ? t(`customers.salutations.${value}`) : value;
 }
@@ -102,39 +112,19 @@ function salutation(value: string | null): string {
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('customers.heading') }} <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip></h1>
-    <p class="mb-4">
-      {{ t('customers.intro') }}
-      <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('customers.classic') }}</router-link>
-    </p>
+    <PageHeader
+      :title="t('customers.heading')"
+      :subtitle="t('customers.intro')"
+      preview
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('customers.classic')"
+    >
+      <template #actions>
+        <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" :to="{ name: 'customer-new' }">{{ t('customers.create') }}</v-btn>
+      </template>
+    </PageHeader>
 
-    <div class="d-flex flex-wrap ga-2 mb-2">
-      <v-btn :prepend-icon="mdiFilterVariant" variant="tonal" :aria-expanded="showFilters" aria-controls="customer-filters" @click="showFilters = !showFilters">
-        {{ t('customers.filters') }}
-      </v-btn>
-      <v-btn v-if="showFilters" variant="text" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
-      <v-spacer />
-      <v-btn color="primary" variant="tonal" :to="{ name: 'customer-new' }">{{ t('customer.newHeading') }}</v-btn>
-      <v-btn color="error" variant="tonal" :disabled="selected.length === 0" @click="confirmCount = selected.length; confirmDelete = true">
-        {{ t('customers.deleteSelected', { count: selected.length }) }}
-      </v-btn>
-    </div>
-
-    <v-card v-show="showFilters" id="customer-filters" variant="outlined" class="pa-4 mb-4">
-      <div class="filter-grid">
-        <v-text-field v-for="key in TEXT_FILTERS" :key="key" v-model="filterState.text[key]" :label="t(`customers.${key}`)" maxlength="255" hide-details clearable />
-        <v-select v-model="filterState.customerGroupId" :items="options.customerGroups" item-title="name" item-value="id" :label="t('customers.customerGroup')" hide-details clearable />
-        <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('customers.shop')" hide-details clearable />
-        <v-select v-model="filterState.countryId" :items="options.countries" item-title="name" item-value="id" :label="t('customers.country')" hide-details clearable />
-        <v-text-field v-model="filterState.firstLoginFrom" type="date" :label="t('customers.firstLoginFrom')" hide-details />
-        <v-text-field v-model="filterState.lastLoginFrom" type="date" :label="t('customers.lastLoginFrom')" hide-details />
-        <v-text-field v-model="filterState.lockedUntilTo" type="date" :label="t('customers.lockedUntilTo')" hide-details />
-        <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
-        <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
-      </div>
-    </v-card>
-
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+    <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
     <ResourceList
       ref="list"
@@ -144,16 +134,46 @@ function salutation(value: string | null): string {
       :columns="columns"
       :boolean-filters="booleanFilters"
       :operator-filters="applied"
+      :search-label="t('customers.search')"
       selectable
+      clickable
+      @select="openCustomer"
     >
-      <template #item.active="{ item }">
-        <v-chip size="small" :color="customer(item).active ? 'success' : undefined" variant="tonal">
-          {{ customer(item).active ? t('customers.yes') : t('customers.no') }}
-        </v-chip>
+      <template #toolbar>
+        <v-btn
+          :prepend-icon="mdiFilterVariant"
+          :variant="filterCount > 0 ? 'tonal' : 'text'"
+          :color="filterCount > 0 ? 'primary' : undefined"
+          :aria-expanded="showFilters"
+          aria-controls="customer-filters"
+          @click="showFilters = !showFilters"
+        >
+          {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
+        </v-btn>
+        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
       </template>
-      <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
-      <template #item.lastname="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" @click.stop>{{ customer(item).lastname }}</router-link></template>
-      <template #item.email="{ item }"><a :href="`mailto:${customer(item).email}`" @click.stop>{{ customer(item).email }}</a></template>
+      <template #below-toolbar>
+        <v-card v-show="showFilters" id="customer-filters" variant="outlined" class="pa-4 mb-4">
+          <div class="filter-grid">
+            <v-text-field v-for="key in TEXT_FILTERS" :key="key" v-model="filterState.text[key]" :label="t(`customers.${key}`)" maxlength="255" hide-details clearable />
+            <v-select v-model="filterState.customerGroupId" :items="options.customerGroups" item-title="name" item-value="id" :label="t('customers.customerGroup')" hide-details clearable />
+            <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('customers.shop')" hide-details clearable />
+            <v-select v-model="filterState.countryId" :items="options.countries" item-title="name" item-value="id" :label="t('customers.country')" hide-details clearable />
+            <v-text-field v-model="filterState.firstLoginFrom" type="date" :label="t('customers.firstLoginFrom')" hide-details />
+            <v-text-field v-model="filterState.lastLoginFrom" type="date" :label="t('customers.lastLoginFrom')" hide-details />
+            <v-text-field v-model="filterState.lockedUntilTo" type="date" :label="t('customers.lockedUntilTo')" hide-details />
+            <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
+            <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
+          </div>
+        </v-card>
+      </template>
+      <template #bulk>
+        <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('customers.delete') }}</v-btn>
+      </template>
+      <template #item.active="{ item }"><FlagIcon :value="customer(item).active" /></template>
+      <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
+      <template #item.lastname="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).lastname }}</router-link></template>
+      <template #item.email="{ item }"><a :href="`mailto:${customer(item).email}`" class="row-link font-weight-regular" @click.stop>{{ customer(item).email }}</a></template>
       <template #item.salutation="{ item }">{{ salutation(customer(item).salutation) }}</template>
       <template #item.firstLogin="{ item }">{{ formatDate(customer(item).firstLogin, locale) }}</template>
       <template #item.lastLogin="{ item }">{{ formatDateTime(customer(item).lastLogin, locale) }}</template>

@@ -15,6 +15,7 @@ import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../ap
 import OrderBatchDialog from '../components/OrderBatchDialog.vue';
 import OrderItems from '../components/OrderItems.vue';
 import OrderStatusDialog from '../components/OrderStatusDialog.vue';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { formatMoney } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -142,43 +143,19 @@ function formatTime(value: string | null): string {
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('orderList.heading') }} <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip></h1>
-    <p class="mb-4">
-      {{ t('orderList.intro') }}
-      <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('orderList.classic') }}</router-link>
-    </p>
+    <PageHeader
+      :title="t('orderList.heading')"
+      :subtitle="t('orderList.intro')"
+      preview
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('orderList.classic')"
+    >
+      <template #actions>
+        <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
+      </template>
+    </PageHeader>
 
-    <div class="d-flex flex-wrap ga-2 mb-2">
-      <v-btn :prepend-icon="mdiFilterVariant" variant="tonal" :aria-expanded="showFilters" aria-controls="order-filters" @click="showFilters = !showFilters">
-        {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
-      </v-btn>
-      <v-btn v-if="showFilters || filterCount > 0" variant="text" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
-      <v-spacer />
-      <v-btn :prepend-icon="mdiFormatListChecks" variant="tonal" :disabled="selectedIds.length === 0" @click="batchOpen = true">
-        {{ t('orderBatch.open', { count: selectedIds.length }) }}
-      </v-btn>
-      <v-btn variant="text" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
-    </div>
-
-    <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
-      <div class="filter-grid">
-        <v-text-field v-model="filterState.from" type="date" :label="t('orderList.from')" hide-details />
-        <v-text-field v-model="filterState.to" type="date" :label="t('orderList.to')" hide-details />
-        <v-select v-model="filterState.orderStatusId" :items="options.orderStates" item-title="name" item-value="id" :label="t('orders.orderStatus')" hide-details clearable />
-        <v-select v-model="filterState.paymentStatusId" :items="options.paymentStates" item-title="name" item-value="id" :label="t('orders.paymentStatus')" hide-details clearable />
-        <v-select v-model="filterState.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" hide-details clearable />
-        <v-select v-model="filterState.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" hide-details clearable />
-        <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('orderList.shop')" hide-details clearable />
-        <v-select v-model="filterState.customerGroupKey" :items="options.customerGroups" item-title="name" item-value="key" :label="t('customers.customerGroup')" hide-details clearable />
-        <v-autocomplete v-model="filterState.billingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.billingCountry')" hide-details clearable />
-        <v-autocomplete v-model="filterState.shippingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.shippingCountry')" hide-details clearable />
-        <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
-        <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
-        <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
-      </div>
-    </v-card>
-
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+    <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
     <ResourceList
       ref="list"
@@ -188,11 +165,48 @@ function formatTime(value: string | null): string {
       selectable
       :columns="columns"
       :operator-filters="applied"
+      :search-label="t('orderList.search')"
+      clickable
       @select="choose(order($event))"
     >
+      <template #toolbar>
+        <v-btn
+          :prepend-icon="mdiFilterVariant"
+          :variant="filterCount > 0 ? 'tonal' : 'text'"
+          :color="filterCount > 0 ? 'primary' : undefined"
+          :aria-expanded="showFilters"
+          aria-controls="order-filters"
+          @click="showFilters = !showFilters"
+        >
+          {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
+        </v-btn>
+        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
+      </template>
+      <template #below-toolbar>
+        <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
+          <div class="filter-grid">
+            <v-text-field v-model="filterState.from" type="date" :label="t('orderList.from')" hide-details />
+            <v-text-field v-model="filterState.to" type="date" :label="t('orderList.to')" hide-details />
+            <v-select v-model="filterState.orderStatusId" :items="options.orderStates" item-title="name" item-value="id" :label="t('orders.orderStatus')" hide-details clearable />
+            <v-select v-model="filterState.paymentStatusId" :items="options.paymentStates" item-title="name" item-value="id" :label="t('orders.paymentStatus')" hide-details clearable />
+            <v-select v-model="filterState.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" hide-details clearable />
+            <v-select v-model="filterState.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" hide-details clearable />
+            <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('orderList.shop')" hide-details clearable />
+            <v-select v-model="filterState.customerGroupKey" :items="options.customerGroups" item-title="name" item-value="key" :label="t('customers.customerGroup')" hide-details clearable />
+            <v-autocomplete v-model="filterState.billingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.billingCountry')" hide-details clearable />
+            <v-autocomplete v-model="filterState.shippingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.shippingCountry')" hide-details clearable />
+            <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
+            <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
+            <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
+          </div>
+        </v-card>
+      </template>
+      <template #bulk>
+        <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFormatListChecks" @click="batchOpen = true">{{ t('orderList.batch') }}</v-btn>
+      </template>
       <template #item.orderTime="{ item }">{{ formatTime(order(item).orderTime) }}</template>
       <template #item.number="{ item }">
-        <router-link :to="{ name: 'order', params: { id: String(order(item).id) } }" @click.stop>{{ order(item).number }}</router-link>
+        <router-link :to="{ name: 'order', params: { id: String(order(item).id) } }" class="row-link" @click.stop>{{ order(item).number }}</router-link>
       </template>
       <template #item.lastname="{ item }">
         <span>{{ customerName(order(item).customer) }}</span>

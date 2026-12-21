@@ -10,6 +10,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { CancelledOrder } from '../api/types';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { formatMoney } from '../customers';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -83,11 +84,13 @@ async function convert(): Promise<void> {
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('cancelledOrders.heading') }} <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip></h1>
-    <p class="mb-4">
-      {{ t('cancelledOrders.intro') }}
-      <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('cancelledOrders.classic') }}</router-link>
-    </p>
+    <PageHeader
+      :title="t('cancelledOrders.heading')"
+      :subtitle="t('cancelledOrders.intro')"
+      preview
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('cancelledOrders.classic')"
+    />
 
     <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">
       {{ message.text }}

@@ -7,6 +7,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { type GpsrArticle, type GpsrStatus, missingKeys } from '../gpsr';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -46,8 +47,7 @@ onMounted(async () => {
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('gpsr.title') }}</h1>
-    <p class="mb-4">{{ t('gpsr.intro') }}</p>
+    <PageHeader :title="t('gpsr.title')" :subtitle="t('gpsr.intro')" />
     <v-alert v-if="statusError" type="error" variant="tonal" class="mb-4" role="alert">{{ statusError }}</v-alert>
     <template v-else-if="status">
       <v-alert v-if="!status.active" type="info" variant="tonal" class="mb-4">{{ t('gpsr.inactive') }}</v-alert>

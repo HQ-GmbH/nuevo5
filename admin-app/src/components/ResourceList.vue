@@ -5,6 +5,7 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 // Generic list (C2b): paging, sorting, search and yes/no filters on the server, following the list schema
 // of the Admin API (GET <resource>/schema). Cells are text unless the parent fills a slot "item.<column>".
+import { mdiClose, mdiMagnify } from '@mdi/js';
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
@@ -28,6 +29,10 @@ const props = defineProps<{
   itemKey: string;
   /** Key (itemKey) of the row being edited: its cells use the slots "edit.<column>" where the parent has them (C3c13) */
   editingKey?: unknown;
+  /** Label of the search field, e.g. "Artikelnummer, Name, Hersteller" */
+  searchLabel?: string;
+  /** A click on a row opens it (pointer cursor); the row still needs a link or button for the keyboard */
+  clickable?: boolean;
 }>();
 const emit = defineEmits<{ select: [item: T] }>();
 /** Keys (itemKey) of the selected rows */
@@ -125,16 +130,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="d-flex flex-wrap ga-4 mb-2">
+  <!-- Search, filters of the parent (slot "toolbar") and its view settings on the right (slot "toolbar-end") in one bar -->
+  <div class="list-toolbar" :role="searchable ? 'search' : undefined" :aria-label="searchable ? (searchLabel ?? t('list.search')) : undefined">
     <v-text-field
       v-if="searchable"
       v-model="search"
-      :label="t('list.search')"
+      :label="searchLabel ?? t('list.search')"
+      :prepend-inner-icon="mdiMagnify"
       type="search"
       maxlength="100"
+      density="compact"
+      variant="outlined"
       clearable
       hide-details
-      class="filter"
+      single-line
+      class="list-toolbar__search"
     />
     <v-select
       v-for="filter in booleanFilters ?? []"
@@ -142,13 +152,30 @@ onMounted(async () => {
       :model-value="filters[filter.key] ?? null"
       :items="filterChoices"
       :label="filter.title"
+      density="compact"
+      variant="outlined"
       hide-details
-      class="filter"
+      class="list-toolbar__filter"
       @update:model-value="filters = { ...filters, [filter.key]: $event }"
     />
+    <slot name="toolbar" />
+    <v-spacer class="list-toolbar__spacer" />
+    <slot name="toolbar-end" />
   </div>
-  <v-alert v-if="error" type="warning" variant="tonal" class="mb-2" role="alert">{{ error }}</v-alert>
+  <slot name="below-toolbar" />
+  <!-- Actions for the chosen rows (slot "bulk"), shown only while rows are chosen -->
+  <div v-if="selectable && selected.length > 0 && $slots.bulk" class="list-bulk" role="region" :aria-label="t('list.bulkActions')">
+    <span class="list-bulk__count" aria-live="polite">{{ t('list.selected', selected.length) }}</span>
+    <div class="list-bulk__actions">
+      <slot name="bulk" :selected="selected" />
+    </div>
+    <v-spacer />
+    <v-btn variant="text" size="small" :prepend-icon="mdiClose" @click="selected = []">{{ t('list.clearSelection') }}</v-btn>
+  </div>
+  <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2" role="alert">{{ error }}</v-alert>
   <v-data-table-server
+    class="resource-list"
+    :class="{ 'resource-list--clickable': clickable }"
     :headers="headers"
     :items="items"
     :items-length="total"
@@ -160,6 +187,9 @@ onMounted(async () => {
     :item-value="itemKey"
     :show-select="selectable"
     :model-value="selected"
+    :no-data-text="t('list.empty')"
+    :loading-text="t('list.loading')"
+    density="compact"
     multi-sort
     hover
     @update:options="update"
@@ -174,8 +204,57 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.filter {
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.list-toolbar__search {
+  flex: 1 1 240px;
   min-width: 200px;
-  max-width: 320px;
+  max-width: 420px;
+}
+.list-toolbar__filter {
+  flex: 0 1 160px;
+  min-width: 140px;
+}
+@media (max-width: 599.98px) {
+  .list-toolbar__search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .list-toolbar__spacer {
+    display: none;
+  }
+}
+.list-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 4px 8px 4px 16px;
+  border-radius: 4px;
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+.list-bulk__count {
+  font-weight: 500;
+}
+.list-bulk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* Column titles on one line, numbers aligned */
+.resource-list :deep(th) {
+  white-space: nowrap;
+}
+.resource-list :deep(td) {
+  font-variant-numeric: tabular-nums;
+}
+.resource-list--clickable :deep(tbody tr) {
+  cursor: pointer;
 }
 </style>

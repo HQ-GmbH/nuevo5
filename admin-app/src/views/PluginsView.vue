@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import type { PluginListItem } from '../api/types';
+import PageHeader from '../components/PageHeader.vue';
 import ResourceList from '../components/ResourceList.vue';
 import { findMenuItemByController } from '../legacy';
 import ShellLayout from '../layouts/ShellLayout.vue';
@@ -50,12 +51,13 @@ function openConfig(row: Record<string, unknown>): void {
 
 <template>
   <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('plugins.title') }}</h1>
-    <p class="mb-4">
-      {{ t('plugins.intro') }}
-      <router-link v-if="pluginManagerEntry" :to="{ name: 'legacy', params: { id: String(pluginManagerEntry.id) } }">{{ t('plugins.manager') }}</router-link>
-    </p>
-    <ResourceList resource="/plugins" item-key="name" :columns="columns" :boolean-filters="booleanFilters" @select="openConfig">
+    <PageHeader
+      :title="t('plugins.title')"
+      :subtitle="t('plugins.intro')"
+      :classic-to="pluginManagerEntry ? { name: 'legacy', params: { id: String(pluginManagerEntry.id) } } : null"
+      :classic-label="t('plugins.manager')"
+    />
+    <ResourceList resource="/plugins" item-key="name" :columns="columns" :boolean-filters="booleanFilters" clickable @select="openConfig">
       <template #item.active="{ item }">
         <v-chip size="small" :color="plugin(item).active ? 'success' : undefined" variant="tonal">
           {{ !plugin(item).installed ? t('plugins.notInstalled') : plugin(item).active ? t('plugins.active') : t('plugins.inactive') }}

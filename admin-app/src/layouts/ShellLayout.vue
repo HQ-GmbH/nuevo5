@@ -3,15 +3,17 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-import { mdiLogout, mdiTranslate } from '@mdi/js';
-import { inject, onMounted, ref } from 'vue';
+import { mdiAccountCircleOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
+import { computed, inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useDisplay } from 'vuetify';
 import BrandSignet from '../components/BrandSignet.vue';
 import LegalNotice from '../components/LegalNotice.vue';
 import MainMenu from '../components/MainMenu.vue';
 import { legacyBackendUrl, type AdminConfig } from '../config';
 import { LOCALES, type Locale } from '../i18n';
+import { buildNavigation } from '../navigation';
 import { useSessionStore } from '../stores/session';
 
 defineProps<{ fluid?: boolean }>();
@@ -20,9 +22,15 @@ const { t, locale } = useI18n();
 const session = useSessionStore();
 const router = useRouter();
 const config = inject<AdminConfig>('config')!;
+const { smAndDown } = useDisplay();
 
-const drawer = ref(true);
+// null: Vuetify decides (open on wide screens, closed on small ones)
+const drawer = ref<boolean | null>(null);
 const menuError = ref(false);
+
+// Classic menu with the pages of the new backend in place of their Ext JS modules (navigation.ts)
+const navigation = computed(() => buildNavigation(session.menu, (key) => t(key), { admin: session.session?.user.role?.admin === true }));
+const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
 
 onMounted(async () => {
   try {
@@ -45,46 +53,65 @@ async function logout(): Promise<void> {
 
 <template>
   <a href="#main" class="skip-link">{{ t('app.skipToContent') }}</a>
-  <v-app-bar color="primary" density="comfortable">
-    <v-app-bar-nav-icon :aria-label="t('shell.toggleMenu')" @click="drawer = !drawer" />
-    <BrandSignet :size="30" outline class="ml-1" />
-    <v-app-bar-title class="ml-3">nuevo5</v-app-bar-title>
-    <v-btn :href="legacyBackendUrl(config)" target="_blank" rel="noopener" variant="text">{{ t('shell.classicBackend') }}</v-btn>
+  <v-app-bar color="primary" density="compact" flat>
+    <v-app-bar-nav-icon :aria-label="t('shell.toggleMenu')" :aria-expanded="drawer !== false" aria-controls="main-menu" @click="drawer = !drawer" />
+    <router-link :to="{ name: 'home' }" class="shell-brand" :aria-label="t('shell.home')">
+      <BrandSignet :size="26" outline />
+      <span class="shell-brand__name">nuevo5</span>
+    </router-link>
+    <v-spacer />
+    <v-btn
+      :href="legacyBackendUrl(config)"
+      target="_blank"
+      rel="noopener"
+      variant="text"
+      :icon="smAndDown"
+      :append-icon="smAndDown ? undefined : mdiOpenInNew"
+      :aria-label="smAndDown ? t('shell.classicBackend') : undefined"
+      :title="t('shell.classicBackendHint')"
+    >
+      <v-icon v-if="smAndDown" :icon="mdiOpenInNew" />
+      <template v-else>{{ t('shell.classicBackend') }}</template>
+    </v-btn>
     <v-menu>
       <template #activator="{ props }">
-        <v-btn v-bind="props" :icon="mdiTranslate" :aria-label="t('shell.language')" />
+        <v-btn v-bind="props" :icon="mdiTranslate" :aria-label="t('shell.language')" :title="t('shell.language')" />
       </template>
-      <v-list>
-        <v-list-item v-for="code in LOCALES" :key="code" :title="code.toUpperCase()" :active="locale === code" @click="setLocale(code)" />
+      <v-list density="compact" :aria-label="t('shell.language')">
+        <v-list-item v-for="code in LOCALES" :key="code" :title="t(`shell.locales.${code}`)" :active="locale === code" :lang="code" @click="setLocale(code)" />
       </v-list>
     </v-menu>
-    <LegalNotice />
-    <v-btn :prepend-icon="mdiLogout" variant="text" @click="logout">{{ t('shell.logout') }}</v-btn>
-  </v-app-bar>
-  <v-navigation-drawer v-model="drawer" width="300">
-    <nav :aria-label="t('shell.menu')">
-      <p v-if="session.session" class="px-4 pt-4 text-body-2">{{ t('shell.signedInAs', { name: session.session.user.name || session.session.user.username }) }}</p>
-      <v-alert v-if="menuError" type="warning" variant="tonal" class="ma-2">{{ t('menu.loadFailed') }}</v-alert>
-      <v-list density="compact" open-strategy="multiple">
-        <MainMenu :items="session.menu" />
+    <v-menu>
+      <template #activator="{ props }">
+        <v-btn v-bind="props" :icon="mdiAccountCircleOutline" :aria-label="t('shell.account', { name: userName })" :title="userName" class="mr-1" />
+      </template>
+      <v-list density="compact" min-width="220">
+        <v-list-item v-if="userName" :title="userName" :subtitle="session.session?.user.role?.name ?? undefined" />
+        <v-divider v-if="userName" class="my-1" />
+        <v-list-item :prepend-icon="mdiLogout" :title="t('shell.logout')" @click="logout" />
       </v-list>
-      <v-divider />
-      <v-list density="compact">
-        <v-list-item :title="t('customers.nav')" :to="{ name: 'customers' }" />
-        <v-list-item :title="t('streams.nav')" :to="{ name: 'customer-streams' }" />
-        <v-list-item :title="t('orderList.nav')" :to="{ name: 'orders' }" />
-        <v-list-item :title="t('articles.nav')" :to="{ name: 'articles' }" />
-        <v-list-item :title="t('importExport.nav')" :to="{ name: 'article-import' }" />
-        <v-list-item :title="t('gpsr.nav')" :to="{ name: 'gpsr' }" />
-        <v-list-item :title="t('datev.nav')" :to="{ name: 'datev-export' }" />
-        <v-list-item :title="t('datev.navSettings')" :to="{ name: 'datev-settings' }" />
-        <v-list-item :title="t('cancelledOrders.nav')" :to="{ name: 'cancelled-orders' }" />
-        <v-list-item :title="t('plugins.nav')" :to="{ name: 'plugins' }" />
-        <v-list-item :title="t('pluginConfig.nav')" :to="{ name: 'plugin-config' }" />
-        <v-list-item v-if="session.session?.user.role?.admin" :title="t('migration.nav')" :to="{ name: 'plugin-migration' }" />
-        <v-list-item :title="t('tokens.nav')" :to="{ name: 'integration-tokens' }" />
+    </v-menu>
+  </v-app-bar>
+  <v-navigation-drawer id="main-menu" v-model="drawer" width="280">
+    <nav :aria-label="t('shell.menu')" class="shell-nav">
+      <v-alert v-if="menuError" type="warning" variant="tonal" density="compact" class="ma-2">{{ t('menu.loadFailed') }}</v-alert>
+      <v-list density="compact" nav open-strategy="multiple" class="shell-nav__list">
+        <v-list-item :title="t('shell.home')" :prepend-icon="mdiHomeOutline" :to="{ name: 'home' }" exact />
+        <MainMenu :items="navigation.entries" />
+        <!-- Pages of the new backend without a matching entry in the classic menu for this role -->
+        <v-list-group v-if="navigation.others.length > 0" value="others">
+          <template #activator="{ props }">
+            <v-list-item v-bind="props" :title="t('shell.morePages')" :prepend-icon="mdiPlusCircleMultipleOutline" />
+          </template>
+          <MainMenu :items="navigation.others" />
+        </v-list-group>
       </v-list>
     </nav>
+    <template #append>
+      <div class="shell-nav__footer">
+        <LegalNotice variant="plain" />
+      </div>
+    </template>
   </v-navigation-drawer>
   <v-main id="main" tabindex="-1">
     <v-container :fluid="fluid" :class="{ 'pa-0': fluid }">
@@ -105,5 +132,34 @@ async function logout(): Promise<void> {
   padding: 8px 12px;
   background: #fff;
   color: #000;
+}
+.shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.shell-brand:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.shell-brand__name {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.shell-nav__list :deep(.v-list-group__items .v-list-item) {
+  padding-inline-start: 44px !important;
+}
+.shell-nav__list :deep(.v-list-group__items .v-list-group__items .v-list-item) {
+  padding-inline-start: 60px !important;
+}
+.shell-nav__footer {
+  padding: 4px 8px 8px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 </style>
