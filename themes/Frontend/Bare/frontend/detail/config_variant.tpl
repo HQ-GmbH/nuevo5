@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-21; see CHANGELOG.md and the Git history for details. *}
 {$configurator = $sArticle.sConfigurator}
 
 {block name='frontend_detail_configurator_variant'}
@@ -8,10 +10,11 @@
 
                 {foreach $configurator as $configuratorGroup}
                     {block name='frontend_detail_configurator_variant_group'}
-                        <div class="variant--group">
+                        {* WCAG 1.3.1 and 4.1.2: the options of a group are one radio group named after the group. *}
+                        <div class="variant--group" role="radiogroup" aria-labelledby="variant--name-{$configuratorGroup.groupID}">
 
                             {block name='frontend_detail_configurator_variant_group_name'}
-                                <p class="variant--name">{$configuratorGroup.groupname}</p>
+                                <p class="variant--name" id="variant--name-{$configuratorGroup.groupID}">{$configuratorGroup.groupname}</p>
                             {/block}
 
                             {block name='frontend_detail_configurator_variant_group_options'}

@@ -32,6 +32,7 @@
 //   A11Y_BASE_URL          base URL of the shop, e.g. http://localhost:8000
 //   A11Y_CATEGORY_ID       category with products (listing with filter)
 //   A11Y_VARIANT_ID        article with variants (s_articles.id)
+//   A11Y_VARIANT_RADIO_ID  article with the configurator type "image" (radio buttons), optional
 //   A11Y_CART_ID           article that can be put into the cart (s_articles.id)
 //   A11Y_FORM_ID           id of the contact form (s_cms_support)
 //   A11Y_STATEMENT_ID      id of the shop page "Erklärung zur Barrierefreiheit" (s_cms_static)
@@ -367,6 +368,38 @@ async function keyboardChecks(browser) {
                 throw new Error('no status message in the live region #a11y--status after adding to the cart');
             });
         return checkDialog(page, '[role="dialog"].is--open, .container--ajax-cart.is--open', '.buybox--button');
+    });
+
+    await check(page, 'kb-variant-radio', 'Variantenauswahl (Radiogruppe, Fokus, Ansage)', async () => {
+        const id = env('A11Y_VARIANT_RADIO_ID', '');
+        if (!id) {
+            throw new Skip('no article with the configurator type "image" in the demo data');
+        }
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${id}`));
+        await settle(page);
+        const group = page.locator('.configurator--variant [role="radiogroup"]').first();
+        expect(await group.count() === 1, 'no element with role "radiogroup"');
+        const nameId = await group.getAttribute('aria-labelledby');
+        expect(!!nameId && ((await page.locator(`[id="${nameId}"]`).textContent()) ?? '').trim() !== '', 'radio group without name');
+        const radios = group.locator('.option--input:not([disabled])');
+        expect(await radios.count() > 1, 'fewer than two selectable options');
+        await tabTo(page, () => !!document.activeElement?.matches('.configurator--variant .option--input'), 120);
+        const outline = await page.evaluate(() => {
+            const label = document.activeElement?.parentElement?.querySelector('.option--label');
+            const style = label ? window.getComputedStyle(label) : null;
+            return !!style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+        });
+        expect(outline, 'focused option without visible focus on its label');
+        const before = await page.evaluate(() => document.activeElement?.getAttribute('name'));
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(() => (document.getElementById('a11y--status')?.textContent ?? '').trim() !== '', null, { timeout: 20000 })
+            .catch(() => {
+                throw new Error('no status message after changing the variant');
+            });
+        await page.waitForTimeout(300);
+        const after = await page.evaluate(() => (document.activeElement?.matches('.configurator--variant .option--input') ? document.activeElement.getAttribute('name') : null));
+        expect(after === before, `focus not back on the selection after the variant switch (focus on ${await focused(page)})`);
+        return `${await radios.count()} options`;
     });
 
     await check(page, 'kb-labels-register', 'Sichtbare Labels (Anmeldung und Registrierung)', async () => {

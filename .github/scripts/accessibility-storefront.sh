@@ -37,6 +37,14 @@ A11Y_VARIANT_ID="$("${sql[@]}" -e "
     WHERE a.active = 1
       AND EXISTS (SELECT 1 FROM s_articles_details d WHERE d.articleID = a.id AND d.active = 1 AND d.instock > 0)
     ORDER BY a.id LIMIT 1")"
+# Active article with the configurator type "image" (options as radio buttons, config_variant.tpl); may be empty.
+A11Y_VARIANT_RADIO_ID="$("${sql[@]}" -e "
+    SELECT a.id FROM s_articles a
+    JOIN s_article_configurator_sets s ON s.id = a.configurator_set_id AND s.type = 2
+    WHERE a.active = 1
+      AND (SELECT COUNT(*) FROM s_articles_details d WHERE d.articleID = a.id AND d.active = 1 AND d.instock > 0) > 1
+    ORDER BY a.id LIMIT 1" || true)"
+export A11Y_VARIANT_RADIO_ID
 # The article of the order test in reference-smoke.sh.
 A11Y_CART_ID="$("${sql[@]}" -e "SELECT articleID FROM s_articles_details WHERE ordernumber = 'SW10239' LIMIT 1")"
 A11Y_FORM_ID="$("${sql[@]}" -e "SELECT id FROM s_cms_support WHERE name LIKE 'Kontakt%' ORDER BY id LIMIT 1")"
