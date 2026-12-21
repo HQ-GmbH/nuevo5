@@ -94,7 +94,7 @@ final class CustomerAddressController
     public function create(Request $request, AdminApiContext $context): Response
     {
         $customer = $this->customer((int) $request->attributes->get('id'));
-        $checked = $this->check(JsonBody::decode($request));
+        $checked = $this->check(JsonBody::decode($request), null, $context);
 
         $params = $checked['address'] + ['customer' => $customer['id']];
         if ($checked['defaultBilling']) {
@@ -132,7 +132,7 @@ final class CustomerAddressController
     {
         $customer = $this->customer((int) $request->attributes->get('id'));
         $addressId = $this->addressOf($customer['id'], (int) $request->attributes->get('addressId'));
-        $checked = $this->check(JsonBody::decode($request));
+        $checked = $this->check(JsonBody::decode($request), $addressId, $context);
 
         $params = $checked['address'];
         if ($checked['defaultBilling']) {
@@ -188,10 +188,11 @@ final class CustomerAddressController
 
     /**
      * @param array<string, mixed> $body
+     * @param int|null             $addressId null when creating
      *
      * @return array{address: array<string, mixed>, defaultBilling: bool, defaultShipping: bool, attributes: array<string, mixed>}
      */
-    private function check(array $body): array
+    private function check(array $body, ?int $addressId, AdminApiContext $context): array
     {
         $result = $this->addressInput->check($body, '', self::FLAGS);
         $errors = $result['errors'];
@@ -206,7 +207,7 @@ final class CustomerAddressController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $checked = $this->attributeForm->validate($fields, $body['attributes']);
+            $checked = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $addressId, context: $context);
             $attributes = $checked['values'];
             array_push($errors, ...$checked['errors']);
         }

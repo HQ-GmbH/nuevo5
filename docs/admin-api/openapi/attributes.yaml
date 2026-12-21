@@ -33,7 +33,7 @@ paths:
                     items: {$ref: '#/components/schemas/AttributeField'}
                   unsupported:
                     type: array
-                    description: 'Fields that select records (single_selection, multi_selection); Ext JS backend only for now'
+                    description: 'Fields that select records without an entity type (GET /v1/entities); Ext JS backend only'
                     items:
                       type: object
                       required: [name, label, reason]

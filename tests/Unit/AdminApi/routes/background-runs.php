@@ -20,6 +20,8 @@ declare(strict_types=1);
  * Admin API, module "background-runs": every route with its method, path and privilege (tests/Unit/AdminApi/RoutingTest.php).
  */
 return [
+    // Progress of one run; the right depends on the type of the run
+    'background_runs.get' => ['GET /v1/background-runs/{type}/{id}', 'authenticated'],
     // State of the background processing (hint in the backend)
     'background_runs.status' => ['GET /v1/background-runs/status', 'authenticated'],
 ];

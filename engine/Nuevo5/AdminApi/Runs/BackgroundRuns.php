@@ -223,6 +223,16 @@ final class BackgroundRuns
     }
 
     /**
+     * Kind of run whose progress is available for all modules, null for other kinds.
+     */
+    public function progressProvider(string $type): ?RunProgressProvider
+    {
+        $handler = $this->handlers[$type] ?? null;
+
+        return $handler instanceof RunProgressProvider ? $handler : null;
+    }
+
+    /**
      * Runs with work in the background, oldest first.
      *
      * @return list<array{id: int, type: string, status: string}>

@@ -19,8 +19,10 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Security\RegisteredRights;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -40,5 +42,22 @@ final class BackgroundRunController
     public function status(Request $request, AdminApiContext $context): array
     {
         return $this->runs->status() + ['staleSeconds' => BackgroundRuns::STALE_SECONDS];
+    }
+
+    /**
+     * Progress of one run in the same form for all kinds. The right depends on the kind.
+     *
+     * @return array{type: string, id: int, status: string, done: int, total: int|null, background: bool, backgroundError: string|null, finished: bool, result: object|null, startedAt: string|null, finishedAt: string|null}
+     */
+    #[AdminRoute(path: '/background-runs/{type}/{id}', methods: ['GET'], name: 'background_runs.get', acl: AdminRoute::ACL_AUTHENTICATED, requirements: ['type' => '[a-z][a-z0-9_-]{0,19}', 'id' => '\d+'])]
+    public function detail(Request $request, AdminApiContext $context): array
+    {
+        $type = (string) $request->attributes->get('type');
+        $provider = $this->runs->progressProvider($type) ?? throw ProblemException::notFound('Unknown kind of run.');
+        RegisteredRights::validate(sprintf('The run "%s"', $type), $provider->runRights(), false);
+        RegisteredRights::assert($context, $provider->runRights());
+        $id = (int) $request->attributes->get('id');
+
+        return ($provider->runProgress($id) ?? throw ProblemException::notFound('Unknown run.'))->toArray($type, $id);
     }
 }

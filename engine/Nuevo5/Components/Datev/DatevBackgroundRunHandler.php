@@ -21,6 +21,8 @@ namespace Nuevo5\Components\Datev;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
+use Nuevo5\AdminApi\Runs\RunProgress;
+use Nuevo5\AdminApi\Runs\RunProgressProvider;
 
 /**
  * DATEV runs in the common background processing (decision of 20.12.2026, "Der Export muss im Hintergrund laufen"):
@@ -29,7 +31,7 @@ use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
  * A run the browser or the console works on at the moment is skipped ("busy"), a closed run is finished; any other
  * refusal takes the run out of the background with the reason in "background_error".
  */
-final class DatevBackgroundRunHandler implements OwnTableRunHandler
+final class DatevBackgroundRunHandler implements OwnTableRunHandler, RunProgressProvider
 {
     public const TYPE = 'datev';
 
@@ -59,6 +61,21 @@ final class DatevBackgroundRunHandler implements OwnTableRunHandler
             }
             throw new ProblemException(409, 'Conflict', $exception->getMessage(), 'about:blank', [], null, ['code' => $exception->reason]);
         }
+    }
+
+    public function runRights(): array
+    {
+        return [['datev', 'read']];
+    }
+
+    public function runProgress(int $runId): ?RunProgress
+    {
+        $run = $this->connection->fetchAssociative('SELECT * FROM ' . DatevRuns::RUNS . ' WHERE id = ?', [$runId]);
+        if ($run === false) {
+            return null;
+        }
+
+        return RunProgress::ofRow($run, (int) $run['processed'], (int) $run['total'], !\in_array($run['status'], $this->workingStatuses(), true));
     }
 
     public function pendingRuns(int $limit): array

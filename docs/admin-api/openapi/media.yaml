@@ -1,0 +1,162 @@
+# nuevo5 Admin API – OpenAPI description, module "media"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: media
+    description: Files of the media manager
+paths:
+  /v1/media:
+    get:
+      tags: [media]
+      operationId: media.list
+      summary: List of the media
+      description: >-
+        Needs the privilege mediamanager/read. Newest first; q searches the name. Media in the trash (album -13) are
+        only listed with a filter for albumId.
+      parameters:
+        - $ref: '#/components/parameters/ListLimit'
+        - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListAfter'
+        - $ref: '#/components/parameters/ListSort'
+        - $ref: '#/components/parameters/ListFilter'
+        - $ref: '#/components/parameters/ListSearch'
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/ArticleMedia'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [media]
+      operationId: media.upload
+      summary: Upload a file
+      description: >-
+        Needs the privilege mediamanager/upload. One file per request. The checks of the media manager apply. Errors
+        for "file" (extension, not_image, content_type), "albumId" (invalid, not_found) and "accept" (option); 409 with
+        code album_missing if the album was deleted in the meantime.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+                albumId: {type: integer, default: -10, description: 'not the trash (-13)'}
+                accept: {type: string, enum: [image, any], default: any}
+      responses:
+        '201':
+          description: The new medium
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMedia'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/schema:
+    get:
+      tags: [media]
+      operationId: media.schema
+      summary: Columns of the media list
+      description: Needs the privilege mediamanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/media/resolve:
+    get:
+      tags: [media]
+      operationId: media.resolve
+      summary: Media of stored ids or paths
+      description: >-
+        Needs the privilege mediamanager/read. Either ids[] or paths[]. Paths are compared with the database only;
+        values without a medium and addresses of other servers are listed in missing.
+      parameters:
+        - name: ids
+          in: query
+          description: 'ids[]=3&ids[]=5'
+          schema: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+        - name: paths
+          in: query
+          description: 'paths[]=media/image/a.jpg'
+          schema: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 500}}
+      responses:
+        '200':
+          description: The media in the order of the request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, missing]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, media]
+                      properties:
+                        key: {type: [integer, string], description: the value asked for}
+                        media: {$ref: '#/components/schemas/ArticleMedia'}
+                  missing: {type: array, items: {type: [integer, string]}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/media/albums:
+    get:
+      tags: [media]
+      operationId: media.albums
+      summary: Tree of the albums
+      description: Needs the privilege mediamanager/read.
+      responses:
+        '200':
+          description: All albums
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/MediaAlbum'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    MediaAlbum:
+      type: object
+      required: [id, name, parentId, position, icon, mediaCount, trash, children]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        parentId: {type: [integer, 'null']}
+        position: {type: integer}
+        icon: {type: [string, 'null'], description: CSS class of the Ext JS icon}
+        mediaCount: {type: integer}
+        trash: {type: boolean}
+        children:
+          type: array
+          items: {$ref: '#/components/schemas/MediaAlbum'}

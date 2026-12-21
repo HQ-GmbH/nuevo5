@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\CsrfToken;
+use Nuevo5\AdminApi\Security\PrivilegeList;
 use Shopware\Models\Shop\Locale;
 use stdClass;
 
@@ -30,7 +31,7 @@ use stdClass;
  */
 final class UserPresenter
 {
-    public function __construct(private readonly AdminPaths $paths)
+    public function __construct(private readonly AdminPaths $paths, private readonly PrivilegeList $privileges)
     {
     }
 
@@ -60,6 +61,8 @@ final class UserPresenter
                     'admin' => (int) $role->getAdmin() === 1,
                 ],
             ],
+            // For display only; an object also when empty ({} instead of [])
+            'privileges' => (object) $this->privileges->forContext($context),
             // No session with an access token of an integration (C1d), so no CSRF token
             'csrfToken' => $session !== null ? CsrfToken::get($session) : null,
             'paths' => [

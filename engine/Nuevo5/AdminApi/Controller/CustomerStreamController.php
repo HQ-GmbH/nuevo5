@@ -181,7 +181,7 @@ final class CustomerStreamController
     #[AdminRoute(path: '/customer-streams', methods: ['POST'], name: 'customer_streams.create', acl: 'customerstream:save')]
     public function create(Request $request, AdminApiContext $context): Response
     {
-        $data = $this->check(JsonBody::decode($request), null);
+        $data = $this->check(JsonBody::decode($request), null, null, $context);
         $stream = ($this->streams)()->create($data['stream']);
         $id = (int) $stream->getId();
         $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $data['attributes']);
@@ -197,7 +197,7 @@ final class CustomerStreamController
     {
         $id = self::id($request->attributes->get('id'));
         $stored = $this->row($id);
-        $data = $this->check(JsonBody::decode($request), $stored);
+        $data = $this->check(JsonBody::decode($request), $stored, $id, $context);
         ($this->streams)()->update($id, $data['stream']);
         $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $data['attributes']);
 
@@ -513,7 +513,7 @@ final class CustomerStreamController
      *
      * @return array{stream: array<string, mixed>, attributes: array<string, mixed>}
      */
-    private function check(array $body, ?array $stored): array
+    private function check(array $body, ?array $stored, ?int $streamId, AdminApiContext $context): array
     {
         $errors = [];
         foreach (array_keys($body) as $name) {
@@ -573,7 +573,7 @@ final class CustomerStreamController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $result = $this->attributeForm->validate($fields, $body['attributes']);
+            $result = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $streamId, context: $context);
             array_push($errors, ...$result['errors']);
             $attributes = $result['values'];
         }

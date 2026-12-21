@@ -21,8 +21,8 @@ namespace Nuevo5\AdminApi\Form;
  * Turns a free text field (s_attribute_configuration, Shopware's AttributeBundle) into a field description of
  * the new backend (step C2c, docs/BACKEND-ARCHITEKTUR.md).
  *
- * Fields that select records (single_selection, multi_selection) need the record search of the modules (C3)
- * and are reported as unsupported for now.
+ * Fields that select records (single_selection, multi_selection) become "media" or "entity" fields if the model has
+ * a registered entity type; the others are reported as unsupported.
  */
 final class AttributeFieldMapper
 {
@@ -30,6 +30,10 @@ final class AttributeFieldMapper
      * Length of string columns created by the AttributeBundle (VARCHAR(500))
      */
     public const STRING_LENGTH = 500;
+
+    public const SINGLE_SELECTION = 'single_selection';
+
+    public const MULTI_SELECTION = 'multi_selection';
 
     private const TYPES = [
         'string' => ConfigFieldMapper::TYPE_TEXT,
@@ -44,7 +48,7 @@ final class AttributeFieldMapper
     ];
 
     /**
-     * @param array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>} $attribute
+     * @param array{name: string, type: string, label: string|null, helpText: string|null, supportText: string|null, readonly: bool, translatable: bool, defaultValue: mixed, options: list<array{value: string, label: string}>, selection?: 'media'|array{type: string, key: 'id'|'number'}|null} $attribute
      *
      * @return array{field: array<string, mixed>}|array{unsupported: array{name: string, label: string, reason: string}}
      */
@@ -52,6 +56,11 @@ final class AttributeFieldMapper
     {
         $label = $attribute['label'] !== null && $attribute['label'] !== '' ? $attribute['label'] : $attribute['name'];
         $type = self::TYPES[$attribute['type']] ?? null;
+        $selection = $attribute['selection'] ?? null;
+        $multiple = $attribute['type'] === self::MULTI_SELECTION;
+        if ($selection !== null && ($multiple || $attribute['type'] === self::SINGLE_SELECTION)) {
+            $type = $selection === 'media' ? ConfigFieldMapper::TYPE_MEDIA : ConfigFieldMapper::TYPE_ENTITY;
+        }
         if ($type === null) {
             return ['unsupported' => ['name' => $attribute['name'], 'label' => $label, 'reason' => 'type']];
         }
@@ -83,6 +92,13 @@ final class AttributeFieldMapper
                 'label' => ConfigFieldMapper::plainText($option['label']) ?? $option['value'],
             ], $attribute['options']);
             $field['multiple'] = false;
+        }
+
+        if ($type === ConfigFieldMapper::TYPE_MEDIA || $type === ConfigFieldMapper::TYPE_ENTITY) {
+            $field['default'] = null;
+            $field += \is_array($selection)
+                ? ConfigFieldMapper::entity($selection['type'], $selection['key'], $multiple, $multiple)
+                : ConfigFieldMapper::media('any', 'id', $multiple);
         }
 
         return ['field' => $field];

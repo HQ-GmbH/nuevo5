@@ -33,8 +33,13 @@
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Security\PrivilegeList" class="Nuevo5\AdminApi\Security\PrivilegeList">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\UserPresenter" class="Nuevo5\AdminApi\Controller\UserPresenter">
             <argument type="service" id="Nuevo5\AdminApi\Routing\AdminPaths"/>
+            <argument type="service" id="Nuevo5\AdminApi\Security\PrivilegeList"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\AuthController" class="Nuevo5\AdminApi\Controller\AuthController">

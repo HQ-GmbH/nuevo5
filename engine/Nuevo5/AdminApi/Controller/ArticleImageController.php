@@ -23,26 +23,20 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ArticleImageInput;
-use Nuevo5\AdminApi\Form\UploadContentType;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\Media\MediaLibrary;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Psr\Log\LoggerInterface;
-use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionIsBlacklistedException;
-use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
-use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Components\Api\Resource\Variant as VariantResource;
-use Shopware\Components\Thumbnail\Manager as ThumbnailManager;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Configurator\Option;
 use Shopware\Models\Article\Image;
 use Shopware\Models\Article\Repository as ArticleRepository;
-use Shopware\Models\Media\Album;
 use Shopware\Models\Media\Media;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,7 +50,7 @@ use Throwable;
  * configurator options, uploading into the album "Artikel" and choosing media of the media manager.
  *
  * Uploads go through the media model of the core like the media manager of the Ext JS backend
- * (MediaManager::uploadAction): the same lists of allowed and forbidden file extensions, the upload limit of PHP, the
+ * (MediaManager::uploadAction, here MediaLibrary): the same lists of allowed and forbidden file extensions, the upload limit of PHP, the
  * album "Artikel" (-1) and the thumbnails of the core (thumbnail manager with the sizes of the album). Only media of
  * the type "image" become article images here; the Ext JS module also accepted other types (e.g. SVG or PDF), which
  * the shop cannot show as article images. Unlike there, the content of an upload must fit its extension
@@ -89,23 +83,19 @@ final class ArticleImageController
     /**
      * Album "Papierkorb" (trash) of the media manager; its files are not offered for downloads.
      */
-    public const TRASH_ALBUM_ID = -13;
+    public const TRASH_ALBUM_ID = MediaLibrary::TRASH_ALBUM_ID;
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
     /**
-     * @param Closure(): ArticleResource       $articles
-     * @param Closure(): VariantResource       $variants
-     * @param Closure(): MediaServiceInterface $mediaService
-     * @param Closure(): ThumbnailManager      $thumbnails
+     * @param Closure(): ArticleResource $articles
+     * @param Closure(): VariantResource $variants
      */
     public function __construct(
         private readonly Connection $connection,
         private readonly Closure $articles,
         private readonly Closure $variants,
-        private readonly Closure $mediaService,
-        private readonly Closure $thumbnails,
-        private readonly LoggerInterface $logger,
+        private readonly MediaLibrary $media,
     ) {
     }
 
@@ -227,38 +217,12 @@ final class ArticleImageController
             throw ProblemException::badRequest('"type" must be "image" or "any".');
         }
 
-        if ($type === 'image') {
-            $where = 'm.type = :type';
-            $params = ['type' => Media::TYPE_IMAGE];
-        } else {
-            $where = 'm.albumID <> :trash';
-            $params = ['trash' => self::TRASH_ALBUM_ID];
-        }
-        if (\is_string($search) && trim($search) !== '') {
-            $where .= ' AND m.name LIKE :search';
-            $params['search'] = '%' . addcslashes(trim($search), '%_\\') . '%';
-        }
-        if ($album !== null) {
-            $where .= ' AND m.albumID = :album';
-            $params['album'] = (int) $album;
-        }
-        $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_media m WHERE ' . $where, $params);
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT m.id, m.name, m.extension, m.path, m.type, m.width, m.height, m.albumID, a.name AS album_name, m.created
-             FROM s_media m
-             LEFT JOIN s_media_album a ON a.id = m.albumID
-             WHERE ' . $where . '
-             ORDER BY m.created DESC, m.id DESC
-             LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit),
-            $params
-        );
+        $found = $this->media->choose($type === 'image', $search, $album !== null ? (int) $album : null, $page, $limit);
 
         return [
-            'data' => array_map(fn (array $row): array => $this->presentMedia($row), $rows),
-            'meta' => ['total' => $total, 'page' => $page, 'limit' => $limit],
-            'albums' => array_map(static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name']], $this->connection->fetchAllAssociative(
-                'SELECT id, name FROM s_media_album ORDER BY position, name, id'
-            )),
+            'data' => $found['data'],
+            'meta' => ['total' => $found['total'], 'page' => $page, 'limit' => $limit],
+            'albums' => $this->media->albumNames(),
         ];
     }
 
@@ -280,72 +244,14 @@ final class ArticleImageController
         if ($purpose !== 'image' && $purpose !== 'download') {
             throw ProblemException::invalidFields([['field' => 'purpose', 'code' => 'invalid']]);
         }
-        if (!$file->isValid()) {
-            if (\in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
-                throw new ProblemException(413, 'Content Too Large', 'The file is larger than the upload limit of the server (upload_max_filesize, post_max_size).');
-            }
-            throw ProblemException::badRequest('The upload failed.');
-        }
-
-        $manager = ($this->articles)()->getManager();
-        $album = $manager->find(Album::class, $purpose === 'download' ? self::FILES_ALBUM_ID : self::ARTICLE_ALBUM_ID);
-        if (!$album instanceof Album) {
-            throw new ProblemException(409, 'Conflict', 'The album of the media manager is missing.', 'about:blank', [], null, ['code' => 'album_missing']);
-        }
-
-        $media = new Media();
-        $media->setAlbum($album);
-        $media->setDescription('');
-        $media->setCreated(new DateTime());
         $identity = $context->getIdentity();
-        $media->setUserId(isset($identity->id) ? (int) $identity->id : 0);
-        try {
-            // The model checks the extension against the lists of the core (allowed types, forbidden extensions)
-            $media->setFile($file);
-        } catch (MediaFileExtensionNotAllowedException|MediaFileExtensionIsBlacklistedException) {
-            throw ProblemException::invalidFields([['field' => 'file', 'code' => 'extension']]);
-        }
-        if ($purpose === 'image' && $media->getType() !== Media::TYPE_IMAGE) {
-            throw ProblemException::invalidFields([['field' => 'file', 'code' => 'not_image']]);
-        }
-        // The real type of the content must fit the extension (decided 19.12.2026), the core checks the name only
-        if (UploadContentType::check($file->getPathname(), (string) $media->getExtension(), $purpose === 'image') !== null) {
-            throw ProblemException::invalidFields([['field' => 'file', 'code' => UploadContentType::CODE]]);
-        }
 
-        try {
-            $manager->persist($media);
-            $manager->flush();
-        } catch (Throwable $exception) {
-            $manager->clear();
-            if (is_file($file->getPathname())) {
-                unlink($file->getPathname());
-            }
-            $this->logger->error('Admin API: image upload failed', ['exception' => $exception]);
-            throw new ProblemException(500, 'Internal Server Error', 'The image could not be stored.');
-        }
-
-        // As the media manager: GD cannot read TIFF; the media exists also if a thumbnail fails
-        if ($media->getType() === Media::TYPE_IMAGE && !\in_array($media->getExtension(), ['tif', 'tiff'], true)) {
-            try {
-                ($this->thumbnails)()->createMediaThumbnail($media, [], true);
-            } catch (Throwable $exception) {
-                $this->logger->warning('Admin API: thumbnails of an uploaded image could not be created', ['exception' => $exception, 'mediaId' => $media->getId()]);
-            }
-        }
-        $mediaId = (int) $media->getId();
-        $manager->clear();
-
-        $row = $this->connection->fetchAssociative(
-            'SELECT m.id, m.name, m.extension, m.path, m.type, m.width, m.height, m.albumID, a.name AS album_name, m.created
-             FROM s_media m LEFT JOIN s_media_album a ON a.id = m.albumID WHERE m.id = ?',
-            [$mediaId]
-        );
-        if ($row === false) {
-            throw new ProblemException(500, 'Internal Server Error', 'The image could not be stored.');
-        }
-
-        return ResponseFactory::json($this->presentMedia($row), 201);
+        return ResponseFactory::json($this->media->upload(
+            $file,
+            $purpose === 'download' ? self::FILES_ALBUM_ID : self::ARTICLE_ALBUM_ID,
+            $purpose === 'image',
+            isset($identity->id) ? (int) $identity->id : 0
+        ), 201);
     }
 
     /**
@@ -383,7 +289,7 @@ final class ArticleImageController
         $images = [];
         foreach ($rows as $row) {
             $imageId = (int) $row['id'];
-            $media = $row['media_id'] !== null && $row['name'] !== null ? $this->presentMedia($row) : null;
+            $media = $row['media_id'] !== null && $row['name'] !== null ? $this->media->present($row) : null;
             $images[] = [
                 'id' => $imageId,
                 'mediaId' => $row['media_id'] !== null ? (int) $row['media_id'] : null,
@@ -603,41 +509,6 @@ final class ArticleImageController
         }
 
         return array_values($groups);
-    }
-
-    /**
-     * A medium for the page: "url" is the public address of the file (from the media service, also for a CDN);
-     * "path" and "previewPath" are paths below the installation, only when the media are stored locally, so that the
-     * new backend shows them from its own origin (Content-Security-Policy img-src 'self').
-     *
-     * @param array<string, mixed> $row
-     *
-     * @return array{mediaId: int, name: string, extension: string, width: int|null, height: int|null, albumId: int|null, album: string|null, created: string|null, url: string|null, path: string|null, previewPath: string|null, type: string, file: string|null}
-     */
-    private function presentMedia(array $row): array
-    {
-        $service = ($this->mediaService)();
-        $local = $service->getAdapterType() === 'local';
-        $path = (string) ($row['path'] ?? '');
-        $preview = ArticleImageInput::previewPath((string) ($row['type'] ?? ''), (string) ($row['name'] ?? ''), (string) ($row['extension'] ?? ''));
-        $mediaId = $row['media_id'] ?? $row['id'];
-
-        return [
-            'mediaId' => (int) $mediaId,
-            'name' => (string) ($row['name'] ?? ''),
-            'extension' => (string) ($row['extension'] ?? ''),
-            'width' => isset($row['width']) && (int) $row['width'] > 0 ? (int) $row['width'] : null,
-            'height' => isset($row['height']) && (int) $row['height'] > 0 ? (int) $row['height'] : null,
-            'albumId' => isset($row['albumID']) ? (int) $row['albumID'] : null,
-            'album' => isset($row['album_name']) ? (string) $row['album_name'] : null,
-            'created' => \is_string($row['created'] ?? null) && $row['created'] !== '' ? substr($row['created'], 0, 10) : null,
-            'url' => $path !== '' ? $service->getUrl($path) : null,
-            'path' => $local && $path !== '' ? $service->encode($path) : null,
-            'previewPath' => $local && $preview !== null ? $service->encode($preview) : null,
-            // Type of the media manager and the stored path, as downloads and the guarantee label refer to the file
-            'type' => (string) ($row['type'] ?? ''),
-            'file' => $path !== '' ? $path : null,
-        ];
     }
 
     private static function queryInt(Request $request, string $name, int $default, int $min, int $max): int

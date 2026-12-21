@@ -111,7 +111,7 @@ final class QueryParameterScanner
                     $result['parameters'][$name] = true;
                 }
             }
-            if (preg_match_all('/' . $bag . '\s*->\s*(?:' . self::READ . ')\(\s*\$(\w+)/', $source, $matches) > 0) {
+            if (preg_match_all('/' . $bag . '\s*->\s*(?:(?:' . self::READ . ')\(\s*|all\(\s*\)\s*\[\s*)\$(\w+)/', $source, $matches) > 0) {
                 foreach ($matches[1] as $variable) {
                     if (isset($parameterNames[$variable])) {
                         $result['dynamic'][$parameterNames[$variable]] = true;

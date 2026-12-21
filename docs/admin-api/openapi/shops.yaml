@@ -1,0 +1,47 @@
+# nuevo5 Admin API – OpenAPI description, module "shops"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: shops
+    description: Shops and language shops
+paths:
+  /v1/shops:
+    get:
+      tags: [shops]
+      operationId: shops.list
+      summary: All shops for selections
+      description: >-
+        For every signed-in user. The default shop first, then the main shops by position; language shops follow their
+        main shop. Without hosts, paths, theme and mail addresses.
+      responses:
+        '200':
+          description: The shops
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Shop'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    Shop:
+      type: object
+      required: [id, name, default, active, mainId, fallbackId, locale, localeName, currency, categoryId, position]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        default: {type: boolean}
+        active: {type: boolean}
+        mainId: {type: [integer, 'null'], description: 'main shop of a language shop, null for a main shop'}
+        fallbackId: {type: [integer, 'null'], description: shop whose translations are used if this one has none}
+        locale: {type: string, example: de_DE}
+        localeName: {type: string}
+        currency: {type: string, example: EUR}
+        categoryId: {type: [integer, 'null'], description: main category}
+        position: {type: integer}

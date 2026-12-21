@@ -94,7 +94,7 @@ Angemeldet, Recht `article` / `save`; mit Sitzung zusätzlich `X-CSRF-Token`. `{
 
 ## `GET /v1/articles/media` – Bilder der Medienverwaltung zur Auswahl
 
-Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zuerst, mit `q` (Suche im Namen), `albumId` (ein Album; `-1` ist das Album „Artikel“), `limit` (bis 100, Standard 50) und `page`. Antwort `{"data": [...], "meta": {...}, "albums": [...]}`; jedes Medium mit `mediaId`, `name`, `extension`, `width`, `height`, `albumId`, `album`, `created`, `url`, `path` und `previewPath` wie bei den Bildern des Artikels, dazu `type` (Art der Medienverwaltung, z. B. `IMAGE`, `PDF`) und `file` (gespeicherter Pfad wie `media/pdf/anleitung.pdf`; diesen Wert erwarten Downloads und Garantie-Label, C3c8/C3c9). Mit `type=any` (C3c8) Dateien jeder Art außer dem Papierkorb (Album `-13`), für die Downloads eines Artikels.
+Angemeldet, Recht `mediamanager` / `read`. Medien der Art „Bild“, neueste zuerst, mit `q` (Suche im Namen), `albumId` (ein Album; `-1` ist das Album „Artikel“), `limit` (bis 100, Standard 50) und `page`. Antwort `{"data": [...], "meta": {...}, "albums": [...]}`; jedes Medium mit `mediaId`, `name`, `description`, `extension`, `fileSize`, `width`, `height`, `albumId`, `album`, `created`, `url`, `path` und `previewPath` wie bei den Bildern des Artikels, dazu `type` (Art der Medienverwaltung, z. B. `IMAGE`, `PDF`) und `file` (gespeicherter Pfad wie `media/pdf/anleitung.pdf`; diesen Wert erwarten Downloads und Garantie-Label, C3c8/C3c9). Mit `type=any` (C3c8) Dateien jeder Art außer dem Papierkorb (Album `-13`), für die Downloads eines Artikels.
 
 ## `POST /v1/articles/media` – Bild in das Album „Artikel“ hochladen
 

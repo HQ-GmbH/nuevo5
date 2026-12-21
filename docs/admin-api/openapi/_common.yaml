@@ -166,13 +166,21 @@ components:
         detail: {type: string, example: Sign in first.}
         errors:
           type: array
-          description: 'Only with status 422: one entry per field. Codes: unknown, unsupported, scope, type, required, length, min, max, option'
+          description: 'Only with status 422: one entry per field. Codes e.g. unknown, unsupported, scope, type, required, length, min, max, option, invalid, not_found, duplicate, too_many, forbidden (the user must not select this record)'
           items:
             type: object
             required: [field, code]
             properties:
               field: {type: string}
               code: {type: string}
+        code: {type: string, description: 'Only with status 409, e.g. changed, in_use'}
+        changed: {type: [string, 'null'], description: 'Only with code changed: the current value'}
+        usages:
+          type: array
+          description: Only with code in_use, where the record is used
+          items: {$ref: '#/components/schemas/Usage'}
+        forceable: {type: boolean, description: 'Only together with usages: the request may be repeated with force=1'}
+        suggestion: {type: [string, 'null'], enum: [deactivate, reassign, null], description: 'Only together with usages: what to do instead'}
         unknownParameters:
           type: array
           description: 'Only with status 400 for query parameters the route does not know (e.g. "search" instead of "q")'
@@ -181,6 +189,60 @@ components:
           type: array
           description: Only together with unknownParameters, the query parameters of the route (may be empty)
           items: {type: string}
+    Usage:
+      type: object
+      description: Records of one type that use a record
+      required: [type, count, effect, examples]
+      properties:
+        type: {type: string, example: article}
+        label: {type: string, description: only for types of plugins}
+        count: {type: integer}
+        effect: {type: string, enum: [blocks, removes, resets], description: 'blocks: prevents deleting; removes: the link is removed; resets: set to the default or empty'}
+        examples:
+          type: array
+          description: at most 5, empty if the user must not read the type
+          items:
+            type: object
+            required: [id, label, description]
+            properties:
+              id: {type: integer}
+              label: {type: string}
+              description: {type: [string, 'null']}
+    FieldCondition:
+      type: object
+      description: Condition for another field of the same form; a field that is hidden itself never fulfils one
+      required: [field, op]
+      properties:
+        field: {type: string}
+        op: {type: string, enum: [eq, ne, in, notEmpty]}
+        value: {description: 'compared with type (1 is not true); a list for "in", missing for "notEmpty"'}
+    FieldGroup:
+      type: object
+      description: Group of fields of a form; fields name it in "group", fields without group come first
+      required: [name, label, help, collapsed]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        help: {type: [string, 'null']}
+        collapsed: {type: boolean}
+    MediaSelection:
+      type: object
+      description: Settings of a field of the type "media"
+      required: [accept, albumId, store, allowExternal]
+      properties:
+        accept: {type: string, enum: [image, video, any]}
+        albumId: {type: [integer, 'null'], description: 'album to start with, no restriction'}
+        store: {type: string, enum: [id, path], description: 'the value is the id or the stored path (GET /v1/media, "file")'}
+        allowExternal: {type: boolean, description: 'http(s) addresses of other servers are allowed'}
+    EntitySelection:
+      type: object
+      description: Settings of a field of the type "entity"
+      required: [type, key, sortable, filter]
+      properties:
+        type: {type: string, description: type of GET /v1/entities, example: article}
+        key: {type: string, enum: [id, number], description: what the field stores}
+        sortable: {type: boolean, description: the order is part of the value}
+        filter: {type: object, additionalProperties: true, description: fixed filters of the search}
     IdNameList:
       type: array
       items: {type: object, required: [id, name], properties: {id: {type: integer}, name: {type: string}}}
@@ -211,11 +273,20 @@ components:
             required: [name, type, sortable, slowSort, filters, searchable]
             properties:
               name: {type: string}
-              type: {type: string, enum: [string, integer, boolean, datetime]}
+              type: {type: string, enum: [string, integer, boolean, datetime, date, decimal]}
               sortable: {type: boolean}
               slowSort: {type: boolean, description: 'sortable, but without database index (free text fields): sorting reads all matching rows'}
               filters: {type: array, items: {type: string, enum: [eq, ne, lt, lte, gt, gte, contains, in]}}
               searchable: {type: boolean, description: 'included in the search with q'}
+              options:
+                type: array
+                description: all values of a column with a fixed list of values
+                items:
+                  type: object
+                  required: [value, label]
+                  properties:
+                    value: {type: [integer, string]}
+                    label: {type: string}
         defaultSort: {type: string}
         maxLimit: {type: integer}
     AttributeField:
@@ -224,7 +295,7 @@ components:
       required: [name, type, label, help, required, scope, default, readOnly, translatable]
       properties:
         name: {type: string, description: column name, example: attr1}
-        type: {type: string, enum: [text, textarea, html, boolean, integer, float, select, date, datetime], description: 'date as Y-m-d, datetime as Y-m-d H:i:s'}
+        type: {type: string, enum: [text, textarea, html, boolean, integer, float, select, date, datetime, media, entity], description: 'date as Y-m-d, datetime as Y-m-d H:i:s'}
         label: {type: string}
         help: {type: [string, 'null'], description: 'plain text (help text and support text)'}
         required: {type: boolean, enum: [false]}
@@ -233,7 +304,10 @@ components:
         readOnly: {type: boolean, description: 'the field is shown, but not edited in the backend'}
         translatable: {type: boolean, description: 'the value can be translated per language shop'}
         maxLength: {type: integer}
-        multiple: {type: boolean, enum: [false], description: 'only for select'}
+        multiple: {type: boolean, description: 'only for select (always false), media and entity; true: the value is a list'}
+        maxItems: {type: integer, description: 'only with multiple true for media and entity'}
+        media: {$ref: '#/components/schemas/MediaSelection'}
+        entity: {$ref: '#/components/schemas/EntitySelection'}
         options:
           type: array
           description: only for select

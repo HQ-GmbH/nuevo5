@@ -107,16 +107,33 @@ class ConfigFormTest extends TestCase
         static::assertSame('Text', ConfigValueFormat::toApi('text', 'Text'));
     }
 
+    public function testSelectionsOfMediaAndRecords(): void
+    {
+        $media = self::map(['type' => 'mediaselection', 'value' => 'media/image/a.png']);
+        static::assertSame(['media', false, 'media/image/a.png'], [$media['type'], $media['multiple'], $media['default']]);
+        static::assertSame(['accept' => 'any', 'albumId' => null, 'store' => 'path', 'allowExternal' => false], $media['media']);
+
+        $category = self::map(['type' => 'combo', 'value' => '3', 'options' => ['store' => 'Shopware.apps.Base.store.Category']]);
+        static::assertSame(['entity', false, 3], [$category['type'], $category['multiple'], $category['default']]);
+        static::assertSame('{"type":"category","key":"id","sortable":false,"filter":{}}', json_encode($category['entity']));
+
+        $categories = self::map(['type' => 'select', 'value' => [3, '5'], 'options' => ['store' => 'base.Category', 'multiSelect' => true]]);
+        static::assertSame([true, 100, [3, 5]], [$categories['multiple'], $categories['maxItems'], $categories['default']]);
+        static::assertSame([], self::map(['type' => 'select', 'options' => ['store' => 'base.Category', 'multiSelect' => true]])['default']);
+    }
+
     /**
      * @return iterable<string, array{0: array<string, mixed>, 1: string}>
      */
     public static function unsupportedElements(): iterable
     {
-        yield 'media' => [['type' => 'mediaselection'], 'type'];
+        yield 'media with another value' => [['type' => 'mediaselection', 'options' => ['valueField' => 'virtualPath']], 'extjs'];
         yield 'tree' => [['type' => 'selecttree'], 'type'];
         yield 'button' => [['type' => 'button'], 'type'];
         yield 'unknown' => [['type' => 'something'], 'type'];
-        yield 'store in Ext JS' => [['type' => 'combo', 'options' => ['store' => 'Shopware.apps.Base.store.Category']], 'extjs'];
+        yield 'store in Ext JS' => [['type' => 'combo', 'options' => ['store' => 'Shopware.apps.Base.store.Unknown']], 'extjs'];
+        yield 'store with another value' => [['type' => 'combo', 'options' => ['store' => 'base.Category', 'valueField' => 'name']], 'extjs'];
+        yield 'store of a plugin' => [['type' => 'combo', 'options' => ['store' => 'Shopware.apps.Example.store.Category']], 'extjs'];
         yield 'labels from snippets' => [['type' => 'select', 'options' => ['store' => [[1, 'a']], 'translateUsingSnippets' => true]], 'extjs'];
         yield 'own xtype' => [['type' => 'text', 'options' => ['xtype' => 'my-field']], 'extjs'];
         yield 'handler' => [['type' => 'boolean', 'options' => ['handler' => 'function () {}']], 'extjs'];
@@ -178,6 +195,27 @@ class ConfigFormTest extends TestCase
         yield 'interval' => [['type' => 'interval'], 3600, true, ['value' => 3600]];
         yield 'interval as text' => [['type' => 'interval'], '3600', true, ['error' => 'type']];
         yield 'interval negative' => [['type' => 'interval'], -1, true, ['error' => 'min']];
+        $media = ['type' => 'media'] + ConfigFieldMapper::media('any', 'path', false);
+        yield 'media path' => [$media, 'media/image/a.png', true, ['value' => 'media/image/a.png']];
+        yield 'media external url' => [$media, 'https://example.com/a.png', true, ['value' => 'https://example.com/a.png']];
+        yield 'media script' => [$media, 'javascript:alert(1)', true, ['error' => 'invalid']];
+        yield 'media data url' => [$media, 'data:image/png;base64,AAAA', true, ['error' => 'invalid']];
+        yield 'media id instead of path' => [$media, 5, true, ['error' => 'type']];
+        yield 'media empty' => [$media, '', true, ['value' => null]];
+        yield 'media required' => [['required' => true] + $media, null, true, ['error' => 'required']];
+        $entity = ['type' => 'entity'] + ConfigFieldMapper::entity('category', 'id', false);
+        yield 'entity id' => [$entity, 3, true, ['value' => 3]];
+        yield 'entity id as text' => [$entity, '3', true, ['error' => 'type']];
+        yield 'entity id 0' => [$entity, 0, true, ['error' => 'type']];
+        yield 'entity empty' => [$entity, null, true, ['value' => null]];
+        $entities = ['type' => 'entity'] + ConfigFieldMapper::entity('article', 'number', true);
+        yield 'entities' => [$entities, ['SW1', 'SW2'], true, ['value' => ['SW1', 'SW2']]];
+        yield 'entities empty' => [$entities, [], true, ['value' => []]];
+        yield 'entities required' => [['required' => true] + $entities, [], true, ['error' => 'required']];
+        yield 'entities twice' => [$entities, ['SW1', 'SW1'], true, ['error' => 'duplicate']];
+        yield 'entities with separator' => [$entities, ['SW1|SW2'], true, ['error' => 'type']];
+        yield 'entities as text' => [$entities, 'SW1', true, ['error' => 'type']];
+        yield 'too many entities' => [$entities, array_map(static fn (int $i): string => 'SW' . $i, range(1, 101)), true, ['error' => 'too_many']];
         yield 'unknown type' => [['type' => 'mediaselection'], 60, true, ['error' => 'type']];
     }
 

@@ -157,7 +157,7 @@ final class OrderDetailController
         }
         unset($body['changed'], $body['force']);
 
-        $checked = $this->check($body, (int) $current['is_proportional_calculation'] === 1);
+        $checked = $this->check($body, $id, (int) $current['is_proportional_calculation'] === 1, $context);
 
         $order = $this->models->find(Order::class, $id);
         if (!$order instanceof Order) {
@@ -297,7 +297,7 @@ final class OrderDetailController
      *
      * @return array{order: array<string, mixed>, attributes: array<string, mixed>, addresses: array<string, array{address: array<string, mixed>, attributes: array<string, mixed>}>}
      */
-    private function check(array $body, bool $proportional): array
+    private function check(array $body, int $orderId, bool $proportional, AdminApiContext $context): array
     {
         $errors = [];
         $order = [];
@@ -378,7 +378,15 @@ final class OrderDetailController
             $addressAttributes = [];
             if (\is_array($input) && \array_key_exists('attributes', $input)) {
                 $fields = $this->attributeForm->describe($definition['attributes'], null)['fields'];
-                $checked = $this->attributeForm->validate($fields, $input['attributes'], $name . '.attributes.');
+                $checked = $this->attributeForm->validate(
+                    $fields,
+                    $input['attributes'],
+                    $name . '.attributes.',
+                    $definition['attributes'],
+                    // $definition is one of the constants above, never input
+                    (int) $this->connection->fetchOne('SELECT id FROM ' . $definition['table'] . ' WHERE orderID = ?', [$orderId]),
+                    $context
+                );
                 $addressAttributes = $checked['values'];
                 array_push($errors, ...$checked['errors']);
             }
@@ -388,7 +396,7 @@ final class OrderDetailController
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
             $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'];
-            $result = $this->attributeForm->validate($fields, $body['attributes']);
+            $result = $this->attributeForm->validate($fields, $body['attributes'], table: self::ATTRIBUTE_TABLE, foreignKey: $orderId, context: $context);
             $attributes = $result['values'];
             array_push($errors, ...$result['errors']);
         }

@@ -133,9 +133,78 @@ final class FieldValidator
                 $option = self::option($options, $value);
 
                 return $option === null ? ['error' => 'option'] : ['value' => $option];
+
+            case ConfigFieldMapper::TYPE_MEDIA:
+            case ConfigFieldMapper::TYPE_ENTITY:
+                return self::records($field, $value, $required);
         }
 
         return ['error' => 'type'];
+    }
+
+    /**
+     * Form of the value of a field that selects media or records: one value or a list of ids, numbers or paths.
+     * Whether the records exist and may be selected is checked by RecordFieldChecker.
+     *
+     * @param array<string, mixed> $field
+     *
+     * @return array{error: string}|array{value: mixed}
+     */
+    private static function records(array $field, mixed $value, bool $required): array
+    {
+        $isMedia = $field['type'] === ConfigFieldMapper::TYPE_MEDIA;
+        $definition = \is_array($field[$isMedia ? 'media' : 'entity'] ?? null) ? $field[$isMedia ? 'media' : 'entity'] : [];
+        $isText = $isMedia ? ($definition['store'] ?? 'id') === 'path' : ($definition['key'] ?? 'id') === 'number';
+
+        if (($field['multiple'] ?? false) !== true) {
+            if ($value === null || ($isText && $value === '')) {
+                return $required ? ['error' => 'required'] : ['value' => null];
+            }
+            $error = self::recordValue($value, $isText, $isMedia);
+
+            return $error !== null ? ['error' => $error] : ['value' => $value];
+        }
+
+        if (!\is_array($value) || !array_is_list($value)) {
+            return ['error' => 'type'];
+        }
+        if ($required && $value === []) {
+            return ['error' => 'required'];
+        }
+        if (\count($value) > (\is_int($field['maxItems'] ?? null) ? $field['maxItems'] : ConfigFieldMapper::MAX_ITEMS)) {
+            return ['error' => 'too_many'];
+        }
+        $seen = [];
+        foreach ($value as $item) {
+            $error = self::recordValue($item, $isText, $isMedia);
+            if ($error !== null) {
+                return ['error' => $error];
+            }
+            if (\in_array($item, $seen, true)) {
+                return ['error' => 'duplicate'];
+            }
+            $seen[] = $item;
+        }
+
+        return ['value' => $value];
+    }
+
+    private static function recordValue(mixed $value, bool $isText, bool $isPath): ?string
+    {
+        if (!$isText) {
+            return \is_int($value) && $value > 0 ? null : 'type';
+        }
+        // "|" separates the values of a stored list
+        if (!\is_string($value) || trim($value) === '' || mb_strlen($value) > ConfigFieldMapper::MAX_RECORD_LENGTH || str_contains($value, '|')) {
+            return 'type';
+        }
+        if ($isPath && preg_match('/^[a-z][a-z0-9+.-]*:/i', $value) === 1
+            && (preg_match('#^https?://#i', $value) !== 1 || filter_var($value, \FILTER_VALIDATE_URL) === false)
+        ) {
+            return 'invalid';
+        }
+
+        return null;
     }
 
     /**

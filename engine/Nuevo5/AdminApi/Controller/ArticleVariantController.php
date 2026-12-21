@@ -481,7 +481,13 @@ final class ArticleVariantController
         }
         $attributes = [];
         if (\array_key_exists('attributes', $body)) {
-            $result = $this->attributeForm->validate($this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'], $body['attributes']);
+            $result = $this->attributeForm->validate(
+                $this->attributeForm->describe(self::ATTRIBUTE_TABLE, null)['fields'],
+                $body['attributes'],
+                table: self::ATTRIBUTE_TABLE,
+                foreignKey: $variantId,
+                context: $context
+            );
             $attributes = $result['values'];
             array_push($errors, ...$result['errors']);
         }

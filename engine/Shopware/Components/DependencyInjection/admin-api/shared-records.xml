@@ -1,0 +1,229 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "shared-records" (docs/backend/README.md):
+    record search, translations and usages for all modules
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <!--
+            Record types for selection fields. Modules and plugins add their own with the tag
+            "nuevo5.admin_api.entity_type" or "nuevo5.admin_api.entity_type_provider" in their own service file.
+        -->
+        <service id="Nuevo5\AdminApi\Entity\EntityTypeRegistry" class="Nuevo5\AdminApi\Entity\EntityTypeRegistry" public="true">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.entity_type"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.entity_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Entity\CoreEntityTypes" class="Nuevo5\AdminApi\Entity\CoreEntityTypes">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Category\CategoryTree"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.entity_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Entity\ContentTypes" class="Nuevo5\AdminApi\Entity\ContentTypes">
+            <argument type="service" id="Shopware\Bundle\ContentTypeBundle\Services\TypeProvider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Entity\ContentTypeEntityTypes" class="Nuevo5\AdminApi\Entity\ContentTypeEntityTypes">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
+            <tag name="nuevo5.admin_api.entity_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\EntityController" class="Nuevo5\AdminApi\Controller\EntityController">
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!--
+            Translations. Modules and plugins add types with the tag "nuevo5.admin_api.translation_type" or
+            "nuevo5.admin_api.translation_type_provider".
+        -->
+        <service id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry" class="Nuevo5\AdminApi\Translation\TranslationTypeRegistry" public="true">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.translation_type"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.translation_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Translation\CoreTranslationTypes" class="Nuevo5\AdminApi\Translation\CoreTranslationTypes">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.translation_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Translation\ContentTypeTranslationTypes" class="Nuevo5\AdminApi\Translation\ContentTypeTranslationTypes">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <tag name="nuevo5.admin_api.translation_type_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Translation\TranslationStore" class="Nuevo5\AdminApi\Translation\TranslationStore">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\TranslationController" class="Nuevo5\AdminApi\Controller\TranslationController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Renews single pages of the HTTP cache and single SEO URLs after a change -->
+        <service id="Nuevo5\AdminApi\Cache\ContentRefresh" class="Nuevo5\AdminApi\Cache\ContentRefresh" public="true">
+            <argument type="service" id="events"/>
+            <argument type="service" id="Shopware\Components\CacheManager"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\SeoUrls"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Cache\SeoUrls" class="Nuevo5\AdminApi\Cache\SeoUrls" public="true">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
+        </service>
+
+        <!-- Usages before deleting. Modules and plugins add providers with the tag "nuevo5.admin_api.usage_provider". -->
+        <service id="Nuevo5\AdminApi\Usage\UsageCheck" class="Nuevo5\AdminApi\Usage\UsageCheck" public="true">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.usage_provider"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\UsageController" class="Nuevo5\AdminApi\Controller\UsageController">
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Usage\CoreUsages" class="Nuevo5\AdminApi\Usage\CoreUsages">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Usage\MediaUsages" class="Nuevo5\AdminApi\Usage\MediaUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\GarbageCollectorFactory"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.manufacturer" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>manufacturer</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.category" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>category</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.customer-group" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>customer-group</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.tax" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>tax</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.country" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>country</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.currency" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>currency</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.locale" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>locale</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.unit" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>unit</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.payment-method" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>payment-method</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.shipping-method" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>shipping-method</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.product-stream" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>product-stream</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.property-set" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>property-set</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.property-group" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>property-group</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.property-value" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>property-value</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.usage.shop" class="Nuevo5\AdminApi\Usage\TableUsageProvider">
+            <factory service="Nuevo5\AdminApi\Usage\CoreUsages" method="provider"/>
+            <argument>shop</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.manufacturer" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>manufacturer</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.category" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>category</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.property-value" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>property-value</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+    </services>
+</container>
