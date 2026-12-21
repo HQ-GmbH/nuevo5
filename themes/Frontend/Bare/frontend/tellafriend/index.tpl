@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-21; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
 
 {* Left sidebar *}
@@ -43,28 +45,28 @@
                         {* TellAFriend name *}
                         {block name='frontend_tellafriend_field_name'}
                             <div class="tellafriend--name">
-                                <input name="sName" type="text" class="tellafriend--field is--required" required="required" aria-required="true" placeholder="{s name='TellAFriendLabelName'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sName|escape}"/>
+                                <input name="sName" type="text" class="tellafriend--field is--required" aria-label="{s name='TellAFriendLabelName'}{/s}" required="required" aria-required="true" placeholder="{s name='TellAFriendLabelName'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sName|escape}"/>
                             </div>
                         {/block}
 
                         {* TellAFriend email address *}
                         {block name='frontend_tellafriend_field_email'}
                             <div class="tellafriend--email">
-                                <input name="sMail" type="email" class="tellafriend--field is--required" required="required" aria-required="true" placeholder="{s name='TellAFriendPlaceholderMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sMail|escape}"/>
+                                <input name="sMail" type="email" class="tellafriend--field is--required" aria-label="{s name='TellAFriendPlaceholderMail'}{/s}" required="required" aria-required="true" placeholder="{s name='TellAFriendPlaceholderMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sMail|escape}"/>
                             </div>
                         {/block}
 
                         {* TellAFriend receiver email address *}
                         {block name='frontend_tellafriend_field_friendsemail'}
                             <div class="tellafriend--receiver-email">
-                                <input name="sRecipient" type="email" class="tellafriend--field is--required" required="required" aria-required="true" placeholder="{s name='TellAFriendLabelFriendsMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sRecipient|escape}"/>
+                                <input name="sRecipient" type="email" class="tellafriend--field is--required" aria-label="{s name='TellAFriendLabelFriendsMail'}{/s}" required="required" aria-required="true" placeholder="{s name='TellAFriendLabelFriendsMail'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}" value="{$sRecipient|escape}"/>
                             </div>
                         {/block}
 
                         {* TellAFriend comment *}
                         {block name='frontend_tellafriend_field_comment'}
                             <div class="tellafriend--comment">
-                                <textarea name="sComment" class="tellafriend--field" placeholder="{s name='TellAFriendPlaceholderComment'}{/s}">{$sComment|escape}</textarea>
+                                <textarea name="sComment" class="tellafriend--field" aria-label="{s name='TellAFriendPlaceholderComment'}{/s}" placeholder="{s name='TellAFriendPlaceholderComment'}{/s}">{$sComment|escape}</textarea>
                             </div>
                         {/block}
 

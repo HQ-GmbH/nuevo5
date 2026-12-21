@@ -38,7 +38,8 @@
             <div class="add-voucher--panel {if {config name="showVoucherModeForCheckout"} == 1}is--hidden {/if}block-group">
                 {block name='frontend_checkout_cart_footer_add_voucher_field'}
     {s name="CheckoutFooterAddVoucherLabelInline" namespace="frontend/checkout/cart_footer" assign="snippetCheckoutFooterAddVoucherLabelInline"}{/s}
-<input type="text" class="add-voucher--field is--medium block" name="sVoucher"
+<input type="text" class="add-voucher--field is--medium block" name="sVoucher" autocomplete="off"
+aria-label="{$snippetCheckoutFooterAddVoucherLabelInline|escape}"
 placeholder="{$snippetCheckoutFooterAddVoucherLabelInline|escape}"/>
                 {/block}
 

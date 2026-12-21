@@ -52,7 +52,7 @@
                     <div class="blog--comments-name">
                         {s name="BlogLabelName" assign="snippetBlogLabelName"}{/s}
                         {s name="RequiredField" namespace="frontend/register/index" assign="snippetRequiredField"}{/s}
-                        <input name="name" type="text"
+                        <input name="name" type="text" aria-label="{$snippetBlogLabelName|escape}"
                                placeholder="{$snippetBlogLabelName|escape}{$snippetRequiredField|escape}"
                                required="required" aria-required="true"
                                value="{$sFormData.name|escape}"
@@ -65,7 +65,7 @@
                     <div class="blog--comments-email">
                         {s name="BlogLabelMail" assign="snippetBlogLabelMail"}{/s}
                         {s name="RequiredField" namespace="frontend/register/index" assign="snippetRequiredField"}{/s}
-                        <input name="eMail" type="email"
+                        <input name="eMail" type="email" aria-label="{$snippetBlogLabelMail|escape}"
                             placeholder="{$snippetBlogLabelMail}{if {config name="OptInVote"}}{$snippetRequiredField}{/if}"
                             {if {config name="OptInVote"}}required="required" aria-required="true"{/if}
                             value="{$sFormData.eMail|escape}"
@@ -77,7 +77,7 @@
                 {block name='frontend_blog_comments_input_summary'}
                     <div class="blog--comments-summary">
                         {s name="BlogLabelSummary" assign="snippetBlogLabelSummary"}{/s}
-                        <input name="headline"
+                        <input name="headline" aria-label="{$snippetBlogLabelSummary|escape}"
                                type="text"
                                placeholder="{$snippetBlogLabelSummary|escape}{s name="RequiredField" namespace="frontend/register/index"}{/s}"
                                required="required" aria-required="true"
@@ -109,7 +109,7 @@
                 {block name='frontend_blog_comments_input_comment'}
                     <div class="blog--comments-opinion">
                         {s name="BlogLabelComment" assign="snippetBlogLabelComment"}{/s}
-                        <textarea name="comment" type="text" placeholder="{$snippetBlogLabelComment|escape}" class="input--field{if $sErrorFlag.comment} has--error{/if}" rows="5" cols="5">
+                        <textarea name="comment" type="text" aria-label="{$snippetBlogLabelComment|escape}" placeholder="{$snippetBlogLabelComment|escape}" class="input--field{if $sErrorFlag.comment} has--error{/if}" rows="5" cols="5">
                             {$sFormData.comment|escape}
                         </textarea>
                     </div>

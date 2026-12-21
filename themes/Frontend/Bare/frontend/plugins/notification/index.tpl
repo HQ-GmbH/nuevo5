@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-21; see CHANGELOG.md and the Git history for details. *}
 <div class="product--notification">
     <input type="hidden" value="{$NotifyHideBasket}" name="notifyHideBasket" id="notifyHideBasket" />
 
@@ -34,7 +36,7 @@
             <form method="post" action="{url action='notify' sArticle=$sArticle.articleID number=$sArticle.ordernumber}" class="notification--form block-group">
                 <input type="hidden" name="notifyOrdernumber" value="{$sArticle.ordernumber}" />
                 {block name="frontend_detail_index_notification_field"}
-                    <input name="sNotificationEmail" type="email" class="notification--field block" placeholder="{s name='DetailNotifyLabelMail'}{/s}" />
+                    <input name="sNotificationEmail" type="email" autocomplete="email" class="notification--field block" aria-label="{s name='DetailNotifyLabelMail'}{/s}" placeholder="{s name='DetailNotifyLabelMail'}{/s}" />
                 {/block}
 
                 {block name="frontend_detail_index_notification_button"}
