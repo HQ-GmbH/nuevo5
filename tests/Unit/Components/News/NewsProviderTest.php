@@ -177,8 +177,8 @@ class NewsProviderTest extends TestCase
     }
 
     /**
-     * @param list<Response|ConnectException> $responses
-     * @param array<string, mixed>            $options
+     * @param list<Response|ConnectException>                                                                                 $responses
+     * @param array{enabled?: bool, urls?: array<string, string>, cache_lifetime?: int, timeout?: int, connect_timeout?: int} $options
      */
     private function createProvider(array $responses, bool $settingEnabled = true, array $options = []): NewsProvider
     {

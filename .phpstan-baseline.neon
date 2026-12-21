@@ -52489,12 +52489,6 @@ parameters:
 			path: tests/Unit/Components/Model/ModelRepositoryTest.php
 
 		-
-			rawMessage: 'Parameter #4 $options of class Nuevo5\Components\News\NewsProvider constructor expects array{enabled?: bool, urls?: array<string, string>, cache_lifetime?: int, timeout?: int, connect_timeout?: int}, array{enabled: mixed, urls: mixed, cache_lifetime: mixed, ...<string, mixed>} given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/News/NewsProviderTest.php
-
-		-
 			rawMessage: 'Class Shopware\Components\OrderNumberValidator\Exception\InvalidOrderNumberException referenced with incorrect case: Shopware\Components\OrderNumberValidator\Exception\InvalidOrdernumberException.'
 			identifier: class.nameCase
 			count: 2
