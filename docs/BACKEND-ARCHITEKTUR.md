@@ -79,6 +79,8 @@ Stand: entschieden am 17.12.2026. Ziel: Listen, Formulare, Plugin-Konfiguration 
 
 - Das Listen-Schema der Admin-API (siehe „Antworten und Fehler“) wird festgelegt als: `limit` (1 bis 500, Standard 25), `page` (ab 1), `sort` (`feld` aufsteigend, `-feld` absteigend, mehrere durch Komma), `filter[feld]=wert` und `filter[feld][op]=wert` mit `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in`, dazu `q` für die Suche. Antwort: `{"data": [...], "meta": {"total": …, "page": …, "limit": …}}`. Höchstens drei Sortierspalten, bei `in` höchstens 100 Werte, Suche höchstens 100 Zeichen.
 - Jeder Listen-Endpunkt erlaubt nur die Felder, die er ausdrücklich zum Sortieren und Filtern freigibt; andere Angaben ergeben `400`. Abfragen laufen nur mit gebundenen Parametern.
+- Keyset-Pagination (seit 21.12.2026): `after=<meta.next>` statt `page`. Der Cursor enthält die Sortierwerte und den eindeutigen Schlüssel der letzten Zeile sowie die Sortierung. `ListDefinition::apply()` wählt die Sortierwerte als `nv5_key_<n>` mit aus, `ListDefinition::result()` bildet daraus `meta.next`; die Controller geben dafür die Zeilen der Abfrage mit. NULL gilt wie in MySQL/MariaDB als kleinster Wert. Listen lesen über DBAL-Abfragen mit den nötigen Spalten, nicht über ORM-Entities.
+- `slowSort` im Schema kennzeichnet sortierbare Spalten ohne Index (Freitextfelder); Indizes darauf legt der Kern nicht an.
 - Jeder Bereich liefert seine Beschreibung unter `GET /v1/<bereich>/schema`: Spalten, Sortierung, Filter und die Feldbeschreibungen für das Formular. Daraus baut das neue Backend Liste, Filterleiste und Formular.
 
 ### Rechte
