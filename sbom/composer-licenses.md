@@ -85,7 +85,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `setasign/fpdi` | 2.6.11 | MIT |
 | `shardj/zf1-future` | 1.28.0 | BSD-3-Clause |
 | `smalot/pdfparser` | 2.15.0 | LGPL-3.0 |
-| `smarty/smarty` | 4.6.1 | LGPL-3.0 |
+| `smarty/smarty` | 4.6.5 | LGPL-3.0 |
 | `stecman/symfony-console-completion` | 0.15.0 | MIT |
 | `symfony/cache` | 7.4.27 | MIT |
 | `symfony/cache-contracts` | 3.8.1 | MIT |
