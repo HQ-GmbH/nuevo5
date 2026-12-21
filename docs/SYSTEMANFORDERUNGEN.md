@@ -4,7 +4,7 @@ Stand: 20.12.2026 (Erweiterungen `xmlreader` und `xmlwriter`). nuevo5 ist eine E
 
 Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Web-Installer, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
 
-*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 5.7.0 or later or MariaDB 10.4.3 or later, the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
+*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 5.7.0 or later or MariaDB 10.4.3 or later, the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0, and with PHP 8.4 against MySQL 8.4 and MariaDB 10.11; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
 
 ## PHP
 
@@ -62,7 +62,7 @@ Danach prüfen, dass zum Beispiel `https://shop.example/var/plugin-migration/job
 
 ## Was getestet wird
 
-- **Automatisch:** Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**.
+- **Automatisch:** Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**. Die Testsuite läuft zusätzlich mit PHP 8.4 gegen **MySQL 8.4** und **MariaDB 10.11** (seit 21.12.2026; die Versionen, die Doctrine DBAL 4.6 nicht als veraltet kennzeichnet).
 - **Persönlich:** Code-Änderungen prüfen wir vor dem Merge zusätzlich von Hand in Testshops mit PHP 8.3, 8.4 und 8.5 auf **Apache 2.4** und **MariaDB 10.11**, jeweils mit Demodaten. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront und Backend.
 
 Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft. Grenzen der Tests: siehe [`README.md`](../README.md).
