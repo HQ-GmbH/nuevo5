@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
@@ -260,6 +261,7 @@ final class OrderBatchController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('abgebrochene-bestellungen', personalData: true)]
     public function cancelled(Request $request, AdminApiContext $context): array
     {
         $definition = self::cancelledDefinition();

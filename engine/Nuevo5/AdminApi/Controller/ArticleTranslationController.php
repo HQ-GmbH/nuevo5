@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\AdminApi\Article\ArticleTabWriter;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Form\ArticleTranslationInput;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
@@ -181,6 +182,7 @@ final class ArticleTranslationController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('varianten-uebersetzungen', personalData: false)]
     public function variants(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');

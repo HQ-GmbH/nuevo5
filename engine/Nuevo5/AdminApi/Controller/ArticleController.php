@@ -23,6 +23,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Article\ArticleFilterFields;
 use Nuevo5\AdminApi\Article\MassEditOperations;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Http\JsonBody;
@@ -181,6 +182,7 @@ final class ArticleController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['after', 'attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('artikel', personalData: false, acl: 'articlelist:export')]
     public function list(Request $request, AdminApiContext $context): array
     {
         return $this->rows($request);

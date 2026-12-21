@@ -124,12 +124,14 @@ final class OrderLabels
         if ($this->localeId === null) {
             return [];
         }
-        if (!isset($this->cache[$type])) {
+        // By language: the background worker goes through exports of several users
+        $key = $this->localeId . ':' . $type;
+        if (!isset($this->cache[$key])) {
             $translations = $this->translation->readBatchWithFallback($this->localeId, $this->translation->getFallbackLocaleId($this->localeId), $type);
-            $this->cache[$type] = \is_array($translations) ? $translations : [];
+            $this->cache[$key] = \is_array($translations) ? $translations : [];
         }
 
-        return $this->cache[$type];
+        return $this->cache[$key];
     }
 
     private static function translated(mixed $translation, string $name): string

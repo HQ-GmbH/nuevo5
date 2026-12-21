@@ -25,6 +25,7 @@ use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Article\ArticleConfigurator;
 use Nuevo5\AdminApi\Article\VariantCombinations;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Form\ArticleInput;
 use Nuevo5\AdminApi\Form\ArticlePriceInput;
 use Nuevo5\AdminApi\Form\ArticlePriceRows;
@@ -159,6 +160,7 @@ final class ArticleVariantController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null, priceGroup: string, taxInput: bool}}
      */
     #[AdminRoute(path: '/articles/{id}/variants', methods: ['GET'], name: 'articles.variants', acl: 'article:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('varianten', personalData: false)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $article = $this->article((int) $request->attributes->get('id'));

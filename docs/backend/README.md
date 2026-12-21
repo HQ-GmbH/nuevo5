@@ -37,7 +37,7 @@ Der Befehl braucht keinen installierten Shop. Er bricht ab, wenn zwei Teile dass
 
 ## Module
 
-Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und importiert sind. Die Liste nennt absichtlich weder Stand noch Verweise, damit ein Modul sie nicht ändern muss; `OpenApiDocumentationTest` prüft, dass sie zu den Dienstdateien passt. Umgesetzt sind die Module der [Endpunktliste](../admin-api/README.md#endpunkte) und die Module ohne eigene Endpunkte, deren Dienstdatei Dienste enthält. Beschreibung eines Moduls: `<modul>.md` in diesem Ordner; fehlt sie, gilt [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md).
+Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und importiert sind. Die Liste nennt absichtlich weder Stand noch Verweise, damit ein Modul sie nicht ändern muss; `OpenApiDocumentationTest` prüft, dass sie zu den Dienstdateien passt. Umgesetzt sind die Module der [Endpunktliste](../admin-api/README.md#endpunkte) und die Module ohne eigene Endpunkte, deren Dienstdatei Dienste enthält. Diagramme: [`charts.md`](./charts.md). Beschreibung eines Moduls: `<modul>.md` in diesem Ordner; fehlt sie, gilt [`../BACKEND-ARCHITEKTUR.md`](../BACKEND-ARCHITEKTUR.md).
 
 | Modul | Inhalt |
 |---|---|
@@ -53,6 +53,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `article-import-export` | Import und Export von Artikeln |
 | `article-mass-edit` | Filterbaukasten, Massen- und Zeilenbearbeitung |
 | `background-runs` | Hintergrundverarbeitung der Läufe |
+| `list-exports` | Export der Listen als CSV und XLSX |
 | `orders` | Bestellungen, Dokumente, Status, Stapelverarbeitung |
 | `plugin-config` | Plugin-Liste und Plugin-Konfiguration |
 | `datev` | DATEV-Export |

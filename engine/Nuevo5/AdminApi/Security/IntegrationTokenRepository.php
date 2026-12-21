@@ -106,6 +106,23 @@ final class IntegrationTokenRepository
     }
 
     /**
+     * Token that may be used now by its id, for work in the background that a request with this token started.
+     *
+     * @return array{id: int, name: string, roleId: int}|null
+     */
+    public function findUsableById(int $id): ?array
+    {
+        /** @var array<string, mixed>|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, name, role_id FROM s_nuevo5_admin_api_token
+             WHERE id = :id AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())',
+            ['id' => $id]
+        );
+
+        return $row === false ? null : ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'roleId' => (int) $row['role_id']];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function list(): array

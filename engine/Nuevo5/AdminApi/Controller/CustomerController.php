@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Closure;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
@@ -94,6 +95,7 @@ final class CustomerController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('kunden', personalData: true)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
