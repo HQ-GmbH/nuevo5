@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
+import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -86,6 +86,14 @@ describe('statusChanges', () => {
     expect(statusChanges(current, 5, 17)).toEqual({ orderStatusId: 5 });
     expect(statusChanges(current, 0, 12)).toEqual({ paymentStatusId: 12 });
     expect(statusChanges(current, 7, 12)).toEqual({ orderStatusId: 7, paymentStatusId: 12 });
+  });
+});
+
+describe('mailPreviewDocument', () => {
+  it('puts a policy before the HTML that loads nothing from outside', () => {
+    const html = mailPreviewDocument('<p style="color:red">Hallo</p><img src="https://example.org/t.gif">');
+    expect(html.startsWith('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">')).toBe(true);
+    expect(html.endsWith('<p style="color:red">Hallo</p><img src="https://example.org/t.gif">')).toBe(true);
   });
 });
 

@@ -531,3 +531,12 @@ export function convertError(problem: Problem | null): { key: string; params: Re
   }
   return { key: 'cancelledOrders.convertFailed', params: {} };
 }
+
+/**
+ * Document of the HTML preview of a mail, shown in an iframe with an empty sandbox (no scripts, no forms, own origin).
+ * Its own policy also keeps it from loading anything, e.g. tracking images of a template; inline styles and embedded
+ * images stay.
+ */
+export function mailPreviewDocument(html: string): string {
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">${html}`;
+}
