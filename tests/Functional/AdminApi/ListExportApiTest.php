@@ -114,7 +114,7 @@ class ListExportApiTest extends TestCase
         $cookies = $this->sessionCookie();
         $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
         $export = $this->decode($this->request('POST', '/v1/list-exports', $cookies, $writing, ['list' => '/customers', 'query' => 'q=' . $this->marker]));
-        $this->connection->update(ListExportStore::TABLE, ['user_id' => 999999], ['id' => $export['id']]);
+        $this->connection->update(ListExportStore::TABLE, ['user_id' => 999999], ['id' => (int) $export['id']]);
         foreach ([['GET', ''], ['GET', '/download'], ['DELETE', '']] as [$method, $suffix]) {
             static::assertSame(404, $this->request($method, '/v1/list-exports/' . $export['id'] . $suffix, $cookies, $writing)->getStatusCode());
         }

@@ -38,7 +38,7 @@ class ListExportStore
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param array{user_id: int|null, token_id: int|null, user_name: string, list_path: string, list_query: string, fields: string, options: string, format: string, personal_data: int, status: string, background: int, total: int, created_at: string} $values
      */
     public function insert(array $values): int
     {
@@ -48,7 +48,7 @@ class ListExportStore
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param array{status?: string, background?: int, background_error?: string|null, total?: int, done?: int, file_size?: int, next_cursor?: string|null, finished_at?: string} $values
      */
     public function update(int $id, array $values): void
     {
