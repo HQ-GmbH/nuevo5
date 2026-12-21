@@ -391,6 +391,15 @@ async function keyboardChecks(browser) {
         });
         expect(outline, 'focused option without visible focus on its label');
         const before = await page.evaluate(() => document.activeElement?.getAttribute('name'));
+        const pageErrors = [];
+        page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
+        await page.evaluate(() => {
+            window.a11yVariantLog = [];
+            ['onChange', 'onBeforeRequestData', 'onRequestData', 'onRequestDataCompleted'].forEach((name) => {
+                window.jQuery.subscribe(`plugin/swAjaxVariant/${name}`, () => window.a11yVariantLog.push(name));
+            });
+            window.jQuery.subscribe('plugin/a11y/onAnnounce', (event, text) => window.a11yVariantLog.push(`announce:${text}`));
+        });
         const request = page.waitForResponse((response) => response.url().includes('template=ajax'), { timeout: 20000 }).catch(() => null);
         await page.keyboard.press('ArrowRight');
         expect(await request, `ArrowRight did not switch the variant (no AJAX request; checked: ${await page.evaluate(() => document.activeElement?.getAttribute('id'))})`);
@@ -401,7 +410,9 @@ async function keyboardChecks(browser) {
                     delivery: document.querySelector('.product--buybox .delivery--information .delivery--text')?.textContent?.trim() ?? null,
                     region: document.getElementById('a11y--status') !== null,
                     a11y: typeof window.jQuery?.a11y?.announce === 'function',
+                    log: window.a11yVariantLog ?? null,
                 }));
+                found.errors = pageErrors;
                 throw new Error(`no status message after changing the variant (${JSON.stringify(found)})`);
             });
         await page.waitForTimeout(300);
