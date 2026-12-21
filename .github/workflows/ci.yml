@@ -436,8 +436,11 @@ jobs:
     # are reported only. Not yet part of "CI-Ergebnis" (stage 2 after R5 is done). playwright-core and axe-core are
     # development tools of the CI (tests/accessibility/package-lock.json), not shipped; Playwright downloads no
     # browser, the Google Chrome of the runner image is used.
+    # Second part, on the same installation: every page of every module of the new backend
+    # (tests/accessibility/backend-axe.mjs, docs/backend/README.md "So testet ein Modul"). A page that does not load,
+    # reports an error or has a critical violation fails the job.
     accessibility:
-        name: Barrierefreiheit Storefront (axe-core)
+        name: Barrierefreiheit Storefront und Backend (axe-core)
         runs-on: ubuntu-24.04
         timeout-minutes: 40
         services:
@@ -481,7 +484,9 @@ jobs:
                 with:
                     node-version-file: admin-app/.nvmrc
                     cache: npm
-                    cache-dependency-path: tests/accessibility/package-lock.json
+                    cache-dependency-path: |
+                        tests/accessibility/package-lock.json
+                        admin-app/package-lock.json
 
             -   name: Environment
                 run: |
@@ -509,6 +514,7 @@ jobs:
                 run: node tests/accessibility/check-licenses.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
             -   name: Install shop with demo data (make init)
+                id: init
                 run: make init
 
             -   name: axe-core (WCAG 2.1 A/AA)
@@ -516,6 +522,22 @@ jobs:
                     A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report
                     A11Y_FAIL_ON: critical
                 run: bash .github/scripts/accessibility-storefront.sh
+
+            # Without the type check, which runs in the job admin-app
+            -   name: Build the new backend
+                id: admin-build
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                working-directory: admin-app
+                run: |
+                    npm ci
+                    npx --no-install vite build
+
+            -   name: New backend, all module pages (browser, axe-core)
+                if: ${{ !cancelled() && steps.admin-build.outcome == 'success' }}
+                env:
+                    A11Y_REPORT_DIR: ${{ runner.temp }}/accessibility-report/backend
+                    A11Y_FAIL_ON: critical
+                run: bash .github/scripts/accessibility-backend.sh
 
             -   name: Upload report
                 if: ${{ always() }}

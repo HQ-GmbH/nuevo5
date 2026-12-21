@@ -19,7 +19,7 @@ Der Test nutzt nur den Demo-Kunden aus den Demodaten und läuft gegen den PHP-En
 
 ### Barrierefreiheit der Storefront (seit 2026-12-18)
 
-Eigener CI-Job „Barrierefreiheit Storefront (axe-core)“ mit derselben Ausgangslage (`make init`, Theme `nuevo5`), ausgeführt über [`.github/scripts/accessibility-storefront.sh`](../.github/scripts/accessibility-storefront.sh) und [`tests/accessibility/storefront-axe.mjs`](../tests/accessibility/storefront-axe.mjs) (Roadmap R5, Stufe 1).
+Eigener CI-Job „Barrierefreiheit Storefront und Backend (axe-core)“ mit derselben Ausgangslage (`make init`, Theme `nuevo5`), ausgeführt über [`.github/scripts/accessibility-storefront.sh`](../.github/scripts/accessibility-storefront.sh) und [`tests/accessibility/storefront-axe.mjs`](../tests/accessibility/storefront-axe.mjs) (Roadmap R5, Stufe 1).
 
 | Bereich | Prüfung |
 |---|---|
@@ -29,6 +29,8 @@ Eigener CI-Job „Barrierefreiheit Storefront (axe-core)“ mit derselben Ausgan
 | Ergebnis | Fehlschlag bei Befunden der Schwere „critical“, bei jeder fehlgeschlagenen Tastatur-, Formular- oder Reflow-Prüfung und wenn eine Seite nicht geprüft werden kann; übrige Befunde als Bericht (Artefakt `accessibility-report`, Zusammenfassung des Laufs). Noch nicht Teil von „CI-Ergebnis“. |
 
 Der Test nutzt den Demo-Kunden und legt einen Gastkunden mit einer `example.org`-Adresse an, schickt aber keine Bestellung ab. Er läuft gegen `php -S` und das Google Chrome des Runners und sendet nichts nach außen.
+
+Derselbe Job öffnet danach jede Modulseite des neuen Backends im Browser ([`.github/scripts/accessibility-backend.sh`](../.github/scripts/accessibility-backend.sh), seit 2026-12-22). Was er prüft: [`backend/README.md`](./backend/README.md#so-testet-ein-modul).
 
 ## Teil 2: Drittanbieter-Plugins und Kundenthemes (offen)
 
