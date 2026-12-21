@@ -11,9 +11,11 @@ import { mdiDelete } from '@mdi/js';
 import { ApiError } from '../../api/client';
 import type { ListPage } from '../../api/types/common';
 import type { CustomerStreamAmountChart, CustomerStreamIndexState, CustomerStreamSummary } from '../../api/types/customer-streams';
+import DataChart from '../../components/DataChart.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
-import { formatAmount, formatMonth } from '../customers/customers';
+import { formatAmount, monthCategories } from '../customers/customers';
+import { amountSeries } from './customerStreams';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -176,23 +178,16 @@ onMounted(loadState);
     <v-card-text>
       <v-alert v-if="amountsError" type="info" variant="tonal" density="compact">{{ amountsError }}</v-alert>
       <v-progress-linear v-else-if="!amounts" indeterminate />
-      <div v-else class="amount-table">
-        <v-table density="compact">
-          <thead>
-            <tr>
-              <th>{{ t('orders.month') }}</th>
-              <th v-for="item in amounts.streams" :key="item.id" class="text-end">{{ item.name }}</th>
-              <th class="text-end">{{ t('streams.unassigned') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="month in amounts.months" :key="month.month">
-              <td>{{ formatMonth(month.month, locale, 'long') }}</td>
-              <td v-for="item in amounts.streams" :key="item.id" class="text-end">{{ formatAmount(month.streams[String(item.id)] ?? 0, locale) }}</td>
-              <td class="text-end">{{ formatAmount(month.unassigned, locale) }}</td>
-            </tr>
-          </tbody>
-        </v-table>
+      <div v-else>
+        <!-- Lines, not stacked: a customer in several streams counts in each of them, so the amounts do not add up -->
+        <DataChart
+          type="lines"
+          :title="t('streams.amountPerStream')"
+          :categories="monthCategories(amounts.months, locale)"
+          :category-title="t('orders.month')"
+          :series="amountSeries(amounts, t('streams.unassigned'))"
+          :format="(value: number) => formatAmount(value, locale)"
+        />
         <p class="text-caption mt-2">{{ t('streams.amountNote') }}</p>
       </div>
     </v-card-text>
@@ -232,8 +227,5 @@ onMounted(loadState);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.amount-table {
-  overflow-x: auto;
 }
 </style>

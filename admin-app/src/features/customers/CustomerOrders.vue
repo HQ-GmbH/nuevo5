@@ -10,10 +10,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { CustomerOrder, CustomerSalesChart } from '../../api/types/customers';
-import { formatMoney } from './customers';
+import { formatAmount, formatMoney, monthCategories } from './customers';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import SalesChart from '../../components/SalesChart.vue';
+import DataChart from '../../components/DataChart.vue';
 
 const props = defineProps<{ customerId: number }>();
 const { t, locale } = useI18n();
@@ -26,7 +26,6 @@ const message = ref<string | null>(null);
 const chart = ref<CustomerSalesChart | null>(null);
 const from = ref('');
 const to = ref('');
-const asTable = ref(false);
 const chartError = ref<string | null>(null);
 
 // list
@@ -134,10 +133,17 @@ onMounted(() => void loadChart());
           <v-text-field v-model="from" type="date" :label="t('orders.from')" density="compact" hide-details class="date" />
           <v-text-field v-model="to" type="date" :label="t('orders.to')" density="compact" hide-details class="date" />
           <v-btn variant="tonal" @click="loadChart">{{ t('orders.apply') }}</v-btn>
-          <v-switch v-model="asTable" :label="t('orders.asTable')" density="compact" hide-details color="primary" />
         </div>
         <v-alert v-if="chartError" type="warning" variant="tonal" density="compact" class="mb-2">{{ chartError }}</v-alert>
-        <SalesChart v-if="chart" :chart="chart" :table="asTable" />
+        <DataChart
+          v-if="chart"
+          :title="t('orders.sales')"
+          :categories="monthCategories(chart.months, locale)"
+          :category-title="t('orders.month')"
+          :series="[{ key: 'amount', name: t('orders.amount'), values: chart.months.map((month) => month.amount) }]"
+          :details="[{ key: 'count', name: t('orders.orders'), values: chart.months.map((month) => String(month.count)) }]"
+          :format="(value: number) => formatAmount(value, locale)"
+        />
         <p class="text-caption text-medium-emphasis mb-4">{{ t('orders.amountNote') }}</p>
 
         <v-alert v-if="message" type="warning" variant="tonal" density="compact" class="mb-2">{{ message }}</v-alert>

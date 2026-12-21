@@ -12,11 +12,10 @@ import { mdiDelete, mdiPlus } from '@mdi/js';
 import { ApiError } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { CustomerStreamChart, CustomerStreamCustomer, CustomerStreamCustomerPage, CustomerStreamDetail, CustomerStreamFormOptions } from '../../api/types/customer-streams';
-import type { CustomerSalesChart } from '../../api/types/customers';
 import ConfigForm from '../../components/ConfigForm.vue';
-import SalesChart from '../../components/SalesChart.vue';
+import DataChart from '../../components/DataChart.vue';
 import StreamConditionField from './StreamConditionField.vue';
-import { attributeFormFields, formatAmount, formatDate, formatMonth } from '../customers/customers';
+import { attributeFormFields, formatAmount, formatDate, monthCategories } from '../customers/customers';
 import { defaultCondition, streamBody, streamState, TYPE_GROUPS, type StreamEdit } from './customerStreams';
 import { changedValues, initialValues } from '../../forms';
 import { useSessionStore } from '../../stores/session';
@@ -55,7 +54,6 @@ const assigning = ref(false);
 const indexing = ref<{ done: number; total: number } | null>(null);
 const chart = ref<CustomerStreamChart | null>(null);
 const chartError = ref<string | null>(null);
-const chartTable = ref(false);
 
 const creating = computed(() => props.id === undefined);
 const parameters = computed(() => new Map((options.value?.conditionTypes ?? []).map((item) => [item.type, item.parameters])));
@@ -73,9 +71,6 @@ const sortItems = computed(() => SORTINGS.flatMap((key) => [
   { title: `${t(`streams.sort.${key}`)} ↓`, value: `-${key}` },
 ]));
 const indexable = computed(() => stream.value !== null && !stream.value.static && !stream.value.frozen);
-const chartData = computed<CustomerSalesChart | null>(() =>
-  chart.value ? { from: chart.value.from, to: chart.value.to, months: chart.value.months.map((month) => ({ month: month.month, amount: 0, count: month.orderCount })) } : null,
-);
 
 function typeTitle(type: string): string {
   return te(`streams.type.${type}`) ? t(`streams.type.${type}`) : type;
@@ -502,29 +497,19 @@ onMounted(load);
       <v-card v-if="stream" :title="t('streams.ordersPerMonth')" class="mb-4">
         <v-card-text>
           <v-alert v-if="chartError" type="info" variant="tonal" density="compact">{{ chartError }}</v-alert>
-          <template v-else-if="chart && chartData">
-            <v-switch v-model="chartTable" :label="t('orders.asTable')" density="compact" hide-details color="primary" />
-            <SalesChart v-if="!chartTable" :chart="chartData" :table="false" measure="count" />
-            <v-table v-else density="compact">
-              <thead>
-                <tr>
-                  <th>{{ t('orders.month') }}</th>
-                  <th class="text-end">{{ t('orders.orders') }}</th>
-                  <th class="text-end">{{ t('streams.minAmount') }}</th>
-                  <th class="text-end">{{ t('streams.maxAmount') }}</th>
-                  <th class="text-end">{{ t('streams.averageProductAmount') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="month in chart.months" :key="month.month">
-                  <td>{{ formatMonth(month.month, locale, 'long') }}</td>
-                  <td class="text-end">{{ month.orderCount }}</td>
-                  <td class="text-end">{{ formatAmount(month.minAmount, locale) }}</td>
-                  <td class="text-end">{{ formatAmount(month.maxAmount, locale) }}</td>
-                  <td class="text-end">{{ formatAmount(month.averageProductAmount, locale) }}</td>
-                </tr>
-              </tbody>
-            </v-table>
+          <template v-else-if="chart">
+            <DataChart
+              :title="t('streams.ordersPerMonth')"
+              :categories="monthCategories(chart.months, locale)"
+              :category-title="t('orders.month')"
+              :series="[{ key: 'orders', name: t('orders.orders'), values: chart.months.map((month) => month.orderCount) }]"
+              :details="[
+                { key: 'min', name: t('streams.minAmount'), values: chart.months.map((month) => formatAmount(month.minAmount, locale)) },
+                { key: 'max', name: t('streams.maxAmount'), values: chart.months.map((month) => formatAmount(month.maxAmount, locale)) },
+                { key: 'average', name: t('streams.averageProductAmount'), values: chart.months.map((month) => formatAmount(month.averageProductAmount, locale)) },
+              ]"
+              whole
+            />
             <p class="text-caption mt-2">{{ t('streams.chartNote') }}</p>
           </template>
         </v-card-text>
