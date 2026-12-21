@@ -52,12 +52,14 @@ class ContrastCheckTest extends TestCase
         $values['btn-primary-text-color'] = '#FFFFFF';
         $values['brand-primary'] = '#F0A000';
 
-        $warnings = (new ContrastCheck())->check($values);
-        $pairs = array_map(static fn (array $w): string => $w['foreground'] . ' / ' . $w['background'], $warnings);
+        $byPair = [];
+        foreach ((new ContrastCheck())->check($values) as $warning) {
+            $byPair[$warning['foreground'] . ' / ' . $warning['background']] = $warning;
+        }
 
-        static::assertContains('@btn-primary-text-color / @btn-primary-bottom-bg', $pairs);
-        static::assertContains('@link-color / #FFFFFF', $pairs);
-        $button = $warnings[array_search('@btn-primary-text-color / @btn-primary-bottom-bg', $pairs, true)];
+        static::assertArrayHasKey('@btn-primary-text-color / @btn-primary-bottom-bg', $byPair);
+        static::assertArrayHasKey('@link-color / #FFFFFF', $byPair);
+        $button = $byPair['@btn-primary-text-color / @btn-primary-bottom-bg'];
         static::assertSame('#FFFFFF', $button['foregroundColor']);
         static::assertSame('#F0A000', $button['backgroundColor']);
         static::assertSame(ContrastCheck::TEXT, $button['minimum']);

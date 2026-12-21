@@ -93,6 +93,7 @@ class Migrations_Migration3194Test extends TestCase
             ]);
             $templateId = $connection->lastInsertId();
         }
+        $templateId = (int) $templateId;
         $connection->executeStatement(
             'DELETE FROM s_core_templates_config_elements WHERE template_id = ? AND `name` = ?',
             [$templateId, 'input-error-color']
