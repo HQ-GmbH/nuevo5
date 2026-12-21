@@ -7,6 +7,7 @@ import {
   VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
   VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTable, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VListSubheader, VMain, VMenu, VNavigationDrawer, VPagination, VProgressLinear,
   VRow, VSelect, VSpacer, VSwitch, VTab, VTable, VTabs, VTextarea, VTextField,
+  VBtnToggle, VCardItem, VCardSubtitle, VCheckboxBtn, VChipGroup, VRadio, VRadioGroup, VSheet, VSnackbar, VWindow, VWindowItem,
 } from 'vuetify/components';
 
 /** Reads the CSP nonce the server put into the page, so Vuetify's theme styles are allowed. */
@@ -19,6 +20,7 @@ export const vuetify = createVuetify({
     VAlert, VApp, VAppBar, VAppBarNavIcon, VAppBarTitle, VAutocomplete, VBtn, VCard, VCardActions, VCardText, VCardTitle,
     VCheckbox, VChip, VCol, VCombobox, VContainer, VDataTable, VDataTableServer, VDialog, VDivider, VFileInput, VForm, VIcon, VInput, VList, VListGroup, VListItem, VListSubheader, VMain, VMenu, VNavigationDrawer, VPagination, VProgressLinear,
     VRow, VSelect, VSpacer, VSwitch, VTab, VTable, VTabs, VTextarea, VTextField,
+    VBtnToggle, VCardItem, VCardSubtitle, VCheckboxBtn, VChipGroup, VRadio, VRadioGroup, VSheet, VSnackbar, VWindow, VWindowItem,
   },
   icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
   theme: {
