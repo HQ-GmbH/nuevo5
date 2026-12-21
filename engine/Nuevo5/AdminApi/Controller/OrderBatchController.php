@@ -259,7 +259,7 @@ final class OrderBatchController
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function cancelled(Request $request, AdminApiContext $context): array
     {
         $definition = self::cancelledDefinition();
@@ -292,7 +292,8 @@ final class OrderBatchController
 
         $labels = $this->labels->forUser($context);
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $paymentId = (int) $row['paymentID'];
             $data[] = [
                 'id' => (int) $row['id'],
@@ -312,7 +313,7 @@ final class OrderBatchController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

@@ -276,6 +276,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -787,6 +788,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -1251,6 +1253,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -2280,6 +2283,7 @@ paths:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -3133,6 +3137,7 @@ paths:
         - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListSearch'}
         - {$ref: '#/components/parameters/ListFilter'}
@@ -4929,6 +4934,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -5862,6 +5868,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -6200,6 +6207,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -6277,6 +6285,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
         - {$ref: '#/components/parameters/ListSort'}
         - {$ref: '#/components/parameters/ListFilter'}
         - {$ref: '#/components/parameters/ListSearch'}
@@ -6975,6 +6984,13 @@ components:
       in: query
       description: Page, from 1
       schema: {type: integer, minimum: 1, default: 1}
+    ListAfter:
+      name: after
+      in: query
+      description: >-
+        Keyset pagination: meta.next of the previous answer with the same sort, filters and search; continues behind
+        its last row instead of skipping rows by page. Not together with page > 1.
+      schema: {type: string, maxLength: 2048, pattern: '^[A-Za-z0-9_-]+$'}
     ListSort:
       name: sort
       in: query
@@ -8397,11 +8413,14 @@ components:
         name: {type: string}
     ListMeta:
       type: object
-      required: [total, page, limit]
+      required: [total, page, limit, next]
       properties:
         total: {type: integer, description: 'rows matching filters and search'}
-        page: {type: integer}
+        page: {type: integer, description: '1 when the page was requested with after'}
         limit: {type: integer}
+        next:
+          type: [string, 'null']
+          description: cursor for the parameter after (following page), null if this page is not full
     ListSchema:
       type: object
       required: [columns, defaultSort, maxLimit]
@@ -8410,11 +8429,12 @@ components:
           type: array
           items:
             type: object
-            required: [name, type, sortable, filters, searchable]
+            required: [name, type, sortable, slowSort, filters, searchable]
             properties:
               name: {type: string}
               type: {type: string, enum: [string, integer, boolean, datetime]}
               sortable: {type: boolean}
+              slowSort: {type: boolean, description: 'sortable, but without database index (free text fields): sorting reads all matching rows'}
               filters: {type: array, items: {type: string, enum: [eq, ne, lt, lte, gt, gte, contains, in]}}
               searchable: {type: boolean, description: 'included in the search with q'}
         defaultSort: {type: string}

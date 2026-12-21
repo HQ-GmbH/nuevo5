@@ -93,7 +93,7 @@ final class CustomerController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/customers', methods: ['GET'], name: 'customers.list', acl: 'customer:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -132,7 +132,8 @@ final class CustomerController
         $total = $definition->apply($builder, $query);
 
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $data[] = [
                 'id' => (int) $row['id'],
                 'active' => (int) $row['active'] === 1,
@@ -160,7 +161,7 @@ final class CustomerController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

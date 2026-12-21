@@ -139,6 +139,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ListLimit'
         - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListAfter'
         - $ref: '#/components/parameters/ListSort'
         - $ref: '#/components/parameters/ListFilter'
         - $ref: '#/components/parameters/ListSearch'
@@ -296,6 +297,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ListLimit'
         - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListAfter'
         - $ref: '#/components/parameters/ListSort'
         - $ref: '#/components/parameters/ListFilter'
         - $ref: '#/components/parameters/ListSearch'
@@ -471,6 +473,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ListLimit'
         - $ref: '#/components/parameters/ListPage'
+        - $ref: '#/components/parameters/ListAfter'
         - $ref: '#/components/parameters/ListSort'
         - $ref: '#/components/parameters/ListFilter'
         - $ref: '#/components/parameters/ListSearch'
@@ -688,6 +691,11 @@ components:
       name: page
       in: query
       schema: {type: integer, minimum: 1, default: 1}
+    ListAfter:
+      name: after
+      in: query
+      description: 'Keyset pagination: meta.next of the previous answer with the same sort (core rule)'
+      schema: {type: string, maxLength: 2048}
     ListSort:
       name: sort
       in: query
@@ -740,6 +748,7 @@ components:
         total: {type: integer}
         page: {type: integer}
         limit: {type: integer}
+        next: {type: [string, 'null']}
     Settings:
       type: object
       properties:

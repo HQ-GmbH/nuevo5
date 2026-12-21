@@ -133,6 +133,8 @@ export interface ListColumnSchema {
   name: string;
   type: 'string' | 'integer' | 'boolean' | 'datetime';
   sortable: boolean;
+  /** Sortable without database index (free text fields): slow on large tables. */
+  slowSort?: boolean;
   filters: string[];
   searchable: boolean;
 }
@@ -147,7 +149,8 @@ export interface ListSchema {
 /** Answer of a list endpoint. */
 export interface ListPage<T> {
   data: T[];
-  meta: { total: number; page: number; limit: number };
+  /** next: cursor for the parameter "after" (keyset pagination), null on the last page. */
+  meta: { total: number; page: number; limit: number; next?: string | null };
 }
 
 /** Entry of GET /v1/plugins. */

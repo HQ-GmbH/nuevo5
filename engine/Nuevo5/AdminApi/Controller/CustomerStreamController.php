@@ -116,7 +116,7 @@ final class CustomerStreamController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -133,7 +133,7 @@ final class CustomerStreamController
             $data[] = $this->summary($row, $counts[(int) $row['id']] ?? ['customers' => 0, 'newsletter' => 0]);
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

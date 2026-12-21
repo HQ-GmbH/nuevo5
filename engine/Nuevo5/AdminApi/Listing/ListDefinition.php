@@ -22,6 +22,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use InvalidArgumentException;
+use JsonException;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -32,6 +33,12 @@ use Symfony\Component\HttpFoundation\Request;
  * Query string: limit (1–500, default 25), page (from 1), sort=name,-installedAt, filter[name]=value or
  * filter[name][op]=value (eq, ne, lt, lte, gt, gte, contains, in with comma-separated values), q (search).
  * Anything not declared here is rejected with 400; values are always bound as parameters.
+ *
+ * Keyset pagination: instead of page, after=<meta.next of the previous answer> continues behind the last row of
+ * the previous page. The database then seeks to the position instead of counting and skipping all rows before it
+ * (OFFSET), so deep pages of large tables stay fast and rows added meanwhile do not shift the pages. The cursor
+ * holds the values of the sort columns and the tie-breaker of that row and the sort it was made for; its values
+ * are bound as parameters like filter values.
  */
 final class ListDefinition
 {
@@ -42,6 +49,12 @@ final class ListDefinition
     private const MAX_IN = 100;
     private const MAX_TEXT = 255;
     private const MAX_SEARCH = 100;
+    private const MAX_CURSOR = 2048;
+
+    /**
+     * Prefix of the extra select columns holding the sort values of a row, read by result() for the cursor.
+     */
+    private const KEY_ALIAS = 'nv5_key_';
 
     /**
      * @var array<string, ListColumn>
@@ -68,7 +81,7 @@ final class ListDefinition
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     public function describe(): array
     {
@@ -113,6 +126,16 @@ final class ListDefinition
             }
         }
 
+        $after = $request->query->get('after');
+        if ($after !== null && $after !== '') {
+            if ($request->query->get('page') !== null && $page !== 1) {
+                throw ProblemException::badRequest('"after" and "page" cannot be combined.');
+            }
+            $after = self::decodeCursor($after, $sort);
+        } else {
+            $after = null;
+        }
+
         $search = $request->query->get('q');
         if ($search !== null) {
             if (!\is_string($search) || mb_strlen($search) > self::MAX_SEARCH) {
@@ -126,12 +149,13 @@ final class ListDefinition
             }
         }
 
-        return new ListQuery($limit, $page, $sort, $filters, $search);
+        return new ListQuery($limit, $page, $sort, $filters, $search, $after);
     }
 
     /**
-     * Adds filters, search, order, limit and offset to the query, and returns the total number of rows
-     * matching filters and search.
+     * Adds filters, search, order, limit and offset (or the keyset condition) to the query, and returns the total
+     * number of rows matching filters and search. The query also selects the sort values as nv5_key_<n> for
+     * result(); controllers that map the rows explicitly can ignore them.
      */
     public function apply(QueryBuilder $builder, ListQuery $query): int
     {
@@ -149,25 +173,55 @@ final class ListDefinition
         $count = clone $builder;
         $total = (int) $count->select('COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
 
+        $keys = [];
         foreach ($query->sort as $sort) {
-            $builder->addOrderBy($sort['column']->expression, $sort['descending'] ? 'DESC' : 'ASC');
+            $keys[] = ['expression' => $sort['column']->expression, 'descending' => $sort['descending']];
         }
-        $builder->addOrderBy($this->tieBreaker, 'ASC');
+        $keys[] = ['expression' => $this->tieBreaker, 'descending' => false];
+
+        if ($query->after !== null) {
+            $builder->andWhere(self::keysetCondition($builder, $keys, $query->after));
+        }
+        foreach ($keys as $index => $key) {
+            $builder->addSelect($key['expression'] . ' AS ' . self::KEY_ALIAS . $index);
+            $builder->addOrderBy($key['expression'], $key['descending'] ? 'DESC' : 'ASC');
+        }
         $builder->setMaxResults($query->limit)->setFirstResult($query->offset());
 
         return $total;
     }
 
     /**
-     * Answer of a list endpoint.
+     * Answer of a list endpoint. meta.next is the cursor for the following page (parameter after) if this page is
+     * full, otherwise null; it needs the rows as the query of apply() returned them.
      *
-     * @param list<array<string, mixed>> $data
+     * @param list<array<string, mixed>>      $data
+     * @param list<array<string, mixed>>|null $rows rows of the query, with the nv5_key_<n> columns
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    public static function result(array $data, int $total, ListQuery $query): array
+    public static function result(array $data, int $total, ListQuery $query, ?array $rows = null): array
     {
-        return ['data' => $data, 'meta' => ['total' => $total, 'page' => $query->page, 'limit' => $query->limit]];
+        $next = null;
+        $last = $rows !== null && \count($rows) >= $query->limit ? $rows[\count($rows) - 1] : null;
+        if ($last !== null && \array_key_exists(self::KEY_ALIAS . '0', $last)) {
+            $values = [];
+            for ($index = 0; $index <= \count($query->sort); ++$index) {
+                $value = $last[self::KEY_ALIAS . $index] ?? null;
+                $values[] = \is_int($value) || \is_float($value) || $value === null ? $value : (string) $value;
+            }
+            $next = self::encodeCursor($query->sortKey(), $values);
+        }
+
+        return ['data' => $data, 'meta' => ['total' => $total, 'page' => $query->after !== null ? 1 : $query->page, 'limit' => $query->limit, 'next' => $next]];
+    }
+
+    /**
+     * @param list<string|int|float|null> $values
+     */
+    public static function encodeCursor(string $sortKey, array $values): string
+    {
+        return rtrim(strtr(base64_encode(json_encode(['s' => $sortKey, 'v' => $values], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
     }
 
     /**
@@ -191,6 +245,81 @@ final class ListDefinition
         }
 
         return $sort;
+    }
+
+    /**
+     * @param list<array{column: ListColumn, descending: bool}> $sort
+     *
+     * @return list<string|int|float|null>
+     */
+    private static function decodeCursor(mixed $value, array $sort): array
+    {
+        $invalid = ProblemException::badRequest('"after" must be the value of meta.next of a previous answer with the same sort.');
+        if (!\is_string($value) || \strlen($value) > self::MAX_CURSOR || preg_match('/^[A-Za-z0-9_-]+$/', $value) !== 1) {
+            throw $invalid;
+        }
+        $json = base64_decode(strtr($value, '-_', '+/'), true);
+        try {
+            $cursor = $json === false ? null : json_decode($json, true, 4, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw $invalid;
+        }
+        if (!\is_array($cursor) || ($cursor['s'] ?? null) !== ListQuery::sortKeyOf($sort) || !\is_array($cursor['v'] ?? null) || !array_is_list($cursor['v']) || \count($cursor['v']) !== \count($sort) + 1) {
+            throw $invalid;
+        }
+        $values = [];
+        foreach ($cursor['v'] as $entry) {
+            if ($entry !== null && !\is_string($entry) && !\is_int($entry) && !\is_float($entry)) {
+                throw $invalid;
+            }
+            $values[] = $entry;
+        }
+        if ($values[\count($values) - 1] === null) {
+            throw $invalid;
+        }
+
+        return $values;
+    }
+
+    /**
+     * Rows behind the cursor in the order of the keys: (k0 behind v0) or (k0 = v0 and k1 behind v1) or ...
+     * NULL sorts first in ascending order (MySQL/MariaDB), so it is the smallest value.
+     *
+     * @param list<array{expression: string, descending: bool}> $keys
+     * @param list<string|int|float|null>                       $values
+     */
+    private static function keysetCondition(QueryBuilder $builder, array $keys, array $values): string
+    {
+        $parameters = [];
+        foreach ($values as $index => $value) {
+            $parameters[$index] = match (true) {
+                $value === null => null,
+                \is_int($value) => $builder->createNamedParameter($value, ParameterType::INTEGER),
+                default => $builder->createNamedParameter((string) $value),
+            };
+        }
+
+        $alternatives = [];
+        foreach ($keys as $index => $key) {
+            $parts = [];
+            for ($before = 0; $before < $index; ++$before) {
+                $expression = $keys[$before]['expression'];
+                $parts[] = $parameters[$before] === null ? $expression . ' IS NULL' : $expression . ' = ' . $parameters[$before];
+            }
+            $expression = $key['expression'];
+            $parameter = $parameters[$index];
+            if ($key['descending']) {
+                if ($parameter === null) {
+                    continue;
+                }
+                $parts[] = '(' . $expression . ' < ' . $parameter . ' OR ' . $expression . ' IS NULL)';
+            } else {
+                $parts[] = $parameter === null ? $expression . ' IS NOT NULL' : $expression . ' > ' . $parameter;
+            }
+            $alternatives[] = '(' . implode(' AND ', $parts) . ')';
+        }
+
+        return $alternatives === [] ? '1 = 0' : '(' . implode(' OR ', $alternatives) . ')';
     }
 
     /**

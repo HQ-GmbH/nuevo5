@@ -158,7 +158,7 @@ final class ArticleVariantController
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, priceGroup: string, taxInput: bool}}
      */
-    #[AdminRoute(path: '/articles/{id}/variants', methods: ['GET'], name: 'articles.variants', acl: 'article:read', requirements: self::ID, query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/articles/{id}/variants', methods: ['GET'], name: 'articles.variants', acl: 'article:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $article = $this->article((int) $request->attributes->get('id'));
@@ -203,7 +203,7 @@ final class ArticleVariantController
             ];
         }
 
-        $result = ListDefinition::result($data, $total, $query);
+        $result = ListDefinition::result($data, $total, $query, $rows);
         $result['meta'] += ['priceGroup' => $group['key'], 'taxInput' => $group['taxInput']];
 
         return $result;

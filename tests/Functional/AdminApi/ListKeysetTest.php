@@ -1,0 +1,117 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Functional\AdminApi;
+
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Listing\ListColumn;
+use Nuevo5\AdminApi\Listing\ListDefinition;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * Keyset pagination of the Admin API lists against the database: walking a list with "after" returns the same rows
+ * in the same order as the pages with "page", also for columns with NULL values and mixed directions.
+ */
+class ListKeysetTest extends TestCase
+{
+    use ContainerTrait;
+
+    private const LIMIT = 7;
+
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->connection = $this->getContainer()->get(Connection::class);
+        static::assertGreaterThan(self::LIMIT * 2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_plugins'), 'The test needs a few pages of plugins.');
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function sorts(): iterable
+    {
+        yield 'name' => ['name'];
+        yield 'descending, with duplicates' => ['-active,name'];
+        // installation_date and version are NULL or equal for many plugins: ties and NULL values
+        yield 'nullable ascending' => ['installedAt'];
+        yield 'nullable descending' => ['-installedAt'];
+        yield 'mixed' => ['active,-installedAt,source'];
+    }
+
+    #[DataProvider('sorts')]
+    public function testKeysetPagesMatchOffsetPages(string $sort): void
+    {
+        $byPage = [];
+        $page = 1;
+        do {
+            $result = $this->list(['sort' => $sort, 'limit' => (string) self::LIMIT, 'page' => (string) $page]);
+            $byPage = array_merge($byPage, array_column($result['data'], 'id'));
+            ++$page;
+        } while (\count($result['data']) === self::LIMIT);
+
+        $byCursor = [];
+        $after = null;
+        $requests = 0;
+        do {
+            $result = $this->list(['sort' => $sort, 'limit' => (string) self::LIMIT] + ($after !== null ? ['after' => $after] : []));
+            static::assertSame(\count($byPage), $result['meta']['total']);
+            $byCursor = array_merge($byCursor, array_column($result['data'], 'id'));
+            $after = $result['meta']['next'];
+            static::assertLessThan(1000, ++$requests);
+        } while ($after !== null);
+
+        static::assertSame($byPage, $byCursor);
+        static::assertCount(\count($byPage), array_unique($byCursor));
+    }
+
+    public function testCursorKeepsFilters(): void
+    {
+        $first = $this->list(['sort' => 'name', 'limit' => '2', 'filter' => ['active' => 'false']]);
+        static::assertNotNull($first['meta']['next']);
+        $second = $this->list(['sort' => 'name', 'limit' => '2', 'filter' => ['active' => 'false'], 'after' => $first['meta']['next']]);
+
+        $expected = $this->connection->fetchFirstColumn('SELECT id FROM s_core_plugins WHERE active = 0 ORDER BY name, id LIMIT 2 OFFSET 2');
+        static::assertSame(array_map('intval', $expected), array_column($second['data'], 'id'));
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return array{data: list<array{id: int}>, meta: array{total: int, page: int, limit: int, next: string|null}}
+     */
+    private function list(array $parameters): array
+    {
+        $definition = new ListDefinition([
+            new ListColumn('name', 'p.name'),
+            new ListColumn('active', 'p.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('installedAt', 'p.installation_date', ListColumn::TYPE_DATETIME),
+            new ListColumn('source', 'p.source'),
+        ], 'name', 'p.id');
+        $query = $definition->parse(Request::create('/x', 'GET', $parameters));
+        $builder = $this->connection->createQueryBuilder()->select('p.id')->from('s_core_plugins', 'p');
+        $total = $definition->apply($builder, $query);
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+
+        return ListDefinition::result(array_map(static fn (array $row): array => ['id' => (int) $row['id']], $rows), $total, $query, $rows);
+    }
+}
