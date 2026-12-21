@@ -117,7 +117,9 @@ final class ArticleImporter
     private array $supplierCache = [];
 
     /**
-     * @var array<string, int|null>
+     * By the tax rate with three decimals ("19.000"; PHP may store such keys as numbers)
+     *
+     * @var array<int|string, int|null>
      */
     private array $taxCache = [];
 
