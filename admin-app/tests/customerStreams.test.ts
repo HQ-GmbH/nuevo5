@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { CustomerStreamDetail } from '../src/api/types';
-import { defaultCondition, freezeUpValue, numberOrNull, splitFreezeUp, streamBody, streamState, TYPE_GROUPS, valueForOperator } from '../src/customerStreams';
+import type { CustomerStreamDetail } from '../src/api/types/customer-streams';
+import { defaultCondition, freezeUpValue, numberOrNull, splitFreezeUp, streamBody, streamState, TYPE_GROUPS, valueForOperator } from '../src/features/customer-streams/customerStreams';
 
 const stream: CustomerStreamDetail = {
   id: 3,

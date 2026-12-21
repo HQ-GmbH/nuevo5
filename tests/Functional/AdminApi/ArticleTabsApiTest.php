@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Properties (C3c7), cross-selling, links and downloads (C3c8) and legal information (C3c9) of the article page
- * through the Admin API (docs/admin-api/README.md, "Artikel").
+ * through the Admin API (docs/admin-api/articles.md).
  */
 class ArticleTabsApiTest extends TestCase
 {

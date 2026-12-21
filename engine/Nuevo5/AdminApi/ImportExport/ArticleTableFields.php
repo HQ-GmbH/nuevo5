@@ -43,7 +43,7 @@ use Nuevo5\AdminApi\Form\ConfigFieldMapper;
  * the import option "emptyCells" is "clear"; empty cells of the other fields are always skipped. "create": only used
  * when an article is created (the tax rate is changed on the article page, because prices depend on it).
  *
- * The labels of the fixed fields are in the new backend (admin-app/src/i18n/articleImportExport.ts); files use the
+ * The labels of the fixed fields are in the new backend (admin-app/src/features/article-import/i18n.ts); files use the
  * names of the fields as column headers, so that an export can be imported again without assigning columns.
  */
 final class ArticleTableFields

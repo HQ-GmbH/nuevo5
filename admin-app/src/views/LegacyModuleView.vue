@@ -13,7 +13,6 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vu
 import { type AdminConfig } from '../config';
 import { embeddedModuleUrl, findMenuItem, recordFromQuery } from '../legacy';
 import { isFromFrame, parseLegacyMessage } from '../legacyBridge';
-import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
 
 const props = defineProps<{ id: string }>();
@@ -88,25 +87,23 @@ watch(src, () => {
 </script>
 
 <template>
-  <ShellLayout fluid>
-    <div class="legacy-module">
-      <div class="legacy-module__bar">
-        <h1 class="text-h6">{{ title }}</h1>
-        <v-chip size="small" variant="tonal">{{ t('legacy.badge') }}</v-chip>
-        <v-chip v-if="dirty" size="small" color="warning" variant="tonal">{{ t('legacy.unsaved') }}</v-chip>
-        <v-spacer />
-        <v-btn :href="src" target="_blank" rel="noopener" variant="text" size="small" :append-icon="mdiOpenInNew">
-          {{ t('legacy.openInTab') }}
-        </v-btn>
-      </div>
-      <!-- :key: a new frame per menu entry, so each module starts on its own -->
-      <iframe :key="src" ref="frame" class="legacy-module__frame" :src="src" :title="title" />
+  <div class="legacy-module">
+    <div class="legacy-module__bar">
+      <h1 class="text-h6">{{ title }}</h1>
+      <v-chip size="small" variant="tonal">{{ t('legacy.badge') }}</v-chip>
+      <v-chip v-if="dirty" size="small" color="warning" variant="tonal">{{ t('legacy.unsaved') }}</v-chip>
+      <v-spacer />
+      <v-btn :href="src" target="_blank" rel="noopener" variant="text" size="small" :append-icon="mdiOpenInNew">
+        {{ t('legacy.openInTab') }}
+      </v-btn>
     </div>
-    <!-- Notifications of the classic backend, as plain text; role="status" is set by Vuetify -->
-    <v-snackbar v-model="toast.show" :timeout="5000" location="bottom right">
-      <strong v-if="toast.title">{{ toast.title }}: </strong>{{ toast.text }}
-    </v-snackbar>
-  </ShellLayout>
+    <!-- :key: a new frame per menu entry, so each module starts on its own -->
+    <iframe :key="src" ref="frame" class="legacy-module__frame" :src="src" :title="title" />
+  </div>
+  <!-- Notifications of the classic backend, as plain text; role="status" is set by Vuetify -->
+  <v-snackbar v-model="toast.show" :timeout="5000" location="bottom right">
+    <strong v-if="toast.title">{{ toast.title }}: </strong>{{ toast.text }}
+  </v-snackbar>
 </template>
 
 <style scoped>

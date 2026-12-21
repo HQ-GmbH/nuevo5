@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
-import type { OrderDetail } from '../src/api/types';
-import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/orders';
+import type { OrderDetail } from '../src/api/types/orders';
+import { activeFilterCount, addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/features/orders/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {

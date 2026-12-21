@@ -33,8 +33,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Import and export of articles (CSV, XLSX) through the Admin API (docs/admin-api/README.md, "Import und Export von
- * Artikeln").
+ * Import and export of articles (CSV, XLSX) through the Admin API
+ * (docs/admin-api/article-import-export.md).
  */
 class ArticleImportExportApiTest extends TestCase
 {

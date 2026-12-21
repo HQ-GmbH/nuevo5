@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Article detail and prices (steps C3c2, C3c3) through the Admin API (docs/admin-api/README.md, "Artikel").
+ * Article detail and prices (steps C3c2, C3c3) through the Admin API (docs/admin-api/articles.md).
  */
 class ArticleDetailApiTest extends TestCase
 {

@@ -7,7 +7,7 @@
 // options are shown as text, never as HTML.
 import { computed, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ConfigField, FieldValue } from '../api/types';
+import type { ConfigField, FieldValue } from '../api/types/common';
 import { fromDateTimeInput, fromTimeInput, INTERVAL_PRESETS, intervalParts, toDateTimeInput } from '../forms';
 
 // loaded on demand: the editor (Tiptap/ProseMirror) is only needed for HTML fields

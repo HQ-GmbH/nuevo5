@@ -1,0 +1,140 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "articles" (docs/backend/README.md):
+    article list and article page
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <!-- Articles (step C3c1): list reads with DBAL; REST resources only when deleting -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleController" class="Nuevo5\AdminApi\Controller\ArticleController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleFilterFields"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article detail and prices (steps C3c2, C3c3): saving through the article resource of the REST API -->
+        <service id="Nuevo5\AdminApi\Form\ArticleInput" class="Nuevo5\AdminApi\Form\ArticleInput">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Components\OrderNumberValidator\OrderNumberValidatorInterface"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleDetailController" class="Nuevo5\AdminApi\Controller\ArticleDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\ArticleInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\Components\PriceHistory\LowestPriceProvider"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleConfigurator"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\VariantCopier"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article categories (step C3c4): saving through the article resource; s_articles_categories_ro stays with the core -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleCategoryController" class="Nuevo5\AdminApi\Controller\ArticleCategoryController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article images (step C3c5): uploads through the media model of the core, saving through the article resource -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleImageController" class="Nuevo5\AdminApi\Controller\ArticleImageController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+            <argument type="service_closure" id="shopware.api.variant"/>
+            <argument type="service_closure" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument type="service_closure" id="Shopware\Components\Thumbnail\Manager"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article page: properties, cross-selling, links, downloads, legal information (C3c7 to C3c9) -->
+        <service id="Nuevo5\AdminApi\Article\ArticleTabWriter" class="Nuevo5\AdminApi\Article\ArticleTabWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="shopware.api.article"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticlePropertyController" class="Nuevo5\AdminApi\Controller\ArticlePropertyController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleCrossSellingController" class="Nuevo5\AdminApi\Controller\ArticleCrossSellingController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleLegalController" class="Nuevo5\AdminApi\Controller\ArticleLegalController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Shopware\Bundle\MediaBundle\MediaServiceInterface"/>
+            <argument>%shopware.nuevo5_price_history%</argument>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Article page: translations, SEO and preview in the shop (C3c10) -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleTranslationController" class="Nuevo5\AdminApi\Controller\ArticleTranslationController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\ArticleTabWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Components\ArticlePreview\ArticlePreviewService" class="Nuevo5\Components\ArticlePreview\ArticlePreviewService" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="acl"/>
+            <argument type="service" id="shopware.components.privacy.ip_anonymizer"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <!-- Set only by the shop controller below, for the request that redeems a preview link -->
+        <service id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" class="Nuevo5\Components\ArticlePreview\ArticlePreviewScope" public="true"/>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleSeoController" class="Nuevo5\AdminApi\Controller\ArticleSeoController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\Frontend\ArticlePreviewController" class="Nuevo5\Frontend\ArticlePreviewController" public="true">
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewService"/>
+            <argument type="service" id="Nuevo5\Components\ArticlePreview\ArticlePreviewScope"/>
+            <tag name="shopware.controller" module="frontend" controller="articlepreview"/>
+        </service>
+
+        <!-- Article page: downloads (ESD) with serial numbers and sales statistic (C3c11) -->
+        <service id="Nuevo5\AdminApi\Controller\ArticleEsdController" class="Nuevo5\AdminApi\Controller\ArticleEsdController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="config"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\ArticleStatisticController" class="Nuevo5\AdminApi\Controller\ArticleStatisticController">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

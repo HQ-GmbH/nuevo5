@@ -1,0 +1,1389 @@
+# nuevo5 Admin API – OpenAPI description, module "orders"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/orders:
+    get:
+      tags: [orders]
+      operationId: orders.list
+      summary: Orders as a list (list schema, see /v1/orders/schema)
+      description: >-
+        Needs the privilege order/read. Columns, filters and search of the order list of the Ext JS backend. Orders
+        without number and orders with status -1 (cancelled) are not listed. Search (q) in order number, transaction
+        id, the three comments, customer number, e-mail, name, company, street, zip code and city of the billing and
+        shipping address, and document numbers. Filters on the positions: articleNumber (contains), supplierId (eq,
+        in). Name and company of the customer come from the billing address of the order.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/schema:
+    get:
+      tags: [orders]
+      operationId: orders.schema
+      summary: Columns of the order list for sorting, filtering and search
+      description: Needs the privilege order/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/filter-options:
+    get:
+      tags: [orders]
+      operationId: orders.filter_options
+      summary: Choices for the filters of the order list
+      description: >-
+        Needs the privilege order/read. Names in the language of the user. Order states without -1; partners are those
+        that occur in orders.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orderStates, paymentStates, payments, dispatches, shops, countries, customerGroups, suppliers, partners]
+                properties:
+                  orderStates: {$ref: '#/components/schemas/IdNameList'}
+                  paymentStates: {$ref: '#/components/schemas/IdNameList'}
+                  payments:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  dispatches:
+                    type: array
+                    items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  shops: {$ref: '#/components/schemas/IdNameList'}
+                  countries: {$ref: '#/components/schemas/IdNameList'}
+                  customerGroups:
+                    type: array
+                    items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}
+                  suppliers: {$ref: '#/components/schemas/IdNameList'}
+                  partners:
+                    type: array
+                    items: {type: object, required: [id, name], properties: {id: {type: string}, name: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/position-options:
+    get:
+      tags: [orders]
+      operationId: orders.position_options
+      summary: Choices for the position form of an order
+      description: >-
+        Needs the privilege order/read. Position states (s_core_detail_states), tax rates (s_core_tax) and the free
+        text fields of the positions (s_order_details_attributes) with labels in the language of the user.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [statuses, taxes, attributes]
+                properties:
+                  statuses:
+                    type: array
+                    items: {$ref: '#/components/schemas/IdName'}
+                  taxes:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, rate]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        rate: {type: number}
+                  attributes: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/form-options:
+    get:
+      tags: [orders]
+      operationId: orders.form_options
+      summary: Choices and settings for the address forms of an order
+      description: >-
+        Needs the privilege order/read. Salutations of the setting shopsalutations with labels in the language of the
+        user, countries with states, the address settings of the shop and the free text fields of both addresses
+        (s_order_billingaddress_attributes, s_order_shippingaddress_attributes). Shops, payment and dispatch methods
+        come from GET /v1/orders/filter-options.
+      responses:
+        '200':
+          description: Choices and settings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [salutations, countries, settings, attributes]
+                properties:
+                  salutations:
+                    type: array
+                    items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+                  countries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, active, stateRequired, states]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        active: {type: boolean}
+                        stateRequired: {type: boolean}
+                        states:
+                          type: array
+                          items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}
+                  settings:
+                    type: object
+                    properties:
+                      salutationRequired: {type: boolean}
+                      showPhone: {type: boolean}
+                      phoneRequired: {type: boolean}
+                      showAdditionalAddressLine1: {type: boolean}
+                      additionalAddressLine1Required: {type: boolean}
+                      showAdditionalAddressLine2: {type: boolean}
+                      additionalAddressLine2Required: {type: boolean}
+                  attributes:
+                    type: object
+                    required: [billingAddress, shippingAddress]
+                    properties:
+                      billingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+                      shippingAddress: {$ref: '#/components/schemas/OrderAddressAttributeFields'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/mail-templates:
+    get:
+      tags: [orders]
+      operationId: orders.mail_templates
+      summary: Mail templates for orders
+      description: >-
+        Needs the privilege order/read. The default template (sORDERDOCUMENTS, first) and all templates of the mail
+        types document (4: document_<key> and templates of the operator or of plugins under any name) and order or
+        payment state (3: sORDERSTATEMAIL<id>), as offered by the Ext JS order module, and, unlike that module, the
+        templates created in the mail module (1: user); labels in the language of the user. System templates (2) are
+        not offered and are rejected as template.
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label]
+                      properties:
+                        name: {type: string}
+                        label: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}:
+    get:
+      tags: [orders]
+      operationId: orders.detail
+      summary: An order with its details, addresses and free text fields
+      description: >-
+        Needs the privilege order/read. The details of the tab "Overview" of the Ext JS backend. The IP address is
+        shortened as there (IPv4 without the last part, IPv6 to the first 48 bits). Only orders of the list (404 for
+        orders with status -1).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [orders]
+      operationId: orders.update
+      summary: Change an order
+      description: >-
+        Needs the privilege order/update. Only the fields sent are changed. "changed" (value of the last read) is
+        required; if the order was saved in the meantime the answer is 409 (code "changed") unless "force" is true.
+        New shipping costs recalculate the order totals like the Ext JS backend. With proportional tax calculation the
+        tax rate of the shipping costs cannot be changed (422, code "readOnly"). Shop, payment and dispatch method
+        (also inactive ones) and the addresses (C3b4) do not change the totals. An address is always sent whole;
+        fields left out are emptied. 422 with code "missing" if the order has no such address.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              additionalProperties: false
+              properties:
+                changed: {type: [string, 'null'], description: 'value of the last read'}
+                force: {type: boolean, description: 'save even if the order was changed in the meantime'}
+                clearedDate: {type: [string, 'null'], format: date, description: 'paid on'}
+                trackingCode: {type: [string, 'null'], maxLength: 255}
+                invoiceShipping: {type: number, minimum: 0, maximum: 1000000}
+                invoiceShippingNet: {type: number, minimum: 0, maximum: 1000000}
+                invoiceShippingTaxRate: {type: number, minimum: 0, maximum: 100}
+                comment: {type: [string, 'null'], maxLength: 65535}
+                customerComment: {type: [string, 'null'], maxLength: 65535}
+                internalComment: {type: [string, 'null'], maxLength: 65535}
+                attributes: {type: object, description: 'free text fields of s_order_attributes (GET /v1/attributes/s_order_attributes)'}
+                shopId: {type: integer}
+                paymentId: {type: integer}
+                dispatchId: {type: integer}
+                billingAddress: {$ref: '#/components/schemas/OrderAddressInput'}
+                shippingAddress:
+                  allOf:
+                    - {$ref: '#/components/schemas/OrderAddressInput'}
+                  description: 'without vatId (422, code "unknown")'
+      responses:
+        '200':
+          description: The saved order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [orders]
+      operationId: orders.delete
+      summary: Delete an order
+      description: >-
+        Needs the privilege order/delete. Deletes through Doctrine like the Ext JS backend: positions, addresses,
+        delivery notes and history go with the order, the stock of the positions is booked back. Unlike there, the
+        PDF files of the delivery notes are deleted too. An order with any other document (invoice, credit note,
+        cancellation or a custom type) is kept for the accounting retention rules (GoBD): 409 with code
+        accounting_documents and the document numbers in documents. Only orders of the list (404 for orders with
+        status -1).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/history:
+    get:
+      tags: [orders]
+      operationId: orders.history
+      summary: Status history of an order
+      description: >-
+        Needs the privilege order/read. Changes of order and payment status, newest first, with the backend user who
+        made them (null for changes without user, e.g. by the shop or a plugin).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderHistoryEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/mail:
+    get:
+      tags: [orders]
+      operationId: orders.mail_draft
+      summary: Draft of a mail for an order
+      description: >-
+        Needs the privilege order/update. Fills a template (query parameter "template", default sORDERDOCUMENTS) for
+        the order through sOrder::createStatusMail, as the mail window of the Ext JS backend. 400 for a template
+        outside the list of GET /v1/orders/mail-templates, 404 if no mail can be created from it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: template, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderMailDraft'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.mail_send
+      summary: Send a mail for an order
+      description: >-
+        Needs the privilege order/update. Recipient and sender come from the template (the customer of the order and
+        the sender of the shop). Subject and body as edited; "attachments" are ids of documents of this order (at
+        most 20). Runs the filter Shopware_Controllers_Order_SendMail_Prepare and sends through sOrder::sendStatusMail
+        (blind copy to the address of the setting orderstatemailack, if set).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject]
+              additionalProperties: false
+              properties:
+                template: {type: string, default: sORDERDOCUMENTS}
+                subject: {type: string, maxLength: 255, description: 'one line'}
+                isHtml: {type: boolean, default: false}
+                bodyText: {type: string, description: 'required unless isHtml; with isHtml sent as plain text alternative'}
+                bodyHtml: {type: string, description: 'required with isHtml'}
+                attachments:
+                  type: array
+                  maxItems: 20
+                  items: {type: integer}
+      responses:
+        '204': {description: Sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions:
+    get:
+      tags: [orders]
+      operationId: orders.positions
+      summary: Positions of an order
+      description: Needs the privilege order/read. In the order they were added, with the values of their free text fields.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Positions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderPosition'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.positions.create
+      summary: Add a position
+      description: >-
+        Needs the privilege order/update. Saved through the model of the position like the Ext JS backend: the stock
+        of the product is reduced, the totals of the order are recalculated. Tax rate from the tax rule of the shop
+        for the shipping address; EAN, unit and pack unit from the product with this number, in the language of the
+        order. The price is saved as sent (the product search gives the price for the quantity). 409 with code
+        "changed" if the order was changed since "changed" was read, unless "force" is true.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/OrderPositionInput'}
+                - {type: object, required: [changed, articleNumber, articleName, quantity, price, taxId]}
+      responses:
+        '200':
+          description: New state with the id of the new position
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/OrderPositionsResult'}
+                  - {type: object, required: [id], properties: {id: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions/{positionId}:
+    put:
+      tags: [orders]
+      operationId: orders.positions.update
+      summary: Change a position
+      description: >-
+        Needs the privilege order/update. Only the fields sent; 404 if the position does not belong to the order.
+        Stock and totals as when adding.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: positionId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/OrderPositionInput'}
+                - {type: object, required: [changed]}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPositionsResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/positions/delete:
+    post:
+      tags: [orders]
+      operationId: orders.positions.delete
+      summary: Delete positions
+      description: >-
+        Needs the privilege order/update. At most 100 positions, all of this order (else 422, field "ids", code
+        "option"). The stock of the products is booked back, the totals are recalculated.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, ids]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: New state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPositionsResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/product-search:
+    get:
+      tags: [orders]
+      operationId: orders.product_search
+      summary: Search products for a new position
+      description: >-
+        Needs the privilege order/update. Variants whose number, product name or manufacturer contains the search
+        term; an exact number first. Price for the customer group of the customer (else EK) and the quantity, gross
+        if the customer group shows gross prices; tax rate from the tax rule of the shop for the shipping address.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: search, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 100}}
+        - {name: quantity, in: query, schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Variants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [variantId, articleId, number, name, supplier, active, inStock, taxId, taxRate, price]
+                      properties:
+                        variantId: {type: integer}
+                        articleId: {type: integer}
+                        number: {type: string}
+                        name: {type: string, description: 'with additional text or configurator options'}
+                        supplier: {type: [string, 'null']}
+                        active: {type: boolean}
+                        inStock: {type: integer}
+                        taxId: {type: integer}
+                        taxRate: {type: number}
+                        price: {type: [number, 'null'], description: 'null without a price for the group and EK'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents:
+    get:
+      tags: [orders]
+      operationId: orders.documents
+      summary: Documents of an order
+      description: >-
+        Needs the privilege order/read. Newest first; type names in the language of the user; "accounting" marks the
+        documents that are kept (all but delivery notes).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderDocument'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.documents.create
+      summary: Create a document
+      description: >-
+        Needs the privilege order/update. Created by the document component of the core with the options of the Ext JS
+        order module (events Shopware_Models_Order_Document_Filter_Config and Shopware_Components_Document_* as
+        before). 409 if the order has a document of this type already: always for accounting documents (code
+        "accounting_document_exists"; they are kept as created, GoBD), for delivery notes unless "overwrite" is true
+        (code "document_exists"); "documents" lists their numbers.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderDocumentInput'}
+      responses:
+        '201':
+          description: Created; the new document and all documents of the order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [document, items]
+                properties:
+                  document: {$ref: '#/components/schemas/OrderDocument'}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderDocument'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/numbers:
+    get:
+      tags: [orders]
+      operationId: orders.documents.numbers
+      summary: Numbers for the document form of an order
+      description: >-
+        Needs the privilege order/read. Per document type "nextNumber": the number the next document gets from its
+        number range (s_order_number, as the document component of the core assigns it), only read: nothing is
+        reserved, so a document created meanwhile can take it. "kept": the order has such a document already and a
+        delivery note created again keeps its number. Null for a cancellation without number of its own (it takes the
+        number of the cancelled invoice unless the e-invoice is enabled for the shop of the order). "invoices": the
+        invoices of the order, newest first, the choice for "invoiceNumber" of a credit note or cancellation.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Numbers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [types, invoices]
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, nextNumber, kept]
+                      properties:
+                        id: {type: integer}
+                        nextNumber: {type: [string, 'null']}
+                        kept: {type: boolean}
+                  invoices:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, date]
+                      properties:
+                        id: {type: integer}
+                        number: {type: string}
+                        date: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/document-options:
+    get:
+      tags: [orders]
+      operationId: orders.document_options
+      summary: Choices of the document form
+      description: >-
+        Needs the privilege order/read. Document types (names in the language of the user, "accounting" for all but
+        delivery notes) and individual vouchers with free codes, as the stores of the Ext JS order module.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [types, vouchers]
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, key, name, accounting]
+                      properties:
+                        id: {type: integer}
+                        key: {type: string}
+                        name: {type: string}
+                        accounting: {type: boolean}
+                  vouchers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, description, code, value, percental, minimumCharge]
+                      properties:
+                        id: {type: integer}
+                        description: {type: string}
+                        code: {type: string}
+                        value: {type: number}
+                        percental: {type: boolean}
+                        minimumCharge: {type: number}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/preview:
+    get:
+      tags: [orders]
+      operationId: orders.documents.preview
+      summary: Preview of a document
+      description: >-
+        Needs the privilege order/update, as creating. The options of OrderDocumentInput as query parameters, without
+        voucherId and overwrite. Rendered by the document component of the core as a preview: nothing is saved, no
+        number is taken.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: typeId, in: query, required: true, schema: {type: integer}}
+        - {name: taxFree, in: query, required: false, schema: {type: boolean}}
+        - {name: invoiceNumber, in: query, required: false, schema: {type: string, maxLength: 30}}
+        - {name: displayDate, in: query, required: false, schema: {type: string, format: date}}
+        - {name: deliveryDate, in: query, required: false, schema: {type: string, format: date}}
+        - {name: comment, in: query, required: false, schema: {type: string, maxLength: 5000}}
+      responses:
+        '200':
+          description: PDF, inline
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/file:
+    get:
+      tags: [orders]
+      operationId: orders.documents.file
+      summary: PDF file of a document
+      description: >-
+        Needs the privilege order/read. Inline, with download=1 as attachment. File name: the document number, filtered
+        by Shopware_Controllers_Order_OpenPdf_FilterName as in the Ext JS backend. 404 if the document does not belong
+        to the order or its file is missing.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: download, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}:
+    delete:
+      tags: [orders]
+      operationId: orders.documents.delete
+      summary: Delete a delivery note
+      description: >-
+        Needs the privilege order/deleteDocument. Deletes a delivery note and its file. Accounting documents (all other
+        types) are kept: 409 with code "accounting_document" (GoBD). The Ext JS backend deleted every type.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/withdrawals:
+    get:
+      tags: [orders]
+      operationId: orders.withdrawals
+      summary: Withdrawals of an order
+      description: >-
+        Needs the privilege order/read. Declarations received through the withdrawal function of the storefront
+        (section 356a BGB) that match this order, newest first. Declarations that match no order are not listed here;
+        the shop gets them by email (template sNUEVO5WITHDRAWALSHOP).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Withdrawals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderWithdrawal'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/status:
+    put:
+      tags: [orders]
+      operationId: orders.status
+      summary: Change order and payment status
+      description: >-
+        Needs the privilege order/update. "changed" as for PUT /v1/orders/{id}. Through Doctrine, so the status history
+        records the backend user. The answer has the draft of the status mail for the new order status (or, if only the
+        payment status changed, for the new payment status), as in the Ext JS backend; null if the shop has no template
+        for it. "mailError" is true if the template could not be filled; the status is saved anyway. Status -1
+        (cancelled) cannot be set here.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed]
+              additionalProperties: false
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                orderStatusId: {type: integer}
+                paymentStatusId: {type: integer}
+      responses:
+        '200':
+          description: New status and mail draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed, orderStatus, paymentStatus, mail, mailError]
+                properties:
+                  changed: {type: [string, 'null']}
+                  orderStatus: {$ref: '#/components/schemas/IdName'}
+                  paymentStatus: {$ref: '#/components/schemas/IdName'}
+                  mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
+                  mailError: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/batch:
+    post:
+      tags: [orders]
+      operationId: orders.batch
+      summary: Batch processing of orders
+      description: >-
+        Needs the privilege order/update. As the batch window of the Ext JS order module: per order the order and/or
+        payment status, a document of one type and the draft of a mail, in this order. At most 50 orders per request;
+        each order is processed on its own and has its result in "items" (an error of one order does not stop the
+        others). An existing document of the type is kept and named in "documentSkipped": accounting documents always
+        ("accounting_document_exists", GoBD), delivery notes unless document.overwrite ("document_exists"). A
+        cancellation takes the number of the newest invoice of the order, else the order fails with code
+        "invoice_missing". mail: draft of the status mail if a status changed, else of the template document_<key> of
+        the document type, else of sORDERDOCUMENTS; send it with POST /v1/orders/{id}/mail. attachDocument: the
+        newest document of the type in "attachments". 400 if nothing is to be done.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [orderIds]
+              properties:
+                orderIds: {type: array, minItems: 1, maxItems: 50, items: {type: integer, minimum: 1}}
+                orderStatusId: {type: [integer, 'null']}
+                paymentStatusId: {type: [integer, 'null']}
+                document:
+                  type: [object, 'null']
+                  additionalProperties: false
+                  required: [typeId]
+                  properties:
+                    typeId: {type: integer}
+                    overwrite: {type: boolean, description: 'Create delivery notes again; never accounting documents.'}
+                mail: {type: boolean}
+                attachDocument: {type: boolean}
+      responses:
+        '200':
+          description: One result per order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderBatchResult'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/documents/merged:
+    get:
+      tags: [orders]
+      operationId: orders.documents.merged
+      summary: One PDF of the documents of one type of several orders
+      description: >-
+        Needs the privilege order/read. As the merged document of the batch window of the Ext JS order module: the
+        documents of the type of the given orders, in the order of the ids. 404 if none of the orders has such a
+        document.
+      parameters:
+        - {name: orderIds, in: query, required: true, description: 'Comma-separated, at most 200', schema: {type: string, pattern: '^[1-9][0-9]{0,9}(,[1-9][0-9]{0,9})*$'}}
+        - {name: typeId, in: query, required: true, schema: {type: integer}}
+        - {name: download, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled:
+    get:
+      tags: [orders]
+      operationId: orders.cancelled
+      summary: Cancelled orders as a list
+      description: >-
+        Needs the privilege canceledorder/read. Orders with status -1 that were not completed in the checkout, as the
+        tab "Orders" of the module for cancelled orders of the Ext JS backend. Columns: id, orderTime, invoiceAmount,
+        paymentId, payment, shopId, customerId, email, lastname, firstname, company (search in payment, e-mail and the
+        names). Name and company come from the default billing address of the customer account.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of cancelled orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CancelledOrder'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/schema:
+    get:
+      tags: [orders]
+      operationId: orders.cancelled.schema
+      summary: Columns of the list of cancelled orders for sorting, filtering and search
+      description: Needs the privilege canceledorder/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/cancelled/{id}/convert:
+    post:
+      tags: [orders]
+      operationId: orders.cancelled.convert
+      summary: Convert a cancelled order into an order
+      description: >-
+        Needs the privileges order/update and canceledorder/read. As convertOrder of the Ext JS backend: next number
+        of the order number range, status 1 ("in progress"), billing and shipping address from the customer account
+        if the order has none. refreshInStock takes the quantities from the stock. 404 if the order is not cancelled
+        (any more). 409 with code "customer_missing" without customer account, billing address or country; 409 with
+        code "not_enough_stock" and "numbers" if a product on sale would drop below zero.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                refreshInStock: {type: boolean}
+      responses:
+        '200':
+          description: The order with its new number
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, number]
+                properties:
+                  id: {type: integer}
+                  number: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/e-invoice:
+    get:
+      tags: [orders]
+      operationId: orders.documents.e_invoice
+      summary: Status of the e-invoice of a document
+      description: >-
+        Needs the privilege order/read. E-invoices (XRechnung 3.0 or EN 16931, CII syntax) are created with the PDF of
+        invoices, credit notes and cancellation invoices if the setting nuevo5EInvoiceActive is enabled (Roadmap R3).
+        "status" is "created" or "failed"; "messages" lists the reasons (German) why it could not be created, e.g.
+        missing settings, or why the ZUGFeRD PDF could not be created. "pdf" is "zugferd" if the XML is embedded in
+        the PDF of the document (setting nuevo5EInvoiceZugferdPdf), "failed" if that failed (the PDF stays without
+        XML), otherwise empty. 404 if the document does not belong to the order or has no e-invoice.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, format, number, messages, downloadable, pdf]
+                properties:
+                  status: {type: string, enum: [created, failed]}
+                  format: {type: string, description: 'xrechnung or en16931; empty after a technical error'}
+                  number: {type: string}
+                  messages: {type: array, items: {type: string}}
+                  downloadable: {type: boolean}
+                  pdf: {type: string, enum: ['', zugferd, failed]}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/{documentId}/e-invoice/xml:
+    get:
+      tags: [orders]
+      operationId: orders.documents.e_invoice_xml
+      summary: XML file of the e-invoice of a document
+      description: Needs the privilege order/read. 404 if there is no e-invoice or it could not be created.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: documentId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: E-invoice (CII XML)
+          content:
+            application/xml:
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    OrderListItem:
+      type: object
+      required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        orderTime: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, time of the shop'}
+        invoiceAmount: {type: number}
+        currency: {type: string, example: EUR}
+        transactionId: {type: [string, 'null']}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        dispatch: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        customer:
+          type: object
+          required: [id, deleted, number, email, company, firstname, lastname]
+          properties:
+            id: {type: integer}
+            deleted: {type: boolean, description: 'the customer account no longer exists'}
+            number: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            company: {type: [string, 'null']}
+            firstname: {type: string}
+            lastname: {type: string}
+        orderStatus: {$ref: '#/components/schemas/IdName'}
+        paymentStatus: {$ref: '#/components/schemas/IdName'}
+        comment: {type: [string, 'null']}
+        customerComment: {type: [string, 'null']}
+        internalComment: {type: [string, 'null']}
+        changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, for PUT /v1/orders/{id}/status'}
+    OrderPosition:
+      type: object
+      required: [id, articleId, variantId, number, name, quantity, price, total, taxId, taxRate, mode, status, inStock, attributes]
+      properties:
+        id: {type: integer}
+        articleId: {type: [integer, 'null']}
+        variantId: {type: [integer, 'null']}
+        number: {type: string}
+        name: {type: string}
+        quantity: {type: integer}
+        price: {type: number}
+        total: {type: number, description: 'price times quantity'}
+        taxId: {type: [integer, 'null']}
+        taxRate: {type: number}
+        mode: {type: integer, description: '0 product, 1 premium, 2 voucher, 3 discount, 4 payment surcharge or discount'}
+        status: {$ref: '#/components/schemas/IdName'}
+        inStock: {type: [integer, 'null'], description: 'current stock of the variant, null if it no longer exists'}
+        attributes: {type: object, description: 'values of the free text fields of s_order_details_attributes, by name'}
+    OrderPositionInput:
+      type: object
+      properties:
+        changed: {type: [string, 'null'], description: 'value of the last read of the order'}
+        force: {type: boolean}
+        articleNumber: {type: string, maxLength: 255, description: 'a number without product makes a free position'}
+        articleName: {type: string, maxLength: 255}
+        quantity: {type: integer, minimum: 0, maximum: 1000000}
+        price: {type: number, minimum: -1000000, maximum: 1000000}
+        taxId: {type: integer}
+        statusId: {type: integer, description: 'default 0 when adding'}
+        attributes: {type: object, description: 'free text fields (GET /v1/orders/position-options)'}
+    OrderPositionsResult:
+      type: object
+      required: [items, order]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/OrderPosition'}
+        order:
+          type: object
+          required: [changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet]
+          properties:
+            changed: {type: [string, 'null']}
+            invoiceAmount: {type: number}
+            invoiceAmountNet: {type: number}
+            invoiceShipping: {type: number}
+            invoiceShippingNet: {type: number}
+    OrderDocument:
+      type: object
+      required: [id, date, type, number, amount, accounting]
+      properties:
+        id: {type: integer}
+        date: {type: string, format: date}
+        type:
+          type: object
+          required: [id, key, name]
+          properties:
+            id: {type: integer}
+            key: {type: [string, 'null'], description: 'key of the document type (invoice, delivery_note, credit, cancellation or a custom key); null if the type was deleted'}
+            name: {type: string}
+        number: {type: string}
+        amount: {type: number}
+        accounting:
+          type: boolean
+          description: Accounting document (everything but delivery notes); kept as created, not deleted (GoBD).
+    OrderDocumentInput:
+      type: object
+      required: [typeId]
+      additionalProperties: false
+      properties:
+        typeId: {type: integer, description: 'id from GET /v1/orders/document-options'}
+        taxFree: {type: boolean, default: false, description: 'net document ("netto" of the core)'}
+        invoiceNumber: {type: string, maxLength: 30, description: 'reference of a credit note (optional) or cancellation (default the newest invoice of the order): number of an invoice of this order, otherwise 422 with code option; a cancellation without number range of its own takes it as number. Other types refuse it (422, code readOnly): the number of a document always comes from its number range'}
+        displayDate: {type: string, format: date, description: 'date printed on the document, default today'}
+        deliveryDate: {type: string, format: date}
+        comment: {type: string, maxLength: 5000, description: 'plain text; printed with line breaks, without markup'}
+        voucherId: {type: integer, description: 'individual voucher printed on the document (a code is assigned to the customer)'}
+        overwrite: {type: boolean, default: false, description: 'create a delivery note again over the existing one'}
+    OrderWithdrawal:
+      type: object
+      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt]
+      properties:
+        id: {type: integer}
+        receivedAt: {type: string, description: 'YYYY-MM-DD HH:MM:SS, time of receipt'}
+        name: {type: string}
+        email: {type: string, description: Address given for the acknowledgement of receipt}
+        orderNumber: {type: string, description: As entered by the consumer}
+        scope: {type: string, description: 'Part of the contract withdrawn, free text; empty if none was given'}
+        positions:
+          type: array
+          description: Positions chosen in the customer account; empty if none were chosen
+          items:
+            type: object
+            required: [id, number, name, quantity]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              quantity: {type: integer}
+        receiptSentAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the acknowledgement could not be sent'}
+    OrderDetail:
+      type: object
+      required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        orderTime: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS'}
+        changed: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS, send back when changing'}
+        invoiceAmount: {type: number}
+        invoiceAmountNet: {type: number}
+        invoiceShipping: {type: number}
+        invoiceShippingNet: {type: number}
+        invoiceShippingTaxRate: {type: [number, 'null']}
+        proportionalTaxCalculation: {type: boolean}
+        currency: {type: string}
+        currencyFactor: {type: number}
+        net: {type: boolean}
+        taxFree: {type: boolean}
+        transactionId: {type: [string, 'null']}
+        clearedDate: {type: [string, 'null'], format: date, description: 'paid on'}
+        trackingCode: {type: string}
+        comment: {type: string}
+        customerComment: {type: string}
+        internalComment: {type: string}
+        referer: {type: [string, 'null']}
+        remoteAddress: {type: [string, 'null'], description: 'shortened'}
+        deviceType: {type: [string, 'null']}
+        partnerId: {type: [string, 'null']}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        languageShop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        dispatch: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        orderStatus: {$ref: '#/components/schemas/IdName'}
+        paymentStatus: {$ref: '#/components/schemas/IdName'}
+        customer:
+          type: object
+          required: [id, deleted, number, email, customerGroup]
+          properties:
+            id: {type: integer}
+            deleted: {type: boolean}
+            number: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            customerGroup:
+              oneOf:
+                - type: object
+                  required: [key, name]
+                  properties:
+                    key: {type: string}
+                    name: {type: string}
+                - {type: 'null'}
+        billingAddress: {oneOf: [{$ref: '#/components/schemas/OrderAddress'}, {type: 'null'}]}
+        shippingAddress: {oneOf: [{$ref: '#/components/schemas/OrderAddress'}, {type: 'null'}]}
+        attributes: {type: object, description: 'values of the free text fields, by name'}
+    OrderAddress:
+      type: object
+      required: [company, department, salutation, title, firstname, lastname, street, additionalAddressLine1, additionalAddressLine2, zipcode, city, state, stateId, country, countryId, phone, vatId, attributes]
+      properties:
+        company: {type: [string, 'null']}
+        department: {type: [string, 'null']}
+        salutation: {type: [string, 'null']}
+        title: {type: [string, 'null']}
+        firstname: {type: string}
+        lastname: {type: string}
+        street: {type: string}
+        additionalAddressLine1: {type: [string, 'null']}
+        additionalAddressLine2: {type: [string, 'null']}
+        zipcode: {type: string}
+        city: {type: string}
+        state: {type: [string, 'null']}
+        country: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        vatId: {type: [string, 'null'], description: 'only in the billing address'}
+        stateId: {type: [integer, 'null']}
+        countryId: {type: [integer, 'null']}
+        attributes: {type: object, description: 'free text fields of s_order_billingaddress_attributes or s_order_shippingaddress_attributes'}
+    OrderAddressInput:
+      type: object
+      required: [firstname, lastname, street, zipcode, city, countryId]
+      properties:
+        salutation: {type: string}
+        title: {type: string, maxLength: 100}
+        company: {type: string, maxLength: 255}
+        department: {type: string, maxLength: 35}
+        vatId: {type: string, maxLength: 50, description: 'billing address only'}
+        firstname: {type: string, maxLength: 50}
+        lastname: {type: string, maxLength: 60}
+        street: {type: string, maxLength: 255}
+        additionalAddressLine1: {type: string, maxLength: 255}
+        additionalAddressLine2: {type: string, maxLength: 255}
+        zipcode: {type: string, maxLength: 50}
+        city: {type: string, maxLength: 70}
+        countryId: {type: integer}
+        stateId: {type: [integer, 'null']}
+        phone: {type: string, maxLength: 40}
+        attributes: {type: object, description: 'free text fields of the address (GET /v1/orders/form-options)'}
+    OrderAddressAttributeFields:
+      type: object
+      required: [fields, unsupported]
+      properties:
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/AttributeField'}
+        unsupported:
+          type: array
+          items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+    OrderHistoryEntry:
+      type: object
+      required: [id, date, user, previousOrderStatus, orderStatus, previousPaymentStatus, paymentStatus, comment]
+      properties:
+        id: {type: integer}
+        date: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS'}
+        user: {type: [string, 'null'], description: 'name of the backend user'}
+        previousOrderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        orderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        previousPaymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        comment: {type: [string, 'null']}
+    OrderBatchResult:
+      type: object
+      required: [id, number, ok, orderStatus, paymentStatus, document, documentSkipped, mail, mailError, attachments, error]
+      properties:
+        id: {type: integer}
+        number: {type: [string, 'null'], description: 'null if the order is unknown'}
+        ok: {type: boolean}
+        orderStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        paymentStatus: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        document:
+          oneOf:
+            - {type: object, required: [id, number], properties: {id: {type: integer}, number: {type: string}}}
+            - {type: 'null'}
+        documentSkipped: {type: [string, 'null'], enum: [accounting_document_exists, document_exists, null]}
+        mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
+        mailError: {type: boolean}
+        attachments: {type: array, items: {type: integer}}
+        error:
+          oneOf:
+            - type: object
+              required: [status, code, detail]
+              properties:
+                status: {type: integer}
+                code: {type: [string, 'null']}
+                detail: {type: [string, 'null']}
+            - {type: 'null'}
+    CancelledOrder:
+      type: object
+      required: [id, orderTime, invoiceAmount, currency, payment, shop, customer, positions]
+      properties:
+        id: {type: integer}
+        orderTime: {type: [string, 'null']}
+        invoiceAmount: {type: number}
+        currency: {type: string}
+        payment: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        shop: {oneOf: [{$ref: '#/components/schemas/IdName'}, {type: 'null'}]}
+        customer:
+          oneOf:
+            - type: object
+              required: [id, email, company, firstname, lastname]
+              properties:
+                id: {type: integer}
+                email: {type: string}
+                company: {type: [string, 'null']}
+                firstname: {type: string}
+                lastname: {type: string}
+            - {type: 'null'}
+        positions: {type: integer}
+    OrderMailDraft:
+      type: object
+      required: [template, to, from, subject, bodyText, bodyHtml, isHtml]
+      properties:
+        template: {type: string}
+        to: {type: string, description: 'recipients, comma separated; not changeable'}
+        from: {type: string, description: 'sender, "Name <address>"; not changeable'}
+        subject: {type: string}
+        bodyText: {type: string}
+        bodyHtml: {type: string}
+        isHtml: {type: boolean}

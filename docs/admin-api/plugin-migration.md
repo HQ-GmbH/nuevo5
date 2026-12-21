@@ -1,0 +1,66 @@
+# Admin-API: Plugin-Migration
+
+Modul `plugin-migration` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/plugin-migration.yaml`](./openapi/plugin-migration.yaml).
+
+Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migrate:check` und `…:apply` (Ablauf: [`docs/handbuch/plugin-anpassen.md`](../handbuch/plugin-anpassen.md)). Gemeinsame Regeln aller Endpunkte:
+
+- Aus, bis es in `config.php` eingeschaltet wird: `'plugin_migration' => ['enabled' => true]`. Sonst antworten alle Endpunkte mit `404`. Nur in einer Testumgebung einschalten.
+- Nur für Administratoren (Rolle mit „Administrator“), angemeldet mit Sitzung; mit Zugangsschlüssel `403`. Die Rechte der Benutzerverwaltung reichen nicht.
+- Fehlt das Paket `nikic/php-parser` (Laufzeit-Abhängigkeit des Kerns, in eigenen Installationen trotzdem möglich), antworten die Endpunkte mit `503`.
+- Jeder Upload gehört dem Benutzer, der ihn hochgeladen hat; andere sehen ihn nicht (`404`). Uploads werden nach 24 Stunden gelöscht, höchstens 10 je Benutzer (`409`).
+- Der hochgeladene Code wird nur gelesen, nie ausgeführt oder eingebunden – erst `activate` führt die angepasste Kopie im Shop aus. Abgelegt wird er unter `var/plugin-migration/jobs/` (einstellbar mit `'plugin_migration' => ['directory' => …]`). Dieses Verzeichnis darf nicht über das Web erreichbar sein: Unter Apache sperrt es die mitgelieferte `.htaccess`; bei nginx muss die Server-Konfiguration `var/` sperren (Beispiel in [`docs/SYSTEMANFORDERUNGEN.md`](../SYSTEMANFORDERUNGEN.md#nginx-var-sperren)), oder das Verzeichnis liegt außerhalb des Web-Verzeichnisses.
+- Plugins ohne erkannte Open-Source-Lizenz: Bericht und Änderungen erst nach Bestätigung der schriftlichen Zustimmung des Herstellers (`409` mit `code` `consent_missing`). Bis dahin enthält der Upload eine Vorlage für die Anfrage an den Hersteller zum Kopieren; versendet wird nichts.
+- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied`, `plugin_exists`, `already_installed`, `not_installed` (`409`), `invalid_archive` (`422`, z. B. Pfade außerhalb des Archivs, Verknüpfungen, zu groß, keine Plugin-Wurzel), `not_installable`, `namespace_required`, `install_failed` (`422`).
+
+## `GET /v1/plugin-migration/jobs` – Uploads auflisten
+
+Eigene Uploads, neueste zuerst, mit `id`, `createdAt`, `expiresAt`, `plugin` (`name`, `label`, `version`), `consentRequired`, `consentGiven`, `outcome` (`works`, `adaptable`, `blocked`; `null` ohne Zustimmung), `applied`, `installed` und `activated`.
+
+## `POST /v1/plugin-migration/jobs` – Plugin hochladen und prüfen
+
+Mit `X-CSRF-Token`. Die ZIP-Datei als `multipart/form-data` im Feld `plugin`. Grenzen wie bei den Befehlen (20.000 Einträge, 64 MB je Datei, 256 MB insgesamt) und das Upload-Limit von PHP (`upload_max_filesize`, `post_max_size`, sonst `413`). Antwort `201` mit dem Upload wie bei `GET …/{id}`.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" -H "Origin: https://shop.example" \
+  -F "plugin=@MeinPlugin.zip" https://shop.example/admin-api/v1/plugin-migration/jobs
+```
+
+## `GET /v1/plugin-migration/jobs/{id}` – Upload mit Bericht
+
+`plugin` (Name, Format, Version, Bezeichnung, Hersteller, Lizenzen, `openSource`), `consentRequired`, `consentGivenAt`, `consentRequest` (Vorlage, nur solange die Zustimmung fehlt), `report` (Bericht wie `nuevo5:plugin:migrate:check --json`; `null` ohne Zustimmung) `applied` (`at`, `changedFiles`, `report` der angepassten Kopie) oder `null` und `installed` (`at`, `name`, `directory` relativ zum Shop, `activatedAt`) oder `null`.
+
+## `DELETE /v1/plugin-migration/jobs/{id}` – Upload löschen
+
+Mit `X-CSRF-Token`. Löscht den Upload mit allen Dateien. Antwort `204`.
+
+## `POST /v1/plugin-migration/jobs/{id}/consent` – Zustimmung des Herstellers bestätigen
+
+Mit `X-CSRF-Token`, Inhalt `{"confirmed": true}`. Die Bestätigung wird mit Zeitpunkt beim Upload vermerkt. Antwort wie bei `GET …/{id}`.
+
+## `GET /v1/plugin-migration/jobs/{id}/changes` – Änderungen ansehen
+
+Die automatischen Umbauten als Vergleich, ohne etwas zu schreiben: `files` mit `file` (Pfad im Plugin), `rules` (Regel-IDs) und `diff` (unified diff).
+
+## `POST /v1/plugin-migration/jobs/{id}/apply` – angepasste Kopie erstellen
+
+Mit `X-CSRF-Token`. Schreibt eine angepasste Kopie im Arbeitsverzeichnis des Uploads, prüft sie erneut und packt sie als ZIP-Datei. Der hochgeladene Stand bleibt unverändert; eine frühere Kopie wird ersetzt – nicht mehr, sobald sie in den Shop kopiert wurde (`409`, `already_installed`; dann das Plugin neu hochladen). Antwort wie bei `GET …/{id}` mit `applied`.
+
+## `GET /v1/plugin-migration/jobs/{id}/download` – angepasstes Plugin herunterladen
+
+Die angepasste Kopie als ZIP-Datei für den Plugin-Manager (`<Plugin>-nuevo5.zip`). Ordner von Plugins im alten Format (`Frontend/`, `Backend/`, `Core/`) bleiben erhalten. Vorher `apply`, sonst `409` mit `code` `not_applied`.
+
+## `POST /v1/plugin-migration/jobs/{id}/install` – in den Testshop kopieren
+
+Mit `X-CSRF-Token`. Kopiert die angepasste Kopie in den Shop und trägt sie im Plugin-Manager ein, installiert sie aber noch nicht. Ziel: Plugins mit `plugin.xml` nach `custom/plugins/<Name>`, Plugins im alten Format nach `engine/Shopware/Plugins/Community/<Frontend|Backend|Core>/<Name>`. Fehlt bei einem Plugin im alten Format dieser Ordner im Archiv, antwortet der Endpunkt mit `422` und `code` `namespace_required`; dann erneut senden mit dem Inhalt `{"namespace": "Frontend"}` (bzw. `Backend`, `Core`; andere Werte `400`).
+
+- Ein vorhandenes Plugin gleichen Namens – als Verzeichnis in einem der Plugin-Verzeichnisse oder im Plugin-Manager eingetragen – wird nie überschrieben oder aktualisiert: `409` mit `plugin_exists`. Dann das Plugin im Plugin-Manager entfernen oder die Kopie herunterladen.
+- Jede Kopie wird nur einmal kopiert (`409`, `already_installed`).
+- Vorher `apply`, sonst `409` mit `not_applied`.
+
+Antwort wie bei `GET …/{id}` mit `installed`. Nur für eine Testumgebung gedacht.
+
+## `POST /v1/plugin-migration/jobs/{id}/activate` – im Testshop installieren und aktivieren
+
+Mit `X-CSRF-Token`. Installiert und aktiviert das kopierte Plugin über den Plugin-Manager. **Dabei läuft der Code des Plugins.** Eine eigene Anfrage nach `install`, weil der Shop ein neues Plugin erst ab der nächsten Anfrage kennt. Vorher `install`, sonst `409` mit `not_installed`; scheitert die Installation, `422` mit `install_failed` und der Meldung des Plugin-Managers (die Dateien bleiben im Shop; im Plugin-Manager prüfen oder entfernen). Antwort wie bei `GET …/{id}` mit `installed.activatedAt`.

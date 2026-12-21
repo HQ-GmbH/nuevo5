@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it, vi } from 'vitest';
-import { addressBody, addressState, attributeFormFields, axisTicks, bankDataState, changedFields, countCustomerFilters, editState, emptyFilters, formatDate, formatMoney, formatMonth, formatTick, generatePassword, isShopUrl, openShopAsCustomer, operatorFilters, paymentChanges, splitErrors } from '../src/customers';
-import type { CustomerDetail } from '../src/api/types';
+import { addressBody, addressState, attributeFormFields, axisTicks, bankDataState, changedFields, countCustomerFilters, editState, emptyFilters, formatDate, formatMoney, formatMonth, formatTick, generatePassword, isShopUrl, openShopAsCustomer, operatorFilters, paymentChanges, splitErrors } from '../src/features/customers/customers';
+import type { CustomerDetail } from '../src/api/types/customers';
 
 describe('formatDate', () => {
   it('shows the date of the value, not of UTC', () => {

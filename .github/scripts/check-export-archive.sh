@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the release archive (git archive, .gitattributes export-ignore): the top-level build/
 # folder stays out, while nested build/ folders that are source code (e.g. admin-app/build/) stay in,
-# and every script composer.json runs is included.
+# every script composer.json runs is included, and so are the files of the Admin API modules and the open
+# change notices (changelog.d/).
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
@@ -35,7 +36,21 @@ while IFS= read -r script; do
     fi
 done < <(grep -oE '"\./[^" ]+\.sh' composer.json | sed 's#^"\./##' | sort -u)
 
+# Admin API: the service file and the guide page of every module; change notices not yet in CHANGELOG.md.
+while IFS= read -r file; do
+    if ! grep -qxF "${file}" "$list"; then
+        echo "::error::${file} is missing from the release archive; check the export-ignore rules in .gitattributes."
+        failed=1
+    fi
+done < <(git ls-files 'engine/Shopware/Components/DependencyInjection/admin-api/*.xml' 'docs/admin-api/*.md' 'changelog.d/*.md' | grep -vxF 'changelog.d/README.md')
+
+# Tools that work on files outside of the archive, and descriptions for the development.
+if grep -qE '^(tools/(admin-api|changelog)|docs/backend)/.' "$list"; then
+    echo "::error::tools/admin-api/, tools/changelog/ and docs/backend/ must not be part of the release archive."
+    failed=1
+fi
+
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi
-echo "Release archive: build/ folders as expected."
+echo "Release archive: contents as expected."

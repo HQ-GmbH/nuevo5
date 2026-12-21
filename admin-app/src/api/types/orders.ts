@@ -1,0 +1,235 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import type { AttributeField, FieldValue } from './common';
+import type { AddressFormOptions } from './customers';
+
+// Orders (C3b1)
+
+/** Row of the order list (GET /v1/orders). */
+export interface OrderListItem {
+  id: number;
+  number: string;
+  orderTime: string | null;
+  invoiceAmount: number;
+  currency: string;
+  transactionId: string | null;
+  payment: { id: number; name: string } | null;
+  dispatch: { id: number; name: string } | null;
+  shop: { id: number; name: string } | null;
+  /** Empty texts are null; name and company from the billing address of the order. */
+  customer: { id: number; deleted: boolean; number: string | null; email: string | null; company: string | null; firstname: string; lastname: string };
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  comment: string | null;
+  customerComment: string | null;
+  internalComment: string | null;
+  /** For PUT /v1/orders/{id}/status (C3b3). */
+  changed: string | null;
+}
+
+/** Choices of the filter panel (GET /v1/orders/filter-options). */
+export interface OrderFilterOptions {
+  orderStates: Array<{ id: number; name: string }>;
+  paymentStates: Array<{ id: number; name: string }>;
+  payments: Array<{ id: number; name: string; active: boolean }>;
+  dispatches: Array<{ id: number; name: string; active: boolean }>;
+  shops: Array<{ id: number; name: string }>;
+  countries: Array<{ id: number; name: string }>;
+  customerGroups: Array<{ key: string; name: string }>;
+  suppliers: Array<{ id: number; name: string }>;
+  partners: Array<{ id: string; name: string }>;
+}
+
+/** Position of an order (GET /v1/orders/{id}/positions). */
+export interface OrderPosition {
+  id: number;
+  articleId: number | null;
+  variantId: number | null;
+  number: string;
+  name: string;
+  quantity: number;
+  price: number;
+  total: number;
+  taxId: number | null;
+  taxRate: number;
+  mode: number;
+  status: { id: number; name: string };
+  inStock: number | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** Answer of GET /v1/orders/position-options (C3b5). */
+export interface OrderPositionOptions {
+  statuses: Array<{ id: number; name: string }>;
+  taxes: Array<{ id: number; name: string; rate: number }>;
+  attributes: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+}
+
+/** Variant of GET /v1/orders/{id}/product-search (C3b5). */
+export interface OrderProduct {
+  variantId: number;
+  articleId: number;
+  number: string;
+  name: string;
+  supplier: string | null;
+  active: boolean;
+  inStock: number;
+  taxId: number;
+  taxRate: number;
+  price: number | null;
+}
+
+/** Answer of adding, changing and deleting positions (C3b5). */
+export interface OrderPositionsResult {
+  items: OrderPosition[];
+  order: { changed: string | null; invoiceAmount: number; invoiceAmountNet: number; invoiceShipping: number; invoiceShippingNet: number };
+  id?: number;
+}
+
+/** Document of an order (GET /v1/orders/{id}/documents). */
+export interface OrderDocument {
+  id: number;
+  date: string;
+  /** key: invoice, delivery_note, credit, cancellation or a custom key; null if the type was deleted. */
+  type: { id: number; key: string | null; name: string };
+  number: string;
+  amount: number;
+  /** Accounting document (all but delivery notes): kept as created, never deleted (C3b6). */
+  accounting: boolean;
+}
+
+/** Answer of GET /v1/orders/document-options (C3b6). */
+export interface OrderDocumentOptions {
+  types: Array<{ id: number; key: string; name: string; accounting: boolean }>;
+  vouchers: Array<{ id: number; description: string; code: string; value: number; percental: boolean; minimumCharge: number }>;
+}
+
+/** Address of an order (billing or shipping), as stored with the order. */
+export interface OrderAddress {
+  company: string | null;
+  department: string | null;
+  salutation: string | null;
+  title: string | null;
+  firstname: string;
+  lastname: string;
+  street: string;
+  additionalAddressLine1: string | null;
+  additionalAddressLine2: string | null;
+  zipcode: string;
+  city: string;
+  state: string | null;
+  country: string | null;
+  phone: string | null;
+  vatId: string | null;
+  /** Since C3b4. */
+  countryId: number | null;
+  stateId: number | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** GET /v1/orders/form-options (C3b4). */
+export interface OrderFormOptions extends AddressFormOptions {
+  attributes: {
+    billingAddress: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+    shippingAddress: { fields: AttributeField[]; unsupported: Array<{ name: string; label: string; reason: string }> };
+  };
+}
+
+/** An order (GET /v1/orders/{id}, C3b2). */
+export interface OrderDetail {
+  id: number;
+  number: string;
+  orderTime: string | null;
+  changed: string | null;
+  invoiceAmount: number;
+  invoiceAmountNet: number;
+  invoiceShipping: number;
+  invoiceShippingNet: number;
+  invoiceShippingTaxRate: number | null;
+  proportionalTaxCalculation: boolean;
+  currency: string;
+  currencyFactor: number;
+  net: boolean;
+  taxFree: boolean;
+  transactionId: string | null;
+  clearedDate: string | null;
+  trackingCode: string;
+  comment: string;
+  customerComment: string;
+  internalComment: string;
+  referer: string | null;
+  remoteAddress: string | null;
+  deviceType: string | null;
+  partnerId: string | null;
+  shop: { id: number; name: string } | null;
+  languageShop: { id: number; name: string } | null;
+  payment: { id: number; name: string } | null;
+  dispatch: { id: number; name: string } | null;
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  customer: { id: number; deleted: boolean; number: string | null; email: string | null; customerGroup: { key: string; name: string } | null };
+  billingAddress: OrderAddress | null;
+  shippingAddress: OrderAddress | null;
+  attributes: Record<string, FieldValue>;
+}
+
+/** Change of order or payment status (GET /v1/orders/{id}/history). */
+export interface OrderHistoryEntry {
+  id: number;
+  date: string | null;
+  user: string | null;
+  previousOrderStatus: { id: number; name: string } | null;
+  orderStatus: { id: number; name: string } | null;
+  previousPaymentStatus: { id: number; name: string } | null;
+  paymentStatus: { id: number; name: string } | null;
+  comment: string | null;
+}
+
+/** Draft of a mail for an order (GET /v1/orders/{id}/mail, C3b3). */
+export interface OrderMailDraft {
+  template: string;
+  to: string;
+  from: string;
+  subject: string;
+  bodyText: string;
+  bodyHtml: string;
+  isHtml: boolean;
+}
+
+/** Answer of PUT /v1/orders/{id}/status (C3b3). */
+export interface OrderStatusResult {
+  changed: string | null;
+  orderStatus: { id: number; name: string };
+  paymentStatus: { id: number; name: string };
+  mail: OrderMailDraft | null;
+  mailError: boolean;
+}
+
+// Batch processing and cancelled orders (C3b7)
+
+/** Result of one order of POST /v1/orders/batch. */
+export interface OrderBatchResult {
+  id: number;
+  number: string | null;
+  ok: boolean;
+  orderStatus: { id: number; name: string } | null;
+  paymentStatus: { id: number; name: string } | null;
+  document: { id: number; number: string } | null;
+  documentSkipped: 'accounting_document_exists' | 'document_exists' | null;
+  mail: OrderMailDraft | null;
+  mailError: boolean;
+  attachments: number[];
+  error: { status: number; code: string | null; detail: string | null } | null;
+}
+
+/** Withdrawal received through the withdrawal function of the storefront (GET /v1/orders/{id}/withdrawals, R1). */
+export interface OrderWithdrawal {
+  id: number;
+  receivedAt: string;
+  name: string;
+  email: string;
+  orderNumber: string;
+  scope: string;
+  positions: Array<{ id: number; number: string; name: string; quantity: number }>;
+  receiptSentAt: string | null;
+}

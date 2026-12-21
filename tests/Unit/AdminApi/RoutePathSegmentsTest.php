@@ -24,7 +24,6 @@ use Nuevo5\AdminApi\Routing\RouteLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch\PluginAutoloader;
-use SimpleXMLElement;
 
 /**
  * The .htaccess of the shop (.htaccess.dist, line 22) does not pass URIs with one of these directory names as a path
@@ -41,13 +40,7 @@ class RoutePathSegmentsTest extends TestCase
 
     private const HTACCESS_FILE = __DIR__ . '/../../../.htaccess.dist';
 
-    /**
-     * Admin API controllers of the core and of the bundled plugins.
-     */
-    private const DI_FILES = [
-        __DIR__ . '/../../../engine/Shopware/Components/DependencyInjection/admin-api.xml',
-        PluginAutoloader::PLUGIN_DIR . '/Resources/services/admin_api.xml',
-    ];
+    private const PLUGIN_DI_FILE = PluginAutoloader::PLUGIN_DIR . '/Resources/services/admin_api.xml';
 
     public function testBlockedSegmentsMatchTheHtaccess(): void
     {
@@ -60,7 +53,10 @@ class RoutePathSegmentsTest extends TestCase
     public function testNoRouteUsesASegmentTheHtaccessBlocks(): void
     {
         PluginAutoloader::register();
-        $routes = RouteLoader::describe(RouteLoader::load(self::controllers()));
+        $routes = RouteLoader::describe(RouteLoader::load(array_merge(
+            AdminApiModules::controllers(),
+            AdminApiModules::controllersOf(self::PLUGIN_DI_FILE)
+        )));
         static::assertGreaterThan(200, \count($routes));
 
         $blocked = [];
@@ -95,24 +91,5 @@ class RoutePathSegmentsTest extends TestCase
         foreach (self::BLOCKED as $segment) {
             yield $segment => [$segment];
         }
-    }
-
-    /**
-     * @return list<class-string>
-     */
-    private static function controllers(): array
-    {
-        $classes = [];
-        foreach (self::DI_FILES as $file) {
-            $xml = new SimpleXMLElement((string) file_get_contents($file));
-            $xml->registerXPathNamespace('c', 'http://symfony.com/schema/dic/services');
-            foreach ($xml->xpath('//c:service[c:tag[@name="nuevo5.admin_api.controller"]]') ?: [] as $service) {
-                /** @var class-string $class */
-                $class = (string) $service['class'];
-                $classes[] = $class;
-            }
-        }
-
-        return $classes;
     }
 }

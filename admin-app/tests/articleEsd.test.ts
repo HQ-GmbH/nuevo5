@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { formatSize, parseSerials, statisticChart, variantLabel, type ArticleStatistic } from '../src/articleEsd';
-import articleEsdStatistic from '../src/i18n/articleEsdStatistic';
+import { formatSize, parseSerials, statisticChart, variantLabel, type ArticleStatistic } from '../src/features/articles/articleEsd';
+import articleEsdStatistic from '../src/features/articles/i18n/articleEsdStatistic';
 
 describe('serial numbers (C3c11)', () => {
   it('splits lines of any kind, trims and drops empty lines and duplicates', () => {

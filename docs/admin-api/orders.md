@@ -1,0 +1,154 @@
+# Admin-API: Bestellungen
+
+Modul `orders` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler und Listen: [`README.md`](./README.md). Maschinenlesbar: [`openapi/orders.yaml`](./openapi/orders.yaml).
+
+Schritt C3b (Bestellungen im neuen Backend). Rechte der Ressource `order` wie im Ext-JS-Bestellmodul. Bestellungen ohne Bestellnummer und mit Status `-1` („Abgebrochen“, Modul „Abbruch-Analyse“) gehören wie dort nicht zur Liste und sind über diese Endpunkte nicht erreichbar.
+
+## `GET /v1/orders` – Bestellungen
+
+Angemeldet, Recht `order` / `read`. Liste nach dem Listen-Schema mit `id`, `number`, `orderTime` (`YYYY-MM-DD HH:MM:SS`, Zeit des Shops), `invoiceAmount`, `currency`, `transactionId`, `payment`, `dispatch` und `shop` (`id`, `name`, Namen in der Sprache des Benutzers), `customer` (`id`, `deleted`, `number`, `email`, `company`, `firstname`, `lastname`; Name und Firma aus der Rechnungsadresse der Bestellung), `orderStatus` und `paymentStatus` (`id`, `name`) sowie den drei Kommentaren `comment`, `customerComment`, `internalComment` und `changed` (für `PUT /v1/orders/{id}/status`). Standardsortierung `-orderTime`. Filter wie im Ext-JS-Modul: `orderTime` (`gte`, `lt` …), `orderStatusId`, `paymentStatusId`, `paymentId`, `dispatchId`, `customerGroupKey`, `shopId`, `partnerId`, `billingCountryId`, `shippingCountryId`, `customerId`, auf den Positionen `articleNumber` (nur `contains`) und `supplierId` (`eq`, `in`). Suche (`q`) in Bestellnummer, Transaktions-ID, den Kommentaren, Kundennummer, E-Mail-Adresse, Name, Firma, Straße, Postleitzahl und Ort der Rechnungs- und Lieferadresse sowie in Dokumentnummern.
+
+## `GET /v1/orders/schema` – Spalten der Bestellliste
+
+Angemeldet, Recht `order` / `read`. Spalten mit Sortierung, Filtern und Suche (siehe „Listen“).
+
+## `GET /v1/orders/filter-options` – Auswahl für die Filter der Bestellliste
+
+Angemeldet, Recht `order` / `read`. `orderStates` (ohne `-1`) und `paymentStates`, `payments` und `dispatches` (mit `active`), `shops`, `countries`, `customerGroups` (`key`, `name`), `suppliers` und `partners` (Partner, die in Bestellungen vorkommen; `id` ist der Partnercode). Namen in der Sprache des Benutzers.
+
+## `GET /v1/orders/{id}/positions` – Positionen einer Bestellung
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `variantId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxId`, `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`), `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt) und `attributes` (Freitextfelder von `s_order_details_attributes`). `404` bei unbekannter Bestellung.
+
+## `GET /v1/orders/position-options` – Auswahl für das Positionsformular
+
+Angemeldet, Recht `order` / `read`. `statuses` (Positionsstatus, `id` und `name`), `taxes` (`id`, `name`, `rate`) und `attributes` (Freitextfelder der Positionen mit Beschriftungen in der Sprache des Benutzers, `fields` und `unsupported` wie bei `GET /v1/attributes/{table}`).
+
+## `GET /v1/orders/{id}/product-search` – Artikel für eine neue Position suchen
+
+Angemeldet, Recht `order` / `update`. Parameter `search` (2 bis 100 Zeichen), `quantity` (Standard 1) und `limit` (1 bis 50, Standard 20). Sucht Varianten, deren Nummer, Artikelname oder Hersteller den Suchbegriff enthält; eine genau passende Nummer steht vorn. `items` mit `variantId`, `articleId`, `number`, `name` (mit Zusatztext oder den Konfigurator-Optionen), `supplier`, `active`, `inStock`, `taxId`, `taxRate` (nach der Steuerregel des Shops für die Lieferadresse) und `price`: Preis der Kundengruppe des Kunden (sonst `EK`) für die Menge, brutto, wenn die Kundengruppe Bruttopreise zeigt; `null` ohne Preis.
+
+## `POST /v1/orders/{id}/positions` – Position hinzufügen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `changed` (wie bei `PUT /v1/orders/{id}`, mit `force`), `articleNumber`, `articleName` (je höchstens 255 Zeichen), `quantity` (0 bis 1.000.000), `price` (−1.000.000 bis 1.000.000) und `taxId`; dazu `statusId` (Standard 0) und `attributes`. Gespeichert wird wie im Ext-JS-Modul über das Modell der Position: Der Lagerbestand des Artikels sinkt, die Beträge der Bestellung werden neu berechnet. Der Steuersatz kommt aus der Steuerregel des Shops für die Lieferadresse; EAN, Einheit und Verpackungseinheit kommen aus dem Artikel mit dieser Nummer, übersetzt in die Sprache der Bestellung. Eine Nummer ohne Artikel ergibt eine freie Position. Der Preis wird gespeichert wie gesendet; den Preis für die Menge (auch Staffelpreise) liefert die Artikelsuche. Antwort: `items` wie bei `GET`, `order` mit `changed`, `invoiceAmount`, `invoiceAmountNet`, `invoiceShipping` und `invoiceShippingNet` sowie `id` der neuen Position.
+
+## `PUT /v1/orders/{id}/positions/{positionId}` – Position ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Hinzufügen, nur `changed` ist Pflicht; geändert werden nur die gesendeten Felder. `404`, wenn die Position nicht zu dieser Bestellung gehört. Lagerbestand und Beträge wie beim Hinzufügen; Antwort ohne `id`.
+
+## `POST /v1/orders/{id}/positions/delete` – Positionen löschen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `{"changed": …, "ids": [1, 2]}` mit höchstens 100 Positionen dieser Bestellung (sonst `422`, Feld `ids`, `code: option`; dann wird nichts gelöscht). Der Lagerbestand wird zurückgebucht, die Beträge werden neu berechnet. Antwort wie beim Ändern.
+
+## `GET /v1/orders/{id}/documents` – Dokumente einer Bestellung
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `key`, `name` in der Sprache des Benutzers), `number`, `amount` und `accounting` (Buchungsbeleg: alle Dokumentarten außer dem Lieferschein; solche Dokumente bleiben unverändert erhalten, siehe unten), neueste zuerst. `404` bei unbekannter Bestellung.
+
+## `GET /v1/orders/{id}/documents/numbers` – Nummern für das Dokumentformular
+
+Angemeldet, Recht `order` / `read`. `types`: je Dokumentart (`id`) die Nummer, die das nächste Dokument beim Erzeugen aus seinem Nummernkreis bekommt (`nextNumber`, aus `s_order_number` wie in der Dokumentkomponente des Kerns). Nur gelesen, nichts wird reserviert: Ein zwischenzeitlich erzeugtes Dokument kann die Nummer bekommen. `kept`: Die Bestellung hat schon ein Dokument dieser Art (ein neu erzeugter Lieferschein behält dessen Nummer). Bei der Stornorechnung `null`, wenn sie keine eigene Nummer bekommt (sie trägt dann die Nummer der stornierten Rechnung; eigene Nummer nur mit aktiver E-Rechnung im Shop der Bestellung). `invoices`: die Rechnungen der Bestellung (`id`, `number`, `date`), neueste zuerst, als Auswahl für den Bezug einer Gutschrift oder Stornorechnung. `404` bei unbekannter Bestellung.
+
+## `GET /v1/orders/document-options` – Auswahl für das Dokumentformular
+
+Angemeldet, Recht `order` / `read`. `types` (Dokumentarten mit `id`, `key`, `name` in der Sprache des Benutzers und `accounting`) und `vouchers` (Einzelgutscheine mit freien Codes: `id`, `description`, `code`, `value`, `percental`, `minimumCharge`), wie die Auswahllisten des Ext-JS-Moduls.
+
+## `POST /v1/orders/{id}/documents` – Dokument erzeugen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `typeId`. Optionen wie im Reiter „Dokumente“ des Ext-JS-Moduls: `taxFree` (Netto-Beleg), `invoiceNumber` (Bezug einer Gutschrift oder Stornorechnung: Nummer einer Rechnung dieser Bestellung, sonst `422` mit `code: option`; bei anderen Dokumentarten `422` mit `code: readOnly`, denn die eigene Nummer kommt immer aus dem Nummernkreis), `displayDate` und `deliveryDate` (`YYYY-MM-DD`; ohne `displayDate` das heutige Datum), `comment` (Dokumentkommentar, höchstens 5.000 Zeichen), `voucherId` (Einzelgutschein aus `GET /v1/orders/document-options`; ein freier Code wird wie dort dem Kunden zugeordnet) und `overwrite`. Erzeugt wird über die Dokumentkomponente des Kerns (`Shopware_Components_Document`, Ereignisse `Shopware_Models_Order_Document_Filter_Config` und `Shopware_Components_Document_*` wie bisher); Nummer, Betrag und PDF-Datei wie dort. Abweichungen vom Ext-JS-Modul:
+
+- Hat die Bestellung schon ein Dokument dieser Art, wird ein Buchungsbeleg (Rechnung, Gutschrift, Stornorechnung, eigene Dokumentart) nicht neu erzeugt: `409` mit `code: accounting_document_exists` und den Nummern in `documents`. Der Kern würde Datum, Betrag und PDF des vorhandenen Belegs unter derselben Nummer überschreiben (GoBD: Belege bleiben unverändert). Ein Lieferschein wird nur mit `"overwrite": true` neu erzeugt, sonst `409` mit `code: document_exists` (das Ext-JS-Modul fragte vorher nach).
+- Eine Stornorechnung bekommt wie im Kern die Nummer der Rechnung, die sie storniert (`invoiceNumber`); ohne Angabe die der neuesten Rechnung der Bestellung. Hat die Bestellung keine Rechnung, ist `invoiceNumber` Pflicht (`422`, `code: required`); der Kern hätte sie mit der Nummer 0 gespeichert.
+- Der Kommentar ist reiner Text: Zeilenumbrüche bleiben erhalten, HTML wird nicht übernommen (die Vorlagen geben den Kommentar als HTML aus).
+
+Antwort `201` mit `document` (das neue Dokument wie bei `GET`) und `items` (alle Dokumente der Bestellung).
+
+## `GET /v1/orders/{id}/documents/preview` – Vorschau
+
+Angemeldet, Recht `order` / `update` (wie beim Erzeugen). Die Optionen wie beim Erzeugen als Parameter (`typeId` Pflicht, `taxFree` als `1`/`0`), ohne `voucherId` und `overwrite`. Antwort: die PDF-Datei (`application/pdf`, zum Anzeigen im Browser). Es wird nichts gespeichert und keine Nummer vergeben; wie im Ext-JS-Modul ohne Gutschein, weil der Kern dabei einen Gutscheincode zuordnen würde.
+
+## `GET /v1/orders/{id}/documents/{documentId}/file` – Dokument öffnen
+
+Angemeldet, Recht `order` / `read`. Die PDF-Datei des Dokuments, mit `download=1` als Download. Dateiname ist die Dokumentnummer, gefiltert über `Shopware_Controllers_Order_OpenPdf_FilterName` wie im Ext-JS-Modul. `404`, wenn das Dokument nicht zu dieser Bestellung gehört oder die Datei fehlt.
+
+## `DELETE /v1/orders/{id}/documents/{documentId}` – Lieferschein löschen
+
+Angemeldet, Recht `order` / `deleteDocument` (wie im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. Löscht einen Lieferschein mit seiner PDF-Datei. Buchungsbelege (alle anderen Dokumentarten) bleiben erhalten: `409` mit `code: accounting_document` (GoBD, § 147 AO, § 14b UStG). Das Ext-JS-Modul löschte jede Dokumentart. Eine Rechnung wird stattdessen mit einer Stornorechnung oder Gutschrift ausgeglichen. Antwort `204`.
+
+## `GET /v1/orders/{id}/documents/{documentId}/e-invoice` – Status der E-Rechnung eines Belegs
+
+Angemeldet, Recht `order` / `read`. E-Rechnungen (XRechnung 3.0 oder EN 16931, CII) entstehen zusammen mit der PDF von Rechnungen, Gutschriften und Stornorechnungen, wenn die Einstellung „E-Rechnung erstellen“ an ist (Roadmap R3). Antwort: `status` (`created` oder `failed`), `format` (`xrechnung`, `en16931`), `number`, `messages` (Gründe, warum keine E-Rechnung erstellt werden konnte, z. B. fehlende Einstellungen, oder warum die ZUGFeRD-PDF nicht erstellt werden konnte), `downloadable` und `pdf` (`zugferd`: XML in die PDF eingebettet; `failed`: Einbetten fehlgeschlagen, PDF ohne XML; leer: ZUGFeRD aus oder XRechnung). `404`, wenn der Beleg nicht zur Bestellung gehört oder keine E-Rechnung hat.
+
+## `GET /v1/orders/{id}/documents/{documentId}/e-invoice/xml` – E-Rechnung herunterladen
+
+Angemeldet, Recht `order` / `read`. Die XML-Datei der E-Rechnung (`application/xml`, als Anhang). `404`, wenn es keine E-Rechnung gibt oder sie nicht erstellt werden konnte.
+
+## `GET /v1/orders/{id}` – Bestellung
+
+Angemeldet, Recht `order` / `read`. Die Angaben des Reiters „Übersicht“ im Ext-JS-Modul: `number`, `orderTime`, `changed` (beim Ändern zurückschicken), Beträge (`invoiceAmount`, `invoiceAmountNet`, `invoiceShipping`, `invoiceShippingNet`, `invoiceShippingTaxRate`), `proportionalTaxCalculation`, `currency`, `currencyFactor`, `net`, `taxFree`, `transactionId`, `clearedDate` („bezahlt am“, `YYYY-MM-DD`), `trackingCode`, die drei Kommentare, `referer`, `remoteAddress`, `deviceType`, `partnerId`, `shop`, `languageShop`, `payment`, `dispatch`, `orderStatus`, `paymentStatus`, `customer` (`id`, `deleted`, `number`, `email`, `customerGroup`), `billingAddress` und `shippingAddress` (mit `countryId`, `stateId` und den Freitextfeldern der Adresse in `attributes`) sowie `attributes` (Freitextfelder von `s_order_attributes`, beschrieben unter `GET /v1/attributes/s_order_attributes`). Die IP-Adresse wird wie im Ext-JS-Modul gekürzt: IPv4 ohne den letzten Teil, IPv6 auf die ersten 48 Bit. `404` bei unbekannter Bestellung.
+
+## `PUT /v1/orders/{id}` – Bestellung ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Ändert nur die gesendeten Felder: `clearedDate` (`YYYY-MM-DD` oder `null`), `trackingCode` (höchstens 255 Zeichen), `invoiceShipping`, `invoiceShippingNet` (0 bis 1.000.000), `invoiceShippingTaxRate` (0 bis 100), `comment`, `customerComment`, `internalComment` (je höchstens 65.535 Zeichen) und `attributes`. `changed` ist Pflicht: der Wert des letzten Lesens. Wurde die Bestellung inzwischen gespeichert, antwortet die API mit `409` (`code: changed`, dazu der aktuelle Wert), außer `force` ist `true`. Wie im Ext-JS-Modul werden die Gesamtbeträge neu berechnet, wenn sich die Versandkosten ändern; bei anteiliger Steuerberechnung ist der Steuersatz der Versandkosten nicht änderbar (`422`, `code: readOnly`). Seit C3b4 außerdem `shopId`, `paymentId` und `dispatchId` (alle Shops, Zahlungs- und Versandarten, auch inaktive, wie im Ext-JS-Modul; die Beträge werden dabei nicht neu berechnet) sowie `billingAddress` und `shippingAddress`: die Adresse immer vollständig wie bei den Kundenadressen (`salutation`, `title`, `company`, `department`, `firstname`, `lastname`, `street`, `additionalAddressLine1`, `additionalAddressLine2`, `zipcode`, `city`, `countryId`, `stateId`, `phone`, nur in der Rechnungsadresse `vatId`, dazu `attributes`); nicht gesendete Textfelder werden geleert. Pflichtfelder, Längen, Anrede, Land und Bundesland werden nach den Grundeinstellungen des Shops geprüft (Fehler mit Präfix, z. B. `billingAddress.firstname`). Die Adresse im Kundenkonto bleibt unverändert. Hat die Bestellung die Adresse nicht (etwa aus einem Import), antwortet die API mit `422`, `code: missing`. Unbekannte Felder werden abgelehnt (`422`, `code: unknown`); Bestell- und Zahlungsstatus ändert `PUT /v1/orders/{id}/status`. Antwort: die gespeicherte Bestellung wie bei `GET`.
+
+## `GET /v1/orders/{id}/history` – Statusverlauf
+
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `user` (Name des Backend-Benutzers; `null` bei Änderungen ohne Benutzer, etwa durch den Shop oder ein Plugin), `previousOrderStatus`, `orderStatus`, `previousPaymentStatus`, `paymentStatus` (je `id` und `name` oder `null`) und `comment`, neueste zuerst. `404` bei unbekannter Bestellung.
+
+## `GET /v1/orders/{id}/withdrawals` – Widerrufe einer Bestellung
+
+Angemeldet, Recht `order` / `read`. Widerrufserklärungen, die über die Widerrufsfunktion der Storefront (§ 356a BGB, Roadmap R1) eingegangen sind und dieser Bestellung zugeordnet wurden, neueste zuerst: `items` mit `id`, `receivedAt` (Zeitpunkt des Eingangs, `YYYY-MM-DD HH:MM:SS`), `name`, `email` (Adresse für die Eingangsbestätigung), `orderNumber` (wie eingegeben), `scope` (Freitext zum widerrufenen Teil, sonst leer), `positions` (im Kundenkonto gewählte Positionen mit `id`, `number`, `name`, `quantity`, sonst leer) und `receiptSentAt` (`null`, wenn die Eingangsbestätigung nicht versendet werden konnte). Erklärungen, die zu keiner Bestellung passen, stehen hier nicht; der Shop erhält sie per E-Mail (Vorlage `sNUEVO5WITHDRAWALSHOP`). `404` bei unbekannter Bestellung.
+
+## `PUT /v1/orders/{id}/status` – Bestell- und Zahlungsstatus ändern
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `orderStatusId` und/oder `paymentStatusId` (IDs aus `GET /v1/orders/filter-options`), dazu `changed` und `force` wie bei `PUT /v1/orders/{id}`. Status −1 („Abgebrochen“) lässt sich hier nicht setzen (`422`, `code: option`). Gespeichert wird über Doctrine wie im Ext-JS-Modul, der Statusverlauf hält den angemeldeten Benutzer fest. Antwort: `changed`, `orderStatus`, `paymentStatus` und `mail`, der Entwurf der Statusmail (wie bei `GET /v1/orders/{id}/mail`) für den neuen Bestellstatus oder, wenn sich nur der Zahlungsstatus geändert hat, für den neuen Zahlungsstatus; `null`, wenn der Shop dafür keine Vorlage hat. `mailError` ist `true`, wenn die Vorlage nicht gefüllt werden konnte; der Status ist trotzdem gespeichert. Die Mail wird erst mit `POST /v1/orders/{id}/mail` gesendet.
+
+## `GET /v1/orders/form-options` – Auswahl für die Adressformulare
+
+Angemeldet, Recht `order` / `read`. `salutations` (Anreden der Einstellung `shopsalutations` mit Bezeichnung in der Sprache des Benutzers), `countries` mit `states` und `stateRequired`, `settings` (Anrede und Telefon Pflicht, Adresszusätze anzeigen und Pflicht) und `attributes` mit den Freitextfeldern von `billingAddress` und `shippingAddress` (`fields`, `unsupported` wie bei `GET /v1/attributes/{table}`). Shops, Zahlungs- und Versandarten liefert `GET /v1/orders/filter-options`.
+
+## `GET /v1/orders/mail-templates` – Mail-Vorlagen für Bestellungen
+
+Angemeldet, Recht `order` / `read`. `items` mit `name` und `label`: zuerst die Standardvorlage `sORDERDOCUMENTS`, dann alle Vorlagen mit dem Mailtyp „Dokument“ (4; Dokumentarten `document_<key>` und eigene Vorlagen von Betreibern oder Plugins unter beliebigem Namen) und „Status“ (3; `sORDERSTATEMAIL<id>`). Das ist die Auswahl des Mail-Fensters im Ext-JS-Modul (Filter `mailtype` 4) einschließlich der Statusvorlagen, die es beim Statuswechsel verwendete. Zusätzlich, abweichend vom Ext-JS-Modul, die im Mail-Modul selbst angelegten Vorlagen (Mailtyp „Benutzer“, 1); sie werden mit den Bestellvariablen gerendert. Systemvorlagen (2, z. B. Registrierung oder Newsletter) gehören nicht zu Bestellungen und werden nicht angeboten. `GET` und `POST /v1/orders/{id}/mail` akzeptieren genau diese Namen.
+
+## `GET /v1/orders/{id}/mail` – Mail-Entwurf
+
+Angemeldet, Recht `order` / `update`. Füllt die Vorlage aus dem Parameter `template` (Standard `sORDERDOCUMENTS`) für die Bestellung über `sOrder::createStatusMail`, wie das Mail-Fenster des Ext-JS-Moduls (die Ereignisse `Shopware_Controllers_Backend_OrderState_Notify` und `_Filter` werden ausgelöst). Antwort: `template`, `to`, `from`, `subject`, `bodyText`, `bodyHtml`, `isHtml`. `400` für eine Vorlage außerhalb der Liste, `404`, wenn sich aus ihr keine Mail erzeugen lässt.
+
+## `POST /v1/orders/{id}/mail` – Mail senden
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `template`, `subject` (eine Zeile, höchstens 255 Zeichen), `isHtml`, `bodyText` (Pflicht ohne `isHtml`), `bodyHtml` (Pflicht mit `isHtml`; ein `bodyText` wird dann als Textfassung mitgesendet) und `attachments` (IDs von Dokumenten dieser Bestellung, höchstens 20). Empfänger und Absender kommen aus der Vorlage: der Kunde der Bestellung und der Absender des Shops. Anders als im Ext-JS-Modul lassen sie sich nicht ändern, und Anhänge werden über die ID des Dokuments der Bestellung gewählt. Der Filter `Shopware_Controllers_Order_SendMail_Prepare` läuft wie dort (als `subject` erhalten Plugins den Controller der Admin-API), gesendet wird über `sOrder::sendStatusMail` mit Blindkopie (BCC) an die Adresse der Einstellung „Bestellstatus - Änderungen CC-Adresse“ (`orderstatemailack`), falls gesetzt. Antwort `204`.
+
+## `DELETE /v1/orders/{id}` – Bestellung löschen
+
+Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Lieferscheine und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Lieferscheine gelöscht. Hat die Bestellung ein anderes Dokument (Rechnung, Gutschrift, Stornorechnung oder eine eigene Dokumentart), wird sie nicht gelöscht, weil Buchungsbelege aufbewahrt werden müssen (GoBD, § 147 AO, § 14b UStG): Antwort `409` mit `code: accounting_documents` und den Dokumentnummern in `documents`; die Bestellung ist stattdessen zu stornieren. Antwort `204`, `404` bei unbekannter Bestellung.
+
+## `POST /v1/orders/batch` – Stapelverarbeitung
+
+Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit Sitzung zusätzlich `X-CSRF-Token`. `orderIds` (1 bis 50 Bestellungen je Anfrage; das neue Backend schickt eine Bestellung je Anfrage und zeigt so den Fortschritt), dazu mindestens eines von `orderStatusId`, `paymentStatusId`, `document` (`typeId`, `overwrite`), `mail: true`; sonst `400`. Je Bestellung in dieser Reihenfolge: Status ändern (über Doctrine mit Statusverlauf, wie `PUT /v1/orders/{id}/status`, ohne Prüfung von `changed`), Dokument mit den Standardwerten erzeugen (Datum heute, ohne Kommentar und Gutschein), Mail-Entwurf. Antwort `items` mit einem Ergebnis je Bestellung: `ok`, `orderStatus`, `paymentStatus`, `document` (`id`, `number`), `documentSkipped`, `mail` (Entwurf wie `GET /v1/orders/{id}/mail`), `mailError`, `attachments`, `error` (`status`, `code`, `detail`). Ein Fehler einer Bestellung hält die anderen nicht auf.
+
+- Vorhandene Dokumente der Art bleiben: Buchungsbelege immer (`documentSkipped: accounting_document_exists`, GoBD), Lieferscheine ohne `overwrite` (`document_exists`). Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen.
+- Stornorechnung: mit der Nummer der neuesten Rechnung der Bestellung; ohne Rechnung `error.code: invoice_missing`. Das Ext-JS-Modul fragte die Nummer einmal für alle Bestellungen ab.
+- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
+- Abgebrochene Bestellungen (Status −1) und Bestellungen ohne Nummer: `error.code: not_found`.
+
+## `GET /v1/orders/documents/merged` – Dokumente mehrerer Bestellungen als ein PDF
+
+Angemeldet, Recht `order` / `read`. `orderIds` (durch Komma getrennt, höchstens 200) und `typeId`; mit `download=1` als Anhang. Die Dokumente der Art in der Reihenfolge der IDs, wie „Ein Dokument für alle“ im Stapelfenster des Ext-JS-Moduls (`mergeDocuments`). `404`, wenn keine der Bestellungen ein solches Dokument hat.
+
+## `GET /v1/orders/cancelled` – Abgebrochene Bestellungen
+
+Angemeldet, Recht `canceledorder` / `read` (Modul „Abbruch-Analyse“). Listenschema wie `GET /v1/orders` (`limit`, `page`, `sort`, `filter[…]`, `q`): Spalten `id`, `orderTime`, `invoiceAmount`, `paymentId`, `payment`, `shopId`, `customerId`, `email`, `lastname`, `firstname`, `company`; Suche in Zahlungsart, E-Mail-Adresse, Name und Firma. Bestellungen mit Status −1 aus dem Bestellabschluss; Name und Firma aus der Standard-Rechnungsadresse des Kundenkontos, weil solche Bestellungen keine eigenen Adressen haben. Antwort wie die Bestellliste, je Eintrag mit `positions` (Anzahl).
+
+## `GET /v1/orders/cancelled/schema` – Spalten der Liste abgebrochener Bestellungen
+
+Angemeldet, Recht `canceledorder` / `read`. Aufbau wie `GET /v1/orders/schema`.
+
+## `POST /v1/orders/cancelled/{id}/convert` – Abgebrochene Bestellung übernehmen
+
+Angemeldet, Rechte `order` / `update` und `canceledorder` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Optional `refreshInStock: true` (Lagerbestand um die Mengen verringern). Wie `convertOrder` des Ext-JS-Moduls: nächste Nummer des Nummernkreises „Bestellungen“, Status „In Bearbeitung (Wartet)“, Rechnungs- und Lieferadresse aus dem Kundenkonto. Antwort `id` und `number`.
+
+- Nur Bestellungen, die noch abgebrochen sind; sonst `404`. Das Ext-JS-Modul vergab jeder Bestellung eine neue Nummer.
+- Die Nummer wird atomar vergeben (`NumberRangeIncrementer`); das Ext-JS-Modul las und schrieb sie getrennt.
+- Adressen nur, wenn die Bestellung keine hat; das Ext-JS-Modul legte sie erneut an.
+- `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land; `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`).
+- Recht: Die Ext-JS-Aktion verlangte nur `canceledorder` / `read`; hier zusätzlich `order` / `update`, weil eine Bestellung entsteht.

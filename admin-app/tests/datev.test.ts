@@ -18,7 +18,7 @@ import {
   switchChart,
   ossRuleRows,
   type DatevOssRules,
-} from '../src/datev';
+} from '../src/features/datev/datev';
 
 function entry(account: string, taxKey = ''): DefaultAccount {
   return { account, taxKey, label: 'Label', source: 'Quelle', note: '' };

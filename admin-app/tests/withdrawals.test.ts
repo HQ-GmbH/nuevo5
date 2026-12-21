@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { withdrawalExtent } from '../src/withdrawals';
+import { withdrawalExtent } from '../src/features/orders/withdrawals';
 
 describe('withdrawals', () => {
   it('means the whole order without positions and text', () => {

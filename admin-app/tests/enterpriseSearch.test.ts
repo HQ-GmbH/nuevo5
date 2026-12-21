@@ -16,8 +16,8 @@ import {
   syncBacklog,
   type SettingsField,
   type SynonymGroup,
-} from '../src/enterpriseSearch';
-import texts from '../src/i18n/enterpriseSearch';
+} from '../src/features/enterprise-search/enterpriseSearch';
+import texts from '../src/features/enterprise-search/i18n';
 
 function field(name: string, group: SettingsField['group']): SettingsField {
   return { name, group, type: 'boolean', label: name, help: null, required: true, scope: 'shop', default: false, value: false, inherited: false, readOnly: false };

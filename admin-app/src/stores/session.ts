@@ -3,7 +3,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { ApiError, type AdminApiClient } from '../api/client';
-import type { MenuItem, SessionData } from '../api/types';
+import type { MenuItem, SessionData } from '../api/types/common';
 
 export const useSessionStore = defineStore('session', () => {
   const session = ref<SessionData | null>(null);

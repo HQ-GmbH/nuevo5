@@ -9,7 +9,7 @@ import { mdiClose, mdiMagnify } from '@mdi/js';
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
-import type { ListPage, ListSchema } from '../api/types';
+import type { ListPage, ListSchema } from '../api/types/common';
 import { listQuery } from '../lists';
 import { useSessionStore } from '../stores/session';
 

@@ -1,0 +1,126 @@
+# nuevo5 Admin API – OpenAPI description, module "core"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: auth.login
+      summary: Sign in with user name and password of a backend user
+      description: >-
+        Same check as the Ext JS backend. Signs in for both backends: the answer sets the session cookie
+        for the Admin API path and for "/backend/". No CSRF token needed; requests from other origins are rejected.
+        Unknown user, wrong password and locked account give the same answer.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, maxLength: 255}
+                password: {type: string, maxLength: 4096, format: password}
+                localeId: {type: integer, description: 'ID of the backend language (s_core_locales); default the language of the user'}
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie: {schema: {type: string}, description: 'Session cookie for the Admin API path and for /backend/'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: auth.logout
+      summary: Sign out of both backends
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Signed out; the session cookie is removed for both paths}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/me:
+    get:
+      tags: [user]
+      operationId: me
+      summary: The signed-in user, the CSRF token and the paths of the installation
+      responses:
+        '200':
+          description: The signed-in user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /v1/menu:
+    get:
+      tags: [navigation]
+      operationId: menu
+      summary: Main menu, filtered by the privileges of the role
+      responses:
+        '200':
+          description: Menu tree
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/MenuItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    Session:
+      type: object
+      required: [user, csrfToken, paths]
+      properties:
+        user:
+          type: object
+          required: [id, username, name, email, locale, role]
+          properties:
+            id: {type: integer}
+            username: {type: string}
+            name: {type: string}
+            email: {type: string}
+            locale: {type: [string, 'null'], example: de_DE}
+            role:
+              type: [object, 'null']
+              properties:
+                id: {type: integer}
+                name: {type: string}
+                admin: {type: boolean, description: 'administrator role with all privileges'}
+        csrfToken: {type: [string, 'null'], description: 'Send as header X-CSRF-Token with every writing request; null with an access token'}
+        paths:
+          type: object
+          required: [admin, adminApi, legacyBackend]
+          properties:
+            admin: {type: string, example: admin}
+            adminApi: {type: string, example: admin-api}
+            legacyBackend: {type: string, example: backend}
+    MenuItem:
+      type: object
+      required: [id, label, icon, controller, action, shortcut, target, hasLegacyHandler, children]
+      properties:
+        id: {type: integer}
+        label: {type: string, description: in the language of the user}
+        icon: {type: [string, 'null'], description: CSS class of the Ext JS icon}
+        controller: {type: [string, 'null']}
+        action: {type: [string, 'null']}
+        shortcut: {type: [string, 'null']}
+        target: {type: string, enum: [legacy], description: 'legacy: opens the Ext JS module (compatibility mode)'}
+        hasLegacyHandler: {type: boolean, description: 'the entry runs Ext JS code instead of opening a module'}
+        children:
+          type: array
+          items: {$ref: '#/components/schemas/MenuItem'}

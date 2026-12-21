@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Order list, positions, documents and deleting (step C3b1), detail, changing and status history (step C3b2),
- * status and status mail (step C3b3), positions (step C3b5) through the Admin API (docs/admin-api/README.md).
+ * status and status mail (step C3b3), positions (step C3b5) through the Admin API (docs/admin-api/orders.md).
  */
 class OrderApiTest extends TestCase
 {

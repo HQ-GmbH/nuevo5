@@ -1,0 +1,99 @@
+<?xml version="1.0" ?>
+<!--
+    nuevo5 – modified version of Shopware 5
+    Copyright (c) 2026 HQ GmbH and contributors
+    SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+    Admin API, module "orders" (docs/backend/README.md):
+    orders, positions, documents, status, batch processing, cancelled orders, withdrawals
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <service id="Nuevo5\AdminApi\Order\OrderLabels" class="Nuevo5\AdminApi\Order\OrderLabels">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="translation"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderController" class="Nuevo5\AdminApi\Controller\OrderController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderEInvoiceController" class="Nuevo5\AdminApi\Controller\OrderEInvoiceController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderPositionController" class="Nuevo5\AdminApi\Controller\OrderPositionController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="shopware_storefront.shop_context_factory"/>
+            <argument type="service" id="translation"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderDetailController" class="Nuevo5\AdminApi\Controller\OrderDetailController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\CustomerAddressInput"/>
+            <argument type="service" id="snippets"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderStatusController" class="Nuevo5\AdminApi\Controller\OrderStatusController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="modules"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderDocuments" class="Nuevo5\AdminApi\Order\OrderDocuments">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="snippets"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderDocumentController" class="Nuevo5\AdminApi\Controller\OrderDocumentController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderBatchController" class="Nuevo5\AdminApi\Controller\OrderBatchController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.number_range_incrementer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Controller\OrderStatusController"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderWithdrawalController" class="Nuevo5\AdminApi\Controller\OrderWithdrawalController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Withdrawal\WithdrawalService"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
+</container>

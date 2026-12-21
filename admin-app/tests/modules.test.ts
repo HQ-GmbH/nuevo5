@@ -1,23 +1,121 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+// Declarations of the modules (features/<module>/module.ts): new modules are checked here without changing this file.
 import { describe, expect, it } from 'vitest';
-import type { MenuItem } from '../src/api/types';
-import { pluginPageRoute, PLUGIN_PAGES } from '../src/modules';
+import { createMemoryHistory, createRouter, type RouteRecordNormalized } from 'vue-router';
+import { menuPages } from '../src/navigation';
+import { MODULES } from '../src/modules';
+import { pageRoutes } from '../src/router';
+import { CLASSIC_MODULES } from './fixtures/classicMenu';
 
-function item(controller: string | null): MenuItem {
-  return { id: 1, label: 'Entry', icon: null, controller, action: 'index', shortcut: null, target: 'legacy', hasLegacyHandler: false, children: [] };
+const router = createRouter({ history: createMemoryHistory(), routes: [pageRoutes()] });
+
+/** Pages (without the layout around them), by name */
+const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => route.name !== undefined);
+
+/** Name of the page, path, address to try and module; addresses and names are used by links and bookmarks. */
+const EXISTING: ReadonlyArray<[name: string, path: string, address: string, module: string | undefined]> = [
+  ['home', '/', '/', undefined],
+  ['legacy', '/legacy/:id(\\d+)', '/legacy/22', undefined],
+  ['integration-tokens', '/integration-tokens', '/integration-tokens', 'integration-tokens'],
+  ['plugins', '/plugins', '/plugins', 'plugins'],
+  ['plugin-config', '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', '/plugin-config/HQTest_1', 'plugins'],
+  ['plugin-migration', '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', '/plugin-migration/20261221-120000-0123456789abcdef', 'plugins'],
+  ['customers', '/customers', '/customers', 'customers'],
+  ['customer-new', '/customers/new', '/customers/new', 'customers'],
+  ['customer', '/customers/:id(\\d+)', '/customers/5', 'customers'],
+  ['customer-streams', '/customer-streams', '/customer-streams', 'customer-streams'],
+  ['customer-stream-new', '/customer-streams/new', '/customer-streams/new', 'customer-streams'],
+  ['customer-stream', '/customer-streams/:id(\\d+)', '/customer-streams/5', 'customer-streams'],
+  ['orders', '/orders', '/orders', 'orders'],
+  ['order', '/orders/:id(\\d+)', '/orders/5', 'orders'],
+  ['cancelled-orders', '/orders/cancelled', '/orders/cancelled', 'cancelled-orders'],
+  ['articles', '/articles', '/articles', 'articles'],
+  ['article-import', '/articles/import', '/articles/import', 'article-import'],
+  ['article-new', '/articles/new', '/articles/new', 'articles'],
+  ['article', '/articles/:id(\\d+)', '/articles/5', 'articles'],
+  ['gpsr', '/legal/gpsr', '/legal/gpsr', 'gpsr'],
+  ['datev-export', '/datev', '/datev', 'datev'],
+  ['datev-settings', '/datev/settings', '/datev/settings', 'datev'],
+  ['hq-enterprise-search', '/hq-enterprise-search', '/hq-enterprise-search', 'enterprise-search'],
+  ['hq-synonym-group-new', '/hq-enterprise-search/synonym-groups/new', '/hq-enterprise-search/synonym-groups/new', 'enterprise-search'],
+  ['hq-synonym-group', '/hq-enterprise-search/synonym-groups/:id(\\d+)', '/hq-enterprise-search/synonym-groups/5', 'enterprise-search'],
+];
+
+/** Pages that take the parameters of their path as props */
+const WITH_PROPS = ['legacy', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group'];
+
+function duplicates(values: readonly string[]): string[] {
+  return values.filter((value, index) => values.indexOf(value) !== index);
 }
 
-describe('plugin pages', () => {
-  it('links the menu entry of the enterprise search to its Vue page', () => {
-    expect(pluginPageRoute(item('HQGmbHEnterpriseSearch'))).toBe('hq-enterprise-search');
-    expect(PLUGIN_PAGES.HQGmbHEnterpriseSearch).toBe('hq-enterprise-search');
+describe('routes of the modules', () => {
+  it.each(EXISTING)('keeps the page "%s" (%s)', (name, path, address, module) => {
+    const page = pages.find((route) => route.name === name);
+    expect(page?.path).toBe(path);
+    expect(page?.props.default).toBe(WITH_PROPS.includes(name));
+    const resolved = router.resolve(address);
+    expect(resolved.name).toBe(name);
+    expect(resolved.meta.module).toBe(module);
   });
 
-  it('leaves other entries to the compatibility mode', () => {
-    expect(pluginPageRoute(item('Order'))).toBeNull();
-    expect(pluginPageRoute(item(null))).toBeNull();
-    expect(pluginPageRoute(item('toString'))).toBeNull();
-    expect(pluginPageRoute(item('constructor'), {})).toBeNull();
+  it('shows every page inside the common layout, the wide ones without margins', () => {
+    for (const { name, path } of pages) {
+      const { matched } = router.resolve(path.includes(':') ? EXISTING.find((entry) => entry[0] === name)?.[2] ?? '/' : path);
+      expect(matched.length, String(name)).toBeGreaterThan(1);
+    }
+    expect(router.resolve('/articles').meta.fluid).toBe(true);
+    expect(router.resolve('/legacy/22').meta.fluid).toBe(true);
+    expect(router.resolve('/orders').meta.fluid).toBeUndefined();
+  });
+
+  it('opens the optional addresses without parameter', () => {
+    expect(router.resolve('/plugin-config').name).toBe('plugin-config');
+    expect(router.resolve('/plugin-migration').name).toBe('plugin-migration');
+  });
+
+  it('declares no name and no path twice', () => {
+    // The declarations, as the router silently replaces a route with the same name
+    const declared = MODULES.flatMap((module) => module.routes);
+    expect(duplicates([...declared.map((route) => route.name), 'login', 'home', 'legacy'])).toEqual([]);
+    expect(duplicates([...declared.map((route) => route.path), '/login', '/'])).toEqual([]);
+    expect(declared.filter((route) => !route.path.startsWith('/'))).toEqual([]);
+  });
+
+  it('names the modules after their folders in lower case with hyphens', () => {
+    expect(MODULES.length).toBeGreaterThan(0);
+    expect(MODULES.map((module) => module.name).filter((name) => !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name))).toEqual([]);
+  });
+});
+
+describe('menu entries of the modules', () => {
+  const { classicPages, extraPages } = menuPages();
+  const known = CLASSIC_MODULES.map((entry) => entry.toLowerCase());
+
+  it('leads only to existing pages that need no parameter', () => {
+    for (const { route } of [...classicPages, ...extraPages]) {
+      const page = pages.find((entry) => entry.name === route);
+      expect(page, route).toBeDefined();
+      expect(() => router.resolve({ name: route }), route).not.toThrow();
+    }
+  });
+
+  it('uses entries of the classic menu as anchors', () => {
+    const anchors = [
+      ...classicPages.flatMap((page) => (page.action === undefined ? [] : [`${page.controller}/${page.action}`])),
+      ...extraPages.flatMap((page) => page.after.map((anchor) => `${anchor.controller}/${anchor.action}`)),
+    ];
+    expect(anchors.filter((anchor) => !known.includes(anchor.toLowerCase()))).toEqual([]);
+    expect(extraPages.filter((page) => page.after.length === 0)).toEqual([]);
+  });
+
+  it('omits the action only for entries of plugins', () => {
+    const controllers = known.map((entry) => entry.split('/')[0]);
+    expect(classicPages.filter((page) => page.action === undefined && controllers.includes(page.controller.toLowerCase()))).toEqual([]);
+  });
+
+  it('assigns each classic entry and each extra page once', () => {
+    expect(duplicates(classicPages.map((page) => `${page.controller}/${page.action ?? '*'}`.toLowerCase()))).toEqual([]);
+    expect(duplicates(extraPages.map((page) => page.route))).toEqual([]);
   });
 });

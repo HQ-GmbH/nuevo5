@@ -1,0 +1,33 @@
+// nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+import type { AdminModule } from '../../modules';
+
+// Articles (C3c, preview): overview with mass editing and export, article page, new article
+
+export default {
+  routes: [
+    { path: '/articles', name: 'articles', component: () => import('./ArticlesView.vue'), fluid: true },
+    { path: '/articles/new', name: 'article-new', component: () => import('./ArticleDetailView.vue') },
+    { path: '/articles/:id(\\d+)', name: 'article', component: () => import('./ArticleDetailView.vue'), props: true },
+  ],
+  classicPages: [
+    { controller: 'Article', action: 'Detail', route: 'article-new' },
+    { controller: 'ArticleList', action: 'Index', route: 'articles' },
+  ],
+  messages: [
+    () => import('./i18n/articles'),
+    () => import('./i18n/articleCategoriesImages'),
+    () => import('./i18n/articleVariants'),
+    () => import('./i18n/articleTabs'),
+    () => import('./i18n/articleTranslations'),
+    () => import('./i18n/articleEsdStatistic'),
+    () => import('./i18n/articleMassEdit'),
+    () => import('./i18n/articleRowEdit'),
+    // Export dialog of the overview
+    () => import('../article-import/i18n'),
+    // Missing manufacturer details in the tab of legal information
+    () => import('../gpsr/i18n'),
+    () => import('../../i18n/filterBuilder'),
+    () => import('../../i18n/backgroundRuns'),
+  ],
+} satisfies AdminModule;

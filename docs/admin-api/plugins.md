@@ -87,7 +87,7 @@ bin/console nuevo5:admin-api:routes
 
 ## 4. Dokumentieren
 
-Jedes Plugin beschreibt seine Endpunkte selbst, am besten als OpenAPI-Datei im Plugin. Die Datei `docs/admin-api/openapi.yaml` des Kerns enthält nur Endpunkte des Kerns.
+Jedes Plugin beschreibt seine Endpunkte selbst, am besten als OpenAPI-Datei im Plugin. Die Dateien des Kerns (`docs/admin-api/openapi.yaml` und `docs/admin-api/openapi/`) enthalten nur Endpunkte des Kerns.
 
 ## 5. Sicherheit
 
