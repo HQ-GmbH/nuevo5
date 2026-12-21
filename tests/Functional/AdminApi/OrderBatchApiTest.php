@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Batch processing of orders and cancelled orders (step C3b7) through the Admin API (docs/admin-api/README.md):
+ * Batch processing of orders and cancelled orders (step C3b7) through the Admin API (docs/admin-api/orders.md):
  * status, documents and mail drafts per order, merged PDF, list and conversion of cancelled orders.
  */
 class OrderBatchApiTest extends TestCase

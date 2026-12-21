@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Downloads (ESD) with serial numbers and the sales statistic of the article page (C3c11) through the Admin API
- * (docs/admin-api/README.md, "Artikel").
+ * (docs/admin-api/articles.md).
  */
 class ArticleEsdStatisticApiTest extends TestCase
 {

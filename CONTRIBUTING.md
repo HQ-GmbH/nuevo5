@@ -16,6 +16,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 | Datei | Wozu |
 |---|---|
 | [CHANGELOG.md](./CHANGELOG.md) | Alle Änderungen gegenüber Upstream 5.7.20, mit Datum |
+| [changelog.d/](./changelog.d/README.md) | Noch nicht übertragene Einträge für Changelog, Featureliste und Handbuch |
 | [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md) | Eingebettete Bibliotheken mit Herkunft und Lizenz |
 | [license.txt](./license.txt) | Lizenztext inkl. Zusatzerlaubnis der shopware AG für Plugins (AGPLv3 § 7) und Erläuterung dazu |
 | [`LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt`](./LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt) | nuevo5-Plugin-Erlaubnis (AGPLv3 § 7) für Plugins und Themes, für die Beiträge zu nuevo5, mit Geltungsbereich |
@@ -48,8 +49,11 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 
 ## 4. Changelog und Releases
 
-- Jede Änderung bekommt im selben PR einen Eintrag unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md) im Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
-- Jede Änderung mit Wirkung auf Nutzerinnen und Nutzer aktualisiert im selben PR zusätzlich [`FEATURELISTE.md`](./FEATURELISTE.md) und die Handbuch-Stichpunkte in [`docs/handbuch/STICHPUNKTE.md`](./docs/handbuch/STICHPUNKTE.md). Einzelheiten: `.github/PROGRAMMIERANWEISUNGEN.md`, Abschnitt 11.
+- Jede Änderung bekommt im selben PR einen Changelog-Eintrag, aber nicht direkt in `CHANGELOG.md`, sondern als Fragment `changelog.d/<modul>.md` (Aufbau: [`changelog.d/README.md`](./changelog.d/README.md)). So stören sich gleichzeitige PRs nicht. Die Projektleitung überträgt die Fragmente nach dem Zusammenführen mit `php tools/changelog/transfer.php` unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md); Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag trägt das Datum und nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
+- Jede Änderung mit Wirkung auf Nutzerinnen und Nutzer enthält im selben Fragment zusätzlich die Zeilen für [`FEATURELISTE.md`](./FEATURELISTE.md) und die Handbuch-Stichpunkte für [`docs/handbuch/STICHPUNKTE.md`](./docs/handbuch/STICHPUNKTE.md). Einzelheiten: `.github/PROGRAMMIERANWEISUNGEN.md`, Abschnitt 11.
+- Direkt geändert werden `CHANGELOG.md`, `FEATURELISTE.md` und `STICHPUNKTE.md` nur noch beim Übertragen und für Korrekturen vorhandener Texte, die ein Fragment nicht ausdrücken kann (z. B. Verweise).
+- Migrationen (`_sql/migrations`) bekommen im Branch die nächste freie Nummer. Endgültig vergibt sie die Projektleitung beim Zusammenführen, fortlaufend. Nummernbereiche werden nie reserviert: Der Updater überspringt jede Migration mit einer Nummer unter der höchsten bereits eingespielten.
+- Vor einem Release sind alle Fragmente übertragen (`php tools/changelog/transfer.php --none`, [Release-Checkliste](./docs/RELEASE-CHECKLISTE.md)).
 - Releases werden **ausschließlich aus einem öffentlichen, annotierten Tag** dieses Repositorys erzeugt (Abschnitt 5.6). Versionsschema und Benennung werden vor dem ersten Release festgelegt; sie dürfen nicht wie ein offizielles Upstream-Release aussehen (z. B. nicht „5.8“).
 
 ## 5. Lizenzrechtliche Pflichten bei Änderungen (Pflicht)
@@ -81,7 +85,7 @@ Veränderte Fassungen müssen deutlich als verändert gekennzeichnet sein, mit D
    ```
 
    Für JavaScript, Smarty, Less, XML und SQL gilt dasselbe in der Kommentarsyntax der Datei. Dateien ohne Kommentarmöglichkeit (z. B. JSON, Bilder) werden nur im Changelog gekennzeichnet. Spätere Änderungen derselben Datei brauchen keinen neuen Vermerk; sie sind über Changelog und Git-Historie datiert.
-2. **Changelog:** Eintrag in [CHANGELOG.md](./CHANGELOG.md) mit Datum (Release-Datum bzw. `[Unreleased]`) und betroffenen Bereichen.
+2. **Changelog:** Eintrag in [CHANGELOG.md](./CHANGELOG.md) mit Datum (Release-Datum bzw. `[Unreleased]`) und betroffenen Bereichen; bis zum Übertragen als Fragment in `changelog.d/` (Abschnitt 4). Noch nicht übertragene Fragmente sind Teil der Archive.
 3. **Git-Historie:** Jede Änderung ist als eigener Commit mit Autor und Datum nachvollziehbar. Die Historie wird nicht umgeschrieben, außer zum Entfernen vertraulicher Daten (Abschnitt 7).
 
 ### 5.3 Bestehende Hinweise erhalten (AGPLv3 §§ 4, 5, 7)
@@ -153,7 +157,7 @@ Interaktive Oberflächen müssen die rechtlichen Hinweise (Copyright, Gewährlei
 
 Wer reviewt, prüft und bestätigt im PR ausdrücklich:
 - [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
-- [ ] Changelog-Eintrag mit betroffenen Bereichen (5.2)
+- [ ] Changelog-Eintrag mit betroffenen Bereichen als Fragment in `changelog.d/` (4, 5.2)
 - [ ] keine entfernten oder veränderten Copyright-, Lizenz- oder Markenhinweise (5.3)
 - [ ] Kopf mit SPDX-Kennung `LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` in neuen Dateien (5.4)
 - [ ] Beitragserklärung abgegeben (Abschnitt 8)

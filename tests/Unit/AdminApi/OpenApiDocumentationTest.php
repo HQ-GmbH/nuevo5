@@ -18,72 +18,116 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
-use Nuevo5\AdminApi\Routing\RouteLoader;
+use Nuevo5\Tools\AdminApi\OpenApiMerger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use SimpleXMLElement;
 use Symfony\Component\Yaml\Yaml;
 
+require_once __DIR__ . '/../../../tools/admin-api/OpenApiMerger.php';
+
 /**
- * Every core route of the Admin API is documented in docs/admin-api/openapi.yaml and the human-readable
- * guide, and the documentation lists no route that does not exist (docs/BACKEND-ARCHITEKTUR.md).
+ * Every core route of the Admin API is documented in the OpenAPI part and on the guide page of its module, and the
+ * documentation lists no route that does not exist (docs/BACKEND-ARCHITEKTUR.md). docs/admin-api/openapi.yaml is
+ * merged from these parts.
  */
 class OpenApiDocumentationTest extends TestCase
 {
-    private const DI_FILE = __DIR__ . '/../../../engine/Shopware/Components/DependencyInjection/admin-api.xml';
-    private const OPENAPI_FILE = __DIR__ . '/../../../docs/admin-api/openapi.yaml';
-    private const GUIDE_FILE = __DIR__ . '/../../../docs/admin-api/README.md';
+    private const OPENAPI_FILE = AdminApiModules::GUIDE_DIR . '/openapi.yaml';
 
-    public function testEveryRouteIsDocumentedAndViceVersa(): void
+    public function testMergedFileIsUpToDate(): void
+    {
+        static::assertTrue(
+            (new OpenApiMerger(AdminApiModules::OPENAPI_DIR))->merge() === file_get_contents(self::OPENAPI_FILE),
+            'docs/admin-api/openapi.yaml is outdated, run: php tools/admin-api/openapi.php'
+        );
+    }
+
+    public function testPartsAndPagesBelongToModules(): void
+    {
+        $modules = AdminApiModules::names();
+        static::assertSame(
+            [],
+            array_values(array_diff((new OpenApiMerger(AdminApiModules::OPENAPI_DIR))->modules(), $modules)),
+            'OpenAPI parts without a service file of the same name'
+        );
+        static::assertSame(
+            ['README', 'plugins'],
+            array_values(array_diff(AdminApiModules::filesIn(AdminApiModules::GUIDE_DIR, 'md'), $modules)),
+            'Pages in docs/admin-api/ without a service file of the same name'
+        );
+    }
+
+    #[DataProvider('modules')]
+    public function testEveryRouteIsDocumentedAndViceVersa(string $module): void
     {
         $routes = [];
-        foreach (RouteLoader::describe(RouteLoader::load(self::coreControllers())) as $route) {
-            $routes[strtolower($route['method']) . ' ' . $route['path']] = $route['name'];
+        foreach (AdminApiModules::routes($module) as $name => [$methodAndPath]) {
+            $routes[$methodAndPath] = $name;
         }
 
         $documented = [];
-        $spec = Yaml::parseFile(self::OPENAPI_FILE);
+        $file = AdminApiModules::OPENAPI_DIR . '/' . $module . '.yaml';
+        $spec = is_file($file) ? Yaml::parseFile($file) : [];
         static::assertIsArray($spec);
-        static::assertSame('3.1.0', $spec['openapi']);
-        foreach ($spec['paths'] as $path => $operations) {
+        foreach ($spec['paths'] ?? [] as $path => $operations) {
             foreach ($operations as $method => $operation) {
-                $documented[$method . ' ' . $path] = $operation['operationId'] ?? null;
+                if ($method === 'parameters') {
+                    continue;
+                }
+                $documented[strtoupper($method) . ' ' . $path] = $operation['operationId'] ?? null;
             }
         }
 
-        static::assertNotEmpty($routes);
-        static::assertSame([], array_keys(array_diff_key($routes, $documented)), 'Routes missing in docs/admin-api/openapi.yaml');
-        static::assertSame([], array_keys(array_diff_key($documented, $routes)), 'docs/admin-api/openapi.yaml lists routes that do not exist');
+        $label = sprintf('docs/admin-api/openapi/%s.yaml', $module);
+        static::assertSame([], array_keys(array_diff_key($routes, $documented)), 'Routes missing in ' . $label);
+        static::assertSame([], array_keys(array_diff_key($documented, $routes)), $label . ' lists routes that do not exist');
         foreach ($routes as $key => $name) {
             static::assertSame($name, $documented[$key], sprintf('operationId of "%s" must be the route name', $key));
         }
     }
 
-    public function testEveryRouteHasASectionInTheGuide(): void
+    #[DataProvider('modules')]
+    public function testEveryRouteHasASectionInTheGuide(string $module): void
     {
-        $guide = (string) file_get_contents(self::GUIDE_FILE);
-        foreach (RouteLoader::describe(RouteLoader::load(self::coreControllers())) as $route) {
-            static::assertStringContainsString(
-                sprintf('### `%s %s`', $route['method'], $route['path']),
-                $guide,
-                'docs/admin-api/README.md needs a section for this route'
-            );
+        $file = AdminApiModules::GUIDE_DIR . '/' . $module . '.md';
+        $guide = "\n" . (is_file($file) ? file_get_contents($file) : '');
+        $missing = [];
+        foreach (AdminApiModules::routes($module) as [$methodAndPath]) {
+            if (!str_contains($guide, sprintf("\n## `%s`", $methodAndPath))) {
+                $missing[] = $methodAndPath;
+            }
+        }
+        static::assertSame([], $missing, sprintf('docs/admin-api/%s.md needs a section "## `METHOD path`" for these routes', $module));
+    }
+
+    /**
+     * @return iterable<string, array{0: string}>
+     */
+    public static function modules(): iterable
+    {
+        foreach (AdminApiModules::names() as $module) {
+            yield $module => [$module];
         }
     }
 
     /**
-     * @return list<class-string>
+     * The merged description is a valid document of its own: all references lead to an existing component.
      */
-    public static function coreControllers(): array
+    public function testReferencesOfTheMergedFileExist(): void
     {
-        $xml = new SimpleXMLElement((string) file_get_contents(self::DI_FILE));
-        $xml->registerXPathNamespace('c', 'http://symfony.com/schema/dic/services');
-        $classes = [];
-        foreach ($xml->xpath('//c:service[c:tag[@name="nuevo5.admin_api.controller"]]') ?: [] as $service) {
-            /** @var class-string $class */
-            $class = (string) $service['class'];
-            $classes[] = $class;
-        }
+        $spec = Yaml::parseFile(self::OPENAPI_FILE);
+        static::assertIsArray($spec);
+        static::assertSame('3.1.0', $spec['openapi']);
+        static::assertNotEmpty($spec['paths']);
 
-        return $classes;
+        preg_match_all('~\'#/components/(\w+)/(\w+)\'~', (string) file_get_contents(self::OPENAPI_FILE), $references, \PREG_SET_ORDER);
+        static::assertNotEmpty($references);
+        $missing = [];
+        foreach ($references as [, $section, $name]) {
+            if (!isset($spec['components'][$section][$name])) {
+                $missing[] = $section . '/' . $name;
+            }
+        }
+        static::assertSame([], array_values(array_unique($missing)));
     }
 }

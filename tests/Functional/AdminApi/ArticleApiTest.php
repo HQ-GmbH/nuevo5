@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Article list and deleting (step C3c1) through the Admin API (docs/admin-api/README.md, "Artikel").
+ * Article list and deleting (step C3c1) through the Admin API (docs/admin-api/articles.md).
  * Articles are created with the REST resource, so that variants, prices and categories are complete.
  */
 class ArticleApiTest extends TestCase

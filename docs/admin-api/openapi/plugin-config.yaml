@@ -1,0 +1,227 @@
+# nuevo5 Admin API – OpenAPI description, module "plugin-config"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/plugins:
+    get:
+      tags: [plugins]
+      operationId: plugins.list
+      summary: Plugins as a list (list schema, see /v1/plugins/schema)
+      description: >-
+        Needs the privilege pluginmanager/read. Sortable and filterable columns: GET /v1/plugins/schema.
+        Search (q) in name, label and author.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of plugins
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, version, author, source, active, installed, installedAt, updatedAt, hasConfig]
+                      properties:
+                        name: {type: string}
+                        label: {type: string, description: 'in the language of the user'}
+                        version: {type: string}
+                        author: {type: [string, 'null']}
+                        source: {type: string, example: Community}
+                        active: {type: boolean}
+                        installed: {type: boolean}
+                        installedAt: {type: [string, 'null'], format: date-time}
+                        updatedAt: {type: [string, 'null'], format: date-time}
+                        hasConfig: {type: boolean, description: 'has a configuration form (GET /v1/plugins/{name}/config)'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/schema:
+    get:
+      tags: [plugins]
+      operationId: plugins.schema
+      summary: Columns of the plugin list for sorting, filtering and search
+      description: Needs the privilege pluginmanager/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/configurable:
+    get:
+      tags: [configuration]
+      operationId: plugin_config.list
+      summary: Installed plugins with a configuration form
+      description: Needs the privilege config/read.
+      responses:
+        '200':
+          description: Plugins, sorted by label in the language of the user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, active]
+                      properties:
+                        name: {type: string, example: SwagExample}
+                        label: {type: string}
+                        active: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/plugins/{name}/config:
+    get:
+      tags: [configuration]
+      operationId: plugin_config.read
+      summary: Configuration form of a plugin with the values in effect for one shop
+      description: >-
+        Needs the privilege config/read. Elements that only the Ext JS backend can show are listed under
+        "unsupported" without values. Stored passwords are never returned.
+      parameters:
+        - {$ref: '#/components/parameters/PluginName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      responses:
+        '200':
+          description: Form and values
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginConfig'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [configuration]
+      operationId: plugin_config.update
+      summary: Save values of one shop
+      description: >-
+        Needs the privilege config/update. Only the fields in "values" change. null removes the value of the
+        shop, so the inherited value or the default applies again. Global fields can only be written for shop 1.
+        Nothing is saved if one value is not valid (422 with one entry per field).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {$ref: '#/components/parameters/PluginName'}
+        - {$ref: '#/components/parameters/ShopId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: true
+                  example: {apiUrl: 'https://erp.example.org', timeout: 30, debug: false}
+      responses:
+        '200':
+          description: Saved; form and values as for GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginConfig'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    PluginName:
+      name: name
+      in: path
+      required: true
+      description: Technical name of the plugin (s_core_plugins.name)
+      schema: {type: string, pattern: '^[A-Za-z][A-Za-z0-9_]{0,254}$'}
+    ShopId:
+      name: shopId
+      in: query
+      required: false
+      description: Shop whose values are read or written; default 1
+      schema: {type: integer}
+  schemas:
+    PluginConfig:
+      type: object
+      required: [plugin, shopId, shops, fields, unsupported]
+      properties:
+        plugin:
+          type: object
+          required: [name, label, description]
+          properties:
+            name: {type: string}
+            label: {type: string}
+            description: {type: [string, 'null'], description: plain text}
+        shopId: {type: integer}
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, default, mainId]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              default: {type: boolean}
+              mainId: {type: [integer, 'null'], description: 'main shop of a language shop'}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/ConfigField'}
+        unsupported:
+          type: array
+          description: Elements that only the Ext JS backend can show (compatibility mode)
+          items:
+            type: object
+            required: [name, label, reason]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              reason: {type: string, enum: [type, extjs]}
+    ConfigField:
+      type: object
+      description: Field description of the new backend (docs/BACKEND-ARCHITEKTUR.md, C2)
+      required: [name, type, label, help, required, scope, default, value, inherited, readOnly]
+      properties:
+        name: {type: string}
+        type: {type: string, enum: [text, textarea, password, html, color, boolean, integer, float, select, date, datetime, time, interval], description: 'date as Y-m-d, datetime as Y-m-d H:i:s, time as H:i:s, interval in whole seconds; plugin configuration stores them in the format of the Ext JS backend'}
+        label: {type: string}
+        help: {type: [string, 'null'], description: plain text}
+        required: {type: boolean, description: 'checked for shop 1 only'}
+        scope: {type: string, enum: [shop, global]}
+        default: {description: 'default of the element; null for passwords'}
+        value: {description: 'value in effect for the shop; always null for passwords'}
+        inherited: {type: boolean, description: 'the shop has no value of its own'}
+        readOnly: {type: boolean, description: 'global field shown for another shop than 1'}
+        isSet: {type: boolean, description: 'only for passwords: a value is stored'}
+        maxLength: {type: integer}
+        min: {type: number}
+        max: {type: number}
+        multiple: {type: boolean, description: 'only for select'}
+        options:
+          type: array
+          description: only for select
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: [string, integer, number, boolean]}
+              label: {type: string}

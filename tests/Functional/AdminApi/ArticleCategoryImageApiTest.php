@@ -33,8 +33,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Categories and images of the article page (steps C3c4, C3c5) through the Admin API (docs/admin-api/README.md,
- * "Artikel").
+ * Categories and images of the article page (steps C3c4, C3c5) through the Admin API
+ * (docs/admin-api/articles.md).
  */
 class ArticleCategoryImageApiTest extends TestCase
 {

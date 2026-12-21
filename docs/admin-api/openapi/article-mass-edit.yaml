@@ -1,0 +1,617 @@
+# nuevo5 Admin API – OpenAPI description, module "article-mass-edit"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+paths:
+  /v1/articles/filter-fields:
+    get:
+      tags: [articles]
+      operationId: articles.filter_fields
+      summary: Fields of the filter builder (C3c12)
+      description: >-
+        Needs the privilege articlelist/read. Fields with their type and comparisons, as the server allows them;
+        option fields name their choices (options) or where the client finds them (optionSource: suppliers, taxes,
+        categories). Prices need the customer group as parameter. Free text fields of articles as attr.<column>.
+      responses:
+        '200':
+          description: Fields and limits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fields, maxConditions, maxDepth, maxValues, canCreate, canEdit, canDelete]
+                properties:
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, type, group, operators]
+                      properties:
+                        name: {type: string}
+                        type: {type: string, enum: [boolean, integer, number, text, date, option]}
+                        group: {type: string, enum: [article, variant, price, attribute]}
+                        operators: {type: array, items: {type: string}}
+                        label: {type: string}
+                        optionType: {type: string, enum: [id, key]}
+                        options: {type: array, items: {type: object, properties: {value: {type: [string, integer]}, label: {type: string}}}}
+                        optionSource: {type: string}
+                        parameter:
+                          type: object
+                          properties:
+                            name: {type: string}
+                            options: {type: array, items: {type: object, properties: {value: {type: string}, label: {type: string}}}}
+                  maxConditions: {type: integer}
+                  maxDepth: {type: integer}
+                  maxValues: {type: integer}
+                  canCreate: {type: boolean}
+                  canEdit: {type: boolean}
+                  canDelete: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/filter-templates:
+    get:
+      tags: [articles]
+      operationId: articles.filter_templates
+      summary: Filter templates of the user and for everyone
+      description: Needs the privilege articlelist/read. Private templates of other users are not listed.
+      responses:
+        '200':
+          description: Templates by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, categoryNames]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArticleFilterTemplate'}}
+                  categoryNames: {type: object, additionalProperties: {type: string}, description: 'names of the categories used in the conditions, by id'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.filter_templates.create
+      summary: Save a filter template
+      description: >-
+        Needs the privilege articlelist/createFilters; public templates also articlelist/editFilters. With an access
+        token (no user) only public templates (422, code user_required). At most 200 templates per user and in public
+        (409, code too_many).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, conditions]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                conditions: {$ref: '#/components/schemas/ArticleConditionGroup'}
+                public: {type: boolean, default: false}
+      responses:
+        '201':
+          description: The saved template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleFilterTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/filter-templates/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.filter_templates.update
+      summary: Rename a filter template, replace its conditions or change its visibility
+      description: Needs the privilege articlelist/editFilters. Private templates of other users are unknown (404).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                conditions: {$ref: '#/components/schemas/ArticleConditionGroup'}
+                public: {type: boolean}
+      responses:
+        '200':
+          description: The changed template
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleFilterTemplate'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.filter_templates.delete
+      summary: Delete a filter template
+      description: Needs the privilege articlelist/deleteFilters.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/fields:
+    get:
+      tags: [articles]
+      operationId: articles.mass_edit.fields
+      summary: Fields that mass editing can change (C3c12)
+      description: >-
+        Needs the privilege articlelist/read. canRun needs articlelist/doMultiEdit and article/save, canRestore
+        articlelist/doBackup and article/save, canDelete articlelist/doBackup.
+      responses:
+        '200':
+          description: Fields, customer groups and limits
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fields, customerGroups, requiredCustomerGroups, maxOperations, maxRows, maxSelection, maxStep, canRun, canRestore, canDelete]
+                properties:
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, scope, type, operators]
+                      properties:
+                        name: {type: string}
+                        scope: {type: string, enum: [article, variant, price, attribute]}
+                        type: {type: string}
+                        operators: {type: array, items: {type: string, enum: [set, add, subtract, percent, clear, remove]}}
+                        label: {type: string}
+                        maxLength: {type: integer}
+                        options: {type: array, items: {type: object}}
+                  customerGroups:
+                    type: array
+                    items: {type: object, properties: {key: {type: string}, name: {type: string}, taxInput: {type: boolean}}}
+                  requiredCustomerGroups: {type: array, items: {type: string}}
+                  maxOperations: {type: integer}
+                  maxRows: {type: integer}
+                  maxSelection: {type: integer}
+                  maxStep: {type: integer}
+                  canRun: {type: boolean}
+                  canRestore: {type: boolean}
+                  canDelete: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/preview:
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.preview
+      summary: Number of rows and the changes of the first rows, without saving
+      description: >-
+        Needs the privilege articlelist/read. Rows are chosen variants (variantIds) or the variants of a filter
+        (conditions, mainVariantsOnly). With operations, sample shows what changes in the first 9 rows.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ArticleMassEditSource'}
+                - type: object
+                  properties:
+                    operations: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/ArticleMassEditOperation'}}
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [variants, articles, tooMany, sample]
+                properties:
+                  variants: {type: integer}
+                  articles: {type: integer}
+                  tooMany: {type: boolean, description: more rows than one run may change}
+                  sample:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        variantId: {type: integer}
+                        articleId: {type: integer}
+                        number: {type: string}
+                        name: {type: string}
+                        additionalText: {type: [string, 'null']}
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              field: {type: string}
+                              operator: {type: string}
+                              customerGroup: {type: string}
+                              before: {}
+                              after: {}
+                              rows: {type: integer, description: graduated prices of the customer group after the change}
+                        errors: {type: array, items: {type: object, properties: {field: {type: string}, code: {type: string}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs:
+    get:
+      tags: [articles]
+      operationId: articles.mass_edit.runs
+      summary: The last 50 runs of mass editing
+      description: Needs the privilege articlelist/read. Runs of all users, newest first.
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ArticleMassEditRun'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.create
+      summary: Create a run of mass editing
+      description: >-
+        Needs the privileges articlelist/doMultiEdit and article/save. Checks the operations (unknown manufacturers and
+        categories: code option) and fixes the rows, ordered by article with the main variant first; nothing is
+        changed yet (see .../step). No row: 409 with code no_rows; more than 50000 rows: 409 with code too_many.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ArticleMassEditSource'}
+                - type: object
+                  required: [operations]
+                  properties:
+                    operations: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/ArticleMassEditOperation'}}
+                    background: {type: boolean, default: false, description: 'true: the background worker works on the run at once (the backend does so)'}
+      responses:
+        '201':
+          description: The new run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs/{id}:
+    get:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.detail
+      summary: A run with failed rows and rows with hints
+      description: Needs the privilege articlelist/read. failedItems and warningItems hold up to 100 rows each.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.delete
+      summary: Delete a run with its backup
+      description: Needs the privilege articlelist/doBackup. The run can no longer be restored afterwards.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs/{id}/step:
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.step
+      summary: Change the next rows of a run (one step)
+      description: >-
+        Needs the privileges articlelist/doMultiEdit and article/save. Changes the next limit open rows (default 20,
+        at most 100) and saves each through the article or variant resource of the REST API, prices as PUT
+        /v1/articles/{id} (price history, cache and events of the core). The values before the change are kept per
+        row. "active" of the article also sets the main variant; required prices stay required; graduated prices not
+        lower than the step before are hints (warnings). Prices: set changes the price from quantity 1 (or creates it),
+        add, subtract and percent change all graduated prices; amounts as the customer group enters them, rounded to 2
+        decimals. 409 with code closed (run finished or being restored), operations_invalid (fields, manufacturers or
+        categories deleted meanwhile) or busy (another request works on the run).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 100, default: 20}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed (rows of this step)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs/{id}/pause:
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.pause
+      summary: Pause a run in the background
+      description: >-
+        Needs the privilege articlelist/read and articlelist/doMultiEdit or articlelist/doBackup (checked in the controller). Takes the run out of the background: the worker finishes its current step
+        and leaves the run. Continue with {"background": true} on the step. Body: an empty object.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/articles/mass-edit/runs/{id}/restore:
+    post:
+      tags: [articles]
+      operationId: articles.mass_edit.runs.restore
+      summary: Write the kept values back (one step)
+      description: >-
+        Needs the privileges articlelist/doBackup and article/save. Restores the next limit changed rows, the last
+        changed row first; the run is "restoring" and cannot be continued anymore. Added categories are removed,
+        removed ones assigned again with their SEO category, if they still exist. When all rows are back, status is
+        "restored"; once more 409 with code restored.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 100, default: 20}
+                background: {type: boolean, enum: [true], description: 'Instead of a step: hand the run to the background worker (cron job or nuevo5:runs:work) and answer at once; not together with limit'}
+      responses:
+        '200':
+          description: The run after the step, with processed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleMassEditRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+  /v1/articles/rows/{id}:
+    put:
+      tags: [articles]
+      operationId: articles.rows.update
+      summary: Change the values of one row of the article list (row editing, C3c13)
+      description: >-
+        Needs the privileges articlelist/editSingleArticle and article/save, as the row editor of the Ext JS article
+        overview. id is the variant (id of the row). Only the values sent change: name and number (required, checked
+        as on the article page, number unique), ean and supplierNumber (null empties), active and highlight of the
+        article ("active" also sets the main variant, as on the article page), variantActive, lastStock, inStock,
+        stockMin, releaseDate (null empties), price and pseudoPrice (gross of the customer group EK from quantity 1,
+        as the list shows them; converted to net if EK enters net prices; pseudoPrice null removes it) and the free
+        text fields "attr.<column>" with editable in /v1/articles/filter-options (null empties). Saved through the
+        article or variant resource of the REST API like the mass editing (events, cache, SEO, price history); the
+        time of change of the article is set, also for other variants. changed: the value of the row in the list (ISO
+        8601) or of GET /v1/articles/{id}; if the article was saved in the meantime 409 with code "changed" unless
+        force is true. 422 with errors whose field is the name of the value. Answer: the row as in the list, with all
+        free text fields that can be columns; saved false if nothing changed; warnings as on the article page
+        (graduated prices).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changed, values]
+              properties:
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+                values:
+                  type: object
+                  minProperties: 1
+                  properties:
+                    name: {type: string, maxLength: 100}
+                    number: {type: string}
+                    ean: {type: [string, 'null'], maxLength: 255}
+                    supplierNumber: {type: [string, 'null'], maxLength: 255}
+                    active: {type: boolean}
+                    highlight: {type: boolean}
+                    variantActive: {type: boolean}
+                    lastStock: {type: boolean}
+                    inStock: {type: integer}
+                    stockMin: {type: integer, minimum: 0}
+                    releaseDate: {type: [string, 'null'], format: date}
+                    price: {type: number, exclusiveMinimum: 0}
+                    pseudoPrice: {type: [number, 'null'], minimum: 0}
+                  additionalProperties:
+                    description: 'Free text fields "attr.<column>"'
+      responses:
+        '200':
+          description: The row after saving
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [row, saved, warnings]
+                properties:
+                  row:
+                    oneOf:
+                      - type: 'null'
+                      - {$ref: '#/components/schemas/ArticleListItem'}
+                  saved: {type: boolean}
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      required: [customerGroupKey, from, previousFrom, code]
+                      properties:
+                        customerGroupKey: {type: string}
+                        from: {type: integer}
+                        previousFrom: {type: integer}
+                        code: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ArticleConditionGroup:
+      type: object
+      description: >-
+        Tree of the filter builder (C3c12): at most 40 conditions, 3 levels, 100 values per choice. A condition is
+        {field, operator, value, parameter}; operators per type in /v1/articles/filter-fields, empty and notEmpty
+        without value, prices with the customer group as parameter.
+      properties:
+        match: {type: string, enum: [all, any], default: all}
+        conditions:
+          type: array
+          maxItems: 40
+          items:
+            oneOf:
+              - {$ref: '#/components/schemas/ArticleConditionGroup'}
+              - type: object
+                required: [field, operator]
+                properties:
+                  field: {type: string}
+                  operator: {type: string, enum: [eq, ne, lt, lte, gt, gte, contains, notContains, startsWith, endsWith, empty, notEmpty, in, notIn]}
+                  value: {type: [boolean, integer, number, string, array, 'null'], items: {type: [integer, string]}}
+                  parameter: {type: string}
+    ArticleFilterTemplate:
+      type: object
+      required: [id, name, conditions, public, own, createdAt, changedAt, canEdit, canDelete]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        conditions: {$ref: '#/components/schemas/ArticleConditionGroup'}
+        public: {type: boolean}
+        own: {type: boolean, description: saved by the user of the request}
+        createdAt: {type: [string, 'null'], format: date-time}
+        changedAt: {type: [string, 'null'], format: date-time}
+        canEdit: {type: boolean}
+        canDelete: {type: boolean}
+    ArticleMassEditSource:
+      type: object
+      description: Either variantIds (up to 1000) or conditions with mainVariantsOnly.
+      properties:
+        variantIds: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, minimum: 1}}
+        conditions: {$ref: '#/components/schemas/ArticleConditionGroup'}
+        mainVariantsOnly: {type: boolean, default: false}
+    ArticleMassEditOperation:
+      type: object
+      required: [field, operator]
+      properties:
+        field: {type: string, description: field of /v1/articles/mass-edit/fields}
+        operator: {type: string, enum: [set, add, subtract, percent, clear, remove]}
+        value: {type: [boolean, integer, number, string, array, 'null'], items: {type: integer}, description: 'clear without value; categories as list of ids; percent between -100 (exclusive) and 1000'}
+        customerGroup: {type: string, description: only for price and pseudoPrice}
+    ArticleMassEditRun:
+      type: object
+      required: [id, status, createdAt, finishedAt, userName, source, operations, total, counts, warnings, background, backgroundError, canContinue, canRestore]
+      properties:
+        id: {type: integer}
+        status: {type: string, enum: [open, done, restoring, restored]}
+        createdAt: {type: [string, 'null'], format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        userName: {type: string}
+        source: {type: object, description: 'conditions and mainVariantsOnly, or the number of chosen variants'}
+        operations: {type: array, items: {$ref: '#/components/schemas/ArticleMassEditOperation'}}
+        total: {type: integer}
+        counts:
+          type: object
+          properties:
+            open: {type: integer}
+            done: {type: integer}
+            failed: {type: integer}
+            restored: {type: integer}
+            unchanged: {type: integer}
+            restoreFailed: {type: integer}
+        warnings: {type: integer, description: rows with hints}
+        canContinue: {type: boolean}
+        canRestore: {type: boolean}
+        background: {type: boolean, description: the background worker continues the run}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        processed: {type: integer, description: only in answers of step and restore}
+        failedItems:
+          type: array
+          description: only in GET /v1/articles/mass-edit/runs/{id}
+          items:
+            type: object
+            properties:
+              variantId: {type: integer}
+              number: {type: [string, 'null']}
+              name: {type: [string, 'null']}
+              restore: {type: boolean, description: failed while restoring}
+              errors: {type: array, items: {type: object, properties: {field: {type: string}, code: {type: string}}}}
+        warningItems:
+          type: array
+          description: only in GET /v1/articles/mass-edit/runs/{id}
+          items:
+            type: object
+            properties:
+              variantId: {type: integer}
+              number: {type: [string, 'null']}
+              name: {type: [string, 'null']}
+              warnings:
+                type: array
+                items: {type: object, properties: {customerGroupKey: {type: string}, from: {type: integer}, previousFrom: {type: integer}, code: {type: string}}}

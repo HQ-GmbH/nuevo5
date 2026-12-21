@@ -23,5 +23,14 @@ vendor-bin/ export-ignore
 README.md -export-ignore
 CHANGELOG.md -export-ignore
 THIRD-PARTY-NOTICES.md -export-ignore
+# Guide of the Admin API: README.md and one page per module
+docs/admin-api/*.md -export-ignore
+# Change notices not yet transferred to CHANGELOG.md (CONTRIBUTING.md, section 4) belong to the notices, too
+changelog.d/*.md -export-ignore
+changelog.d/README.md export-ignore
+# Work on files that are not part of archives
+/docs/backend/ export-ignore
+/tools/admin-api/ export-ignore
+/tools/changelog/ export-ignore
 # Internal programming instructions: never part of release archives (already covered by .github/, stated explicitly)
 /.github/PROGRAMMIERANWEISUNGEN.md export-ignore

@@ -19,8 +19,8 @@ Keine Zugangsdaten, personenbezogenen oder vertraulichen Informationen in Titel,
 
 ### Prüfliste (CONTRIBUTING.md Abschnitt 5.8)
 - [ ] Änderungsvermerk in jeder neu veränderten Upstream-Datei (5.2)
-- [ ] Eintrag in `CHANGELOG.md` unter `[Unreleased]` mit betroffenen Bereichen (5.2)
-- [ ] `FEATURELISTE.md` und `docs/handbuch/STICHPUNKTE.md` aktualisiert (oder begründet: keine Wirkung auf Nutzer)
+- [ ] Changelog-Eintrag mit Datum und betroffenen Bereichen als Fragment in `changelog.d/` (4, 5.2)
+- [ ] Zeilen für `FEATURELISTE.md` und `docs/handbuch/STICHPUNKTE.md` im selben Fragment (oder begründet: keine Wirkung auf Nutzer)
 - [ ] keine Copyright-, Lizenz- oder Markenhinweise entfernt oder verändert (5.3)
 - [ ] Kopf mit `SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception` in neuen Dateien (5.4)
 - [ ] Fremdcode nur mit zulässiger Lizenz, dokumentiert in Datei und `THIRD-PARTY-NOTICES.md` (6)

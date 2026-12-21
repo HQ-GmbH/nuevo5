@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Filter builder, filter templates and mass editing of the article overview (step C3c12) through the Admin API
- * (docs/admin-api/README.md, "Artikel").
+ * (docs/admin-api/article-mass-edit.md).
  */
 class ArticleMassEditApiTest extends TestCase
 {

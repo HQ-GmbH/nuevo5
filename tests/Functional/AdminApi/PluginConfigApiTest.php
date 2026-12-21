@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Configuration of plugins through the Admin API (step C2a, docs/admin-api/README.md).
+ * Configuration of plugins through the Admin API (step C2a, docs/admin-api/plugin-config.md).
  */
 class PluginConfigApiTest extends TestCase
 {

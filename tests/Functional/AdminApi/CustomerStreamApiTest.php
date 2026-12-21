@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Customer streams through the Admin API (steps C3a6a and C3a6b, docs/admin-api/README.md).
+ * Customer streams through the Admin API (steps C3a6a and C3a6b, docs/admin-api/customer-streams.md).
  */
 class CustomerStreamApiTest extends TestCase
 {

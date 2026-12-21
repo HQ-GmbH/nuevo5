@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Customer list and deleting (step C3a1), detail, changing and creating (step C3a2), addresses (step C3a3), orders (step C3a4),
  * unlocking and turning guests into accounts (step C3a5), payment method and bank data (step C3a7)
- * through the Admin API (docs/admin-api/README.md).
+ * through the Admin API (docs/admin-api/customers.md).
  */
 class CustomerApiTest extends TestCase
 {
