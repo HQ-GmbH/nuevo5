@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use Shopware\Bundle\MediaBundle\OptimizerService;
 use Shopware\Components\CSRFWhitelistAware;
 
@@ -75,6 +76,8 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
                 unset($result['checks'][$key]);
             }
         }
+        // nuevo5: self-test of the web server (paths that must never be delivered)
+        $result['checks'] = array_merge($result['checks'], $this->webserverChecks());
         $this->View()->assign(['success' => true, 'data' => array_merge($result['checks'])]);
     }
 
@@ -230,5 +233,39 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         return [
             'info',
         ];
+    }
+
+    /**
+     * nuevo5: results of the web server self-test as rows of the configuration list (group "webserver").
+     *
+     * @return list<array{name: string, group: string, required: string, version: string, status: string, notice: string}>
+     */
+    private function webserverChecks(): array
+    {
+        $snippets = $this->get('snippets')->getNamespace('backend/systeminfo/view');
+        $rows = [];
+        foreach ($this->get(WebserverProtectionCheck::class)->run() as $result) {
+            if ($result['status'] === WebserverProtectionCheck::STATUS_OK) {
+                $state = $result['httpStatus'] !== null
+                    ? sprintf($snippets->get('webserver/state/blocked_status', 'blocked (HTTP %s)'), $result['httpStatus'])
+                    : $snippets->get('webserver/state/ok', 'OK');
+            } elseif ($result['status'] === WebserverProtectionCheck::STATUS_EXPOSED) {
+                $state = sprintf($snippets->get('webserver/state/exposed', 'REACHABLE (HTTP %s)'), $result['httpStatus']);
+            } else {
+                $state = $snippets->get('webserver/state/unknown', 'not checked');
+            }
+            $rows[] = [
+                'name' => sprintf('%s (%s)', $snippets->get('webserver/' . $result['key'], $result['key']), $result['path']),
+                'group' => WebserverProtectionCheck::GROUP,
+                'required' => $result['key'] === 'source_map'
+                    ? $snippets->get('webserver/required/off', 'off')
+                    : $snippets->get('webserver/required/blocked', 'blocked'),
+                'version' => $state,
+                'status' => $result['status'],
+                'notice' => $result['reason'] !== null ? $snippets->get('webserver/notice/' . $result['reason'], '') : '',
+            ];
+        }
+
+        return $rows;
     }
 }

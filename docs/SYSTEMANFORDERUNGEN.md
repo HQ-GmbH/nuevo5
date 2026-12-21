@@ -30,17 +30,17 @@ Doctrine DBAL 4.6 kennzeichnet MySQL 5.7 bis 8.3 und MariaDB vor 10.11 als veral
 
 Apache mit `mod_rewrite` (Regeln in der mitgelieferten `.htaccess`). Andere Webserver sind möglich, wenn sie die Umschreibregeln abbilden; nuevo5 prüft sie nicht.
 
-**nginx und das neue Backend:** Die `.htaccess` sperrt den Quelltext des neuen Backends unter `/admin-app/` (Antwort 404). Bei nginx muss diese Sperre in die Server-Konfiguration, zusätzlich zu den Sperren, die die `.htaccess` sonst vornimmt. Beispiel für eine Installation im Wurzelverzeichnis der Domain (bei einem Unterverzeichnis den Pfad davor setzen), nicht von uns getestet:
+**Vorlage für nginx:** [`nginx.conf.dist`](../nginx.conf.dist) enthält einen vollständigen `server`-Block für nginx mit PHP-FPM. Er bildet die Umschreibregeln und Sperren der `.htaccess`-Dateien ab, unter anderem:
 
-```nginx
-location ^~ /admin-app {
-    return 404;
-}
-```
+- `/admin-app/` (Quelltext des neuen Backends), `var/`, `files/documents/`, `files/backup/`, `media/temp/`, `vendor/`, Entwicklungs- und Build-Verzeichnisse: Antwort 404.
+- Versteckte Dateien (`.env`, `.git/` usw., außer `.well-known/`), Konfigurations-, Template- und Quelldateien (`.tpl`, `.yml`, `.ini`, `.xml` unter `engine/` und `custom/`, `composer.json` usw.) und Source-Maps (`.map`): Antwort 404.
+- PHP wird nur über `shopware.php` und die Einstiegspunkte von Installer und Updater ausgeführt.
 
-*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+Vor dem Einsatz die mit `ANPASSEN` markierten Stellen anpassen (Port, `server_name`, `root`, PHP-FPM-Socket) und TLS ergänzen. Die CI startet die Vorlage bei jeder Änderung mit nginx 1.24 und PHP (FastCGI) und prüft rund 80 Pfade auf die erwartete Antwort (`.github/scripts/check-nginx-config.sh`). Liegt der Shop in einem Unterverzeichnis, die Pfade entsprechend anpassen; diese Variante prüft die CI nicht. Die Vorlage steht unter MIT-0 (`LICENSES/MIT-0.txt`).
 
 Die Pfade `/admin/` und `/admin-api/` (bzw. die eigenen Pfade aus `config.php`) brauchen keine eigene Regel: Sie laufen wie alle anderen Anfragen über `shopware.php`, die gebauten Dateien unter `web/admin/` liefert der Webserver direkt aus.
+
+**Selbsttest:** Unter *Einstellungen > Systeminfo* zeigt die Gruppe „Webserver“, ob `/admin-app/`, `var/`, `files/documents/`, `.git/` und `.env` von außen gesperrt sind. Der Shop ruft dazu seine eigene Adresse (Hauptshop, ohne Proxy-Umgehung) auf und legt für `var/` und `files/documents/` kurz eine Prüfdatei an, die danach wieder gelöscht wird. Ein Pfad gilt nur dann als erreichbar, wenn der Inhalt tatsächlich ausgeliefert wird. Kann der Shop sich selbst nicht erreichen (z. B. Firewall, interner DNS), steht der Status auf „nicht geprüft“. Dieselbe Prüfung auf der Konsole: `bin/console nuevo5:webserver:check` (Rückgabewert 1, wenn ein Pfad erreichbar ist, 2, wenn nicht geprüft werden konnte). Der Selbsttest warnt außerdem, wenn in den Theme-Einstellungen Source-Maps für den Theme-Compiler eingeschaltet sind.
 
 ## Optional: Suche mit Elasticsearch
 
@@ -48,7 +48,7 @@ Der Kern nutzt den PHP-Client `elasticsearch/elasticsearch` in Version 7. Die El
 
 ## nginx: `var/` sperren
 
-Unter `var/` liegen Daten, die nie über das Web abrufbar sein dürfen, z. B. die Arbeitsverzeichnisse der Plugin-Migration mit hochgeladenem Fremdcode (`var/plugin-migration/`, nur wenn sie eingeschaltet ist; [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-anpassen.md)). Unter Apache sperren das die mitgelieferten `.htaccess`-Dateien. Bei nginx muss die Server-Konfiguration es tun, falls sie `var/` nicht bereits sperrt. Beispiel für eine Installation im Wurzelverzeichnis der Domain (bei einem Unterverzeichnis den Pfad davor setzen), nicht von uns getestet:
+Unter `var/` liegen Daten, die nie über das Web abrufbar sein dürfen, z. B. die Arbeitsverzeichnisse der Plugin-Migration mit hochgeladenem Fremdcode (`var/plugin-migration/`, nur wenn sie eingeschaltet ist; [`docs/handbuch/plugin-anpassen.md`](./handbuch/plugin-anpassen.md)). Unter Apache sperrt das `var/.htaccess`. Bei nginx sperrt es die Vorlage `nginx.conf.dist` (Abschnitt „Webserver“); wer eine eigene Konfiguration nutzt, übernimmt daraus mindestens:
 
 ```nginx
 location ^~ /var/ {
@@ -58,14 +58,14 @@ location ^~ /var/ {
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
-Danach prüfen, dass zum Beispiel `https://shop.example/var/plugin-migration/jobs/` mit 404 antwortet. Alternativ das Arbeitsverzeichnis der Plugin-Migration außerhalb des Web-Verzeichnisses ablegen (`'plugin_migration' => ['directory' => …]` in `config.php`).
+Danach den Selbsttest in der Systeminfo aufrufen oder prüfen, dass zum Beispiel `https://shop.example/var/plugin-migration/jobs/` mit 404 antwortet. Alternativ das Arbeitsverzeichnis der Plugin-Migration außerhalb des Web-Verzeichnisses ablegen (`'plugin_migration' => ['directory' => …]` in `config.php`).
 
 ## Was getestet wird
 
 - **Automatisch:** Testsuite und Referenz-Testset laufen in der CI mit PHP 8.3, 8.4 und 8.5 gegen **MySQL 8.0**.
 - **Persönlich:** Code-Änderungen prüfen wir vor dem Merge zusätzlich von Hand in Testshops mit PHP 8.3, 8.4 und 8.5 auf **Apache 2.4** und **MariaDB 10.11**, jeweils mit Demodaten. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront und Backend.
 
-Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft. Grenzen der Tests: siehe [`README.md`](../README.md).
+Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft; die nginx-Vorlage prüft die CI nur auf die Antworten der Pfade (siehe „Webserver“), nicht mit einem vollständigen Shop. Grenzen der Tests: siehe [`README.md`](../README.md).
 
 ## Umstieg von Shopware 5
 

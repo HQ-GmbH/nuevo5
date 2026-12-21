@@ -92,6 +92,11 @@ jobs:
             -   name: Third-party notices complete
                 run: bash .github/scripts/check-third-party-notices.sh
 
+            # No source maps in the repository (they would be delivered with the release archive)
+            -   name: No source maps
+                run: |
+                    if git ls-files '*.map' | grep .; then echo "::error::Source maps in the repository"; exit 1; fi
+
             # Release archive: top-level build/ out, nested build/ folders (admin-app/build/) in
             -   name: Release archive (export-ignore)
                 run: bash .github/scripts/check-export-archive.sh
@@ -132,6 +137,29 @@ jobs:
                 run: |
                     test -s web/admin/index.html
                     grep -E '^[@a-z].* \([A-Za-z0-9.()+ -]+\)$' web/admin/THIRD-PARTY-LICENSES.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+            # Production build without source maps (vite.config.ts: sourcemap false)
+            -   name: No source maps in the build
+                run: |
+                    if find web/admin -name '*.map' | grep .; then echo "::error::Source maps in web/admin"; exit 1; fi
+                    if grep -rl 'sourceMappingURL' web/admin; then echo "::error::sourceMappingURL in web/admin"; exit 1; fi
+
+    # Example configuration for nginx (nginx.conf.dist): started on a test tree, every protected path must answer 404
+    webserver:
+        name: Webserver-Vorlage (nginx)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            -   name: Install nginx and php-cgi
+                run: |
+                    sudo apt-get update -q
+                    command -v nginx >/dev/null || sudo apt-get install -y -q nginx-light
+                    command -v php-cgi >/dev/null || sudo apt-get install -y -q php-cgi
+
+            -   name: Check nginx.conf.dist
+                run: bash .github/scripts/check-nginx-config.sh
 
     # Developer Certificate of Origin: every commit of a pull request is signed off by its author
     # (git commit -s, CONTRIBUTING.md section 8). Merge commits are excluded.
@@ -672,7 +700,7 @@ jobs:
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, admin-app, e-invoice, tests, reference, tests-newer, reference-newer ]
+        needs: [ lint, headers, dco, admin-app, webserver, e-invoice, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:

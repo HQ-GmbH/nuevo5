@@ -122,6 +122,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 
 | Funktion | Status | Zielgruppe | seit | Handbuch |
 |---|---|---|---|---|
+| Webserver-Vorlage `nginx.conf.dist` mit den Sperren der `.htaccess` (in der CI mit nginx geprüft); `var/` unter Apache vollständig gesperrt, keine `.map`-Dateien ausgeliefert oder mitgeliefert; Selbsttest in der Systeminfo (Gruppe „Webserver“) und `nuevo5:webserver:check` prüfen von außen, ob `/admin-app/`, `var/`, `files/documents/`, `.git/` und `.env` gesperrt sind | umgesetzt | Betreiber | 2026-12-21 | [Webserver-Vorlage und Selbsttest](docs/handbuch/STICHPUNKTE.md#webserver-vorlage-und-selbsttest) |
 | CLI-Download aus dem Store (`sw:store:download`) prüft die SHA-1-Prüfsumme vor dem Entpacken wie der Backend-Weg | umgesetzt | Betreiber | 2026-12-12 | [Store-Anbindung abgeschaltet](docs/handbuch/STICHPUNKTE.md#store-anbindung-abgeschaltet) |
 | Schwachstellenprozess und vertrauliche Meldewege in `SECURITY.md` (CRA-Einordnung) | umgesetzt | Betreiber, Entwicklung | 2026-12-11 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Bekannte Schwachstellen der Abhängigkeiten in `SECURITY.md` eingeordnet (Abschnitt 7.1: Paket, Schwere, Behebung in Phase B bzw. D); Hinweis „Vorabversion, nicht für den Produktivbetrieb“ oben in `README.md` | umgesetzt | Betreiber, Entwicklung | 2026-12-12 | [Bekannte Schwachstellen der Abhängigkeiten](docs/handbuch/STICHPUNKTE.md#bekannte-schwachstellen-der-abhaengigkeiten) |

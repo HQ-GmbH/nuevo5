@@ -71,7 +71,6 @@ module.exports = function (grunt) {
                     expand: true,
                     src: [
                         nodeDir + '/jquery/dist/jquery.min.js',
-                        nodeDir + '/jquery/dist/jquery.min.map',
                         nodeDir + '/jquery/README.md',
                         nodeDir + '/jquery/LICENSE.txt'
                     ],

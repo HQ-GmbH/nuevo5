@@ -237,6 +237,13 @@
             <argument type="service" id="Shopware\Components\HttpClient\GuzzleFactory"/>
         </service>
 
+        <!-- nuevo5: self-test of the web server (module "System information", nuevo5:webserver:check) -->
+        <service id="Nuevo5\Components\Webserver\WebserverProtectionCheck" class="Nuevo5\Components\Webserver\WebserverProtectionCheck" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="guzzle_http_client_factory"/>
+            <argument>%kernel.root_dir%</argument>
+        </service>
+
         <service id="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" class="Nuevo5\Components\PriceHistory\PriceHistoryRecorder" public="true">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
