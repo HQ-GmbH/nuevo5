@@ -30,7 +30,7 @@ export default {
     openClassic: 'Klassisches Backend öffnen',
   },
   menu: { loadFailed: 'Das Menü konnte nicht geladen werden.' },
-  legacy: { module: 'Modul', badge: 'Klassisches Backend', openInTab: 'In neuem Tab öffnen' },
+  legacy: { module: 'Modul', badge: 'Klassisches Backend', openInTab: 'In neuem Tab öffnen', unsaved: 'Ungespeicherte Änderungen', leaveDirty: 'Im klassischen Modul gibt es ungespeicherte Änderungen. Seite trotzdem verlassen?' },
   tokens: {
     nav: 'Zugangsschlüssel',
     title: 'Zugangsschlüssel für Anbindungen',

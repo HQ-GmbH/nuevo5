@@ -146,6 +146,69 @@ Ext.define('Shopware.apps.Index.controller.Main', {
         }
 
         embed.handler();
+        me.startEmbedBridge();
+    },
+
+    /**
+     * nuevo5: messages to the frame of the new backend (admin-app/src/legacyBridge.ts): "ready" after the module
+     * started, "dirty" when a visible form has unsaved changes, "toast" for each growl message and "session-expired"
+     * when a request is answered with 401. Only to the own origin; the new backend checks origin and frame.
+     */
+    startEmbedBridge: function() {
+        var me = this,
+            lastDirty = false,
+            originalGrowl;
+
+        if (window.parent === window) {
+            return;
+        }
+
+        me.postToHost({ type: 'ready' });
+
+        // Unsaved changes: forms in visible windows of the module, checked every 1.5 seconds.
+        window.setInterval(function() {
+            var dirty = false;
+
+            Ext.each(Ext.ComponentQuery.query('form'), function(form) {
+                if (form.isVisible(true) && form.getForm && form.getForm().isDirty()) {
+                    dirty = true;
+                    return false;
+                }
+            });
+
+            if (dirty !== lastDirty) {
+                lastDirty = dirty;
+                me.postToHost({ type: 'dirty', dirty: dirty });
+            }
+        }, 1500);
+
+        if (Shopware.Notification && Ext.isFunction(Shopware.Notification.createGrowlMessage)) {
+            originalGrowl = Shopware.Notification.createGrowlMessage;
+            Shopware.Notification.createGrowlMessage = function(title, text) {
+                me.postToHost({ type: 'toast', title: String(title || ''), text: String(text || '') });
+
+                return originalGrowl.apply(this, arguments);
+            };
+        }
+
+        Ext.Ajax.on('requestexception', function(connection, response) {
+            if (response && response.status === 401) {
+                me.postToHost({ type: 'session-expired' });
+            }
+        });
+    },
+
+    /**
+     * nuevo5: sends a message of the compatibility mode to the frame of the new backend (same origin only).
+     *
+     * @param { Object } message
+     */
+    postToHost: function(message) {
+        try {
+            window.parent.postMessage(Ext.apply({ source: 'nuevo5-legacy' }, message), window.location.origin);
+        } catch (e) {
+            // The frame of another origin or no parent: nothing to report.
+        }
     },
 
     /**
