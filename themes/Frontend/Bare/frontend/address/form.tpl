@@ -117,7 +117,7 @@
                     {if {config name="displayprofiletitle"}}
                         <div class="register--title">
                             <label for="title" class="field--label">{s name='RegisterPlaceholderTitle' namespace="frontend/register/personal_fieldset"}{/s}</label>
-                            <input{if $error_flags.title} aria-invalid="true" aria-describedby="title--error"{/if} autocomplete="section-personal title"
+                            <input{if $error_flags.title} aria-invalid="true" aria-describedby="title--error"{/if} autocomplete="section-personal honorific-prefix"
                                    name="{$inputPrefix}[title]"
                                    type="text"
                                    id="title"
@@ -273,7 +273,7 @@
                 {block name='frontend_address_form_input_country'}
                     <label for="country" class="field--label">{s name='RegisterBillingPlaceholderCountry' namespace="frontend/register/billing_fieldset"}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                     <div class="address--country field--select select-field">
-                        <select{if $error_flags.country} aria-invalid="true" aria-describedby="country--error"{/if} name="{$inputPrefix}[country]"
+                        <select autocomplete="section-billing billing country-name"{if $error_flags.country} aria-invalid="true" aria-describedby="country--error"{/if} name="{$inputPrefix}[country]"
                                 data-address-type="address"
                                 id="country"
                                 required="required"
@@ -305,7 +305,7 @@
                                          class="address--state-selection{if $country.id != $formData.country.id} is--hidden{/if}">
                                         <label for="{$inputPrefix}_state_{$country.id}" class="field--label">{s name='RegisterBillingLabelState' namespace="frontend/register/billing_fieldset"}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
                                         <div class="field--select select-field">
-                                            <select id="{$inputPrefix}_state_{$country.id}"{if $error_flags.state} aria-invalid="true" aria-describedby="{$inputPrefix}_state_{$country.id}--error"{/if} {if $country.id != $formData.country.id}disabled="disabled"{/if}
+                                            <select id="{$inputPrefix}_state_{$country.id}" autocomplete="section-billing billing address-level1"{if $error_flags.state} aria-invalid="true" aria-describedby="{$inputPrefix}_state_{$country.id}--error"{/if} {if $country.id != $formData.country.id}disabled="disabled"{/if}
                                                     name="{$inputPrefix}[state]"{if $country.force_state_in_registration}
                                                     required="required"
                                                     aria-required="true"{/if}

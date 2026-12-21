@@ -616,7 +616,7 @@
 
                                             {block name='frontend_checkout_confirm_add_product_field'}
                                                 <label for="confirm--add-product-field" class="field--label add-product--label">{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}</label>
-                                                <input name="sAdd" id="confirm--add-product-field" class="add-product--field block" type="text" />
+                                                <input name="sAdd" autocomplete="off" id="confirm--add-product-field" class="add-product--field block" type="text" />
                                             {/block}
 
                                             {block name='frontend_checkout_confirm_add_product_button'}
