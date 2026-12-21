@@ -18,10 +18,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Query\QueryBuilder;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
+use Nuevo5\AdminApi\Listing\ListQuery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -123,6 +126,20 @@ class ListDefinitionTest extends TestCase
 
         $query = self::definition()->parse(Request::create('/x', 'GET', ['after' => ListDefinition::encodeCursor('name', [null, 5]), 'page' => '1']));
         static::assertSame([null, 5], $query->after);
+    }
+
+    /**
+     * Net prices such as 84.03361344537815 have more digits than a cast to string keeps.
+     */
+    public function testCursorKeepsAllDigitsOfNumbers(): void
+    {
+        $price = 84.03361344537815;
+        $query = self::definition()->parse(Request::create('/x', 'GET', ['sort' => '-count', 'after' => ListDefinition::encodeCursor('-count', [$price, 17])]));
+        $builder = new QueryBuilder(static::createStub(Connection::class));
+        $builder->select('t.id')->from('t');
+        self::definition()->apply($builder, new ListQuery($query->limit, 1, $query->sort, [], null, $query->after, false));
+
+        static::assertSame(['84.03361344537815', 17], array_values($builder->getParameters()));
     }
 
     public function testResultHasCursorOnlyForFullPages(): void

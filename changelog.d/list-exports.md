@@ -7,6 +7,8 @@
 ## CHANGELOG: Behoben
 - **Admin-API: Namen von Zahlungs- und Versandarten in Hintergrundläufen** (2026-12-22; `engine/Nuevo5/AdminApi/Order/OrderLabels.php`): Fehlerkorrektur. Der Zwischenspeicher unterscheidet jetzt die Sprache.
   *Admin API: cached names of payment and shipping methods are kept per language.*
+- **Admin-API: Blättern mit `after` bei Preisen** (2026-12-22; `engine/Nuevo5/AdminApi/Listing/ListDefinition.php`): Fehlerkorrektur. Bei Sortierung nach einem Preis mit vielen Nachkommastellen konnten Zeilen mit gleichem Preis fehlen oder doppelt vorkommen.
+  *Admin API: keyset pagination keeps all digits of prices, so rows with the same price are neither skipped nor repeated.*
 
 ## FEATURELISTE: Backend
 | Listenexport im neuen Backend: jede Liste mit Listen-Schema als CSV oder XLSX über die Admin-API, gleiche Filter, Sortierung und Rechte wie die Liste, große Mengen im Hintergrund, Protokoll bei personenbezogenen Daten; Schaltfläche als Baustein | in Arbeit | Betreiber | 2026-12-22 | [Listen exportieren](docs/handbuch/STICHPUNKTE.md#listen-exportieren) |

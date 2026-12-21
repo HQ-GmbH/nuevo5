@@ -306,7 +306,9 @@ final class ListDefinition
             $parameters[$index] = match (true) {
                 $value === null => null,
                 \is_int($value) => $builder->createNamedParameter($value, ParameterType::INTEGER),
-                default => $builder->createNamedParameter((string) $value),
+                // With all digits: a cast to string rounds to 14, and rows with the same value would be skipped or repeated
+                \is_float($value) => $builder->createNamedParameter(json_encode($value, JSON_THROW_ON_ERROR)),
+                default => $builder->createNamedParameter($value),
             };
         }
 
