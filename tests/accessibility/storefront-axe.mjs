@@ -393,11 +393,17 @@ async function keyboardChecks(browser) {
         const before = await page.evaluate(() => document.activeElement?.getAttribute('name'));
         const pageErrors = [];
         page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
+        page.on('console', (message) => {
+            if (message.type() === 'error' || message.type() === 'warning') {
+                pageErrors.push(`${message.type()}: ${message.text().slice(0, 300)}`);
+            }
+        });
         await page.evaluate(() => {
             window.a11yVariantLog = [];
             ['onChange', 'onBeforeRequestData', 'onRequestData', 'onRequestDataCompleted'].forEach((name) => {
                 window.jQuery.subscribe(`plugin/swAjaxVariant/${name}`, () => window.a11yVariantLog.push(name));
             });
+            window.jQuery.subscribe('plugin/swAjaxVariant/onRequestDataCompleted', (event, plugin, response, status) => window.a11yVariantLog.push(`completed:${status}:${response?.status}:${String(response?.responseText ?? '').length}`));
             window.jQuery.subscribe('plugin/a11y/onAnnounce', (event, text) => window.a11yVariantLog.push(`announce:${text}`));
         });
         const request = page.waitForResponse((response) => response.url().includes('template=ajax'), { timeout: 20000 }).catch(() => null);
