@@ -1894,10 +1894,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/smarty/smarty@4.6.1",
+            "bom-ref": "pkg:composer/smarty/smarty@4.6.5",
             "name": "smarty/smarty",
-            "version": "4.6.1",
-            "purl": "pkg:composer/smarty/smarty@4.6.1",
+            "version": "4.6.5",
+            "purl": "pkg:composer/smarty/smarty@4.6.5",
             "licenses": [
                 {
                     "license": {
@@ -1909,7 +1909,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/smarty-php/smarty.git",
-                    "comment": "reference 3f60fe2058b8b3944907038afc0296a1e55c61b9"
+                    "comment": "reference 90a4fc6fe726eaac244d013b59b7b4d22d950dd6"
                 },
                 {
                     "type": "website",
