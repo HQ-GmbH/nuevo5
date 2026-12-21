@@ -6,7 +6,8 @@
 import { computed, inject, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { legacyBackendUrl, type AdminConfig } from '../config';
-import { type DatevOss, type DatevStatus, ossColor, ossNeedsHint } from '../datev';
+import { type DatevOss, type DatevStatus, ossColor, ossNeedsHint } from '../features/datev/datev';
+import { loadModuleMessages } from '../i18n';
 import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
 
@@ -17,12 +18,15 @@ const session = useSessionStore();
 // OSS threshold of the DATEV export: a hint when the warning level or the threshold is reached, while the DATEV
 // export is switched on. Without the privilege datev/read (403) nothing is shown.
 const oss = ref<DatevOss | null>(null);
-const ossHint = computed(() => (oss.value && ossNeedsHint(oss.value.status) ? t(`datev.oss.status.${oss.value.status}`, { percent: oss.value.percent }) : null));
+const ossHint = computed(() => (oss.value ? t(`datev.oss.status.${oss.value.status}`, { percent: oss.value.percent }) : null));
 
 onMounted(async () => {
   try {
     const status = await session.api().get<DatevStatus>('/datev/status');
-    oss.value = status.active ? status.oss : null;
+    if (status.active && ossNeedsHint(status.oss.status)) {
+      await loadModuleMessages('datev');
+      oss.value = status.oss;
+    }
   } catch {
     oss.value = null;
   }

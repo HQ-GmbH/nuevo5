@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { IntegrationToken } from '../src/api/types';
-import { dateAfter, formatDateTime, tokenStatus } from '../src/integrationTokens';
+import type { IntegrationToken } from '../src/api/types/integration-tokens';
+import { dateAfter, formatDateTime, tokenStatus } from '../src/features/integration-tokens/integrationTokens';
 
 function token(overrides: Partial<IntegrationToken> = {}): IntegrationToken {
   return {

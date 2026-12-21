@@ -1,11 +1,11 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { ArticleDetail } from '../src/api/types';
+import type { ArticleDetail } from '../src/api/types/articles';
 import {
   addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, parseNumber, percentOf, priceErrors,
   priceFromPercent, priceState, priceWarnings, pricesBody, removeRow, rowTo, splitErrors, type PriceRowEdit,
-} from '../src/articleDetail';
+} from '../src/features/articles/articleDetail';
 
 const suppliers = [{ id: 3, name: 'Hersteller' }];
 

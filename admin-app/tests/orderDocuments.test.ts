@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice } from '../src/orders';
+import { documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice } from '../src/features/orders/orders';
 
 describe('documents (C3b6)', () => {
   it('starts with the date of today on the document', () => {

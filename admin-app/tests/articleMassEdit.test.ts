@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import { draftValue, formatValue, listConditions, massEditMenu, newDraft, operationsToApi, runProgress, type MassEditField } from '../src/articleMassEdit';
-import { emptyFilters } from '../src/articles';
+import { draftValue, formatValue, listConditions, massEditMenu, newDraft, operationsToApi, runProgress, type MassEditField } from '../src/features/articles/articleMassEdit';
+import { emptyFilters } from '../src/features/articles/articles';
 
 const FIELDS: MassEditField[] = [
   { name: 'active', scope: 'article', type: 'boolean', operators: ['set'] },

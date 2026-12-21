@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { MigrationFinding } from '../src/api/types';
-import { diffLines, isZipFile, outcomeColor, sortFindings } from '../src/migration';
+import type { MigrationFinding } from '../src/api/types/plugins';
+import { diffLines, isZipFile, outcomeColor, sortFindings } from '../src/features/plugins/migration';
 
 function finding(outcome: MigrationFinding['outcome'], file: string, line: number): MigrationFinding {
   return {

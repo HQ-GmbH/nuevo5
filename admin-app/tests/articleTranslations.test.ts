@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   configuratorBody, configuratorState, plainText, shopLabel, translationBody, translationState, variantAttributeState, variantState, variantsBody,
   type ArticleTranslation, type ConfiguratorTranslation, type VariantTranslation,
-} from '../src/articleTranslations';
-import articleTranslations from '../src/i18n/articleTranslations';
+} from '../src/features/articles/articleTranslations';
+import articleTranslations from '../src/features/articles/i18n/articleTranslations';
 
 const field = (original: string | null, value: string | null) => ({ original, value });
 

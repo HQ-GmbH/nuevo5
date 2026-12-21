@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Compatibility mode (docs/BACKEND-ARCHITEKTUR.md, C1c): Ext JS modules embedded in the new backend.
-import type { MenuItem } from './api/types';
+import type { MenuItem } from './api/types/common';
 import { legacyBackendUrl, type AdminConfig } from './config';
 
 /** True if the entry opens something in the classic backend (module or handler of a plugin). */

@@ -29,7 +29,7 @@ const drawer = ref<boolean | null>(null);
 const menuError = ref(false);
 
 // Classic menu with the pages of the new backend in place of their Ext JS modules (navigation.ts)
-const navigation = computed(() => buildNavigation(session.menu, (key) => t(key), { admin: session.session?.user.role?.admin === true }));
+const navigation = computed(() => buildNavigation(session.menu, (key, values) => t(key, values ?? {}), { admin: session.session?.user.role?.admin === true }));
 const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
 
 onMounted(async () => {

@@ -22,7 +22,6 @@ defineProps<{ items: NavEntry[] }>();
       :title="item.label"
       :prepend-icon="item.icon ?? undefined"
       :to="item.route !== null ? { name: item.route } : { name: 'legacy', params: { id: String(item.legacyId) } }"
-      :exact="item.route === 'articles' || item.route === 'customers' || item.route === 'orders'"
     />
   </template>
 </template>

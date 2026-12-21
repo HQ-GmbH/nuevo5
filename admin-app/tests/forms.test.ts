@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
-import type { ConfigField } from '../src/api/types';
+import type { ConfigField } from '../src/api/types/common';
 import {
   changedValues, errorsByField, fromDateTimeInput, fromTimeInput, initialValues, INTERVAL_PRESETS, intervalParts, toDateTimeInput,
 } from '../src/forms';

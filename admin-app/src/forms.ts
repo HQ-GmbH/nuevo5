@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Generic forms (docs/BACKEND-ARCHITEKTUR.md, C2): edit state of fields described by the Admin API.
 import type { FieldError } from './api/client';
-import type { ConfigField, FieldValue } from './api/types';
+import type { ConfigField, FieldValue } from './api/types/common';
 
 /** Value shown in the form: passwords start empty, because stored passwords never leave the server. */
 export function initialValue(field: ConfigField): FieldValue {
