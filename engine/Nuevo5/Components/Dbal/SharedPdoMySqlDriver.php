@@ -55,6 +55,6 @@ final class SharedPdoMySqlDriver extends AbstractMySQLDriver
             throw new InvalidArgumentException(sprintf('The connection parameter "%s" must contain the shared PDO instance.', self::PARAM_PDO));
         }
 
-        return new PdoDriverConnection($pdo);
+        return new PdoDriverConnection($pdo); // @phpstan-ignore method.internal (wraps the PDO connection shared with Zend_Db; DBAL offers no public way)
     }
 }

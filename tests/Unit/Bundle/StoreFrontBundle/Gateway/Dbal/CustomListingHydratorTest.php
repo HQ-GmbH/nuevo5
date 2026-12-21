@@ -109,7 +109,7 @@ class CustomListingHydratorTest extends TestCase
         foreach ($names as $name) {
             static::assertSame($germanByName[$name], $ini['de_DE'][$name] ?? null, $name);
             static::assertNotEmpty($ini['en_GB'][$name] ?? null, $name);
-            static::assertSame([$name, $ini['de_DE'][$name], $ini['en_GB'][$name]], $migration[$name] ?? null, $name);
+            static::assertSame([$name, $ini['de_DE'][$name], $ini['en_GB'][$name]], $migration[$name], $name);
         }
         static::assertCount(\count($names), $migration);
     }

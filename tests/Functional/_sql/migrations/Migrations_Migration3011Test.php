@@ -111,7 +111,7 @@ class Migrations_Migration3011Test extends TestCase
         $this->getMigration($this->createPDOConnection(), 3013);
         $changedLater = [];
         foreach ([Migrations_Migration3012::SNIPPETS, Migrations_Migration3013::SNIPPETS] as $snippets) {
-            foreach ($snippets as [$namespace, $name, $locale, $delivered, $new]) {
+            foreach ($snippets as [$namespace, $name, , $delivered, $new]) {
                 $changedLater[$namespace][$name][$delivered] = $new;
             }
         }
@@ -120,7 +120,7 @@ class Migrations_Migration3011Test extends TestCase
             'backend/swag_update/main' => $root . 'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini',
         ];
 
-        foreach (Migrations_Migration3011::SNIPPETS as [$namespace, $name, $delivered, $new]) {
+        foreach (Migrations_Migration3011::SNIPPETS as [$namespace, $name, , $new]) {
             $file = $files[$namespace] ?? $root . 'snippets/' . $namespace . '.ini';
             $values = parse_ini_file($file, true);
             static::assertIsArray($values, $file);

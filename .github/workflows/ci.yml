@@ -290,6 +290,13 @@ jobs:
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: php -d memory_limit=-1 ./vendor/bin/phpstan analyze -c .phpstan.neon --no-progress
 
+            -   name: PHPStan-Baseline nach Herkunft (Bericht)
+                if: ${{ !cancelled() && steps.init.outcome == 'success' }}
+                run: |
+                    # Baseline of the unchanged Shopware 5.7.20 import, compared by file and message
+                    git fetch --no-tags --depth=1 origin e33ead073b2b0f98dff7743012636af3f0a4d001
+                    php .github/scripts/baseline-origin.php e33ead073b2b0f98dff7743012636af3f0a4d001
+
             -   name: PHP-CS-Fixer
                 if: ${{ !cancelled() && steps.init.outcome == 'success' }}
                 run: |

@@ -4813,18 +4813,6 @@ parameters:
 			path: engine/Library/Enlight/View/Default.php
 
 		-
-			rawMessage: 'Call to internal method Doctrine\DBAL\Query\Expression\CompositeExpression::__construct() from outside its root namespace Doctrine.'
-			identifier: method.internal
-			count: 1
-			path: engine/Nuevo5/Components/Dbal/LegacyCompositeExpression.php
-
-		-
-			rawMessage: 'Call to internal method Doctrine\DBAL\Driver\PDO\Connection::__construct() from outside its root namespace Doctrine.'
-			identifier: method.internal
-			count: 1
-			path: engine/Nuevo5/Components/Dbal/SharedPdoMySqlDriver.php
-
-		-
 			rawMessage: 'Call to an undefined method Symfony\Component\DependencyInjection\ContainerInterface::load().'
 			identifier: method.notFound
 			count: 1
@@ -48210,17 +48198,6 @@ parameters:
 			count: 1
 			path: tests/Functional/Core/BasketTest.php
 
-		-
-			rawMessage: 'Method Shopware\Tests\Functional\Core\GoogleProductFeedTemplatesTest::query() should return DOMNodeList<DOMNode> but returns DOMNodeList<DOMNameSpaceNode|DOMNode>.'
-			identifier: return.type
-			count: 1
-			path: tests/Functional/Core/GoogleProductFeedTemplatesTest.php
-
-		-
-			rawMessage: 'Parameter #1 $source of method DOMDocument::loadXML() expects non-empty-string, string given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/Core/GoogleProductFeedTemplatesTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Functional\Core\OrderTest::getRandomUser() return type has no value type specified in iterable type array.'
@@ -49031,30 +49008,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: tests/Functional/Plugins/Core/MarketingAggregate/Components/TopSellerTest.php
-
-		-
-			rawMessage: Value assigned to variable $delivered is never read.
-			identifier: assign.unused
-			count: 1
-			path: tests/Functional/_sql/migrations/Migrations_Migration3011Test.php
-
-		-
-			rawMessage: Value assigned to variable $locale is never read before being overwritten.
-			identifier: assign.overwritten
-			count: 1
-			path: tests/Functional/_sql/migrations/Migrations_Migration3011Test.php
-
-		-
-			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertNotSame() with arguments ''<h2>Warning!</h2><p…''|''<h2>Warnung!</h2><p…''|''<p>Sie haben sich…''|''<p>You have…''|''Add or change and…''|''Are you sure you…''|''Bitte die E-Mail…''|''Bitte gib Deine…''|''Bitte logge Dich in…''|''Bitte logge Dich…''|''Bitte prüfe ob die…''|''Checking the…''|''Community Store''|''Community store''|''Create your…''|''Das Plugin kann…''|''Das Shopware Lizenz…''|''Dein persönlicher…''|''Der Lizenzschlüssel…''|''Die folgende…''|''Die kostenfreie…''|''Die Lizenzen können…''|''Die Shopware ID ist…''|''Die Verbindung zum…''|''Dies ist Dein…''|''Du  hast noch keine…''|''Du hast noch keine…''|''Erstelle Dir jetzt…''|''Erweitere Deinen…''|''Es konnte keine…''|''Extend your store…''|''Für das angefragte…''|''Für ihre…''|''Here you will find…''|''Hier kannst Du…''|''Hierdurch wird der…''|''Hierin findest Du…''|''Ihr Plugin Lizenz…''|''Ihre Lizenz ist…''|''Ihre Stammdaten im…''|''It was not possible…''|''Lege Dir Deinen…''|''License key does…''|''No active Shopware…''|''Now create your own…''|''Please check if the…''|''Please confirm…''|''Please enter your…''|''Please login to…''|''Please login with…''|''Register Shopware ID''|''Shopware ID''|''Shopware ID…''|''Shopware Store…''|''Shopware store not…''|''ShopwareId''|''The following…''|''The licenses can be…''|''The plugin can not…''|''The Shopware ID you…''|''The Shopware…''|''This is your hub…''|''Unbekannte Shopware…''|''Unknown Shopware ID.''|''You don\\\''t have a…''|''You have a valid…''|''You have no…''|''You licence is not…''|''Your free trial…''|''Your personal…''|''Your plugin licence…'', ''<h2>Warning!</h2><p…''|''<h2>Warnung!</h2><p…''|''<p>Du hast Dich mit…''|''<p>You have logged…''|''A commercial…''|''Add, change and…''|''Are you sure you…''|''Bitte bestätige die…''|''Bitte melde Dich an…''|''Checking the…''|''Das Plugin kann…''|''Dein nuevo5-Konto''|''Deine Lizenz gilt…''|''Deine Stammdaten im…''|''Der Lizenzschlüssel…''|''Der nuevo5-Store…''|''Die folgenden…''|''Die kostenlose…''|''Die Lizenz des…''|''Die Verbindung zum…''|''Dieser Benutzername…''|''Dieses Plugin…''|''Du hast noch keine…''|''Du kannst die…''|''Ein nuevo5-Konto…''|''Erweitere Deinen…''|''Es konnte keine…''|''Extend your shop…''|''Für Deinen Shop…''|''Für die Domain…''|''Für eine…''|''Für nuevo5 brauchst…''|''Hast Du…''|''Here is an overview…''|''Hier findest Du die…''|''Hier kannst Du eine…''|''Hierdurch wird der…''|''If you have…''|''It was not possible…''|''Log in with your…''|''Melde Dich mit…''|''No active…''|''No license data was…''|''No nuevo5 account…''|''Noch kein nuevo5…''|''nuevo5 account''|''nuevo5 Store''|''nuevo5 Store not…''|''nuevo5-Konto''|''nuevo5-Konto…''|''nuevo5-Store''|''nuevo5-Store nicht…''|''Please confirm the…''|''Please log in to…''|''Register nuevo5…''|''The following…''|''The free trial of…''|''The license key…''|''The nuevo5 Store is…''|''The personal data…''|''The plugin cannot…''|''The plugin license…''|''This plugin…''|''This user name is…''|''Unbekanntes Konto.''|''Unknown account.''|''You can also update…''|''You do not need an…''|''You have a valid…''|''You have no…''|''You only need a…''|''Your license is not…''|''Your nuevo5 account'' and ''account/description…''|''account/login…''|''account…''|''account/title''|''community/store/tab…''|''controller/check…''|''domainRegistration…''|''errors/license…''|''expired_plugins…''|''finish/content…''|''finish/shopware_id…''|''finish/tile/account''|''finish/tile…''|''finish/tile/store''|''home/content…''|''home/is_not…''|''info/heading''|''licence_outdated''|''licence_plugin…''|''login/successTitle''|''login_footer_notice''|''login_header_notice''|''mesagebox/uninstall…''|''missing_doi…''|''missing_master_data''|''no_presets…''|''no_version_for…''|''premium_plugins…''|''recommendation…''|''refresh_license…''|''refresh_license_no…''|''RegisterShopwareID''|''sbp_not_available''|''shopware_id''|''shopware_id_already…''|''unknown_id''|''wrong_major_version…'' will always evaluate to true.'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: tests/Functional/_sql/migrations/Migrations_Migration3012Test.php
-
-		-
-			rawMessage: 'Call to static method PHPUnit\Framework\Assert::assertNotSame() with arguments ''<h2>Warning!</h2><p…''|''<h2>Warnung!</h2><p…''|''<p><b>1.…''|''<p><b>1. Limitation…''|''<p>Du hast Dich mit…''|''<p>You have logged…''|''[0] of [1] plugin(s…''|''[0] of [1] plugins…''|''[0] von [1] Plugins…''|''Beim Aktivieren des…''|''Connection to…''|''Das in Shopware…''|''Das Plugin …''|''Das Plugin benötigt…''|''Das Plugin ist nur…''|''Das Plugin wurde…''|''Enabling the safe…''|''https://www.nuevo5…''|''If the parameter…''|''Ihre Shopware…''|''Jetzt vorintegriert…''|''Mit dem Shopware…''|''Neu bei Shopware 5''|''Neu bei Shopware 5 …''|''New in Shopware 5''|''New in Shopware 5 -…''|''Now pre-integrated…''|''Plugin is only…''|''Plugin requires at…''|''Produkttour…''|''Shopware 5 product…''|''Shopware Connect''|''Shopware forum''|''Shopware Premium…''|''Shopware Revision''|''Shopware revision''|''Shopware Version''|''Shopware version''|''Shopware version %%s…''|''Shopware Version %%s…''|''Shopware-Forum''|''Sie benutzen die…''|''The migration…''|''The PayPal module…''|''The plugin…''|''We are an open…''|''Wenn in der…''|''Wir leben eine…''|''You are using…''|''You can install the…''|''Your Shopware…'', ''<h2>Warning!</h2><p…''|''<h2>Warnung!</h2><p…''|''<p>Die Demodaten…''|''<p>Du hast Dich mit…''|''<p>The demo data…''|''<p>You have logged…''|''[0] of [1] plugin(s…''|''[0] of [1] plugins…''|''[0] von [1] Plugins…''|''Ask questions and…''|''Beim Aktivieren des…''|''Connect''|''Das PayPal-Modul…''|''Das Plugin benötigt…''|''Das Plugin ist nur…''|''Das Plugin wurde…''|''Das Plugin…''|''Deine Version ist…''|''Deine Version wurde…''|''Du nutzt nuevo5,…''|''Easy and fast to…''|''Einfach und schnell…''|''Enabling the safe…''|''Fragen und Austausch''|''https://github.com…''|''If "Generate…''|''Mit dem Migrations…''|''Neu in Version 5''|''Neu in Version 5 -…''|''New in version 5''|''New in version 5 -…''|''Plugin is only…''|''Plugin requires at…''|''Premium plugins''|''Premium-Plugins''|''Product tour''|''Produkttour''|''Questions and…''|''Revision''|''Stelle Fragen und…''|''The migration…''|''The PayPal module…''|''The plugin…''|''Verbindung zum…''|''Version''|''Version %%s is…''|''Version %%s ist mit…''|''Wenn in den…''|''You are using…''|''You can install the…''|''Your version could…''|''Your version is not…'' and ''base/customer…''|''connect…''|''controller/check…''|''demo_data…''|''domainRegistration…''|''expired_plugins…''|''finish/links/forum''|''finish/tile/forum''|''finish/tile…''|''home/is_connected…''|''import_export…''|''incompatible_version''|''info/swRevision''|''info/swVersion''|''login_headline''|''no_version_for…''|''pay_pal/start/main…''|''pay_pal/start/sub…''|''plugin_max_shopware…''|''plugin_min_shopware…''|''plugins_headline''|''plugins_not…''|''plugins_update…''|''premium_plugins…''|''safemodepopup…''|''shopware_version''|''shopware_version…''|''start_headline''|''start_tour_label'' will always evaluate to true.'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: tests/Functional/_sql/migrations/Migrations_Migration3013Test.php
 
 		-
 			rawMessage: Variable $this might not be defined.
@@ -51264,11 +51217,6 @@ parameters:
 			count: 1
 			path: tests/Unit/Bundle/SitemapBundle/UrlFilter/BaseTest.php
 
-		-
-			rawMessage: Coalesce operator ?? is unnecessary because the left side is always set and the right side is null.
-			identifier: nullCoalesce.unnecessary
-			count: 1
-			path: tests/Unit/Bundle/StoreFrontBundle/Gateway/Dbal/CustomListingHydratorTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Unit\Bundle\StoreFrontBundle\Service\BlogServiceTest::testSortingShouldBeAsRequest() has no return type specified.'
@@ -52531,12 +52479,6 @@ parameters:
 			path: tests/Unit/Components/Model/ModelRepositoryTest.php
 
 		-
-			rawMessage: 'Parameter #4 $options of class Nuevo5\Components\News\NewsProvider constructor expects array{enabled?: bool, urls?: array<string, string>, cache_lifetime?: int, timeout?: int, connect_timeout?: int}, array{enabled: mixed, urls: mixed, cache_lifetime: mixed, ...<string, mixed>} given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/News/NewsProviderTest.php
-
-		-
 			rawMessage: 'Class Shopware\Components\OrderNumberValidator\Exception\InvalidOrderNumberException referenced with incorrect case: Shopware\Components\OrderNumberValidator\Exception\InvalidOrdernumberException.'
 			identifier: class.nameCase
 			count: 2
@@ -52673,12 +52615,6 @@ parameters:
 			identifier: offsetAccess.notFound
 			count: 1
 			path: tests/Unit/Components/Plugin/RequirementValidatorTest.php
-
-		-
-			rawMessage: 'Parameter #1 $source of method DOMDocument::schemaValidateSource() expects non-empty-string, string given.'
-			identifier: argument.type
-			count: 2
-			path: tests/Unit/Components/Plugin/XmlReader/PluginXmlSchemaValidatorTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Unit\Components\Plugin\XmlReader\StoreValueParser\StoreExtjsValueParserTest::getStoreElement() should return DOMElement but returns DOMNameSpaceNode|DOMNode|null.'
@@ -52949,12 +52885,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/Model/OrderNumberValidatorTest.php
-
-		-
-			rawMessage: Value assigned to variable $old is never read.
-			identifier: assign.unused
-			count: 1
-			path: tests/Unit/NeutralBrandingTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Unit\Plugin\Frontend\InputFilter\FilterTest::testStripTagsDisabled() has parameter $expected with no value type specified in iterable type array.'

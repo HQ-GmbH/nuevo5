@@ -591,7 +591,7 @@ class NeutralBrandingTest extends TestCase
             $values[] = [$namespace, $name, 'de_DE', $german];
             $values[] = [$namespace, $name, 'en_GB', $english];
         }
-        foreach (Migrations_Migration3009::CHANGED_SNIPPETS as [$namespace, $name, $locale, $old, $new]) {
+        foreach (Migrations_Migration3009::CHANGED_SNIPPETS as [$namespace, $name, $locale, , $new]) {
             $values[] = [$namespace, $name, $locale, $new];
         }
 

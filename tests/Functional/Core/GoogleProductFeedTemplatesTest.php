@@ -92,6 +92,9 @@ class GoogleProductFeedTemplatesTest extends TestCase
     public function testXmlTemplateRendersWellFormedGoogleFeed(): void
     {
         $output = $this->renderFeed(15);
+        if ($output === '') {
+            static::fail('The feed is empty.');
+        }
 
         $document = new DOMDocument();
         static::assertTrue($document->loadXML($output), 'The XML feed is not well-formed.');
@@ -231,7 +234,8 @@ class GoogleProductFeedTemplatesTest extends TestCase
         $result = $xpath->query($expression, $context);
         static::assertInstanceOf(DOMNodeList::class, $result);
 
-        return $result;
+        // The expressions select elements only, never namespace nodes.
+        return $result; // @phpstan-ignore return.type
     }
 
     /**
