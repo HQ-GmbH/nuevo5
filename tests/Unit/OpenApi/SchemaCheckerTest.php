@@ -67,10 +67,14 @@ class SchemaCheckerTest extends TestCase
         yield 'length of lists' => ['{type: array, minItems: 1, maxItems: 2}', '[1, 2, 3]', ['$: 3 is more than the maximum 2 items']];
         yield 'unique items' => ['{type: array, uniqueItems: true}', '[1, 2, 1]', ['$: items are not unique']];
 
+        $long = str_repeat('x', 300);
+        yield 'unique items compares long values completely' => ['{type: array, uniqueItems: true}', sprintf('["%1$sa", "%1$sb"]', $long), []];
+
         yield 'enum' => ['{type: string, enum: [a, b]}', '"c"', ['$: "c" is not one of ["a","b"]']];
         yield 'enum with null' => ["{type: [string, 'null'], enum: [a, null]}", 'null', []];
         yield 'enum compares the type' => ['{enum: [1]}', '"1"', ['$: "1" is not one of [1]']];
         yield 'enum compares numbers by value' => ['{enum: [1]}', '1.0', []];
+        yield 'enum compares long values completely' => [sprintf('{enum: [%sa]}', $long), sprintf('"%sb"', $long), [sprintf('$: "%1$s… is not one of ["%2$s…', substr($long, 0, 199), substr($long, 0, 198))]];
         yield 'const' => ['{const: false}', '0', ['$: 0 is not false']];
         yield 'minimum and maximum' => ['{type: array, items: {type: number, minimum: 1, maximum: 2}}', '[0.5, 1, 2, 3]', ['$[0]: 0.5 is less than the minimum 1', '$[3]: 3 is more than the maximum 2']];
         yield 'exclusive minimum' => ['{type: number, exclusiveMinimum: 0}', '0', ['$: 0 is not greater than 0']];
@@ -79,6 +83,7 @@ class SchemaCheckerTest extends TestCase
         yield 'length counts characters' => ['{type: string, maxLength: 3}', '"äöü"', []];
         yield 'too short' => ['{type: string, minLength: 2}', '"ä"', ['$: 1 is less than the minimum 2 characters']];
         yield 'pattern' => ["{type: string, pattern: '^[0-9]{4}-[0-9]{2}$'}", '"2026-1"', ['$: "2026-1" does not match the pattern ^[0-9]{4}-[0-9]{2}$']];
+        yield 'pattern up to the end, not before a line break' => ["{type: string, pattern: '^a$'}", '"a\n"', ['$: "a\n" does not match the pattern ^a$']];
         yield 'pattern with delimiter' => ["{type: string, pattern: '^/a~b$'}", '"/a~b"', []];
         yield 'date' => ['{type: string, format: date}', '"2026-02-30"', ['$: "2026-02-30" is not a valid date']];
         yield 'date and time with zone' => ['{type: string, format: date-time}', '"2026-12-21T08:00:00+01:00"', []];
@@ -116,6 +121,7 @@ class SchemaCheckerTest extends TestCase
         yield 'keyword of OpenAPI 3.0' => ['{type: string, nullable: true}', '"x"', 'keyword "nullable"'];
         yield 'format' => ['{type: string, format: ipv4}', '"x"', 'format "ipv4"'];
         yield 'type' => ['{type: text}', '"x"', 'type "text"'];
+        yield 'null instead of the type "null"' => ['{type: null}', '"x"', 'keyword "type" has no value'];
         yield 'reference' => ["{\$ref: '#/components/schemas/Unknown'}", '1', 'Reference "#/components/schemas/Unknown"'];
     }
 
@@ -132,7 +138,7 @@ class SchemaCheckerTest extends TestCase
             ++$checked;
             // Values of all types, so that the rules of every type are read; only an exception counts
             foreach (['x', 1, null, [], (object) []] as $value) {
-                $checker->check($value, ['$ref' => $schema['$ref'] ?? null] === $schema ? $schema : array_diff_key($schema, ['type' => 1]));
+                $checker->check($value, ['$ref' => $schema['$ref'] ?? null] === $schema ? $schema : array_diff_key($schema, isset($schema['type']) ? ['type' => 1] : []));
             }
             foreach ((array) ($schema['type'] ?? []) as $type) {
                 static::assertContains($type, ['string', 'integer', 'number', 'boolean', 'object', 'array', 'null']);

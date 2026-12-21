@@ -58,7 +58,12 @@ class CustomerLoginApiTest extends TestCase
         $this->requestJson(403, 'POST', $path, csrf: false);
         $this->requestJson(401, 'POST', $path, signedIn: false);
 
-        $data = $this->requestJson(200, 'POST', $path);
+        $response = $this->request('POST', $path);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        // The link signs in without a password, no cache may keep it
+        static::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $data = json_decode((string) $response->getContent(), true);
+        static::assertIsArray($data);
         static::assertSame(LoginAsCustomerService::TTL, $data['expiresIn']);
         static::assertSame(60, $data['expiresIn']);
         $shopId = (int) $this->connection->fetchOne('SELECT language FROM s_user WHERE id = ?', [$customerId]);

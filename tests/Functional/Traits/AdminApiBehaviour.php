@@ -218,11 +218,15 @@ trait AdminApiBehaviour
     {
         $response = $this->getContainer()->get(AdminApiHandler::class)->handle($request);
         $path = substr($request->getPathInfo(), \strlen('/admin-api'));
-        static::assertSame(
-            [],
-            $this->openApiDescription()->checkResponse($request->getMethod(), $path, $response),
-            sprintf("%s %s answers %d, not as described in OpenAPI:\n%s", $request->getMethod(), $path, $response->getStatusCode(), mb_substr((string) $response->getContent(), 0, 2000))
-        );
+        $violations = $this->openApiDescription()->checkResponse($request->getMethod(), $path, $response);
+        static::assertSame([], $violations, sprintf(
+            "%s %s answers %d, not as described in OpenAPI:\n%s\n%s",
+            $request->getMethod(),
+            $path,
+            $response->getStatusCode(),
+            implode("\n", $violations),
+            mb_substr((string) $response->getContent(), 0, 2000)
+        ));
 
         return $response;
     }
@@ -237,24 +241,49 @@ trait AdminApiBehaviour
 
     /**
      * Every endpoint of the module answers 401 without a session and 403 to a role without any privilege. Reads the
-     * route table tests/Unit/AdminApi/routes/<module>.php, so new endpoints are included.
+     * route table tests/Unit/AdminApi/routes/<module>.php, so new endpoints are included. Endpoints for every signed-in
+     * user ("authenticated") are only checked for 401: what their controller checks needs a test of its own.
+     *
+     * @param array<string, string> $values placeholder => value for the path, only needed if its requirement is unusual
      */
-    protected function assertRoutesNeedPrivileges(string $module): void
+    protected function assertRoutesNeedPrivileges(string $module, array $values = []): void
     {
         $routes = array_filter(
             AdminApiModules::expectedRoutes($module),
-            static fn (array $route): bool => !\in_array($route[1], [AdminRoute::ACL_PUBLIC, AdminRoute::ACL_AUTHENTICATED], true)
+            static fn (array $route): bool => $route[1] !== AdminRoute::ACL_PUBLIC
         );
-        static::assertNotEmpty($routes, sprintf('No endpoint with a privilege in tests/Unit/AdminApi/routes/%s.php', $module));
+        static::assertNotEmpty($routes, sprintf('No endpoint with sign-in in tests/Unit/AdminApi/routes/%s.php', $module));
 
         $this->signInWithPrivileges([]);
-        foreach ($routes as [$methodAndPath]) {
+        foreach ($routes as $name => [$methodAndPath, $acl]) {
             [$method, $path] = explode(' ', $methodAndPath, 2);
             // The privilege is checked before the parameters and the body are read
-            $path = (string) preg_replace('/\{[^}]+\}/', '1', $path);
+            $path = $this->fillPlaceholders(explode(' ', $name, 2)[0], $path, $values);
             $this->requestJson(401, $method, $path, signedIn: false);
-            $this->requestJson(403, $method, $path);
+            if ($acl !== AdminRoute::ACL_AUTHENTICATED) {
+                $this->requestJson(403, $method, $path);
+            }
         }
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    private function fillPlaceholders(string $routeName, string $path, array $values): string
+    {
+        $route = $this->getContainer()->get(AdminApiHandler::class)->getRoutes()->get($routeName);
+        static::assertNotNull($route, sprintf('Route %s does not exist', $routeName));
+
+        return (string) preg_replace_callback('/\{(\w+)\}/', static function (array $match) use ($route, $routeName, $values): string {
+            $requirement = $route->getRequirement($match[1]) ?? '[^/]+';
+            // Number, word, hash or the first of several fixed words
+            foreach ([$values[$match[1]] ?? '1', 'a', str_repeat('0', 32), explode('|', $requirement)[0]] as $value) {
+                if (preg_match('~^(?:' . str_replace('~', '\~', $requirement) . ')$~D', $value) === 1) {
+                    return $value;
+                }
+            }
+            static::fail(sprintf('Route %s: pass a value for {%s} that matches %s', $routeName, $match[1], $requirement));
+        }, $path);
     }
 
     private function resetAdminApi(): void

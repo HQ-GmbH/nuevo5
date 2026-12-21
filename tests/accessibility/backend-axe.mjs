@@ -72,6 +72,13 @@ function watch(page) {
             current.errors.push(`console: ${message.text().split('\n')[0]}`);
         }
     });
+    // No answer at all (blocked, connection closed); aborted requests are those of a page that was left
+    page.on('requestfailed', (request) => {
+        const reason = request.failure()?.errorText ?? 'failed';
+        if (reason !== 'net::ERR_ABORTED') {
+            current.errors.push(`${reason} ${request.method()} ${request.url().replace(base, '')}`);
+        }
+    });
     page.on('response', (response) => {
         const line = `${response.status()} ${response.request().method()} ${response.url().replace(base, '')}`;
         if (response.status() === 404) {
@@ -117,6 +124,10 @@ async function check(page, entry, address, { note = '', mayBeMissing = false, si
         const unknown = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map((element) => element.localName).filter((name) => name.startsWith('v-')))]);
         if (unknown.length > 0) {
             current.errors.push(`Vuetify components not registered: ${unknown.join(', ')}`);
+        }
+        // Accepted answers 404 (see above) must be explained to the user, an empty page is a mistake
+        if (current.missing.length > 0 && !(await page.locator('main').locator('[role="alert"], [role="status"]').evaluateAll((notices) => notices.some((notice) => notice.checkVisibility() && notice.textContent.trim() !== '')))) {
+            current.errors.push(`no message on the page for ${current.missing[0]}`);
         }
         for (const href of await page.locator('a[href]').evaluateAll((anchors) => anchors.map((anchor) => anchor.href))) {
             if (href.startsWith(`${admin}/`)) {

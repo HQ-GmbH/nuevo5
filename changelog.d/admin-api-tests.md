@@ -1,7 +1,7 @@
 # Testgrundlage für Module des neuen Backends
 
 ## CHANGELOG: Hinzugefügt
-- **Testgrundlage für Module des neuen Backends** (2026-12-22; neu `tests/Functional/Traits/AdminApiBehaviour.php`, `tests/OpenApi/`, `tests/Unit/OpenApi/`, `tests/accessibility/backend-axe.mjs`, `backend-pages.mjs`, `.github/scripts/accessibility-backend.sh`; geändert `.github/workflows/ci.yml`, `tests/Functional/AdminApi/CustomerApiTest.php`, `CustomerLoginApiTest.php`, `docs/backend/README.md`, `docs/REFERENZ-TESTSET.md`):
+- **Testgrundlage für Module des neuen Backends** (2026-12-22; neu `tests/Functional/Traits/AdminApiBehaviour.php`, `tests/OpenApi/`, `tests/Unit/OpenApi/`, `tests/accessibility/backend-axe.mjs`, `backend-pages.mjs`, `.github/scripts/accessibility-backend.sh`, `tests/Functional/AdminApi/AdminApiBehaviourTest.php`; geändert `.github/workflows/ci.yml`, `tests/Functional/AdminApi/CustomerApiTest.php`, `CustomerLoginApiTest.php`, `docs/backend/README.md`, `docs/REFERENZ-TESTSET.md`, `docs/ROADMAP.md`, `docs/handbuch/STICHPUNKTE.md`):
   - Trait für Funktionstests der Admin-API: Anmeldung, Benutzer mit einzelnen Rechten, Anfragen; Datenbank, Sitzung und ACL werden nach jedem Test zurückgesetzt.
   - Jede Antwort dieser Tests wird gegen die OpenAPI-Beschreibung geprüft (Endpunkt, Status, Medientyp, Inhalt), mit einem eigenen Prüfer ohne neues Paket.
   - Der CI-Job für Barrierefreiheit öffnet zusätzlich jede Modulseite des neuen Backends im Browser und prüft sie mit axe-core; die Seiten ermittelt er aus den Modulen. Der Job heißt jetzt „Barrierefreiheit Storefront und Backend (axe-core)“.
@@ -15,6 +15,8 @@
   *New backend: menu groups are buttons with their expanded state, the comment field of a customer has a name.*
 
 ## FEATURELISTE: Entwicklung und CI
+<!-- ersetzt: CI-Job „Barrierefreiheit Storefront (axe-core)“ -->
+| CI-Job „Barrierefreiheit Storefront und Backend (axe-core)“: WCAG 2.1 A/AA im Referenz-Testshop (14 Seiten bzw. Zustände inkl. Gast-Checkout und mobilem Menü), Bericht als Artefakt, Fehlschlag bei „critical“; seit 2026-12-19 zusätzlich Tastatur-, Formular- und Reflow-Prüfungen (Filter, Dialoge, Fokus, Beschriftungen, Fehlertexte, 320 px), Fehlschlag bei jeder fehlgeschlagenen Prüfung; Werkzeuge nur in der CI (`tests/accessibility/`) | umgesetzt (Stufe 1) | Entwicklung | 2026-12-18, 2026-12-19 | [Barrierefreiheitstest der Storefront](docs/handbuch/STICHPUNKTE.md#barrierefreiheitstest-der-storefront) |
 | Testgrundlage für Module des neuen Backends: Funktionstests mit einzelnen Rechten, Prüfung der Antworten gegen OpenAPI, Browsertest aller Modulseiten mit axe-core | umgesetzt | Entwicklung | 2026-12-22 | [Tests für Module des neuen Backends](docs/handbuch/STICHPUNKTE.md#tests-für-module-des-neuen-backends) |
 
 ## HANDBUCH: Entwicklung und Betrieb

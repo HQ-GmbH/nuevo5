@@ -96,6 +96,12 @@ final class SchemaChecker
         if ($unknown !== []) {
             throw new LogicException(sprintf('%s: SchemaChecker does not know the keyword "%s"', $place, implode('", "', $unknown)));
         }
+        foreach (self::RULES as $rule) {
+            // "type: null" in YAML is no type (that is "type: 'null'"); isset() below would skip the rule
+            if ($rule !== 'const' && \array_key_exists($rule, $schema) && $schema[$rule] === null) {
+                throw new LogicException(sprintf('%s: the keyword "%s" has no value', $place, $rule));
+            }
+        }
 
         $errors = [];
         if (isset($schema['$ref'])) {
@@ -258,7 +264,7 @@ final class SchemaChecker
             }
         }
         if (($schema['uniqueItems'] ?? false) === true) {
-            $encoded = array_map(self::json(...), $items);
+            $encoded = array_map(self::encode(...), $items);
             if (\count(array_unique($encoded)) !== \count($encoded)) {
                 $errors[] = $place . ': items are not unique';
             }
@@ -276,7 +282,7 @@ final class SchemaChecker
     {
         $errors = self::limits(mb_strlen($value, 'UTF-8'), $schema['minLength'] ?? null, $schema['maxLength'] ?? null, $place, 'characters');
         if (isset($schema['pattern'])) {
-            $match = preg_match('~' . str_replace('~', '\~', (string) $schema['pattern']) . '~u', $value);
+            $match = preg_match('~' . str_replace('~', '\~', (string) $schema['pattern']) . '~uD', $value);
             if ($match === false) {
                 throw new LogicException(sprintf('%s: invalid pattern "%s"', $place, $schema['pattern']));
             }
@@ -388,7 +394,7 @@ final class SchemaChecker
     {
         foreach ($allowed as $candidate) {
             $numbers = (\is_int($candidate) || \is_float($candidate)) && (\is_int($value) || \is_float($value));
-            if ($numbers ? (float) $candidate === (float) $value : self::json($candidate) === self::json($value)) {
+            if ($numbers ? (float) $candidate === (float) $value : self::encode($candidate) === self::encode($value)) {
                 return true;
             }
         }
@@ -396,9 +402,20 @@ final class SchemaChecker
         return false;
     }
 
+    /**
+     * Complete, to compare values
+     */
+    private static function encode(mixed $value): string
+    {
+        return json_encode($value, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Shortened, only for messages
+     */
     private static function json(mixed $value): string
     {
-        $json = (string) json_encode($value, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        $json = self::encode($value);
 
         return mb_strlen($json, 'UTF-8') > 200 ? mb_substr($json, 0, 200, 'UTF-8') . '…' : $json;
     }

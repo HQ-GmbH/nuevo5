@@ -81,7 +81,7 @@ class SupplierApiTest extends TestCase
 | `requestJson(200, 'GET', $pfad, $json)` | sendet, erwartet den Status und gibt die Antwort als Array zurück. `csrf: false` ohne CSRF-Token, `signedIn: false` ohne Sitzung, `server: ['HTTP_AUTHORIZATION' => 'Bearer …']` für Zugangsschlüssel |
 | `request(…)` | dasselbe mit dem `Response`, für Kopfzeilen und Dateien |
 | `createRequest(…)`, `send($request)` | für Anfragen, die der Test noch ergänzt, z. B. um hochgeladene Dateien |
-| `assertRoutesNeedPrivileges('<modul>')` | jeder Endpunkt aus `routes/<modul>.php` antwortet ohne Anmeldung mit 401 und ohne Rechte mit 403 |
+| `assertRoutesNeedPrivileges('<modul>')` | jeder Endpunkt aus `routes/<modul>.php` antwortet ohne Anmeldung mit 401 und ohne Rechte mit 403. Bei Endpunkten für jeden Angemeldeten (`authenticated`) nur 401: Prüft der Controller das Recht selbst, etwa je Typ, braucht das einen eigenen Test. |
 
 - Der Trait enthält `ContainerTrait` und `DatabaseTransactionBehaviour`; nicht noch einmal einbinden. Nach jedem Test rollt er die Transaktion zurück und setzt Sitzung und ACL zurück. Dateien, die ein Test anlegt, löscht er selbst.
 - Eigene Datensätze anlegen und nur diese prüfen, nicht mit festen IDs der Demodaten rechnen.
@@ -102,11 +102,11 @@ Jede Antwort muss so in `docs/admin-api/openapi.yaml` stehen: Endpunkt, Status, 
 `tests/accessibility/backend-axe.mjs` liest alle Seiten aus `admin-app/src/features/<modul>/module.ts` und öffnet sie als Administrator; ein neues Modul ist ohne Eintrag dabei. Eine Seite schlägt fehl, wenn
 
 - sie nicht lädt, umleitet oder keine sichtbare `h1` hat,
-- JavaScript einen Fehler wirft oder der Server mit einem Fehler antwortet,
+- JavaScript einen Fehler wirft, der Server mit einem Fehler oder gar nicht antwortet,
 - ein Vuetify-Baustein nicht registriert ist (leeres `<v-…>`),
 - axe-core einen Befund der Schwere „critical“ meldet. „serious“ und darunter stehen im Bericht und sind trotzdem zu beheben.
 
-Seiten mit ID in der Adresse (`/customers/:id`) öffnet der Test über einen Link, den er auf den anderen Seiten findet. Eine Liste verlinkt ihre Datensätze deshalb mit echten Links (`:to`), nicht nur mit `@click`. Ohne Datensatz in den Demodaten prüft er nur die Anzeige „nicht gefunden“ und vermerkt das im Bericht; ebenso bei nicht eingeschalteten Funktionen (Plugin nicht installiert). Dialoge, Reiter, Eingaben und die Bedienung per Tastatur prüft er nicht, das bleibt Handarbeit.
+Seiten mit ID in der Adresse (`/customers/:id`) öffnet der Test über einen Link, den er auf den anderen Seiten findet. Eine Liste verlinkt ihre Datensätze deshalb mit echten Links (`:to`), nicht nur mit `@click`. Ohne Datensatz in den Demodaten prüft er nur die Anzeige „nicht gefunden“ und vermerkt das im Bericht; ebenso bei nicht eingeschalteten Funktionen (Plugin nicht installiert). Fehlt dabei eine sichtbare Meldung (`role="alert"` oder `"status"`), schlägt die Seite fehl. Dialoge, Reiter, Eingaben und die Bedienung per Tastatur prüft er nicht, das bleibt Handarbeit.
 
 Lokal, mit installiertem Shop samt Demodaten und Chrome:
 
