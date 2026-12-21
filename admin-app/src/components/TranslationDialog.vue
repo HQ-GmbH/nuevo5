@@ -13,6 +13,7 @@ import type { ConfigField, FieldValue, TranslatedValue, TranslationData, Transla
 import { useConfirm } from '../composables/confirm';
 import { useSave } from '../composables/useSave';
 import { leaveGuard } from '../composables/useUnsavedChanges';
+import { returnFocus } from '../focus';
 import { useSessionStore } from '../stores/session';
 import { inheritedValue, translationChanges, translationEdit, type TranslationEdit, type TranslationPart } from '../translations';
 import ConfigForm from './ConfigForm.vue';
@@ -33,6 +34,7 @@ const emit = defineEmits<{ saved: [result: { shopId: number }] }>();
 const { t, te } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
+returnFocus(open);
 const id = useId();
 
 const overview = shallowRef<TranslationOverview | null>(null);

@@ -59,7 +59,7 @@ const DivText = Node.create({
   name: 'divText',
   group: 'block',
   content: 'inline*',
-  addAttributes: () => ({ ...plain('class', 'id'), ...style }),
+  addAttributes: () => ({ ...plain('class', 'id'), id: { ...plain('id').id, keepOnSplit: false }, ...style }),
   parseHTML: () => [{ tag: 'div', getAttrs: (element) => (hasBlocks(element) ? false : null) }],
   renderHTML: ({ HTMLAttributes }) => ['div', HTMLAttributes, 0],
 });
@@ -228,7 +228,9 @@ export function tableContent(rows: number, columns: number, header: boolean): ob
   };
 }
 
-/** Text of the editor as it is stored. */
+/** Text of the editor as it is stored. A table or <div> without text (e.g. a place for a script) is not "empty". */
 export function editorHtml(editor: Pick<Editor, 'isEmpty' | 'getHTML'>): string {
-  return editor.isEmpty ? '' : tidyHtml(editor.getHTML());
+  const html = editor.getHTML();
+
+  return editor.isEmpty && !/<(?:table|div)\b/.test(html) ? '' : tidyHtml(html);
 }

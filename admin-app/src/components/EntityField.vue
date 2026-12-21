@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { EntityItem } from '../api/types/common';
 import { type EntityHits, entitySearchPath, useEntityLabels } from '../composables/useEntityLabels';
+import { focusAfterRemoval } from '../focus';
 import { useSessionStore } from '../stores/session';
 import SortableList from './SortableList.vue';
 
@@ -208,8 +209,11 @@ function pick(item: Value | null | undefined): void {
   search.value = '';
 }
 
+const root = ref<HTMLElement | null>(null);
 function remove(item: Value): void {
+  const index = values.value.indexOf(item);
   set(values.value.filter((other) => other !== item));
+  void focusAfterRemoval(() => root.value, index);
 }
 
 function reorder(items: Choice[]): void {
@@ -227,7 +231,7 @@ const editable = computed(() => !props.disabled && !props.readonly);
       <div>{{ t('entity.forbidden', values.length) }}</div>
     </div>
   </v-input>
-  <div v-else class="entity-field" role="group" :aria-label="multiple ? (label ?? typeName) : undefined">
+  <div v-else ref="root" class="entity-field" role="group" :aria-label="multiple ? (label ?? typeName) : undefined">
     <v-autocomplete
       v-if="!multiple || editable"
       v-model:menu="menu"
@@ -238,8 +242,8 @@ const editable = computed(() => !props.disabled && !props.readonly);
       :placeholder="t('entity.search')"
       :hint="hints"
       :error-messages="errors"
-      :disabled="disabled || full"
-      :readonly="readonly"
+      :disabled="disabled"
+      :readonly="readonly || full"
       :loading="searching"
       :clearable="!multiple && !readonly"
       :density="density ?? 'default'"
@@ -275,13 +279,13 @@ const editable = computed(() => !props.disabled && !props.readonly);
           {{ item.title }}<span v-if="item.subtitle" class="d-block text-caption text-medium-emphasis">{{ item.subtitle }}</span>
         </template>
         <template #actions="{ item }">
-          <v-btn v-if="editable" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('entity.remove', { name: item.title })" @click="remove(item.value)" />
+          <v-btn v-if="editable" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('entity.remove', { name: item.title })" @click="remove(item.value)" />
         </template>
       </SortableList>
       <ul v-else-if="chosen.length > 0" class="entity-field__list" :aria-label="t('entity.chosen', { field: label ?? typeName })">
         <li v-for="item in chosen" :key="item.value">
           <span class="entity-field__name">{{ item.title }}<span v-if="item.subtitle" class="text-caption text-medium-emphasis ms-2">{{ item.subtitle }}</span></span>
-          <v-btn v-if="editable" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('entity.remove', { name: item.title })" @click="remove(item.value)" />
+          <v-btn v-if="editable" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('entity.remove', { name: item.title })" @click="remove(item.value)" />
         </li>
       </ul>
       <p v-else-if="!editable" class="text-body-2">{{ t('entity.nothing') }}</p>

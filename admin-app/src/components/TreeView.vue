@@ -9,6 +9,7 @@
 // the page handles "move" and calls reload() if saving fails. Texts: i18n/shared.ts.
 import { computed, nextTick, ref, shallowRef, triggerRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { returnFocus } from '../focus';
 import {
   addChildren, applyMove, findEntry, isSamePlace, isWithin, moveBeside, moveStep, pathIds,
   type TreeEntry, type TreeHit, type TreeLoader, type TreeMove, type TreeNode, type TreeState,
@@ -264,6 +265,7 @@ async function moveInto(entry: TreeEntry<T>, parentId: number | null, parentName
 
 const moving = shallowRef<TreeEntry<T> | null>(null);
 const moveOpen = ref(false);
+returnFocus(moveOpen);
 const target = ref<{ id: number | null; name: string } | null>(null);
 const moveSearch = ref('');
 const hits = shallowRef<TreeHit[] | null>(null);

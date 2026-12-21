@@ -8,6 +8,7 @@
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Usage, UsageSuggestion } from '../api/types/common';
+import { returnFocus } from '../focus';
 import { formatNumber } from '../format';
 
 const props = defineProps<{
@@ -28,6 +29,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ confirm: []; cancel: [] }>();
 const { t, te, locale } = useI18n();
+returnFocus(open);
 const id = useId();
 
 const typed = ref('');

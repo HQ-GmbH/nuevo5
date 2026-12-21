@@ -10,6 +10,7 @@ import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { MediaAccept, Medium } from '../api/types/common';
+import { focusAfterRemoval } from '../focus';
 import { addValues, isExternalAddress, mediumValue, resolveMedia } from '../media';
 import { useSessionStore } from '../stores/session';
 import MediaPreview from './MediaPreview.vue';
@@ -116,6 +117,13 @@ function set(next: Value[]): void {
   emit('picked', next.map((item) => known.value.get(item)).filter((item) => item !== undefined && item !== null));
 }
 
+const root = ref<HTMLElement | null>(null);
+function remove(item: Value): void {
+  const index = values.value.indexOf(item);
+  set(values.value.filter((other) => other !== item));
+  void focusAfterRemoval(() => root.value, index);
+}
+
 const picker = ref(false);
 /** The dialog is only loaded when it is needed */
 const pickerUsed = ref(false);
@@ -151,7 +159,7 @@ function addAddress(): void {
 
 <template>
   <v-input :hint="hint" :error-messages="errors" :disabled="disabled" persistent-hint class="media-field">
-    <div class="w-100" role="group" :aria-label="label ?? t('media.file')">
+    <div ref="root" class="w-100" role="group" :aria-label="label ?? t('media.file')">
       <div class="text-body-2 text-medium-emphasis mb-1">{{ label ?? t('media.file') }}</div>
       <p v-if="forbidden" class="mb-1">{{ t('media.forbidden', values.length) }}</p>
       <SortableList
@@ -170,7 +178,7 @@ function addAddress(): void {
           </div>
         </template>
         <template #actions="{ item }">
-          <v-btn v-if="editable" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('media.remove', { name: item.title })" :title="t('media.remove', { name: item.title })" @click="set(values.filter((other) => other !== item.value))" />
+          <v-btn v-if="editable" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('media.remove', { name: item.title })" :title="t('media.remove', { name: item.title })" @click="remove(item.value)" />
         </template>
       </SortableList>
       <p v-else-if="!editable" class="mb-1">{{ t('media.none') }}</p>

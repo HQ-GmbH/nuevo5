@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ListColumnSchema } from '../src/api/types/common';
-import { canFilter, cellText, filterConditions, filterType, type ListFilter, readListUrl, writeListUrl } from '../src/lists';
+import { canFilter, cellText, delayByKey, filterConditions, filterType, type ListFilter, readListUrl, tableLength, writeListUrl } from '../src/lists';
 
 function column(name: string, type: ListColumnSchema['type'], filters: string[], more: Partial<ListColumnSchema> = {}): ListColumnSchema {
   return { name, type, filters, sortable: true, searchable: false, ...more };
@@ -84,5 +84,31 @@ describe('cells', () => {
     expect(cellText('2026-01-15', 'date', context)).toBe('15.01.2026');
     expect(cellText(false, 'boolean', context)).toBe('Nein');
     expect(cellText(0, undefined, context)).toBe('0');
+  });
+});
+
+describe('list in the page', () => {
+  it('keeps the page of the address until the number of rows is known', () => {
+    expect(tableLength(0, false, 3, 25)).toBe(75);
+    expect(tableLength(0, false, 1, 25)).toBe(0);
+    expect(tableLength(0, false, 3, -1)).toBe(0);
+    expect(tableLength(10, true, 3, 25)).toBe(10);
+  });
+
+  it('waits for each filter on its own', () => {
+    vi.useFakeTimers();
+    const done: string[] = [];
+    const typing = delayByKey(300);
+    typing.run('name', () => done.push('n'));
+    typing.run('name', () => done.push('na'));
+    vi.advanceTimersByTime(100);
+    typing.run('city', () => done.push('b'));
+    vi.advanceTimersByTime(300);
+    expect(done).toEqual(['na', 'b']);
+    typing.run('name', () => done.push('late'));
+    typing.clear();
+    vi.advanceTimersByTime(300);
+    expect(done).toEqual(['na', 'b']);
+    vi.useRealTimers();
   });
 });

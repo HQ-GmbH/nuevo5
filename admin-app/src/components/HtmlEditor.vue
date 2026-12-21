@@ -280,6 +280,13 @@ function saveLink(): void {
   linkDialog.value = false;
 }
 
+// a closed dialog leaves the focus nowhere: back to the text, also after "cancel"
+watch([linkDialog, imageDialog, tableDialog, picker], (now, before) => {
+  if (before.includes(true) && !now.includes(true)) {
+    editor.value?.commands.focus();
+  }
+});
+
 const messages = computed(() => {
   const parts = [props.hint];
   if (lost.value.length > 0) {

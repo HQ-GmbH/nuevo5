@@ -10,6 +10,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { ListPage, MediaAccept, Medium } from '../api/types/common';
+import { returnFocus } from '../focus';
 import { formatDate, formatFileSize } from '../format';
 import { mediaPath } from '../media';
 import { useSessionStore } from '../stores/session';
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<{
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ chosen: [items: Medium[]] }>();
 const { t, te, locale } = useI18n();
+returnFocus(open);
 const session = useSessionStore();
 
 const LIMIT = 24;
@@ -117,6 +119,14 @@ function apply(): void {
   }
 }
 
+/** Double click: its two clicks have chosen the file and taken it back again. */
+function chooseNow(medium: Medium): void {
+  if (!props.multiple) {
+    chosen.value = [medium];
+    apply();
+  }
+}
+
 function details(medium: Medium): string {
   return [
     medium.extension.toUpperCase(),
@@ -159,6 +169,8 @@ async function upload(): Promise<void> {
     return;
   }
   uploading.value = true;
+  // the user may look at another album while the files are sent
+  const target = album.value[0] ?? UNSORTED;
   uploads.value = list.map((file) => ({ name: file.name, state: 'waiting', message: null }));
   files.value = [];
   for (const [index, file] of list.entries()) {
@@ -167,7 +179,7 @@ async function upload(): Promise<void> {
     try {
       const form = new FormData();
       form.append('file', file, file.name);
-      form.append('albumId', String(album.value[0] ?? UNSORTED));
+      form.append('albumId', String(target));
       form.append('accept', props.accept === 'image' ? 'image' : 'any');
       const medium = await session.api().post<Medium>('/media', form);
       state.state = 'done';
@@ -230,7 +242,7 @@ watch(open, (value) => {
 
           <ul v-if="view === 'grid'" class="media-picker__grid" :aria-label="t('media.files')">
             <li v-for="medium in items" :key="medium.mediaId">
-              <button type="button" class="media-picker__tile" :class="{ 'media-picker__tile--on': position(medium) > 0 }" :aria-pressed="position(medium) > 0" :title="`${medium.name}.${medium.extension}`" @click="toggle(medium)" @dblclick="!multiple && apply()">
+              <button type="button" class="media-picker__tile" :class="{ 'media-picker__tile--on': position(medium) > 0 }" :aria-pressed="position(medium) > 0" :title="`${medium.name}.${medium.extension}`" @click="toggle(medium)" @dblclick="chooseNow(medium)">
                 <span v-if="position(medium) > 0" class="media-picker__mark" aria-hidden="true"><template v-if="multiple">{{ position(medium) }}</template><v-icon v-else :icon="mdiCheck" size="16" /></span>
                 <MediaPreview :medium="medium" :size="104" />
                 <span class="media-picker__name">{{ medium.name }}</span>

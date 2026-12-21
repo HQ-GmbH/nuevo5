@@ -87,13 +87,21 @@ describe('loaders', () => {
     expect(get).toHaveBeenCalledWith('/categories/search?q=Som+%26+mer');
   });
 
-  it('loads the albums once and again only for the top level', async () => {
+  it('asks for the albums again for every level, but only once at a time', async () => {
     const get = vi.fn().mockResolvedValue(albums);
     const load = loadAlbums(() => ({ get }));
     expect((await load(null, 0)).items[0]).toMatchObject({ id: -1, childCount: 1, mediaCount: 340 });
     expect((await load(-1, 0)).items[0]).toMatchObject({ id: 7, childCount: 0 });
-    expect(get).toHaveBeenCalledTimes(1);
-    await load(null, 0);
     expect(get).toHaveBeenCalledTimes(2);
+    await Promise.all([load(null, 0), load(-1, 0)]);
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows an album in its new place after it was moved', async () => {
+    const album = (id: number, children: object[] = []): object => ({ id, name: `A${id}`, mediaCount: 0, trash: false, children });
+    const get = vi.fn().mockResolvedValueOnce({ data: [album(1), album(2, [album(3)])] }).mockResolvedValue({ data: [album(2, [album(3), album(1)])] });
+    const load = loadAlbums(() => ({ get }));
+    await load(null, 0);
+    expect((await load(2, 0)).items.map((item) => item.id)).toEqual([3, 1]);
   });
 });

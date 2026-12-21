@@ -48,6 +48,27 @@ export function listQuery(state: ListState, maxLimit = 500): string {
   return params.toString();
 }
 
+/**
+ * Number of rows the table is told. It goes back to the first page if there are fewer rows than its page needs, so until
+ * the first answer a page from the address counts as existing.
+ */
+export function tableLength(total: number, known: boolean, page: number, itemsPerPage: number): number {
+  return known ? total : Math.max(total, page > 1 && itemsPerPage > 0 ? page * itemsPerPage : 0);
+}
+
+/** Runs a function per key after $ms; a new call replaces only the waiting one with the same key. */
+export function delayByKey(ms: number): { run: (key: string, action: () => void) => void; clear: () => void } {
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  return {
+    run: (key, action) => {
+      clearTimeout(timers.get(key));
+      timers.set(key, setTimeout(action, ms));
+    },
+    clear: () => timers.forEach((timer) => clearTimeout(timer)),
+  };
+}
+
 export type ListFilterType = 'text' | 'number' | 'date-range' | 'select' | 'boolean' | 'entity';
 
 /** Filter of the filter bar of ResourceList. */

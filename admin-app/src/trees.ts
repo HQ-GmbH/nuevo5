@@ -210,18 +210,18 @@ export interface AlbumNode extends TreeNode {
   trash: boolean;
 }
 
-/** Loader for GET /media/albums. The API sends the whole tree, so it is asked again only for the top level. */
+/**
+ * Loader for GET /media/albums. The API sends the whole tree; only levels asked for at the same time share an answer. An
+ * older one would hide what was moved or added in the meantime.
+ */
 export function loadAlbums(api: () => Api): TreeLoader<AlbumNode> {
   let albums: Promise<MediaAlbum[]> | null = null;
   const toNode = (album: MediaAlbum): AlbumNode => ({ id: album.id, name: album.name, childCount: album.children.length, mediaCount: album.mediaCount, trash: album.trash });
 
   return async (parent, offset) => {
-    if (albums === null || parent === null) {
-      albums = api().get<{ data: MediaAlbum[] }>('/media/albums').then((answer) => answer.data);
-      albums.catch(() => {
-        albums = null;
-      });
-    }
+    albums ??= api().get<{ data: MediaAlbum[] }>('/media/albums').then((answer) => answer.data).finally(() => {
+      albums = null;
+    });
     const tree = await albums;
     const level = parent === null ? tree : findAlbum(tree, parent)?.children ?? [];
 

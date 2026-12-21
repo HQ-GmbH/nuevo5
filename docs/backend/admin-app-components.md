@@ -53,12 +53,13 @@ Liste nach dem Schema des Endpunkts (`GET <resource>/schema`). Ohne die neuen An
   ]"
   :filters="[{ key: 'name', title: t('manufacturers.name') }, { key: 'created', title: t('manufacturers.created') }]"
 >
-  <template #export="{ query }">…</template>
+  <template #export>…</template>
 </ResourceList>
 ```
 
 - `filters`: Die Art der Eingabe folgt aus der Spalte des Schemas (Text, Ja/Nein, Auswahl aus `options`, Zeitraum, Zahl); mit `entity: 'shop'` wird ein Datensatz gewählt. Was das Schema nicht filtern kann, erscheint nicht. Ein Zeitraum schließt den letzten Tag ein. Zahlen lassen sich nur auf Gleichheit filtern.
 - `urlState`: Seite, Sortierung, Suche und Filter stehen in der Adresse, damit Neuladen und Lesezeichen funktionieren. Der Wert ist ein Vorsatz: `""` für die einzige Liste einer Seite, sonst z. B. `"orders"`. Der Eintrag im Verlauf wird ersetzt, nicht ergänzt; „Zurück“ verlässt also die Seite. Unpassende Werte in der Adresse werden übergangen. **Nicht verwenden**, wenn nach Namen, Mail-Adressen oder anderen personenbezogenen Daten gesucht wird: Adressen landen im Verlauf und in Logs.
+- Slot `export`: Platz für eine Schaltfläche in der Werkzeugleiste. Filter, Suche und Sortierung ohne Seite liefert `currentQuery()` des Bausteins (`ref`).
 - `format` je Spalte: `money` (mit `currencyKey`), `number`, `percent`, `date`, `datetime`, `boolean`.
 
 ## ConfigForm

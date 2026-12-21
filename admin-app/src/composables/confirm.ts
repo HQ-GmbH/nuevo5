@@ -48,7 +48,8 @@ function open(context: AppContext | null, question: ConfirmQuestion): Promise<bo
     const node = h(Dialog);
     // the plugins of the page (Vuetify, texts) also for the dialog
     node.appContext = context;
-    render(node, host);
+    // not at once: an Esc that asks the question (TranslationDialog) would reach the new dialog as well and close it
+    setTimeout(() => render(node, host));
   });
 }
 

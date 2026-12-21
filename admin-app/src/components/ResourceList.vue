@@ -13,8 +13,8 @@ import { type RouteLocationRaw, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
 import type { ListPage, ListSchema } from '../api/types/common';
 import {
-  canFilter, type CellFormat, cellText, type DateRangeValue, filterConditions, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
-  listQuery, type ListUrlState, readListUrl, writeListUrl,
+  canFilter, type CellFormat, cellText, type DateRangeValue, delayByKey, filterConditions, filterType, isEmptyFilter, type ListFilter, type ListFilterValue,
+  listQuery, type ListUrlState, readListUrl, tableLength, writeListUrl,
 } from '../lists';
 import { sharedComponent } from '../sharedComponent';
 import { useSessionStore } from '../stores/session';
@@ -74,6 +74,8 @@ const session = useSessionStore();
 const schema = ref<ListSchema | null>(null);
 const items = shallowRef<T[]>([]);
 const total = ref(0);
+/** total belongs to the current state of the address */
+const counted = ref(false);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const search = ref('');
@@ -113,14 +115,21 @@ function setFilter(key: string, value: ListFilterValue | undefined): void {
   filterValues.value = { ...filterValues.value, [key]: value ?? null };
 }
 
-/** Text and numbers: wait until the user stops typing. */
-let filterTimer: ReturnType<typeof setTimeout> | undefined;
+/** Text and numbers as typed: the filter follows without spaces at its ends when the user stops typing. */
+const typed = ref<Record<string, string>>({});
+const typing = delayByKey(300);
 function typeFilter(key: string, text: string | null, number: boolean): void {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(() => {
+  typed.value = { ...typed.value, [key]: text ?? '' };
+  typing.run(key, () => {
     const value = (text ?? '').trim();
     setFilter(key, value === '' ? null : number ? Number(value) : value);
-  }, 300);
+  });
+}
+
+function setFilters(values: Record<string, ListFilterValue>): void {
+  typing.clear();
+  typed.value = {};
+  filterValues.value = values;
 }
 
 const filterQuery = computed(() => {
@@ -170,7 +179,7 @@ function readUrl(): void {
   options.value = { page: state.page, itemsPerPage: state.itemsPerPage, sortBy: [...state.sortBy] };
   search.value = state.search;
   booleans.value = Object.fromEntries(pick(true)) as Record<string, boolean | null>;
-  filterValues.value = Object.fromEntries(pick(false));
+  setFilters(Object.fromEntries(pick(false)));
 }
 
 // Choice of columns
@@ -212,6 +221,7 @@ async function load(): Promise<void> {
     if (current === request) {
       items.value = page.data;
       total.value = page.meta.total;
+      counted.value = true;
       emit('loaded', { total: page.meta.total });
     }
   } catch (e) {
@@ -227,7 +237,7 @@ async function load(): Promise<void> {
 
 function update(next: typeof options.value): void {
   // the table reports its options when it is mounted, before the state of the address is known
-  if (route && !ready) {
+  if (route && (!ready || reading)) {
     return;
   }
   options.value = next;
@@ -257,12 +267,15 @@ watch([booleans, filterValues, () => props.operatorFilters, () => props.extraQue
 }, { deep: true });
 onBeforeUnmount(() => {
   clearTimeout(searchTimer);
-  clearTimeout(filterTimer);
+  typing.clear();
 });
 
 /** Runs readUrl() without the watchers. */
 async function takeUrl(): Promise<void> {
   reading = true;
+  if (route) {
+    counted.value = false;
+  }
   readUrl();
   await nextTick();
   reading = false;
@@ -386,7 +399,7 @@ onMounted(async () => {
       />
       <v-text-field
         v-else
-        :model-value="filterValues[filter.key] ?? ''"
+        :model-value="typed[filter.key] ?? filterValues[filter.key] ?? ''"
         :type="filter.kind === 'number' ? 'number' : 'text'"
         :label="filter.title"
         maxlength="100"
@@ -398,7 +411,7 @@ onMounted(async () => {
         @update:model-value="typeFilter(filter.key, $event === null ? null : String($event), filter.kind === 'number')"
       />
     </template>
-    <v-btn v-if="isFiltered" variant="text" size="small" :prepend-icon="mdiFilterOffOutline" @click="filterValues = {}">{{ t('list.resetFilters') }}</v-btn>
+    <v-btn v-if="isFiltered" variant="text" size="small" :prepend-icon="mdiFilterOffOutline" @click="setFilters({})">{{ t('list.resetFilters') }}</v-btn>
     <slot name="toolbar" />
     <v-spacer class="list-toolbar__spacer" />
     <slot name="export" />
@@ -439,7 +452,7 @@ onMounted(async () => {
     :class="{ 'resource-list--clickable': clickable }"
     :headers="headers"
     :items="items"
-    :items-length="total"
+    :items-length="tableLength(total, counted, options.page, options.itemsPerPage)"
     :loading="loading"
     :page="options.page"
     :items-per-page="options.itemsPerPage"

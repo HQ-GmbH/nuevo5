@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import { mediaImage, mediaTagPath, type MarkupNode, sameMarkup, styleDeclarations, unsupportedMarkup, withStyle } from '../src/html';
+import { editorHtml } from '../src/htmlExtensions';
 
 type Child = MarkupNode | string;
 /** Element for the comparison, which needs no browser: el('p', 'text', el('b', 'x')) */
@@ -56,5 +57,13 @@ describe('pictures and styles', () => {
     expect(styleDeclarations('width: url(x)')).toBeNull();
     expect(withStyle('width: 50%;', 'text-align', 'right')).toBe('width: 50%; text-align: right;');
     expect(withStyle('text-align: right', 'text-align', null)).toBeNull();
+  });
+});
+
+describe('editorHtml', () => {
+  it('stores nothing for an empty text, but keeps a place without text', () => {
+    const editor = (html: string) => ({ isEmpty: true, getHTML: () => html });
+    expect(editorHtml(editor('<p></p>'))).toBe('');
+    expect(editorHtml(editor('<p></p><div id="map"></div>'))).toBe('<p></p><div id="map"></div>');
   });
 });
