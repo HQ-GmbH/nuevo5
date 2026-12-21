@@ -48198,11 +48198,6 @@ parameters:
 			count: 1
 			path: tests/Functional/Core/BasketTest.php
 
-		-
-			rawMessage: 'Method Shopware\Tests\Functional\Core\GoogleProductFeedTemplatesTest::query() should return DOMNodeList<DOMNode> but returns DOMNodeList<DOMNameSpaceNode|DOMNode>.'
-			identifier: return.type
-			count: 1
-			path: tests/Functional/Core/GoogleProductFeedTemplatesTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Functional\Core\OrderTest::getRandomUser() return type has no value type specified in iterable type array.'
@@ -51222,11 +51217,6 @@ parameters:
 			count: 1
 			path: tests/Unit/Bundle/SitemapBundle/UrlFilter/BaseTest.php
 
-		-
-			rawMessage: Coalesce operator ?? is unnecessary because the left side is always set and the right side is null.
-			identifier: nullCoalesce.unnecessary
-			count: 1
-			path: tests/Unit/Bundle/StoreFrontBundle/Gateway/Dbal/CustomListingHydratorTest.php
 
 		-
 			rawMessage: 'Method Shopware\Tests\Unit\Bundle\StoreFrontBundle\Service\BlogServiceTest::testSortingShouldBeAsRequest() has no return type specified.'

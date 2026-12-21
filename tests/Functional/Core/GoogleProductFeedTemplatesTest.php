@@ -234,7 +234,8 @@ class GoogleProductFeedTemplatesTest extends TestCase
         $result = $xpath->query($expression, $context);
         static::assertInstanceOf(DOMNodeList::class, $result);
 
-        return $result;
+        // The expressions select elements only, never namespace nodes.
+        return $result; // @phpstan-ignore return.type
     }
 
     /**
