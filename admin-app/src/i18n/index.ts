@@ -3,28 +3,9 @@
 import { createI18n } from 'vue-i18n';
 import de from './de';
 import en from './en';
-// Texts of the pages of bundled plugins live in their own files, so they do not collide with the core texts
-import enterpriseSearch from './enterpriseSearch';
-// Tabs of the article page with their own files (C3c4 categories, C3c5 images)
-import articleCategoriesImages from './articleCategoriesImages';
-// Variants of the article page (C3c6)
-import articleVariants from './articleVariants';
-// Tabs of the article page with their own endpoints (C3c7 to C3c9)
-import articleTabs from './articleTabs';
-// Translations, SEO and preview of the article page (C3c10)
-import articleTranslations from './articleTranslations';
-// ESD and statistic of the article page (C3c11)
-import articleEsdStatistic from './articleEsdStatistic';
-// Filter builder, filter templates and mass editing of the article overview (C3c12)
-import articleMassEdit from './articleMassEdit';
-// Row editing and free text field columns of the article overview (C3c13)
-import articleRowEdit from './articleRowEdit';
-// Import and export of articles (CSV, XLSX)
-import articleImportExport from './articleImportExport';
-// Background processing of the runs (mass editing, import, export)
-import backgroundRuns from './backgroundRuns';
-// DATEV export and the info symbol of form fields
-import datev from './datev';
+// Texts of the modules are loaded with their pages (loadModuleMessages(), called by the router), so they are not part
+// of the initial bundle. Texts the menu and the start page need from them are in shell.ts.
+import shell from './shell';
 
 export type Locale = 'de' | 'en';
 
@@ -41,7 +22,82 @@ export const i18n = createI18n({
   locale: toLocale(typeof navigator === 'undefined' ? 'de' : navigator.language),
   fallbackLocale: 'de',
   messages: {
-    de: { ...de, ...articleCategoriesImages.de, hqSearch: enterpriseSearch.de, variants: articleVariants.de, articleTabs: articleTabs.de, articleTranslations: articleTranslations.de, articleEsd: articleEsdStatistic.de.esd, articleStatistic: articleEsdStatistic.de.statistic, ...articleMassEdit.de, ...articleRowEdit.de, ...articleImportExport.de, ...backgroundRuns.de, ...datev.de },
-    en: { ...en, ...articleCategoriesImages.en, hqSearch: enterpriseSearch.en, variants: articleVariants.en, articleTabs: articleTabs.en, articleTranslations: articleTranslations.en, articleEsd: articleEsdStatistic.en.esd, articleStatistic: articleEsdStatistic.en.statistic, ...articleMassEdit.en, ...articleRowEdit.en, ...articleImportExport.en, ...backgroundRuns.en, ...datev.en },
+    de: mergeDeep(de, shell.de),
+    en: mergeDeep(en, shell.en),
   },
 });
+
+type Messages = Record<string, unknown>;
+type ModuleMessages = { de: Messages; en: Messages };
+
+/** Groups of module texts and their files; the router names the group of a page in meta.messages. */
+const MODULES = {
+  articles: () => Promise.all([
+    import('./articleCategoriesImages'),
+    import('./articleVariants'),
+    import('./articleTabs'),
+    import('./articleTranslations'),
+    import('./articleEsdStatistic'),
+    import('./articleMassEdit'),
+    import('./articleRowEdit'),
+    import('./articleImportExport'),
+    import('./backgroundRuns'),
+  ]).then(([categoriesImages, variants, tabs, translations, esdStatistic, massEdit, rowEdit, importExport, runs]): ModuleMessages[] => [
+    categoriesImages.default,
+    { de: { variants: variants.default.de }, en: { variants: variants.default.en } },
+    { de: { articleTabs: tabs.default.de }, en: { articleTabs: tabs.default.en } },
+    { de: { articleTranslations: translations.default.de }, en: { articleTranslations: translations.default.en } },
+    {
+      de: { articleEsd: esdStatistic.default.de.esd, articleStatistic: esdStatistic.default.de.statistic },
+      en: { articleEsd: esdStatistic.default.en.esd, articleStatistic: esdStatistic.default.en.statistic },
+    },
+    massEdit.default,
+    rowEdit.default,
+    importExport.default,
+    runs.default,
+  ]),
+  hqSearch: () => import('./enterpriseSearch').then(({ default: search }): ModuleMessages[] => [
+    { de: { hqSearch: search.de }, en: { hqSearch: search.en } },
+  ]),
+  datev: () => Promise.all([import('./datev'), import('./backgroundRuns')])
+    .then(([datev, runs]): ModuleMessages[] => [datev.default, runs.default]),
+} satisfies Record<string, () => Promise<ModuleMessages[]>>;
+
+export type MessageModule = keyof typeof MODULES;
+
+export const MESSAGE_MODULES = Object.keys(MODULES) as MessageModule[];
+
+const loading = new Map<MessageModule, Promise<void>>();
+
+/** Loads the texts of a module group once and adds them to both languages. */
+export function loadModuleMessages(module: MessageModule): Promise<void> {
+  let promise = loading.get(module);
+  if (!promise) {
+    promise = MODULES[module]().then((parts) => {
+      for (const part of parts) {
+        for (const locale of LOCALES) {
+          i18n.global.mergeLocaleMessage(locale, part[locale] as never);
+        }
+      }
+    });
+    promise.catch(() => loading.delete(module));
+    loading.set(module, promise);
+  }
+
+  return promise;
+}
+
+/** Deep copy of $target with the values of $source added (objects merged, other values replaced). */
+export function mergeDeep<T extends Messages>(target: T, source: Messages): T {
+  const result: Messages = { ...target };
+  for (const [key, value] of Object.entries(source)) {
+    const current = result[key];
+    result[key] = isObject(current) && isObject(value) ? mergeDeep(current, value) : value;
+  }
+
+  return result as T;
+}
+
+function isObject(value: unknown): value is Messages {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

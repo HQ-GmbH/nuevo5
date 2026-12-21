@@ -1,6 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   delimiterTitle,
   duplicateFields,
@@ -18,7 +18,7 @@ import {
   type ImportExportField,
   type ImportRun,
 } from '../src/articleImportExport';
-import { i18n } from '../src/i18n';
+import { i18n, loadModuleMessages } from '../src/i18n';
 import texts from '../src/i18n/articleImportExport';
 
 const FIELDS: ImportExportField[] = [
@@ -31,6 +31,9 @@ const FIELDS: ImportExportField[] = [
   { name: 'legal.identifier', group: 'legal', type: 'text', clear: true, createOnly: false, label: 'Produktkennung' },
   { name: 'attr.attr1', group: 'attribute', type: 'integer', clear: true, createOnly: false, label: 'Farbe', help: 'Aus der Freitextfeld-Verwaltung.' },
 ];
+
+// The router loads these texts with the article pages
+beforeAll(() => loadModuleMessages('articles'));
 
 function translate(locale: 'de' | 'en') {
   return (key: string, values?: Record<string, unknown>): string => i18n.global.t(key, values ?? {}, { locale });
