@@ -35,6 +35,7 @@ use LogicException;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Shopware\Tests\Functional\Helper\CoreBridgeGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Zend_Db_Adapter_Exception;
@@ -160,6 +161,9 @@ class ZendDBTest extends TestCase
             'file access' => ["IF(LOAD_FILE('/etc/hosts') IS NULL, 0, 1)"],
             'server variable' => ['IF(@@version LIKE 8, id, 0)'],
             'backslash' => ["FIELD(id, '\\\\')"],
+            'function not in the list' => ['EXTRACTVALUE(1, CONCAT(0x7e, id))'],
+            'nested function not in the list' => ['IF(MD5(id) = 1, 0, 1)'],
+            'unbalanced quote' => ["FIELD(id, 'a', ')"],
         ];
     }
 
@@ -183,6 +187,25 @@ class ZendDBTest extends TestCase
             static::assertStringContainsString('Zend_Db_Expr', $e->getMessage());
         }
         static::assertSame($before, $this->bridgeUses());
+    }
+
+    public function testSelectOrderBridgeAcceptsAddedFunctions(): void
+    {
+        $db = $this->getContainer()->get('db');
+        $property = new ReflectionProperty(Zend_Db_Select::class, '_bridgeFunctions');
+        $before = $property->getValue();
+
+        try {
+            Zend_Db_Select::allowBridgeFunctions(['md5', 'not a name', 'SLEEP']);
+            static::assertContains('MD5', Zend_Db_Select::getBridgeFunctions());
+            static::assertNotContains('SLEEP', Zend_Db_Select::getBridgeFunctions());
+
+            $select = CoreBridgeGuard::allow(static fn () => $db->select()->from('s_core_shops', ['id'])->order('IF(MD5(id) = 1, 0, 1)'));
+            static::assertStringContainsString('ORDER BY IF(MD5(id) = 1, 0, 1) ASC', (string) $select);
+            static::assertNotEmpty($db->fetchCol($select));
+        } finally {
+            $property->setValue(null, $before);
+        }
     }
 
     /**

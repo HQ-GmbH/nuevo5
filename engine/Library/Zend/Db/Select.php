@@ -23,7 +23,7 @@
  * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  * Bridge for plugins: order() and group() accept simple SQL function calls
  * given as strings again, as in Zend Framework 1.12 and Shopware 5.7.20,
- * report a deprecation and reject dangerous patterns (_isLegacyStringExpression()).
+ * report a deprecation and accept only allowed functions (_isLegacyStringExpression()).
  */
 
 
@@ -111,6 +111,20 @@ class Zend_Db_Select
      * strings never accepts (subqueries, UNION, delays, file access).
      */
     public const REGEX_BRIDGE_FORBIDDEN = '/\b(SELECT|UNION|SLEEP|BENCHMARK|LOAD_FILE|INTO|OUTFILE|DUMPFILE|GET_LOCK)\b/i';
+
+    /**
+     * nuevo5: SQL functions the bridge accepts in a function call given as a
+     * string to order() or group() (sorting, grouping, comparing, formatting).
+     * Every function in the string must be in this list or added with
+     * allowBridgeFunctions(); others need a Zend_Db_Expr.
+     */
+    public const BRIDGE_FUNCTIONS = [
+        'ABS', 'AVG', 'CAST', 'CEIL', 'CEILING', 'CHAR_LENGTH', 'COALESCE', 'CONCAT', 'CONCAT_WS', 'CONVERT',
+        'COUNT', 'DATE', 'DATE_FORMAT', 'DAY', 'DAYOFMONTH', 'DAYOFWEEK', 'FIELD', 'FIND_IN_SET', 'FLOOR',
+        'GREATEST', 'HOUR', 'IF', 'IFNULL', 'ISNULL', 'LCASE', 'LEAST', 'LEFT', 'LENGTH', 'LOWER', 'LTRIM',
+        'MAX', 'MIN', 'MONTH', 'NULLIF', 'RAND', 'RIGHT', 'ROUND', 'RTRIM', 'SIGN', 'SUBSTR', 'SUBSTRING', 'SUM',
+        'TRIM', 'UCASE', 'UNIX_TIMESTAMP', 'UPPER', 'WEEK', 'YEAR', 'YEARWEEK',
+    ];
 
     public const REGEX_SQL_COMMENTS      = '@
     (([\'"]).*?[^\\\]\2) # $1 : Skip single & double quoted expressions
@@ -237,6 +251,13 @@ class Zend_Db_Select
      * @var bool
      */
     protected static $_stringExpressionsAllowed = false;
+
+    /**
+     * nuevo5: functions added to BRIDGE_FUNCTIONS by allowBridgeFunctions() (upper case => true).
+     *
+     * @var array<string, true>
+     */
+    protected static $_bridgeFunctions = [];
 
     /**
      * Class constructor
@@ -778,6 +799,35 @@ class Zend_Db_Select
     }
 
     /**
+     * nuevo5: allows further SQL functions in function calls given as strings
+     * to order() and group() (bridge for plugins), e.g. a function of a MySQL
+     * extension. Only for names that are not built from request data; better
+     * pass a Zend_Db_Expr.
+     *
+     * @param  string[] $functions Function names, e.g. ['SOUNDEX'].
+     * @return void
+     */
+    public static function allowBridgeFunctions(array $functions)
+    {
+        foreach ($functions as $function) {
+            $function = strtoupper(trim((string) $function));
+            if (preg_match('/^[A-Z_][A-Z0-9_]*$/', $function) && !preg_match(self::REGEX_BRIDGE_FORBIDDEN, $function)) {
+                self::$_bridgeFunctions[$function] = true;
+            }
+        }
+    }
+
+    /**
+     * nuevo5: functions accepted by the bridge for plugins (upper case).
+     *
+     * @return string[]
+     */
+    public static function getBridgeFunctions()
+    {
+        return array_values(array_unique(array_merge(self::BRIDGE_FUNCTIONS, array_keys(self::$_bridgeFunctions))));
+    }
+
+    /**
      * Whether order() and group() convert strings that look like SQL function
      * calls into SQL expressions.
      *
@@ -840,9 +890,10 @@ class Zend_Db_Select
      * turned into an expression by the bridge for plugins.
      *
      * Zend Framework 1.12 accepted any such string. The bridge accepts no more
-     * than that and additionally rejects what only serves an injection: several
-     * statements, comments, subqueries and UNION, server variables, and the
-     * functions that delay the query or read and write files.
+     * than that: every function called must be in BRIDGE_FUNCTIONS (or added
+     * with allowBridgeFunctions()), and it rejects what only serves an
+     * injection: several statements, comments, subqueries and UNION, server
+     * variables, and the functions that delay the query or read and write files.
      *
      * @param  string $spec The string passed to order() or group(), without direction.
      * @return bool
@@ -857,7 +908,24 @@ class Zend_Db_Select
             return false;
         }
 
-        return !preg_match(self::REGEX_BRIDGE_FORBIDDEN, $spec);
+        if (preg_match(self::REGEX_BRIDGE_FORBIDDEN, $spec)) {
+            return false;
+        }
+
+        // Function names outside of quoted texts (a backslash was rejected above, so quotes cannot be escaped)
+        $code = (string) preg_replace('/\'[^\']*\'|"[^"]*"/', "''", $spec);
+        if (substr_count($code, "'") % 2 !== 0 || substr_count($code, '"') % 2 !== 0) {
+            return false;
+        }
+        preg_match_all('/([A-Za-z_][A-Za-z0-9_$]*)\s*\(/', $code, $matches);
+        $allowed = array_flip(self::getBridgeFunctions());
+        foreach ($matches[1] as $function) {
+            if (!isset($allowed[strtoupper($function)])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
