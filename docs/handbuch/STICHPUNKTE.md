@@ -2058,6 +2058,15 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Diagnose bei Fehlschlag (seit 14.12.2026): Endet das Skript ab Abschnitt 3 mit einem Exit-Code ungleich 0 (auch beim Abbruch durch `set -e`, z. B. curl-Fehler 52 „Empty reply from server“), gibt es vor dem Aufräumen aus, ob der eingebaute Webserver (`php -S`) noch läuft bzw. mit welchem Exit-Code er beendet wurde (ab 128: durch ein Signal, z. B. 139 = Speicherzugriffsfehler), sowie die letzten 100 Zeilen von `server.log` und des eigenen PHP-Fehlerlogs. Anlass: seltene Abbrüche mit curl-Fehler 52 bei der ersten Storefront-Anfrage im Job „Referenz-Testset (PHP 8.3)“; Ursache noch offen (lokal nicht reproduziert, zu verifizieren beim nächsten Auftreten).
 - Fundstellen: `docs/REFERENZ-TESTSET.md`, `.github/scripts/reference-smoke.sh`, `engine/Shopware/Commands/ThemeCacheGenerateCommand.php` (`sw:theme:cache:generate`).
 
+### HTTP-Cache öffentlicher Seiten
+
+- Messung (Referenz-Testset, Bericht „Caching-Header öffentlicher Seiten“, Lauf vom 21.12.2026, PHP 8.5, `php -S`, Demodaten): Startseite, Kategorie, Artikel und Suche je zweimal ohne Cookies.
+- Ohne Plugin „HttpCache“ (Auslieferungszustand): jede Seite `Cache-Control: no-cache, private` und ein Sitzungscookie (`session-1`), auch beim zweiten Aufruf. Ein vorgeschalteter Cache (Varnish, CDN) darf solche Antworten nicht für andere Besucher speichern. Antwortzeiten 73–221 ms.
+- Mit Plugin „HttpCache“ (im Backend-Modul „Caches / Performance“ eingeschaltet): Der erste Aufruf setzt `session-1`, `x-cache-context-hash` und `nocache`; ab dem zweiten Aufruf kommen Startseite, Kategorie und Artikel aus dem HTTP-Cache von Shopware (2–3 ms, ohne Cookies, 30 Einträge im Cache-Verzeichnis). Die Suche wird absichtlich nicht gecacht (204 ms, Cookies bei jedem Aufruf).
+- `Cache-Control: no-cache, private` beim Browser auch mit Plugin: so gewollt. Der Reverse Proxy in PHP speichert intern mit eigener Lebensdauer und gibt dem Browser `private`, damit Änderungen (Preise, Bestand) nach dem Invalidieren sofort sichtbar sind.
+- Folgerung: Öffentliche Seiten sind nur mit aktivem Plugin „HttpCache“ cachebar. Ein Umbau, der die Sitzung ohne Plugin erst bei Bedarf startet, ist nicht nötig. Für einen externen Varnish muss dessen Konfiguration die Cookies `x-cache-context-hash` und `nocache` so behandeln wie der Reverse Proxy in PHP (Vorlage aus der Shopware-5-Dokumentation; mit nuevo5 zu verifizieren). Mit `php -S` nicht gemessen: Varnish, CDN, HTTP/2, Kompression.
+- Fundstellen: `.github/scripts/reference-smoke.sh` (Abschnitt „Caching-Header“), `engine/Shopware/Plugins/Default/Core/HttpCache/`, `engine/Shopware/Components/HttpCache/AppCache.php`, `engine/Shopware/Configs/Default.php` (`httpcache`).
+
 <a id="barrierefreiheitstest-der-storefront"></a>
 
 ### Barrierefreiheitstest der Storefront
