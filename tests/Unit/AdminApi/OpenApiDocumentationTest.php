@@ -18,11 +18,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi;
 
+use Nuevo5\Tools\AdminApi\EndpointList;
 use Nuevo5\Tools\AdminApi\OpenApiMerger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
+require_once __DIR__ . '/../../../tools/admin-api/EndpointList.php';
 require_once __DIR__ . '/../../../tools/admin-api/OpenApiMerger.php';
 
 /**
@@ -40,6 +42,26 @@ class OpenApiDocumentationTest extends TestCase
             (new OpenApiMerger(AdminApiModules::OPENAPI_DIR))->merge() === file_get_contents(self::OPENAPI_FILE),
             'docs/admin-api/openapi.yaml is outdated, run: php tools/admin-api/openapi.php'
         );
+    }
+
+    public function testListOfTheGuidePagesIsUpToDate(): void
+    {
+        $readme = (string) file_get_contents(AdminApiModules::GUIDE_DIR . '/README.md');
+        static::assertTrue(
+            (new EndpointList(AdminApiModules::IMPORT_FILE, AdminApiModules::GUIDE_DIR))->update($readme) === $readme,
+            'The list of modules in docs/admin-api/README.md is outdated, run: php tools/admin-api/openapi.php'
+        );
+    }
+
+    /**
+     * The overview has no state and no links per module, so a planned module gets implemented without a change there.
+     */
+    public function testOverviewListsExactlyTheModules(): void
+    {
+        preg_match_all('/^\| `([a-z0-9-]+)` \|/m', (string) file_get_contents(AdminApiModules::OVERVIEW_FILE), $rows);
+        $listed = $rows[1];
+        sort($listed);
+        static::assertSame(AdminApiModules::names(), $listed, 'docs/backend/README.md, section "Module", needs one row per service file');
     }
 
     public function testPartsAndPagesBelongToModules(): void
@@ -129,5 +151,23 @@ class OpenApiDocumentationTest extends TestCase
             }
         }
         static::assertSame([], array_values(array_unique($missing)));
+    }
+
+    public function testTagsAreUniqueAndDeclared(): void
+    {
+        $spec = Yaml::parseFile(self::OPENAPI_FILE);
+        static::assertIsArray($spec);
+        $declared = array_column($spec['tags'], 'name');
+        static::assertSame(array_values(array_unique($declared)), $declared, 'Every tag is declared once');
+
+        $unknown = [];
+        foreach ($spec['paths'] as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                foreach (array_diff($method === 'parameters' ? [] : $operation['tags'] ?? [], $declared) as $tag) {
+                    $unknown[] = sprintf('%s %s: %s', strtoupper($method), $path, $tag);
+                }
+            }
+        }
+        static::assertSame([], $unknown, 'Tags without a declaration under "tags" in the OpenAPI part of the module');
     }
 }

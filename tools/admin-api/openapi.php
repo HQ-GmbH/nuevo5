@@ -17,20 +17,23 @@
 declare(strict_types=1);
 
 /*
- * Writes docs/admin-api/openapi.yaml from the parts in docs/admin-api/openapi/ (one file per module).
+ * Writes docs/admin-api/openapi.yaml from the parts in docs/admin-api/openapi/ (one file per module) and the list of
+ * the guide pages in docs/admin-api/README.md.
  *
- *     php tools/admin-api/openapi.php           write the file
- *     php tools/admin-api/openapi.php --check   only compare, exit code 1 if the file is outdated
+ *     php tools/admin-api/openapi.php           write the files
+ *     php tools/admin-api/openapi.php --check   only compare, exit code 1 if a file is outdated
  *
  * Needs neither a shop nor Composer packages. Not part of release archives (.gitattributes).
  */
 
+use Nuevo5\Tools\AdminApi\EndpointList;
 use Nuevo5\Tools\AdminApi\OpenApiMerger;
 
 if (\PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+require_once __DIR__ . '/EndpointList.php';
 require_once __DIR__ . '/OpenApiMerger.php';
 
 $arguments = \array_slice($_SERVER['argv'] ?? [], 1);
@@ -39,28 +42,36 @@ if (array_diff($arguments, ['--check']) !== []) {
     exit(2);
 }
 
-$directory = __DIR__ . '/../../docs/admin-api';
-$target = $directory . '/openapi.yaml';
+$root = __DIR__ . '/../../';
+$specification = 'docs/admin-api/openapi.yaml';
+$guide = 'docs/admin-api/README.md';
 
 try {
-    $merger = new OpenApiMerger($directory . '/openapi');
-    $merged = $merger->merge();
+    $merger = new OpenApiMerger($root . 'docs/admin-api/openapi');
+    $endpoints = new EndpointList($root . 'engine/Shopware/Components/DependencyInjection/admin-api.xml', $root . 'docs/admin-api');
+    // Both results exist before the first file is written, so an invalid part changes nothing
+    $results = [
+        $specification => $merger->merge(),
+        $guide => $endpoints->update((string) file_get_contents($root . $guide)),
+    ];
 } catch (RuntimeException $exception) {
     fwrite(\STDERR, $exception->getMessage() . "\n");
     exit(1);
 }
 
-$current = is_file($target) ? file_get_contents($target) : null;
-if ($current === $merged) {
-    echo 'docs/admin-api/openapi.yaml is up to date (' . \count($merger->modules()) . " modules).\n";
-    exit(0);
+$exitCode = 0;
+foreach ($results as $file => $content) {
+    $current = is_file($root . $file) ? file_get_contents($root . $file) : null;
+    if ($current === $content) {
+        echo $file . " is up to date.\n";
+    } elseif ($arguments !== []) {
+        fwrite(\STDERR, $file . " is outdated, run: php tools/admin-api/openapi.php\n");
+        $exitCode = 1;
+    } elseif (file_put_contents($root . $file, $content) !== \strlen($content)) {
+        fwrite(\STDERR, 'Cannot write ' . $file . "\n");
+        $exitCode = 1;
+    } else {
+        echo $file . " written.\n";
+    }
 }
-if ($arguments !== []) {
-    fwrite(\STDERR, "docs/admin-api/openapi.yaml is outdated, run: php tools/admin-api/openapi.php\n");
-    exit(1);
-}
-if (file_put_contents($target, $merged) !== \strlen($merged)) {
-    fwrite(\STDERR, "Cannot write docs/admin-api/openapi.yaml\n");
-    exit(1);
-}
-echo 'docs/admin-api/openapi.yaml written (' . \count($merger->modules()) . " modules).\n";
+exit($exitCode);

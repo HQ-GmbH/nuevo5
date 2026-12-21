@@ -67,7 +67,7 @@ final class OpenApiMerger
     }
 
     /**
-     * @throws RuntimeException if a part has an unexpected structure or two parts define the same path or component
+     * @throws RuntimeException if a part has an unexpected structure or two parts define the same tag, path or component
      */
     public function merge(): string
     {
@@ -82,12 +82,15 @@ final class OpenApiMerger
         $paths = [];
         $components = [];
         $origin = [];
+        self::claimTags($origin, $this->body($common['tags']), self::COMMON);
         $this->collectComponents(self::COMMON, $common['components'], $components, $origin);
 
         foreach ($this->modules() as $module) {
             $part = $this->read($module, self::MODULE_KEYS);
             if (isset($part['tags'])) {
-                $tags[] = $this->body($part['tags']);
+                $body = $this->body($part['tags']);
+                self::claimTags($origin, $body, $module);
+                $tags[] = $body;
             }
             if (isset($part['paths'])) {
                 foreach (self::blocks($this->body($part['paths']), 2, $module) as $path => $block) {
@@ -197,6 +200,27 @@ final class OpenApiMerger
         }
 
         return $blocks;
+    }
+
+    /**
+     * Tag names are unique in an OpenAPI document. Every entry starts with its name, so no YAML parser is needed here.
+     *
+     * @param array<string, string> $origin
+     */
+    private static function claimTags(array &$origin, string $body, string $name): void
+    {
+        $found = false;
+        foreach (explode("\n", $body) as $line) {
+            $content = ltrim($line, ' ');
+            if ($content === '' || $content[0] === '#' || ($found && str_starts_with($line, '   '))) {
+                continue;
+            }
+            if (preg_match('/^  - name: ([a-z0-9]+(?:-[a-z0-9]+)*)$/', $line, $match) !== 1) {
+                throw new RuntimeException(sprintf('%s.yaml: a tag must start with "  - name: <lower case, digits, hyphens>", found: "%s"', $name, $line));
+            }
+            self::claim($origin, 'tag ' . $match[1], $name);
+            $found = true;
+        }
     }
 
     /**

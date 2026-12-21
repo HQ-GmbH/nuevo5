@@ -32,6 +32,7 @@ final class AdminApiModules
     public const ROUTE_DIR = __DIR__ . '/routes';
     public const OPENAPI_DIR = __DIR__ . '/../../../docs/admin-api/openapi';
     public const GUIDE_DIR = __DIR__ . '/../../../docs/admin-api';
+    public const OVERVIEW_FILE = __DIR__ . '/../../../docs/backend/README.md';
 
     /**
      * Names of all service files, also of those without services.

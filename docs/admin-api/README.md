@@ -181,6 +181,8 @@ curl -H "Authorization: Bearer $NUEVO5_TOKEN" https://shop.example/admin-api/v1/
 
 Je Modul eine Seite mit allen Endpunkten:
 
+<!-- Beginn der Liste, erzeugt mit "php tools/admin-api/openapi.php": nicht von Hand ändern -->
+
 | Modul | Seite |
 |---|---|
 | Anmeldung, Benutzer und Menü | [`core.md`](./core.md) |
@@ -199,7 +201,9 @@ Je Modul eine Seite mit allen Endpunkten:
 | Plugins und Plugin-Konfiguration | [`plugin-config.md`](./plugin-config.md) |
 | DATEV-Export | [`datev.md`](./datev.md) |
 
-Weitere Module legen ihre Seite selbst an (`<modul>.md` in diesem Ordner). Alle Endpunkte einer Installation zeigt `bin/console nuevo5:admin-api:routes`.
+<!-- Ende der Liste -->
+
+Alle Endpunkte einer Installation zeigt `bin/console nuevo5:admin-api:routes`.
 
 ## Mitgelieferte Plugins
 

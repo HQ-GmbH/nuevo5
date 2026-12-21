@@ -110,6 +110,9 @@ class OpenApiMergerTest extends TestCase
         yield 'path of another module' => ["paths:\n  /v1/a:\n    post: {}\n", 'path /v1/a is defined in a.yaml and in b.yaml'];
         yield 'component of another module' => ["components:\n  schemas:\n    A: {}\n", 'schemas A is defined in a.yaml and in b.yaml'];
         yield 'component of the common part' => ["components:\n  schemas:\n    Shared: {}\n", 'schemas Shared is defined in _common.yaml and in b.yaml'];
+        yield 'tag of the common part' => ["tags:\n  - name: first\n", 'tag first is defined in _common.yaml and in b.yaml'];
+        yield 'tag twice' => ["tags:\n  - name: b\n    description: B\n  - name: b\n", 'tag b is defined in b.yaml and in b.yaml'];
+        yield 'tag without leading name' => ["tags:\n  - description: B\n    name: b\n", 'a tag must start with'];
         yield 'path twice' => ["paths:\n  /v1/b:\n    get: {}\n  /v1/b:\n    post: {}\n", '"/v1/b" is defined twice'];
         yield 'key of the common part' => ["info:\n  title: x\n", 'only tags, paths, components allowed'];
         yield 'empty section' => ["paths: {}\n", 'Leave out empty sections'];

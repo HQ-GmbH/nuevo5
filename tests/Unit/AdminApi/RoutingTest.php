@@ -32,6 +32,12 @@ use Symfony\Component\Routing\Route;
  */
 class RoutingTest extends TestCase
 {
+    /**
+     * Pairs "first.route and second.route" that share no request although the check cannot see it: two placeholders at
+     * the same place with requirements that exclude each other.
+     */
+    private const SEPARATE_ROUTES = [];
+
     public function testRequirementsKeepStaticPathsApart(): void
     {
         $routes = RouteLoader::load(AdminApiModules::controllers());
@@ -109,16 +115,69 @@ class RoutingTest extends TestCase
                 }
             }
         }
-        static::assertSame([], $overlaps, 'Add a requirement for the placeholder, e.g. requirements: [\'id\' => \'[1-9][0-9]{0,9}\']');
+        static::assertSame(
+            [],
+            array_values(array_diff($overlaps, self::SEPARATE_ROUTES)),
+            'Fixed text against a placeholder: add a requirement, e.g. requirements: [\'id\' => \'[1-9][0-9]{0,9}\']. '
+            . 'Two placeholders at the same place: use a fixed segment to tell the routes apart, or add the pair to '
+            . 'SEPARATE_ROUTES if the requirements exclude each other'
+        );
+        static::assertSame([], array_values(array_diff(self::SEPARATE_ROUTES, $overlaps)), 'Pairs in SEPARATE_ROUTES that are not needed');
     }
 
-    public function testOverlappingRoutesAreFound(): void
+    /**
+     * {@see overlap()} compares segment by segment, so a placeholder must not match a slash.
+     */
+    public function testPlaceholdersMatchOneSegment(): void
     {
-        $detail = new Route('/v1/items/{id}');
-        static::assertTrue(self::overlap($detail, new Route('/v1/items/schema')));
-        static::assertTrue(self::overlap($detail, new Route('/v1/{type}/schema')));
-        static::assertFalse(self::overlap($detail, new Route('/v1/items/{id}/files')));
-        static::assertFalse(self::overlap(new Route('/v1/items/{id}', [], ['id' => '[0-9]+']), new Route('/v1/items/schema')));
+        $found = [];
+        foreach (RouteLoader::load(AdminApiModules::controllers())->all() as $name => $route) {
+            foreach ($route->getRequirements() as $placeholder => $requirement) {
+                if (preg_match('{^(?:' . $requirement . ')$}D', 'a/b') === 1 || preg_match('{^(?:' . $requirement . ')$}D', '1/1') === 1) {
+                    $found[] = $name . ': ' . $placeholder;
+                }
+            }
+        }
+        static::assertSame([], $found);
+    }
+
+    /**
+     * @param array<string, string> $firstRequirements
+     * @param array<string, string> $secondRequirements
+     */
+    #[DataProvider('routePairs')]
+    public function testOverlappingRoutesAreFound(bool $expected, string $first, string $second, array $firstRequirements = [], array $secondRequirements = []): void
+    {
+        $a = new Route($first, [], $firstRequirements);
+        $b = new Route($second, [], $secondRequirements);
+
+        static::assertSame($expected, self::overlap($a, $b));
+        static::assertSame($expected, self::overlap($b, $a));
+    }
+
+    /**
+     * @return iterable<string, array{0: bool, 1: string, 2: string, 3?: array<string, string>, 4?: array<string, string>}>
+     */
+    public static function routePairs(): iterable
+    {
+        $number = ['id' => '[0-9]+'];
+
+        yield 'placeholder and text' => [true, '/v1/items/{id}', '/v1/items/schema'];
+        yield 'placeholders at different places' => [true, '/v1/items/{id}', '/v1/{type}/schema'];
+        yield 'different length' => [false, '/v1/items/{id}', '/v1/items/{id}/files'];
+        yield 'different text' => [false, '/v1/items/{id}/files', '/v1/items/{id}/notes'];
+        yield 'requirement excludes the text' => [false, '/v1/items/{id}', '/v1/items/schema', $number];
+        yield 'requirement matches the text' => [true, '/v1/items/{id}', '/v1/items/1', $number];
+        yield 'placeholder after text' => [true, '/v1/items/x-{id}', '/v1/items/x-1', $number];
+        yield 'placeholder after other text' => [false, '/v1/items/x-{id}', '/v1/items/y-1', $number];
+        yield 'placeholder before text' => [true, '/v1/items/{id}.csv', '/v1/items/1.csv', $number];
+        yield 'placeholder before other text' => [false, '/v1/items/{id}.csv', '/v1/items/schema', $number];
+        yield 'two placeholders in a segment' => [true, '/v1/items/{id}.{format}', '/v1/items/1.csv', $number];
+        yield 'two placeholders' => [true, '/v1/items/{id}', '/v1/items/{key}', $number];
+        yield 'placeholders with different beginnings' => [false, '/v1/items/x-{id}', '/v1/items/y-{id}'];
+        yield 'placeholders with different ends' => [false, '/v1/items/{id}.csv', '/v1/items/{id}.pdf'];
+        yield 'one beginning contains the other' => [true, '/v1/items/x{id}', '/v1/items/x-{id}'];
+        yield 'excluding requirements count as overlap' => [true, '/v1/items/{id}', '/v1/items/{key}', $number, ['key' => '[a-z]+']];
     }
 
     /**
@@ -207,7 +266,8 @@ class RoutingTest extends TestCase
     }
 
     /**
-     * True if a path can match both routes. Two placeholders at the same place count as a match.
+     * True if a path can match both routes. Two segments with placeholders count as a match unless their fixed
+     * beginnings or ends differ: whether two requirements exclude each other is not decided here.
      */
     private static function overlap(Route $first, Route $second): bool
     {
@@ -227,18 +287,22 @@ class RoutingTest extends TestCase
 
     private static function segmentsOverlap(Route $first, string $a, Route $second, string $b): bool
     {
-        $firstIsPlaceholder = str_starts_with($a, '{');
-        $secondIsPlaceholder = str_starts_with($b, '{');
-        if ($firstIsPlaceholder && $secondIsPlaceholder) {
-            return true;
-        }
-        if (!$firstIsPlaceholder && !$secondIsPlaceholder) {
+        $firstIsFixed = !str_contains($a, '{');
+        $secondIsFixed = !str_contains($b, '{');
+        if ($firstIsFixed && $secondIsFixed) {
             return $a === $b;
         }
-        [$route, $placeholder, $text] = $firstIsPlaceholder ? [$first, $a, $b] : [$second, $b, $a];
-        $requirement = $route->getRequirement(trim($placeholder, '{}')) ?? '.+';
+        if ($firstIsFixed || $secondIsFixed) {
+            [$route, $segment, $text] = $firstIsFixed ? [$second, $b, $a] : [$first, $a, $b];
 
-        return preg_match('{^(?:' . $requirement . ')$}D', $text) === 1;
+            return preg_match((new Route('/' . $segment, [], $route->getRequirements()))->compile()->getRegex(), '/' . $text) === 1;
+        }
+
+        $beginnings = [explode('{', $a, 2)[0], explode('{', $b, 2)[0]];
+        $ends = [strrev(explode('}', strrev($a), 2)[0]), strrev(explode('}', strrev($b), 2)[0])];
+
+        return (str_starts_with($beginnings[0], $beginnings[1]) || str_starts_with($beginnings[1], $beginnings[0]))
+            && (str_ends_with($ends[0], $ends[1]) || str_ends_with($ends[1], $ends[0]));
     }
 }
 
