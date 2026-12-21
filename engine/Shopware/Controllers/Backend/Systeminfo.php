@@ -46,6 +46,7 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         $this->addAclPermission('getEnconder', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('getOptimizers', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('info', 'read', "You're not allowed to open the module.");
+        $this->addAclPermissions('read', ['getTimezone']);
     }
 
     /**
@@ -251,6 +252,8 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
                     : $snippets->get('webserver/state/ok', 'OK');
             } elseif ($result['status'] === WebserverProtectionCheck::STATUS_EXPOSED) {
                 $state = sprintf($snippets->get('webserver/state/exposed', 'REACHABLE (HTTP %s)'), $result['httpStatus']);
+            } elseif ($result['status'] === WebserverProtectionCheck::STATUS_SKIPPED) {
+                $state = sprintf($snippets->get('webserver/state/skipped', 'not checked (HTTP %s)'), $result['httpStatus']);
             } else {
                 $state = $snippets->get('webserver/state/unknown', 'not checked');
             }

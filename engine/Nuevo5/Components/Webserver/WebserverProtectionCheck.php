@@ -40,6 +40,11 @@ class WebserverProtectionCheck
     public const STATUS_EXPOSED = 'error';
     public const STATUS_UNKNOWN = 'warning';
 
+    /**
+     * The shop is behind a password protection: neither an error nor a proof that the path is blocked.
+     */
+    public const STATUS_SKIPPED = 'skipped';
+
     private const TIMEOUT = 3.0;
 
     private const CONNECT_TIMEOUT = 2.0;
@@ -153,6 +158,9 @@ class WebserverProtectionCheck
                 return ['key' => $definition['key'], 'path' => $shown, 'status' => self::STATUS_UNKNOWN, 'httpStatus' => null, 'reason' => 'request'];
             }
             $status = $response->getStatusCode();
+            if ($status === 401) {
+                return ['key' => $definition['key'], 'path' => $shown, 'status' => self::STATUS_SKIPPED, 'httpStatus' => $status, 'reason' => 'password'];
+            }
             // A shop page with status 200 (e.g. "page not found" of the shop) is fine; only the content counts.
             $body = $status >= 200 && $status < 300 ? (string) $response->getBody()->read(65536) : '';
             $exposed = $body !== '' && str_contains($body, $needle);

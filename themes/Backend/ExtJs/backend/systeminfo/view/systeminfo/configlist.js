@@ -143,6 +143,9 @@ Ext.define('Shopware.apps.Systeminfo.view.systeminfo.Configlist', {
         var notice = Ext.String.htmlEncode(record.get('notice') || '');
         if (value === 'ok') {
             return '<div style="height: 16px; width: 16px" class="sprite-tick"></div>';
+        } else if (value === 'skipped') {
+            // nuevo5: not checked, e.g. behind a password protection
+            return '<div style="height: 16px; width: 16px" class="sprite-information" title="' + notice + '"></div>';
         } else if (value === 'warning') {
             return '<div style="height: 16px; width: 16px" class="sprite-exclamation" title="' + notice + '"></div>';
         } else {

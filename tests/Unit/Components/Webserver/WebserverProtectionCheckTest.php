@@ -25,10 +25,13 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use Nuevo5\Commands\WebserverCheckCommand;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\HttpClient\GuzzleFactory;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Self-test of the web server: blocked, delivered, soft 404 of the shop, not reachable, probe files removed.
@@ -69,6 +72,30 @@ class WebserverProtectionCheckTest extends TestCase
         // probe files are removed again
         static::assertSame([], glob($this->root . '/var/nuevo5-webserver-check-*') ?: []);
         static::assertSame([], glob($this->root . '/files/documents/nuevo5-webserver-check-*') ?: []);
+    }
+
+    public function testPasswordProtectionIsNoProof(): void
+    {
+        $results = $this->check(static fn (): Response => new Response(401, ['WWW-Authenticate' => 'Basic'], 'Unauthorized'))->run();
+
+        static::assertSame(['skipped', 'skipped', 'skipped', 'ok'], array_column($results, 'status'));
+        static::assertSame(['password', 'password', 'password', null], array_column($results, 'reason'));
+        static::assertSame([401, 401, 401, null], array_column($results, 'httpStatus'));
+    }
+
+    public function testExitCodeOfTheCommand(): void
+    {
+        $protected = $this->runCommand(static fn (): Response => new Response(401, ['WWW-Authenticate' => 'Basic'], 'Unauthorized'));
+        static::assertSame(0, $protected->getStatusCode());
+        static::assertStringContainsString('not checked (password protection)', $protected->getDisplay());
+        static::assertStringContainsString('Check again once it has been removed.', $protected->getDisplay());
+
+        $blocked = $this->runCommand(static fn (): Response => new Response(404, [], 'Not found'));
+        static::assertSame(0, $blocked->getStatusCode());
+        static::assertStringNotContainsString('password protection', $blocked->getDisplay());
+
+        $unreachable = $this->runCommand(static fn (RequestInterface $request): never => throw new ConnectException('refused', new Request('GET', (string) $request->getUri())));
+        static::assertSame(WebserverCheckCommand::EXIT_UNKNOWN, $unreachable->getStatusCode());
     }
 
     public function testDeliveredContentIsReported(): void
@@ -118,6 +145,21 @@ class WebserverProtectionCheckTest extends TestCase
         static::assertSame(['var', 'documents', 'source_map'], array_column($results, 'key'));
         static::assertSame('shop', $results[0]['reason']);
         static::assertSame([], $this->requested);
+    }
+
+    /**
+     * @param callable(RequestInterface): Response $answer
+     */
+    private function runCommand(callable $answer): CommandTester
+    {
+        $container = static::createStub(Container::class);
+        $container->method('get')->willReturn($this->check($answer));
+        $command = new WebserverCheckCommand();
+        $command->setContainer($container);
+        $tester = new CommandTester($command);
+        $tester->execute([]);
+
+        return $tester;
     }
 
     /**

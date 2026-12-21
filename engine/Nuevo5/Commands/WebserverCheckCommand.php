@@ -27,7 +27,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Self-test of the web server as in the module "System information": requests paths that must never be delivered
  * from the main shop. Exit code 1 if one of them is delivered, 2 if a path could not be checked, so that it can run
- * after a deployment.
+ * after a deployment. Paths behind a password protection (HTTP 401) are shown as not checked and are no error.
  */
 class WebserverCheckCommand extends ShopwareCommand
 {
@@ -49,9 +49,11 @@ class WebserverCheckCommand extends ShopwareCommand
         $table->setHeaders(['Check', 'Path', 'HTTP', 'Result']);
         $exposed = false;
         $unknown = false;
+        $skipped = false;
         foreach ($check->run() as $result) {
             $exposed = $exposed || $result['status'] === WebserverProtectionCheck::STATUS_EXPOSED;
             $unknown = $unknown || $result['status'] === WebserverProtectionCheck::STATUS_UNKNOWN;
+            $skipped = $skipped || $result['status'] === WebserverProtectionCheck::STATUS_SKIPPED;
             $table->addRow([
                 $result['key'],
                 $result['path'],
@@ -59,11 +61,15 @@ class WebserverCheckCommand extends ShopwareCommand
                 match ($result['status']) {
                     WebserverProtectionCheck::STATUS_OK => 'ok',
                     WebserverProtectionCheck::STATUS_EXPOSED => 'DELIVERED – block it in the web server configuration',
+                    WebserverProtectionCheck::STATUS_SKIPPED => 'not checked (password protection)',
                     default => 'not checked (' . ($result['reason'] ?? '') . ')',
                 },
             ]);
         }
         $table->render();
+        if ($skipped) {
+            $output->writeln('The shop is behind a password protection (HTTP 401). Check again once it has been removed.');
+        }
 
         return $exposed ? self::EXIT_EXPOSED : ($unknown ? self::EXIT_UNKNOWN : self::SUCCESS);
     }
