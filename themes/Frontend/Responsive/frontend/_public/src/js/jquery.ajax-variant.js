@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-21; see CHANGELOG.md and the Git history for details. */
 (function ($, window) {
     /**
      * Shopware AJAX variant
@@ -94,6 +96,12 @@
                 values.c = stateObj.params.c;
             }
 
+            // Page opened without SEO URL (shopware.php?sViewport=detail&sArticle=…): the path alone does not name
+            // the product, keep its route parameters.
+            $.each(me._getRouteParams(stateObj.params), function (name, value) {
+                values[name] = value;
+            });
+
             $.ajax({
                 url: stateObj.location,
                 data: values,
@@ -152,7 +160,9 @@
          * @param {String} ordernumber
          */
         pushState: function(stateObj, ordernumber) {
-            var location = stateObj.location + '?number=' + ordernumber;
+            var location = stateObj.location + '?' + $.map(this._getRouteParams(stateObj.params), function (value, name) {
+                return encodeURIComponent(name) + '=' + encodeURIComponent(value) + '&';
+            }).join('') + 'number=' + ordernumber;
 
             if (Object.prototype.hasOwnProperty.call(stateObj.params, 'c')) {
                 location += '&c=' + stateObj.params.c;
@@ -252,6 +262,26 @@
             });
 
             return params;
+        },
+
+        /**
+         * Route parameters of a page opened without SEO URL (shopware.php?sViewport=detail&sArticle=…), empty for
+         * SEO URLs.
+         *
+         * @param {Object} params
+         * @returns {Object}
+         * @private
+         */
+        _getRouteParams: function (params) {
+            var route = {};
+
+            $.each(['sViewport', 'sArticle'], function (i, name) {
+                if (Object.prototype.hasOwnProperty.call(params, name)) {
+                    route[name] = params[name];
+                }
+            });
+
+            return route;
         },
 
         /**
