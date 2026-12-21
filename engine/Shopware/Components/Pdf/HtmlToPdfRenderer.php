@@ -45,6 +45,34 @@ class HtmlToPdfRenderer
      */
     public const CONDENSED_FAMILY = 'dejavu sans condensed';
 
+    /**
+     * Base styles of mPDF that differ from Dompdf, measured with the Shopware document templates:
+     * - mPDF line height "normal" is 1.33, in tables 1.2 (mPDF DefaultCss). Dompdf additionally
+     *   scales line heights with the font height (DejaVu, about 1.28), so the equivalent values
+     *   are 1.04 and 0.94.
+     * - mPDF ignores the margins of paragraphs inside table cells (e.g. the document footer).
+     * - mPDF ignores an inline <strong> that wraps block elements; the Shopware document templates
+     *   wrap the right header box (#head_right) like this, but only the company name is meant bold.
+     */
+    /**
+     * Directories below the shop root from which documents may load images, styles and fonts (Dompdf "chroot").
+     * Configuration files, var/, files/ and vendor/ stay outside.
+     */
+    public const ASSET_DIRECTORIES = [
+        'media',
+        'themes',
+        'web',
+        'custom/plugins',
+        'custom/project',
+        'engine/Shopware/Plugins',
+        'engine/Library/DejaVu',
+    ];
+
+    /**
+     * Timeout in seconds for one image or style loaded from an allowed remote host.
+     */
+    public const REMOTE_TIMEOUT = 10;
+
     private const CONDENSED_FILES = [
         'normal normal' => 'DejaVuSansCondensed.ttf',
         'bold normal' => 'DejaVuSansCondensed-Bold.ttf',
@@ -90,19 +118,10 @@ class HtmlToPdfRenderer
         'xx-large' => '2em',
     ];
 
-    /**
-     * Base styles of mPDF that differ from Dompdf, measured with the Shopware document templates:
-     * - mPDF line height "normal" is 1.33, in tables 1.2 (mPDF DefaultCss). Dompdf additionally
-     *   scales line heights with the font height (DejaVu, about 1.28), so the equivalent values
-     *   are 1.04 and 0.94.
-     * - mPDF ignores the margins of paragraphs inside table cells (e.g. the document footer).
-     * - mPDF ignores an inline <strong> that wraps block elements; the Shopware document templates
-     *   wrap the right header box (#head_right) like this, but only the company name is meant bold.
-     */
     private const MPDF_BASE_CSS = '<style>body { line-height: 1.04; } table { line-height: 0.94; } td p, th p { margin-top: 0; margin-bottom: 0; } #head_right > strong { font-weight: normal; }</style>';
 
     /**
-     * @var array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null}
+     * @var array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null}
      */
     private array $config;
 
@@ -113,7 +132,17 @@ class HtmlToPdfRenderer
     private ?LoggerInterface $logger;
 
     /**
-     * @param array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null} $config
+     * @var array<string, list<string>>|null
+     */
+    private ?array $shopPaths = null;
+
+    /**
+     * @var list<string>|null
+     */
+    private ?array $assetDirectories = null;
+
+    /**
+     * @param array{renderer?: string, tempDir?: string, fontCache?: string, allowedRemoteHosts?: list<string>|null, assetDirectories?: list<string>|null} $config
      */
     public function __construct(array $config, string $rootDir, Connection $connection, ?LoggerInterface $logger = null)
     {
@@ -211,19 +240,117 @@ class HtmlToPdfRenderer
     }
 
     /**
+     * Replaces addresses of files of the own shops in src and href attributes and CSS url() and @import(host and
+     * base path from s_core_shops, http, https or without scheme) by the file in the shop directory, if it exists inside the asset directories. Other addresses stay
+     * unchanged; Dompdf loads them only from an allowed remote host.
+     */
+    public function localizeShopUrls(string $html): string
+    {
+        $shops = $this->shopPaths();
+        if ($shops === [] || stripos($html, '//') === false) {
+            return $html;
+        }
+
+        return (string) preg_replace_callback(
+            '#(\b(?:src|href)\s*=\s*["\']?|url\(\s*["\']?|@import\s+["\'])(?:https?:)?//([a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?(/[^\s"\'<>()\\\\]*)#i',
+            function (array $match) use ($shops): string {
+                $basePaths = $shops[strtolower($match[2])] ?? null;
+                if ($basePaths === null) {
+                    return $match[0];
+                }
+                $path = rawurldecode((string) preg_replace('/[?#].*$/s', '', html_entity_decode($match[3], \ENT_QUOTES | \ENT_HTML5, 'UTF-8')));
+                foreach ($basePaths as $basePath) {
+                    if ($basePath !== '' && !str_starts_with($path, $basePath . '/')) {
+                        continue;
+                    }
+                    $file = $this->assetFile(substr($path, \strlen($basePath)));
+                    if ($file !== null) {
+                        return $match[1] . 'file://' . $file;
+                    }
+                }
+
+                return $match[0];
+            },
+            $html
+        );
+    }
+
+    /**
+     * Absolute paths of the directories Dompdf may read from (existing ones only), with the font cache.
+     *
+     * @return list<string>
+     */
+    public function assetDirectories(): array
+    {
+        if ($this->assetDirectories !== null) {
+            return $this->assetDirectories;
+        }
+        $configured = $this->config['assetDirectories'] ?? null;
+        $directories = [];
+        foreach (\is_array($configured) ? $configured : self::ASSET_DIRECTORIES as $directory) {
+            $directory = (string) $directory;
+            if ($directory === '') {
+                continue;
+            }
+            $absolute = $directory[0] === '/' || preg_match('#^[a-z]:[\\\\/]#i', $directory) === 1 ? $directory : $this->rootDir . '/' . $directory;
+            $real = realpath($absolute);
+            if ($real !== false && is_dir($real)) {
+                $directories[] = $real;
+            }
+        }
+        foreach ([$this->config['fontCache'] ?? '', $this->config['tempDir'] ?? ''] as $directory) {
+            $real = $directory !== '' ? realpath($directory) : false;
+            if ($real !== false && is_dir($real)) {
+                $directories[] = $real;
+            }
+        }
+
+        return $this->assetDirectories = array_values(array_unique($directories));
+    }
+
+    /**
+     * Host names from which Dompdf may load over the network: only the explicitly configured list
+     * (pdf.allowedRemoteHosts); none if it is empty or not set.
+     *
+     * @return list<string>
+     */
+    public function remoteHosts(): array
+    {
+        $configured = $this->config['allowedRemoteHosts'] ?? null;
+        if (!\is_array($configured)) {
+            return [];
+        }
+        $hosts = [];
+        foreach ($configured as $host) {
+            $host = strtolower(trim((string) $host));
+            if ($host !== '') {
+                $hosts[$host] = true;
+            }
+        }
+
+        return array_keys($hosts);
+    }
+
+    /**
      * @param array<string, mixed> $mpdfConfig
      */
     private function renderWithDompdf(string $html, array $mpdfConfig): string
     {
         $options = new Options();
-        $options->setChroot([$this->rootDir]);
+        $options->setChroot($this->assetDirectories());
         $options->setDefaultFont(self::CONDENSED_FAMILY);
         $options->setIsPhpEnabled(false);
         $options->setIsJavascriptEnabled(false);
-        // Images such as the shop logo are often referenced with the URL of the shop itself.
-        // Remote access is limited to the hosts of the shops (no requests to third parties).
-        $options->setIsRemoteEnabled(true);
-        $options->setAllowedRemoteHosts($this->allowedRemoteHosts());
+        // Images and styles of the own shops (e.g. the logo, referenced with the URL of the shop) are read from the
+        // file system (localizeShopUrls). Requests over the network only to hosts listed in pdf.allowedRemoteHosts,
+        // without following redirects.
+        $remoteHosts = $this->remoteHosts();
+        $options->setIsRemoteEnabled($remoteHosts !== []);
+        $options->setAllowedRemoteHosts($remoteHosts !== [] ? $remoteHosts : null);
+        $options->setAllowedProtocols($remoteHosts !== [] ? ['file://', 'data://', 'http://', 'https://'] : ['file://', 'data://']);
+        $options->setHttpContext([
+            'http' => ['follow_location' => 0, 'max_redirects' => 1, 'timeout' => self::REMOTE_TIMEOUT],
+        ]);
         $tempDir = $this->config['tempDir'] ?? '';
         if ($tempDir !== '') {
             $this->ensureDirectory($tempDir);
@@ -246,7 +373,7 @@ class HtmlToPdfRenderer
         if (array_intersect(array_keys($mpdfConfig), ['margin_top', 'margin_right', 'margin_bottom', 'margin_left']) !== []) {
             $styles .= self::pageMarginCss($mpdfConfig);
         }
-        $html = self::prependStyles(self::convertMpdfMarkup($html), $styles);
+        $html = self::prependStyles(self::convertMpdfMarkup($this->localizeShopUrls($html)), $styles);
 
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->render();
@@ -299,30 +426,61 @@ class HtmlToPdfRenderer
     }
 
     /**
-     * @return list<string>
+     * File in an asset directory for a path relative to the shop root, or null.
      */
-    private function allowedRemoteHosts(): array
+    private function assetFile(string $relative): ?string
     {
-        if (isset($this->config['allowedRemoteHosts']) && \is_array($this->config['allowedRemoteHosts'])) {
-            return array_values($this->config['allowedRemoteHosts']);
+        $relative = ltrim($relative, '/');
+        if ($relative === '' || str_contains($relative, "\0") || preg_match('#(^|/)\.\.?(/|$)#', $relative) === 1) {
+            return null;
         }
-
-        try {
-            $rows = $this->connection->fetchAllAssociative('SELECT host, hosts FROM s_core_shops');
-        } catch (Throwable $e) {
-            return [];
+        $real = realpath($this->rootDir . '/' . $relative);
+        if ($real === false || !is_file($real)) {
+            return null;
         }
-
-        $hosts = [];
-        foreach ($rows as $row) {
-            foreach (preg_split('/\s+/', trim((string) $row['host'] . "\n" . (string) $row['hosts'])) ?: [] as $host) {
-                if ($host !== '') {
-                    $hosts[strtolower($host)] = true;
-                }
+        foreach ($this->assetDirectories() as $directory) {
+            if (str_starts_with($real, rtrim($directory, '/\\') . \DIRECTORY_SEPARATOR)) {
+                return $real;
             }
         }
 
-        return array_keys($hosts);
+        return null;
+    }
+
+    /**
+     * Hosts of the shops (lower case) => base paths, longest first ('' for the root).
+     *
+     * @return array<string, list<string>>
+     */
+    private function shopPaths(): array
+    {
+        if ($this->shopPaths !== null) {
+            return $this->shopPaths;
+        }
+        try {
+            $rows = $this->connection->fetchAllAssociative('SELECT host, hosts, base_path FROM s_core_shops');
+        } catch (Throwable $e) {
+            $rows = [];
+        }
+
+        $shops = [];
+        foreach ($rows as $row) {
+            $basePath = rtrim('/' . trim((string) ($row['base_path'] ?? ''), '/'), '/');
+            foreach (preg_split('/\s+/', trim((string) $row['host'] . "\n" . (string) $row['hosts'])) ?: [] as $host) {
+                if ($host !== '') {
+                    $shops[strtolower($host)][$basePath] = true;
+                    $shops[strtolower($host)][''] = true;
+                }
+            }
+        }
+        $result = [];
+        foreach ($shops as $host => $paths) {
+            $paths = array_map('strval', array_keys($paths));
+            usort($paths, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
+            $result[$host] = $paths;
+        }
+
+        return $this->shopPaths = $result;
     }
 
     private function ensureDirectory(string $directory): void

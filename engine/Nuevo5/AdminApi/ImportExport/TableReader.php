@@ -49,6 +49,11 @@ final class TableReader
     public const UNPACKED_FACTOR = 20;
 
     /**
+     * Upper limit of the unpacked content of an XLSX file, whatever the limit for files.
+     */
+    public const MAX_UNPACKED = 1024 * 1024 * 1024;
+
+    /**
      * Format by the extension of a file name, or null.
      */
     public static function formatOf(string $fileName): ?string
@@ -164,7 +169,7 @@ final class TableReader
      */
     private static function xlsxRows(string $path, int $maxRows, int $maxFileSize): Generator
     {
-        self::checkUnpackedSize($path, $maxFileSize * self::UNPACKED_FACTOR);
+        self::checkUnpackedSize($path, min(self::MAX_UNPACKED, $maxFileSize * self::UNPACKED_FACTOR));
         $rows = 0;
         $header = false;
         foreach (XlsxStreamReader::rows($path, self::MAX_COLUMNS) as $row => $cells) {
