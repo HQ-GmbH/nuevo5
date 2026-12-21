@@ -51,17 +51,17 @@ final class OrderDocuments
     public const CREDIT = 'credit';
 
     /**
-     * Id of the cancellation in the document component of the core, which leaves out the number range for it
-     * (Shopware_Components_Document::saveDocument checks the id, not the key).
-     */
-    private const CANCELLATION_ID = 4;
-
-    /**
      * Length of s_order_documents.docID, which takes the invoice number of a cancellation.
      */
     public const MAX_INVOICE_NUMBER = 30;
 
     public const MAX_COMMENT = 5000;
+
+    /**
+     * Id of the cancellation in the document component of the core, which leaves out the number range for it
+     * (Shopware_Components_Document::saveDocument checks the id, not the key).
+     */
+    private const CANCELLATION_ID = 4;
 
     public function __construct(
         private readonly Connection $connection,
