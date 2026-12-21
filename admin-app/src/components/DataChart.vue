@@ -10,7 +10,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, keyTarget, labelStep, linePath, markerPath,
+  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath,
   type ChartCategory, type ChartDetail, type ChartSeries,
 } from '../charts';
 
@@ -70,7 +70,7 @@ const columns = computed(() => {
   )));
 });
 const lines = computed(() => shown.value.map((item) => item.values.map((value, category) => (value === null ? null : { x: centre(category), y: y(value) }))));
-/** Markers on every point only while there is room, otherwise only at the active category. */
+/** Markers on every point only while there is room, otherwise only at the active category and at single points. */
 const markers = computed(() => slot.value >= 24);
 
 const text = (value: number | null | undefined): string => (value === null || value === undefined ? t('charts.noValue') : props.format ? props.format(value) : new Intl.NumberFormat(locale.value).format(value));
@@ -168,7 +168,7 @@ onBeforeUnmount(() => observer?.disconnect());
               <path class="data-chart__line" :d="linePath(lines[index] ?? [])" :stroke="CHART_COLORS[index]" :stroke-dasharray="CHART_DASHES[index] || undefined" />
               <template v-for="(point, category) in lines[index]" :key="category">
                 <path
-                  v-if="point && (markers || category === active || categories.length === 1)"
+                  v-if="point && (markers || category === active || isSinglePoint(lines[index] ?? [], category))"
                   class="data-chart__marker"
                   :d="markerPath(index, point.x, point.y, category === active ? 6 : 4.5)"
                   :fill="CHART_COLORS[index]"

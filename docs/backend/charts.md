@@ -35,4 +35,5 @@ Bausteine der Oberfläche des neuen Backends, als eigenes SVG ohne Bibliothek. G
 - Reihen unterscheiden sich nie nur in der Farbe: Säulen haben zusätzlich ein Muster, Linien eine Strichart und eine Markierung. Alle acht Farben haben auf Weiß mindestens 3:1 Kontrast (WCAG 2.1, 1.4.11). Muster und Farben folgen der Reihenfolge der Reihen; eine Reihe behält ihre Farbe, wenn die Seite sie immer an derselben Stelle übergibt.
 - Mehr als acht Reihen: Die kleinsten werden im Diagramm als „Übrige“ zusammengezählt, die Tabelle nennt alle.
 - Die Werte einer Kategorie stehen in der Legende unter dem Diagramm und verdecken nichts. Ausgewählt wird mit der Maus, durch Tippen oder mit der Tastatur (Pfeiltasten, Pos1, Ende, Bild auf und ab, Esc). Für Screenreader ist das Diagramm ein Schieberegler, dessen Wert die Kategorie mit ihren Zahlen ist; die Zeichnung selbst ist ausgeblendet.
+- Linien zeigen Markierungen an jedem Punkt, solange Platz ist, sonst nur an der gewählten Kategorie und an einzelnen Werten zwischen Lücken.
 - Die Zeichnung folgt der gemessenen Breite, die Schrift bleibt 12 Pixel groß.

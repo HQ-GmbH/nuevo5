@@ -21,6 +21,7 @@ export default {
       deleteNamed: 'Export vom {time} löschen',
       earlier: 'Exporte dieser Liste',
       entry: '{format}, {time}, {count} Zeilen',
+      leftOut: 'Diese Spalten berechnet nur die Seite, sie fehlen in der Datei: {columns}.',
       expires: 'Dateien werden nach einem Tag gelöscht.',
       personalData: 'Die Datei enthält personenbezogene Daten. Anlegen und Herunterladen werden protokolliert.',
       errors: {
@@ -52,6 +53,7 @@ export default {
       deleteNamed: 'Delete export of {time}',
       earlier: 'Exports of this list',
       entry: '{format}, {time}, {count} rows',
+      leftOut: 'These columns are calculated by the page only and are missing in the file: {columns}.',
       expires: 'Files are deleted after a day.',
       personalData: 'The file contains personal data. Creating and downloading it are logged.',
       errors: {

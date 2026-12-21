@@ -120,7 +120,8 @@ const columns = computed(() => [
     title: column.label,
     ...(['integer', 'float'].includes(column.type) ? { align: 'end' as const } : {}),
   })),
-  { key: 'actions', title: t('articles.actions'), align: 'end' as const },
+  // buttons only: nothing to export (ListExportButton)
+  { key: 'actions', title: t('articles.actions'), align: 'end' as const, exportColumns: [] },
 ]);
 
 const flagChoices = computed(() => [

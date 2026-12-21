@@ -18,6 +18,15 @@ public function list(Request $request, AdminApiContext $context): array
 
 In der Oberfläche: `components/ListExportButton.vue` mit `resource` (Pfad der Liste), `columns` (sichtbare Spalten mit Überschrift) und `query` (Funktion, die die aktuellen Filter liefert).
 
+Heißt eine Spalte der Seite anders als das Feld der Zeilen (etwa `lastname` zum Sortieren, angezeigt wird der Kunde), nennt sie die Felder mit `exportColumns`; eine leere Liste lässt sie weg (Schaltflächen):
+
+```ts
+{ key: 'orderStatusId', title: t('orders.orderStatus'), exportColumns: [{ key: 'orderStatus', title: t('orders.orderStatus') }] },
+{ key: 'actions', title: t('articles.actions'), exportColumns: [] },
+```
+
+Spalten, die die Liste nicht kennt, fehlen in der Datei; der Dialog nennt sie.
+
 ## Aufbau
 
 - `ExportableLists` findet eine Liste über ihren Pfad. Nur Routen mit dem Attribut sind erreichbar.

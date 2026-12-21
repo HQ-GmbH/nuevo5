@@ -33,6 +33,17 @@ export interface ListExportInput {
   columns?: ListExportColumn[];
 }
 
+/** Column of a list as shown (ResourceList), with the fields of the export if they differ. */
+export interface ListExportSource {
+  key: string;
+  title: string;
+  /**
+   * Fields of the rows to export instead of "key", e.g. a column "lastname" that is only the sort name and shows the
+   * customer, or an amount with its currency
+   */
+  exportColumns?: ReadonlyArray<{ key: string; title: string }>;
+}
+
 /** Parameters of the page shown; an export has all rows. */
 const PAGING = ['limit', 'page', 'after'];
 
@@ -40,13 +51,16 @@ const PAGING = ['limit', 'page', 'after'];
 export function exportInput(
   resource: string,
   query: URLSearchParams | string,
-  columns: ReadonlyArray<{ key: string; title: string }>,
+  columns: readonly ListExportSource[],
   format: ListExportFormat,
   locale: string,
 ): ListExportInput {
   const parameters = new URLSearchParams(query);
   PAGING.forEach((name) => parameters.delete(name));
-  const named = columns.filter((column) => column.title.trim() !== '').map((column) => ({ name: column.key, title: column.title }));
+  const named = columns
+    .flatMap((column) => column.exportColumns ?? [column])
+    .filter((column) => column.title.trim() !== '')
+    .map((column) => ({ name: column.key, title: column.title }));
   return {
     list: resource,
     query: parameters.toString(),
@@ -71,6 +85,20 @@ export function withoutUnknownColumns(input: ListExportInput, errors: readonly F
   }
   const columns = (input.columns ?? []).filter((_, index) => !unknown.has(index));
   return unknown.size === 0 || columns.length === 0 ? null : { ...input, columns };
+}
+
+/** Titles of the columns that are not in the file, so that the page can name them. */
+export function leftOutColumns(input: ListExportInput, reduced: ListExportInput): string[] {
+  const kept = new Set((reduced.columns ?? []).map((column) => column.name));
+  return (input.columns ?? []).filter((column) => !kept.has(column.name)).map((column) => column.title);
+}
+
+/** The exports with a new state of one of them; one the user has deleted meanwhile does not come back. */
+export function withRun(runs: readonly ListExport[], run: ListExport, deleted: ReadonlySet<number>): ListExport[] {
+  if (deleted.has(run.id)) {
+    return [...runs];
+  }
+  return runs.some((item) => item.id === run.id) ? runs.map((item) => (item.id === run.id ? run : item)) : [run, ...runs];
 }
 
 /** Progress in percent. */

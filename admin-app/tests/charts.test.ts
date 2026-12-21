@@ -5,7 +5,7 @@ import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
 import { describe, expect, it } from 'vitest';
 import {
-  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, keyTarget, labelStep, linePath, markerPath, MAX_SERIES, shares,
+  axisTicks, CHART_COLORS, CHART_DASHES, CHART_PATTERNS, columnPath, foldSeries, formatTick, isSinglePoint, keyTarget, labelStep, linePath, markerPath, MAX_SERIES, shares,
 } from '../src/charts';
 import DataChart from '../src/components/DataChart.vue';
 import ShareChart from '../src/components/ShareChart.vue';
@@ -75,6 +75,11 @@ describe('marks', () => {
     expect(linePath([{ x: 0, y: 1 }, { x: 1, y: 2 }, null, { x: 3, y: 4 }])).toBe('M0,1L1,2M3,4');
   });
 
+  it('finds points a line cannot show', () => {
+    const points = [{}, null, {}, {}, null, {}];
+    expect(points.map((_, index) => isSinglePoint(points, index))).toEqual([true, false, false, false, false, true]);
+  });
+
   it('distinguishes every series without colour and with enough contrast', () => {
     for (const list of [CHART_COLORS, CHART_DASHES, CHART_PATTERNS, CHART_COLORS.map((_, slot) => markerPath(slot, 0, 0, 5))]) {
       expect(new Set(list).size).toBe(MAX_SERIES);
@@ -127,6 +132,14 @@ describe('components', () => {
     expect(html).toContain('Shop A');
     expect(html).toContain('Shop B');
     expect(html).not.toContain('NaN');
+  });
+
+  it('shows a value between gaps also without room for all markers', async () => {
+    const categories = Array.from({ length: 60 }, (_, index) => ({ key: String(index), label: `M${index}` }));
+    const values = categories.map((_, index) => (index === 30 || index < 3 ? 5 : null));
+    const html = await render(DataChart, { ...props, type: 'lines', categories, series: [{ key: 'a', name: 'A', values }] });
+    // one in the plot, one in the legend
+    expect(html.match(/data-chart__marker/g)).toHaveLength(2);
   });
 
   it('renders no plot without data', async () => {

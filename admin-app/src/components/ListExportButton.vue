@@ -12,15 +12,15 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import { watchRun } from '../backgroundRuns';
 import { apiUrl, type AdminConfig } from '../config';
-import { exportInput, exportPercent, type ListExport, type ListExportFormat, type ListExportInput, withoutUnknownColumns } from '../listExport';
+import { exportInput, exportPercent, leftOutColumns, type ListExport, type ListExportFormat, type ListExportInput, type ListExportSource, withoutUnknownColumns, withRun } from '../listExport';
 import { useSessionStore } from '../stores/session';
 import BackgroundRunsHint from './BackgroundRunsHint.vue';
 
 const props = defineProps<{
   /** Path of the list, as in ResourceList, e.g. "/customers" */
   resource: string;
-  /** Columns shown, as in ResourceList */
-  columns: ReadonlyArray<{ key: string; title: string }>;
+  /** Columns shown, as in ResourceList; "exportColumns" where the rows have other fields than the column name */
+  columns: readonly ListExportSource[];
   /** Current filters, search and sort of the list as query parameters */
   query: () => URLSearchParams | string;
 }>();
@@ -34,6 +34,9 @@ const runs = ref<ListExport[]>([]);
 const currentId = ref<number | null>(null);
 const working = ref(false);
 const error = ref<string | null>(null);
+/** Titles of shown columns that are not in the file */
+const leftOut = ref<string[]>([]);
+const deleted = new Set<number>();
 
 const current = computed(() => runs.value.find((run) => run.id === currentId.value) ?? null);
 const earlier = computed(() => runs.value.filter((run) => run.id !== currentId.value));
@@ -53,25 +56,27 @@ function problemText(failure: unknown): string {
 }
 
 function put(run: ListExport): void {
-  const known = runs.value.some((item) => item.id === run.id);
-  runs.value = known ? runs.value.map((item) => (item.id === run.id ? run : item)) : [run, ...runs.value];
+  runs.value = withRun(runs.value, run, deleted);
 }
 
 async function follow(run: ListExport): Promise<void> {
   const own = opening;
   currentId.value = run.id;
-  await watchRun(
-    run,
-    (item) => session.api().get<ListExport>(`/list-exports/${item.id}`),
-    put,
-    (item) => item.status === 'done',
-    () => own !== opening || currentId.value !== run.id,
-  );
+  const stopped = (): boolean => own !== opening || currentId.value !== run.id;
+  try {
+    await watchRun(run, (item) => session.api().get<ListExport>(`/list-exports/${item.id}`), put, (item) => item.status === 'done', stopped);
+  } catch (failure) {
+    // Deleted or closed while the answer was on its way: nothing to report
+    if (!stopped()) {
+      throw failure;
+    }
+  }
 }
 
 async function show(): Promise<void> {
   open.value = true;
   error.value = null;
+  leftOut.value = [];
   currentId.value = null;
   const own = ++opening;
   try {
@@ -106,7 +111,9 @@ async function create(input: ListExportInput): Promise<ListExport> {
     if (reduced === null) {
       throw failure;
     }
-    return session.api().post<ListExport>('/list-exports', reduced);
+    const result = await session.api().post<ListExport>('/list-exports', reduced);
+    leftOut.value = leftOutColumns(input, reduced);
+    return result;
   }
 }
 
@@ -129,7 +136,10 @@ async function run(work: () => Promise<ListExport>): Promise<void> {
     });
   }
 }
-const start = (): Promise<void> => run(() => create(exportInput(props.resource, props.query(), props.columns, format.value, locale.value)));
+const start = (): Promise<void> => run(() => {
+  leftOut.value = [];
+  return create(exportInput(props.resource, props.query(), props.columns, format.value, locale.value));
+});
 const retry = (item: ListExport): Promise<void> => run(() => session.api().post<ListExport>(`/list-exports/${item.id}/step`, { background: true }));
 
 async function remove(item: ListExport): Promise<void> {
@@ -141,6 +151,11 @@ async function remove(item: ListExport): Promise<void> {
       error.value = problemText(failure);
       return;
     }
+  }
+  deleted.add(item.id);
+  if (currentId.value === item.id) {
+    currentId.value = null;
+    leftOut.value = [];
   }
   runs.value = runs.value.filter((entry) => entry.id !== item.id);
 }
@@ -157,6 +172,8 @@ async function remove(item: ListExport): Promise<void> {
           <v-radio :label="t('listExport.csv')" value="csv" />
         </v-radio-group>
         <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mt-3" role="alert">{{ error }}</v-alert>
+
+        <v-alert v-if="leftOut.length > 0" type="info" variant="tonal" density="compact" class="mt-3" role="status">{{ t('listExport.leftOut', { columns: leftOut.join(', ') }) }}</v-alert>
 
         <div v-if="current" class="mt-4">
           <template v-if="current.status === 'open'">

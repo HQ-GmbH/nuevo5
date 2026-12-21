@@ -159,6 +159,55 @@ class ListExportApiTest extends TestCase
         static::assertGreaterThan(2, $exported);
     }
 
+    /**
+     * Variants with the same net price, stored with all digits: every one exactly once over several pages, in both
+     * directions.
+     */
+    public function testRowsWithTheSamePriceAreNeitherSkippedNorRepeated(): void
+    {
+        $article = (int) $this->connection->fetchOne('SELECT articleID FROM s_articles_details GROUP BY articleID HAVING COUNT(*) BETWEEN 3 AND 50 ORDER BY articleID LIMIT 1');
+        static::assertGreaterThan(0, $article);
+        $this->connection->executeStatement('UPDATE s_articles_prices SET price = 100 / 1.19e0 WHERE articleID = ?', [$article]);
+        $expected = array_map('intval', $this->connection->fetchFirstColumn('SELECT id FROM s_articles_details WHERE articleID = ? ORDER BY id', [$article]));
+        $this->login();
+        $cookies = $this->sessionCookie();
+        foreach (['price', '-price'] as $sort) {
+            $ids = [];
+            $after = null;
+            do {
+                $page = $this->decode($this->request('GET', '/v1/articles/' . $article . '/variants?limit=1&sort=' . $sort . ($after !== null ? '&after=' . $after : ''), $cookies));
+                $ids = array_merge($ids, array_column($page['data'], 'id'));
+                $after = $page['meta']['next'];
+            } while ($after !== null && \count($ids) <= \count($expected));
+            static::assertSame($expected, $ids, $sort);
+        }
+    }
+
+    /**
+     * The fields the pages of the orders name for the export (admin-app/src/features/orders) exist in the lists.
+     */
+    public function testColumnsOfTheOrderPages(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $order = (int) $this->connection->fetchOne('SELECT id FROM s_order WHERE ordernumber IS NOT NULL AND status <> -1 ORDER BY id LIMIT 1');
+        static::assertGreaterThan(0, $order);
+        $names = ['customer.company', 'customer.firstname', 'customer.lastname', 'invoiceAmount', 'currency', 'orderStatus', 'paymentStatus'];
+        $response = $this->request('POST', '/v1/list-exports', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], [
+            'list' => '/orders',
+            'columns' => array_map(static fn (string $name): array => ['name' => $name], $names),
+        ]);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $id = (int) $this->decode($response)['id'];
+        $runs = $this->getContainer()->get(ListExportRuns::class);
+        $lines = explode("\r\n", (string) file_get_contents($runs->file($runs->row($id))['path']));
+        $runs->delete($id);
+        $cells = str_getcsv($lines[1], ';', '"', '');
+        static::assertCount(\count($names), $cells);
+        static::assertDoesNotMatchRegularExpression('/^\d*$/', (string) $cells[5], 'the name of the status, not its id');
+        static::assertDoesNotMatchRegularExpression('/^\d*$/', (string) $cells[6], 'the name of the status, not its id');
+    }
+
     private function insertCustomer(string $lastname, string $city, bool $guest, ?string $birthday): int
     {
         $user = $this->connection->fetchAssociative('SELECT * FROM s_user ORDER BY id LIMIT 1');

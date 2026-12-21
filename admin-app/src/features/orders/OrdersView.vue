@@ -19,19 +19,20 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
-import { activeFilterCount, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
+import { activeFilterCount, amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
 const session = useSessionStore();
 
+// exportColumns: fields for ListExportButton where the column is only the name to sort by
 const columns = computed(() => [
   { key: 'orderTime', title: t('orders.orderTime') },
   { key: 'number', title: t('orders.number') },
-  { key: 'lastname', title: t('orderList.customer') },
-  { key: 'invoiceAmount', title: t('orders.amount'), align: 'end' as const },
-  { key: 'orderStatusId', title: t('orders.orderStatus') },
-  { key: 'paymentStatusId', title: t('orders.paymentStatus') },
+  { key: 'lastname', title: t('orderList.customer'), exportColumns: customerExportColumns(t) },
+  { key: 'invoiceAmount', title: t('orders.amount'), align: 'end' as const, exportColumns: amountExportColumns(t) },
+  { key: 'orderStatusId', title: t('orders.orderStatus'), exportColumns: [{ key: 'orderStatus', title: t('orders.orderStatus') }] },
+  { key: 'paymentStatusId', title: t('orders.paymentStatus'), exportColumns: [{ key: 'paymentStatus', title: t('orders.paymentStatus') }] },
   { key: 'payment', title: t('orders.payment') },
   { key: 'dispatch', title: t('orders.dispatch') },
   { key: 'shop', title: t('orderList.shop') },

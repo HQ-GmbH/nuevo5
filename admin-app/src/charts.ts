@@ -136,6 +136,11 @@ export function linePath(points: ReadonlyArray<{ x: number; y: number } | null>)
   return path;
 }
 
+/** Point without a neighbour: a line does not show it, so it always needs its marker. */
+export function isSinglePoint(points: ReadonlyArray<object | null>, index: number): boolean {
+  return (points[index] ?? null) !== null && (points[index - 1] ?? null) === null && (points[index + 1] ?? null) === null;
+}
+
 /**
  * At most MAX_SERIES series, because further colours could not be told apart: the smallest ones become one series
  * "others" at the end. The series left keep their order.
