@@ -215,13 +215,16 @@ section "Caching-Header öffentlicher Seiten (Bericht)"
 category_id="$("${sql[@]}" -e "SELECT c.id FROM s_categories c JOIN s_core_shops s ON s.id = 1 WHERE c.parent = s.category_id AND c.active = 1 ORDER BY c.position, c.id LIMIT 1" || true)"
 article_id="$("${sql[@]}" -e "SELECT a.id FROM s_articles a JOIN s_articles_details d ON d.id = a.main_detail_id WHERE a.active = 1 AND d.active = 1 ORDER BY a.id LIMIT 1" || true)"
 header_report() {
-    local label="$1" path="$2" round code cache cookies proxy
+    local label="$1" path="$2" round result code ms cache cookies proxy
     for round in 1 2; do
-        code="$(curl -sS -o /dev/null -D "$work/headers.txt" -w '%{http_code}' "$base$path" || echo '000')"
+        result="$(curl -sS -o /dev/null -D "$work/headers.txt" -w '%{http_code} %{time_total}' "$base$path" || echo '000 0')"
+        code="${result%% *}"
+        ms="$(awk -v t="${result#* }" 'BEGIN { printf "%d", t * 1000 }')"
         cache="$(grep -i '^cache-control:' "$work/headers.txt" | cut -d: -f2- | tr -d '\r' | xargs || true)"
-        cookies="$(grep -i '^set-cookie:' "$work/headers.txt" | sed -E 's/^[Ss]et-[Cc]ookie: *([^=;]+).*/\1/' | tr -d '\r' | sort -u | paste -sd, - || true)"
+        # Names only; an empty value (e.g. "nocache" without tags) is marked, since it means something else.
+        cookies="$(grep -i '^set-cookie:' "$work/headers.txt" | tr -d '\r' | sed -E 's/^[Ss]et-[Cc]ookie: *([^=;]+)=(;.*)?$/\1 (leer)/; s/^[Ss]et-[Cc]ookie: *([^=;]+)=.*/\1/' | sort -u | paste -sd, - || true)"
         proxy="$(grep -iE '^(x-symfony-cache|age):' "$work/headers.txt" | tr -d '\r' | paste -sd' ' - || true)"
-        printf '| %s (%s) | %s | %s | %s | %s | %s |\n' "$label" "$path" "$round" "$code" "${cache:--}" "${cookies:--}" "${proxy:--}" | tee -a "$work/header-report.md"
+        printf '| %s (%s) | %s | %s | %s | %s | %s | %s |\n' "$label" "$path" "$round" "$code" "$ms" "${cache:--}" "${cookies:--}" "${proxy:--}" | tee -a "$work/header-report.md"
     done
 }
 header_table() {
@@ -229,8 +232,8 @@ header_table() {
         echo
         echo "### Caching-Header öffentlicher Seiten (Besucher ohne Cookies, $1)"
         echo
-        echo '| Seite | Abruf | HTTP | Cache-Control | Set-Cookie (Namen) | Reverse Proxy |'
-        echo '|---|---:|---:|---|---|---|'
+        echo '| Seite | Abruf | HTTP | Zeit (ms) | Cache-Control | Set-Cookie (Namen) | Reverse Proxy |'
+        echo '|---|---:|---:|---:|---|---|---|'
     } | tee -a "$work/header-report.md"
     header_report "Startseite" "/"
     [[ -n "$category_id" ]] && header_report "Kategorie" "/cat/index/sCategory/$category_id"
@@ -247,6 +250,8 @@ if ! "${console[@]}" sw:plugin:activate HttpCache > /dev/null 2>&1; then
 fi
 if "${console[@]}" sw:cache:clear > /dev/null 2>&1 && [[ "$("${sql[@]}" -e "SELECT active FROM s_core_plugins WHERE name = 'HttpCache'" || true)" == 1 ]]; then
     header_table "HttpCache-Plugin aktiv"
+    # Entries the reverse proxy stored (directory "html" of the cache, config httpcache.cache_dir).
+    echo "Einträge im HTTP-Cache danach: $(find var/cache -path '*/html/*' -type f 2>/dev/null | wc -l)" | tee -a "$work/header-report.md"
 else
     echo "HttpCache-Plugin ließ sich nicht aktivieren" | tee -a "$work/header-report.md"
 fi
