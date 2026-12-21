@@ -55,17 +55,8 @@ final class OrderBatchProcessor
 
     public function process(OrderBatchItem $item, OrderBatchOperations $operations, AdminApiContext $context): void
     {
-        if ($item->step === OrderBatchItem::STEP_MAIL_STARTED) {
-            $item->mailState = OrderBatchItem::MAIL_UNCLEAR;
-            $this->finish($item, OrderBatchItem::STATE_UNCLEAR, 'mail_unclear');
-
-            return;
-        }
-        if ($item->attempts >= self::MAX_ATTEMPTS) {
-            // A document may exist although the order was given up: "unclear" says more than "failed"
-            if ($item->step !== OrderBatchItem::STEP_DOCUMENT_STARTED || $operations->type === null || !$this->foundNewDocument($item, $operations->type['id'])) {
-                $this->finish($item, OrderBatchItem::STATE_FAILED, 'interrupted');
-            }
+        if ($item->step === OrderBatchItem::STEP_MAIL_STARTED || $item->attempts >= self::MAX_ATTEMPTS) {
+            $this->abandon($item, $operations->type['id'] ?? null);
 
             return;
         }
@@ -94,6 +85,27 @@ final class OrderBatchProcessor
         if ($item->state === OrderBatchItem::STATE_OPEN) {
             $this->mail($item, $operations);
         }
+    }
+
+    /**
+     * Ends the work on an interrupted order without doing anything more: notes what may have happened, so that a person
+     * can look. Also for the order at which a run was interrupted before it was cancelled.
+     *
+     * @param int|null $typeId document type of the run
+     */
+    public function abandon(OrderBatchItem $item, ?int $typeId): void
+    {
+        if ($item->step === OrderBatchItem::STEP_MAIL_STARTED) {
+            $item->mailState = OrderBatchItem::MAIL_UNCLEAR;
+            $this->finish($item, OrderBatchItem::STATE_UNCLEAR, 'mail_unclear');
+
+            return;
+        }
+        // A document may exist although the order is given up: "unclear" says more than "failed"
+        if ($item->step === OrderBatchItem::STEP_DOCUMENT_STARTED && $typeId !== null && $this->foundNewDocument($item, $typeId)) {
+            return;
+        }
+        $this->finish($item, OrderBatchItem::STATE_FAILED, 'interrupted');
     }
 
     private function status(OrderBatchItem $item, OrderBatchOperations $operations): void

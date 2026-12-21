@@ -51,6 +51,8 @@ describe('batch runs in the background', () => {
 
   it('names the result of each order, with a text for every error', () => {
     expect(runItemOutcome(item({ state: 'open' })).key).toBe('orderBatchRuns.waiting');
+    expect(runItemOutcome(item({ state: 'open' }), true).key).toBe('orderBatchRuns.notProcessed');
+    expect(runItemOutcome(item({ state: 'unclear', error: 'mail_unclear' }), true).key).toBe('orderBatchRuns.error.mail_unclear');
     expect(runItemOutcome(item({}))).toEqual({ key: 'orderBatch.done', params: {} });
     expect(runItemOutcome(item({ document: { id: 1, number: '7' } }))).toEqual({ key: 'orderBatch.documentCreated', params: { number: '7' } });
     expect(runItemOutcome(item({ documentSkipped: 'document_exists' })).key).toBe('orderBatch.skipped.document_exists');

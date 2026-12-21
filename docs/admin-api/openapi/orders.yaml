@@ -1100,7 +1100,7 @@ paths:
       operationId: orders.batch.runs.cancel
       summary: Cancel a batch run
       description: >-
-        Needs the privilege order/update. Ends the run after the order being worked on; the remaining orders stay unchanged. 409 with code "closed" if the run is finished.
+        Needs the privilege order/update. Ends the run after the order being worked on; the remaining orders stay unchanged. An order at which the worker was interrupted before gets the state "unclear" or "failed" (error "interrupted"). 409 with code "closed" if the run is finished.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -1156,8 +1156,8 @@ paths:
       operationId: orders.batch.runs.merged
       summary: One PDF of the documents of a batch run
       description: >-
-        Needs the privilege order/read. As GET /v1/orders/documents/merged for the orders of the run (states done and
-        warning), 200 orders per part ("mergeParts" of the run). 404 without documents.
+        Needs the privilege order/read. As GET /v1/orders/documents/merged for the orders of the run whose document is
+        complete, also if the mail is unclear, 200 orders per part ("mergeParts" of the run). 404 without documents.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: part, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
@@ -1655,7 +1655,7 @@ components:
             attachDocument: {type: boolean}
             sendMail: {type: boolean}
         mergeParts: {type: integer, description: 'Parts of the merged PDF, 0 without documents'}
-        background: {type: boolean, description: 'The worker works on the run; false and status open: paused or stopped'}
+        background: {type: boolean, description: 'The worker works on the run; false and status open: paused or stopped; true and status cancelled: the worker completes its last order'}
         backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, error'}
     OrderBatchRunItem:
       type: object

@@ -142,6 +142,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchInput"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

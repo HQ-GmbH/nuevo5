@@ -180,6 +180,37 @@ class OrderBatchProcessorTest extends TestCase
         static::assertSame(0, $world->mailsSent);
     }
 
+    public function testAbandoningAnInterruptedOrderDoesNothingButReports(): void
+    {
+        $points = new OrderBatchWorld();
+        $this->process($points, $this->everything());
+        $errors = [];
+        for ($point = 1; $point <= $points->points; ++$point) {
+            $world = new OrderBatchWorld();
+            $world->crashAt = $point;
+            $this->process($world, $this->everything());
+            $world->restart();
+            $item = $world->item();
+            if ($item->state !== OrderBatchItem::STATE_OPEN || $item->step === OrderBatchItem::STEP_NEW) {
+                continue;
+            }
+            $before = [$world->statusChanges, $world->numbersTaken, \count($world->documents), $world->mailsSent];
+            (new OrderBatchProcessor($world, $world, new NullLogger()))->abandon($item, self::INVOICE['id']);
+
+            $message = 'interrupted at point ' . $point;
+            static::assertSame($before, [$world->statusChanges, $world->numbersTaken, \count($world->documents), $world->mailsSent], $message);
+            static::assertEquals($item, $world->item(), $message);
+            $expected = match (true) {
+                $item->step === OrderBatchItem::STEP_MAIL_STARTED => [OrderBatchItem::STATE_UNCLEAR, 'mail_unclear'],
+                $item->step === OrderBatchItem::STEP_DOCUMENT_STARTED && $world->documents !== [] => [OrderBatchItem::STATE_UNCLEAR, 'document_unclear'],
+                default => [OrderBatchItem::STATE_FAILED, 'interrupted'],
+            };
+            static::assertSame($expected, [$item->state, $item->error], $message);
+            $errors[(string) $item->error] = true;
+        }
+        static::assertCount(3, $errors, 'all results occur');
+    }
+
     public function testTemplateOfTheStatus(): void
     {
         static::assertSame('sORDERSTATEMAIL2', OrderBatchOperations::statusTemplate([0, 17], [2, 12]));

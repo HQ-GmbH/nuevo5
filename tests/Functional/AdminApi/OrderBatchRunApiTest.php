@@ -144,7 +144,10 @@ class OrderBatchRunApiTest extends TestCase
         static::assertStringStartsWith('%PDF', (string) $merged->getContent());
         static::assertSame(404, $this->request('GET', $path . '/merged?part=2', $cookies)->getStatusCode());
         static::assertContains($run['id'], array_column($this->decode($this->request('GET', '/v1/orders/batch/runs', $cookies))['data'], 'id'));
-        static::assertSame(409, $this->request('POST', $path . '/resume', $cookies, $writing)->getStatusCode(), 'finished');
+        foreach (['pause', 'resume', 'cancel'] as $action) {
+            $response = $this->request('POST', $path . '/' . $action, $cookies, $writing);
+            static::assertSame([409, 'closed'], [$response->getStatusCode(), $this->decode($response)['code']], $action . ' after the end');
+        }
 
         static::assertSame(204, $this->request('DELETE', $path, $cookies, $writing)->getStatusCode());
         static::assertSame(404, $this->request('GET', $path, $cookies)->getStatusCode());
@@ -180,6 +183,36 @@ class OrderBatchRunApiTest extends TestCase
         static::assertSame(['done', 'sent', null], [$item['state'], $item['mailState'], $item['error']]);
         static::assertSame(409, $this->request('PUT', $path . $mail . '/mail-state', $cookies, $writing, ['mailState' => 'sent'])->getStatusCode());
         static::assertSame(404, $this->request('PUT', $path . '999999999/mail-state', $cookies, $writing, ['mailState' => 'sent'])->getStatusCode());
+    }
+
+    /**
+     * Without this the order would look as if nothing had happened, and a new run would send its mail a second time.
+     */
+    public function testCancellingReportsTheInterruptedOrder(): void
+    {
+        $mail = $this->insertOrder('A');
+        $waiting = $this->insertOrder('B');
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $invoice = $this->typeId('invoice');
+        $run = $this->decode($this->request('POST', '/v1/orders/batch/runs', $cookies, $writing, ['orderIds' => [$mail, $waiting], 'document' => ['typeId' => $invoice], 'mail' => true, 'sendMail' => true]));
+        $path = '/v1/orders/batch/runs/' . $run['id'];
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_MAIL_STARTED, 'attempts' => 1], ['run_id' => $run['id'], 'order_id' => $mail]);
+
+        $run = $this->decode($this->request('POST', $path . '/cancel', $cookies, $writing));
+        static::assertSame(['cancelled', false, 1, 1], [$run['status'], $run['background'], $run['states']['unclear'], $run['states']['open']]);
+        static::assertSame(1, $run['mergeParts'], 'the document of an order with an unclear mail is complete');
+        $items = $this->decode($this->request('GET', $path . '/items', $cookies))['data'];
+        static::assertSame(['mail_unclear', 'unclear', null], [$items[0]['error'], $items[0]['mailState'], $items[1]['error']]);
+        static::assertSame([$mail], (new OrderBatchRuns($this->connection))->mergePart((int) $run['id'], 1, 200));
+
+        // The worker was on the run while it was cancelled and was interrupted then: it reports the order later
+        $this->connection->update(OrderBatchRuns::RUNS, ['background' => 1], ['id' => $run['id']]);
+        $this->connection->update(OrderBatchRuns::ITEMS, ['step' => OrderBatchItem::STEP_STATUS_DONE], ['run_id' => $run['id'], 'order_id' => $waiting]);
+        $this->work();
+        $run = $this->decode($this->request('GET', $path, $cookies));
+        static::assertSame([false, null, 1, 0], [$run['background'], $run['backgroundError'], $run['states']['failed'], $run['states']['open']]);
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID IN (?, ?)', [$mail, $waiting]), 'nothing was done');
     }
 
     public function testPauseCancelAndLockedUser(): void

@@ -53,7 +53,7 @@ class OrderBatchBackgroundRunHandlerTest extends TestCase
     /**
      * @var array<string, mixed>
      */
-    private array $run = ['status' => 'open', 'background' => 1, 'operations' => '{}', 'worker_user_id' => 3, 'worker_token_id' => null];
+    private array $run = ['id' => 1, 'status' => 'open', 'background' => 1, 'operations' => '{}', 'worker_user_id' => 3, 'worker_token_id' => null];
 
     private int $orders = 12;
 
@@ -68,6 +68,13 @@ class OrderBatchBackgroundRunHandlerTest extends TestCase
     private int $logged = 0;
 
     private int $restored = 0;
+
+    /**
+     * @var list<OrderBatchItem>
+     */
+    private array $interrupted = [];
+
+    private int $settled = 0;
 
     public function testWorksInSteps(): void
     {
@@ -95,6 +102,25 @@ class OrderBatchBackgroundRunHandlerTest extends TestCase
         static::assertSame(2, $handler->workStep(1, 'open'));
         static::assertSame([1, 2], $this->worked);
         static::assertFalse($this->finished);
+    }
+
+    public function testCancelledRunReportsTheInterruptedOrder(): void
+    {
+        $item = new OrderBatchItem(1, 4, 104);
+        $item->step = OrderBatchItem::STEP_MAIL_STARTED;
+        $this->interrupted = [$item];
+        $this->handler()->settle(1);
+        static::assertSame(0, $this->settled, 'an open run goes on');
+
+        $this->run['status'] = 'cancelled';
+        $this->allowed = false;
+        static::assertSame(0, $this->handler()->workStep(1, 'cancelled'), 'nothing is worked on, so no privilege is needed');
+        static::assertSame([4], $this->worked);
+        static::assertSame([OrderBatchItem::STATE_UNCLEAR, 'mail_unclear'], [$item->state, $item->error]);
+        static::assertSame(1, $this->settled);
+        $this->interrupted = [];
+        $this->handler()->settle(1);
+        static::assertSame(2, $this->settled);
     }
 
     public function testPrivilegeLostDuringTheRun(): void
@@ -144,6 +170,11 @@ class OrderBatchBackgroundRunHandlerTest extends TestCase
         $runs->method('lastMailsFailed')->willReturnCallback(fn (int $runId, int $count): bool => \count($this->worked) >= $count);
         $runs->method('finishIfComplete')->willReturnCallback(function (): void {
             $this->finished = \count($this->worked) >= $this->orders;
+        });
+
+        $runs->method('interrupted')->willReturnCallback(fn (): array => $this->interrupted);
+        $runs->method('settled')->willReturnCallback(function (): void {
+            ++$this->settled;
         });
 
         $world = new OrderBatchWorld();

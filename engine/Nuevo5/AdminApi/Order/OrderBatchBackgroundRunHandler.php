@@ -108,11 +108,30 @@ final class OrderBatchBackgroundRunHandler implements OwnTableRunHandler
         $this->runs->stop($runId, $reason);
     }
 
+    /**
+     * Ends a cancelled run: an order that was interrupted before gets its result ("unclear", "interrupted") instead of
+     * looking as if nothing had happened to it. 409 "busy" while a worker is on it; then the worker does it.
+     */
+    public function settle(int $runId): void
+    {
+        $this->runs->locked($runId, function () use ($runId): void {
+            $run = $this->runs->find($runId);
+            if ($run !== null && $run['status'] === OrderBatchRuns::CANCELLED) {
+                $this->settleCancelled($run);
+            }
+        });
+    }
+
     private function work(int $runId): int
     {
         $orders = 0;
         while ($orders < self::STEP) {
             $run = $this->runs->find($runId);
+            if ($run !== null && $run['status'] === OrderBatchRuns::CANCELLED) {
+                $this->settleCancelled($run);
+
+                return $orders;
+            }
             if ($run === null || $run['status'] !== OrderBatchRuns::OPEN || (int) $run['background'] !== 1) {
                 return $orders;
             }
@@ -150,6 +169,19 @@ final class OrderBatchBackgroundRunHandler implements OwnTableRunHandler
         $this->runs->finishIfComplete($runId);
 
         return $orders;
+    }
+
+    /**
+     * @param array<string, mixed> $run
+     */
+    private function settleCancelled(array $run): void
+    {
+        $runId = (int) $run['id'];
+        $typeId = OrderBatchRuns::decode($run['operations'])['document']['typeId'] ?? null;
+        foreach ($this->runs->interrupted($runId) as $item) {
+            $this->processor->abandon($item, \is_int($typeId) ? $typeId : null);
+        }
+        $this->runs->settled($runId);
     }
 
     /**

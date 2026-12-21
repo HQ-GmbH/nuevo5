@@ -161,7 +161,7 @@ Angemeldet, Recht `order` / `update`. Setzt einen angehaltenen Lauf fort; ab jet
 
 ## `POST /v1/orders/batch/runs/{id}/cancel` – Lauf abbrechen
 
-Angemeldet, Recht `order` / `update`. Endgültig, nach der gerade bearbeiteten Bestellung; die übrigen bleiben unverändert.
+Angemeldet, Recht `order` / `update`. Endgültig, nach der gerade bearbeiteten Bestellung; die übrigen bleiben unverändert. War der Ausführer vorher mitten in einer Bestellung unterbrochen worden, steht sie danach als `unclear` oder `failed` (`interrupted`) im Ergebnis.
 
 ## `PUT /v1/orders/batch/runs/{id}/orders/{orderId}/mail-state` – Mail als gesendet vermerken
 
@@ -169,7 +169,7 @@ Angemeldet, Recht `order` / `update`. `{"mailState": "sent"}`, nachdem die Mail 
 
 ## `GET /v1/orders/batch/runs/{id}/merged` – Dokumente des Laufs als ein PDF
 
-Angemeldet, Recht `order` / `read`. Wie `GET /v1/orders/documents/merged`, je Teil 200 Bestellungen (`part`, Anzahl in `mergeParts`), mit `download=1` als Anhang.
+Angemeldet, Recht `order` / `read`. Wie `GET /v1/orders/documents/merged`, mit allen Bestellungen, deren Dokument fertig ist (auch bei unklarer E-Mail), je Teil 200 Bestellungen (`part`, Anzahl in `mergeParts`), mit `download=1` als Anhang.
 
 ## `DELETE /v1/orders/batch/runs/{id}` – Ergebnisse löschen
 

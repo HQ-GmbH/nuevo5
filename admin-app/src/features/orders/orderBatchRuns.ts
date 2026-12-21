@@ -49,10 +49,10 @@ export function runPercent(run: OrderBatchRun): number {
 
 const ERRORS = ['not_found', 'invoice_missing', 'order_busy', 'status_changed', 'document_unclear', 'mail_failed', 'mail_error', 'mail_unclear', 'interrupted'];
 
-/** Message key and parameters for the result of one order of a run. */
-export function runItemOutcome(item: OrderBatchRunItem): { key: string; params: Record<string, string> } {
+/** Message key and parameters for the result of one order of a run; an ended run works on no more orders. */
+export function runItemOutcome(item: OrderBatchRunItem, ended = false): { key: string; params: Record<string, string> } {
   if (item.state === 'open') {
-    return { key: 'orderBatchRuns.waiting', params: {} };
+    return { key: ended ? 'orderBatchRuns.notProcessed' : 'orderBatchRuns.waiting', params: {} };
   }
   if (item.error !== null) {
     const number = item.document?.number ?? '';

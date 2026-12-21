@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler;
 use Nuevo5\AdminApi\Order\OrderBatchInput;
 use Nuevo5\AdminApi\Order\OrderBatchItem;
 use Nuevo5\AdminApi\Order\OrderBatchRuns;
@@ -57,6 +58,7 @@ final class OrderBatchRunController
         private readonly OrderBatchInput $input,
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
+        private readonly OrderBatchBackgroundRunHandler $worker,
     ) {
     }
 
@@ -148,7 +150,8 @@ final class OrderBatchRunController
     }
 
     /**
-     * Ends the run after the order being worked on; the orders not worked on yet stay unchanged.
+     * Ends the run after the order being worked on; the orders not worked on yet stay unchanged. An order at which the
+     * worker was interrupted before gets its result.
      *
      * @return array<string, mixed>
      */
@@ -156,6 +159,14 @@ final class OrderBatchRunController
     public function cancel(Request $request, AdminApiContext $context): array
     {
         $this->runs->cancel(self::id($request));
+        try {
+            $this->worker->settle(self::id($request));
+        } catch (ProblemException $exception) {
+            if (($exception->toArray()['code'] ?? null) !== 'busy') {
+                throw $exception;
+            }
+            // The worker completes its order and then ends the run itself
+        }
 
         return $this->one(self::id($request), $context);
     }
@@ -272,7 +283,7 @@ final class OrderBatchRunController
                     'attachDocument' => ($operations['attachDocument'] ?? false) === true,
                     'sendMail' => ($operations['sendMail'] ?? false) === true,
                 ],
-                'mergeParts' => $type === null ? 0 : (int) ceil(($states['done'] + $states['warning']) / OrderBatchController::MAX_MERGE),
+                'mergeParts' => $type === null ? 0 : (int) ceil($counts[$id]['documents'] / OrderBatchController::MAX_MERGE),
             ] + BackgroundRuns::present($run);
         }
 

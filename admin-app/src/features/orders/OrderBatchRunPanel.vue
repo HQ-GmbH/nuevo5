@@ -187,7 +187,7 @@ async function markSent(item: OrderBatchRunItem): Promise<void> {
 }
 
 function outcome(item: OrderBatchRunItem): string {
-  const result = runItemOutcome(item);
+  const result = runItemOutcome(item, run.value?.status === 'cancelled');
   return t(result.key, result.params);
 }
 </script>

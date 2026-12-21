@@ -49,11 +49,6 @@ class OrderBatchRuns implements OrderBatchJournal
 
     private const INSERT_CHUNK = 500;
 
-    /**
-     * States of orders whose documents belong in the merged PDF.
-     */
-    private const MERGED_STATES = [OrderBatchItem::STATE_DONE, OrderBatchItem::STATE_WARNING];
-
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -136,32 +131,35 @@ class OrderBatchRuns implements OrderBatchJournal
     }
 
     /**
-     * Number of orders per state and per state of the mail, by run.
+     * Number of orders per state and per state of the mail, by run, and of those whose document belongs in the merged
+     * PDF ({@see self::mergePart()}).
      *
      * @param list<int> $runIds
      *
-     * @return array<int, array{states: array<string, int>, mails: array<string, int>}>
+     * @return array<int, array{states: array<string, int>, mails: array<string, int>, documents: int}>
      */
     public function counts(array $runIds): array
     {
         $empty = [
             'states' => array_fill_keys(OrderBatchItem::STATE_NAMES, 0),
             'mails' => array_fill_keys([OrderBatchItem::MAIL_DRAFT, OrderBatchItem::MAIL_SENT, OrderBatchItem::MAIL_FAILED, OrderBatchItem::MAIL_UNCLEAR, OrderBatchItem::MAIL_NO_TEMPLATE], 0),
+            'documents' => 0,
         ];
         $counts = array_fill_keys($runIds, $empty);
         if ($runIds === []) {
             return $counts;
         }
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT run_id, state, mail_state, COUNT(*) AS orders FROM ' . self::ITEMS . ' WHERE run_id IN (?) GROUP BY run_id, state, mail_state',
-            [$runIds],
-            [ArrayParameterType::INTEGER]
+            'SELECT run_id, state, mail_state, COUNT(*) AS orders, SUM(state <> ? AND step >= ?) AS documents FROM ' . self::ITEMS . ' WHERE run_id IN (?) GROUP BY run_id, state, mail_state',
+            [OrderBatchItem::STATE_OPEN, OrderBatchItem::STEP_DOCUMENT_DONE, $runIds],
+            [ParameterType::INTEGER, ParameterType::INTEGER, ArrayParameterType::INTEGER]
         );
         foreach ($rows as $row) {
             $runId = (int) $row['run_id'];
             $count = $counts[$runId] ?? $empty;
             $state = OrderBatchItem::STATE_NAMES[(int) $row['state']] ?? 'open';
             $count['states'][$state] = ($count['states'][$state] ?? 0) + (int) $row['orders'];
+            $count['documents'] += (int) $row['documents'];
             $mail = (string) $row['mail_state'];
             if (isset($count['mails'][$mail])) {
                 $count['mails'][$mail] += (int) $row['orders'];
@@ -253,11 +251,33 @@ class OrderBatchRuns implements OrderBatchJournal
     }
 
     /**
-     * Ends an open run; the order being worked on at this moment is completed, the rest stays as it is.
+     * Ends an open run; the order being worked on at this moment is completed, the rest stays as it is. "background"
+     * stays 1 until {@see self::settled()}: an order may have been interrupted before.
      */
     public function cancel(int $runId): void
     {
-        $this->changeOpen($runId, 'status = ?, finished_at = ?, background = 0, background_error = NULL', [self::CANCELLED, self::now()]);
+        $this->changeOpen($runId, 'status = ?, finished_at = ?, background = 1, background_error = NULL', [self::CANCELLED, self::now()]);
+    }
+
+    /**
+     * Orders of a run the work on which began but did not end.
+     *
+     * @return list<OrderBatchItem>
+     */
+    public function interrupted(int $runId): array
+    {
+        return array_map(self::item(...), $this->connection->fetchAllAssociative(
+            'SELECT * FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? AND step > ? ORDER BY position',
+            [$runId, OrderBatchItem::STATE_OPEN, OrderBatchItem::STEP_NEW]
+        ));
+    }
+
+    /**
+     * Notes that a cancelled run has no interrupted order without a result any more.
+     */
+    public function settled(int $runId): void
+    {
+        $this->connection->executeStatement('UPDATE ' . self::RUNS . ' SET background = 0 WHERE id = ? AND status = ?', [$runId, self::CANCELLED]);
     }
 
     /**
@@ -345,21 +365,21 @@ class OrderBatchRuns implements OrderBatchJournal
     }
 
     /**
-     * Orders for one part of the merged PDF, in the order of the run.
+     * Orders for one part of the merged PDF, in the order of the run: all whose document is complete, also if the mail
+     * is unclear or was not sent.
      *
      * @return list<int>
      */
     public function mergePart(int $runId, int $part, int $size): array
     {
         return array_map('intval', $this->connection->fetchFirstColumn(
-            'SELECT order_id FROM ' . self::ITEMS . ' WHERE run_id = ? AND state IN (?) ORDER BY position LIMIT ' . $size . ' OFFSET ' . (($part - 1) * $size),
-            [$runId, self::MERGED_STATES],
-            [ParameterType::INTEGER, ArrayParameterType::INTEGER]
+            'SELECT order_id FROM ' . self::ITEMS . ' WHERE run_id = ? AND state <> ? AND step >= ? ORDER BY position LIMIT ' . $size . ' OFFSET ' . (($part - 1) * $size),
+            [$runId, OrderBatchItem::STATE_OPEN, OrderBatchItem::STEP_DOCUMENT_DONE]
         ));
     }
 
     /**
-     * Runs handed to the background with work to do, oldest first.
+     * Runs handed to the background with work to do, oldest first; cancelled ones until {@see self::settled()}.
      *
      * @return list<array{id: int, status: string}>
      */
@@ -367,7 +387,7 @@ class OrderBatchRuns implements OrderBatchJournal
     {
         return array_map(
             static fn (array $row): array => ['id' => (int) $row['id'], 'status' => (string) $row['status']],
-            $this->connection->fetchAllAssociative('SELECT id, status FROM ' . self::RUNS . ' WHERE background = 1 AND status = ? ORDER BY id LIMIT ' . max(1, $limit), [self::OPEN])
+            $this->connection->fetchAllAssociative('SELECT id, status FROM ' . self::RUNS . ' WHERE background = 1 AND status IN (?, ?) ORDER BY id LIMIT ' . max(1, $limit), [self::OPEN, self::CANCELLED])
         );
     }
 
@@ -435,7 +455,7 @@ class OrderBatchRuns implements OrderBatchJournal
         if ($run === null) {
             throw ProblemException::notFound('Unknown run.');
         }
-        if ($run['status'] !== self::OPEN && $values[0] !== $run['status']) {
+        if ($run['status'] !== self::OPEN && ($values[0] ?? null) !== $run['status']) {
             throw self::conflict('The run is finished or cancelled.', 'closed');
         }
     }
