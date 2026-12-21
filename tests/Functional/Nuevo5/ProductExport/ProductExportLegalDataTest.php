@@ -125,7 +125,7 @@ class ProductExportLegalDataTest extends TestCase
 
     private function data(bool $gpsrActive): ProductExportLegalData
     {
-        $config = $this->createMock(Shopware_Components_Config::class);
+        $config = static::createStub(Shopware_Components_Config::class);
         $config->method('get')->willReturnMap([['nuevo5GpsrActive', null, $gpsrActive]]);
 
         return new ProductExportLegalData($this->connection, new LowestPriceProvider($this->connection), $config);

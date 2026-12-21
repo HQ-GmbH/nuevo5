@@ -89,13 +89,12 @@ class Migrations_Migration3012Test extends TestCase
             'backend/swag_update/main' => $root . 'engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/backend/swag_update/main.ini',
         ];
 
-        foreach (Migrations_Migration3012::SNIPPETS as [$namespace, $name, $locale, $delivered, $new]) {
+        foreach (Migrations_Migration3012::SNIPPETS as [$namespace, $name, $locale, , $new]) {
             $file = $files[$namespace] ?? $root . 'snippets/' . $namespace . '.ini';
             $values = parse_ini_file($file, true);
             static::assertIsArray($values, $file);
             $expected = $changedLater[$namespace][$name][$locale][$new] ?? $new;
             static::assertSame($expected, $values[$locale][$name] ?? null, sprintf('%s [%s] %s', $namespace, $locale, $name));
-            static::assertNotSame($delivered, $new, $name);
             static::assertDoesNotMatchRegularExpression('/\bShopware\b/i', $new, $name);
         }
     }

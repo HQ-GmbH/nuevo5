@@ -360,7 +360,7 @@ class UserTest extends TestCase
 
     protected function getAclMockAllowEverything(): Shopware_Components_Acl
     {
-        $aclMock = $this->createMock(Shopware_Components_Acl::class);
+        $aclMock = static::createStub(Shopware_Components_Acl::class);
 
         $aclMock->method('has')
             ->willReturn(true);

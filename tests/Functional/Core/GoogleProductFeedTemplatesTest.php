@@ -92,6 +92,9 @@ class GoogleProductFeedTemplatesTest extends TestCase
     public function testXmlTemplateRendersWellFormedGoogleFeed(): void
     {
         $output = $this->renderFeed(15);
+        if ($output === '') {
+            static::fail('The feed is empty.');
+        }
 
         $document = new DOMDocument();
         static::assertTrue($document->loadXML($output), 'The XML feed is not well-formed.');

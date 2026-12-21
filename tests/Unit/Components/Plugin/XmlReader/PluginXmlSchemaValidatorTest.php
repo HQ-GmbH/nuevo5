@@ -61,6 +61,9 @@ class PluginXmlSchemaValidatorTest extends TestCase
     {
         $schemaSource = file_get_contents($schemaFile);
         static::assertIsString($schemaSource);
+        if ($schemaSource === '') {
+            static::fail('The schema file is empty: ' . $schemaFile);
+        }
 
         $document = new DOMDocument();
         $document->loadXML('<nuevo5SchemaProbe/>');
@@ -87,6 +90,9 @@ class PluginXmlSchemaValidatorTest extends TestCase
 
         $schemaSource = file_get_contents(self::SCHEMA_DIR . '/plugin.xsd');
         static::assertIsString($schemaSource);
+        if ($schemaSource === '') {
+            static::fail('The schema file plugin.xsd is empty.');
+        }
 
         static::assertTrue(@$document->schemaValidateSource($schemaSource), implode("\n", $this->collectErrors()));
     }

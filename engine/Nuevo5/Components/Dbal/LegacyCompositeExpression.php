@@ -43,7 +43,7 @@ final class LegacyCompositeExpression extends CompositeExpression
     public function __construct(string $type, array $parts = [])
     {
         // The parts of the parent class are not used, all public methods work on $legacyParts.
-        parent::__construct($type, '1 = 1');
+        parent::__construct($type, '1 = 1'); // @phpstan-ignore method.internal (DBAL 3 bridge: the class extends CompositeExpression so that type checks of callers keep working)
         $this->legacyType = $type;
         foreach ($parts as $part) {
             $this->addPart($part);
