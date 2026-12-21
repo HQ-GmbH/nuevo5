@@ -17,7 +17,6 @@ import DatevOssPanel from './DatevOssPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
 import { type DatevExport, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, previousMonth, progress, type RunItem, type RunKind } from './datev';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
@@ -239,223 +238,221 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('datev.title') }}</h1>
-    <p class="mb-2">{{ t('datev.intro') }}</p>
-    <p class="text-body-2 mb-4">{{ t('datev.taxAdvice') }} <router-link :to="{ name: 'datev-settings' }">{{ t('datev.toSettings') }}</router-link></p>
-    <v-alert v-if="loadError" type="error" variant="tonal" role="alert">{{ loadError }}</v-alert>
-    <template v-else-if="status">
-      <v-alert v-if="!status.active" type="info" variant="tonal" class="mb-2">{{ t('datev.inactiveHint') }}</v-alert>
-      <v-alert v-if="status.missingSettings.length" type="warning" variant="tonal" class="mb-2">
-        {{ t('datev.missingSettings', { fields: status.missingSettings.map((field) => t(`datev.field.${field}`)).join(', ') }) }}
-      </v-alert>
-      <v-alert v-if="status.missingAccounts.length" type="warning" variant="tonal" class="mb-2">{{ t('datev.missingAccounts', { slots: status.missingAccounts.join(', ') }) }}</v-alert>
+  <h1 class="text-h4 mb-2">{{ t('datev.title') }}</h1>
+  <p class="mb-2">{{ t('datev.intro') }}</p>
+  <p class="text-body-2 mb-4">{{ t('datev.taxAdvice') }} <router-link :to="{ name: 'datev-settings' }">{{ t('datev.toSettings') }}</router-link></p>
+  <v-alert v-if="loadError" type="error" variant="tonal" role="alert">{{ loadError }}</v-alert>
+  <template v-else-if="status">
+    <v-alert v-if="!status.active" type="info" variant="tonal" class="mb-2">{{ t('datev.inactiveHint') }}</v-alert>
+    <v-alert v-if="status.missingSettings.length" type="warning" variant="tonal" class="mb-2">
+      {{ t('datev.missingSettings', { fields: status.missingSettings.map((field) => t(`datev.field.${field}`)).join(', ') }) }}
+    </v-alert>
+    <v-alert v-if="status.missingAccounts.length" type="warning" variant="tonal" class="mb-2">{{ t('datev.missingAccounts', { slots: status.missingAccounts.join(', ') }) }}</v-alert>
 
-      <v-card class="mb-4" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t('datev.export.period') }}</h2></v-card-title>
-        <v-card-text>
-          <v-row dense>
-            <v-col cols="12" sm="4"><v-text-field v-model="period.from" type="date" :label="t('datev.export.from')" /></v-col>
-            <v-col cols="12" sm="4"><v-text-field v-model="period.to" type="date" :label="t('datev.export.to')" /></v-col>
-            <v-col cols="12" sm="4" class="pt-4"><v-btn variant="text" @click="lastMonth">{{ t('datev.export.lastMonth') }}</v-btn></v-col>
-          </v-row>
-          <div class="d-flex flex-wrap ga-4">
-            <div class="d-flex align-start ga-1">
-              <v-checkbox v-model="pdfs" :label="t('datev.export.pdfs')" :aria-describedby="hintId('pdfs')" hide-details />
-              <InfoHint :id="hintId('pdfs')" :label="t('datev.export.pdfs')" :text="t('datev.help.includePdfs')" />
+    <v-card class="mb-4" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t('datev.export.period') }}</h2></v-card-title>
+      <v-card-text>
+        <v-row dense>
+          <v-col cols="12" sm="4"><v-text-field v-model="period.from" type="date" :label="t('datev.export.from')" /></v-col>
+          <v-col cols="12" sm="4"><v-text-field v-model="period.to" type="date" :label="t('datev.export.to')" /></v-col>
+          <v-col cols="12" sm="4" class="pt-4"><v-btn variant="text" @click="lastMonth">{{ t('datev.export.lastMonth') }}</v-btn></v-col>
+        </v-row>
+        <div class="d-flex flex-wrap ga-4">
+          <div class="d-flex align-start ga-1">
+            <v-checkbox v-model="pdfs" :label="t('datev.export.pdfs')" :aria-describedby="hintId('pdfs')" hide-details />
+            <InfoHint :id="hintId('pdfs')" :label="t('datev.export.pdfs')" :text="t('datev.help.includePdfs')" />
+          </div>
+          <div class="d-flex align-start ga-1">
+            <v-checkbox v-model="debtors" :label="t('datev.export.debtors')" :aria-describedby="hintId('debtors')" hide-details />
+            <InfoHint :id="hintId('debtors')" :label="t('datev.export.debtors')" :text="t('datev.help.includeDebtors')" />
+          </div>
+        </div>
+        <div class="d-flex flex-wrap ga-2 mt-2">
+          <v-btn color="primary" variant="tonal" :disabled="busy" @click="start('preview')">{{ t('datev.export.preview') }}</v-btn>
+          <v-btn variant="tonal" :disabled="busy" @click="start('trial')">{{ t('datev.export.trial') }}</v-btn>
+          <v-btn color="warning" :disabled="busy" @click="confirmFinal = true">{{ t('datev.export.final') }}</v-btn>
+        </div>
+      </v-card-text>
+    </v-card>
+
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
+    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" role="status">{{ notice }}</v-alert>
+
+    <v-card v-if="run" class="mb-4" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t(`datev.export.kind.${run.kind}`) }} {{ run.from }} – {{ run.to }}</h2></v-card-title>
+      <v-card-text>
+        <div aria-live="polite">
+          <template v-if="run.status === 'open'">
+            <p class="mb-1">{{ t('datev.export.running', { processed: run.processed, total: run.total }) }}</p>
+            <v-progress-linear :model-value="percent" color="primary" height="10" rounded :aria-label="t('datev.export.running', { processed: run.processed, total: run.total })" />
+            <p v-if="run.background" class="text-body-2 mt-1 mb-0">{{ t('datev.export.background') }}</p>
+            <BackgroundRunsHint :run="run" />
+            <div class="d-flex ga-2 mt-2">
+              <v-btn v-if="!run.background" color="primary" variant="tonal" :disabled="busy || stopRequested" @click="resume">{{ t('datev.export.resume') }}</v-btn>
+              <v-btn variant="text" :disabled="stopRequested" @click="requestCancel">{{ t('datev.export.cancel') }}</v-btn>
             </div>
-            <div class="d-flex align-start ga-1">
-              <v-checkbox v-model="debtors" :label="t('datev.export.debtors')" :aria-describedby="hintId('debtors')" hide-details />
-              <InfoHint :id="hintId('debtors')" :label="t('datev.export.debtors')" :text="t('datev.help.includeDebtors')" />
-            </div>
-          </div>
-          <div class="d-flex flex-wrap ga-2 mt-2">
-            <v-btn color="primary" variant="tonal" :disabled="busy" @click="start('preview')">{{ t('datev.export.preview') }}</v-btn>
-            <v-btn variant="tonal" :disabled="busy" @click="start('trial')">{{ t('datev.export.trial') }}</v-btn>
-            <v-btn color="warning" :disabled="busy" @click="confirmFinal = true">{{ t('datev.export.final') }}</v-btn>
-          </div>
-        </v-card-text>
-      </v-card>
-
-      <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
-      <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" role="status">{{ notice }}</v-alert>
-
-      <v-card v-if="run" class="mb-4" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t(`datev.export.kind.${run.kind}`) }} {{ run.from }} – {{ run.to }}</h2></v-card-title>
-        <v-card-text>
-          <div aria-live="polite">
-            <template v-if="run.status === 'open'">
-              <p class="mb-1">{{ t('datev.export.running', { processed: run.processed, total: run.total }) }}</p>
-              <v-progress-linear :model-value="percent" color="primary" height="10" rounded :aria-label="t('datev.export.running', { processed: run.processed, total: run.total })" />
-              <p v-if="run.background" class="text-body-2 mt-1 mb-0">{{ t('datev.export.background') }}</p>
-              <BackgroundRunsHint :run="run" />
-              <div class="d-flex ga-2 mt-2">
-                <v-btn v-if="!run.background" color="primary" variant="tonal" :disabled="busy || stopRequested" @click="resume">{{ t('datev.export.resume') }}</v-btn>
-                <v-btn variant="text" :disabled="stopRequested" @click="requestCancel">{{ t('datev.export.cancel') }}</v-btn>
-              </div>
-            </template>
-            <v-alert v-else :type="run.status === 'done' ? 'success' : run.status === 'failed' ? 'error' : 'info'" variant="tonal" class="mb-2">
-              {{ t(`datev.export.${run.status}`) }} {{ run.message ?? '' }}
-            </v-alert>
-          </div>
-          <p class="mb-2">
-            {{ t('datev.export.states', { ok: run.summary.states.ok ?? 0, warning: run.summary.states.warning ?? 0, error: run.summary.states.error ?? 0 }) }}
-            <template v-if="run.kind === 'preview' && run.total - run.processed === 0 && (run.summary.states.ok ?? 0) + (run.summary.states.warning ?? 0) + (run.summary.states.error ?? 0) < run.total">
-              · {{ t('datev.export.exported', { count: run.total - (run.summary.states.ok ?? 0) - (run.summary.states.warning ?? 0) - (run.summary.states.error ?? 0) }) }}
-            </template>
-          </p>
-
-          <v-alert v-if="run.summary.gaps?.length" type="warning" variant="tonal" class="mb-2">
-            {{ t('datev.export.gaps', { list: run.summary.gaps.map((gap) => `${t(`datev.export.type.${gap.type}`)} ${gap.from === gap.to ? gap.from : `${gap.from}–${gap.to}`}`).join(', ') }) }}
+          </template>
+          <v-alert v-else :type="run.status === 'done' ? 'success' : run.status === 'failed' ? 'error' : 'info'" variant="tonal" class="mb-2">
+            {{ t(`datev.export.${run.status}`) }} {{ run.message ?? '' }}
           </v-alert>
-          <template v-if="run.summary.accounts.length">
-            <h3 class="text-subtitle-1">{{ t('datev.export.totals') }}</h3>
-            <v-table density="compact" class="mb-2">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('datev.export.account') }}</th>
-                  <th scope="col">{{ t('datev.export.taxKey') }}</th>
-                  <th scope="col">{{ t('datev.export.case') }}</th>
-                  <th scope="col" class="text-right">{{ t('datev.export.rate') }}</th>
-                  <th scope="col" class="text-right">{{ t('datev.export.debit') }}</th>
-                  <th scope="col" class="text-right">{{ t('datev.export.credit') }}</th>
-                  <th scope="col" class="text-right">{{ t('datev.export.count') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in run.summary.accounts" :key="`${row.account}|${row.taxKey}|${row.case}|${row.rate}`">
-                  <td>{{ row.account }}</td>
-                  <td>{{ row.taxKey }}</td>
-                  <td>{{ row.slot }}</td>
-                  <td class="text-right">{{ row.rate.toLocaleString(numberLocale) }} %</td>
-                  <td class="text-right">{{ euro(row.debitCents, numberLocale) }}</td>
-                  <td class="text-right">{{ euro(row.creditCents, numberLocale) }}</td>
-                  <td class="text-right">{{ row.count }}</td>
-                </tr>
-              </tbody>
-            </v-table>
-            <p class="text-body-2">{{ t('datev.export.sum', { debit: euro(run.summary.debitCents, numberLocale), credit: euro(run.summary.creditCents, numberLocale) }) }}</p>
+        </div>
+        <p class="mb-2">
+          {{ t('datev.export.states', { ok: run.summary.states.ok ?? 0, warning: run.summary.states.warning ?? 0, error: run.summary.states.error ?? 0 }) }}
+          <template v-if="run.kind === 'preview' && run.total - run.processed === 0 && (run.summary.states.ok ?? 0) + (run.summary.states.warning ?? 0) + (run.summary.states.error ?? 0) < run.total">
+            · {{ t('datev.export.exported', { count: run.total - (run.summary.states.ok ?? 0) - (run.summary.states.warning ?? 0) - (run.summary.states.error ?? 0) }) }}
           </template>
+        </p>
 
-          <template v-if="run.status !== 'open'">
-            <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.problems') }} ({{ problemsTotal }})</h3>
-            <p v-if="problems.length === 0" class="text-body-2">{{ t('datev.export.noProblems') }}</p>
-            <v-table v-else density="compact" class="mb-2">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('datev.export.document') }}</th>
-                  <th scope="col">{{ t('datev.export.date') }}</th>
-                  <th scope="col">{{ t('datev.export.order') }}</th>
-                  <th scope="col">{{ t('datev.export.messages') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="item in problems" :key="item.documentId">
-                  <td>{{ item.type ? t(`datev.export.type.${item.type}`) : '' }} {{ item.number }}</td>
-                  <td>{{ item.date }}</td>
-                  <td>
-                    <router-link v-if="item.orderId" :to="{ name: 'order', params: { id: item.orderId } }">{{ item.orderNumber }}</router-link>
-                  </td>
-                  <td>
-                    <div v-for="(text, index) in item.errors" :key="`e${index}`" class="text-error">{{ text }}</div>
-                    <div v-for="(text, index) in item.warnings" :key="`w${index}`">{{ text }}</div>
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
-            <template v-if="run.files.length">
-              <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.files') }}</h3>
-              <div class="d-flex flex-wrap ga-2">
-                <v-btn v-for="file in run.files" :key="file.key" :href="fileUrl(run, file.key)" :prepend-icon="mdiDownload" variant="tonal" :aria-label="t('datev.export.download', { name: file.name })">{{ file.name }}</v-btn>
-              </div>
-              <p v-if="run.options.debtors && run.summary.debtors" class="text-body-2 mt-2">{{ t('datev.export.debtorCount', { written: run.summary.debtors.written, unchanged: run.summary.debtors.unchanged }) }}</p>
-            </template>
-          </template>
-        </v-card-text>
-      </v-card>
-
-      <v-card class="mb-4" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t('datev.oss.title') }}</h2></v-card-title>
-        <v-card-text><DatevOssPanel :oss="status.oss" /></v-card-text>
-      </v-card>
-
-      <v-card class="mb-4" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t('datev.export.runs') }}</h2></v-card-title>
-        <v-card-text>
-          <v-table density="compact">
-            <tbody>
-              <tr v-for="item in runs" :key="item.id">
-                <td>{{ item.id }}</td>
-                <td>{{ t(`datev.export.kind.${item.kind}`) }}</td>
-                <td>{{ item.from }} – {{ item.to }}</td>
-                <td>{{ t(`datev.export.status.${item.status}`) }}</td>
-                <td>{{ item.userName }}</td>
-                <td class="text-right">
-                  <v-btn variant="text" size="small" @click="show(item)">{{ t('datev.export.show') }}</v-btn>
-                  <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="`${t('datev.export.delete')} ${item.id}`" @click="remove(item)" />
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-        </v-card-text>
-      </v-card>
-
-      <v-card class="mb-8" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t('datev.export.exports') }}</h2></v-card-title>
-        <v-card-text>
-          <p v-if="exportsList.length === 0">{{ t('datev.export.noExports') }}</p>
-          <v-table v-else density="compact">
+        <v-alert v-if="run.summary.gaps?.length" type="warning" variant="tonal" class="mb-2">
+          {{ t('datev.export.gaps', { list: run.summary.gaps.map((gap) => `${t(`datev.export.type.${gap.type}`)} ${gap.from === gap.to ? gap.from : `${gap.from}–${gap.to}`}`).join(', ') }) }}
+        </v-alert>
+        <template v-if="run.summary.accounts.length">
+          <h3 class="text-subtitle-1">{{ t('datev.export.totals') }}</h3>
+          <v-table density="compact" class="mb-2">
             <thead>
               <tr>
-                <th scope="col">#</th>
-                <th scope="col">{{ t('datev.export.period') }}</th>
-                <th scope="col">{{ t('datev.export.documents') }}</th>
-                <th scope="col">{{ t('datev.export.files') }}</th>
-                <th scope="col"></th>
+                <th scope="col">{{ t('datev.export.account') }}</th>
+                <th scope="col">{{ t('datev.export.taxKey') }}</th>
+                <th scope="col">{{ t('datev.export.case') }}</th>
+                <th scope="col" class="text-right">{{ t('datev.export.rate') }}</th>
+                <th scope="col" class="text-right">{{ t('datev.export.debit') }}</th>
+                <th scope="col" class="text-right">{{ t('datev.export.credit') }}</th>
+                <th scope="col" class="text-right">{{ t('datev.export.count') }}</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in exportsList" :key="item.id">
-                <td>{{ item.id }}</td>
-                <td>{{ item.from }} – {{ item.to }}<br /><span class="text-caption">{{ item.createdAt }} · {{ item.userName }}</span></td>
-                <td>{{ item.documents }}</td>
-                <td><span class="text-caption">{{ item.fileName }}<br />SHA-256 {{ item.sha256.slice(0, 16) }}…</span></td>
-                <td class="text-right">
-                  <span v-if="item.unlockedAt" class="text-caption">{{ t('datev.export.unlocked', { date: item.unlockedAt }) }}</span>
-                  <v-btn v-else variant="text" size="small" color="warning" @click="unlockDialog = item">{{ t('datev.export.unlock') }}</v-btn>
+              <tr v-for="row in run.summary.accounts" :key="`${row.account}|${row.taxKey}|${row.case}|${row.rate}`">
+                <td>{{ row.account }}</td>
+                <td>{{ row.taxKey }}</td>
+                <td>{{ row.slot }}</td>
+                <td class="text-right">{{ row.rate.toLocaleString(numberLocale) }} %</td>
+                <td class="text-right">{{ euro(row.debitCents, numberLocale) }}</td>
+                <td class="text-right">{{ euro(row.creditCents, numberLocale) }}</td>
+                <td class="text-right">{{ row.count }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+          <p class="text-body-2">{{ t('datev.export.sum', { debit: euro(run.summary.debitCents, numberLocale), credit: euro(run.summary.creditCents, numberLocale) }) }}</p>
+        </template>
+
+        <template v-if="run.status !== 'open'">
+          <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.problems') }} ({{ problemsTotal }})</h3>
+          <p v-if="problems.length === 0" class="text-body-2">{{ t('datev.export.noProblems') }}</p>
+          <v-table v-else density="compact" class="mb-2">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('datev.export.document') }}</th>
+                <th scope="col">{{ t('datev.export.date') }}</th>
+                <th scope="col">{{ t('datev.export.order') }}</th>
+                <th scope="col">{{ t('datev.export.messages') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in problems" :key="item.documentId">
+                <td>{{ item.type ? t(`datev.export.type.${item.type}`) : '' }} {{ item.number }}</td>
+                <td>{{ item.date }}</td>
+                <td>
+                  <router-link v-if="item.orderId" :to="{ name: 'order', params: { id: item.orderId } }">{{ item.orderNumber }}</router-link>
+                </td>
+                <td>
+                  <div v-for="(text, index) in item.errors" :key="`e${index}`" class="text-error">{{ text }}</div>
+                  <div v-for="(text, index) in item.warnings" :key="`w${index}`">{{ text }}</div>
                 </td>
               </tr>
             </tbody>
           </v-table>
-        </v-card-text>
-      </v-card>
-    </template>
+          <template v-if="run.files.length">
+            <h3 class="text-subtitle-1 mt-2">{{ t('datev.export.files') }}</h3>
+            <div class="d-flex flex-wrap ga-2">
+              <v-btn v-for="file in run.files" :key="file.key" :href="fileUrl(run, file.key)" :prepend-icon="mdiDownload" variant="tonal" :aria-label="t('datev.export.download', { name: file.name })">{{ file.name }}</v-btn>
+            </div>
+            <p v-if="run.options.debtors && run.summary.debtors" class="text-body-2 mt-2">{{ t('datev.export.debtorCount', { written: run.summary.debtors.written, unchanged: run.summary.debtors.unchanged }) }}</p>
+          </template>
+        </template>
+      </v-card-text>
+    </v-card>
 
-    <v-dialog v-model="confirmFinal" max-width="560">
-      <v-card>
-        <v-card-title>{{ t('datev.export.finalConfirm.title') }}</v-card-title>
-        <v-card-text>{{ t('datev.export.finalConfirm.text', { from: period.from, to: period.to }) }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="confirmFinal = false">{{ t('datev.export.finalConfirm.cancel') }}</v-btn>
-          <v-btn color="warning" variant="tonal" @click="start('final')">{{ t('datev.export.finalConfirm.confirm') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <v-card class="mb-4" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t('datev.oss.title') }}</h2></v-card-title>
+      <v-card-text><DatevOssPanel :oss="status.oss" /></v-card-text>
+    </v-card>
 
-    <v-dialog :model-value="unlockDialog !== null" max-width="560" @update:model-value="(open: boolean) => { if (!open) unlockDialog = null; }">
-      <v-card v-if="unlockDialog">
-        <v-card-title>{{ t('datev.export.unlockTitle', { id: unlockDialog.id }) }}</v-card-title>
-        <v-card-text>
-          <p class="mb-2">{{ t('datev.export.unlockText') }}</p>
-          <v-text-field v-model="unlockReason" :label="t('datev.export.unlockReason')" />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="unlockDialog = null">{{ t('datev.chartSwitch.cancel') }}</v-btn>
-          <v-btn color="warning" variant="tonal" :disabled="unlockReason.trim() === ''" @click="unlock">{{ t('datev.export.unlock') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+    <v-card class="mb-4" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t('datev.export.runs') }}</h2></v-card-title>
+      <v-card-text>
+        <v-table density="compact">
+          <tbody>
+            <tr v-for="item in runs" :key="item.id">
+              <td>{{ item.id }}</td>
+              <td>{{ t(`datev.export.kind.${item.kind}`) }}</td>
+              <td>{{ item.from }} – {{ item.to }}</td>
+              <td>{{ t(`datev.export.status.${item.status}`) }}</td>
+              <td>{{ item.userName }}</td>
+              <td class="text-right">
+                <v-btn variant="text" size="small" @click="show(item)">{{ t('datev.export.show') }}</v-btn>
+                <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="`${t('datev.export.delete')} ${item.id}`" @click="remove(item)" />
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-card-text>
+    </v-card>
+
+    <v-card class="mb-8" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t('datev.export.exports') }}</h2></v-card-title>
+      <v-card-text>
+        <p v-if="exportsList.length === 0">{{ t('datev.export.noExports') }}</p>
+        <v-table v-else density="compact">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">{{ t('datev.export.period') }}</th>
+              <th scope="col">{{ t('datev.export.documents') }}</th>
+              <th scope="col">{{ t('datev.export.files') }}</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in exportsList" :key="item.id">
+              <td>{{ item.id }}</td>
+              <td>{{ item.from }} – {{ item.to }}<br /><span class="text-caption">{{ item.createdAt }} · {{ item.userName }}</span></td>
+              <td>{{ item.documents }}</td>
+              <td><span class="text-caption">{{ item.fileName }}<br />SHA-256 {{ item.sha256.slice(0, 16) }}…</span></td>
+              <td class="text-right">
+                <span v-if="item.unlockedAt" class="text-caption">{{ t('datev.export.unlocked', { date: item.unlockedAt }) }}</span>
+                <v-btn v-else variant="text" size="small" color="warning" @click="unlockDialog = item">{{ t('datev.export.unlock') }}</v-btn>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-card-text>
+    </v-card>
+  </template>
+
+  <v-dialog v-model="confirmFinal" max-width="560">
+    <v-card>
+      <v-card-title>{{ t('datev.export.finalConfirm.title') }}</v-card-title>
+      <v-card-text>{{ t('datev.export.finalConfirm.text', { from: period.from, to: period.to }) }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="confirmFinal = false">{{ t('datev.export.finalConfirm.cancel') }}</v-btn>
+        <v-btn color="warning" variant="tonal" @click="start('final')">{{ t('datev.export.finalConfirm.confirm') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog :model-value="unlockDialog !== null" max-width="560" @update:model-value="(open: boolean) => { if (!open) unlockDialog = null; }">
+    <v-card v-if="unlockDialog">
+      <v-card-title>{{ t('datev.export.unlockTitle', { id: unlockDialog.id }) }}</v-card-title>
+      <v-card-text>
+        <p class="mb-2">{{ t('datev.export.unlockText') }}</p>
+        <v-text-field v-model="unlockReason" :label="t('datev.export.unlockReason')" />
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="unlockDialog = null">{{ t('datev.chartSwitch.cancel') }}</v-btn>
+        <v-btn color="warning" variant="tonal" :disabled="unlockReason.trim() === ''" @click="unlock">{{ t('datev.export.unlock') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>

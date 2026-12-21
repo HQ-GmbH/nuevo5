@@ -36,7 +36,6 @@ import {
 import ImportExportHint from './ImportExportHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDate } from '../customers/customers';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 import { watchRun } from '../../backgroundRuns';
 import BackgroundRunsHint from '../../components/BackgroundRunsHint.vue';
@@ -550,306 +549,304 @@ function problemText(e: unknown, fallback: string): string {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('importExport.heading') }}</h1>
-    <p class="mb-4">{{ t('importExport.intro') }}</p>
+  <h1 class="text-h4 mb-2">{{ t('importExport.heading') }}</h1>
+  <p class="mb-4">{{ t('importExport.intro') }}</p>
 
-    <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
-    <template v-else-if="meta">
-      <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable role="alert" @click:close="error = null">{{ error }}</v-alert>
-      <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" closable @click:close="notice = null">
-        <span role="status">{{ notice }}</span>
-      </v-alert>
+  <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
+  <template v-else-if="meta">
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable role="alert" @click:close="error = null">{{ error }}</v-alert>
+    <v-alert v-if="notice" type="success" variant="tonal" class="mb-4" closable @click:close="notice = null">
+      <span role="status">{{ notice }}</span>
+    </v-alert>
 
-      <!-- 1. File -->
-      <v-card v-if="run === null" class="mb-4">
-        <v-card-title><h2 class="text-h6">{{ t('importExport.file.title') }}</h2></v-card-title>
-        <v-card-text>
-          <div class="d-flex flex-wrap align-center ga-2">
-            <v-file-input
-              v-model="chosenFile"
-              accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              :label="t('importExport.file.input')"
-              prepend-icon=""
-              class="file-input"
-              hide-details
-            >
-              <template #append>
-                <ImportExportHint :label="t('importExport.file.input')" :text="fileHelp" />
-              </template>
-            </v-file-input>
-            <v-btn color="primary" variant="flat" :loading="working === 'upload'" :disabled="selectedFile() === null" @click="upload">{{ t('importExport.file.upload') }}</v-btn>
-            <v-spacer />
-            <span class="text-body-2">{{ t('importExport.file.example') }}:</span>
-            <v-btn :href="exampleUrl('xlsx')" variant="text" :prepend-icon="mdiDownload">XLSX</v-btn>
-            <v-btn :href="exampleUrl('csv')" variant="text" :prepend-icon="mdiDownload">CSV</v-btn>
-            <ImportExportHint :label="t('importExport.file.example')" :text="t('importExport.file.exampleHelp')" />
-          </div>
-          <div class="d-flex flex-wrap align-center ga-2 mt-4">
-            <v-select
-              v-model="templateId"
-              :items="templates.map((item) => ({ title: item.name, value: item.id }))"
-              :label="t('importExport.mapping.template')"
-              :no-data-text="t('importExport.mapping.noTemplates')"
-              clearable
-              hide-details
-              class="field-wide"
-            >
-              <template #append>
-                <ImportExportHint :label="t('importExport.mapping.template')" :text="t('importExport.mapping.templateHelp')" />
-              </template>
-            </v-select>
-            <v-btn v-if="templateId !== null" variant="text" color="error" :prepend-icon="mdiDelete" @click="deleteTemplate">{{ t('importExport.mapping.deleteTemplate') }}</v-btn>
-          </div>
-        </v-card-text>
-      </v-card>
-
-      <!-- 2. Columns and options -->
-      <v-card v-if="file && run === null" class="mb-4">
-        <v-card-title><h2 class="text-h6">{{ t('importExport.mapping.title') }}</h2></v-card-title>
-        <v-card-text>
-          <div v-if="isCsv" class="d-flex flex-wrap align-center ga-2 mb-4">
-            <v-select v-model="options.delimiter" :items="delimiterChoices" :label="t('importExport.csv.delimiter')" hide-details class="field">
-              <template #append><ImportExportHint :label="t('importExport.csv.delimiter')" :text="t('importExport.csv.delimiterHelp')" /></template>
-            </v-select>
-            <v-select v-model="options.encoding" :items="meta.encodings" :label="t('importExport.csv.encoding')" hide-details class="field">
-              <template #append><ImportExportHint :label="t('importExport.csv.encoding')" :text="t('importExport.csv.encodingHelp')" /></template>
-            </v-select>
-            <v-btn variant="tonal" :loading="working === 'upload'" @click="reread">{{ t('importExport.csv.reread') }}</v-btn>
-          </div>
-
-          <p class="mb-2">{{ t('importExport.mapping.intro') }}</p>
-          <v-table density="compact" class="mb-2">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('importExport.mapping.column') }}</th>
-                <th scope="col">{{ t('importExport.mapping.sample') }}</th>
-                <th scope="col">{{ t('importExport.mapping.field') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(header, index) in file.headers" :key="`${index}-${header}`">
-                <th scope="row" class="font-weight-medium">{{ header || '–' }}</th>
-                <td class="text-medium-emphasis sample">{{ sampleOf(index) }}</td>
-                <td class="py-1">
-                  <v-select
-                    v-if="header !== ''"
-                    v-model="columns[header]"
-                    :items="fieldChoices"
-                    :aria-label="`${t('importExport.mapping.field')}: ${header}`"
-                    density="compact"
-                    hide-details
-                    class="field-wide"
-                  >
-                    <template #append>
-                      <ImportExportHint
-                        v-if="columns[header] && fieldsByName.get(columns[header] ?? '')"
-                        :label="fieldTitle(columns[header] ?? '')"
-                        :text="fieldHelp(fieldsByName.get(columns[header] ?? '')!, t)"
-                      />
-                    </template>
-                  </v-select>
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-          <v-alert v-if="mappingError" type="info" variant="tonal" density="compact" class="mb-4">{{ mappingError }}</v-alert>
-
-          <h3 class="text-subtitle-1 mb-2">{{ t('importExport.options.title') }}</h3>
-          <div class="d-flex flex-wrap align-center ga-4">
-            <v-checkbox v-model="options.create" :label="t('importExport.options.create')" hide-details density="compact">
-              <template #append><ImportExportHint :label="t('importExport.options.create')" :text="t('importExport.options.createHelp')" /></template>
-            </v-checkbox>
-            <v-checkbox v-model="options.update" :label="t('importExport.options.update')" hide-details density="compact">
-              <template #append><ImportExportHint :label="t('importExport.options.update')" :text="t('importExport.options.updateHelp')" /></template>
-            </v-checkbox>
-            <v-checkbox v-model="options.backup" :label="t('importExport.options.backup')" hide-details density="compact">
-              <template #append><ImportExportHint :label="t('importExport.options.backup')" :text="t('importExport.options.backupHelp')" /></template>
-            </v-checkbox>
-          </div>
-          <div class="d-flex flex-wrap align-center ga-2 mt-2">
-            <v-select v-model="options.emptyCells" :items="emptyChoices" :label="t('importExport.options.emptyCells')" hide-details class="field">
-              <template #append><ImportExportHint :label="t('importExport.options.emptyCells')" :text="t('importExport.options.emptyCellsHelp')" /></template>
-            </v-select>
-            <v-select v-model="options.decimal" :items="decimalChoices" :label="t('importExport.csv.decimal')" hide-details class="field">
-              <template #append><ImportExportHint :label="t('importExport.csv.decimal')" :text="t('importExport.csv.decimalHelp')" /></template>
-            </v-select>
-          </div>
-
-          <div class="d-flex flex-wrap align-center ga-2 mt-4">
-            <v-text-field v-model="templateName" :label="t('importExport.mapping.templateName')" hide-details density="compact" maxlength="100" class="field" />
-            <v-btn variant="tonal" :disabled="templateName.trim() === '' || mappingError !== null" @click="saveTemplate">
-              {{ templates.some((item) => item.name === templateName.trim()) ? t('importExport.mapping.overwrite', { name: templateName.trim() }) : t('importExport.mapping.saveTemplate') }}
-            </v-btn>
-          </div>
-        </v-card-text>
-        <v-card-actions>
+    <!-- 1. File -->
+    <v-card v-if="run === null" class="mb-4">
+      <v-card-title><h2 class="text-h6">{{ t('importExport.file.title') }}</h2></v-card-title>
+      <v-card-text>
+        <div class="d-flex flex-wrap align-center ga-2">
+          <v-file-input
+            v-model="chosenFile"
+            accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            :label="t('importExport.file.input')"
+            prepend-icon=""
+            class="file-input"
+            hide-details
+          >
+            <template #append>
+              <ImportExportHint :label="t('importExport.file.input')" :text="fileHelp" />
+            </template>
+          </v-file-input>
+          <v-btn color="primary" variant="flat" :loading="working === 'upload'" :disabled="selectedFile() === null" @click="upload">{{ t('importExport.file.upload') }}</v-btn>
           <v-spacer />
-          <v-btn color="primary" variant="flat" :disabled="mappingError !== null" :loading="working === 'check'" @click="startCheck">{{ t('importExport.check.start') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-
-      <!-- 3./4. Test run, import, undo -->
-      <v-card v-if="run" class="mb-4">
-        <v-card-title>
-          <h2 class="text-h6">{{ ['checking', 'checked'].includes(run.status) ? t('importExport.check.title') : t('importExport.run.title') }}</h2>
-        </v-card-title>
-        <v-card-subtitle>{{ run.file }} · {{ formatDate(run.createdAt, locale) }} · {{ run.userName }}</v-card-subtitle>
-        <v-card-text>
-          <p v-if="run.status === 'checking' && working === null" class="mb-2">{{ t('importExport.check.intro') }}</p>
-          <p class="mb-2" role="status" aria-live="polite">{{ statusText }}</p>
-          <p v-if="run.background" class="text-body-2 mb-2">{{ t('backgroundRuns.running') }}</p>
-          <BackgroundRunsHint :run="run" />
-          <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('importExport.run.progress')" :indeterminate="working !== null && progress === 0" class="mb-4 mt-2" />
-
-          <div class="d-flex flex-wrap ga-2 mb-4">
-            <template v-if="['checking', 'checked'].includes(run.status)">
-              <v-chip v-for="plan in (['new', 'change', 'unchanged', 'error', 'skip'] as const)" :key="plan" :color="plan === 'error' && run.plans.error > 0 ? 'error' : plan === 'new' || plan === 'change' ? 'primary' : undefined" variant="tonal">
-                {{ t(`importExport.plans.${plan}`) }}: {{ run.plans[plan] }}
-              </v-chip>
+          <span class="text-body-2">{{ t('importExport.file.example') }}:</span>
+          <v-btn :href="exampleUrl('xlsx')" variant="text" :prepend-icon="mdiDownload">XLSX</v-btn>
+          <v-btn :href="exampleUrl('csv')" variant="text" :prepend-icon="mdiDownload">CSV</v-btn>
+          <ImportExportHint :label="t('importExport.file.example')" :text="t('importExport.file.exampleHelp')" />
+        </div>
+        <div class="d-flex flex-wrap align-center ga-2 mt-4">
+          <v-select
+            v-model="templateId"
+            :items="templates.map((item) => ({ title: item.name, value: item.id }))"
+            :label="t('importExport.mapping.template')"
+            :no-data-text="t('importExport.mapping.noTemplates')"
+            clearable
+            hide-details
+            class="field-wide"
+          >
+            <template #append>
+              <ImportExportHint :label="t('importExport.mapping.template')" :text="t('importExport.mapping.templateHelp')" />
             </template>
-            <template v-else>
-              <v-chip v-for="state in (['created', 'changed', 'unchanged', 'skipped', 'failed', 'restored', 'restoreFailed'] as const)" v-show="run.counts[state] > 0" :key="state" :color="['failed', 'restoreFailed'].includes(state) ? 'error' : undefined" variant="tonal">
-                {{ t(`importExport.states.${state}`) }}: {{ run.counts[state] }}
-              </v-chip>
-            </template>
-          </div>
+          </v-select>
+          <v-btn v-if="templateId !== null" variant="text" color="error" :prepend-icon="mdiDelete" @click="deleteTemplate">{{ t('importExport.mapping.deleteTemplate') }}</v-btn>
+        </div>
+      </v-card-text>
+    </v-card>
 
-          <v-alert v-if="run.status === 'checked' && !hasWork(run)" type="info" variant="tonal" density="compact" class="mb-4">{{ t('importExport.run.nothing') }}</v-alert>
+    <!-- 2. Columns and options -->
+    <v-card v-if="file && run === null" class="mb-4">
+      <v-card-title><h2 class="text-h6">{{ t('importExport.mapping.title') }}</h2></v-card-title>
+      <v-card-text>
+        <div v-if="isCsv" class="d-flex flex-wrap align-center ga-2 mb-4">
+          <v-select v-model="options.delimiter" :items="delimiterChoices" :label="t('importExport.csv.delimiter')" hide-details class="field">
+            <template #append><ImportExportHint :label="t('importExport.csv.delimiter')" :text="t('importExport.csv.delimiterHelp')" /></template>
+          </v-select>
+          <v-select v-model="options.encoding" :items="meta.encodings" :label="t('importExport.csv.encoding')" hide-details class="field">
+            <template #append><ImportExportHint :label="t('importExport.csv.encoding')" :text="t('importExport.csv.encodingHelp')" /></template>
+          </v-select>
+          <v-btn variant="tonal" :loading="working === 'upload'" @click="reread">{{ t('importExport.csv.reread') }}</v-btn>
+        </div>
 
-          <!-- Rows -->
-          <h3 class="text-subtitle-1 mb-2">{{ t('importExport.rows.title') }}</h3>
-          <v-chip-group v-model="rowsFilter" mandatory selected-class="text-primary" :aria-label="t('importExport.rows.filter')" class="mb-2">
-            <v-chip v-for="choice in filterChoices" :key="choice.value" :value="choice.value" filter variant="outlined">
-              {{ choice.title }}<template v-if="choice.count !== null"> ({{ choice.count }})</template>
+        <p class="mb-2">{{ t('importExport.mapping.intro') }}</p>
+        <v-table density="compact" class="mb-2">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('importExport.mapping.column') }}</th>
+              <th scope="col">{{ t('importExport.mapping.sample') }}</th>
+              <th scope="col">{{ t('importExport.mapping.field') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(header, index) in file.headers" :key="`${index}-${header}`">
+              <th scope="row" class="font-weight-medium">{{ header || '–' }}</th>
+              <td class="text-medium-emphasis sample">{{ sampleOf(index) }}</td>
+              <td class="py-1">
+                <v-select
+                  v-if="header !== ''"
+                  v-model="columns[header]"
+                  :items="fieldChoices"
+                  :aria-label="`${t('importExport.mapping.field')}: ${header}`"
+                  density="compact"
+                  hide-details
+                  class="field-wide"
+                >
+                  <template #append>
+                    <ImportExportHint
+                      v-if="columns[header] && fieldsByName.get(columns[header] ?? '')"
+                      :label="fieldTitle(columns[header] ?? '')"
+                      :text="fieldHelp(fieldsByName.get(columns[header] ?? '')!, t)"
+                    />
+                  </template>
+                </v-select>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <v-alert v-if="mappingError" type="info" variant="tonal" density="compact" class="mb-4">{{ mappingError }}</v-alert>
+
+        <h3 class="text-subtitle-1 mb-2">{{ t('importExport.options.title') }}</h3>
+        <div class="d-flex flex-wrap align-center ga-4">
+          <v-checkbox v-model="options.create" :label="t('importExport.options.create')" hide-details density="compact">
+            <template #append><ImportExportHint :label="t('importExport.options.create')" :text="t('importExport.options.createHelp')" /></template>
+          </v-checkbox>
+          <v-checkbox v-model="options.update" :label="t('importExport.options.update')" hide-details density="compact">
+            <template #append><ImportExportHint :label="t('importExport.options.update')" :text="t('importExport.options.updateHelp')" /></template>
+          </v-checkbox>
+          <v-checkbox v-model="options.backup" :label="t('importExport.options.backup')" hide-details density="compact">
+            <template #append><ImportExportHint :label="t('importExport.options.backup')" :text="t('importExport.options.backupHelp')" /></template>
+          </v-checkbox>
+        </div>
+        <div class="d-flex flex-wrap align-center ga-2 mt-2">
+          <v-select v-model="options.emptyCells" :items="emptyChoices" :label="t('importExport.options.emptyCells')" hide-details class="field">
+            <template #append><ImportExportHint :label="t('importExport.options.emptyCells')" :text="t('importExport.options.emptyCellsHelp')" /></template>
+          </v-select>
+          <v-select v-model="options.decimal" :items="decimalChoices" :label="t('importExport.csv.decimal')" hide-details class="field">
+            <template #append><ImportExportHint :label="t('importExport.csv.decimal')" :text="t('importExport.csv.decimalHelp')" /></template>
+          </v-select>
+        </div>
+
+        <div class="d-flex flex-wrap align-center ga-2 mt-4">
+          <v-text-field v-model="templateName" :label="t('importExport.mapping.templateName')" hide-details density="compact" maxlength="100" class="field" />
+          <v-btn variant="tonal" :disabled="templateName.trim() === '' || mappingError !== null" @click="saveTemplate">
+            {{ templates.some((item) => item.name === templateName.trim()) ? t('importExport.mapping.overwrite', { name: templateName.trim() }) : t('importExport.mapping.saveTemplate') }}
+          </v-btn>
+        </div>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" :disabled="mappingError !== null" :loading="working === 'check'" @click="startCheck">{{ t('importExport.check.start') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+
+    <!-- 3./4. Test run, import, undo -->
+    <v-card v-if="run" class="mb-4">
+      <v-card-title>
+        <h2 class="text-h6">{{ ['checking', 'checked'].includes(run.status) ? t('importExport.check.title') : t('importExport.run.title') }}</h2>
+      </v-card-title>
+      <v-card-subtitle>{{ run.file }} · {{ formatDate(run.createdAt, locale) }} · {{ run.userName }}</v-card-subtitle>
+      <v-card-text>
+        <p v-if="run.status === 'checking' && working === null" class="mb-2">{{ t('importExport.check.intro') }}</p>
+        <p class="mb-2" role="status" aria-live="polite">{{ statusText }}</p>
+        <p v-if="run.background" class="text-body-2 mb-2">{{ t('backgroundRuns.running') }}</p>
+        <BackgroundRunsHint :run="run" />
+        <v-progress-linear :model-value="progress" height="10" rounded color="primary" :aria-label="t('importExport.run.progress')" :indeterminate="working !== null && progress === 0" class="mb-4 mt-2" />
+
+        <div class="d-flex flex-wrap ga-2 mb-4">
+          <template v-if="['checking', 'checked'].includes(run.status)">
+            <v-chip v-for="plan in (['new', 'change', 'unchanged', 'error', 'skip'] as const)" :key="plan" :color="plan === 'error' && run.plans.error > 0 ? 'error' : plan === 'new' || plan === 'change' ? 'primary' : undefined" variant="tonal">
+              {{ t(`importExport.plans.${plan}`) }}: {{ run.plans[plan] }}
             </v-chip>
-          </v-chip-group>
-          <v-table density="compact">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('importExport.rows.line') }}</th>
-                <th scope="col">{{ t('importExport.rows.number') }}</th>
-                <th scope="col">{{ t('importExport.rows.name') }}</th>
-                <th scope="col">{{ t('importExport.rows.result') }}</th>
-                <th scope="col">{{ t('importExport.rows.details') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="rows.length === 0"><td colspan="5">{{ t('importExport.rows.none') }}</td></tr>
-              <tr v-for="row in rows" :key="row.line">
-                <td>{{ row.line }}</td>
-                <td>
-                  {{ row.number ?? '' }}
-                  <v-btn
-                    v-if="row.articleId"
-                    :to="{ name: 'article', params: { id: String(row.articleId) } }"
-                    :icon="mdiOpenInNew"
-                    :aria-label="`${t('importExport.rows.open')}: ${row.number ?? ''}`"
-                    size="x-small"
-                    variant="text"
-                  />
-                </td>
-                <td>{{ row.name ?? '' }}</td>
-                <td><v-chip size="small" :color="rowResult(row).color" variant="tonal">{{ rowResult(row).text }}</v-chip></td>
-                <td class="py-1">
-                  <div v-for="(change, index) in row.changes" :key="`c${index}`">{{ changeText(change) }}</div>
-                  <div v-for="(item, index) in row.errors" :key="`e${index}`" class="text-error">{{ t('importExport.rows.error', { field: fieldTitle(item.field), reason: reasonText(item.code) }) }}</div>
-                  <div v-for="(item, index) in row.warnings" :key="`w${index}`" class="text-warning">
-                    {{ t('importExport.rows.error', { field: fieldTitle(item.field ?? (item.customerGroupKey ? `price.${item.customerGroupKey}` : '')), reason: reasonText(item.code) }) }}
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-          <v-pagination v-if="rowPages > 1" v-model="rowsPage" :length="rowPages" :total-visible="7" density="compact" class="mt-2" />
-        </v-card-text>
-        <v-card-actions class="flex-wrap">
-          <v-btn variant="text" :disabled="working !== null" @click="reset">{{ t('importExport.run.again') }}</v-btn>
-          <v-spacer />
-          <v-btn v-if="run.background" variant="tonal" @click="pause">{{ t('importExport.run.pause') }}</v-btn>
-          <template v-else>
-            <v-btn v-if="run.canCheck" color="primary" variant="tonal" @click="work('check')">{{ t('importExport.run.continue') }}</v-btn>
-            <v-btn v-if="run.status === 'open' && run.canRun" color="primary" variant="tonal" @click="work('step')">{{ t('importExport.run.continue') }}</v-btn>
-            <span v-if="run.canRestore" class="d-inline-flex align-center">
-              <v-btn variant="tonal" @click="run.status === 'restoring' ? work('restore') : (confirmRestore = true)">{{ t('importExport.run.restore') }}</v-btn>
-              <ImportExportHint :label="t('importExport.run.restore')" :text="t('importExport.run.restoreHelp')" />
-            </span>
-            <v-btn v-if="run.status === 'checked' && run.canRun && hasWork(run)" color="primary" variant="flat" @click="confirmImport = true">{{ t('importExport.run.start') }}</v-btn>
           </template>
-        </v-card-actions>
-      </v-card>
+          <template v-else>
+            <v-chip v-for="state in (['created', 'changed', 'unchanged', 'skipped', 'failed', 'restored', 'restoreFailed'] as const)" v-show="run.counts[state] > 0" :key="state" :color="['failed', 'restoreFailed'].includes(state) ? 'error' : undefined" variant="tonal">
+              {{ t(`importExport.states.${state}`) }}: {{ run.counts[state] }}
+            </v-chip>
+          </template>
+        </div>
 
-      <!-- Recent imports -->
-      <v-card>
-        <v-card-title><h2 class="text-h6">{{ t('importExport.runs.title') }}</h2></v-card-title>
-        <v-card-text>
-          <p v-if="runs.length === 0">{{ t('importExport.runs.none') }}</p>
-          <v-table v-else density="compact">
-            <thead>
-              <tr>
-                <th scope="col">{{ t('importExport.runs.date') }}</th>
-                <th scope="col">{{ t('importExport.runs.file') }}</th>
-                <th scope="col">{{ t('importExport.runs.user') }}</th>
-                <th scope="col">{{ t('importExport.runs.status') }}</th>
-                <th scope="col"><span class="d-sr-only">{{ t('importExport.runs.show') }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in runs" :key="item.id">
-                <td>{{ formatDate(item.createdAt, locale) }}</td>
-                <td>{{ item.file }}</td>
-                <td>{{ item.userName }}</td>
-                <td>{{ t(`importExport.runs.statuses.${item.status}`) }}</td>
-                <td class="text-right">
-                  <v-btn size="small" variant="text" :disabled="working !== null" @click="openRun(item)">{{ t('importExport.runs.show') }}</v-btn>
-                  <v-btn size="small" variant="text" color="error" :icon="mdiDelete" :aria-label="`${t('importExport.runs.delete')}: ${item.file}`" :disabled="working !== null" @click="deleteRunId = item.id" />
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-        </v-card-text>
-      </v-card>
-    </template>
+        <v-alert v-if="run.status === 'checked' && !hasWork(run)" type="info" variant="tonal" density="compact" class="mb-4">{{ t('importExport.run.nothing') }}</v-alert>
 
-    <v-dialog v-model="confirmImport" max-width="520">
-      <v-card v-if="run" :title="t('importExport.run.confirmTitle')">
-        <v-card-text>
-          <p class="mb-2">{{ t('importExport.run.confirmText', { new: run.plans.new, change: run.plans.change }) }}</p>
-          <p>{{ run.options.backup === false ? t('importExport.run.confirmNoBackup') : t('importExport.run.confirmBackup') }}</p>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="confirmImport = false">{{ t('importExport.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" @click="runImport">{{ t('importExport.run.start') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+        <!-- Rows -->
+        <h3 class="text-subtitle-1 mb-2">{{ t('importExport.rows.title') }}</h3>
+        <v-chip-group v-model="rowsFilter" mandatory selected-class="text-primary" :aria-label="t('importExport.rows.filter')" class="mb-2">
+          <v-chip v-for="choice in filterChoices" :key="choice.value" :value="choice.value" filter variant="outlined">
+            {{ choice.title }}<template v-if="choice.count !== null"> ({{ choice.count }})</template>
+          </v-chip>
+        </v-chip-group>
+        <v-table density="compact">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('importExport.rows.line') }}</th>
+              <th scope="col">{{ t('importExport.rows.number') }}</th>
+              <th scope="col">{{ t('importExport.rows.name') }}</th>
+              <th scope="col">{{ t('importExport.rows.result') }}</th>
+              <th scope="col">{{ t('importExport.rows.details') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="rows.length === 0"><td colspan="5">{{ t('importExport.rows.none') }}</td></tr>
+            <tr v-for="row in rows" :key="row.line">
+              <td>{{ row.line }}</td>
+              <td>
+                {{ row.number ?? '' }}
+                <v-btn
+                  v-if="row.articleId"
+                  :to="{ name: 'article', params: { id: String(row.articleId) } }"
+                  :icon="mdiOpenInNew"
+                  :aria-label="`${t('importExport.rows.open')}: ${row.number ?? ''}`"
+                  size="x-small"
+                  variant="text"
+                />
+              </td>
+              <td>{{ row.name ?? '' }}</td>
+              <td><v-chip size="small" :color="rowResult(row).color" variant="tonal">{{ rowResult(row).text }}</v-chip></td>
+              <td class="py-1">
+                <div v-for="(change, index) in row.changes" :key="`c${index}`">{{ changeText(change) }}</div>
+                <div v-for="(item, index) in row.errors" :key="`e${index}`" class="text-error">{{ t('importExport.rows.error', { field: fieldTitle(item.field), reason: reasonText(item.code) }) }}</div>
+                <div v-for="(item, index) in row.warnings" :key="`w${index}`" class="text-warning">
+                  {{ t('importExport.rows.error', { field: fieldTitle(item.field ?? (item.customerGroupKey ? `price.${item.customerGroupKey}` : '')), reason: reasonText(item.code) }) }}
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <v-pagination v-if="rowPages > 1" v-model="rowsPage" :length="rowPages" :total-visible="7" density="compact" class="mt-2" />
+      </v-card-text>
+      <v-card-actions class="flex-wrap">
+        <v-btn variant="text" :disabled="working !== null" @click="reset">{{ t('importExport.run.again') }}</v-btn>
+        <v-spacer />
+        <v-btn v-if="run.background" variant="tonal" @click="pause">{{ t('importExport.run.pause') }}</v-btn>
+        <template v-else>
+          <v-btn v-if="run.canCheck" color="primary" variant="tonal" @click="work('check')">{{ t('importExport.run.continue') }}</v-btn>
+          <v-btn v-if="run.status === 'open' && run.canRun" color="primary" variant="tonal" @click="work('step')">{{ t('importExport.run.continue') }}</v-btn>
+          <span v-if="run.canRestore" class="d-inline-flex align-center">
+            <v-btn variant="tonal" @click="run.status === 'restoring' ? work('restore') : (confirmRestore = true)">{{ t('importExport.run.restore') }}</v-btn>
+            <ImportExportHint :label="t('importExport.run.restore')" :text="t('importExport.run.restoreHelp')" />
+          </span>
+          <v-btn v-if="run.status === 'checked' && run.canRun && hasWork(run)" color="primary" variant="flat" @click="confirmImport = true">{{ t('importExport.run.start') }}</v-btn>
+        </template>
+      </v-card-actions>
+    </v-card>
 
-    <v-dialog v-model="confirmRestore" max-width="520">
-      <v-card :title="t('importExport.run.restore')">
-        <v-card-text>
-          <p class="mb-2">{{ t('importExport.run.restoreConfirm') }}</p>
-          <p>{{ t('importExport.run.restoreHelp') }}</p>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="confirmRestore = false">{{ t('importExport.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" @click="restore">{{ t('importExport.run.restore') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <!-- Recent imports -->
+    <v-card>
+      <v-card-title><h2 class="text-h6">{{ t('importExport.runs.title') }}</h2></v-card-title>
+      <v-card-text>
+        <p v-if="runs.length === 0">{{ t('importExport.runs.none') }}</p>
+        <v-table v-else density="compact">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('importExport.runs.date') }}</th>
+              <th scope="col">{{ t('importExport.runs.file') }}</th>
+              <th scope="col">{{ t('importExport.runs.user') }}</th>
+              <th scope="col">{{ t('importExport.runs.status') }}</th>
+              <th scope="col"><span class="d-sr-only">{{ t('importExport.runs.show') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in runs" :key="item.id">
+              <td>{{ formatDate(item.createdAt, locale) }}</td>
+              <td>{{ item.file }}</td>
+              <td>{{ item.userName }}</td>
+              <td>{{ t(`importExport.runs.statuses.${item.status}`) }}</td>
+              <td class="text-right">
+                <v-btn size="small" variant="text" :disabled="working !== null" @click="openRun(item)">{{ t('importExport.runs.show') }}</v-btn>
+                <v-btn size="small" variant="text" color="error" :icon="mdiDelete" :aria-label="`${t('importExport.runs.delete')}: ${item.file}`" :disabled="working !== null" @click="deleteRunId = item.id" />
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-card-text>
+    </v-card>
+  </template>
 
-    <v-dialog :model-value="deleteRunId !== null" max-width="520" @update:model-value="(value: boolean) => { if (!value) deleteRunId = null; }">
-      <v-card :title="t('importExport.runs.delete')">
-        <v-card-text>{{ t('importExport.runs.deleteConfirm') }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="deleteRunId = null">{{ t('importExport.cancel') }}</v-btn>
-          <v-btn color="error" variant="flat" @click="deleteRun">{{ t('importExport.runs.delete') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+  <v-dialog v-model="confirmImport" max-width="520">
+    <v-card v-if="run" :title="t('importExport.run.confirmTitle')">
+      <v-card-text>
+        <p class="mb-2">{{ t('importExport.run.confirmText', { new: run.plans.new, change: run.plans.change }) }}</p>
+        <p>{{ run.options.backup === false ? t('importExport.run.confirmNoBackup') : t('importExport.run.confirmBackup') }}</p>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="confirmImport = false">{{ t('importExport.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" @click="runImport">{{ t('importExport.run.start') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="confirmRestore" max-width="520">
+    <v-card :title="t('importExport.run.restore')">
+      <v-card-text>
+        <p class="mb-2">{{ t('importExport.run.restoreConfirm') }}</p>
+        <p>{{ t('importExport.run.restoreHelp') }}</p>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="confirmRestore = false">{{ t('importExport.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" @click="restore">{{ t('importExport.run.restore') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog :model-value="deleteRunId !== null" max-width="520" @update:model-value="(value: boolean) => { if (!value) deleteRunId = null; }">
+    <v-card :title="t('importExport.runs.delete')">
+      <v-card-text>{{ t('importExport.runs.deleteConfirm') }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn @click="deleteRunId = null">{{ t('importExport.cancel') }}</v-btn>
+        <v-btn color="error" variant="flat" @click="deleteRun">{{ t('importExport.runs.delete') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

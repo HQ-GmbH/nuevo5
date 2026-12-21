@@ -19,7 +19,6 @@ import StreamConditionField from './StreamConditionField.vue';
 import { attributeFormFields, formatAmount, formatDate, formatMonth } from '../customers/customers';
 import { defaultCondition, streamBody, streamState, TYPE_GROUPS, type StreamEdit } from './customerStreams';
 import { changedValues, initialValues } from '../../forms';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
@@ -322,240 +321,238 @@ onMounted(load);
 </script>
 
 <template>
-  <ShellLayout>
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <h1 class="text-h4">{{ heading }}</h1>
-      <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-      <v-spacer />
-      <v-btn variant="text" :to="{ name: 'customer-streams' }">{{ t('streams.back') }}</v-btn>
-      <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('streams.create') : t('streams.save') }}</v-btn>
-    </div>
+  <div class="d-flex align-center flex-wrap ga-2 mb-2">
+    <h1 class="text-h4">{{ heading }}</h1>
+    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
+    <v-spacer />
+    <v-btn variant="text" :to="{ name: 'customer-streams' }">{{ t('streams.back') }}</v-btn>
+    <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('streams.create') : t('streams.save') }}</v-btn>
+  </div>
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-4" />
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
-    <v-row v-if="options && (stream || creating)">
-      <v-col cols="12" lg="8">
-        <v-card :title="t('streams.masterData')" class="mb-4">
-          <v-card-text>
-            <v-row density="compact">
-              <v-col cols="12">
-                <v-text-field v-model="edit.name" :label="t('streams.name')" :error-messages="errorText(errors.name)" />
+  <v-row v-if="options && (stream || creating)">
+    <v-col cols="12" lg="8">
+      <v-card :title="t('streams.masterData')" class="mb-4">
+        <v-card-text>
+          <v-row density="compact">
+            <v-col cols="12">
+              <v-text-field v-model="edit.name" :label="t('streams.name')" :error-messages="errorText(errors.name)" />
+            </v-col>
+            <v-col cols="12">
+              <v-textarea v-model="edit.description" :label="t('streams.description')" auto-grow rows="2" :error-messages="errorText(errors.description)" />
+            </v-col>
+            <v-col cols="12">
+              <v-switch v-model="edit.static" :label="t('streams.staticSwitch')" :hint="t('streams.staticHint')" persistent-hint color="primary" :error-messages="errorText(errors.static)" />
+            </v-col>
+            <template v-if="edit.static">
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.freezeDate" :label="t('streams.freezeDate')" type="date" clearable :hint="t('streams.freezeHint')" persistent-hint :error-messages="errorText(errors.freezeUp)" />
               </v-col>
-              <v-col cols="12">
-                <v-textarea v-model="edit.description" :label="t('streams.description')" auto-grow rows="2" :error-messages="errorText(errors.description)" />
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.freezeTime" :label="t('streams.freezeTime')" type="time" :disabled="edit.freezeDate === ''" />
               </v-col>
-              <v-col cols="12">
-                <v-switch v-model="edit.static" :label="t('streams.staticSwitch')" :hint="t('streams.staticHint')" persistent-hint color="primary" :error-messages="errorText(errors.static)" />
-              </v-col>
-              <template v-if="edit.static">
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.freezeDate" :label="t('streams.freezeDate')" type="date" clearable :hint="t('streams.freezeHint')" persistent-hint :error-messages="errorText(errors.freezeUp)" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.freezeTime" :label="t('streams.freezeTime')" type="time" :disabled="edit.freezeDate === ''" />
-                </v-col>
+            </template>
+          </v-row>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('streams.conditions')" class="mb-4">
+        <v-card-text>
+          <p class="text-body-2 mb-4">{{ edit.static ? t('streams.conditionsStatic') : t('streams.conditionsDynamic') }}</p>
+          <v-alert v-if="stream && stream.unsupportedConditions.length > 0" type="info" variant="tonal" density="compact" class="mb-4">
+            {{ t('streams.unsupported', { conditions: stream.unsupportedConditions.join(', ') }) }}
+          </v-alert>
+          <v-alert v-if="errors.conditions" type="error" variant="tonal" density="compact" class="mb-4">{{ errorText(errors.conditions)[0] }}</v-alert>
+          <StreamConditionField
+            v-for="(condition, index) in edit.conditions"
+            :key="condition.type"
+            :model-value="condition"
+            :parameters="parameters.get(condition.type) ?? {}"
+            :options="options"
+            :errors="conditionErrors(index)"
+            class="mb-3"
+            @update:model-value="edit.conditions[index] = $event"
+            @remove="removeCondition(index)"
+          />
+          <p v-if="edit.conditions.length === 0" class="text-medium-emphasis">{{ t('streams.noConditions') }}</p>
+          <div class="d-flex flex-wrap ga-2 mt-2">
+            <v-menu max-height="420">
+              <template #activator="{ props: activator }">
+                <v-btn v-bind="activator" variant="tonal" :prepend-icon="mdiPlus" :disabled="menuGroups.length === 0">{{ t('streams.addCondition') }}</v-btn>
               </template>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('streams.conditions')" class="mb-4">
-          <v-card-text>
-            <p class="text-body-2 mb-4">{{ edit.static ? t('streams.conditionsStatic') : t('streams.conditionsDynamic') }}</p>
-            <v-alert v-if="stream && stream.unsupportedConditions.length > 0" type="info" variant="tonal" density="compact" class="mb-4">
-              {{ t('streams.unsupported', { conditions: stream.unsupportedConditions.join(', ') }) }}
-            </v-alert>
-            <v-alert v-if="errors.conditions" type="error" variant="tonal" density="compact" class="mb-4">{{ errorText(errors.conditions)[0] }}</v-alert>
-            <StreamConditionField
-              v-for="(condition, index) in edit.conditions"
-              :key="condition.type"
-              :model-value="condition"
-              :parameters="parameters.get(condition.type) ?? {}"
-              :options="options"
-              :errors="conditionErrors(index)"
-              class="mb-3"
-              @update:model-value="edit.conditions[index] = $event"
-              @remove="removeCondition(index)"
-            />
-            <p v-if="edit.conditions.length === 0" class="text-medium-emphasis">{{ t('streams.noConditions') }}</p>
-            <div class="d-flex flex-wrap ga-2 mt-2">
-              <v-menu max-height="420">
-                <template #activator="{ props: activator }">
-                  <v-btn v-bind="activator" variant="tonal" :prepend-icon="mdiPlus" :disabled="menuGroups.length === 0">{{ t('streams.addCondition') }}</v-btn>
+              <v-list density="compact">
+                <template v-for="group in menuGroups" :key="group.key">
+                  <v-list-subheader>{{ t(`streams.group.${group.key}`) }}</v-list-subheader>
+                  <v-list-item v-for="type in group.types" :key="type" :title="typeTitle(type)" @click="addCondition(type)" />
                 </template>
-                <v-list density="compact">
-                  <template v-for="group in menuGroups" :key="group.key">
-                    <v-list-subheader>{{ t(`streams.group.${group.key}`) }}</v-list-subheader>
-                    <v-list-item v-for="type in group.types" :key="type" :title="typeTitle(type)" @click="addCondition(type)" />
-                  </template>
-                </v-list>
-              </v-menu>
-            </div>
-          </v-card-text>
-        </v-card>
+              </v-list>
+            </v-menu>
+          </div>
+        </v-card-text>
+      </v-card>
 
-        <v-card :title="t('streams.preview')" class="mb-4">
-          <v-card-text>
-            <p class="text-body-2 mb-4">{{ t('streams.previewHint') }}</p>
-            <div class="d-flex flex-wrap align-center ga-4 mb-2">
-              <v-select v-model="previewSort" :items="sortItems" :label="t('streams.sortBy')" density="compact" hide-details style="max-width: 280px" />
-              <v-btn variant="tonal" :loading="previewLoading" :disabled="edit.conditions.length === 0" @click="loadPreview(1)">{{ t('streams.showPreview') }}</v-btn>
-            </div>
-            <v-alert v-if="previewError" type="error" variant="tonal" density="compact" class="mb-2">{{ previewError }}</v-alert>
-            <template v-if="preview">
-              <p class="text-body-2 mb-2">{{ t('streams.previewTotal', { count: preview.total }, preview.total) }}</p>
-              <v-table v-if="preview.items.length > 0" density="compact">
-                <thead>
-                  <tr>
-                    <th>{{ t('customers.number') }}</th>
-                    <th>{{ t('streams.customer') }}</th>
-                    <th>{{ t('customers.customerGroup') }}</th>
-                    <th>{{ t('streams.city') }}</th>
-                    <th class="text-end">{{ t('streams.orderCount') }}</th>
-                    <th class="text-end">{{ t('streams.totalAmount') }}</th>
-                    <th>{{ t('streams.lastOrder') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="customer in preview.items" :key="customer.id">
-                    <td><router-link :to="{ name: 'customer', params: { id: String(customer.id) } }">{{ customer.number }}</router-link></td>
-                    <td>{{ customerName(customer) }}</td>
-                    <td>{{ customer.customerGroup ?? '–' }}</td>
-                    <td>{{ [customer.zipcode, customer.city].filter(Boolean).join(' ') || '–' }}</td>
-                    <td class="text-end">{{ customer.orderCount ?? '–' }}</td>
-                    <td class="text-end">{{ customer.totalAmount === null ? '–' : formatAmount(customer.totalAmount, locale) }}</td>
-                    <td>{{ formatDate(customer.lastOrder, locale) }}</td>
-                  </tr>
-                </tbody>
-              </v-table>
-              <v-pagination v-if="pages(preview) > 1" :model-value="previewPage" :length="pages(preview)" :total-visible="7" density="compact" @update:model-value="loadPreview" />
-              <p v-if="preview.items.some((customer) => !customer.indexed)" class="text-caption mt-2">{{ t('streams.notIndexedHint') }}</p>
-            </template>
-          </v-card-text>
-        </v-card>
+      <v-card :title="t('streams.preview')" class="mb-4">
+        <v-card-text>
+          <p class="text-body-2 mb-4">{{ t('streams.previewHint') }}</p>
+          <div class="d-flex flex-wrap align-center ga-4 mb-2">
+            <v-select v-model="previewSort" :items="sortItems" :label="t('streams.sortBy')" density="compact" hide-details style="max-width: 280px" />
+            <v-btn variant="tonal" :loading="previewLoading" :disabled="edit.conditions.length === 0" @click="loadPreview(1)">{{ t('streams.showPreview') }}</v-btn>
+          </div>
+          <v-alert v-if="previewError" type="error" variant="tonal" density="compact" class="mb-2">{{ previewError }}</v-alert>
+          <template v-if="preview">
+            <p class="text-body-2 mb-2">{{ t('streams.previewTotal', { count: preview.total }, preview.total) }}</p>
+            <v-table v-if="preview.items.length > 0" density="compact">
+              <thead>
+                <tr>
+                  <th>{{ t('customers.number') }}</th>
+                  <th>{{ t('streams.customer') }}</th>
+                  <th>{{ t('customers.customerGroup') }}</th>
+                  <th>{{ t('streams.city') }}</th>
+                  <th class="text-end">{{ t('streams.orderCount') }}</th>
+                  <th class="text-end">{{ t('streams.totalAmount') }}</th>
+                  <th>{{ t('streams.lastOrder') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="customer in preview.items" :key="customer.id">
+                  <td><router-link :to="{ name: 'customer', params: { id: String(customer.id) } }">{{ customer.number }}</router-link></td>
+                  <td>{{ customerName(customer) }}</td>
+                  <td>{{ customer.customerGroup ?? '–' }}</td>
+                  <td>{{ [customer.zipcode, customer.city].filter(Boolean).join(' ') || '–' }}</td>
+                  <td class="text-end">{{ customer.orderCount ?? '–' }}</td>
+                  <td class="text-end">{{ customer.totalAmount === null ? '–' : formatAmount(customer.totalAmount, locale) }}</td>
+                  <td>{{ formatDate(customer.lastOrder, locale) }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+            <v-pagination v-if="pages(preview) > 1" :model-value="previewPage" :length="pages(preview)" :total-visible="7" density="compact" @update:model-value="loadPreview" />
+            <p v-if="preview.items.some((customer) => !customer.indexed)" class="text-caption mt-2">{{ t('streams.notIndexedHint') }}</p>
+          </template>
+        </v-card-text>
+      </v-card>
 
-        <v-card v-if="stream" :title="t('streams.assigned')" class="mb-4">
-          <v-card-text>
-            <div class="d-flex flex-wrap align-center ga-4 mb-2">
-              <v-text-field
-                v-model="assignedSearch"
-                :label="t('streams.search')"
-                density="compact"
-                hide-details
-                clearable
-                style="max-width: 320px"
-                @keyup.enter="loadAssigned(1)"
-                @click:clear="assignedSearch = ''; loadAssigned(1)"
-              />
-              <v-spacer />
-              <v-btn v-if="indexable" variant="tonal" :loading="indexing !== null" :disabled="dirty && !creating" @click="index">{{ t('streams.index') }}</v-btn>
-            </div>
-            <p v-if="indexable && dirty" class="text-caption mb-2">{{ t('streams.indexSaveFirst') }}</p>
-            <div v-if="indexing" class="mb-2">
-              <v-progress-linear :model-value="(indexing.done / indexing.total) * 100" color="primary" />
-              <span class="text-caption">{{ t('streams.indexProgress', { done: indexing.done, total: indexing.total }) }}</span>
-            </div>
-            <div v-if="stream.static && !stream.frozen" class="d-flex flex-wrap align-start ga-4 mb-2">
-              <v-text-field
-                v-model="newCustomerId"
-                :label="t('streams.customerId')"
-                type="number"
-                min="1"
-                density="compact"
-                style="max-width: 240px"
-                :error-messages="errors.customerId ? [t(`streams.error.${errors.customerId === 'customer' ? 'customer' : 'type'}`)] : []"
-                @keyup.enter="addCustomer"
-              />
-              <v-btn variant="tonal" :loading="assigning" @click="addCustomer">{{ t('streams.addCustomer') }}</v-btn>
-            </div>
-            <v-progress-linear v-if="assignedLoading" indeterminate />
-            <template v-if="assigned">
-              <p class="text-body-2 mb-2">{{ t('streams.assignedTotal', { count: assigned.total }, assigned.total) }}</p>
-              <v-table v-if="assigned.items.length > 0" density="compact">
-                <thead>
-                  <tr>
-                    <th>{{ t('customers.number') }}</th>
-                    <th>{{ t('streams.customer') }}</th>
-                    <th>{{ t('customers.email') }}</th>
-                    <th class="text-end">{{ t('streams.orderCount') }}</th>
-                    <th class="text-end">{{ t('streams.totalAmount') }}</th>
-                    <th v-if="stream.static && !stream.frozen" />
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="customer in assigned.items" :key="customer.id">
-                    <td><router-link :to="{ name: 'customer', params: { id: String(customer.id) } }">{{ customer.number }}</router-link></td>
-                    <td>{{ customerName(customer) }}</td>
-                    <td>{{ customer.email }}</td>
-                    <td class="text-end">{{ customer.orderCount ?? '–' }}</td>
-                    <td class="text-end">{{ customer.totalAmount === null ? '–' : formatAmount(customer.totalAmount, locale) }}</td>
-                    <td v-if="stream.static && !stream.frozen" class="text-end">
-                      <v-btn :icon="mdiDelete" size="small" variant="text" :aria-label="t('streams.removeCustomer', { number: customer.number })" @click="removeCustomer(customer)" />
-                    </td>
-                  </tr>
-                </tbody>
-              </v-table>
-              <v-pagination v-if="pages(assigned) > 1" :model-value="assignedPage" :length="pages(assigned)" :total-visible="7" density="compact" @update:model-value="loadAssigned" />
-            </template>
-          </v-card-text>
-        </v-card>
+      <v-card v-if="stream" :title="t('streams.assigned')" class="mb-4">
+        <v-card-text>
+          <div class="d-flex flex-wrap align-center ga-4 mb-2">
+            <v-text-field
+              v-model="assignedSearch"
+              :label="t('streams.search')"
+              density="compact"
+              hide-details
+              clearable
+              style="max-width: 320px"
+              @keyup.enter="loadAssigned(1)"
+              @click:clear="assignedSearch = ''; loadAssigned(1)"
+            />
+            <v-spacer />
+            <v-btn v-if="indexable" variant="tonal" :loading="indexing !== null" :disabled="dirty && !creating" @click="index">{{ t('streams.index') }}</v-btn>
+          </div>
+          <p v-if="indexable && dirty" class="text-caption mb-2">{{ t('streams.indexSaveFirst') }}</p>
+          <div v-if="indexing" class="mb-2">
+            <v-progress-linear :model-value="(indexing.done / indexing.total) * 100" color="primary" />
+            <span class="text-caption">{{ t('streams.indexProgress', { done: indexing.done, total: indexing.total }) }}</span>
+          </div>
+          <div v-if="stream.static && !stream.frozen" class="d-flex flex-wrap align-start ga-4 mb-2">
+            <v-text-field
+              v-model="newCustomerId"
+              :label="t('streams.customerId')"
+              type="number"
+              min="1"
+              density="compact"
+              style="max-width: 240px"
+              :error-messages="errors.customerId ? [t(`streams.error.${errors.customerId === 'customer' ? 'customer' : 'type'}`)] : []"
+              @keyup.enter="addCustomer"
+            />
+            <v-btn variant="tonal" :loading="assigning" @click="addCustomer">{{ t('streams.addCustomer') }}</v-btn>
+          </div>
+          <v-progress-linear v-if="assignedLoading" indeterminate />
+          <template v-if="assigned">
+            <p class="text-body-2 mb-2">{{ t('streams.assignedTotal', { count: assigned.total }, assigned.total) }}</p>
+            <v-table v-if="assigned.items.length > 0" density="compact">
+              <thead>
+                <tr>
+                  <th>{{ t('customers.number') }}</th>
+                  <th>{{ t('streams.customer') }}</th>
+                  <th>{{ t('customers.email') }}</th>
+                  <th class="text-end">{{ t('streams.orderCount') }}</th>
+                  <th class="text-end">{{ t('streams.totalAmount') }}</th>
+                  <th v-if="stream.static && !stream.frozen" />
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="customer in assigned.items" :key="customer.id">
+                  <td><router-link :to="{ name: 'customer', params: { id: String(customer.id) } }">{{ customer.number }}</router-link></td>
+                  <td>{{ customerName(customer) }}</td>
+                  <td>{{ customer.email }}</td>
+                  <td class="text-end">{{ customer.orderCount ?? '–' }}</td>
+                  <td class="text-end">{{ customer.totalAmount === null ? '–' : formatAmount(customer.totalAmount, locale) }}</td>
+                  <td v-if="stream.static && !stream.frozen" class="text-end">
+                    <v-btn :icon="mdiDelete" size="small" variant="text" :aria-label="t('streams.removeCustomer', { number: customer.number })" @click="removeCustomer(customer)" />
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+            <v-pagination v-if="pages(assigned) > 1" :model-value="assignedPage" :length="pages(assigned)" :total-visible="7" density="compact" @update:model-value="loadAssigned" />
+          </template>
+        </v-card-text>
+      </v-card>
 
-        <v-card v-if="stream" :title="t('streams.ordersPerMonth')" class="mb-4">
-          <v-card-text>
-            <v-alert v-if="chartError" type="info" variant="tonal" density="compact">{{ chartError }}</v-alert>
-            <template v-else-if="chart && chartData">
-              <v-switch v-model="chartTable" :label="t('orders.asTable')" density="compact" hide-details color="primary" />
-              <SalesChart v-if="!chartTable" :chart="chartData" :table="false" measure="count" />
-              <v-table v-else density="compact">
-                <thead>
-                  <tr>
-                    <th>{{ t('orders.month') }}</th>
-                    <th class="text-end">{{ t('orders.orders') }}</th>
-                    <th class="text-end">{{ t('streams.minAmount') }}</th>
-                    <th class="text-end">{{ t('streams.maxAmount') }}</th>
-                    <th class="text-end">{{ t('streams.averageProductAmount') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="month in chart.months" :key="month.month">
-                    <td>{{ formatMonth(month.month, locale, 'long') }}</td>
-                    <td class="text-end">{{ month.orderCount }}</td>
-                    <td class="text-end">{{ formatAmount(month.minAmount, locale) }}</td>
-                    <td class="text-end">{{ formatAmount(month.maxAmount, locale) }}</td>
-                    <td class="text-end">{{ formatAmount(month.averageProductAmount, locale) }}</td>
-                  </tr>
-                </tbody>
-              </v-table>
-              <p class="text-caption mt-2">{{ t('streams.chartNote') }}</p>
-            </template>
-          </v-card-text>
-        </v-card>
-        <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
-          <v-card-text>
-            <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
-            <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
-              {{ t('customer.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
-            </v-alert>
-          </v-card-text>
-        </v-card>
-      </v-col>
+      <v-card v-if="stream" :title="t('streams.ordersPerMonth')" class="mb-4">
+        <v-card-text>
+          <v-alert v-if="chartError" type="info" variant="tonal" density="compact">{{ chartError }}</v-alert>
+          <template v-else-if="chart && chartData">
+            <v-switch v-model="chartTable" :label="t('orders.asTable')" density="compact" hide-details color="primary" />
+            <SalesChart v-if="!chartTable" :chart="chartData" :table="false" measure="count" />
+            <v-table v-else density="compact">
+              <thead>
+                <tr>
+                  <th>{{ t('orders.month') }}</th>
+                  <th class="text-end">{{ t('orders.orders') }}</th>
+                  <th class="text-end">{{ t('streams.minAmount') }}</th>
+                  <th class="text-end">{{ t('streams.maxAmount') }}</th>
+                  <th class="text-end">{{ t('streams.averageProductAmount') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="month in chart.months" :key="month.month">
+                  <td>{{ formatMonth(month.month, locale, 'long') }}</td>
+                  <td class="text-end">{{ month.orderCount }}</td>
+                  <td class="text-end">{{ formatAmount(month.minAmount, locale) }}</td>
+                  <td class="text-end">{{ formatAmount(month.maxAmount, locale) }}</td>
+                  <td class="text-end">{{ formatAmount(month.averageProductAmount, locale) }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+            <p class="text-caption mt-2">{{ t('streams.chartNote') }}</p>
+          </template>
+        </v-card-text>
+      </v-card>
+      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
+        <v-card-text>
+          <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
+          <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
+            {{ t('customer.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
+          </v-alert>
+        </v-card-text>
+      </v-card>
+    </v-col>
 
-      <v-col v-if="stream" cols="12" lg="4">
-        <v-card :title="t('streams.info')" class="mb-4">
-          <v-card-text>
-            <dl class="info-list">
-              <dt>{{ t('streams.kind') }}</dt>
-              <dd>{{ stream.frozen ? t('streams.frozen') : stream.static ? t('streams.static') : t('streams.dynamic') }}</dd>
-              <dt>{{ t('streams.customerCount') }}</dt><dd>{{ stream.customerCount }}</dd>
-              <dt>{{ t('streams.newsletterCount') }}</dt><dd>{{ stream.newsletterCount }}</dd>
-            </dl>
-          </v-card-text>
-        </v-card>
+    <v-col v-if="stream" cols="12" lg="4">
+      <v-card :title="t('streams.info')" class="mb-4">
+        <v-card-text>
+          <dl class="info-list">
+            <dt>{{ t('streams.kind') }}</dt>
+            <dd>{{ stream.frozen ? t('streams.frozen') : stream.static ? t('streams.static') : t('streams.dynamic') }}</dd>
+            <dt>{{ t('streams.customerCount') }}</dt><dd>{{ stream.customerCount }}</dd>
+            <dt>{{ t('streams.newsletterCount') }}</dt><dd>{{ stream.newsletterCount }}</dd>
+          </dl>
+        </v-card-text>
+      </v-card>
 
-      </v-col>
-    </v-row>
-  </ShellLayout>
+    </v-col>
+  </v-row>
 </template>
 
 <style scoped>

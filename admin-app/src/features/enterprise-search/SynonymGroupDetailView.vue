@@ -23,7 +23,6 @@ import {
   type SynonymGroupInput,
 } from './enterpriseSearch';
 import { fromDateTimeInput, toDateTimeInput } from '../../forms';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 // loaded on demand: the editor (Tiptap/ProseMirror) is only needed for the HTML texts
@@ -132,91 +131,89 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <p class="mb-2"><router-link :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }">{{ t('hqSearch.back') }}</router-link></p>
-    <h1 class="text-h4 mb-4">{{ title }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
+  <p class="mb-2"><router-link :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }">{{ t('hqSearch.back') }}</router-link></p>
+  <h1 class="text-h4 mb-4">{{ title }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
 
-    <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
-    <v-progress-linear v-else-if="!edit" indeterminate />
-    <form v-else @submit.prevent="save">
-      <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
+  <v-progress-linear v-else-if="!edit" indeterminate />
+  <form v-else @submit.prevent="save">
+    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-      <v-card :title="t('hqSearch.synonyms.sectionGeneral')" class="mb-4">
-        <v-card-text>
-          <v-text-field v-model="edit.groupName" :label="`${t('hqSearch.synonyms.groupName')} *`" maxlength="255" :readonly="!canSave" :error-messages="errorText('groupName')" />
-          <v-select v-model="edit.shopId" :items="shopItems" :label="`${t('hqSearch.shop')} *`" :readonly="!canSave" :error-messages="errorText('shopId')" />
-          <v-checkbox v-model="edit.active" :label="t('hqSearch.synonyms.active')" :readonly="!canSave" :error-messages="errorText('active')" />
-          <div class="d-flex flex-wrap ga-4">
-            <v-text-field
-              :model-value="toDateTimeInput(edit.normalSearchValidFrom)"
-              type="datetime-local"
-              step="1"
-              :label="t('hqSearch.synonyms.validFrom')"
-              :readonly="!canSave"
-              :error-messages="errorText('normalSearchValidFrom')"
-              class="date"
-              @update:model-value="setDate('normalSearchValidFrom', $event)"
-            />
-            <v-text-field
-              :model-value="toDateTimeInput(edit.normalSearchValidTo)"
-              type="datetime-local"
-              step="1"
-              :label="t('hqSearch.synonyms.validTo')"
-              :readonly="!canSave"
-              :error-messages="errorText('normalSearchValidTo')"
-              class="date"
-              @update:model-value="setDate('normalSearchValidTo', $event)"
-            />
-          </div>
-          <v-textarea
-            v-model="synonymText"
-            :label="t('hqSearch.synonyms.synonyms')"
-            :hint="`${t('hqSearch.synonyms.synonymsHint')} ${t('hqSearch.reindexNote')}`"
-            persistent-hint
-            rows="8"
-            auto-grow
-            :readonly="!canSave"
-            :error-messages="errorText('synonyms')"
-          />
-        </v-card-text>
-      </v-card>
-
-      <v-card :title="t('hqSearch.synonyms.sectionNormal')" class="mb-4">
-        <v-card-text>
+    <v-card :title="t('hqSearch.synonyms.sectionGeneral')" class="mb-4">
+      <v-card-text>
+        <v-text-field v-model="edit.groupName" :label="`${t('hqSearch.synonyms.groupName')} *`" maxlength="255" :readonly="!canSave" :error-messages="errorText('groupName')" />
+        <v-select v-model="edit.shopId" :items="shopItems" :label="`${t('hqSearch.shop')} *`" :readonly="!canSave" :error-messages="errorText('shopId')" />
+        <v-checkbox v-model="edit.active" :label="t('hqSearch.synonyms.active')" :readonly="!canSave" :error-messages="errorText('active')" />
+        <div class="d-flex flex-wrap ga-4">
           <v-text-field
-            v-model="edit.normalSearchRedirectUrl"
-            :label="t('hqSearch.synonyms.redirectUrl')"
-            :hint="t('hqSearch.synonyms.redirectHint')"
-            persistent-hint
-            maxlength="255"
+            :model-value="toDateTimeInput(edit.normalSearchValidFrom)"
+            type="datetime-local"
+            step="1"
+            :label="t('hqSearch.synonyms.validFrom')"
             :readonly="!canSave"
-            :error-messages="errorText('normalSearchRedirectUrl')"
-            class="mb-2"
+            :error-messages="errorText('normalSearchValidFrom')"
+            class="date"
+            @update:model-value="setDate('normalSearchValidFrom', $event)"
           />
-          <v-select v-model="edit.normalSearchEmotionId" :items="emotionItems" :label="t('hqSearch.synonyms.emotion')" :readonly="!canSave" :error-messages="errorText('normalSearchEmotionId')" />
-          <v-select v-model="edit.normalSearchProductStreamId" :items="streamItems" :label="t('hqSearch.synonyms.productStream')" :readonly="!canSave" :error-messages="errorText('normalSearchProductStreamId')" />
-          <v-text-field v-model="edit.normalSearchBanner" :label="t('hqSearch.synonyms.banner')" maxlength="255" :readonly="!canSave" :error-messages="errorText('normalSearchBanner')" />
-          <v-text-field v-model="edit.normalSearchLink" :label="t('hqSearch.synonyms.link')" maxlength="255" :readonly="!canSave" :error-messages="errorText('normalSearchLink')" />
-          <HtmlEditor v-model="edit.normalSearchHeader" :label="t('hqSearch.synonyms.header')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('normalSearchHeader')" />
-          <HtmlEditor v-model="edit.normalSearchDescription" :label="t('hqSearch.synonyms.description')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('normalSearchDescription')" />
-        </v-card-text>
-      </v-card>
+          <v-text-field
+            :model-value="toDateTimeInput(edit.normalSearchValidTo)"
+            type="datetime-local"
+            step="1"
+            :label="t('hqSearch.synonyms.validTo')"
+            :readonly="!canSave"
+            :error-messages="errorText('normalSearchValidTo')"
+            class="date"
+            @update:model-value="setDate('normalSearchValidTo', $event)"
+          />
+        </div>
+        <v-textarea
+          v-model="synonymText"
+          :label="t('hqSearch.synonyms.synonyms')"
+          :hint="`${t('hqSearch.synonyms.synonymsHint')} ${t('hqSearch.reindexNote')}`"
+          persistent-hint
+          rows="8"
+          auto-grow
+          :readonly="!canSave"
+          :error-messages="errorText('synonyms')"
+        />
+      </v-card-text>
+    </v-card>
 
-      <v-card :title="t('hqSearch.synonyms.sectionAjax')" class="mb-4">
-        <v-card-text>
-          <v-text-field v-model="edit.ajaxSearchBanner" :label="t('hqSearch.synonyms.banner')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchBanner')" />
-          <v-text-field v-model="edit.ajaxSearchLink" :label="t('hqSearch.synonyms.link')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchLink')" />
-          <HtmlEditor v-model="edit.ajaxSearchHeader" :label="t('hqSearch.synonyms.header')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('ajaxSearchHeader')" />
-          <HtmlEditor v-model="edit.ajaxSearchDescription" :label="t('hqSearch.synonyms.description')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('ajaxSearchDescription')" />
-        </v-card-text>
-      </v-card>
+    <v-card :title="t('hqSearch.synonyms.sectionNormal')" class="mb-4">
+      <v-card-text>
+        <v-text-field
+          v-model="edit.normalSearchRedirectUrl"
+          :label="t('hqSearch.synonyms.redirectUrl')"
+          :hint="t('hqSearch.synonyms.redirectHint')"
+          persistent-hint
+          maxlength="255"
+          :readonly="!canSave"
+          :error-messages="errorText('normalSearchRedirectUrl')"
+          class="mb-2"
+        />
+        <v-select v-model="edit.normalSearchEmotionId" :items="emotionItems" :label="t('hqSearch.synonyms.emotion')" :readonly="!canSave" :error-messages="errorText('normalSearchEmotionId')" />
+        <v-select v-model="edit.normalSearchProductStreamId" :items="streamItems" :label="t('hqSearch.synonyms.productStream')" :readonly="!canSave" :error-messages="errorText('normalSearchProductStreamId')" />
+        <v-text-field v-model="edit.normalSearchBanner" :label="t('hqSearch.synonyms.banner')" maxlength="255" :readonly="!canSave" :error-messages="errorText('normalSearchBanner')" />
+        <v-text-field v-model="edit.normalSearchLink" :label="t('hqSearch.synonyms.link')" maxlength="255" :readonly="!canSave" :error-messages="errorText('normalSearchLink')" />
+        <HtmlEditor v-model="edit.normalSearchHeader" :label="t('hqSearch.synonyms.header')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('normalSearchHeader')" />
+        <HtmlEditor v-model="edit.normalSearchDescription" :label="t('hqSearch.synonyms.description')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('normalSearchDescription')" />
+      </v-card-text>
+    </v-card>
 
-      <div class="d-flex ga-2">
-        <v-btn v-if="canSave" type="submit" color="primary" :loading="saving">{{ t('hqSearch.save') }}</v-btn>
-        <v-btn :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }" variant="text">{{ t('hqSearch.cancel') }}</v-btn>
-      </div>
-    </form>
-  </ShellLayout>
+    <v-card :title="t('hqSearch.synonyms.sectionAjax')" class="mb-4">
+      <v-card-text>
+        <v-text-field v-model="edit.ajaxSearchBanner" :label="t('hqSearch.synonyms.banner')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchBanner')" />
+        <v-text-field v-model="edit.ajaxSearchLink" :label="t('hqSearch.synonyms.link')" maxlength="255" :readonly="!canSave" :error-messages="errorText('ajaxSearchLink')" />
+        <HtmlEditor v-model="edit.ajaxSearchHeader" :label="t('hqSearch.synonyms.header')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('ajaxSearchHeader')" />
+        <HtmlEditor v-model="edit.ajaxSearchDescription" :label="t('hqSearch.synonyms.description')" :maxlength="65535" :disabled="!canSave" :error-messages="errorText('ajaxSearchDescription')" />
+      </v-card-text>
+    </v-card>
+
+    <div class="d-flex ga-2">
+      <v-btn v-if="canSave" type="submit" color="primary" :loading="saving">{{ t('hqSearch.save') }}</v-btn>
+      <v-btn :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }" variant="text">{{ t('hqSearch.cancel') }}</v-btn>
+    </div>
+  </form>
 </template>
 
 <style scoped>

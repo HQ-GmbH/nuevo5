@@ -16,7 +16,6 @@ import SettingsTab from './SettingsTab.vue';
 import StatisticsTab from './StatisticsTab.vue';
 import SynonymGroupsTab from './SynonymGroupsTab.vue';
 import { problemKey, SEARCH_API, type SearchOptions } from './enterpriseSearch';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 
@@ -54,25 +53,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('hqSearch.title') }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
-    <p class="mb-4">
-      {{ t('hqSearch.intro') }}
-      <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('hqSearch.classic') }}</router-link>
-    </p>
+  <h1 class="text-h4 mb-2">{{ t('hqSearch.title') }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
+  <p class="mb-4">
+    {{ t('hqSearch.intro') }}
+    <router-link v-if="classicModule" :to="{ name: 'legacy', params: { id: String(classicModule.id) } }">{{ t('hqSearch.classic') }}</router-link>
+  </p>
 
-    <v-alert v-if="error" type="warning" variant="tonal" role="alert">{{ error }}</v-alert>
-    <v-progress-linear v-else-if="!options" indeterminate />
-    <template v-else>
-      <v-tabs :model-value="tab" class="mb-4" show-arrows @update:model-value="selectTab">
-        <v-tab v-for="name in TABS" :key="name" :value="name">{{ t(`hqSearch.tabs.${name}`) }}</v-tab>
-      </v-tabs>
-      <SettingsTab v-if="tab === 'settings'" :options="options" />
-      <SynonymGroupsTab v-else-if="tab === 'synonyms'" :options="options" />
-      <RelevanceTab v-else-if="tab === 'relevance'" :options="options" />
-      <PreviewTab v-else-if="tab === 'preview'" :options="options" />
-      <StatisticsTab v-else-if="tab === 'statistics'" :options="options" />
-      <IndexTab v-else :options="options" />
-    </template>
-  </ShellLayout>
+  <v-alert v-if="error" type="warning" variant="tonal" role="alert">{{ error }}</v-alert>
+  <v-progress-linear v-else-if="!options" indeterminate />
+  <template v-else>
+    <v-tabs :model-value="tab" class="mb-4" show-arrows @update:model-value="selectTab">
+      <v-tab v-for="name in TABS" :key="name" :value="name">{{ t(`hqSearch.tabs.${name}`) }}</v-tab>
+    </v-tabs>
+    <SettingsTab v-if="tab === 'settings'" :options="options" />
+    <SynonymGroupsTab v-else-if="tab === 'synonyms'" :options="options" />
+    <RelevanceTab v-else-if="tab === 'relevance'" :options="options" />
+    <PreviewTab v-else-if="tab === 'preview'" :options="options" />
+    <StatisticsTab v-else-if="tab === 'statistics'" :options="options" />
+    <IndexTab v-else :options="options" />
+  </template>
 </template>

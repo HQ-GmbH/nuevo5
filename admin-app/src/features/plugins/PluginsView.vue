@@ -12,7 +12,6 @@ import type { PluginListItem } from '../../api/types/plugins';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { findMenuItemByController } from '../../legacy';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
 import { useSessionStore } from '../../stores/session';
 
@@ -50,25 +49,23 @@ function openConfig(row: Record<string, unknown>): void {
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader
-      :title="t('plugins.title')"
-      :subtitle="t('plugins.intro')"
-      :classic-to="pluginManagerEntry ? { name: 'legacy', params: { id: String(pluginManagerEntry.id) } } : null"
-      :classic-label="t('plugins.manager')"
-    />
-    <ResourceList resource="/plugins" item-key="name" :columns="columns" :boolean-filters="booleanFilters" clickable @select="openConfig">
-      <template #item.active="{ item }">
-        <v-chip size="small" :color="plugin(item).active ? 'success' : undefined" variant="tonal">
-          {{ !plugin(item).installed ? t('plugins.notInstalled') : plugin(item).active ? t('plugins.active') : t('plugins.inactive') }}
-        </v-chip>
-      </template>
-      <template #item.installedAt="{ item }">{{ formatDateTime(plugin(item).installedAt, locale) }}</template>
-      <template #item.hasConfig="{ item }">
-        <router-link v-if="plugin(item).hasConfig && plugin(item).installed" :to="{ name: 'plugin-config', params: { name: plugin(item).name } }" @click.stop>
-          {{ t('plugins.configure') }}
-        </router-link>
-      </template>
-    </ResourceList>
-  </ShellLayout>
+  <PageHeader
+    :title="t('plugins.title')"
+    :subtitle="t('plugins.intro')"
+    :classic-to="pluginManagerEntry ? { name: 'legacy', params: { id: String(pluginManagerEntry.id) } } : null"
+    :classic-label="t('plugins.manager')"
+  />
+  <ResourceList resource="/plugins" item-key="name" :columns="columns" :boolean-filters="booleanFilters" clickable @select="openConfig">
+    <template #item.active="{ item }">
+      <v-chip size="small" :color="plugin(item).active ? 'success' : undefined" variant="tonal">
+        {{ !plugin(item).installed ? t('plugins.notInstalled') : plugin(item).active ? t('plugins.active') : t('plugins.inactive') }}
+      </v-chip>
+    </template>
+    <template #item.installedAt="{ item }">{{ formatDateTime(plugin(item).installedAt, locale) }}</template>
+    <template #item.hasConfig="{ item }">
+      <router-link v-if="plugin(item).hasConfig && plugin(item).installed" :to="{ name: 'plugin-config', params: { name: plugin(item).name } }" @click.stop>
+        {{ t('plugins.configure') }}
+      </router-link>
+    </template>
+  </ResourceList>
 </template>

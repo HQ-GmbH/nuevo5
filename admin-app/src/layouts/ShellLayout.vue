@@ -3,10 +3,11 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
+// Head, main menu and content area around every page except the sign-in (parent route in router.ts)
 import { mdiAccountCircleOutline, mdiHomeOutline, mdiLogout, mdiOpenInNew, mdiPlusCircleMultipleOutline, mdiTranslate } from '@mdi/js';
-import { computed, inject, onMounted, ref } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import BrandSignet from '../components/BrandSignet.vue';
 import LegalNotice from '../components/LegalNotice.vue';
@@ -16,11 +17,12 @@ import { LOCALES, type Locale } from '../i18n';
 import { buildNavigation } from '../navigation';
 import { useSessionStore } from '../stores/session';
 
-defineProps<{ fluid?: boolean }>();
-
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const route = useRoute();
 const router = useRouter();
+// Whole width instead of a centred column
+const fluid = computed(() => route.meta.fluid === true);
 const config = inject<AdminConfig>('config')!;
 const { smAndDown } = useDisplay();
 
@@ -32,13 +34,18 @@ const menuError = ref(false);
 const navigation = computed(() => buildNavigation(session.menu, (key, values) => t(key, values ?? {}), { admin: session.session?.user.role?.admin === true }));
 const userName = computed(() => session.session?.user.name || session.session?.user.username || '');
 
-onMounted(async () => {
+// With every change of the page, as rights and plugins may have changed in the classic backend in the meantime
+watch(() => route.name, async () => {
+  if (route.meta.public === true) {
+    return;
+  }
   try {
     await session.loadMenu();
+    menuError.value = false;
   } catch {
     menuError.value = true;
   }
-});
+}, { immediate: true });
 
 function setLocale(value: Locale): void {
   locale.value = value;
@@ -115,7 +122,7 @@ async function logout(): Promise<void> {
   </v-navigation-drawer>
   <v-main id="main" tabindex="-1">
     <v-container :fluid="fluid" :class="{ 'pa-0': fluid }">
-      <slot />
+      <router-view />
     </v-container>
   </v-main>
 </template>

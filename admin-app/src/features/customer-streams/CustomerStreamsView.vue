@@ -15,7 +15,6 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatAmount, formatMonth } from '../customers/customers';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 
@@ -146,87 +145,85 @@ onMounted(loadState);
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader
-      :title="t('streams.heading')"
-      :subtitle="t('streams.intro')"
-      preview
-      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-      :classic-label="t('streams.classic')"
-    >
-      <template #actions>
-        <v-btn color="primary" variant="flat" :to="{ name: 'customer-stream-new' }">{{ t('streams.create') }}</v-btn>
-      </template>
-    </PageHeader>
+  <PageHeader
+    :title="t('streams.heading')"
+    :subtitle="t('streams.intro')"
+    preview
+    :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+    :classic-label="t('streams.classic')"
+  >
+    <template #actions>
+      <v-btn color="primary" variant="flat" :to="{ name: 'customer-stream-new' }">{{ t('streams.create') }}</v-btn>
+    </template>
+  </PageHeader>
 
-    <div class="d-flex flex-wrap align-center ga-2 mb-2">
-      <v-btn variant="tonal" :loading="running" @click="analyse">{{ t('streams.analyse') }}</v-btn>
-      <span v-if="state" class="text-body-2 text-medium-emphasis">
-        {{ t('streams.lastAnalysis', { time: state.lastIndexTime ? formatDateTime(state.lastIndexTime, locale) : '–' }) }}
-        <template v-if="state.notIndexedCount > 0"> · {{ t('streams.notAnalysed', state.notIndexedCount) }}</template>
-      </span>
-      <v-spacer />
-      <v-btn variant="text" :aria-expanded="showAmounts" aria-controls="stream-amounts" @click="toggleAmounts">{{ t('streams.amountPerStream') }}</v-btn>
-    </div>
-    <div v-if="progress" class="mb-2" role="status">
-      <div class="text-body-2 mb-1">{{ progress.label }}</div>
-      <v-progress-linear :model-value="(progress.done / progress.total) * 100" color="primary" height="6" rounded />
-    </div>
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <div class="d-flex flex-wrap align-center ga-2 mb-2">
+    <v-btn variant="tonal" :loading="running" @click="analyse">{{ t('streams.analyse') }}</v-btn>
+    <span v-if="state" class="text-body-2 text-medium-emphasis">
+      {{ t('streams.lastAnalysis', { time: state.lastIndexTime ? formatDateTime(state.lastIndexTime, locale) : '–' }) }}
+      <template v-if="state.notIndexedCount > 0"> · {{ t('streams.notAnalysed', state.notIndexedCount) }}</template>
+    </span>
+    <v-spacer />
+    <v-btn variant="text" :aria-expanded="showAmounts" aria-controls="stream-amounts" @click="toggleAmounts">{{ t('streams.amountPerStream') }}</v-btn>
+  </div>
+  <div v-if="progress" class="mb-2" role="status">
+    <div class="text-body-2 mb-1">{{ progress.label }}</div>
+    <v-progress-linear :model-value="(progress.done / progress.total) * 100" color="primary" height="6" rounded />
+  </div>
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-    <v-card v-if="showAmounts" id="stream-amounts" :title="t('streams.amountPerStream')" class="mb-4">
-      <v-card-text>
-        <v-alert v-if="amountsError" type="info" variant="tonal" density="compact">{{ amountsError }}</v-alert>
-        <v-progress-linear v-else-if="!amounts" indeterminate />
-        <div v-else class="amount-table">
-          <v-table density="compact">
-            <thead>
-              <tr>
-                <th>{{ t('orders.month') }}</th>
-                <th v-for="item in amounts.streams" :key="item.id" class="text-end">{{ item.name }}</th>
-                <th class="text-end">{{ t('streams.unassigned') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="month in amounts.months" :key="month.month">
-                <td>{{ formatMonth(month.month, locale, 'long') }}</td>
-                <td v-for="item in amounts.streams" :key="item.id" class="text-end">{{ formatAmount(month.streams[String(item.id)] ?? 0, locale) }}</td>
-                <td class="text-end">{{ formatAmount(month.unassigned, locale) }}</td>
-              </tr>
-            </tbody>
-          </v-table>
-          <p class="text-caption mt-2">{{ t('streams.amountNote') }}</p>
-        </div>
-      </v-card-text>
+  <v-card v-if="showAmounts" id="stream-amounts" :title="t('streams.amountPerStream')" class="mb-4">
+    <v-card-text>
+      <v-alert v-if="amountsError" type="info" variant="tonal" density="compact">{{ amountsError }}</v-alert>
+      <v-progress-linear v-else-if="!amounts" indeterminate />
+      <div v-else class="amount-table">
+        <v-table density="compact">
+          <thead>
+            <tr>
+              <th>{{ t('orders.month') }}</th>
+              <th v-for="item in amounts.streams" :key="item.id" class="text-end">{{ item.name }}</th>
+              <th class="text-end">{{ t('streams.unassigned') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="month in amounts.months" :key="month.month">
+              <td>{{ formatMonth(month.month, locale, 'long') }}</td>
+              <td v-for="item in amounts.streams" :key="item.id" class="text-end">{{ formatAmount(month.streams[String(item.id)] ?? 0, locale) }}</td>
+              <td class="text-end">{{ formatAmount(month.unassigned, locale) }}</td>
+            </tr>
+          </tbody>
+        </v-table>
+        <p class="text-caption mt-2">{{ t('streams.amountNote') }}</p>
+      </div>
+    </v-card-text>
+  </v-card>
+
+  <ResourceList ref="list" resource="/customer-streams" item-key="id" :columns="columns">
+    <template #item.name="{ item }">
+      <router-link :to="{ name: 'customer-stream', params: { id: String(stream(item).id) } }">{{ stream(item).name }}</router-link>
+      <div v-if="stream(item).description" class="text-caption text-medium-emphasis description">{{ stream(item).description }}</div>
+    </template>
+    <template #item.static="{ item }">
+      <v-chip size="small" variant="tonal" :color="stream(item).frozen ? 'info' : undefined">
+        {{ stream(item).frozen ? t('streams.frozen') : stream(item).static ? t('streams.static') : t('streams.dynamic') }}
+      </v-chip>
+    </template>
+    <template #item.freezeUp="{ item }">{{ stream(item).freezeUp ? formatDateTime(stream(item).freezeUp, locale) : '' }}</template>
+    <template #item.id="{ item }">
+      <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="t('streams.delete', { name: stream(item).name })" @click="toDelete = stream(item)" />
+    </template>
+  </ResourceList>
+
+  <v-dialog :model-value="toDelete !== null" max-width="480" @update:model-value="toDelete = null">
+    <v-card :title="t('streams.deleteTitle')">
+      <v-card-text>{{ t('streams.deleteText', { name: toDelete?.name ?? '' }) }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn :disabled="deleting" @click="toDelete = null">{{ t('customers.cancel') }}</v-btn>
+        <v-btn color="error" :loading="deleting" @click="remove">{{ t('customers.delete') }}</v-btn>
+      </v-card-actions>
     </v-card>
-
-    <ResourceList ref="list" resource="/customer-streams" item-key="id" :columns="columns">
-      <template #item.name="{ item }">
-        <router-link :to="{ name: 'customer-stream', params: { id: String(stream(item).id) } }">{{ stream(item).name }}</router-link>
-        <div v-if="stream(item).description" class="text-caption text-medium-emphasis description">{{ stream(item).description }}</div>
-      </template>
-      <template #item.static="{ item }">
-        <v-chip size="small" variant="tonal" :color="stream(item).frozen ? 'info' : undefined">
-          {{ stream(item).frozen ? t('streams.frozen') : stream(item).static ? t('streams.static') : t('streams.dynamic') }}
-        </v-chip>
-      </template>
-      <template #item.freezeUp="{ item }">{{ stream(item).freezeUp ? formatDateTime(stream(item).freezeUp, locale) : '' }}</template>
-      <template #item.id="{ item }">
-        <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="t('streams.delete', { name: stream(item).name })" @click="toDelete = stream(item)" />
-      </template>
-    </ResourceList>
-
-    <v-dialog :model-value="toDelete !== null" max-width="480" @update:model-value="toDelete = null">
-      <v-card :title="t('streams.deleteTitle')">
-        <v-card-text>{{ t('streams.deleteText', { name: toDelete?.name ?? '' }) }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="deleting" @click="toDelete = null">{{ t('customers.cancel') }}</v-btn>
-          <v-btn color="error" :loading="deleting" @click="remove">{{ t('customers.delete') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+  </v-dialog>
 </template>
 
 <style scoped>

@@ -8,7 +8,7 @@ import { MODULES } from '../src/modules';
 import { pageRoutes } from '../src/router';
 import { CLASSIC_MODULES } from './fixtures/classicMenu';
 
-const router = createRouter({ history: createMemoryHistory(), routes: pageRoutes() });
+const router = createRouter({ history: createMemoryHistory(), routes: [pageRoutes()] });
 
 /** Pages (without the layout around them), by name */
 const pages: RouteRecordNormalized[] = router.getRoutes().filter((route) => route.name !== undefined);
@@ -57,6 +57,16 @@ describe('routes of the modules', () => {
     const resolved = router.resolve(address);
     expect(resolved.name).toBe(name);
     expect(resolved.meta.module).toBe(module);
+  });
+
+  it('shows every page inside the common layout, the wide ones without margins', () => {
+    for (const { name, path } of pages) {
+      const { matched } = router.resolve(path.includes(':') ? EXISTING.find((entry) => entry[0] === name)?.[2] ?? '/' : path);
+      expect(matched.length, String(name)).toBeGreaterThan(1);
+    }
+    expect(router.resolve('/articles').meta.fluid).toBe(true);
+    expect(router.resolve('/legacy/22').meta.fluid).toBe(true);
+    expect(router.resolve('/orders').meta.fluid).toBeUndefined();
   });
 
   it('opens the optional addresses without parameter', () => {

@@ -13,7 +13,6 @@ import type { CancelledOrder } from '../../api/types/cancelled-orders';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { convertError } from './cancelledOrders';
 import { useSessionStore } from '../../stores/session';
@@ -83,53 +82,51 @@ async function convert(): Promise<void> {
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader
-      :title="t('cancelledOrders.heading')"
-      :subtitle="t('cancelledOrders.intro')"
-      preview
-      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-      :classic-label="t('cancelledOrders.classic')"
-    />
+  <PageHeader
+    :title="t('cancelledOrders.heading')"
+    :subtitle="t('cancelledOrders.intro')"
+    preview
+    :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+    :classic-label="t('cancelledOrders.classic')"
+  />
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">
-      {{ message.text }}
-      <router-link v-if="message.orderId" :to="{ name: 'order', params: { id: String(message.orderId) } }">{{ t('cancelledOrders.openOrder') }}</router-link>
-    </v-alert>
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">
+    {{ message.text }}
+    <router-link v-if="message.orderId" :to="{ name: 'order', params: { id: String(message.orderId) } }">{{ t('cancelledOrders.openOrder') }}</router-link>
+  </v-alert>
 
-    <ResourceList ref="list" resource="/orders/cancelled" item-key="id" :columns="columns" @select="current = row($event)">
-      <template #item.orderTime="{ item }">{{ formatTime(row(item).orderTime) }}</template>
-      <template #item.lastname="{ item }">{{ customerText(row(item)) }}</template>
-      <template #item.email="{ item }">{{ row(item).customer?.email ?? '' }}</template>
-      <template #item.invoiceAmount="{ item }">{{ formatMoney(row(item).invoiceAmount, row(item).currency, locale) }}</template>
-      <template #item.payment="{ item }">{{ row(item).payment?.name ?? '' }}</template>
-    </ResourceList>
+  <ResourceList ref="list" resource="/orders/cancelled" item-key="id" :columns="columns" @select="current = row($event)">
+    <template #item.orderTime="{ item }">{{ formatTime(row(item).orderTime) }}</template>
+    <template #item.lastname="{ item }">{{ customerText(row(item)) }}</template>
+    <template #item.email="{ item }">{{ row(item).customer?.email ?? '' }}</template>
+    <template #item.invoiceAmount="{ item }">{{ formatMoney(row(item).invoiceAmount, row(item).currency, locale) }}</template>
+    <template #item.payment="{ item }">{{ row(item).payment?.name ?? '' }}</template>
+  </ResourceList>
 
-    <v-card v-if="current" class="mt-4" variant="outlined">
-      <v-card-title class="d-flex flex-wrap align-center ga-2">
-        <h2 class="text-h6">{{ t('cancelledOrders.detailHeading', { time: formatTime(current.orderTime) }) }}</h2>
-        <v-spacer />
-        <v-btn color="primary" variant="tonal" :disabled="current.customer === null" @click="confirmOpen = true">{{ t('cancelledOrders.convert') }}</v-btn>
-      </v-card-title>
+  <v-card v-if="current" class="mt-4" variant="outlined">
+    <v-card-title class="d-flex flex-wrap align-center ga-2">
+      <h2 class="text-h6">{{ t('cancelledOrders.detailHeading', { time: formatTime(current.orderTime) }) }}</h2>
+      <v-spacer />
+      <v-btn color="primary" variant="tonal" :disabled="current.customer === null" @click="confirmOpen = true">{{ t('cancelledOrders.convert') }}</v-btn>
+    </v-card-title>
+    <v-card-text>
+      <p>{{ customerText(current) }}<template v-if="current.customer"> · {{ current.customer.email }}</template></p>
+      <p>{{ formatMoney(current.invoiceAmount, current.currency, locale) }} · {{ t('cancelledOrders.positionCount', { count: current.positions }) }}</p>
+      <router-link v-if="current.customer" :to="{ name: 'customer', params: { id: String(current.customer.id) } }">{{ t('cancelledOrders.openCustomer') }}</router-link>
+    </v-card-text>
+  </v-card>
+
+  <v-dialog v-model="confirmOpen" max-width="520">
+    <v-card :title="t('cancelledOrders.confirmTitle')">
       <v-card-text>
-        <p>{{ customerText(current) }}<template v-if="current.customer"> · {{ current.customer.email }}</template></p>
-        <p>{{ formatMoney(current.invoiceAmount, current.currency, locale) }} · {{ t('cancelledOrders.positionCount', { count: current.positions }) }}</p>
-        <router-link v-if="current.customer" :to="{ name: 'customer', params: { id: String(current.customer.id) } }">{{ t('cancelledOrders.openCustomer') }}</router-link>
+        <p class="mb-2">{{ t('cancelledOrders.confirmText') }}</p>
+        <v-checkbox v-model="refreshInStock" :label="t('cancelledOrders.refreshInStock')" hide-details density="compact" />
       </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn :disabled="converting" @click="confirmOpen = false">{{ t('customers.cancel') }}</v-btn>
+        <v-btn color="primary" :loading="converting" @click="convert">{{ t('cancelledOrders.convert') }}</v-btn>
+      </v-card-actions>
     </v-card>
-
-    <v-dialog v-model="confirmOpen" max-width="520">
-      <v-card :title="t('cancelledOrders.confirmTitle')">
-        <v-card-text>
-          <p class="mb-2">{{ t('cancelledOrders.confirmText') }}</p>
-          <v-checkbox v-model="refreshInStock" :label="t('cancelledOrders.refreshInStock')" hide-details density="compact" />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="converting" @click="confirmOpen = false">{{ t('customers.cancel') }}</v-btn>
-          <v-btn color="primary" :loading="converting" @click="convert">{{ t('cancelledOrders.convert') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+  </v-dialog>
 </template>

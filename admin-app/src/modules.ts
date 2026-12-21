@@ -4,7 +4,10 @@
 // "Neues Modul anlegen"). The router, the menu and the texts read this list, so a new module changes no shared file.
 import type { Component } from 'vue';
 
-/** Page of a module. Pages are always loaded on demand, so they are not part of the initial bundle. */
+/**
+ * Page of a module, shown inside layouts/ShellLayout.vue (head, menu). Pages are always loaded on demand, so they are
+ * not part of the initial bundle.
+ */
 export interface ModuleRoute {
   path: string;
   /** Unique name, used by links, classicPages and extraPages */
@@ -12,6 +15,8 @@ export interface ModuleRoute {
   component: () => Promise<{ default: Component }>;
   /** Passes the parameters of the path to the page as props */
   props?: boolean;
+  /** Uses the whole width, for wide tables */
+  fluid?: boolean;
 }
 
 /** Entry of the classic menu (controller and action of s_core_menu). */

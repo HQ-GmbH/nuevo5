@@ -10,7 +10,6 @@ import { ApiError } from '../../api/client';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { type GpsrArticle, type GpsrStatus, missingKeys } from './gpsr';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const { t } = useI18n();
@@ -46,19 +45,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader :title="t('gpsr.title')" :subtitle="t('gpsr.intro')" />
-    <v-alert v-if="statusError" type="error" variant="tonal" class="mb-4" role="alert">{{ statusError }}</v-alert>
-    <template v-else-if="status">
-      <v-alert v-if="!status.active" type="info" variant="tonal" class="mb-4">{{ t('gpsr.inactive') }}</v-alert>
-      <v-alert v-if="status.articles === 0" type="success" variant="tonal" class="mb-4">{{ t('gpsr.allComplete') }}</v-alert>
-      <v-alert v-else type="warning" variant="tonal" class="mb-4">{{ t('gpsr.summary', { articles: status.articles, manufacturers: status.manufacturers }) }}</v-alert>
+  <PageHeader :title="t('gpsr.title')" :subtitle="t('gpsr.intro')" />
+  <v-alert v-if="statusError" type="error" variant="tonal" class="mb-4" role="alert">{{ statusError }}</v-alert>
+  <template v-else-if="status">
+    <v-alert v-if="!status.active" type="info" variant="tonal" class="mb-4">{{ t('gpsr.inactive') }}</v-alert>
+    <v-alert v-if="status.articles === 0" type="success" variant="tonal" class="mb-4">{{ t('gpsr.allComplete') }}</v-alert>
+    <v-alert v-else type="warning" variant="tonal" class="mb-4">{{ t('gpsr.summary', { articles: status.articles, manufacturers: status.manufacturers }) }}</v-alert>
+  </template>
+  <ResourceList resource="/legal/gpsr/articles" item-key="id" :columns="columns" :boolean-filters="booleanFilters">
+    <template #item.missing="{ item }">
+      <v-chip v-for="key in missingKeys(article(item).missing)" :key="key" size="small" color="warning" variant="tonal" class="mr-1">{{ t(key) }}</v-chip>
     </template>
-    <ResourceList resource="/legal/gpsr/articles" item-key="id" :columns="columns" :boolean-filters="booleanFilters">
-      <template #item.missing="{ item }">
-        <v-chip v-for="key in missingKeys(article(item).missing)" :key="key" size="small" color="warning" variant="tonal" class="mr-1">{{ t(key) }}</v-chip>
-      </template>
-      <template #item.manufacturer="{ item }">{{ article(item).manufacturer ?? t('gpsr.noManufacturer') }}</template>
-    </ResourceList>
-  </ShellLayout>
+    <template #item.manufacturer="{ item }">{{ article(item).manufacturer ?? t('gpsr.noManufacturer') }}</template>
+  </ResourceList>
 </template>

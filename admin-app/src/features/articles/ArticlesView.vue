@@ -57,7 +57,6 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { allOf, countConditions, type ApiGroup } from '../../filterBuilder';
 import { formatDate } from '../customers/customers';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 
@@ -420,251 +419,249 @@ function article(row: Record<string, unknown>): ArticleListItem {
 </script>
 
 <template>
-  <ShellLayout fluid>
-    <div class="pa-4">
-      <PageHeader
-        :title="t('articles.heading')"
-        :subtitle="t('articles.intro')"
-        preview
-        :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-        :classic-label="t('articles.classic')"
-      >
-        <template #actions>
-          <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
-          <v-menu location="bottom end">
-            <template #activator="{ props }">
-              <v-btn v-bind="props" variant="outlined" :append-icon="mdiChevronDown">{{ t('articles.more') }}</v-btn>
-            </template>
-            <v-list density="compact" :aria-label="t('articles.more')">
-              <v-list-item :prepend-icon="mdiFileImportOutline" :title="t('importExport.export.import')" :to="{ name: 'article-import' }" />
-              <v-list-item :prepend-icon="mdiFileExportOutline" :title="t('importExport.export.all')" @click="exportAll" />
-              <template v-if="massEditMenu(options).menu">
-                <v-divider class="my-1" />
-                <v-list-item v-if="massEditMenu(options).edit" :prepend-icon="mdiTableEdit" :title="t('massEdit.editAll')" @click="editAll" />
-                <v-list-item :prepend-icon="mdiHistory" :title="t('articles.runs')" @click="runsOpen = true" />
-              </template>
-            </v-list>
-          </v-menu>
-        </template>
-      </PageHeader>
-
-      <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
-      <v-alert v-if="rowMessage" :type="rowMessage.type" variant="tonal" class="mb-2" closable @click:close="rowMessage = null">{{ rowMessage.text }}</v-alert>
-      <v-alert v-if="rowConflict" type="warning" variant="tonal" class="mb-2">
-        {{ t('rowEdit.conflict') }}
-        <template #append>
-          <div class="d-flex flex-wrap ga-2">
-            <v-btn variant="text" @click="reloadAfterConflict">{{ t('rowEdit.reload') }}</v-btn>
-            <v-btn color="warning" variant="tonal" :loading="rowSaving" @click="saveRow(true)">{{ t('rowEdit.overwrite') }}</v-btn>
-          </div>
-        </template>
-      </v-alert>
-      <div class="d-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
-
-      <ResourceList
-        v-if="attributesLoaded"
-        ref="list"
-        v-model:selected="selected"
-        resource="/articles"
-        item-key="id"
-        :columns="columns"
-        :operator-filters="applied"
-        :extra-query="extraQuery"
-        :editing-key="editing?.row.id"
-        :search-label="t('articles.search')"
-        selectable
-        clickable
-        @select="openArticle"
-      >
-        <template #toolbar>
-          <v-btn
-            :prepend-icon="mdiFilterVariant"
-            :variant="filterCount > 0 ? 'tonal' : 'text'"
-            :color="filterCount > 0 ? 'primary' : undefined"
-            :aria-expanded="showFilters"
-            aria-controls="article-filters"
-            @click="showFilters = !showFilters"
-          >
-            {{ filterCount > 0 ? t('articles.filtersActive', { count: filterCount }) : t('articles.filters') }}
-          </v-btn>
-          <v-btn
-            :prepend-icon="mdiFilterCogOutline"
-            :variant="advancedCount > 0 ? 'tonal' : 'text'"
-            :color="advancedCount > 0 ? 'primary' : undefined"
-            :aria-expanded="showAdvanced"
-            aria-controls="article-advanced-filter"
-            @click="showAdvanced = !showAdvanced"
-          >
-            {{ advancedCount > 0 ? t('massEdit.advancedActive', { count: advancedCount }) : t('massEdit.advanced') }}
-          </v-btn>
-          <v-btn v-if="filterCount > 0" variant="text" size="small" @click="resetFilters">{{ t('articles.resetFilters') }}</v-btn>
-        </template>
-        <template #toolbar-end>
-          <v-switch v-model="filterState.showVariants" :label="t('articles.showVariants')" color="primary" density="compact" hide-details class="flex-grow-0 mr-2" />
-          <v-menu :close-on-content-click="false" location="bottom end">
-            <template #activator="{ props }">
-              <v-btn v-bind="props" :prepend-icon="mdiTableColumn" variant="text">{{ t('articles.columns') }}</v-btn>
-            </template>
-            <v-list density="compact" :aria-label="t('articles.columns')" max-height="60vh">
-              <v-list-item v-for="key in OPTIONAL_COLUMNS" :key="key">
-                <v-checkbox v-model="chosenColumns" :value="key" :label="t(`articles.${key}`)" density="compact" hide-details />
-              </v-list-item>
-              <v-list-subheader>{{ t('rowEdit.attributeColumns') }}</v-list-subheader>
-              <v-list-item v-if="(options.attributeColumns ?? []).length === 0" :subtitle="t('rowEdit.noAttributeColumns')" />
-              <v-list-item v-for="column in options.attributeColumns ?? []" :key="column.name">
-                <v-checkbox
-                  v-model="chosenAttributes"
-                  :value="column.name"
-                  :label="column.label"
-                  :disabled="chosenAttributes.length >= 30 && !chosenAttributes.includes(column.name)"
-                  density="compact"
-                  hide-details
-                />
-              </v-list-item>
-            </v-list>
-          </v-menu>
-        </template>
-        <template #below-toolbar>
-          <v-card v-show="showFilters" id="article-filters" variant="outlined" class="pa-4 mb-4">
-            <div class="filter-grid">
-              <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('articles.supplier')" hide-details clearable />
-              <v-autocomplete
-                v-model:search="categorySearch"
-                :model-value="chosenCategory"
-                :items="categories"
-                :item-title="categoryLabel"
-                item-value="id"
-                return-object
-                no-filter
-                clearable
-                :loading="searchingCategories"
-                :label="t('articles.category')"
-                :no-data-text="(categorySearch ?? '').trim().length < 2 ? t('articles.categorySearch') : t('articles.noCategories')"
-                hide-details
-                @update:model-value="chooseCategory($event as CategoryOption | null)"
-              >
-                <template #item="{ props: itemProps, item }">
-                  <v-list-item v-bind="itemProps" :title="categoryLabel(item)" :subtitle="item.active ? undefined : t('articles.inactive')" />
-                </template>
-              </v-autocomplete>
-              <v-select v-model="filterState.taxId" :items="options.taxes" item-title="name" item-value="id" :label="t('articles.tax')" hide-details clearable />
-              <v-select v-model="filterState.priceGroups" :items="options.customerGroups" item-title="name" item-value="key" :label="t('articles.priceGroups')" multiple chips closable-chips hide-details clearable />
-              <v-text-field v-model="filterState.inStockMax" :label="t('articles.inStockMax')" inputmode="numeric" maxlength="10" hide-details clearable />
-              <v-text-field v-model="filterState.ean" :label="t('articles.ean')" maxlength="255" hide-details clearable />
-              <v-text-field v-model="filterState.supplierNumber" :label="t('articles.supplierNumber')" maxlength="255" hide-details clearable />
-              <v-text-field v-model="filterState.addedFrom" type="date" :label="t('articles.addedFrom')" hide-details />
-              <v-text-field v-model="filterState.addedTo" type="date" :label="t('articles.addedTo')" hide-details />
-              <v-select
-                v-for="key in FLAG_FILTERS"
-                :key="key"
-                :model-value="filterState.flags[key] ?? null"
-                :items="flagChoices"
-                :label="t(`articles.${key}`)"
-                hide-details
-                @update:model-value="filterState.flags = { ...filterState.flags, [key]: $event }"
-              />
-            </div>
-          </v-card>
-
-          <div v-show="showAdvanced" id="article-advanced-filter">
-            <ArticleAdvancedFilter :options="options" @apply="advancedConditions = $event" />
-          </div>
-        </template>
-        <template #bulk>
-          <v-btn v-if="massEditMenu(options).edit" variant="tonal" color="primary" size="small" :prepend-icon="mdiTableEdit" @click="editSelected">{{ t('articles.bulkEdit') }}</v-btn>
-          <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFileExportOutline" @click="exportSelected">{{ t('articles.bulkExport') }}</v-btn>
-          <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('articles.delete') }}</v-btn>
-        </template>
-        <template v-for="field in editableFields" :key="field.key" #[`edit.${field.key}`]>
-          <RowEditCell
-            v-if="editing"
-            :model-value="editing.draft[field.key] ?? ''"
-            @update:model-value="setDraft(field.key, $event)"
-            :field="field"
-            :label="field.key === 'name' ? t('articles.name') : columnTitle(field.key)"
-            :input-id="inputId(field.key)"
-            :error="errorOf(field.key)"
-            :disabled="rowSaving"
-            @save="saveRow()"
-            @cancel="cancelEditing"
-          />
-        </template>
-        <template v-for="column in shownAttributes" :key="column.name" #[`item.${column.name}`]="{ item }">
-          {{ attributeText(rowValue(article(item), column.name), column, t('articles.yes'), t('articles.no'), locale) }}
-        </template>
-        <template #item.name="{ item }">
-          <span class="article-name">
-            <router-link :to="{ name: 'article', params: { id: String(article(item).articleId) } }" class="row-link" @click.stop>{{ displayName(article(item)) }}</router-link>
-            <!-- Hints of the former column "Info" as small symbols with text for screen readers -->
-            <span v-for="hint in infoHints(article(item))" :key="hint" class="article-hint" :class="{ 'article-hint--warn': hint !== 'hasConfigurator' }" :title="t(`articles.${hint}`)">
-              <v-icon :icon="HINT_ICONS[hint]" size="16" />
-              <span class="d-sr-only">{{ t(`articles.${hint}`) }}</span>
-            </span>
-          </span>
-        </template>
-        <template #item.supplier="{ item }">{{ article(item).supplier?.name ?? '' }}</template>
-        <template #item.active="{ item }"><FlagIcon :value="article(item).active" /></template>
-        <template #item.variantActive="{ item }"><FlagIcon :value="article(item).variantActive" /></template>
-        <template #item.price="{ item }">{{ formatPrice(article(item).price, locale) }}</template>
-        <template #item.pseudoPrice="{ item }">{{ article(item).pseudoPrice === null ? '' : formatPrice(article(item).pseudoPrice, locale) }}</template>
-        <template #item.tax="{ item }">{{ article(item).tax?.name ?? '' }}</template>
-        <!-- Colours as in the Ext JS list; the number itself carries the information, not only the colour -->
-        <template #item.inStock="{ item }">
-          <span :class="article(item).inStock > 0 ? 'text-success' : 'text-error font-weight-bold'">{{ article(item).inStock }}</span>
-        </template>
-        <template #item.lastStock="{ item }">{{ article(item).lastStock ? t('articles.yes') : t('articles.no') }}</template>
-        <template #item.highlight="{ item }">{{ article(item).highlight ? t('articles.yes') : t('articles.no') }}</template>
-        <template #item.added="{ item }">{{ formatDate(article(item).added, locale) }}</template>
-        <template #item.releaseDate="{ item }">{{ article(item).releaseDate ? formatDate(article(item).releaseDate, locale) : '' }}</template>
-        <template #item.actions="{ item }">
-          <div class="row-actions">
-          <template v-if="editing?.row.id === article(item).id">
-            <v-btn :icon="mdiCheck" size="small" variant="text" color="primary" :loading="rowSaving" :aria-label="t('rowEdit.save')" :title="t('rowEdit.save')" @click.stop="saveRow()" />
-            <v-btn :icon="mdiClose" size="small" variant="text" :disabled="rowSaving" :aria-label="t('rowEdit.cancel')" :title="t('rowEdit.cancel')" @click.stop="cancelEditing" />
+  <div class="pa-4">
+    <PageHeader
+      :title="t('articles.heading')"
+      :subtitle="t('articles.intro')"
+      preview
+      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+      :classic-label="t('articles.classic')"
+    >
+      <template #actions>
+        <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" :to="{ name: 'article-new' }">{{ t('articles.create') }}</v-btn>
+        <v-menu location="bottom end">
+          <template #activator="{ props }">
+            <v-btn v-bind="props" variant="outlined" :append-icon="mdiChevronDown">{{ t('articles.more') }}</v-btn>
           </template>
-          <v-btn
-            v-else-if="options.canEditRows && editableFields.length > 0"
-            :id="editButtonId(article(item).id)"
-            :icon="mdiPencilBoxOutline"
-            size="small"
-            variant="text"
-            :aria-label="t('rowEdit.editRow', { number: article(item).number })"
-            :title="t('rowEdit.edit')"
-            @click.stop="startEditing(article(item))"
-          />
-          <v-btn
-            v-if="options.editModuleId"
-            :icon="mdiPencil"
-            size="small"
-            variant="text"
-            :aria-label="`${t('articles.edit')}: ${article(item).number}`"
-            :title="t('articles.edit')"
-            :to="{ name: 'legacy', params: { id: String(options.editModuleId) }, query: { record: String(article(item).articleId) } }"
-            @click.stop
-          />
+          <v-list density="compact" :aria-label="t('articles.more')">
+            <v-list-item :prepend-icon="mdiFileImportOutline" :title="t('importExport.export.import')" :to="{ name: 'article-import' }" />
+            <v-list-item :prepend-icon="mdiFileExportOutline" :title="t('importExport.export.all')" @click="exportAll" />
+            <template v-if="massEditMenu(options).menu">
+              <v-divider class="my-1" />
+              <v-list-item v-if="massEditMenu(options).edit" :prepend-icon="mdiTableEdit" :title="t('massEdit.editAll')" @click="editAll" />
+              <v-list-item :prepend-icon="mdiHistory" :title="t('articles.runs')" @click="runsOpen = true" />
+            </template>
+          </v-list>
+        </v-menu>
+      </template>
+    </PageHeader>
+
+    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+    <v-alert v-if="rowMessage" :type="rowMessage.type" variant="tonal" class="mb-2" closable @click:close="rowMessage = null">{{ rowMessage.text }}</v-alert>
+    <v-alert v-if="rowConflict" type="warning" variant="tonal" class="mb-2">
+      {{ t('rowEdit.conflict') }}
+      <template #append>
+        <div class="d-flex flex-wrap ga-2">
+          <v-btn variant="text" @click="reloadAfterConflict">{{ t('rowEdit.reload') }}</v-btn>
+          <v-btn color="warning" variant="tonal" :loading="rowSaving" @click="saveRow(true)">{{ t('rowEdit.overwrite') }}</v-btn>
+        </div>
+      </template>
+    </v-alert>
+    <div class="d-sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+
+    <ResourceList
+      v-if="attributesLoaded"
+      ref="list"
+      v-model:selected="selected"
+      resource="/articles"
+      item-key="id"
+      :columns="columns"
+      :operator-filters="applied"
+      :extra-query="extraQuery"
+      :editing-key="editing?.row.id"
+      :search-label="t('articles.search')"
+      selectable
+      clickable
+      @select="openArticle"
+    >
+      <template #toolbar>
+        <v-btn
+          :prepend-icon="mdiFilterVariant"
+          :variant="filterCount > 0 ? 'tonal' : 'text'"
+          :color="filterCount > 0 ? 'primary' : undefined"
+          :aria-expanded="showFilters"
+          aria-controls="article-filters"
+          @click="showFilters = !showFilters"
+        >
+          {{ filterCount > 0 ? t('articles.filtersActive', { count: filterCount }) : t('articles.filters') }}
+        </v-btn>
+        <v-btn
+          :prepend-icon="mdiFilterCogOutline"
+          :variant="advancedCount > 0 ? 'tonal' : 'text'"
+          :color="advancedCount > 0 ? 'primary' : undefined"
+          :aria-expanded="showAdvanced"
+          aria-controls="article-advanced-filter"
+          @click="showAdvanced = !showAdvanced"
+        >
+          {{ advancedCount > 0 ? t('massEdit.advancedActive', { count: advancedCount }) : t('massEdit.advanced') }}
+        </v-btn>
+        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="resetFilters">{{ t('articles.resetFilters') }}</v-btn>
+      </template>
+      <template #toolbar-end>
+        <v-switch v-model="filterState.showVariants" :label="t('articles.showVariants')" color="primary" density="compact" hide-details class="flex-grow-0 mr-2" />
+        <v-menu :close-on-content-click="false" location="bottom end">
+          <template #activator="{ props }">
+            <v-btn v-bind="props" :prepend-icon="mdiTableColumn" variant="text">{{ t('articles.columns') }}</v-btn>
+          </template>
+          <v-list density="compact" :aria-label="t('articles.columns')" max-height="60vh">
+            <v-list-item v-for="key in OPTIONAL_COLUMNS" :key="key">
+              <v-checkbox v-model="chosenColumns" :value="key" :label="t(`articles.${key}`)" density="compact" hide-details />
+            </v-list-item>
+            <v-list-subheader>{{ t('rowEdit.attributeColumns') }}</v-list-subheader>
+            <v-list-item v-if="(options.attributeColumns ?? []).length === 0" :subtitle="t('rowEdit.noAttributeColumns')" />
+            <v-list-item v-for="column in options.attributeColumns ?? []" :key="column.name">
+              <v-checkbox
+                v-model="chosenAttributes"
+                :value="column.name"
+                :label="column.label"
+                :disabled="chosenAttributes.length >= 30 && !chosenAttributes.includes(column.name)"
+                density="compact"
+                hide-details
+              />
+            </v-list-item>
+          </v-list>
+        </v-menu>
+      </template>
+      <template #below-toolbar>
+        <v-card v-show="showFilters" id="article-filters" variant="outlined" class="pa-4 mb-4">
+          <div class="filter-grid">
+            <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('articles.supplier')" hide-details clearable />
+            <v-autocomplete
+              v-model:search="categorySearch"
+              :model-value="chosenCategory"
+              :items="categories"
+              :item-title="categoryLabel"
+              item-value="id"
+              return-object
+              no-filter
+              clearable
+              :loading="searchingCategories"
+              :label="t('articles.category')"
+              :no-data-text="(categorySearch ?? '').trim().length < 2 ? t('articles.categorySearch') : t('articles.noCategories')"
+              hide-details
+              @update:model-value="chooseCategory($event as CategoryOption | null)"
+            >
+              <template #item="{ props: itemProps, item }">
+                <v-list-item v-bind="itemProps" :title="categoryLabel(item)" :subtitle="item.active ? undefined : t('articles.inactive')" />
+              </template>
+            </v-autocomplete>
+            <v-select v-model="filterState.taxId" :items="options.taxes" item-title="name" item-value="id" :label="t('articles.tax')" hide-details clearable />
+            <v-select v-model="filterState.priceGroups" :items="options.customerGroups" item-title="name" item-value="key" :label="t('articles.priceGroups')" multiple chips closable-chips hide-details clearable />
+            <v-text-field v-model="filterState.inStockMax" :label="t('articles.inStockMax')" inputmode="numeric" maxlength="10" hide-details clearable />
+            <v-text-field v-model="filterState.ean" :label="t('articles.ean')" maxlength="255" hide-details clearable />
+            <v-text-field v-model="filterState.supplierNumber" :label="t('articles.supplierNumber')" maxlength="255" hide-details clearable />
+            <v-text-field v-model="filterState.addedFrom" type="date" :label="t('articles.addedFrom')" hide-details />
+            <v-text-field v-model="filterState.addedTo" type="date" :label="t('articles.addedTo')" hide-details />
+            <v-select
+              v-for="key in FLAG_FILTERS"
+              :key="key"
+              :model-value="filterState.flags[key] ?? null"
+              :items="flagChoices"
+              :label="t(`articles.${key}`)"
+              hide-details
+              @update:model-value="filterState.flags = { ...filterState.flags, [key]: $event }"
+            />
           </div>
+        </v-card>
+
+        <div v-show="showAdvanced" id="article-advanced-filter">
+          <ArticleAdvancedFilter :options="options" @apply="advancedConditions = $event" />
+        </div>
+      </template>
+      <template #bulk>
+        <v-btn v-if="massEditMenu(options).edit" variant="tonal" color="primary" size="small" :prepend-icon="mdiTableEdit" @click="editSelected">{{ t('articles.bulkEdit') }}</v-btn>
+        <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFileExportOutline" @click="exportSelected">{{ t('articles.bulkExport') }}</v-btn>
+        <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('articles.delete') }}</v-btn>
+      </template>
+      <template v-for="field in editableFields" :key="field.key" #[`edit.${field.key}`]>
+        <RowEditCell
+          v-if="editing"
+          :model-value="editing.draft[field.key] ?? ''"
+          @update:model-value="setDraft(field.key, $event)"
+          :field="field"
+          :label="field.key === 'name' ? t('articles.name') : columnTitle(field.key)"
+          :input-id="inputId(field.key)"
+          :error="errorOf(field.key)"
+          :disabled="rowSaving"
+          @save="saveRow()"
+          @cancel="cancelEditing"
+        />
+      </template>
+      <template v-for="column in shownAttributes" :key="column.name" #[`item.${column.name}`]="{ item }">
+        {{ attributeText(rowValue(article(item), column.name), column, t('articles.yes'), t('articles.no'), locale) }}
+      </template>
+      <template #item.name="{ item }">
+        <span class="article-name">
+          <router-link :to="{ name: 'article', params: { id: String(article(item).articleId) } }" class="row-link" @click.stop>{{ displayName(article(item)) }}</router-link>
+          <!-- Hints of the former column "Info" as small symbols with text for screen readers -->
+          <span v-for="hint in infoHints(article(item))" :key="hint" class="article-hint" :class="{ 'article-hint--warn': hint !== 'hasConfigurator' }" :title="t(`articles.${hint}`)">
+            <v-icon :icon="HINT_ICONS[hint]" size="16" />
+            <span class="d-sr-only">{{ t(`articles.${hint}`) }}</span>
+          </span>
+        </span>
+      </template>
+      <template #item.supplier="{ item }">{{ article(item).supplier?.name ?? '' }}</template>
+      <template #item.active="{ item }"><FlagIcon :value="article(item).active" /></template>
+      <template #item.variantActive="{ item }"><FlagIcon :value="article(item).variantActive" /></template>
+      <template #item.price="{ item }">{{ formatPrice(article(item).price, locale) }}</template>
+      <template #item.pseudoPrice="{ item }">{{ article(item).pseudoPrice === null ? '' : formatPrice(article(item).pseudoPrice, locale) }}</template>
+      <template #item.tax="{ item }">{{ article(item).tax?.name ?? '' }}</template>
+      <!-- Colours as in the Ext JS list; the number itself carries the information, not only the colour -->
+      <template #item.inStock="{ item }">
+        <span :class="article(item).inStock > 0 ? 'text-success' : 'text-error font-weight-bold'">{{ article(item).inStock }}</span>
+      </template>
+      <template #item.lastStock="{ item }">{{ article(item).lastStock ? t('articles.yes') : t('articles.no') }}</template>
+      <template #item.highlight="{ item }">{{ article(item).highlight ? t('articles.yes') : t('articles.no') }}</template>
+      <template #item.added="{ item }">{{ formatDate(article(item).added, locale) }}</template>
+      <template #item.releaseDate="{ item }">{{ article(item).releaseDate ? formatDate(article(item).releaseDate, locale) : '' }}</template>
+      <template #item.actions="{ item }">
+        <div class="row-actions">
+        <template v-if="editing?.row.id === article(item).id">
+          <v-btn :icon="mdiCheck" size="small" variant="text" color="primary" :loading="rowSaving" :aria-label="t('rowEdit.save')" :title="t('rowEdit.save')" @click.stop="saveRow()" />
+          <v-btn :icon="mdiClose" size="small" variant="text" :disabled="rowSaving" :aria-label="t('rowEdit.cancel')" :title="t('rowEdit.cancel')" @click.stop="cancelEditing" />
         </template>
-      </ResourceList>
-    </div>
+        <v-btn
+          v-else-if="options.canEditRows && editableFields.length > 0"
+          :id="editButtonId(article(item).id)"
+          :icon="mdiPencilBoxOutline"
+          size="small"
+          variant="text"
+          :aria-label="t('rowEdit.editRow', { number: article(item).number })"
+          :title="t('rowEdit.edit')"
+          @click.stop="startEditing(article(item))"
+        />
+        <v-btn
+          v-if="options.editModuleId"
+          :icon="mdiPencil"
+          size="small"
+          variant="text"
+          :aria-label="`${t('articles.edit')}: ${article(item).number}`"
+          :title="t('articles.edit')"
+          :to="{ name: 'legacy', params: { id: String(options.editModuleId) }, query: { record: String(article(item).articleId) } }"
+          @click.stop
+        />
+        </div>
+      </template>
+    </ResourceList>
+  </div>
 
-    <MassEditDialog v-model="massOpen" :source="massSource" :source-label="massLabel" :options="options" :resume="resumeRun" @changed="list?.reload()" />
-    <MassEditRunsDialog v-model="runsOpen" @resume="resume" />
-    <ArticleExportDialog v-model="exportOpen" :source="exportSource" :source-label="exportLabel" />
+  <MassEditDialog v-model="massOpen" :source="massSource" :source-label="massLabel" :options="options" :resume="resumeRun" @changed="list?.reload()" />
+  <MassEditRunsDialog v-model="runsOpen" @resume="resume" />
+  <ArticleExportDialog v-model="exportOpen" :source="exportSource" :source-label="exportLabel" />
 
-    <v-dialog v-model="confirmDelete" max-width="520">
-      <v-card :title="t('articles.confirmTitle')">
-        <v-card-text>
-          <p class="mb-2">{{ t('articles.confirmText', confirmCount) }}</p>
-          <p>{{ t('articles.confirmMain') }}</p>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('articles.cancel') }}</v-btn>
-          <v-btn color="error" :loading="deleting" @click="deleteSelected">{{ t('articles.delete') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+  <v-dialog v-model="confirmDelete" max-width="520">
+    <v-card :title="t('articles.confirmTitle')">
+      <v-card-text>
+        <p class="mb-2">{{ t('articles.confirmText', confirmCount) }}</p>
+        <p>{{ t('articles.confirmMain') }}</p>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('articles.cancel') }}</v-btn>
+        <v-btn color="error" :loading="deleting" @click="deleteSelected">{{ t('articles.delete') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

@@ -18,7 +18,6 @@ import OrderStatusDialog from './OrderStatusDialog.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { activeFilterCount, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
 import { useSessionStore } from '../../stores/session';
@@ -142,166 +141,164 @@ function formatTime(value: string | null): string {
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader
-      :title="t('orderList.heading')"
-      :subtitle="t('orderList.intro')"
-      preview
-      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-      :classic-label="t('orderList.classic')"
-    >
-      <template #actions>
-        <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
-      </template>
-    </PageHeader>
+  <PageHeader
+    :title="t('orderList.heading')"
+    :subtitle="t('orderList.intro')"
+    preview
+    :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+    :classic-label="t('orderList.classic')"
+  >
+    <template #actions>
+      <v-btn variant="outlined" :to="{ name: 'cancelled-orders' }">{{ t('cancelledOrders.nav') }}</v-btn>
+    </template>
+  </PageHeader>
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-    <ResourceList
-      ref="list"
-      v-model:selected="selected"
-      resource="/orders"
-      item-key="id"
-      selectable
-      :columns="columns"
-      :operator-filters="applied"
-      :search-label="t('orderList.search')"
-      clickable
-      @select="choose(order($event))"
-    >
-      <template #toolbar>
-        <v-btn
-          :prepend-icon="mdiFilterVariant"
-          :variant="filterCount > 0 ? 'tonal' : 'text'"
-          :color="filterCount > 0 ? 'primary' : undefined"
-          :aria-expanded="showFilters"
-          aria-controls="order-filters"
-          @click="showFilters = !showFilters"
-        >
-          {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
-        </v-btn>
-        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
-      </template>
-      <template #below-toolbar>
-        <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
-          <div class="filter-grid">
-            <v-text-field v-model="filterState.from" type="date" :label="t('orderList.from')" hide-details />
-            <v-text-field v-model="filterState.to" type="date" :label="t('orderList.to')" hide-details />
-            <v-select v-model="filterState.orderStatusId" :items="options.orderStates" item-title="name" item-value="id" :label="t('orders.orderStatus')" hide-details clearable />
-            <v-select v-model="filterState.paymentStatusId" :items="options.paymentStates" item-title="name" item-value="id" :label="t('orders.paymentStatus')" hide-details clearable />
-            <v-select v-model="filterState.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" hide-details clearable />
-            <v-select v-model="filterState.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" hide-details clearable />
-            <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('orderList.shop')" hide-details clearable />
-            <v-select v-model="filterState.customerGroupKey" :items="options.customerGroups" item-title="name" item-value="key" :label="t('customers.customerGroup')" hide-details clearable />
-            <v-autocomplete v-model="filterState.billingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.billingCountry')" hide-details clearable />
-            <v-autocomplete v-model="filterState.shippingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.shippingCountry')" hide-details clearable />
-            <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
-            <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
-            <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
-          </div>
-        </v-card>
-      </template>
-      <template #bulk>
-        <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFormatListChecks" @click="batchOpen = true">{{ t('orderList.batch') }}</v-btn>
-      </template>
-      <template #item.orderTime="{ item }">{{ formatTime(order(item).orderTime) }}</template>
-      <template #item.number="{ item }">
-        <router-link :to="{ name: 'order', params: { id: String(order(item).id) } }" class="row-link" @click.stop>{{ order(item).number }}</router-link>
-      </template>
-      <template #item.lastname="{ item }">
-        <span>{{ customerName(order(item).customer) }}</span>
-        <span v-if="order(item).customer.company && order(item).customer.lastname" class="d-block text-caption text-medium-emphasis">{{ order(item).customer.company }}</span>
-      </template>
-      <template #item.invoiceAmount="{ item }">{{ formatMoney(order(item).invoiceAmount, order(item).currency, locale) }}</template>
-      <template #item.payment="{ item }">{{ order(item).payment?.name ?? '' }}</template>
-      <template #item.dispatch="{ item }">{{ order(item).dispatch?.name ?? '' }}</template>
-      <template #item.shop="{ item }">{{ order(item).shop?.name ?? '' }}</template>
-      <template #item.orderStatusId="{ item }">{{ order(item).orderStatus.name }}</template>
-      <template #item.paymentStatusId="{ item }">{{ order(item).paymentStatus.name }}</template>
-    </ResourceList>
-    <p class="text-caption text-medium-emphasis mt-1">{{ t('orderList.hint') }}</p>
-
-    <v-card v-if="current" class="mt-4" variant="outlined">
-      <v-card-title class="d-flex flex-wrap align-center ga-2">
-        <h2 class="text-h6">{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
-        <v-spacer />
-        <v-btn color="primary" variant="tonal" :to="{ name: 'order', params: { id: String(current.id) } }">{{ t('orderList.openDetail') }}</v-btn>
-        <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="options.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
-        <v-btn
-          v-if="classicModule"
-          :prepend-icon="mdiOpenInApp"
-          variant="tonal"
-          :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(current.id) } }"
-        >
-          {{ t('orderList.openClassic') }}
-        </v-btn>
-        <v-btn color="error" variant="tonal" @click="confirmNumber = current.number; confirmDelete = true">{{ t('orderList.delete') }}</v-btn>
-      </v-card-title>
-      <v-card-text>
-        <dl class="facts mb-4">
-          <dt>{{ t('orderList.customer') }}</dt>
-          <dd>
-            <router-link v-if="!current.customer.deleted" :to="{ name: 'customer', params: { id: String(current.customer.id) } }">{{ customerName(current.customer) }}</router-link>
-            <template v-else>{{ customerName(current.customer) }} ({{ t('orderList.customerDeleted') }})</template>
-            <template v-if="current.customer.number"> · {{ current.customer.number }}</template>
-          </dd>
-          <template v-if="current.customer.email">
-            <dt>{{ t('orderList.email') }}</dt>
-            <dd><a :href="`mailto:${current.customer.email}`">{{ current.customer.email }}</a></dd>
-          </template>
-          <template v-if="current.transactionId">
-            <dt>{{ t('orderList.transactionId') }}</dt>
-            <dd>{{ current.transactionId }}</dd>
-          </template>
-          <dt>{{ t('orders.orderTime') }}</dt>
-          <dd>{{ formatTime(current.orderTime) }}</dd>
-          <template v-if="current.customerComment">
-            <dt>{{ t('orderList.customerComment') }}</dt>
-            <dd class="comment">{{ current.customerComment }}</dd>
-          </template>
-          <template v-if="current.comment">
-            <dt>{{ t('orderList.comment') }}</dt>
-            <dd class="comment">{{ current.comment }}</dd>
-          </template>
-          <template v-if="current.internalComment">
-            <dt>{{ t('orderList.internalComment') }}</dt>
-            <dd class="comment">{{ current.internalComment }}</dd>
-          </template>
-        </dl>
-
-        <OrderItems :order-id="current.id" :currency="current.currency" />
-      </v-card-text>
-    </v-card>
-
-    <OrderStatusDialog
-      v-if="current"
-      v-model="statusOpen"
-      :order="current"
-      :order-states="options.orderStates"
-      :payment-states="options.paymentStates"
-      @updated="statusUpdated"
-      @mail-sent="mailSent"
-    />
-
-    <OrderBatchDialog
-      v-model="batchOpen"
-      :order-ids="selectedIds"
-      :order-states="options.orderStates"
-      :payment-states="options.paymentStates"
-      @finished="batchRan = true"
-    />
-
-    <v-dialog v-model="confirmDelete" max-width="520">
-      <v-card :title="t('orderList.confirmTitle')">
-        <v-card-text>{{ t('orderList.confirmText', { number: confirmNumber }) }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('customers.cancel') }}</v-btn>
-          <v-btn color="error" :loading="deleting" @click="deleteCurrent">{{ t('customers.delete') }}</v-btn>
-        </v-card-actions>
+  <ResourceList
+    ref="list"
+    v-model:selected="selected"
+    resource="/orders"
+    item-key="id"
+    selectable
+    :columns="columns"
+    :operator-filters="applied"
+    :search-label="t('orderList.search')"
+    clickable
+    @select="choose(order($event))"
+  >
+    <template #toolbar>
+      <v-btn
+        :prepend-icon="mdiFilterVariant"
+        :variant="filterCount > 0 ? 'tonal' : 'text'"
+        :color="filterCount > 0 ? 'primary' : undefined"
+        :aria-expanded="showFilters"
+        aria-controls="order-filters"
+        @click="showFilters = !showFilters"
+      >
+        {{ filterCount > 0 ? t('orderList.filtersActive', { count: filterCount }) : t('customers.filters') }}
+      </v-btn>
+      <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyOrderFilters()">{{ t('customers.resetFilters') }}</v-btn>
+    </template>
+    <template #below-toolbar>
+      <v-card v-show="showFilters" id="order-filters" variant="outlined" class="pa-4 mb-4">
+        <div class="filter-grid">
+          <v-text-field v-model="filterState.from" type="date" :label="t('orderList.from')" hide-details />
+          <v-text-field v-model="filterState.to" type="date" :label="t('orderList.to')" hide-details />
+          <v-select v-model="filterState.orderStatusId" :items="options.orderStates" item-title="name" item-value="id" :label="t('orders.orderStatus')" hide-details clearable />
+          <v-select v-model="filterState.paymentStatusId" :items="options.paymentStates" item-title="name" item-value="id" :label="t('orders.paymentStatus')" hide-details clearable />
+          <v-select v-model="filterState.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" hide-details clearable />
+          <v-select v-model="filterState.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" hide-details clearable />
+          <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('orderList.shop')" hide-details clearable />
+          <v-select v-model="filterState.customerGroupKey" :items="options.customerGroups" item-title="name" item-value="key" :label="t('customers.customerGroup')" hide-details clearable />
+          <v-autocomplete v-model="filterState.billingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.billingCountry')" hide-details clearable />
+          <v-autocomplete v-model="filterState.shippingCountryId" :items="options.countries" item-title="name" item-value="id" :label="t('orderList.shippingCountry')" hide-details clearable />
+          <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
+          <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
+          <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
+        </div>
       </v-card>
-    </v-dialog>
-  </ShellLayout>
+    </template>
+    <template #bulk>
+      <v-btn variant="tonal" color="primary" size="small" :prepend-icon="mdiFormatListChecks" @click="batchOpen = true">{{ t('orderList.batch') }}</v-btn>
+    </template>
+    <template #item.orderTime="{ item }">{{ formatTime(order(item).orderTime) }}</template>
+    <template #item.number="{ item }">
+      <router-link :to="{ name: 'order', params: { id: String(order(item).id) } }" class="row-link" @click.stop>{{ order(item).number }}</router-link>
+    </template>
+    <template #item.lastname="{ item }">
+      <span>{{ customerName(order(item).customer) }}</span>
+      <span v-if="order(item).customer.company && order(item).customer.lastname" class="d-block text-caption text-medium-emphasis">{{ order(item).customer.company }}</span>
+    </template>
+    <template #item.invoiceAmount="{ item }">{{ formatMoney(order(item).invoiceAmount, order(item).currency, locale) }}</template>
+    <template #item.payment="{ item }">{{ order(item).payment?.name ?? '' }}</template>
+    <template #item.dispatch="{ item }">{{ order(item).dispatch?.name ?? '' }}</template>
+    <template #item.shop="{ item }">{{ order(item).shop?.name ?? '' }}</template>
+    <template #item.orderStatusId="{ item }">{{ order(item).orderStatus.name }}</template>
+    <template #item.paymentStatusId="{ item }">{{ order(item).paymentStatus.name }}</template>
+  </ResourceList>
+  <p class="text-caption text-medium-emphasis mt-1">{{ t('orderList.hint') }}</p>
+
+  <v-card v-if="current" class="mt-4" variant="outlined">
+    <v-card-title class="d-flex flex-wrap align-center ga-2">
+      <h2 class="text-h6">{{ t('orderList.detailHeading', { number: current.number }) }}</h2>
+      <v-spacer />
+      <v-btn color="primary" variant="tonal" :to="{ name: 'order', params: { id: String(current.id) } }">{{ t('orderList.openDetail') }}</v-btn>
+      <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="options.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
+      <v-btn
+        v-if="classicModule"
+        :prepend-icon="mdiOpenInApp"
+        variant="tonal"
+        :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(current.id) } }"
+      >
+        {{ t('orderList.openClassic') }}
+      </v-btn>
+      <v-btn color="error" variant="tonal" @click="confirmNumber = current.number; confirmDelete = true">{{ t('orderList.delete') }}</v-btn>
+    </v-card-title>
+    <v-card-text>
+      <dl class="facts mb-4">
+        <dt>{{ t('orderList.customer') }}</dt>
+        <dd>
+          <router-link v-if="!current.customer.deleted" :to="{ name: 'customer', params: { id: String(current.customer.id) } }">{{ customerName(current.customer) }}</router-link>
+          <template v-else>{{ customerName(current.customer) }} ({{ t('orderList.customerDeleted') }})</template>
+          <template v-if="current.customer.number"> · {{ current.customer.number }}</template>
+        </dd>
+        <template v-if="current.customer.email">
+          <dt>{{ t('orderList.email') }}</dt>
+          <dd><a :href="`mailto:${current.customer.email}`">{{ current.customer.email }}</a></dd>
+        </template>
+        <template v-if="current.transactionId">
+          <dt>{{ t('orderList.transactionId') }}</dt>
+          <dd>{{ current.transactionId }}</dd>
+        </template>
+        <dt>{{ t('orders.orderTime') }}</dt>
+        <dd>{{ formatTime(current.orderTime) }}</dd>
+        <template v-if="current.customerComment">
+          <dt>{{ t('orderList.customerComment') }}</dt>
+          <dd class="comment">{{ current.customerComment }}</dd>
+        </template>
+        <template v-if="current.comment">
+          <dt>{{ t('orderList.comment') }}</dt>
+          <dd class="comment">{{ current.comment }}</dd>
+        </template>
+        <template v-if="current.internalComment">
+          <dt>{{ t('orderList.internalComment') }}</dt>
+          <dd class="comment">{{ current.internalComment }}</dd>
+        </template>
+      </dl>
+
+      <OrderItems :order-id="current.id" :currency="current.currency" />
+    </v-card-text>
+  </v-card>
+
+  <OrderStatusDialog
+    v-if="current"
+    v-model="statusOpen"
+    :order="current"
+    :order-states="options.orderStates"
+    :payment-states="options.paymentStates"
+    @updated="statusUpdated"
+    @mail-sent="mailSent"
+  />
+
+  <OrderBatchDialog
+    v-model="batchOpen"
+    :order-ids="selectedIds"
+    :order-states="options.orderStates"
+    :payment-states="options.paymentStates"
+    @finished="batchRan = true"
+  />
+
+  <v-dialog v-model="confirmDelete" max-width="520">
+    <v-card :title="t('orderList.confirmTitle')">
+      <v-card-text>{{ t('orderList.confirmText', { number: confirmNumber }) }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('customers.cancel') }}</v-btn>
+        <v-btn color="error" :loading="deleting" @click="deleteCurrent">{{ t('customers.delete') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

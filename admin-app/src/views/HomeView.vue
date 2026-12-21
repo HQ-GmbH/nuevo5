@@ -8,7 +8,6 @@ import { useI18n } from 'vue-i18n';
 import { legacyBackendUrl, type AdminConfig } from '../config';
 import { type DatevOss, type DatevStatus, ossColor, ossNeedsHint } from '../features/datev/datev';
 import { loadModuleMessages } from '../i18n';
-import ShellLayout from '../layouts/ShellLayout.vue';
 import { useSessionStore } from '../stores/session';
 
 const { t } = useI18n();
@@ -34,15 +33,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-4">{{ t('home.title') }}</h1>
-    <p class="mb-4">{{ t('home.intro') }}</p>
-    <v-alert v-if="oss && ossHint" :type="ossColor(oss.status)" variant="tonal" class="mb-4" role="status">
-      {{ t('datev.oss.homeHint', { text: ossHint }) }} {{ t('datev.oss.action') }}
-      <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link>
-    </v-alert>
-    <v-btn :href="legacyBackendUrl(config)" target="_blank" rel="noopener" variant="tonal" color="primary">
-      {{ t('home.openClassic') }}
-    </v-btn>
-  </ShellLayout>
+  <h1 class="text-h4 mb-4">{{ t('home.title') }}</h1>
+  <p class="mb-4">{{ t('home.intro') }}</p>
+  <v-alert v-if="oss && ossHint" :type="ossColor(oss.status)" variant="tonal" class="mb-4" role="status">
+    {{ t('datev.oss.homeHint', { text: ossHint }) }} {{ t('datev.oss.action') }}
+    <router-link :to="{ name: 'datev-export' }">{{ t('datev.toExport') }}</router-link>
+  </v-alert>
+  <v-btn :href="legacyBackendUrl(config)" target="_blank" rel="noopener" variant="tonal" color="primary">
+    {{ t('home.openClassic') }}
+  </v-btn>
 </template>

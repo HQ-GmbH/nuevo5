@@ -18,7 +18,6 @@ import CustomerAddresses from './CustomerAddresses.vue';
 import CustomerOrders from './CustomerOrders.vue';
 import { addressBody, addressState, attributeFormFields, bankDataState, changedFields, editState, formatAmount, formatDate, generatePassword, openShopAsCustomer, paymentChanges, splitErrors, type AddressEdit, type BankDataEdit, type CustomerEdit } from './customers';
 import { changedValues, initialValues } from '../../forms';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
@@ -278,236 +277,234 @@ onMounted(load);
 </script>
 
 <template>
-  <ShellLayout>
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <h1 class="text-h4">{{ heading }}</h1>
-      <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-      <v-spacer />
-      <v-btn variant="text" :to="{ name: 'customers' }">{{ t('customer.back') }}</v-btn>
-      <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('customer.create') : t('customer.save') }}</v-btn>
-    </div>
+  <div class="d-flex align-center flex-wrap ga-2 mb-2">
+    <h1 class="text-h4">{{ heading }}</h1>
+    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
+    <v-spacer />
+    <v-btn variant="text" :to="{ name: 'customers' }">{{ t('customer.back') }}</v-btn>
+    <v-btn color="primary" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('customer.create') : t('customer.save') }}</v-btn>
+  </div>
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
-    <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
-      {{ t('customer.conflict') }}
-      <template #append>
-        <v-btn variant="text" @click="load()">{{ t('customer.reload') }}</v-btn>
-        <v-btn variant="text" color="warning" @click="save(true)">{{ t('customer.overwrite') }}</v-btn>
-      </template>
-    </v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-4" />
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
+    {{ t('customer.conflict') }}
+    <template #append>
+      <v-btn variant="text" @click="load()">{{ t('customer.reload') }}</v-btn>
+      <v-btn variant="text" color="warning" @click="save(true)">{{ t('customer.overwrite') }}</v-btn>
+    </template>
+  </v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
-    <v-row v-if="options && (customer || creating)">
-      <v-col cols="12" lg="8">
-        <v-card :title="t('customer.masterData')" class="mb-4">
-          <v-card-text>
-            <v-row density="compact">
+  <v-row v-if="options && (customer || creating)">
+    <v-col cols="12" lg="8">
+      <v-card :title="t('customer.masterData')" class="mb-4">
+        <v-card-text>
+          <v-row density="compact">
+            <v-col cols="12" md="6">
+              <v-text-field v-model="edit.email" :label="t('customers.email')" type="email" autocomplete="off" :error-messages="errorText(errors.customer.email)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field
+                v-model="edit.number"
+                :label="t('customers.number')"
+                :readonly="settings?.managedNumbers"
+                :hint="settings?.managedNumbers ? t('customer.numberManaged') : undefined"
+                persistent-hint
+                :error-messages="errorText(errors.customer.number)"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-select v-model="edit.customerGroupKey" :items="groupItems" :label="t('customers.customerGroup')" :error-messages="errorText(errors.customer.customerGroupKey)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-select v-model="edit.languageShopId" :items="shopItems" :label="t('customers.shop')" :error-messages="errorText(errors.customer.languageShopId)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field
+                v-model="password"
+                :label="creating ? t('customer.password') : t('customer.newPassword')"
+                type="password"
+                autocomplete="new-password"
+                :hint="creating ? undefined : t('customer.passwordKeep')"
+                persistent-hint
+                :error-messages="errorText(errors.customer.newPassword)"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="passwordRepeat" :label="t('customer.passwordRepeat')" type="password" autocomplete="new-password" :error-messages="errorText(errors.customer.passwordRepeat)" />
+            </v-col>
+            <v-col cols="12" class="d-flex flex-wrap align-center ga-4">
+              <v-btn variant="tonal" @click="newPassword">{{ t('customer.generate') }}</v-btn>
+              <code v-if="password !== '' && password === passwordRepeat" class="text-body-2">{{ password }}</code>
+              <v-spacer />
+              <v-switch v-model="edit.active" :label="t('customers.active')" color="primary" hide-details />
+            </v-col>
+            <v-col v-if="customer?.lockedUntil" cols="12">
+              <v-alert type="info" variant="tonal" density="compact">
+                {{ t('customer.locked', { until: dateTime(customer.lockedUntil) }) }}
+                <template #append>
+                  <v-btn variant="tonal" size="small" :loading="acting" @click="unlock">{{ t('customer.unlock') }}</v-btn>
+                </template>
+              </v-alert>
+            </v-col>
+          </v-row>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('customer.personalData')" class="mb-4">
+        <v-card-text>
+          <v-row density="compact">
+            <v-col cols="12" md="4">
+              <v-select v-model="edit.salutation" :items="salutationItems" :label="t('customers.salutation')" :clearable="!settings?.salutationRequired" :error-messages="errorText(errors.customer.salutation)" />
+            </v-col>
+            <v-col cols="12" md="8">
+              <v-text-field v-model="edit.title" :label="t('customers.title')" :error-messages="errorText(errors.customer.title)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="edit.firstname" :label="t('customers.firstname')" :error-messages="errorText(errors.customer.firstname)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="edit.lastname" :label="t('customers.lastname')" :error-messages="errorText(errors.customer.lastname)" />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field v-model="edit.birthday" :label="t('customers.birthday')" type="date" :error-messages="errorText(errors.customer.birthday)" />
+            </v-col>
+          </v-row>
+        </v-card-text>
+      </v-card>
+
+      <v-card v-if="creating" :title="t('customer.address')" class="mb-4">
+        <v-card-text>
+          <AddressFields v-model="address" :options="options" :errors="errors.address" />
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('customer.payment')" class="mb-4">
+        <v-card-text>
+          <v-row density="compact">
+            <v-col cols="12" md="6">
+              <v-select
+                :model-value="paymentId"
+                :items="paymentItems"
+                :label="t('customer.paymentMethod')"
+                :placeholder="creating ? t('customer.paymentDefault') : undefined"
+                :persistent-placeholder="creating"
+                :clearable="creating"
+                :hint="t('customer.paymentHint')"
+                persistent-hint
+                :error-messages="errorText(errors.customer.paymentId)"
+                @update:model-value="selectPayment"
+              />
+            </v-col>
+            <template v-if="paymentKind === 'sepa'">
               <v-col cols="12" md="6">
-                <v-text-field v-model="edit.email" :label="t('customers.email')" type="email" autocomplete="off" :error-messages="errorText(errors.customer.email)" />
+                <v-text-field v-model="bankData.iban" :label="t('customer.iban')" autocomplete="off" :error-messages="paymentError('iban')" />
+              </v-col>
+              <v-col v-if="options.paymentSettings.showBic || options.paymentSettings.bicRequired" cols="12" md="6">
+                <v-text-field v-model="bankData.bic" :label="options.paymentSettings.bicRequired ? t('customer.bic') : t('customer.bicOptional')" autocomplete="off" :error-messages="paymentError('bic')" />
               </v-col>
               <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="edit.number"
-                  :label="t('customers.number')"
-                  :readonly="settings?.managedNumbers"
-                  :hint="settings?.managedNumbers ? t('customer.numberManaged') : undefined"
-                  persistent-hint
-                  :error-messages="errorText(errors.customer.number)"
-                />
+                <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
               </v-col>
-              <v-col cols="12" md="6">
-                <v-select v-model="edit.customerGroupKey" :items="groupItems" :label="t('customers.customerGroup')" :error-messages="errorText(errors.customer.customerGroupKey)" />
+              <v-col cols="12">
+                <v-checkbox v-model="bankData.useBillingData" :label="t('customer.useBillingData')" hide-details />
               </v-col>
-              <v-col cols="12" md="6">
-                <v-select v-model="edit.languageShopId" :items="shopItems" :label="t('customers.shop')" :error-messages="errorText(errors.customer.languageShopId)" />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="password"
-                  :label="creating ? t('customer.password') : t('customer.newPassword')"
-                  type="password"
-                  autocomplete="new-password"
-                  :hint="creating ? undefined : t('customer.passwordKeep')"
-                  persistent-hint
-                  :error-messages="errorText(errors.customer.newPassword)"
-                />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field v-model="passwordRepeat" :label="t('customer.passwordRepeat')" type="password" autocomplete="new-password" :error-messages="errorText(errors.customer.passwordRepeat)" />
-              </v-col>
-              <v-col cols="12" class="d-flex flex-wrap align-center ga-4">
-                <v-btn variant="tonal" @click="newPassword">{{ t('customer.generate') }}</v-btn>
-                <code v-if="password !== '' && password === passwordRepeat" class="text-body-2">{{ password }}</code>
-                <v-spacer />
-                <v-switch v-model="edit.active" :label="t('customers.active')" color="primary" hide-details />
-              </v-col>
-              <v-col v-if="customer?.lockedUntil" cols="12">
-                <v-alert type="info" variant="tonal" density="compact">
-                  {{ t('customer.locked', { until: dateTime(customer.lockedUntil) }) }}
-                  <template #append>
-                    <v-btn variant="tonal" size="small" :loading="acting" @click="unlock">{{ t('customer.unlock') }}</v-btn>
-                  </template>
-                </v-alert>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('customer.personalData')" class="mb-4">
-          <v-card-text>
-            <v-row density="compact">
-              <v-col cols="12" md="4">
-                <v-select v-model="edit.salutation" :items="salutationItems" :label="t('customers.salutation')" :clearable="!settings?.salutationRequired" :error-messages="errorText(errors.customer.salutation)" />
-              </v-col>
-              <v-col cols="12" md="8">
-                <v-text-field v-model="edit.title" :label="t('customers.title')" :error-messages="errorText(errors.customer.title)" />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field v-model="edit.firstname" :label="t('customers.firstname')" :error-messages="errorText(errors.customer.firstname)" />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field v-model="edit.lastname" :label="t('customers.lastname')" :error-messages="errorText(errors.customer.lastname)" />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field v-model="edit.birthday" :label="t('customers.birthday')" type="date" :error-messages="errorText(errors.customer.birthday)" />
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <v-card v-if="creating" :title="t('customer.address')" class="mb-4">
-          <v-card-text>
-            <AddressFields v-model="address" :options="options" :errors="errors.address" />
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('customer.payment')" class="mb-4">
-          <v-card-text>
-            <v-row density="compact">
-              <v-col cols="12" md="6">
-                <v-select
-                  :model-value="paymentId"
-                  :items="paymentItems"
-                  :label="t('customer.paymentMethod')"
-                  :placeholder="creating ? t('customer.paymentDefault') : undefined"
-                  :persistent-placeholder="creating"
-                  :clearable="creating"
-                  :hint="t('customer.paymentHint')"
-                  persistent-hint
-                  :error-messages="errorText(errors.customer.paymentId)"
-                  @update:model-value="selectPayment"
-                />
-              </v-col>
-              <template v-if="paymentKind === 'sepa'">
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.iban" :label="t('customer.iban')" autocomplete="off" :error-messages="paymentError('iban')" />
-                </v-col>
-                <v-col v-if="options.paymentSettings.showBic || options.paymentSettings.bicRequired" cols="12" md="6">
-                  <v-text-field v-model="bankData.bic" :label="options.paymentSettings.bicRequired ? t('customer.bic') : t('customer.bicOptional')" autocomplete="off" :error-messages="paymentError('bic')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
-                </v-col>
-                <v-col cols="12">
-                  <v-checkbox v-model="bankData.useBillingData" :label="t('customer.useBillingData')" hide-details />
-                </v-col>
-              </template>
-              <template v-else-if="paymentKind === 'debit'">
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.accountHolder" :label="t('customer.accountHolder')" autocomplete="off" :error-messages="paymentError('accountHolder')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.accountNumber" :label="t('customer.accountNumber')" autocomplete="off" :error-messages="paymentError('accountNumber')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.bankCode" :label="t('customer.bankCode')" autocomplete="off" :error-messages="paymentError('bankCode')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
-                </v-col>
-              </template>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <CustomerAddresses v-if="customer" :customer-id="customer.id" :options="options" class="mb-4" @changed="reloadAddresses" />
-        <CustomerOrders v-if="customer" :customer-id="customer.id" class="mb-4" />
-
-        <v-card :title="t('customer.comment')" class="mb-4">
-          <v-card-text>
-            <v-textarea v-model="edit.internalComment" :hint="t('customer.commentHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.customer.internalComment)" />
-          </v-card-text>
-        </v-card>
-
-        <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
-          <v-card-text>
-            <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
-            <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
-              {{ t('customer.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
-            </v-alert>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col v-if="customer" cols="12" lg="4">
-        <v-card :title="t('customer.info')" class="mb-4">
-          <v-card-text>
-            <v-alert v-if="customer.guest" type="info" variant="tonal" density="compact" class="mb-2">
-              {{ t('customer.guestHint') }}
-              <div class="mt-2">
-                <v-btn variant="tonal" size="small" :disabled="dirty" :loading="acting" @click="confirmConvert = true">{{ t('customer.convert') }}</v-btn>
-                <div v-if="dirty" class="text-caption mt-1">{{ t('customer.convertSaveFirst') }}</div>
-              </div>
-            </v-alert>
-            <v-dialog v-model="confirmConvert" max-width="480">
-              <v-card :title="t('customer.convert')">
-                <v-card-text>{{ t('customer.convertConfirm') }}</v-card-text>
-                <v-card-actions>
-                  <v-spacer />
-                  <v-btn @click="confirmConvert = false">{{ t('customers.cancel') }}</v-btn>
-                  <v-btn color="primary" variant="flat" @click="convertGuest">{{ t('customer.convert') }}</v-btn>
-                </v-card-actions>
-              </v-card>
-            </v-dialog>
-            <div v-if="customer.canLoginAs" class="mb-3">
-              <v-btn variant="tonal" size="small" :loading="acting" @click="loginAsCustomer">{{ t('customer.loginAs') }}</v-btn>
-              <div class="text-caption mt-1">{{ t('customer.loginAsHint') }}</div>
-            </div>
-            <dl class="info-list">
-              <dt>{{ t('customer.registered') }}</dt><dd>{{ dateTime(customer.firstLogin) }}</dd>
-              <dt>{{ t('customers.lastLogin') }}</dt><dd>{{ dateTime(customer.lastLogin) }}</dd>
-              <dt>{{ t('customer.language') }}</dt><dd>{{ customer.languageShop ?? '–' }}</dd>
-              <dt>{{ t('customers.shop') }}</dt><dd>{{ customer.shop ?? '–' }}</dd>
-              <dt>{{ t('customer.orders') }}</dt><dd>{{ customer.stats.orderCount }}</dd>
-              <dt>{{ t('customer.amount') }}</dt><dd>{{ formatAmount(customer.stats.amount, locale) }}</dd>
-              <dt>{{ t('customer.paymentFailures') }}</dt><dd>{{ formatAmount(customer.stats.paymentFailureAmount, locale) }}</dd>
-              <dt>{{ t('customers.birthday') }}</dt><dd>{{ formatDate(customer.birthday, locale) }}</dd>
-              <dt>{{ t('customers.newsletter') }}</dt><dd>{{ customer.newsletter ? t('customers.yes') : t('customers.no') }}</dd>
-            </dl>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('customer.streams')" class="mb-4">
-          <v-card-text>
-            <div v-if="customer.streams.length > 0" class="d-flex flex-wrap ga-2">
-              <v-chip v-for="stream in customer.streams" :key="stream.id" size="small" :to="{ name: 'customer-stream', params: { id: String(stream.id) } }">{{ stream.name }}</v-chip>
-            </div>
-            <span v-else>{{ t('customer.noStreams') }}</span>
-          </v-card-text>
-        </v-card>
-
-        <v-card v-for="kind in (['defaultBillingAddress', 'defaultShippingAddress'] as const)" :key="kind" :title="t(`customer.${kind}`)" class="mb-4">
-          <v-card-text>
-            <template v-if="customer[kind]">
-              <div v-for="(line, index) in addressLines(customer[kind]!)" :key="index">{{ line }}</div>
-              <div v-if="customer[kind]!.phone" class="mt-1">{{ customer[kind]!.phone }}</div>
             </template>
-            <span v-else>–</span>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-  </ShellLayout>
+            <template v-else-if="paymentKind === 'debit'">
+              <v-col cols="12" md="6">
+                <v-text-field v-model="bankData.accountHolder" :label="t('customer.accountHolder')" autocomplete="off" :error-messages="paymentError('accountHolder')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="bankData.accountNumber" :label="t('customer.accountNumber')" autocomplete="off" :error-messages="paymentError('accountNumber')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="bankData.bankCode" :label="t('customer.bankCode')" autocomplete="off" :error-messages="paymentError('bankCode')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="bankData.bankName" :label="t('customer.bankName')" autocomplete="off" :error-messages="paymentError('bankName')" />
+              </v-col>
+            </template>
+          </v-row>
+        </v-card-text>
+      </v-card>
+
+      <CustomerAddresses v-if="customer" :customer-id="customer.id" :options="options" class="mb-4" @changed="reloadAddresses" />
+      <CustomerOrders v-if="customer" :customer-id="customer.id" class="mb-4" />
+
+      <v-card :title="t('customer.comment')" class="mb-4">
+        <v-card-text>
+          <v-textarea v-model="edit.internalComment" :hint="t('customer.commentHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.customer.internalComment)" />
+        </v-card-text>
+      </v-card>
+
+      <v-card v-if="attributeFields.length > 0 || options.attributes.unsupported.length > 0" :title="t('customer.attributes')" class="mb-4">
+        <v-card-text>
+          <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
+          <v-alert v-if="options.attributes.unsupported.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
+            {{ t('customer.unsupportedAttributes', { fields: options.attributes.unsupported.map((field) => field.label).join(', ') }) }}
+          </v-alert>
+        </v-card-text>
+      </v-card>
+    </v-col>
+
+    <v-col v-if="customer" cols="12" lg="4">
+      <v-card :title="t('customer.info')" class="mb-4">
+        <v-card-text>
+          <v-alert v-if="customer.guest" type="info" variant="tonal" density="compact" class="mb-2">
+            {{ t('customer.guestHint') }}
+            <div class="mt-2">
+              <v-btn variant="tonal" size="small" :disabled="dirty" :loading="acting" @click="confirmConvert = true">{{ t('customer.convert') }}</v-btn>
+              <div v-if="dirty" class="text-caption mt-1">{{ t('customer.convertSaveFirst') }}</div>
+            </div>
+          </v-alert>
+          <v-dialog v-model="confirmConvert" max-width="480">
+            <v-card :title="t('customer.convert')">
+              <v-card-text>{{ t('customer.convertConfirm') }}</v-card-text>
+              <v-card-actions>
+                <v-spacer />
+                <v-btn @click="confirmConvert = false">{{ t('customers.cancel') }}</v-btn>
+                <v-btn color="primary" variant="flat" @click="convertGuest">{{ t('customer.convert') }}</v-btn>
+              </v-card-actions>
+            </v-card>
+          </v-dialog>
+          <div v-if="customer.canLoginAs" class="mb-3">
+            <v-btn variant="tonal" size="small" :loading="acting" @click="loginAsCustomer">{{ t('customer.loginAs') }}</v-btn>
+            <div class="text-caption mt-1">{{ t('customer.loginAsHint') }}</div>
+          </div>
+          <dl class="info-list">
+            <dt>{{ t('customer.registered') }}</dt><dd>{{ dateTime(customer.firstLogin) }}</dd>
+            <dt>{{ t('customers.lastLogin') }}</dt><dd>{{ dateTime(customer.lastLogin) }}</dd>
+            <dt>{{ t('customer.language') }}</dt><dd>{{ customer.languageShop ?? '–' }}</dd>
+            <dt>{{ t('customers.shop') }}</dt><dd>{{ customer.shop ?? '–' }}</dd>
+            <dt>{{ t('customer.orders') }}</dt><dd>{{ customer.stats.orderCount }}</dd>
+            <dt>{{ t('customer.amount') }}</dt><dd>{{ formatAmount(customer.stats.amount, locale) }}</dd>
+            <dt>{{ t('customer.paymentFailures') }}</dt><dd>{{ formatAmount(customer.stats.paymentFailureAmount, locale) }}</dd>
+            <dt>{{ t('customers.birthday') }}</dt><dd>{{ formatDate(customer.birthday, locale) }}</dd>
+            <dt>{{ t('customers.newsletter') }}</dt><dd>{{ customer.newsletter ? t('customers.yes') : t('customers.no') }}</dd>
+          </dl>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('customer.streams')" class="mb-4">
+        <v-card-text>
+          <div v-if="customer.streams.length > 0" class="d-flex flex-wrap ga-2">
+            <v-chip v-for="stream in customer.streams" :key="stream.id" size="small" :to="{ name: 'customer-stream', params: { id: String(stream.id) } }">{{ stream.name }}</v-chip>
+          </div>
+          <span v-else>{{ t('customer.noStreams') }}</span>
+        </v-card-text>
+      </v-card>
+
+      <v-card v-for="kind in (['defaultBillingAddress', 'defaultShippingAddress'] as const)" :key="kind" :title="t(`customer.${kind}`)" class="mb-4">
+        <v-card-text>
+          <template v-if="customer[kind]">
+            <div v-for="(line, index) in addressLines(customer[kind]!)" :key="index">{{ line }}</div>
+            <div v-if="customer[kind]!.phone" class="mt-1">{{ customer[kind]!.phone }}</div>
+          </template>
+          <span v-else>–</span>
+        </v-card-text>
+      </v-card>
+    </v-col>
+  </v-row>
 </template>
 
 <style scoped>

@@ -16,7 +16,6 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { countCustomerFilters, emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from './customers';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 
@@ -111,88 +110,86 @@ function salutation(value: string | null): string {
 </script>
 
 <template>
-  <ShellLayout>
-    <PageHeader
-      :title="t('customers.heading')"
-      :subtitle="t('customers.intro')"
-      preview
-      :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
-      :classic-label="t('customers.classic')"
-    >
-      <template #actions>
-        <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" :to="{ name: 'customer-new' }">{{ t('customers.create') }}</v-btn>
-      </template>
-    </PageHeader>
+  <PageHeader
+    :title="t('customers.heading')"
+    :subtitle="t('customers.intro')"
+    preview
+    :classic-to="classicModule ? { name: 'legacy', params: { id: String(classicModule.id) } } : null"
+    :classic-label="t('customers.classic')"
+  >
+    <template #actions>
+      <v-btn color="primary" variant="flat" :prepend-icon="mdiPlus" :to="{ name: 'customer-new' }">{{ t('customers.create') }}</v-btn>
+    </template>
+  </PageHeader>
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
 
-    <ResourceList
-      ref="list"
-      v-model:selected="selected"
-      resource="/customers"
-      item-key="id"
-      :columns="columns"
-      :boolean-filters="booleanFilters"
-      :operator-filters="applied"
-      :search-label="t('customers.search')"
-      selectable
-      clickable
-      @select="openCustomer"
-    >
-      <template #toolbar>
-        <v-btn
-          :prepend-icon="mdiFilterVariant"
-          :variant="filterCount > 0 ? 'tonal' : 'text'"
-          :color="filterCount > 0 ? 'primary' : undefined"
-          :aria-expanded="showFilters"
-          aria-controls="customer-filters"
-          @click="showFilters = !showFilters"
-        >
-          {{ filterCount > 0 ? t('customers.filtersActive', { count: filterCount }) : t('customers.filters') }}
-        </v-btn>
-        <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
-      </template>
-      <template #below-toolbar>
-        <v-card v-show="showFilters" id="customer-filters" variant="outlined" class="pa-4 mb-4">
-          <div class="filter-grid">
-            <v-text-field v-for="key in TEXT_FILTERS" :key="key" v-model="filterState.text[key]" :label="t(`customers.${key}`)" maxlength="255" hide-details clearable />
-            <v-select v-model="filterState.customerGroupId" :items="options.customerGroups" item-title="name" item-value="id" :label="t('customers.customerGroup')" hide-details clearable />
-            <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('customers.shop')" hide-details clearable />
-            <v-select v-model="filterState.countryId" :items="options.countries" item-title="name" item-value="id" :label="t('customers.country')" hide-details clearable />
-            <v-text-field v-model="filterState.firstLoginFrom" type="date" :label="t('customers.firstLoginFrom')" hide-details />
-            <v-text-field v-model="filterState.lastLoginFrom" type="date" :label="t('customers.lastLoginFrom')" hide-details />
-            <v-text-field v-model="filterState.lockedUntilTo" type="date" :label="t('customers.lockedUntilTo')" hide-details />
-            <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
-            <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
-          </div>
-        </v-card>
-      </template>
-      <template #bulk>
-        <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('customers.delete') }}</v-btn>
-      </template>
-      <template #item.active="{ item }"><FlagIcon :value="customer(item).active" /></template>
-      <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
-      <template #item.lastname="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).lastname }}</router-link></template>
-      <template #item.email="{ item }"><a :href="`mailto:${customer(item).email}`" class="row-link font-weight-regular" @click.stop>{{ customer(item).email }}</a></template>
-      <template #item.salutation="{ item }">{{ salutation(customer(item).salutation) }}</template>
-      <template #item.firstLogin="{ item }">{{ formatDate(customer(item).firstLogin, locale) }}</template>
-      <template #item.lastLogin="{ item }">{{ formatDateTime(customer(item).lastLogin, locale) }}</template>
-      <template #item.guest="{ item }">{{ customer(item).guest ? t('customers.guest') : t('customers.normal') }}</template>
-      <template #item.lockedUntil="{ item }">{{ customer(item).lockedUntil ? formatDateTime(customer(item).lockedUntil, locale) : '' }}</template>
-      <template #item.birthday="{ item }">{{ customer(item).birthday ? formatDate(customer(item).birthday, locale) : '' }}</template>
-    </ResourceList>
-
-    <v-dialog v-model="confirmDelete" max-width="480">
-      <v-card :title="t('customers.confirmTitle')">
-        <v-card-text>{{ t('customers.confirmText', confirmCount) }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('customers.cancel') }}</v-btn>
-          <v-btn color="error" :loading="deleting" @click="deleteSelected">{{ t('customers.delete') }}</v-btn>
-        </v-card-actions>
+  <ResourceList
+    ref="list"
+    v-model:selected="selected"
+    resource="/customers"
+    item-key="id"
+    :columns="columns"
+    :boolean-filters="booleanFilters"
+    :operator-filters="applied"
+    :search-label="t('customers.search')"
+    selectable
+    clickable
+    @select="openCustomer"
+  >
+    <template #toolbar>
+      <v-btn
+        :prepend-icon="mdiFilterVariant"
+        :variant="filterCount > 0 ? 'tonal' : 'text'"
+        :color="filterCount > 0 ? 'primary' : undefined"
+        :aria-expanded="showFilters"
+        aria-controls="customer-filters"
+        @click="showFilters = !showFilters"
+      >
+        {{ filterCount > 0 ? t('customers.filtersActive', { count: filterCount }) : t('customers.filters') }}
+      </v-btn>
+      <v-btn v-if="filterCount > 0" variant="text" size="small" @click="filterState = emptyFilters()">{{ t('customers.resetFilters') }}</v-btn>
+    </template>
+    <template #below-toolbar>
+      <v-card v-show="showFilters" id="customer-filters" variant="outlined" class="pa-4 mb-4">
+        <div class="filter-grid">
+          <v-text-field v-for="key in TEXT_FILTERS" :key="key" v-model="filterState.text[key]" :label="t(`customers.${key}`)" maxlength="255" hide-details clearable />
+          <v-select v-model="filterState.customerGroupId" :items="options.customerGroups" item-title="name" item-value="id" :label="t('customers.customerGroup')" hide-details clearable />
+          <v-select v-model="filterState.shopId" :items="options.shops" item-title="name" item-value="id" :label="t('customers.shop')" hide-details clearable />
+          <v-select v-model="filterState.countryId" :items="options.countries" item-title="name" item-value="id" :label="t('customers.country')" hide-details clearable />
+          <v-text-field v-model="filterState.firstLoginFrom" type="date" :label="t('customers.firstLoginFrom')" hide-details />
+          <v-text-field v-model="filterState.lastLoginFrom" type="date" :label="t('customers.lastLoginFrom')" hide-details />
+          <v-text-field v-model="filterState.lockedUntilTo" type="date" :label="t('customers.lockedUntilTo')" hide-details />
+          <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
+          <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
+        </div>
       </v-card>
-    </v-dialog>
-  </ShellLayout>
+    </template>
+    <template #bulk>
+      <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('customers.delete') }}</v-btn>
+    </template>
+    <template #item.active="{ item }"><FlagIcon :value="customer(item).active" /></template>
+    <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
+    <template #item.lastname="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).lastname }}</router-link></template>
+    <template #item.email="{ item }"><a :href="`mailto:${customer(item).email}`" class="row-link font-weight-regular" @click.stop>{{ customer(item).email }}</a></template>
+    <template #item.salutation="{ item }">{{ salutation(customer(item).salutation) }}</template>
+    <template #item.firstLogin="{ item }">{{ formatDate(customer(item).firstLogin, locale) }}</template>
+    <template #item.lastLogin="{ item }">{{ formatDateTime(customer(item).lastLogin, locale) }}</template>
+    <template #item.guest="{ item }">{{ customer(item).guest ? t('customers.guest') : t('customers.normal') }}</template>
+    <template #item.lockedUntil="{ item }">{{ customer(item).lockedUntil ? formatDateTime(customer(item).lockedUntil, locale) : '' }}</template>
+    <template #item.birthday="{ item }">{{ customer(item).birthday ? formatDate(customer(item).birthday, locale) : '' }}</template>
+  </ResourceList>
+
+  <v-dialog v-model="confirmDelete" max-width="480">
+    <v-card :title="t('customers.confirmTitle')">
+      <v-card-text>{{ t('customers.confirmText', confirmCount) }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn :disabled="deleting" @click="confirmDelete = false">{{ t('customers.cancel') }}</v-btn>
+        <v-btn color="error" :loading="deleting" @click="deleteSelected">{{ t('customers.delete') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

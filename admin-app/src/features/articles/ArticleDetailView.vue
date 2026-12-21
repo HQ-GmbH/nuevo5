@@ -37,7 +37,6 @@ import ArticleEsdTab from './components/ArticleEsdTab.vue';
 import ArticleStatisticTab from './components/ArticleStatisticTab.vue';
 import { attributeFormFields } from '../customers/customers';
 import { changedValues, initialValues } from '../../forms';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 // Tiptap is loaded only when the page is opened
@@ -320,292 +319,290 @@ onMounted(load);
 </script>
 
 <template>
-  <ShellLayout>
-    <!-- Head stays visible while scrolling, so saving is always one click away -->
-    <div class="article-head">
-      <router-link :to="{ name: 'articles' }" class="article-head__back text-body-2">
-        <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('article.back') }}
-      </router-link>
-      <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
-        <template #actions>
-          <span v-if="dirty && canSave" class="text-body-2 text-medium-emphasis" role="status">{{ t('article.unsaved') }}</span>
-          <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
-          <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
-        </template>
-      </PageHeader>
-    </div>
-
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
-    <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
-      {{ t('article.conflict') }}
-      <template #append>
-        <v-btn variant="text" @click="load()">{{ t('article.reload') }}</v-btn>
-        <v-btn variant="text" color="warning" @click="save(true)">{{ t('article.overwrite') }}</v-btn>
+  <!-- Head stays visible while scrolling, so saving is always one click away -->
+  <div class="article-head">
+    <router-link :to="{ name: 'articles' }" class="article-head__back text-body-2">
+      <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('article.back') }}
+    </router-link>
+    <PageHeader :title="heading" preview :classic-to="classicLink" :classic-label="t('article.classic')" class="mb-0">
+      <template #actions>
+        <span v-if="dirty && canSave" class="text-body-2 text-medium-emphasis" role="status">{{ t('article.unsaved') }}</span>
+        <v-btn v-if="article && canSave" variant="outlined" :prepend-icon="mdiContentCopy" :loading="duplicating" :disabled="dirty || loading" @click="duplicate">{{ t('article.duplicate') }}</v-btn>
+        <v-btn v-if="canSave" color="primary" variant="flat" :loading="saving" :disabled="!dirty || loading || !options" @click="save()">{{ creating ? t('article.create') : t('article.save') }}</v-btn>
       </template>
-    </v-alert>
-    <v-alert v-if="article?.configurator" type="info" variant="tonal" density="compact" class="mb-4">
-      {{ t('article.configuratorHint', { count: article.variantCount }) }}
-    </v-alert>
-    <v-alert v-if="article && !article.canSave" type="info" variant="tonal" density="compact" class="mb-4">{{ t('article.readOnly') }}</v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-4" />
+    </PageHeader>
+  </div>
 
-    <v-row v-if="options && (article || creating)">
-      <v-col cols="12" lg="8">
-        <!-- Without the privilege to save, all fields are read only (Vuetify form); tabs stay usable -->
-        <v-form :readonly="!canSave" @submit.prevent>
-          <v-card :title="t('article.masterData')" class="mb-4">
-            <v-card-text>
-              <v-row density="compact">
-                <v-col cols="12" md="8">
-                  <v-text-field v-model="edit.name" :label="t('article.name')" counter="100" :error-messages="fieldError('name')" />
-                </v-col>
-                <v-col cols="12" md="4" class="d-flex align-center ga-4">
-                  <v-switch v-model="edit.active" :label="t('article.active')" color="primary" hide-details />
-                  <v-switch v-model="edit.highlight" :label="t('article.highlight')" color="primary" hide-details />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="edit.mainVariant.number"
-                    :label="t('article.number')"
-                    autocomplete="off"
-                    :hint="t('article.numberHint')"
-                    :error-messages="variantError('number')"
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-combobox
-                    v-model="edit.supplier"
-                    :items="supplierItems"
-                    :label="t('article.supplier')"
-                    :return-object="false"
-                    :hint="t('article.supplierHint')"
-                    :error-messages="fieldError('supplierId').concat(fieldError('supplierName'))"
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.mainVariant.additionalText" :label="t('article.additionalText')" :error-messages="variantError('additionalText')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select v-model="edit.taxId" :items="taxItems" :label="t('article.tax')" :hint="t('article.taxHint')" :persistent-hint="!creating" :error-messages="fieldError('taxId')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.mainVariant.ean" :label="t('article.ean')" :error-messages="variantError('ean')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.mainVariant.supplierNumber" :label="t('article.supplierNumber')" :error-messages="variantError('supplierNumber')" />
-                </v-col>
-                <v-col cols="12" md="4">
-                  <v-text-field v-model="edit.added" type="date" :label="t('article.added')" :error-messages="fieldError('added')" />
-                </v-col>
-                <v-col cols="12" md="4">
-                  <v-text-field v-model="edit.mainVariant.releaseDate" type="date" :label="t('article.releaseDate')" :error-messages="variantError('releaseDate')" />
-                </v-col>
-                <v-col cols="12" md="4">
-                  <v-text-field v-model="edit.pseudoSales" inputmode="numeric" :label="t('article.pseudoSales')" :hint="t('article.pseudoSalesHint')" :error-messages="fieldError('pseudoSales')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select v-model="edit.template" :items="templateItems" :label="t('article.template')" :error-messages="fieldError('template')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="edit.hiddenForCustomerGroups"
-                    :items="groupItems"
-                    multiple
-                    chips
-                    closable-chips
-                    :label="t('article.hiddenForCustomerGroups')"
-                    :hint="t('article.hiddenForCustomerGroupsHint')"
-                    :error-messages="fieldError('hiddenForCustomerGroups')"
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select v-model="edit.priceGroupId" :items="priceGroupItems" clearable :label="t('article.priceGroup')" :error-messages="fieldError('priceGroupId')" />
-                </v-col>
-                <v-col cols="12" md="6" class="d-flex align-center ga-4 flex-wrap">
-                  <v-switch v-model="edit.priceGroupActive" :label="t('article.priceGroupActive')" color="primary" hide-details />
-                  <v-switch v-model="edit.notification" :label="t('article.notification')" color="primary" hide-details />
-                </v-col>
-              </v-row>
-            </v-card-text>
-          </v-card>
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4">
+    {{ t('article.conflict') }}
+    <template #append>
+      <v-btn variant="text" @click="load()">{{ t('article.reload') }}</v-btn>
+      <v-btn variant="text" color="warning" @click="save(true)">{{ t('article.overwrite') }}</v-btn>
+    </template>
+  </v-alert>
+  <v-alert v-if="article?.configurator" type="info" variant="tonal" density="compact" class="mb-4">
+    {{ t('article.configuratorHint', { count: article.variantCount }) }}
+  </v-alert>
+  <v-alert v-if="article && !article.canSave" type="info" variant="tonal" density="compact" class="mb-4">{{ t('article.readOnly') }}</v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-4" />
 
-          <v-card :title="t('article.prices')" class="mb-4">
-            <v-card-text>
-              <p class="text-body-2 mb-2">{{ t('article.pricesIntro') }}</p>
-              <ArticlePriceEditor v-model="prices" :groups="groups" :tax-rate="taxRate" :errors="shownPriceErrors" :can-save="canSave" />
-            </v-card-text>
-          </v-card>
-
-          <v-card :title="t('article.descriptions')" class="mb-4">
-            <v-card-text>
-              <v-textarea v-model="edit.description" :label="t('article.description')" :hint="t('article.descriptionHint')" auto-grow rows="2" :error-messages="fieldError('description')" />
-              <HtmlEditor :key="editorKey" v-model="edit.descriptionLong" :label="t('article.descriptionLong')" :maxlength="1000000" :disabled="!canSave" :error-messages="fieldError('descriptionLong')" />
-              <v-row density="compact" class="mt-2">
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.metaTitle" :label="t('article.metaTitle')" counter="255" :error-messages="fieldError('metaTitle')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.keywords" :label="t('article.keywords')" counter="255" :error-messages="fieldError('keywords')" />
-                </v-col>
-              </v-row>
-            </v-card-text>
-          </v-card>
-
-          <v-card :title="t('article.stock')" class="mb-4">
-            <v-card-text>
-              <v-row density="compact">
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.inStock" inputmode="numeric" :label="t('article.inStock')" :error-messages="variantError('inStock')" />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.stockMin" inputmode="numeric" :label="t('article.stockMin')" :error-messages="variantError('stockMin')" />
-                </v-col>
-                <v-col cols="12" md="6" class="d-flex align-center ga-4 flex-wrap">
-                  <v-switch v-model="edit.mainVariant.lastStock" :label="t('article.lastStock')" color="primary" hide-details />
-                  <v-switch v-model="edit.mainVariant.shippingFree" :label="t('article.shippingFree')" color="primary" hide-details />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.shippingTime" :label="t('article.shippingTime')" counter="11" :error-messages="variantError('shippingTime')" />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.minPurchase" inputmode="numeric" :label="t('article.minPurchase')" :error-messages="variantError('minPurchase')" />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.purchaseSteps" inputmode="numeric" :label="t('article.purchaseSteps')" :error-messages="variantError('purchaseSteps')" />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant.maxPurchase" inputmode="numeric" :label="t('article.maxPurchase')" :error-messages="variantError('maxPurchase')" />
-                </v-col>
-                <v-col v-for="name in (['weight', 'width', 'height', 'length'] as const)" :key="name" cols="6" md="3">
-                  <v-text-field v-model="edit.mainVariant[name]" inputmode="decimal" :label="t(`article.${name}`)" :error-messages="variantError(name)" />
-                </v-col>
-              </v-row>
-            </v-card-text>
-          </v-card>
-
-          <v-card :title="t('article.basePrice')" class="mb-4">
-            <v-card-text>
-              <v-row density="compact">
-                <v-col cols="12" md="6">
-                  <v-text-field v-model="edit.mainVariant.purchasePrice" inputmode="decimal" :label="t('article.purchasePrice')" :hint="t('article.purchasePriceHint')" :error-messages="variantError('purchasePrice')" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select v-model="edit.mainVariant.unitId" :items="unitItems" clearable :label="t('article.unit')" :error-messages="variantError('unitId')" />
-                </v-col>
-                <v-col cols="6" md="4">
-                  <v-text-field v-model="edit.mainVariant.purchaseUnit" inputmode="decimal" :label="t('article.purchaseUnit')" :error-messages="variantError('purchaseUnit')" />
-                </v-col>
-                <v-col cols="6" md="4">
-                  <v-text-field v-model="edit.mainVariant.referenceUnit" inputmode="decimal" :label="t('article.referenceUnit')" :error-messages="variantError('referenceUnit')" />
-                </v-col>
-                <v-col cols="12" md="4">
-                  <v-text-field v-model="edit.mainVariant.packUnit" :label="t('article.packUnit')" :error-messages="variantError('packUnit')" />
-                </v-col>
-              </v-row>
-            </v-card-text>
-          </v-card>
-
-          <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" :title="t('article.attributes')" class="mb-4">
-            <v-card-text>
-              <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
-              <v-alert v-if="unsupportedAttributes.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
-                {{ t('article.unsupportedAttributes', { fields: unsupportedAttributes.map((field) => field.label).join(', ') }) }}
-              </v-alert>
-            </v-card-text>
-          </v-card>
-        </v-form>
-        <template v-if="article && !creating">
-          <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <!-- C3c7 to C3c9 -->
-          <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <!-- C3c10 -->
-          <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
-          <ArticleSeoTab :key="`seo-${article.id}`" :article-id="article.id" :changed="article.changed" />
-          <!-- C3c11 -->
-          <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />
-          <ArticleStatisticTab :key="`statistic-${article.id}`" :article-id="article.id" />
-        </template>
-      </v-col>
-
-      <v-col cols="12" lg="4">
-        <v-card :title="t('article.classicTitle')" class="mb-4">
+  <v-row v-if="options && (article || creating)">
+    <v-col cols="12" lg="8">
+      <!-- Without the privilege to save, all fields are read only (Vuetify form); tabs stay usable -->
+      <v-form :readonly="!canSave" @submit.prevent>
+        <v-card :title="t('article.masterData')" class="mb-4">
           <v-card-text>
-            <p class="text-body-2">{{ t('article.classicHint') }}</p>
-            <v-btn v-if="classicLink" variant="tonal" size="small" class="mt-2" :to="classicLink">{{ t('article.classic') }}</v-btn>
+            <v-row density="compact">
+              <v-col cols="12" md="8">
+                <v-text-field v-model="edit.name" :label="t('article.name')" counter="100" :error-messages="fieldError('name')" />
+              </v-col>
+              <v-col cols="12" md="4" class="d-flex align-center ga-4">
+                <v-switch v-model="edit.active" :label="t('article.active')" color="primary" hide-details />
+                <v-switch v-model="edit.highlight" :label="t('article.highlight')" color="primary" hide-details />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field
+                  v-model="edit.mainVariant.number"
+                  :label="t('article.number')"
+                  autocomplete="off"
+                  :hint="t('article.numberHint')"
+                  :error-messages="variantError('number')"
+                />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-combobox
+                  v-model="edit.supplier"
+                  :items="supplierItems"
+                  :label="t('article.supplier')"
+                  :return-object="false"
+                  :hint="t('article.supplierHint')"
+                  :error-messages="fieldError('supplierId').concat(fieldError('supplierName'))"
+                />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.mainVariant.additionalText" :label="t('article.additionalText')" :error-messages="variantError('additionalText')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-select v-model="edit.taxId" :items="taxItems" :label="t('article.tax')" :hint="t('article.taxHint')" :persistent-hint="!creating" :error-messages="fieldError('taxId')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.mainVariant.ean" :label="t('article.ean')" :error-messages="variantError('ean')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.mainVariant.supplierNumber" :label="t('article.supplierNumber')" :error-messages="variantError('supplierNumber')" />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field v-model="edit.added" type="date" :label="t('article.added')" :error-messages="fieldError('added')" />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field v-model="edit.mainVariant.releaseDate" type="date" :label="t('article.releaseDate')" :error-messages="variantError('releaseDate')" />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field v-model="edit.pseudoSales" inputmode="numeric" :label="t('article.pseudoSales')" :hint="t('article.pseudoSalesHint')" :error-messages="fieldError('pseudoSales')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-select v-model="edit.template" :items="templateItems" :label="t('article.template')" :error-messages="fieldError('template')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-select
+                  v-model="edit.hiddenForCustomerGroups"
+                  :items="groupItems"
+                  multiple
+                  chips
+                  closable-chips
+                  :label="t('article.hiddenForCustomerGroups')"
+                  :hint="t('article.hiddenForCustomerGroupsHint')"
+                  :error-messages="fieldError('hiddenForCustomerGroups')"
+                />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-select v-model="edit.priceGroupId" :items="priceGroupItems" clearable :label="t('article.priceGroup')" :error-messages="fieldError('priceGroupId')" />
+              </v-col>
+              <v-col cols="12" md="6" class="d-flex align-center ga-4 flex-wrap">
+                <v-switch v-model="edit.priceGroupActive" :label="t('article.priceGroupActive')" color="primary" hide-details />
+                <v-switch v-model="edit.notification" :label="t('article.notification')" color="primary" hide-details />
+              </v-col>
+            </v-row>
           </v-card-text>
         </v-card>
 
-        <v-card v-if="article" :title="t('article.history')" class="mb-4">
+        <v-card :title="t('article.prices')" class="mb-4">
           <v-card-text>
-            <p class="text-body-2 mb-2">{{ t('article.historyHint', { days: history?.periodDays ?? 30 }) }}</p>
-            <template v-if="history && history.groups.length > 0">
-              <section v-for="group in history.groups" :key="group.customerGroupKey" class="mb-4">
-                <h2 class="text-subtitle-1">{{ group.name }} <span class="text-caption">({{ group.taxInput ? t('article.gross') : t('article.net') }})</span></h2>
+            <p class="text-body-2 mb-2">{{ t('article.pricesIntro') }}</p>
+            <ArticlePriceEditor v-model="prices" :groups="groups" :tax-rate="taxRate" :errors="shownPriceErrors" :can-save="canSave" />
+          </v-card-text>
+        </v-card>
+
+        <v-card :title="t('article.descriptions')" class="mb-4">
+          <v-card-text>
+            <v-textarea v-model="edit.description" :label="t('article.description')" :hint="t('article.descriptionHint')" auto-grow rows="2" :error-messages="fieldError('description')" />
+            <HtmlEditor :key="editorKey" v-model="edit.descriptionLong" :label="t('article.descriptionLong')" :maxlength="1000000" :disabled="!canSave" :error-messages="fieldError('descriptionLong')" />
+            <v-row density="compact" class="mt-2">
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.metaTitle" :label="t('article.metaTitle')" counter="255" :error-messages="fieldError('metaTitle')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.keywords" :label="t('article.keywords')" counter="255" :error-messages="fieldError('keywords')" />
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <v-card :title="t('article.stock')" class="mb-4">
+          <v-card-text>
+            <v-row density="compact">
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.inStock" inputmode="numeric" :label="t('article.inStock')" :error-messages="variantError('inStock')" />
+              </v-col>
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.stockMin" inputmode="numeric" :label="t('article.stockMin')" :error-messages="variantError('stockMin')" />
+              </v-col>
+              <v-col cols="12" md="6" class="d-flex align-center ga-4 flex-wrap">
+                <v-switch v-model="edit.mainVariant.lastStock" :label="t('article.lastStock')" color="primary" hide-details />
+                <v-switch v-model="edit.mainVariant.shippingFree" :label="t('article.shippingFree')" color="primary" hide-details />
+              </v-col>
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.shippingTime" :label="t('article.shippingTime')" counter="11" :error-messages="variantError('shippingTime')" />
+              </v-col>
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.minPurchase" inputmode="numeric" :label="t('article.minPurchase')" :error-messages="variantError('minPurchase')" />
+              </v-col>
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.purchaseSteps" inputmode="numeric" :label="t('article.purchaseSteps')" :error-messages="variantError('purchaseSteps')" />
+              </v-col>
+              <v-col cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant.maxPurchase" inputmode="numeric" :label="t('article.maxPurchase')" :error-messages="variantError('maxPurchase')" />
+              </v-col>
+              <v-col v-for="name in (['weight', 'width', 'height', 'length'] as const)" :key="name" cols="6" md="3">
+                <v-text-field v-model="edit.mainVariant[name]" inputmode="decimal" :label="t(`article.${name}`)" :error-messages="variantError(name)" />
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <v-card :title="t('article.basePrice')" class="mb-4">
+          <v-card-text>
+            <v-row density="compact">
+              <v-col cols="12" md="6">
+                <v-text-field v-model="edit.mainVariant.purchasePrice" inputmode="decimal" :label="t('article.purchasePrice')" :hint="t('article.purchasePriceHint')" :error-messages="variantError('purchasePrice')" />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-select v-model="edit.mainVariant.unitId" :items="unitItems" clearable :label="t('article.unit')" :error-messages="variantError('unitId')" />
+              </v-col>
+              <v-col cols="6" md="4">
+                <v-text-field v-model="edit.mainVariant.purchaseUnit" inputmode="decimal" :label="t('article.purchaseUnit')" :error-messages="variantError('purchaseUnit')" />
+              </v-col>
+              <v-col cols="6" md="4">
+                <v-text-field v-model="edit.mainVariant.referenceUnit" inputmode="decimal" :label="t('article.referenceUnit')" :error-messages="variantError('referenceUnit')" />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field v-model="edit.mainVariant.packUnit" :label="t('article.packUnit')" :error-messages="variantError('packUnit')" />
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <v-card v-if="attributeFields.length > 0 || unsupportedAttributes.length > 0" :title="t('article.attributes')" class="mb-4">
+          <v-card-text>
+            <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="errors.attributes" :reset="new Set()" :resettable="false" />
+            <v-alert v-if="unsupportedAttributes.length > 0" type="info" variant="tonal" density="compact" class="mt-2">
+              {{ t('article.unsupportedAttributes', { fields: unsupportedAttributes.map((field) => field.label).join(', ') }) }}
+            </v-alert>
+          </v-card-text>
+        </v-card>
+      </v-form>
+      <template v-if="article && !creating">
+        <ArticleCategoriesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleImagesTab :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <!-- C3c7 to C3c9 -->
+        <ArticlePropertiesTab :key="`properties-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleCrossSellingTab :key="`cross-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleLegalTab :key="`legal-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <!-- C3c10 -->
+        <ArticleTranslationsTab :key="`translations-${article.id}`" :article-id="article.id" :changed="article.changed" @saved="partSaved" @reload="load" />
+        <ArticleSeoTab :key="`seo-${article.id}`" :article-id="article.id" :changed="article.changed" />
+        <!-- C3c11 -->
+        <ArticleEsdTab :key="`esd-${article.id}`" :article-id="article.id" />
+        <ArticleStatisticTab :key="`statistic-${article.id}`" :article-id="article.id" />
+      </template>
+    </v-col>
+
+    <v-col cols="12" lg="4">
+      <v-card :title="t('article.classicTitle')" class="mb-4">
+        <v-card-text>
+          <p class="text-body-2">{{ t('article.classicHint') }}</p>
+          <v-btn v-if="classicLink" variant="tonal" size="small" class="mt-2" :to="classicLink">{{ t('article.classic') }}</v-btn>
+        </v-card-text>
+      </v-card>
+
+      <v-card v-if="article" :title="t('article.history')" class="mb-4">
+        <v-card-text>
+          <p class="text-body-2 mb-2">{{ t('article.historyHint', { days: history?.periodDays ?? 30 }) }}</p>
+          <template v-if="history && history.groups.length > 0">
+            <section v-for="group in history.groups" :key="group.customerGroupKey" class="mb-4">
+              <h2 class="text-subtitle-1">{{ group.name }} <span class="text-caption">({{ group.taxInput ? t('article.gross') : t('article.net') }})</span></h2>
+              <v-table density="compact">
+                <caption class="d-sr-only">{{ t('article.lowestTable', { group: group.name }) }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('article.from') }}</th>
+                    <th scope="col">{{ t('article.currentPrice') }}</th>
+                    <th scope="col">{{ t('article.lowestPrice', { days: history.periodDays }) }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="step in group.steps" :key="step.from">
+                    <td>{{ step.from }}</td>
+                    <td>{{ formatAmount(step.current) }}</td>
+                    <td>{{ step.lowest === null ? t('article.lowestUnknown') : formatAmount(step.lowest) }}</td>
+                  </tr>
+                </tbody>
+              </v-table>
+              <details class="mt-1">
+                <summary class="text-body-2">{{ t('article.historyRows', { count: group.history.length }) }}</summary>
                 <v-table density="compact">
-                  <caption class="d-sr-only">{{ t('article.lowestTable', { group: group.name }) }}</caption>
+                  <caption class="d-sr-only">{{ t('article.historyTable', { group: group.name }) }}</caption>
                   <thead>
                     <tr>
                       <th scope="col">{{ t('article.from') }}</th>
-                      <th scope="col">{{ t('article.currentPrice') }}</th>
-                      <th scope="col">{{ t('article.lowestPrice', { days: history.periodDays }) }}</th>
+                      <th scope="col">{{ t('article.price') }}</th>
+                      <th scope="col">{{ t('article.validFrom') }}</th>
+                      <th scope="col">{{ t('article.validUntil') }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="step in group.steps" :key="step.from">
-                      <td>{{ step.from }}</td>
-                      <td>{{ formatAmount(step.current) }}</td>
-                      <td>{{ step.lowest === null ? t('article.lowestUnknown') : formatAmount(step.lowest) }}</td>
+                    <tr v-for="(row, index) in group.history" :key="index">
+                      <td>{{ row.from }}</td>
+                      <td>
+                        {{ formatAmount(row.price) }}
+                        <span v-if="row.seed" class="text-caption">({{ t('article.seed') }})</span>
+                      </td>
+                      <td>{{ dateTime(row.validFrom) }}</td>
+                      <td>{{ row.validUntil ? dateTime(row.validUntil) : t('article.current') }}</td>
                     </tr>
                   </tbody>
                 </v-table>
-                <details class="mt-1">
-                  <summary class="text-body-2">{{ t('article.historyRows', { count: group.history.length }) }}</summary>
-                  <v-table density="compact">
-                    <caption class="d-sr-only">{{ t('article.historyTable', { group: group.name }) }}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">{{ t('article.from') }}</th>
-                        <th scope="col">{{ t('article.price') }}</th>
-                        <th scope="col">{{ t('article.validFrom') }}</th>
-                        <th scope="col">{{ t('article.validUntil') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="(row, index) in group.history" :key="index">
-                        <td>{{ row.from }}</td>
-                        <td>
-                          {{ formatAmount(row.price) }}
-                          <span v-if="row.seed" class="text-caption">({{ t('article.seed') }})</span>
-                        </td>
-                        <td>{{ dateTime(row.validFrom) }}</td>
-                        <td>{{ row.validUntil ? dateTime(row.validUntil) : t('article.current') }}</td>
-                      </tr>
-                    </tbody>
-                  </v-table>
-                </details>
-              </section>
-            </template>
-            <span v-else-if="history">{{ t('article.noHistory') }}</span>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+              </details>
+            </section>
+          </template>
+          <span v-else-if="history">{{ t('article.noHistory') }}</span>
+        </v-card-text>
+      </v-card>
+    </v-col>
+  </v-row>
 
-    <!-- Variants and configurator (C3c6) -->
-    <VariantsTab
-      v-if="options && article"
-      :key="article.id"
-      :article-id="article.id"
-      :options="options"
-      :can-save="article.canSave"
-      :tax-rate="taxRate"
-      :article-dirty="dirty"
-      @article-changed="variantsChanged"
-    />
-  </ShellLayout>
+  <!-- Variants and configurator (C3c6) -->
+  <VariantsTab
+    v-if="options && article"
+    :key="article.id"
+    :article-id="article.id"
+    :options="options"
+    :can-save="article.canSave"
+    :tax-rate="taxRate"
+    :article-dirty="dirty"
+    @article-changed="variantsChanged"
+  />
 </template>
 
 <style scoped>

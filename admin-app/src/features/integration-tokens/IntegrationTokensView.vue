@@ -9,7 +9,6 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { BackendRole, CreatedIntegrationToken, IntegrationToken } from '../../api/types/integration-tokens';
 import { dateAfter, formatDateTime, tokenStatus } from './integrationTokens';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const { t, locale } = useI18n();
@@ -106,92 +105,90 @@ onMounted(load);
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('tokens.title') }}</h1>
-    <p class="mb-4">{{ t('tokens.intro') }}</p>
+  <h1 class="text-h4 mb-2">{{ t('tokens.title') }}</h1>
+  <p class="mb-4">{{ t('tokens.intro') }}</p>
 
-    <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
+  <v-alert v-if="loadError" type="warning" variant="tonal" class="mb-4" role="alert">{{ loadError }}</v-alert>
 
-    <template v-if="!loadError || tokens.length > 0">
-      <v-card class="mb-6" variant="outlined">
-        <v-card-title><h2 class="text-h6">{{ t('tokens.create') }}</h2></v-card-title>
-        <v-form @submit.prevent="create">
-          <v-card-text>
-            <v-alert v-if="formError" type="error" variant="tonal" class="mb-4" role="alert">{{ formError }}</v-alert>
-            <v-text-field v-model="name" :label="t('tokens.name')" :hint="t('tokens.nameHint')" maxlength="100" required />
-            <v-select v-model="roleId" :items="roleItems" :label="t('tokens.role')" required />
-            <v-alert v-if="selectedRoleIsAdmin" type="warning" variant="tonal" class="mb-4">{{ t('tokens.adminWarning') }}</v-alert>
-            <v-checkbox v-model="withExpiry" :label="t('tokens.withExpiry')" hide-details class="mb-2" />
-            <v-text-field v-if="withExpiry" v-model="expiresAt" type="date" :label="t('tokens.expiresAt')" :min="dateAfter(1)" :max="dateAfter(731)" />
-          </v-card-text>
-          <v-card-actions>
-            <v-spacer />
-            <v-btn type="submit" color="primary" variant="flat" :loading="busy">{{ t('tokens.createButton') }}</v-btn>
-          </v-card-actions>
-        </v-form>
-      </v-card>
-
-      <v-progress-linear v-if="loading" indeterminate class="mb-2" />
-      <v-table v-if="tokens.length > 0">
-        <caption class="sr-only">{{ t('tokens.title') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ t('tokens.name') }}</th>
-            <th scope="col">{{ t('tokens.prefix') }}</th>
-            <th scope="col">{{ t('tokens.role') }}</th>
-            <th scope="col">{{ t('tokens.expiresAt') }}</th>
-            <th scope="col">{{ t('tokens.lastUsed') }}</th>
-            <th scope="col">{{ t('tokens.status') }}</th>
-            <th scope="col"><span class="sr-only">{{ t('tokens.actions') }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="token in tokens" :key="token.id">
-            <td>{{ token.name }}</td>
-            <td><code>{{ token.prefix }}…</code></td>
-            <td>{{ token.role.name ?? token.role.id }}</td>
-            <td>{{ token.expiresAt ? formatDateTime(token.expiresAt, locale) : t('tokens.never') }}</td>
-            <td>{{ formatDateTime(token.lastUsedAt, locale) }}</td>
-            <td>{{ t(`tokens.state.${tokenStatus(token)}`) }}</td>
-            <td class="text-right">
-              <v-btn v-if="tokenStatus(token) !== 'revoked'" variant="text" color="error" size="small" @click="revoking = token">
-                {{ t('tokens.revoke') }}
-              </v-btn>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-      <p v-else-if="!loading">{{ t('tokens.empty') }}</p>
-    </template>
-
-    <v-dialog :model-value="created !== null" max-width="640" persistent>
-      <v-card v-if="created">
-        <v-card-title><h2 class="text-h6">{{ t('tokens.createdTitle') }}</h2></v-card-title>
+  <template v-if="!loadError || tokens.length > 0">
+    <v-card class="mb-6" variant="outlined">
+      <v-card-title><h2 class="text-h6">{{ t('tokens.create') }}</h2></v-card-title>
+      <v-form @submit.prevent="create">
         <v-card-text>
-          <v-alert type="warning" variant="tonal" class="mb-4">{{ t('tokens.onlyOnce') }}</v-alert>
-          <v-text-field :model-value="created.token" :label="t('tokens.token')" readonly class="token-field" @focus="($event.target as HTMLInputElement).select()" />
-          <p class="text-body-2">{{ t('tokens.usage') }} <code>Authorization: Bearer …</code></p>
+          <v-alert v-if="formError" type="error" variant="tonal" class="mb-4" role="alert">{{ formError }}</v-alert>
+          <v-text-field v-model="name" :label="t('tokens.name')" :hint="t('tokens.nameHint')" maxlength="100" required />
+          <v-select v-model="roleId" :items="roleItems" :label="t('tokens.role')" required />
+          <v-alert v-if="selectedRoleIsAdmin" type="warning" variant="tonal" class="mb-4">{{ t('tokens.adminWarning') }}</v-alert>
+          <v-checkbox v-model="withExpiry" :label="t('tokens.withExpiry')" hide-details class="mb-2" />
+          <v-text-field v-if="withExpiry" v-model="expiresAt" type="date" :label="t('tokens.expiresAt')" :min="dateAfter(1)" :max="dateAfter(731)" />
         </v-card-text>
         <v-card-actions>
-          <v-btn variant="text" @click="copy">{{ copied ? t('tokens.copied') : t('tokens.copy') }}</v-btn>
           <v-spacer />
-          <v-btn color="primary" variant="flat" @click="created = null">{{ t('tokens.done') }}</v-btn>
+          <v-btn type="submit" color="primary" variant="flat" :loading="busy">{{ t('tokens.createButton') }}</v-btn>
         </v-card-actions>
-      </v-card>
-    </v-dialog>
+      </v-form>
+    </v-card>
 
-    <v-dialog :model-value="revoking !== null" max-width="480" @update:model-value="revoking = null">
-      <v-card v-if="revoking">
-        <v-card-title><h2 class="text-h6">{{ t('tokens.revokeTitle') }}</h2></v-card-title>
-        <v-card-text>{{ t('tokens.revokeText', { name: revoking.name }) }}</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="revoking = null">{{ t('tokens.cancel') }}</v-btn>
-          <v-btn color="error" variant="flat" @click="revoke">{{ t('tokens.revoke') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </ShellLayout>
+    <v-progress-linear v-if="loading" indeterminate class="mb-2" />
+    <v-table v-if="tokens.length > 0">
+      <caption class="sr-only">{{ t('tokens.title') }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('tokens.name') }}</th>
+          <th scope="col">{{ t('tokens.prefix') }}</th>
+          <th scope="col">{{ t('tokens.role') }}</th>
+          <th scope="col">{{ t('tokens.expiresAt') }}</th>
+          <th scope="col">{{ t('tokens.lastUsed') }}</th>
+          <th scope="col">{{ t('tokens.status') }}</th>
+          <th scope="col"><span class="sr-only">{{ t('tokens.actions') }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="token in tokens" :key="token.id">
+          <td>{{ token.name }}</td>
+          <td><code>{{ token.prefix }}…</code></td>
+          <td>{{ token.role.name ?? token.role.id }}</td>
+          <td>{{ token.expiresAt ? formatDateTime(token.expiresAt, locale) : t('tokens.never') }}</td>
+          <td>{{ formatDateTime(token.lastUsedAt, locale) }}</td>
+          <td>{{ t(`tokens.state.${tokenStatus(token)}`) }}</td>
+          <td class="text-right">
+            <v-btn v-if="tokenStatus(token) !== 'revoked'" variant="text" color="error" size="small" @click="revoking = token">
+              {{ t('tokens.revoke') }}
+            </v-btn>
+          </td>
+        </tr>
+      </tbody>
+    </v-table>
+    <p v-else-if="!loading">{{ t('tokens.empty') }}</p>
+  </template>
+
+  <v-dialog :model-value="created !== null" max-width="640" persistent>
+    <v-card v-if="created">
+      <v-card-title><h2 class="text-h6">{{ t('tokens.createdTitle') }}</h2></v-card-title>
+      <v-card-text>
+        <v-alert type="warning" variant="tonal" class="mb-4">{{ t('tokens.onlyOnce') }}</v-alert>
+        <v-text-field :model-value="created.token" :label="t('tokens.token')" readonly class="token-field" @focus="($event.target as HTMLInputElement).select()" />
+        <p class="text-body-2">{{ t('tokens.usage') }} <code>Authorization: Bearer …</code></p>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn variant="text" @click="copy">{{ copied ? t('tokens.copied') : t('tokens.copy') }}</v-btn>
+        <v-spacer />
+        <v-btn color="primary" variant="flat" @click="created = null">{{ t('tokens.done') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog :model-value="revoking !== null" max-width="480" @update:model-value="revoking = null">
+    <v-card v-if="revoking">
+      <v-card-title><h2 class="text-h6">{{ t('tokens.revokeTitle') }}</h2></v-card-title>
+      <v-card-text>{{ t('tokens.revokeText', { name: revoking.name }) }}</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="revoking = null">{{ t('tokens.cancel') }}</v-btn>
+        <v-btn color="error" variant="flat" @click="revoke">{{ t('tokens.revoke') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <style scoped>

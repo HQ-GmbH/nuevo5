@@ -13,7 +13,6 @@ import { ApiError } from '../../api/client';
 import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport } from '../../api/types/plugins';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { diffLines, isZipFile, OUTCOMES, outcomeColor, sortFindings } from './migration';
 import { useSessionStore } from '../../stores/session';
 
@@ -218,173 +217,171 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('migration.title') }}</h1>
-    <p class="mb-2">{{ t('migration.intro') }}</p>
-    <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
+  <h1 class="text-h4 mb-2">{{ t('migration.title') }}</h1>
+  <p class="mb-2">{{ t('migration.intro') }}</p>
+  <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
 
-    <v-alert v-if="unavailable" type="info" variant="tonal" class="mb-4" role="status">{{ unavailable }}</v-alert>
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status">{{ message.text }}</v-alert>
+  <v-alert v-if="unavailable" type="info" variant="tonal" class="mb-4" role="status">{{ unavailable }}</v-alert>
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status">{{ message.text }}</v-alert>
 
-    <template v-if="!unavailable">
-      <v-card class="mb-6" variant="outlined">
-        <v-card-title>{{ t('migration.upload') }}</v-card-title>
+  <template v-if="!unavailable">
+    <v-card class="mb-6" variant="outlined">
+      <v-card-title>{{ t('migration.upload') }}</v-card-title>
+      <v-card-text>
+        <p class="mb-4 text-body-2">{{ t('migration.uploadHint') }}</p>
+        <div class="d-flex flex-wrap ga-4 align-center">
+          <v-file-input
+            v-model="file"
+            accept=".zip,application/zip"
+            :label="t('migration.file')"
+            prepend-icon=""
+            class="file"
+            hide-details
+          />
+          <v-btn color="primary" variant="flat" :loading="busy === 'upload'" :disabled="!file" @click="upload">
+            {{ t('migration.check') }}
+          </v-btn>
+        </div>
+      </v-card-text>
+    </v-card>
+
+    <h2 class="text-h6 mb-2">{{ t('migration.uploads') }}</h2>
+    <p v-if="jobs.length === 0" class="mb-6 text-body-2">{{ t('migration.noUploads') }}</p>
+    <v-table v-else class="mb-6" density="compact">
+      <thead>
+        <tr>
+          <th>{{ t('migration.plugin') }}</th>
+          <th>{{ t('migration.result') }}</th>
+          <th>{{ t('migration.uploadedAt') }}</th>
+          <th><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="entry in jobs" :key="entry.id" :class="{ current: entry.id === props.id }">
+          <td>
+            <router-link :to="{ name: 'plugin-migration', params: { id: entry.id } }">{{ pluginName(entry.plugin) }}</router-link>
+          </td>
+          <td>
+            <v-chip v-if="entry.outcome" :color="outcomeColor(entry.outcome)" size="small" label>{{ t(`migration.outcome.${entry.outcome}`) }}</v-chip>
+            <span v-else-if="entry.consentRequired && !entry.consentGiven">{{ t('migration.consentPending') }}</span>
+            <span v-if="entry.activated" class="ml-2 text-body-2">{{ t('migration.inShop') }}</span>
+            <span v-else-if="entry.applied" class="ml-2 text-body-2">{{ t('migration.adaptedCopy') }}</span>
+          </td>
+          <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
+          <td class="text-right">
+            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry.id)">{{ t('migration.delete') }}</v-btn>
+          </td>
+        </tr>
+      </tbody>
+    </v-table>
+
+    <template v-if="job">
+      <v-divider class="mb-4" />
+      <h2 class="text-h5 mb-1">{{ pluginName(job.plugin) }}</h2>
+      <p class="text-body-2 mb-4">
+        {{ t('migration.licence') }}: {{ job.plugin?.licenses.length ? job.plugin.licenses.join(', ') : t('migration.noLicence') }}
+        · {{ t('migration.expiresAt', { date: formatDateTime(job.expiresAt, locale) }) }}
+      </p>
+
+      <v-card v-if="job.consentRequest" class="mb-6" variant="outlined">
+        <v-card-title>{{ t('migration.consentTitle') }}</v-card-title>
         <v-card-text>
-          <p class="mb-4 text-body-2">{{ t('migration.uploadHint') }}</p>
-          <div class="d-flex flex-wrap ga-4 align-center">
-            <v-file-input
-              v-model="file"
-              accept=".zip,application/zip"
-              :label="t('migration.file')"
-              prepend-icon=""
-              class="file"
-              hide-details
-            />
-            <v-btn color="primary" variant="flat" :loading="busy === 'upload'" :disabled="!file" @click="upload">
-              {{ t('migration.check') }}
-            </v-btn>
-          </div>
+          <p class="mb-2">{{ t('migration.consentText') }}</p>
+          <v-textarea :model-value="job.consentRequest" :label="t('migration.requestTemplate')" readonly auto-grow rows="6" class="mb-2" />
+          <v-btn variant="text" class="mb-4 px-0" @click="copyRequest">{{ t('migration.copy') }}</v-btn>
+          <v-checkbox v-model="consentConfirmed" :label="t('migration.consentConfirm')" hide-details class="mb-2" />
+          <v-btn color="primary" variant="flat" :disabled="!consentConfirmed" :loading="busy === 'consent'" @click="giveConsent">
+            {{ t('migration.consentSave') }}
+          </v-btn>
         </v-card-text>
       </v-card>
 
-      <h2 class="text-h6 mb-2">{{ t('migration.uploads') }}</h2>
-      <p v-if="jobs.length === 0" class="mb-6 text-body-2">{{ t('migration.noUploads') }}</p>
-      <v-table v-else class="mb-6" density="compact">
-        <thead>
-          <tr>
-            <th>{{ t('migration.plugin') }}</th>
-            <th>{{ t('migration.result') }}</th>
-            <th>{{ t('migration.uploadedAt') }}</th>
-            <th><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="entry in jobs" :key="entry.id" :class="{ current: entry.id === props.id }">
-            <td>
-              <router-link :to="{ name: 'plugin-migration', params: { id: entry.id } }">{{ pluginName(entry.plugin) }}</router-link>
-            </td>
-            <td>
-              <v-chip v-if="entry.outcome" :color="outcomeColor(entry.outcome)" size="small" label>{{ t(`migration.outcome.${entry.outcome}`) }}</v-chip>
-              <span v-else-if="entry.consentRequired && !entry.consentGiven">{{ t('migration.consentPending') }}</span>
-              <span v-if="entry.activated" class="ml-2 text-body-2">{{ t('migration.inShop') }}</span>
-              <span v-else-if="entry.applied" class="ml-2 text-body-2">{{ t('migration.adaptedCopy') }}</span>
-            </td>
-            <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
-            <td class="text-right">
-              <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry.id)">{{ t('migration.delete') }}</v-btn>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+      <template v-if="report">
+        <h3 class="text-h6 mb-2">{{ job.applied ? t('migration.reportAfter') : t('migration.report') }}</h3>
+        <div class="d-flex flex-wrap ga-2 mb-2">
+          <v-chip :color="outcomeColor(report.outcome)" label>{{ t(`migration.outcome.${report.outcome}`) }}</v-chip>
+          <v-chip v-for="outcome in OUTCOMES" :key="outcome" variant="outlined" label>
+            {{ t(`migration.outcome.${outcome}`) }}: {{ report.counts[outcome] ?? 0 }}
+          </v-chip>
+        </div>
+        <p class="text-body-2 mb-2">{{ t('migration.filesScanned', { count: report.filesScanned }) }}</p>
+        <v-alert v-if="!report.complete" type="error" variant="tonal" class="mb-2">{{ t('migration.incomplete') }}</v-alert>
 
-      <template v-if="job">
-        <v-divider class="mb-4" />
-        <h2 class="text-h5 mb-1">{{ pluginName(job.plugin) }}</h2>
-        <p class="text-body-2 mb-4">
-          {{ t('migration.licence') }}: {{ job.plugin?.licenses.length ? job.plugin.licenses.join(', ') : t('migration.noLicence') }}
-          · {{ t('migration.expiresAt', { date: formatDateTime(job.expiresAt, locale) }) }}
-        </p>
+        <v-table v-if="findings.length > 0" density="compact" class="mb-4 findings">
+          <thead>
+            <tr>
+              <th>{{ t('migration.result') }}</th>
+              <th>{{ t('migration.location') }}</th>
+              <th>{{ t('migration.finding') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(finding, index) in findings" :key="index">
+              <td><v-chip :color="outcomeColor(finding.outcome)" size="small" label>{{ t(`migration.outcome.${finding.outcome}`) }}</v-chip></td>
+              <td class="location">{{ finding.file }}:{{ finding.line }}</td>
+              <td>
+                <div class="font-weight-medium">{{ finding.title }} <span class="text-medium-emphasis">({{ finding.rule }}, {{ finding.step }})</span></div>
+                <div>{{ finding.message }}</div>
+                <div v-if="finding.hint" class="text-body-2 text-medium-emphasis">{{ finding.hint }}</div>
+                <div v-if="finding.documentation" class="text-body-2 text-medium-emphasis">{{ t('migration.documentation') }}: {{ finding.documentation }}</div>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+        <p v-else class="mb-4">{{ t('migration.noFindings') }}</p>
 
-        <v-card v-if="job.consentRequest" class="mb-6" variant="outlined">
-          <v-card-title>{{ t('migration.consentTitle') }}</v-card-title>
-          <v-card-text>
-            <p class="mb-2">{{ t('migration.consentText') }}</p>
-            <v-textarea :model-value="job.consentRequest" :label="t('migration.requestTemplate')" readonly auto-grow rows="6" class="mb-2" />
-            <v-btn variant="text" class="mb-4 px-0" @click="copyRequest">{{ t('migration.copy') }}</v-btn>
-            <v-checkbox v-model="consentConfirmed" :label="t('migration.consentConfirm')" hide-details class="mb-2" />
-            <v-btn color="primary" variant="flat" :disabled="!consentConfirmed" :loading="busy === 'consent'" @click="giveConsent">
-              {{ t('migration.consentSave') }}
-            </v-btn>
-          </v-card-text>
-        </v-card>
+        <template v-if="skipped.length > 0">
+          <h4 class="text-subtitle-1 mb-1">{{ t('migration.skipped') }}</h4>
+          <ul class="mb-4 text-body-2">
+            <li v-for="[path, reason] in skipped" :key="path">{{ path }}: {{ reason }}</li>
+          </ul>
+        </template>
 
-        <template v-if="report">
-          <h3 class="text-h6 mb-2">{{ job.applied ? t('migration.reportAfter') : t('migration.report') }}</h3>
-          <div class="d-flex flex-wrap ga-2 mb-2">
-            <v-chip :color="outcomeColor(report.outcome)" label>{{ t(`migration.outcome.${report.outcome}`) }}</v-chip>
-            <v-chip v-for="outcome in OUTCOMES" :key="outcome" variant="outlined" label>
-              {{ t(`migration.outcome.${outcome}`) }}: {{ report.counts[outcome] ?? 0 }}
-            </v-chip>
-          </div>
-          <p class="text-body-2 mb-2">{{ t('migration.filesScanned', { count: report.filesScanned }) }}</p>
-          <v-alert v-if="!report.complete" type="error" variant="tonal" class="mb-2">{{ t('migration.incomplete') }}</v-alert>
+        <div class="d-flex flex-wrap ga-2 mb-4">
+          <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
+          <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
+          <v-select
+            v-if="namespaceNeeded && !job.installed"
+            v-model="namespace"
+            :items="[...NAMESPACES]"
+            :label="t('migration.namespace')"
+            density="compact"
+            hide-details
+            style="max-width: 14rem"
+          />
+          <v-btn
+            v-if="job.applied && !job.installed?.activatedAt"
+            variant="tonal"
+            color="warning"
+            :loading="busy === 'install'"
+            :disabled="busy !== null || (namespaceNeeded && !namespace)"
+            @click="installInShop"
+          >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
+        </div>
+        <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
+        <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
+          {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
+          <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
+          <template v-else>{{ t('migration.notActivated') }}</template>
+        </v-alert>
 
-          <v-table v-if="findings.length > 0" density="compact" class="mb-4 findings">
-            <thead>
-              <tr>
-                <th>{{ t('migration.result') }}</th>
-                <th>{{ t('migration.location') }}</th>
-                <th>{{ t('migration.finding') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(finding, index) in findings" :key="index">
-                <td><v-chip :color="outcomeColor(finding.outcome)" size="small" label>{{ t(`migration.outcome.${finding.outcome}`) }}</v-chip></td>
-                <td class="location">{{ finding.file }}:{{ finding.line }}</td>
-                <td>
-                  <div class="font-weight-medium">{{ finding.title }} <span class="text-medium-emphasis">({{ finding.rule }}, {{ finding.step }})</span></div>
-                  <div>{{ finding.message }}</div>
-                  <div v-if="finding.hint" class="text-body-2 text-medium-emphasis">{{ finding.hint }}</div>
-                  <div v-if="finding.documentation" class="text-body-2 text-medium-emphasis">{{ t('migration.documentation') }}: {{ finding.documentation }}</div>
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
-          <p v-else class="mb-4">{{ t('migration.noFindings') }}</p>
-
-          <template v-if="skipped.length > 0">
-            <h4 class="text-subtitle-1 mb-1">{{ t('migration.skipped') }}</h4>
-            <ul class="mb-4 text-body-2">
-              <li v-for="[path, reason] in skipped" :key="path">{{ path }}: {{ reason }}</li>
-            </ul>
-          </template>
-
-          <div class="d-flex flex-wrap ga-2 mb-4">
-            <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
-            <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
-            <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
-            <v-select
-              v-if="namespaceNeeded && !job.installed"
-              v-model="namespace"
-              :items="[...NAMESPACES]"
-              :label="t('migration.namespace')"
-              density="compact"
-              hide-details
-              style="max-width: 14rem"
-            />
-            <v-btn
-              v-if="job.applied && !job.installed?.activatedAt"
-              variant="tonal"
-              color="warning"
-              :loading="busy === 'install'"
-              :disabled="busy !== null || (namespaceNeeded && !namespace)"
-              @click="installInShop"
-            >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
-          </div>
-          <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
-          <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
-            {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
-            <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
-            <template v-else>{{ t('migration.notActivated') }}</template>
-          </v-alert>
-
-          <template v-if="changes">
-            <h3 class="text-h6 mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
-            <p v-if="changes.length === 0" class="mb-4">{{ t('migration.noChanges') }}</p>
-            <section v-for="change in changes" :key="change.file" class="mb-4">
-              <h4 class="text-subtitle-1">{{ change.file }} <span class="text-body-2 text-medium-emphasis">({{ change.rules.join(', ') }})</span></h4>
-              <pre class="diff" :aria-label="t('migration.diffOf', { file: change.file })"><span
-                v-for="(line, index) in diffLines(change.diff)"
-                :key="index"
-                :class="`diff-${line.type}`"
-              >{{ line.text }}
+        <template v-if="changes">
+          <h3 class="text-h6 mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
+          <p v-if="changes.length === 0" class="mb-4">{{ t('migration.noChanges') }}</p>
+          <section v-for="change in changes" :key="change.file" class="mb-4">
+            <h4 class="text-subtitle-1">{{ change.file }} <span class="text-body-2 text-medium-emphasis">({{ change.rules.join(', ') }})</span></h4>
+            <pre class="diff" :aria-label="t('migration.diffOf', { file: change.file })"><span
+              v-for="(line, index) in diffLines(change.diff)"
+              :key="index"
+              :class="`diff-${line.type}`"
+            >{{ line.text }}
 </span></pre>
-            </section>
-          </template>
+          </section>
         </template>
       </template>
     </template>
-  </ShellLayout>
+  </template>
 </template>
 
 <style scoped>

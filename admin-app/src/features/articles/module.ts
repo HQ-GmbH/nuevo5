@@ -6,7 +6,7 @@ import type { AdminModule } from '../../modules';
 
 export default {
   routes: [
-    { path: '/articles', name: 'articles', component: () => import('./ArticlesView.vue') },
+    { path: '/articles', name: 'articles', component: () => import('./ArticlesView.vue'), fluid: true },
     { path: '/articles/new', name: 'article-new', component: () => import('./ArticleDetailView.vue') },
     { path: '/articles/:id(\\d+)', name: 'article', component: () => import('./ArticleDetailView.vue'), props: true },
   ],

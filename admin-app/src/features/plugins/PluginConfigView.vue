@@ -13,7 +13,6 @@ import type { ConfigurablePlugin, PluginConfig } from '../../api/types/plugins';
 import ConfigForm from '../../components/ConfigForm.vue';
 import { changedValues, errorsByField, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ name?: string }>();
@@ -137,54 +136,52 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ShellLayout>
-    <h1 class="text-h4 mb-2">{{ t('pluginConfig.title') }}</h1>
-    <p class="mb-4">{{ t('pluginConfig.intro') }}</p>
+  <h1 class="text-h4 mb-2">{{ t('pluginConfig.title') }}</h1>
+  <p class="mb-4">{{ t('pluginConfig.intro') }}</p>
 
-    <div class="d-flex flex-wrap ga-4 mb-2">
-      <v-select
-        :model-value="props.name ?? null"
-        :items="pluginItems"
-        :label="t('pluginConfig.plugin')"
-        :no-data-text="t('pluginConfig.none')"
-        class="selector"
-        @update:model-value="choosePlugin"
-      />
-      <v-select
-        v-if="config && config.shops.length > 1"
-        :model-value="shopId"
-        :items="shopItems"
-        :label="t('pluginConfig.shop')"
-        class="selector"
-        @update:model-value="chooseShop"
-      />
-    </div>
+  <div class="d-flex flex-wrap ga-4 mb-2">
+    <v-select
+      :model-value="props.name ?? null"
+      :items="pluginItems"
+      :label="t('pluginConfig.plugin')"
+      :no-data-text="t('pluginConfig.none')"
+      class="selector"
+      @update:model-value="choosePlugin"
+    />
+    <v-select
+      v-if="config && config.shops.length > 1"
+      :model-value="shopId"
+      :items="shopItems"
+      :label="t('pluginConfig.shop')"
+      class="selector"
+      @update:model-value="chooseShop"
+    />
+  </div>
 
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status">{{ message.text }}</v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-2" />
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status">{{ message.text }}</v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-2" />
 
-    <template v-if="config">
-      <p v-if="config.plugin.description" class="mb-4 text-body-2 description">{{ config.plugin.description }}</p>
+  <template v-if="config">
+    <p v-if="config.plugin.description" class="mb-4 text-body-2 description">{{ config.plugin.description }}</p>
 
-      <v-alert v-if="config.unsupported.length > 0" type="info" variant="tonal" class="mb-4">
-        <p>{{ t('pluginConfig.unsupported') }} {{ config.unsupported.map((element) => element.label).join(', ') }}</p>
-        <v-btn
-          v-if="pluginManagerEntry"
-          variant="text"
-          class="mt-2 px-0"
-          :to="{ name: 'legacy', params: { id: String(pluginManagerEntry.id) } }"
-        >
-          {{ t('pluginConfig.openClassic') }}
-        </v-btn>
-      </v-alert>
+    <v-alert v-if="config.unsupported.length > 0" type="info" variant="tonal" class="mb-4">
+      <p>{{ t('pluginConfig.unsupported') }} {{ config.unsupported.map((element) => element.label).join(', ') }}</p>
+      <v-btn
+        v-if="pluginManagerEntry"
+        variant="text"
+        class="mt-2 px-0"
+        :to="{ name: 'legacy', params: { id: String(pluginManagerEntry.id) } }"
+      >
+        {{ t('pluginConfig.openClassic') }}
+      </v-btn>
+    </v-alert>
 
-      <v-form v-if="config.fields.length > 0" @submit.prevent="save">
-        <ConfigForm v-model="values" :fields="config.fields" :errors="errors" :reset="reset" @toggle-reset="toggleReset" />
-        <p class="text-body-2 mb-4">{{ t('form.requiredNote') }}</p>
-        <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('pluginConfig.save') }}</v-btn>
-      </v-form>
-    </template>
-  </ShellLayout>
+    <v-form v-if="config.fields.length > 0" @submit.prevent="save">
+      <ConfigForm v-model="values" :fields="config.fields" :errors="errors" :reset="reset" @toggle-reset="toggleReset" />
+      <p class="text-body-2 mb-4">{{ t('form.requiredNote') }}</p>
+      <v-btn type="submit" color="primary" variant="flat" :loading="saving" :disabled="!dirty">{{ t('pluginConfig.save') }}</v-btn>
+    </v-form>
+  </template>
 </template>
 
 <style scoped>

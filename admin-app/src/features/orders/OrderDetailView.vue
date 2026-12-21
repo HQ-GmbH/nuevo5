@@ -22,7 +22,6 @@ import OrderStatusDialog from './OrderStatusDialog.vue';
 import OrderWithdrawals from './OrderWithdrawals.vue';
 import { attributeFormFields, formatMoney } from '../customers/customers';
 import { changedValues, errorsByField, initialValues } from '../../forms';
-import ShellLayout from '../../layouts/ShellLayout.vue';
 import { findMenuItemByController } from '../../legacy';
 import type { AddressEdit } from '../customers/customers';
 import {
@@ -230,222 +229,220 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
 </script>
 
 <template>
-  <ShellLayout>
-    <div class="d-flex flex-wrap align-center ga-2 mb-4">
-      <h1 class="text-h4">{{ order ? t('orderList.detailHeading', { number: order.number }) : t('order.title') }}</h1>
-      <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
-      <template v-if="order">
-        <v-chip size="small" variant="outlined">{{ t('order.orderStatusChip', { status: order.orderStatus.name }) }}</v-chip>
-        <v-chip size="small" variant="outlined">{{ t('order.paymentStatusChip', { status: order.paymentStatus.name }) }}</v-chip>
-      </template>
-      <v-spacer />
-      <v-btn variant="text" :to="{ name: 'orders' }">{{ t('order.back') }}</v-btn>
-      <template v-if="order">
-        <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="states.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
-        <v-btn :prepend-icon="mdiEmailOutline" variant="tonal" @click="mailOpen = true">{{ t('orderMail.open') }}</v-btn>
-      </template>
-      <v-btn
-        v-if="classicModule && order"
-        :prepend-icon="mdiOpenInApp"
-        variant="tonal"
-        :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(order.id) } }"
-      >
-        {{ t('order.openClassic') }}
-      </v-btn>
-      <v-btn color="primary" :loading="saving" :disabled="!dirty || loading" @click="save()">{{ t('order.save') }}</v-btn>
-    </div>
-
-    <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
-    <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4" role="alert">
-      {{ t('order.conflict') }}
-      <template #append>
-        <v-btn variant="text" @click="load()">{{ t('order.reload') }}</v-btn>
-        <v-btn variant="text" color="warning" @click="save(true)">{{ t('order.overwrite') }}</v-btn>
-      </template>
-    </v-alert>
-    <v-progress-linear v-if="loading" indeterminate class="mb-4" />
-
-    <v-row v-if="order && edit">
-      <v-col cols="12" lg="8">
-        <v-card :title="t('order.edit')" class="mb-4">
-          <v-card-text>
-            <div class="form-grid">
-              <v-text-field v-model="edit.clearedDate" type="date" :label="t('order.clearedDate')" clearable :error-messages="errorText(errors.clearedDate)" />
-              <v-text-field v-model="edit.trackingCode" :label="t('order.trackingCode')" maxlength="255" :error-messages="errorText(errors.trackingCode)" />
-              <v-text-field v-model="edit.invoiceShipping" :label="t('order.shipping', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShipping)" />
-              <v-text-field v-model="edit.invoiceShippingNet" :label="t('order.shippingNet', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShippingNet)" />
-              <v-text-field
-                v-model="edit.invoiceShippingTaxRate"
-                :label="t('order.shippingTaxRate')"
-                inputmode="decimal"
-                :disabled="order.proportionalTaxCalculation"
-                :hint="order.proportionalTaxCalculation ? t('order.proportionalHint') : undefined"
-                :persistent-hint="order.proportionalTaxCalculation"
-                :error-messages="errorText(errors.invoiceShippingTaxRate)"
-              />
-            </div>
-            <p class="text-caption text-medium-emphasis mt-2">{{ t('order.shippingNote') }}</p>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('order.detailsTitle')" class="mb-4">
-          <v-card-text>
-            <div class="form-grid">
-              <v-select v-model="details.shopId" :items="states.shops" item-title="name" item-value="id" :label="t('orderList.shop')" :error-messages="errorText(errors.shopId)" />
-              <v-select v-model="details.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" :error-messages="errorText(errors.paymentId)" />
-              <v-select v-model="details.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" :error-messages="errorText(errors.dispatchId)" />
-            </div>
-            <p class="text-caption text-medium-emphasis mt-2">{{ t('order.detailsNote') }}</p>
-          </v-card-text>
-        </v-card>
-
-        <template v-for="name in ADDRESS_NAMES" :key="name">
-          <v-card :title="t(name === 'billingAddress' ? 'order.billingAddress' : 'order.shippingAddress')" class="mb-4">
-            <v-card-text>
-              <template v-if="addresses[name] && formOptions">
-                <v-alert v-if="errors[name]" type="warning" variant="tonal" density="compact" class="mb-2">{{ errorText(errors[name])[0] }}</v-alert>
-                <AddressFields v-model="addresses[name]!" :options="formOptions" :errors="addressErrorsOf[name].address" :with-vat-id="name === 'billingAddress'" />
-                <ConfigForm
-                  v-if="addressAttributeFields[name].length > 0"
-                  v-model="addressAttributes[name]"
-                  :fields="addressAttributeFields[name]"
-                  :errors="addressErrorsOf[name].attributes"
-                  :reset="new Set()"
-                  :resettable="false"
-                />
-              </template>
-              <p v-else-if="!addresses[name]">{{ t('order.noAddress') }}</p>
-              <p v-if="name === 'shippingAddress'" class="text-caption text-medium-emphasis mt-2">{{ t('order.addressNote') }}</p>
-            </v-card-text>
-          </v-card>
-        </template>
-
-        <v-card :title="t('order.comments')" class="mb-4">
-          <v-card-text>
-            <v-textarea v-model="edit.customerComment" :label="t('orderList.customerComment')" auto-grow rows="2" :error-messages="errorText(errors.customerComment)" />
-            <v-textarea v-model="edit.comment" :label="t('order.externalComment')" :hint="t('order.externalHint')" persistent-hint auto-grow rows="2" class="mb-2" :error-messages="errorText(errors.comment)" />
-            <v-textarea v-model="edit.internalComment" :label="t('orderList.internalComment')" :hint="t('order.internalHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.internalComment)" />
-          </v-card-text>
-        </v-card>
-
-        <v-card v-if="attributeFields.length > 0 || (attributeDescription?.unsupported.length ?? 0) > 0" :title="t('order.attributes')" class="mb-4">
-          <v-card-text>
-            <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
-            <v-alert v-if="(attributeDescription?.unsupported.length ?? 0) > 0" type="info" variant="tonal" density="compact" class="mt-2">
-              {{ t('customer.unsupportedAttributes', { fields: attributeDescription?.unsupported.map((field) => field.label).join(', ') }) }}
-            </v-alert>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('order.items')" class="mb-4">
-          <v-card-text>
-            <OrderItems :order-id="order.id" :currency="order.currency" editable :changed="order.changed" :show-documents="false" @updated="positionsUpdated" />
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('orderDocument.title')" class="mb-4">
-          <v-card-text>
-            <OrderDocuments :order-id="order.id" :currency="order.currency" />
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('order.history')" class="mb-4">
-          <v-card-text>
-            <v-table v-if="history.length > 0" density="compact">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('order.historyDate') }}</th>
-                  <th scope="col">{{ t('order.historyUser') }}</th>
-                  <th scope="col">{{ t('orders.orderStatus') }}</th>
-                  <th scope="col">{{ t('orders.paymentStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="entry in history" :key="entry.id">
-                  <td>{{ formatTime(entry.date) }}</td>
-                  <td>{{ entry.user ?? t('order.historySystem') }}</td>
-                  <td>{{ statusChange(entry.previousOrderStatus, entry.orderStatus) }}</td>
-                  <td>{{ statusChange(entry.previousPaymentStatus, entry.paymentStatus) }}</td>
-                </tr>
-              </tbody>
-            </v-table>
-            <p v-else class="text-medium-emphasis">{{ t('order.noHistory') }}</p>
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" lg="4">
-        <v-card :title="t('order.details')" class="mb-4">
-          <v-card-text>
-            <dl class="facts">
-              <dt>{{ t('orders.orderTime') }}</dt>
-              <dd>{{ formatTime(order.orderTime) }}</dd>
-              <dt>{{ t('orders.amount') }}</dt>
-              <dd>
-                {{ formatMoney(order.invoiceAmount, order.currency, locale) }}
-                <span class="d-block text-caption">{{ t('order.net', { amount: formatMoney(order.invoiceAmountNet, order.currency, locale) }) }}</span>
-                <span v-if="order.taxFree" class="d-block text-caption">{{ t('order.taxFree') }}</span>
-              </dd>
-              <dt>{{ t('orderList.shop') }}</dt>
-              <dd>{{ order.shop?.name ?? '–' }}<template v-if="order.languageShop && order.languageShop.id !== order.shop?.id"> ({{ order.languageShop.name }})</template></dd>
-              <dt>{{ t('orders.payment') }}</dt>
-              <dd>{{ order.payment?.name ?? '–' }}</dd>
-              <dt>{{ t('orders.dispatch') }}</dt>
-              <dd>{{ order.dispatch?.name ?? '–' }}</dd>
-              <template v-if="order.transactionId">
-                <dt>{{ t('orderList.transactionId') }}</dt>
-                <dd class="break">{{ order.transactionId }}</dd>
-              </template>
-              <template v-if="order.partnerId">
-                <dt>{{ t('orderList.partner') }}</dt>
-                <dd>{{ order.partnerId }}</dd>
-              </template>
-              <template v-if="order.referer">
-                <dt>{{ t('order.referer') }}</dt>
-                <dd class="break">{{ order.referer }}</dd>
-              </template>
-              <template v-if="order.remoteAddress">
-                <dt>{{ t('order.remoteAddress') }}</dt>
-                <dd>{{ order.remoteAddress }}</dd>
-              </template>
-              <template v-if="order.deviceType">
-                <dt>{{ t('order.deviceType') }}</dt>
-                <dd>{{ te(`order.devices.${order.deviceType}`) ? t(`order.devices.${order.deviceType}`) : order.deviceType }}</dd>
-              </template>
-              <dt>{{ t('order.changed') }}</dt>
-              <dd>{{ formatTime(order.changed) }}</dd>
-            </dl>
-          </v-card-text>
-        </v-card>
-
-        <v-card :title="t('orderList.customer')" class="mb-4">
-          <v-card-text>
-            <p v-if="order.customer.deleted">{{ t('orderList.customerDeleted') }}</p>
-            <p v-else>
-              <router-link :to="{ name: 'customer', params: { id: String(order.customer.id) } }">{{ t('order.openCustomer') }}</router-link>
-              <template v-if="order.customer.number"> · {{ order.customer.number }}</template>
-            </p>
-            <p v-if="order.customer.email"><a :href="`mailto:${order.customer.email}`">{{ order.customer.email }}</a></p>
-            <p v-if="order.customer.customerGroup">{{ order.customer.customerGroup.name }}</p>
-          </v-card-text>
-        </v-card>
-
-        <OrderWithdrawals :order-id="order.id" />
-
-      </v-col>
-    </v-row>
+  <div class="d-flex flex-wrap align-center ga-2 mb-4">
+    <h1 class="text-h4">{{ order ? t('orderList.detailHeading', { number: order.number }) : t('order.title') }}</h1>
+    <v-chip size="small" color="primary" variant="tonal">{{ t('customers.preview') }}</v-chip>
     <template v-if="order">
-      <OrderStatusDialog
-        v-model="statusOpen"
-        :order="order"
-        :order-states="states.orderStates"
-        :payment-states="states.paymentStates"
-        @updated="statusUpdated"
-        @mail-sent="mailSent"
-      />
-      <OrderMailDialog v-model="mailOpen" :order-id="order.id" @sent="mailSent" />
+      <v-chip size="small" variant="outlined">{{ t('order.orderStatusChip', { status: order.orderStatus.name }) }}</v-chip>
+      <v-chip size="small" variant="outlined">{{ t('order.paymentStatusChip', { status: order.paymentStatus.name }) }}</v-chip>
     </template>
-  </ShellLayout>
+    <v-spacer />
+    <v-btn variant="text" :to="{ name: 'orders' }">{{ t('order.back') }}</v-btn>
+    <template v-if="order">
+      <v-btn :prepend-icon="mdiSwapHorizontal" variant="tonal" :disabled="states.orderStates.length === 0" @click="statusOpen = true">{{ t('orderStatus.change') }}</v-btn>
+      <v-btn :prepend-icon="mdiEmailOutline" variant="tonal" @click="mailOpen = true">{{ t('orderMail.open') }}</v-btn>
+    </template>
+    <v-btn
+      v-if="classicModule && order"
+      :prepend-icon="mdiOpenInApp"
+      variant="tonal"
+      :to="{ name: 'legacy', params: { id: String(classicModule.id) }, query: { record: String(order.id) } }"
+    >
+      {{ t('order.openClassic') }}
+    </v-btn>
+    <v-btn color="primary" :loading="saving" :disabled="!dirty || loading" @click="save()">{{ t('order.save') }}</v-btn>
+  </div>
+
+  <v-alert v-if="message" :type="message.type" variant="tonal" class="mb-4" role="status" closable @click:close="message = null">{{ message.text }}</v-alert>
+  <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-4" role="alert">
+    {{ t('order.conflict') }}
+    <template #append>
+      <v-btn variant="text" @click="load()">{{ t('order.reload') }}</v-btn>
+      <v-btn variant="text" color="warning" @click="save(true)">{{ t('order.overwrite') }}</v-btn>
+    </template>
+  </v-alert>
+  <v-progress-linear v-if="loading" indeterminate class="mb-4" />
+
+  <v-row v-if="order && edit">
+    <v-col cols="12" lg="8">
+      <v-card :title="t('order.edit')" class="mb-4">
+        <v-card-text>
+          <div class="form-grid">
+            <v-text-field v-model="edit.clearedDate" type="date" :label="t('order.clearedDate')" clearable :error-messages="errorText(errors.clearedDate)" />
+            <v-text-field v-model="edit.trackingCode" :label="t('order.trackingCode')" maxlength="255" :error-messages="errorText(errors.trackingCode)" />
+            <v-text-field v-model="edit.invoiceShipping" :label="t('order.shipping', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShipping)" />
+            <v-text-field v-model="edit.invoiceShippingNet" :label="t('order.shippingNet', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShippingNet)" />
+            <v-text-field
+              v-model="edit.invoiceShippingTaxRate"
+              :label="t('order.shippingTaxRate')"
+              inputmode="decimal"
+              :disabled="order.proportionalTaxCalculation"
+              :hint="order.proportionalTaxCalculation ? t('order.proportionalHint') : undefined"
+              :persistent-hint="order.proportionalTaxCalculation"
+              :error-messages="errorText(errors.invoiceShippingTaxRate)"
+            />
+          </div>
+          <p class="text-caption text-medium-emphasis mt-2">{{ t('order.shippingNote') }}</p>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('order.detailsTitle')" class="mb-4">
+        <v-card-text>
+          <div class="form-grid">
+            <v-select v-model="details.shopId" :items="states.shops" item-title="name" item-value="id" :label="t('orderList.shop')" :error-messages="errorText(errors.shopId)" />
+            <v-select v-model="details.paymentId" :items="payments" item-title="title" item-value="id" :label="t('orders.payment')" :error-messages="errorText(errors.paymentId)" />
+            <v-select v-model="details.dispatchId" :items="dispatches" item-title="title" item-value="id" :label="t('orders.dispatch')" :error-messages="errorText(errors.dispatchId)" />
+          </div>
+          <p class="text-caption text-medium-emphasis mt-2">{{ t('order.detailsNote') }}</p>
+        </v-card-text>
+      </v-card>
+
+      <template v-for="name in ADDRESS_NAMES" :key="name">
+        <v-card :title="t(name === 'billingAddress' ? 'order.billingAddress' : 'order.shippingAddress')" class="mb-4">
+          <v-card-text>
+            <template v-if="addresses[name] && formOptions">
+              <v-alert v-if="errors[name]" type="warning" variant="tonal" density="compact" class="mb-2">{{ errorText(errors[name])[0] }}</v-alert>
+              <AddressFields v-model="addresses[name]!" :options="formOptions" :errors="addressErrorsOf[name].address" :with-vat-id="name === 'billingAddress'" />
+              <ConfigForm
+                v-if="addressAttributeFields[name].length > 0"
+                v-model="addressAttributes[name]"
+                :fields="addressAttributeFields[name]"
+                :errors="addressErrorsOf[name].attributes"
+                :reset="new Set()"
+                :resettable="false"
+              />
+            </template>
+            <p v-else-if="!addresses[name]">{{ t('order.noAddress') }}</p>
+            <p v-if="name === 'shippingAddress'" class="text-caption text-medium-emphasis mt-2">{{ t('order.addressNote') }}</p>
+          </v-card-text>
+        </v-card>
+      </template>
+
+      <v-card :title="t('order.comments')" class="mb-4">
+        <v-card-text>
+          <v-textarea v-model="edit.customerComment" :label="t('orderList.customerComment')" auto-grow rows="2" :error-messages="errorText(errors.customerComment)" />
+          <v-textarea v-model="edit.comment" :label="t('order.externalComment')" :hint="t('order.externalHint')" persistent-hint auto-grow rows="2" class="mb-2" :error-messages="errorText(errors.comment)" />
+          <v-textarea v-model="edit.internalComment" :label="t('orderList.internalComment')" :hint="t('order.internalHint')" persistent-hint auto-grow rows="2" :error-messages="errorText(errors.internalComment)" />
+        </v-card-text>
+      </v-card>
+
+      <v-card v-if="attributeFields.length > 0 || (attributeDescription?.unsupported.length ?? 0) > 0" :title="t('order.attributes')" class="mb-4">
+        <v-card-text>
+          <ConfigForm v-model="attributeValues" :fields="attributeFields" :errors="attributeErrors" :reset="new Set()" :resettable="false" />
+          <v-alert v-if="(attributeDescription?.unsupported.length ?? 0) > 0" type="info" variant="tonal" density="compact" class="mt-2">
+            {{ t('customer.unsupportedAttributes', { fields: attributeDescription?.unsupported.map((field) => field.label).join(', ') }) }}
+          </v-alert>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('order.items')" class="mb-4">
+        <v-card-text>
+          <OrderItems :order-id="order.id" :currency="order.currency" editable :changed="order.changed" :show-documents="false" @updated="positionsUpdated" />
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('orderDocument.title')" class="mb-4">
+        <v-card-text>
+          <OrderDocuments :order-id="order.id" :currency="order.currency" />
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('order.history')" class="mb-4">
+        <v-card-text>
+          <v-table v-if="history.length > 0" density="compact">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('order.historyDate') }}</th>
+                <th scope="col">{{ t('order.historyUser') }}</th>
+                <th scope="col">{{ t('orders.orderStatus') }}</th>
+                <th scope="col">{{ t('orders.paymentStatus') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="entry in history" :key="entry.id">
+                <td>{{ formatTime(entry.date) }}</td>
+                <td>{{ entry.user ?? t('order.historySystem') }}</td>
+                <td>{{ statusChange(entry.previousOrderStatus, entry.orderStatus) }}</td>
+                <td>{{ statusChange(entry.previousPaymentStatus, entry.paymentStatus) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+          <p v-else class="text-medium-emphasis">{{ t('order.noHistory') }}</p>
+        </v-card-text>
+      </v-card>
+    </v-col>
+
+    <v-col cols="12" lg="4">
+      <v-card :title="t('order.details')" class="mb-4">
+        <v-card-text>
+          <dl class="facts">
+            <dt>{{ t('orders.orderTime') }}</dt>
+            <dd>{{ formatTime(order.orderTime) }}</dd>
+            <dt>{{ t('orders.amount') }}</dt>
+            <dd>
+              {{ formatMoney(order.invoiceAmount, order.currency, locale) }}
+              <span class="d-block text-caption">{{ t('order.net', { amount: formatMoney(order.invoiceAmountNet, order.currency, locale) }) }}</span>
+              <span v-if="order.taxFree" class="d-block text-caption">{{ t('order.taxFree') }}</span>
+            </dd>
+            <dt>{{ t('orderList.shop') }}</dt>
+            <dd>{{ order.shop?.name ?? '–' }}<template v-if="order.languageShop && order.languageShop.id !== order.shop?.id"> ({{ order.languageShop.name }})</template></dd>
+            <dt>{{ t('orders.payment') }}</dt>
+            <dd>{{ order.payment?.name ?? '–' }}</dd>
+            <dt>{{ t('orders.dispatch') }}</dt>
+            <dd>{{ order.dispatch?.name ?? '–' }}</dd>
+            <template v-if="order.transactionId">
+              <dt>{{ t('orderList.transactionId') }}</dt>
+              <dd class="break">{{ order.transactionId }}</dd>
+            </template>
+            <template v-if="order.partnerId">
+              <dt>{{ t('orderList.partner') }}</dt>
+              <dd>{{ order.partnerId }}</dd>
+            </template>
+            <template v-if="order.referer">
+              <dt>{{ t('order.referer') }}</dt>
+              <dd class="break">{{ order.referer }}</dd>
+            </template>
+            <template v-if="order.remoteAddress">
+              <dt>{{ t('order.remoteAddress') }}</dt>
+              <dd>{{ order.remoteAddress }}</dd>
+            </template>
+            <template v-if="order.deviceType">
+              <dt>{{ t('order.deviceType') }}</dt>
+              <dd>{{ te(`order.devices.${order.deviceType}`) ? t(`order.devices.${order.deviceType}`) : order.deviceType }}</dd>
+            </template>
+            <dt>{{ t('order.changed') }}</dt>
+            <dd>{{ formatTime(order.changed) }}</dd>
+          </dl>
+        </v-card-text>
+      </v-card>
+
+      <v-card :title="t('orderList.customer')" class="mb-4">
+        <v-card-text>
+          <p v-if="order.customer.deleted">{{ t('orderList.customerDeleted') }}</p>
+          <p v-else>
+            <router-link :to="{ name: 'customer', params: { id: String(order.customer.id) } }">{{ t('order.openCustomer') }}</router-link>
+            <template v-if="order.customer.number"> · {{ order.customer.number }}</template>
+          </p>
+          <p v-if="order.customer.email"><a :href="`mailto:${order.customer.email}`">{{ order.customer.email }}</a></p>
+          <p v-if="order.customer.customerGroup">{{ order.customer.customerGroup.name }}</p>
+        </v-card-text>
+      </v-card>
+
+      <OrderWithdrawals :order-id="order.id" />
+
+    </v-col>
+  </v-row>
+  <template v-if="order">
+    <OrderStatusDialog
+      v-model="statusOpen"
+      :order="order"
+      :order-states="states.orderStates"
+      :payment-states="states.paymentStates"
+      @updated="statusUpdated"
+      @mail-sent="mailSent"
+    />
+    <OrderMailDialog v-model="mailOpen" :order-id="order.id" @sent="mailSent" />
+  </template>
 </template>
 
 <style scoped>

@@ -13,17 +13,24 @@ declare module 'vue-router' {
     public?: boolean;
     /** Module of the page (folder below features/), its texts are loaded before the page is shown */
     module?: string;
+    /** Uses the whole width of the layout */
+    fluid?: boolean;
   }
 }
 
-/** Pages of the shell and of all modules. The pages of the modules are declared in features/<module>/module.ts. */
-export function pageRoutes(): RouteRecordRaw[] {
-  return [
+/**
+ * Pages of the shell and of all modules inside the common layout, which stays in place when the page changes. The pages
+ * of the modules are declared in features/<module>/module.ts.
+ */
+export function pageRoutes(): RouteRecordRaw {
+  const children: RouteRecordRaw[] = [
     { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
     // Compatibility mode (C1c): Ext JS module of a menu entry
-    { path: '/legacy/:id(\\d+)', name: 'legacy', component: () => import('./views/LegacyModuleView.vue'), props: true },
-    ...MODULES.flatMap((module) => module.routes.map((route): RouteRecordRaw => ({ ...route, meta: { module: module.name } }))),
+    { path: '/legacy/:id(\\d+)', name: 'legacy', component: () => import('./views/LegacyModuleView.vue'), props: true, meta: { fluid: true } },
+    ...MODULES.flatMap((module) => module.routes.map(({ fluid, ...route }): RouteRecordRaw => ({ ...route, meta: { module: module.name, fluid } }))),
   ];
+
+  return { path: '/', component: () => import('./layouts/ShellLayout.vue'), children };
 }
 
 export function createAdminRouter(config: AdminConfig): Router {
@@ -31,7 +38,7 @@ export function createAdminRouter(config: AdminConfig): Router {
     history: createWebHistory(`${config.baseUrl}/${config.adminPath}/`),
     routes: [
       { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
-      ...pageRoutes(),
+      pageRoutes(),
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
     ],
   });
