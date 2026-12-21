@@ -458,6 +458,35 @@ async function keyboardChecks(browser) {
         return `${await radios.count()} options`;
     });
 
+    await check(page, 'kb-modal', 'Modales Fenster als Dialog (Versandkosten, Escape, Fokus zurück)', async () => {
+        await page.goto(url(`/shopware.php?sViewport=detail&sArticle=${env('A11Y_CART_ID')}`));
+        await settle(page);
+        const trigger = page.locator('.product--tax a').first();
+        if (!(await trigger.count())) {
+            throw new Skip('no shipping cost link on the product page');
+        }
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        const dialog = page.locator('.js--modal[role="dialog"]').first();
+        await dialog.waitFor({ state: 'visible', timeout: 20000 });
+        await page.waitForTimeout(600);
+        expect(await dialog.getAttribute('aria-modal') === 'true', 'aria-modal not "true"');
+        expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `focus not inside the dialog (focus on ${await focused(page)})`);
+        const labelledBy = await dialog.getAttribute('aria-labelledby');
+        const name = labelledBy ? ((await page.locator(`[id="${labelledBy}"]`).first().textContent()) ?? '').trim() : '';
+        expect(name !== '', 'dialog without name (no title and no heading in the content)');
+        const close = dialog.locator('.modal--close');
+        expect(((await close.getAttribute('aria-label')) ?? '').trim() !== '', 'close button without name');
+        for (let i = 0; i < 12; i++) {
+            await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab');
+            expect(await dialog.evaluate((el) => el.contains(document.activeElement)), `Tab left the dialog (focus on ${await focused(page)})`);
+        }
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+        expect(await trigger.evaluate((el) => el === document.activeElement), `focus not back on the link (focus on ${await focused(page)})`);
+        return `name "${name.slice(0, 40)}"`;
+    });
+
     await check(page, 'kb-labels-register', 'Sichtbare Labels (Anmeldung und Registrierung)', async () => {
         await page.goto(url('/account'));
         await settle(page);

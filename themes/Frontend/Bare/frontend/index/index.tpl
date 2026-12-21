@@ -260,7 +260,8 @@
                 var a11ySnippets = a11ySnippets || {
                     "cartAdded": {s json="true" name='A11yCartAdded' namespace='frontend/index/accessibility'}{/s},
                     "filterResults": {s json="true" name='A11yFilterResults' namespace='frontend/index/accessibility'}{/s},
-                    "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s}
+                    "filterRemove": {s json="true" name='A11yFilterRemove' namespace='frontend/index/accessibility'}{/s},
+                    "dialogClose": {s json="true" name='A11yDialogClose' namespace='frontend/index/accessibility'}{/s}
                 };
                 var themeConfig = themeConfig || {$themeConfig|json_encode};
                 var lastSeenProductsConfig = lastSeenProductsConfig || {$lastSeenProductsConfig|json_encode};

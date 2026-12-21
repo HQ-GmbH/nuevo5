@@ -231,6 +231,85 @@
             $.a11y.announce(text);
         });
 
+        // WCAG 4.1.2, 2.4.3, 2.1.1: the modal box ($.modal, e.g. "Artikel weiterempfehlen", cookie settings, AJAX
+        // add-to-cart in modal mode) as ARIA dialog: role and name, focus moves into the dialog and back to the
+        // trigger, Tab stays inside, the close button works with the keyboard. Escape already closes the box.
+        var modalTrigger = null,
+            modalTitleId = 'modal--title';
+
+        // Idempotent; also called on opening, in case the box was created before this script subscribed.
+        function setupModal(modal) {
+            var $close = modal._$closeButton;
+
+            if (modal._$modalBox.attr('role') === 'dialog') {
+                return;
+            }
+
+            modal._$modalBox.attr({ 'role': 'dialog', 'aria-modal': 'true', 'tabindex': '-1' });
+            modal._$title.attr('id', modalTitleId);
+            $close.attr({ 'role': 'button', 'tabindex': '0', 'aria-label': $.a11y.snippet('dialogClose', 'Close') });
+            $close.on('keydown.a11y', function (keyEvent) {
+                if ($.a11y.isActivationKey(keyEvent)) {
+                    keyEvent.preventDefault();
+                    modal.close();
+                }
+            });
+            modal._$modalBox.on('keydown.a11y', function (keyEvent) {
+                $.a11y.trapFocus(modal._$modalBox, keyEvent);
+            });
+        }
+
+        $.subscribe('plugin/swModal/onInit', function (event, modal) {
+            setupModal(modal);
+        });
+
+        $.subscribe('plugin/swModal/onOpen', function (event, modal) {
+            var active = document.activeElement,
+                hasTitle = $.trim(modal._$title.text()).length > 0;
+
+            setupModal(modal);
+
+            if (active && active !== document.body && !$.contains(modal._$modalBox.get(0), active)) {
+                modalTrigger = active;
+            }
+
+            if (hasTitle) {
+                modal._$modalBox.attr('aria-labelledby', modalTitleId);
+            } else {
+                modal._$modalBox.removeAttr('aria-labelledby');
+            }
+
+            modal._$modalBox.trigger('focus');
+        });
+
+        // Content arrives later in the AJAX and iframe modes: then the first heading names the dialog.
+        $.subscribe('plugin/swModal/onSetContent', function (event, modal) {
+            var $heading;
+
+            if (modal._$modalBox.attr('aria-labelledby')) {
+                return;
+            }
+
+            $heading = modal._$content.find('h1, h2, h3, .panel--title').filter(function () {
+                return $.trim($(this).text()).length > 0;
+            }).first();
+
+            if ($heading.length) {
+                $heading.attr('id', $heading.attr('id') || 'modal--heading');
+                modal._$modalBox.attr('aria-labelledby', $heading.attr('id'));
+            }
+        });
+
+        $.subscribe('plugin/swModal/onClose', function () {
+            var trigger = modalTrigger;
+
+            modalTrigger = null;
+
+            if (trigger && document.contains(trigger) && isVisible(trigger)) {
+                trigger.focus();
+            }
+        });
+
         // WCAG 4.1.3: number of products after changing a filter.
         $.subscribe('plugin/swListingActions/onGetFilterResultFinished', function (event, plugin, response) {
             var template = $.a11y.snippet('filterResults', '');
