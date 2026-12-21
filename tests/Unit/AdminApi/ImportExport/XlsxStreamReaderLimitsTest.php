@@ -13,7 +13,7 @@
  * "Shopware" is a registered trademark of shopware AG. This project is
  * not an official product of shopware AG.
  */
-declare(strict_types=1);
+
 declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\AdminApi\ImportExport;
@@ -126,7 +126,7 @@ class XlsxStreamReaderLimitsTest extends TestCase
         $data = (string) file_get_contents($path);
         foreach (["PK\x03\x04" => [26, 30, 22], "PK\x01\x02" => [28, 46, 24]] as $signature => [$nameLength, $nameOffset, $sizeOffset]) {
             for ($position = strpos($data, $signature); $position !== false; $position = strpos($data, $signature, $position + 4)) {
-                $length = (int) unpack('v', substr($data, $position + $nameLength, 2))[1];
+                $length = (int) (unpack('v', substr($data, $position + $nameLength, 2)) ?: [1 => 0])[1];
                 if (substr($data, $position + $nameOffset, $length) === $entry) {
                     $data = substr_replace($data, pack('V', $size), $position + $sizeOffset, 4);
                 }

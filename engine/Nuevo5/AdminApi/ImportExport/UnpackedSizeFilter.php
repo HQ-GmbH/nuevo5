@@ -71,13 +71,13 @@ final class UnpackedSizeFilter extends php_user_filter
     public function filter($in, $out, &$consumed, bool $closing): int
     {
         while ($bucket = stream_bucket_make_writeable($in)) {
-            $this->read += $bucket->datalen;
+            $this->read += (int) $bucket->datalen;
             if ($this->read > $this->limit) {
                 self::$exceeded = true;
 
                 return \PSFS_ERR_FATAL;
             }
-            $consumed += $bucket->datalen;
+            $consumed += (int) $bucket->datalen;
             stream_bucket_append($out, $bucket);
         }
 
