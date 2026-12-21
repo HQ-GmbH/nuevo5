@@ -125,7 +125,7 @@ class WebserverProtectionCheckTest extends TestCase
      */
     private function check(callable $answer, bool $sourceMap = false, string $host = 'shop.example'): WebserverProtectionCheck
     {
-        $connection = $this->createMock(Connection::class);
+        $connection = $this->createStub(Connection::class);
         $connection->method('fetchAssociative')->willReturn(['host' => $host, 'base_path' => '/sub', 'secure' => 1]);
         $connection->method('fetchOne')->willReturn($sourceMap ? 1 : 0);
         $requested = &$this->requested;
@@ -136,6 +136,6 @@ class WebserverProtectionCheckTest extends TestCase
         };
         $factory = fn (): Client => new Client(['handler' => HandlerStack::create(new MockHandler(array_fill(0, 10, $handler))), 'http_errors' => false]);
 
-        return new WebserverProtectionCheck($connection, $this->createMock(GuzzleFactory::class), $this->root, $factory);
+        return new WebserverProtectionCheck($connection, $this->createStub(GuzzleFactory::class), $this->root, $factory);
     }
 }
