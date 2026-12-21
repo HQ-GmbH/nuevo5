@@ -501,7 +501,7 @@ jobs:
     # collect compile-time deprecations in vendor/ and runtime deprecations (PHP error log) for the step
     # summary; deprecations in the project's own code are listed separately there.
     tests-newer:
-        name: Tests (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})
+        name: Tests (PHP ${{ matrix.php }}, ${{ matrix.label || format('MySQL {0}', matrix.mysql) }})
         runs-on: ubuntu-24.04
         timeout-minutes: 90
         permissions:
@@ -511,9 +511,18 @@ jobs:
             matrix:
                 php: [ '8.4', '8.5' ]
                 mysql: [ '8.0' ]
+                # Newer database servers (DBAL 4.6 marks MySQL before 8.4 and MariaDB before 10.11 as deprecated):
+                # the recommended PHP version against MySQL 8.4 LTS and MariaDB 10.11 LTS
+                include:
+                    -   php: '8.4'
+                        mysql: '8.4'
+                    -   php: '8.4'
+                        mysql: '10.11'
+                        image: 'mariadb:10.11'
+                        label: 'MariaDB 10.11'
         services:
             mysql:
-                image: mysql:${{ matrix.mysql }}
+                image: ${{ matrix.image || format('mysql:{0}', matrix.mysql) }}
                 env:
                     MYSQL_ROOT_PASSWORD: root
                     MYSQL_DATABASE: shopware
