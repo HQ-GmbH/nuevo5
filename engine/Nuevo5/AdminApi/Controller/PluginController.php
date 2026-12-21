@@ -54,7 +54,7 @@ final class PluginController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/plugins/schema', methods: ['GET'], name: 'plugins.schema', acl: 'pluginmanager:read')]
     public function schema(Request $request, AdminApiContext $context): array
@@ -63,9 +63,9 @@ final class PluginController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/plugins', methods: ['GET'], name: 'plugins.list', acl: 'pluginmanager:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/plugins', methods: ['GET'], name: 'plugins.list', acl: 'pluginmanager:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -89,7 +89,8 @@ final class PluginController
         $locale = $context->getIdentity()->locale ?? null;
         $language = $locale instanceof Locale ? $locale->getLocale() : 'en_GB';
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $data[] = [
                 'name' => (string) $row['name'],
                 'label' => PluginConfigService::pluginLabel((string) $row['label'], $row['translations'], $language),
@@ -104,7 +105,7 @@ final class PluginController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     private static function date(mixed $value): ?string

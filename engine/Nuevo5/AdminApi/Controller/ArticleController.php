@@ -169,7 +169,7 @@ final class ArticleController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/articles/schema', methods: ['GET'], name: 'articles.schema', acl: 'articlelist:read')]
     public function schema(Request $request, AdminApiContext $context): array
@@ -178,9 +178,9 @@ final class ArticleController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/articles', methods: ['GET'], name: 'articles.list', acl: 'articlelist:read', query: ['after', 'attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         return $this->rows($request);
@@ -378,7 +378,7 @@ final class ArticleController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     private function rows(Request $request): array
     {
@@ -480,7 +480,7 @@ final class ArticleController
             $data[] = $item;
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**
@@ -608,7 +608,8 @@ final class ArticleController
         [$type, $filterable, $operators] = self::ATTRIBUTE_TYPES[(string) $field['type']];
         $expression = $type === ListColumn::TYPE_BOOLEAN ? 'COALESCE(at.`' . $column . '`, 0)' : 'at.`' . $column . '`';
 
-        return new ListColumn(ArticleFilterFields::ATTRIBUTE_PREFIX . $column, $expression, $type, filterable: $filterable, operators: $operators);
+        // No index on the attr columns: sorting reads all matching rows (marked in the schema as slowSort)
+        return new ListColumn(ArticleFilterFields::ATTRIBUTE_PREFIX . $column, $expression, $type, filterable: $filterable, operators: $operators, slowSort: true);
     }
 
     private static function id(mixed $value): int

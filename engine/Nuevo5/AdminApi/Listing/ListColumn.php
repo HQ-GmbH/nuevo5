@@ -25,6 +25,10 @@ use InvalidArgumentException;
  *
  * A column with $exists belongs to rows of another table (e.g. the positions of an order): filter and search
  * become "EXISTS (SELECT 1 <exists> AND <expression> ...)", and the column cannot be sorted.
+ *
+ * $slowSort marks sortable columns without a database index, e.g. free text fields (s_articles_attributes has no
+ * index on its attr columns): sorting by them reads and sorts all matching rows before the first page is returned.
+ * The schema reports it, so that clients can warn or offer a filter first.
  */
 final class ListColumn
 {
@@ -56,6 +60,7 @@ final class ListColumn
         public readonly bool $searchable = false,
         public readonly ?string $exists = null,
         private readonly ?array $operators = null,
+        public readonly bool $slowSort = false,
     ) {
         if (!isset(self::OPERATORS[$type])) {
             throw new InvalidArgumentException(sprintf('Unknown column type "%s".', $type));
@@ -85,7 +90,7 @@ final class ListColumn
     }
 
     /**
-     * @return array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}
+     * @return array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}
      */
     public function describe(): array
     {
@@ -93,6 +98,7 @@ final class ListColumn
             'name' => $this->name,
             'type' => $this->type,
             'sortable' => $this->sortable,
+            'slowSort' => $this->sortable && $this->slowSort,
             'filters' => $this->operators(),
             'searchable' => $this->searchable,
         ];

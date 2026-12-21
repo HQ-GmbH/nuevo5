@@ -77,9 +77,9 @@ final class SynonymGroupController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/plugins/hq-enterprise-search/synonym-groups', methods: ['GET'], name: 'plugin.hq_enterprise_search.synonym_groups', acl: 'hq_enterprise_search:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/plugins/hq-enterprise-search/synonym-groups', methods: ['GET'], name: 'plugin.hq_enterprise_search.synonym_groups', acl: 'hq_enterprise_search:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -119,7 +119,7 @@ final class SynonymGroupController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

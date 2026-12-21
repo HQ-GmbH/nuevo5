@@ -378,8 +378,9 @@ final class ArticleDetailController
              LIMIT ' . self::MAX_HISTORY_ROWS,
             [$variantId]
         );
-        // The provider caches per request; read the current state
+        // The provider caches per request; read the current state, for all customer groups in one query
         $this->lowestPrices->reset();
+        $this->lowestPrices->preload([$variantId], array_values(array_unique(array_map(static fn (array $row): string => (string) $row['customer_group_key'], $rows))));
         $result = [];
         foreach ($rows as $row) {
             $group = (string) $row['customer_group_key'];

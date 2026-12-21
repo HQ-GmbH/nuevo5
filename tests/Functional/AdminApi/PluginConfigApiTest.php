@@ -119,7 +119,7 @@ class PluginConfigApiTest extends TestCase
         static::assertContains('hasConfig', array_column($schema['columns'], 'name'));
 
         $found = $this->decode($this->request('GET', '/v1/plugins?filter%5Bname%5D=' . self::PLUGIN, $cookies));
-        static::assertSame(['total' => 1, 'page' => 1, 'limit' => 25], $found['meta']);
+        static::assertSame(['total' => 1, 'page' => 1, 'limit' => 25, 'next' => null], $found['meta']);
         static::assertSame(self::PLUGIN, $found['data'][0]['name']);
         static::assertTrue($found['data'][0]['hasConfig']);
         static::assertTrue($found['data'][0]['installed']);

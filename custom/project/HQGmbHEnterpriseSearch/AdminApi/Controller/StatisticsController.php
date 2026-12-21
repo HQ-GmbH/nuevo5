@@ -65,9 +65,9 @@ final class StatisticsController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/plugins/hq-enterprise-search/statistics', methods: ['GET'], name: 'plugin.hq_enterprise_search.statistics', acl: 'hq_enterprise_search:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/plugins/hq-enterprise-search/statistics', methods: ['GET'], name: 'plugin.hq_enterprise_search.statistics', acl: 'hq_enterprise_search:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -92,7 +92,8 @@ final class StatisticsController
         $total = $definition->apply($builder, $query);
 
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $data[] = [
                 'id' => (int) $row['id'],
                 'searchTerm' => (string) $row['searchTerm'],
@@ -109,7 +110,7 @@ final class StatisticsController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     private static function date(mixed $value): ?string

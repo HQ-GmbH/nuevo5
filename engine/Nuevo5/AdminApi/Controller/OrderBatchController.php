@@ -244,7 +244,7 @@ final class OrderBatchController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/orders/cancelled/schema', methods: ['GET'], name: 'orders.cancelled.schema', acl: 'canceledorder:read')]
     public function cancelledSchema(Request $request, AdminApiContext $context): array
@@ -257,9 +257,9 @@ final class OrderBatchController
      * orders of the Ext JS backend. The customer is shown with the default billing address of the account, because
      * such orders have no addresses of their own.
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/orders/cancelled', methods: ['GET'], name: 'orders.cancelled', acl: 'canceledorder:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function cancelled(Request $request, AdminApiContext $context): array
     {
         $definition = self::cancelledDefinition();
@@ -292,7 +292,8 @@ final class OrderBatchController
 
         $labels = $this->labels->forUser($context);
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $paymentId = (int) $row['paymentID'];
             $data[] = [
                 'id' => (int) $row['id'],
@@ -312,7 +313,7 @@ final class OrderBatchController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

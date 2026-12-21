@@ -178,9 +178,9 @@ final class ArticleTranslationController
      * Texts and translatable free text fields of the variants (without the main variant) for one shop, with the
      * originals. List schema: limit, page, sort (id, number, additionalText), q (number, additional text).
      *
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID, query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/articles/{id}/translations/{shopId}/variants', methods: ['GET'], name: 'articles.translations.variants', acl: 'article:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function variants(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
@@ -231,7 +231,7 @@ final class ArticleTranslationController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 
     /**

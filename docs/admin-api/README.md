@@ -134,22 +134,31 @@ Alle Listen-Endpunkte folgen demselben Schema (Schritt C2b):
 |---|---|
 | `limit` | Zeilen je Seite, 1 bis 500, Standard 25 |
 | `page` | Seite, ab 1 |
+| `after` | statt `page`: Wert von `meta.next` der vorigen Antwort (Keyset-Pagination, siehe unten) |
 | `sort` | bis zu 3 Spalten, durch Komma getrennt; `-` davor sortiert absteigend, z. B. `sort=-active,label` |
 | `filter[spalte]=wert` | gleich |
 | `filter[spalte][operator]=wert` | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `contains`, `in` (Werte durch Komma getrennt) |
 | `q` | Suche in den dafür freigegebenen Spalten, höchstens 100 Zeichen |
 
-Welche Spalten sortiert, gefiltert und durchsucht werden können, nennt `GET /v1/<bereich>/schema` (`columns` mit `name`, `type`, `sortable`, `filters`, `searchable`). Wahrheitswerte als `true`/`false`, Datumswerte als `JJJJ-MM-TT` oder ISO 8601. Alles andere ergibt `400`. Antwort:
+Welche Spalten sortiert, gefiltert und durchsucht werden können, nennt `GET /v1/<bereich>/schema` (`columns` mit `name`, `type`, `sortable`, `slowSort`, `filters`, `searchable`). Wahrheitswerte als `true`/`false`, Datumswerte als `JJJJ-MM-TT` oder ISO 8601. Alles andere ergibt `400`. Antwort:
 
 ```json
-{"data": [{"name": "SwagExample", "active": true}], "meta": {"total": 42, "page": 1, "limit": 25}}
+{"data": [{"name": "SwagExample", "active": true}], "meta": {"total": 42, "page": 1, "limit": 25, "next": "eyJzIjoibGFiZWwiLCJ2IjpbIlN3YWdFeGFtcGxlIiw3XX0"}}
 ```
+
+**Keyset-Pagination:** Für große Listen (Bestellungen, Kunden, Artikel) und für Anbindungen, die eine Liste vollständig durchlaufen, `after` statt `page` verwenden. `meta.next` ist ein Cursor auf die letzte Zeile der Seite. Mit `after=<meta.next>` und sonst gleichen Parametern (`sort`, `filter`, `q`, `limit`) liefert die nächste Anfrage die Zeilen dahinter. Die Datenbank springt dabei direkt an die Stelle, statt alle vorigen Zeilen zu zählen und zu überspringen (`OFFSET`). Tiefe Seiten bleiben so schnell, und neu hinzukommende Zeilen verschieben die Seiten nicht. `meta.next` ist `null`, wenn die Seite nicht voll ist. Ist die letzte Seite genau voll, liefert die folgende Anfrage eine leere Liste. Ein Cursor gilt nur für die Sortierung, für die er erstellt wurde; sonst gibt es `400`. `after` und `page` größer 1 schließen sich aus. `meta.total` zählt weiterhin alle passenden Zeilen.
+
+**Sortierung ohne Index:** `slowSort: true` kennzeichnet Spalten, die sortiert werden können, für die die Datenbank aber keinen Index hat. Das betrifft vor allem Freitextfelder (`attr.*`). Die Datenbank liest und sortiert dann alle passenden Zeilen, bevor sie die erste Seite liefert. Bei großen Listen besser zuerst filtern. Wer oft nach einem Freitextfeld sortiert, kann dafür einen Index anlegen; das ist eine Entscheidung des Shopbetreibers und gehört nicht zum Standard.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
 ```bash
 curl -H "Authorization: Bearer $NV5_TOKEN" \
   "https://shop.example/admin-api/v1/plugins?filter%5Bactive%5D=true&sort=label&limit=50"
+
+# nächste Seite per Cursor (Wert von meta.next)
+curl -H "Authorization: Bearer $NV5_TOKEN" \
+  "https://shop.example/admin-api/v1/orders?sort=-orderTime&limit=500&after=$NEXT"
 ```
 
 ## Anbindungen mit Zugangsschlüssel

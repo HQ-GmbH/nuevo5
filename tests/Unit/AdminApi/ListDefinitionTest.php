@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * List schema of the Admin API (C2b): parsing of limit, page, sort, filters and search.
+ * List schema of the Admin API (C2b): parsing of limit, page, sort, filters, search and the keyset cursor.
  */
 class ListDefinitionTest extends TestCase
 {
@@ -90,6 +90,14 @@ class ListDefinitionTest extends TestCase
         yield 'date filter' => [['filter' => ['createdAt' => ['lt' => 'yesterday']]]];
         yield 'filter not an array' => [['filter' => 'x']];
         yield 'search too long' => [['q' => str_repeat('a', 101)]];
+        yield 'cursor not base64url' => [['after' => 'a+b']];
+        yield 'cursor not json' => [['after' => 'bm90IGpzb24']];
+        yield 'cursor of another sort' => [['after' => ListDefinition::encodeCursor('-name', ['x', 1]), 'sort' => 'name']];
+        yield 'cursor with too few values' => [['after' => ListDefinition::encodeCursor('name', ['x'])]];
+        yield 'cursor with nested value' => [['after' => rtrim(strtr(base64_encode('{"s":"name","v":[["x"],1]}'), '+/', '-_'), '=')]];
+        yield 'cursor without tie-breaker' => [['after' => ListDefinition::encodeCursor('name', ['x', null])]];
+        yield 'cursor too long' => [['after' => str_repeat('a', 2049)]];
+        yield 'cursor and page' => [['after' => ListDefinition::encodeCursor('name', ['x', 1]), 'page' => '2']];
     }
 
     /**
@@ -104,6 +112,33 @@ class ListDefinitionTest extends TestCase
         } catch (ProblemException $problem) {
             static::assertSame(400, $problem->getStatus());
         }
+    }
+
+    public function testCursor(): void
+    {
+        $query = self::definition()->parse(Request::create('/x', 'GET', ['sort' => '-count,name', 'after' => ListDefinition::encodeCursor('-count,name', [3, 'Zähler', 17])]));
+        static::assertSame([3, 'Zähler', 17], $query->after);
+        static::assertSame(0, $query->offset());
+        static::assertSame('-count,name', $query->sortKey());
+
+        $query = self::definition()->parse(Request::create('/x', 'GET', ['after' => ListDefinition::encodeCursor('name', [null, 5]), 'page' => '1']));
+        static::assertSame([null, 5], $query->after);
+    }
+
+    public function testResultHasCursorOnlyForFullPages(): void
+    {
+        $query = self::definition()->parse(Request::create('/x', 'GET', ['limit' => '2']));
+        $rows = [
+            ['id' => 1, 'nv5_key_0' => 'a', 'nv5_key_1' => 1],
+            ['id' => 2, 'nv5_key_0' => null, 'nv5_key_1' => '2'],
+        ];
+
+        $result = ListDefinition::result([['id' => 1], ['id' => 2]], 5, $query, $rows);
+        static::assertSame(['total' => 5, 'page' => 1, 'limit' => 2, 'next' => ListDefinition::encodeCursor('name', [null, '2'])], $result['meta']);
+        static::assertSame([['id' => 1], ['id' => 2]], $result['data']);
+
+        static::assertNull(ListDefinition::result([['id' => 1]], 5, $query, [$rows[0]])['meta']['next']);
+        static::assertNull(ListDefinition::result([], 5, $query)['meta']['next']);
     }
 
     public function testSearchNeedsSearchableColumns(): void
@@ -123,6 +158,13 @@ class ListDefinitionTest extends TestCase
         static::assertSame(['eq'], $columns['active']['filters']);
         static::assertSame([], $columns['secret']['filters']);
         static::assertFalse($columns['secret']['sortable']);
+        static::assertFalse($columns['name']['slowSort']);
+    }
+
+    public function testSlowSortOnlyForSortableColumns(): void
+    {
+        static::assertTrue((new ListColumn('attr.attr1', 'at.attr1', slowSort: true))->describe()['slowSort']);
+        static::assertFalse((new ListColumn('attr.attr1', 'at.attr1', sortable: false, slowSort: true))->describe()['slowSort']);
     }
 
     public function testDefinitionErrorsAreProgrammingErrors(): void

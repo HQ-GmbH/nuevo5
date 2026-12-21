@@ -120,10 +120,10 @@ class QueryParameterDeclarationTest extends TestCase
     public function testScannerFindsEveryWayOfReading(): void
     {
         $scanner = new QueryParameterScanner();
-        $list = ['filter', 'limit', 'page', 'q', 'sort'];
+        $list = ['after', 'filter', 'limit', 'page', 'q', 'sort'];
 
         static::assertSame(['parameters' => ['a', 'b', 'c', 'd'], 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'direct'));
-        static::assertSame(['parameters' => array_merge(['e', 'f'], $list), 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'helpers'));
+        static::assertSame(['parameters' => ['after', 'e', 'f', 'filter', 'limit', 'page', 'q', 'sort'], 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'helpers'));
         static::assertSame(['parameters' => $list, 'problems' => []], $scanner->scan(QueryParameterScannerFixture::class, 'factory'));
 
         $fixture = QueryParameterScannerFixture::class;

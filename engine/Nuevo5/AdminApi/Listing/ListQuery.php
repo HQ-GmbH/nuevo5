@@ -18,13 +18,14 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Listing;
 
 /**
- * Validated list request: limit, page, sort, filters and search (docs/admin-api/README.md, "Listen").
+ * Validated list request: limit, page or keyset cursor, sort, filters and search (docs/admin-api/README.md, "Listen").
  */
 final class ListQuery
 {
     /**
      * @param list<array{column: ListColumn, descending: bool}>                                          $sort
      * @param list<array{column: ListColumn, operator: string, value: string|int|bool|list<string|int>}> $filters
+     * @param list<string|int|float|null>|null                                                           $after   keyset pagination: values of the sort columns and the tie-breaker in the last row of the previous page
      */
     public function __construct(
         public readonly int $limit,
@@ -32,11 +33,29 @@ final class ListQuery
         public readonly array $sort,
         public readonly array $filters,
         public readonly ?string $search,
+        public readonly ?array $after = null,
     ) {
     }
 
     public function offset(): int
     {
-        return ($this->page - 1) * $this->limit;
+        return $this->after !== null ? 0 : ($this->page - 1) * $this->limit;
+    }
+
+    /**
+     * The sort as given in the query string, e.g. "-orderTime"; part of the cursor, so that a cursor is only
+     * used with the sort it was made for.
+     */
+    public function sortKey(): string
+    {
+        return self::sortKeyOf($this->sort);
+    }
+
+    /**
+     * @param list<array{column: ListColumn, descending: bool}> $sort
+     */
+    public static function sortKeyOf(array $sort): string
+    {
+        return implode(',', array_map(static fn (array $entry): string => ($entry['descending'] ? '-' : '') . $entry['column']->name, $sort));
     }
 }

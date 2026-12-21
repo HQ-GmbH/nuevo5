@@ -67,7 +67,7 @@ final class GpsrController
     }
 
     /**
-     * @return array{columns: list<array{name: string, type: string, sortable: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
+     * @return array{columns: list<array{name: string, type: string, sortable: bool, slowSort: bool, filters: list<string>, searchable: bool}>, defaultSort: string, maxLimit: int}
      */
     #[AdminRoute(path: '/legal/gpsr/articles/schema', methods: ['GET'], name: 'legal.gpsr.articles.schema', acl: 'article:read')]
     public function schema(Request $request, AdminApiContext $context): array
@@ -76,9 +76,9 @@ final class GpsrController
     }
 
     /**
-     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    #[AdminRoute(path: '/legal/gpsr/articles', methods: ['GET'], name: 'legal.gpsr.articles.list', acl: 'article:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
+    #[AdminRoute(path: '/legal/gpsr/articles', methods: ['GET'], name: 'legal.gpsr.articles.list', acl: 'article:read', query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -104,7 +104,8 @@ final class GpsrController
         $total = $definition->apply($builder, $query);
 
         $data = [];
-        foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+        $rows = $builder->executeQuery()->fetchAllAssociative();
+        foreach ($rows as $row) {
             $data[] = [
                 'id' => (int) $row['id'],
                 'number' => $row['ordernumber'] !== null ? (string) $row['ordernumber'] : null,
@@ -115,6 +116,6 @@ final class GpsrController
             ];
         }
 
-        return ListDefinition::result($data, $total, $query);
+        return ListDefinition::result($data, $total, $query, $rows);
     }
 }
