@@ -395,8 +395,14 @@ async function keyboardChecks(browser) {
         await page.keyboard.press('ArrowRight');
         expect(await request, `ArrowRight did not switch the variant (no AJAX request; checked: ${await page.evaluate(() => document.activeElement?.getAttribute('id'))})`);
         await page.waitForFunction(() => (document.getElementById('a11y--status')?.textContent ?? '').trim() !== '', null, { timeout: 20000 })
-            .catch(() => {
-                throw new Error('no status message after changing the variant');
+            .catch(async () => {
+                const found = await page.evaluate(() => ({
+                    price: document.querySelector('.product--buybox .product--price.price--default .price--content')?.textContent?.trim() ?? null,
+                    delivery: document.querySelector('.product--buybox .delivery--information .delivery--text')?.textContent?.trim() ?? null,
+                    region: document.getElementById('a11y--status') !== null,
+                    a11y: typeof window.jQuery?.a11y?.announce === 'function',
+                }));
+                throw new Error(`no status message after changing the variant (${JSON.stringify(found)})`);
             });
         await page.waitForTimeout(300);
         const after = await page.evaluate(() => (document.activeElement?.matches('.configurator--variant .option--input') ? document.activeElement.getAttribute('name') : null));
