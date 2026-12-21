@@ -13,6 +13,7 @@ Ausgeführt im CI-Job „Referenz-Testset“ über [`.github/scripts/reference-s
 | Storefront | Startseite, Suche und Warenkorb antworten mit HTTP 200 und vollständigem HTML. |
 | Bestellprozess | Der Demo-Kunde meldet sich über HTTP an, legt einen Artikel in den Warenkorb, öffnet die Bestellbestätigung und schickt die Bestellung ab. Danach muss eine neue Bestellung in `s_order` stehen. |
 | Server-Log | Keine „Fatal error“- oder „Uncaught“-Meldungen. |
+| Caching-Header (Bericht, seit 2026-12-21) | Startseite, eine Kategorie, ein Artikel und die Suche je zweimal ohne Cookies: HTTP-Status, `Cache-Control` und die Namen gesetzter Cookies (keine Werte), dazu ob das Plugin „HttpCache“ aktiv ist. Tabelle in der Zusammenfassung des Laufs; nie ein Fehler. Grundlage für die Prüfung, ob öffentliche Seiten von einem gemeinsamen HTTP-Cache gehalten werden können (Roadmap, „SEO und Performance vor dem Release“). |
 
 Der Test nutzt nur den Demo-Kunden aus den Demodaten und läuft gegen den PHP-Entwicklungsserver (`php -S`). Er sendet nichts nach außen.
 

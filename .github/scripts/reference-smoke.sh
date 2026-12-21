@@ -208,6 +208,36 @@ if grep -qiE 'Fatal error|Uncaught' "$work/server.log" "$php_log"; then
     grep -iE -m 20 'Fatal error|Uncaught' "$work/server.log" "$php_log" || true
 fi
 
+section "Caching-Header öffentlicher Seiten (Bericht)"
+# Report only (docs/ROADMAP.md, "SEO und Performance vor dem Release"): headers of public pages for a visitor
+# without cookies, twice in a row. A page that sets a cookie or is not cacheable cannot be kept by a shared
+# HTTP cache (reverse proxy, Varnish). Cookie names only, no values.
+category_id="$("${sql[@]}" -e "SELECT c.id FROM s_categories c JOIN s_core_shops s ON s.id = 1 WHERE c.parent = s.category_id AND c.active = 1 ORDER BY c.position, c.id LIMIT 1" || true)"
+article_id="$("${sql[@]}" -e "SELECT a.id FROM s_articles a JOIN s_articles_details d ON d.id = a.main_detail_id WHERE a.active = 1 AND d.active = 1 ORDER BY a.id LIMIT 1" || true)"
+header_report() {
+    local label="$1" path="$2" round code cache cookies
+    for round in 1 2; do
+        code="$(curl -sS -o /dev/null -D "$work/headers.txt" -w '%{http_code}' "$base$path" || echo '000')"
+        cache="$(grep -i '^cache-control:' "$work/headers.txt" | cut -d: -f2- | tr -d '\r' | xargs || true)"
+        cookies="$(grep -i '^set-cookie:' "$work/headers.txt" | sed -E 's/^[Ss]et-[Cc]ookie: *([^=;]+).*/\1/' | tr -d '\r' | sort -u | paste -sd, - || true)"
+        printf '| %s (%s) | %s | %s | %s | %s |\n' "$label" "$path" "$round" "$code" "${cache:--}" "${cookies:--}" | tee -a "$work/header-report.md"
+    done
+}
+{
+    echo '### Caching-Header öffentlicher Seiten (Besucher ohne Cookies)'
+    echo
+    echo '| Seite | Abruf | HTTP | Cache-Control | Set-Cookie (Namen) |'
+    echo '|---|---:|---:|---|---|'
+} > "$work/header-report.md"
+header_report "Startseite" "/"
+[[ -n "$category_id" ]] && header_report "Kategorie" "/cat/index/sCategory/$category_id"
+[[ -n "$article_id" ]] && header_report "Artikel" "/detail/index/sArticle/$article_id"
+header_report "Suche" "/search?sSearch=Sommer"
+echo "HttpCache-Plugin aktiv: $("${sql[@]}" -e "SELECT IF(active = 1, 'ja', 'nein') FROM s_core_plugins WHERE name = 'HttpCache'" || echo '?')" | tee -a "$work/header-report.md"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    cat "$work/header-report.md" >> "$GITHUB_STEP_SUMMARY"
+fi
+
 section "Deprecations (Bericht)"
 echo "Deprecation-Meldungen im PHP-Fehlerlog dieses Laufs: $(grep -c 'PHP Deprecated:' "$php_log" || true)"
 bash .github/scripts/deprecation-report.sh log "$php_log" "Laufzeit-Deprecations im Referenz-Testset" || true
