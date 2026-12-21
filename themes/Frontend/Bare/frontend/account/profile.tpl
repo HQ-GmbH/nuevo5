@@ -69,7 +69,7 @@
                                     {if {config name="displayprofiletitle"}}
                                         <div class="profile--title">
                                             <label for="profile_profile_title" class="field--label">{s name='RegisterPlaceholderTitle' namespace="frontend/register/personal_fieldset"}{/s}</label>
-                                            <input id="profile_profile_title"{if $errorFlags.title} aria-invalid="true" aria-describedby="profile_profile_title--error"{/if} autocomplete="section-personal title"
+                                            <input id="profile_profile_title"{if $errorFlags.title} aria-invalid="true" aria-describedby="profile_profile_title--error"{/if} autocomplete="section-personal honorific-prefix"
                                                    name="profile[title]"
                                                    type="text"
                                                    value="{$form_data.profile.title|escape}"
@@ -120,7 +120,7 @@
 
                                             {if {config name="birthdaySingleField"}}
                                                 {block name="frontend_account_profile_profile_input_birthday_datepicker"}
-                                                    <input type="text" name="profile[birthday]" aria-labelledby="profile_birthdate_label"
+                                                    <input type="text" name="profile[birthday]" autocomplete="section-personal bday" aria-labelledby="profile_birthdate_label"
                                                         {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
                                                         data-datepicker="true"
                                                         class="datepicker text {if {config name="requireBirthdayField"}}is--required{/if}{if isset($error_flags.birthday) && {config name="requireBirthdayField"}} has--error{/if}"
@@ -132,7 +132,7 @@
                                             {else}
                                                 {block name="frontend_account_profile_profile_input_birthday_day"}
                                                     <div class="profile--birthday field--select select-field">
-                                                        <select aria-label="{s name='RegisterBirthdaySelectDay' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][day]"
+                                                        <select autocomplete="section-personal bday-day" aria-label="{s name='RegisterBirthdaySelectDay' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][day]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 
@@ -147,7 +147,7 @@
 
                                                 {block name="frontend_account_profile_profile_input_birthday_month"}
                                                     <div class="profile--birthmonth field--select select-field">
-                                                        <select aria-label="{s name='RegisterBirthdaySelectMonth' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][month]"
+                                                        <select autocomplete="section-personal bday-month" aria-label="{s name='RegisterBirthdaySelectMonth' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][month]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 
@@ -162,7 +162,7 @@
 
                                                 {block name="frontend_account_profile_profile_input_birthday_year"}
                                                     <div class="profile--birthyear field--select select-field">
-                                                        <select aria-label="{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][year]"
+                                                        <select autocomplete="section-personal bday-year" aria-label="{s name='RegisterBirthdaySelectYear' namespace="frontend/register/personal_fieldset"}{/s}" name="profile[birthday][year]"
                                                                 {if {config name="requireBirthdayField"}} required="required" aria-required="true"{/if}
                                                                 class="{if {config name="requireBirthdayField"}}is--required{/if}{if $errorFlags.birthday && {config name="requireBirthdayField"}} has--error{/if}">
 
@@ -261,7 +261,7 @@
                                         {block name='frontend_account_profile_email_input_email_confirmation'}
                                             <div class="profile--email-confirmation">
                                                 <label for="profile_email_emailConfirmation" class="field--label">{s name="AccountLabelMail" namespace="frontend/account/index"}{/s}{s name="Star" namespace="frontend/listing/box_article"}{/s}</label>
-                                                <input id="profile_email_emailConfirmation"{if $errorFlags.emailConfirmation} aria-invalid="true" aria-describedby="profile_email_emailConfirmation--error"{/if} name="email[emailConfirmation]"
+                                                <input id="profile_email_emailConfirmation" autocomplete="section-personal email"{if $errorFlags.emailConfirmation} aria-invalid="true" aria-describedby="profile_email_emailConfirmation--error"{/if} name="email[emailConfirmation]"
                                                        type="email"
                                                        required="required"
                                                        aria-required="true"

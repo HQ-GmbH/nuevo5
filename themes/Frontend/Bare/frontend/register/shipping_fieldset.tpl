@@ -200,7 +200,7 @@
                 {block name='frontend_register_shipping_fieldset_input_country'}
                     <label for="country_shipping" class="field--label">{s name='RegisterShippingPlaceholderCountry'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                     <div class="register--shipping-country field--select select-field">
-                        <select{if isset($error_flags.country)} aria-invalid="true" aria-describedby="country_shipping--error"{/if} name="register[shipping][country]"
+                        <select autocomplete="section-shipping shipping country-name"{if isset($error_flags.country)} aria-invalid="true" aria-describedby="country_shipping--error"{/if} name="register[shipping][country]"
                                 data-address-type="shipping"
                                 id="country_shipping"
                                 required="required"
@@ -233,7 +233,7 @@
                                 <div data-country-id="{$country.id}" data-address-type="shipping" class="register--state-selection{if $country.id != $form_data.country} is--hidden{/if}">
                                     <label for="register_shipping_state_{$country.id}" class="field--label">{s name='RegisterShippingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
                                     <div class="field--select select-field">
-                                        <select id="register_shipping_state_{$country.id}"{if isset($error_flags.stateID)} aria-invalid="true" aria-describedby="register_shipping_state_{$country.id}--error"{/if} name="register[shipping][country_shipping_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if}{if $country.id != $form_data.country} disabled="disabled"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.stateID)} has--error{/if}">
+                                        <select autocomplete="section-shipping shipping address-level1" id="register_shipping_state_{$country.id}"{if isset($error_flags.stateID)} aria-invalid="true" aria-describedby="register_shipping_state_{$country.id}--error"{/if} name="register[shipping][country_shipping_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if}{if $country.id != $form_data.country} disabled="disabled"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.stateID)} has--error{/if}">
                                             <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterShippingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
                                             {assign var="stateID" value="country_shipping_state_`$country.id`"}
                                             {foreach $country.states as $state}

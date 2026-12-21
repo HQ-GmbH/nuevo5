@@ -7,7 +7,7 @@
 
         {block name='frontend_checkout_cart_footer_add_product_field'}
             <label for="add-product--field" class="field--label add-product--label">{s name='CheckoutFooterAddProductPlaceholder' namespace='frontend/checkout/cart_footer_left'}{/s}</label>
-            <input name="sAdd" id="add-product--field" class="add-product--field block" type="text"/>
+            <input name="sAdd" autocomplete="off" id="add-product--field" class="add-product--field block" type="text"/>
         {/block}
 
         {block name='frontend_checkout_cart_footer_add_product_button'}
@@ -40,7 +40,7 @@
                         <div class="add-voucher--panel {if {config name="showVoucherModeForCart"} == 1}is--hidden {/if}block-group">
                             {block name='frontend_checkout_cart_footer_add_voucher_field'}
                                 <label for="add-voucher--field" class="field--label add-voucher--label">{s name="CheckoutFooterAddVoucherLabelInline"}{/s}</label>
-                                <input type="text" id="add-voucher--field" class="add-voucher--field is--medium block" name="sVoucher"/>
+                                <input type="text" id="add-voucher--field" class="add-voucher--field is--medium block" name="sVoucher" autocomplete="off"/>
                             {/block}
 
                             {block name='frontend_checkout_cart_footer_add_voucher_button'}

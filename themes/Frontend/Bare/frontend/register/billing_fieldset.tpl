@@ -183,7 +183,7 @@
                 {block name='frontend_register_billing_fieldset_input_country'}
                     <label for="country" class="field--label">{s name='RegisterBillingPlaceholderCountry'}{/s}{s name="RequiredField" namespace="frontend/register/index"}{/s}</label>
                     <div class="register--country field--select select-field">
-                        <select{if isset($error_flags.country)} aria-invalid="true" aria-describedby="country--error"{/if} name="register[billing][country]"
+                        <select autocomplete="section-billing billing country-name"{if isset($error_flags.country)} aria-invalid="true" aria-describedby="country--error"{/if} name="register[billing][country]"
                                 data-address-type="billing"
                                 id="country"
                                 required="required"
@@ -227,7 +227,7 @@
                                 <div data-country-id="{$country.id}" data-address-type="billing" class="register--state-selection{if $country.id != $form_data.country} is--hidden{/if}">
                                     <label for="register_billing_state_{$country.id}" class="field--label">{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
                                     <div class="field--select select-field">
-                                        <select id="register_billing_state_{$country.id}"{if isset($error_flags.state)} aria-invalid="true" aria-describedby="register_billing_state_{$country.id}--error"{/if} {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
+                                        <select id="register_billing_state_{$country.id}" autocomplete="section-billing billing address-level1"{if isset($error_flags.state)} aria-invalid="true" aria-describedby="register_billing_state_{$country.id}--error"{/if} {if $country.id != $form_data.country}disabled="disabled"{/if} name="register[billing][country_state_{$country.id}]"{if $country.force_state_in_registration} required="required" aria-required="true"{/if} class="select--state {if $country.force_state_in_registration}is--required{/if}{if isset($error_flags.state)} has--error{/if}">
                                             <option value="" selected="selected"{if $country.force_state_in_registration} disabled="disabled"{/if}>{s name='RegisterBillingLabelState'}{/s}{if $country.force_state_in_registration}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</option>
                                             {assign var="stateID" value="country_state_`$country.id`"}
                                             {foreach $country.states as $state}
