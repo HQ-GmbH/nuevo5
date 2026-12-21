@@ -128,8 +128,11 @@ final class OrderDocumentController
         $id = $this->order($request);
         $body = JsonBody::decode($request);
         [$type, $options, $overwrite] = $this->input($body, $id, false);
-        $this->documents->assertCreatable($id, $type, $overwrite);
-        $documentId = $this->documents->create($id, $type['id'], $options, $context);
+        $documentId = $this->documents->locked($id, function () use ($id, $type, $options, $overwrite, $context): int {
+            $this->documents->assertCreatable($id, $type, $overwrite);
+
+            return $this->documents->create($id, $type['id'], $options, $context);
+        });
 
         $items = $this->list($id, $context);
         $created = array_values(array_filter($items, static fn (array $item): bool => $item['id'] === $documentId));

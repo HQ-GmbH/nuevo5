@@ -222,6 +222,47 @@ export interface OrderBatchResult {
   error: { status: number; code: string | null; detail: string | null } | null;
 }
 
+/** Run of the batch processing in the background (/v1/orders/batch/runs). */
+export interface OrderBatchRun {
+  id: number;
+  status: 'open' | 'done' | 'cancelled';
+  userName: string;
+  createdAt: string;
+  finishedAt: string | null;
+  total: number;
+  processed: number;
+  states: Record<OrderBatchRunItem['state'], number>;
+  mails: { draft: number; sent: number; failed: number; unclear: number; no_template: number };
+  operations: {
+    orderStatus: { id: number; name: string } | null;
+    paymentStatus: { id: number; name: string } | null;
+    document: { id: number; name: string } | null;
+    overwrite: boolean;
+    mail: boolean;
+    attachDocument: boolean;
+    sendMail: boolean;
+  };
+  /** Parts of the merged PDF (200 orders each) */
+  mergeParts: number;
+  background: boolean;
+  backgroundError: string | null;
+}
+
+/** Result of one order of a run. */
+export interface OrderBatchRunItem {
+  orderId: number;
+  number: string | null;
+  /** "warning": done, only the mail was not sent; "unclear": interrupted, a person has to look */
+  state: 'open' | 'done' | 'warning' | 'failed' | 'unclear';
+  document: { id: number; number: string } | null;
+  documentSkipped: 'accounting_document_exists' | 'document_exists' | null;
+  mailState: 'none' | 'no_template' | 'draft' | 'sent' | 'failed' | 'unclear';
+  mailTemplate: string | null;
+  attachments: number[];
+  error: string | null;
+  errorDetail: string | null;
+}
+
 /** Withdrawal received through the withdrawal function of the storefront (GET /v1/orders/{id}/withdrawals, R1). */
 export interface OrderWithdrawal {
   id: number;

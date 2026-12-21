@@ -86,7 +86,62 @@
             <argument type="service" id="shopware.number_range_incrementer"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchActions"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchInput" class="Nuevo5\AdminApi\Order\OrderBatchInput">
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchActions" class="Nuevo5\AdminApi\Order\CoreOrderBatchActions">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Controller\OrderStatusController"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchRuns" class="Nuevo5\AdminApi\Order\OrderBatchRuns">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchProcessor" class="Nuevo5\AdminApi\Order\OrderBatchProcessor">
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchActions"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchRuns"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Runs\RunUsers" class="Nuevo5\AdminApi\Runs\RunUsers">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler" class="Nuevo5\AdminApi\Order\OrderBatchBackgroundRunHandler">
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchProcessor"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Runs\RunUsers"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="shopware.components.shop_registration_service"/>
+            <argument type="service" id="Shopware\Bundle\MailBundle\Service\LogServiceInterface"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderBatchCleanupSubscriber" class="Nuevo5\AdminApi\Order\OrderBatchCleanupSubscriber">
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Article\MassEditRunCleaner"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderBatchRunController" class="Nuevo5\AdminApi\Controller\OrderBatchRunController">
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchRuns"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderBatchInput"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

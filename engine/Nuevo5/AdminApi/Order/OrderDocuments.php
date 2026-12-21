@@ -57,6 +57,13 @@ final class OrderDocuments
 
     public const MAX_COMMENT = 5000;
 
+    public const LOCK_PREFIX = 'nuevo5_order_documents_';
+
+    /**
+     * How long to wait for another one creating a document for the same order.
+     */
+    public const LOCK_SECONDS = 15;
+
     /**
      * Id of the cancellation in the document component of the core, which leaves out the number range for it
      * (Shopware_Components_Document::saveDocument checks the id, not the key).
@@ -224,6 +231,30 @@ final class OrderDocuments
                 'code' => 'document_exists',
                 'documents' => $numbers,
             ]);
+        }
+    }
+
+    /**
+     * Runs $work (checking for existing documents and creating one) while no other request and no run in the
+     * background does so for the same order; otherwise both could find no document and create one each. 409 with code
+     * "order_busy" if the other one takes longer than {@see self::LOCK_SECONDS}.
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    public function locked(int $orderId, callable $work): mixed
+    {
+        $name = self::LOCK_PREFIX . $orderId;
+        if ((int) $this->connection->fetchOne('SELECT GET_LOCK(?, ?)', [$name, self::LOCK_SECONDS]) !== 1) {
+            throw new ProblemException(409, 'Conflict', 'Another request is creating a document for this order. Try again in a moment.', extensions: ['code' => 'order_busy']);
+        }
+        try {
+            return $work();
+        } finally {
+            $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$name]);
         }
     }
 

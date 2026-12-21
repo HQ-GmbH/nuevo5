@@ -250,8 +250,20 @@ final class OrderStatusController
     #[AdminRoute(path: '/orders/{id}/mail', methods: ['POST'], name: 'orders.mail_send', acl: 'order:update', requirements: self::ID)]
     public function sendMail(Request $request, AdminApiContext $context): Response
     {
-        $id = $this->order($request);
-        $body = JsonBody::decode($request);
+        $this->dispatch($this->prepareMail($this->order($request), JsonBody::decode($request)));
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Checks a message (the body of POST /orders/{id}/mail) and builds its mail with all events, without sending it;
+     * {@see self::dispatch()} sends it. Also used by the background runs of the batch
+     * ({@see \Nuevo5\AdminApi\Order\CoreOrderBatchActions}), which note down between the two that the mail is being sent.
+     *
+     * @param array<string, mixed> $body
+     */
+    public function prepareMail(int $id, array $body): Enlight_Components_Mail
+    {
         $errors = [];
         foreach (array_keys($body) as $name) {
             if (!\in_array($name, ['template', 'subject', 'isHtml', 'bodyText', 'bodyHtml', 'attachments'], true)) {
@@ -357,9 +369,16 @@ final class OrderStatusController
         }
         $mail->setAssociation(LogEntryBuilder::ORDER_ID_ASSOCIATION, $id);
 
-        $this->modules->Order()->sendStatusMail($mail);
+        return $mail;
+    }
 
-        return new Response(null, Response::HTTP_NO_CONTENT);
+    /**
+     * Hands a prepared mail to the mail server through the core (event Shopware_Controllers_Backend_OrderState_Send_BeforeSend,
+     * blind copy of the setting orderstatemailack).
+     */
+    public function dispatch(Enlight_Components_Mail $mail): void
+    {
+        $this->modules->Order()->sendStatusMail($mail);
     }
 
     /**

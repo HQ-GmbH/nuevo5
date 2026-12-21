@@ -6,13 +6,16 @@
 // Batch processing (C3b7): the batch window of the Ext JS order module for the selected orders. Status, document
 // and mail per order, one request per order with progress and a stop button; prepared mails are sent at once or
 // shown one by one; at the end one PDF of the documents of all orders. Accounting documents are kept as created.
+// Larger numbers run in the background (suggested from BACKGROUND_FROM orders on): the server goes on after closing.
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
-import type { OrderBatchResult, OrderDocumentOptions } from '../../api/types/orders';
+import type { OrderBatchResult, OrderBatchRun, OrderDocumentOptions } from '../../api/types/orders';
 import { apiUrl, type AdminConfig } from '../../config';
 import { batchBody, batchChunks, batchHasWork, batchOutcome, emptyBatchForm, mailBody, type BatchMailState } from './orders';
 import { useSessionStore } from '../../stores/session';
+import { BACKGROUND_FROM, batchRunBody, MAX_RUN_ORDERS } from './orderBatchRuns';
+import OrderBatchRunPanel from './OrderBatchRunPanel.vue';
 import OrderMailDialog from './OrderMailDialog.vue';
 
 const props = defineProps<{
@@ -59,8 +62,15 @@ const mergedUrl = computed(() => {
   return apiUrl(config, `/orders/documents/merged?orderIds=${ids.join(',')}&typeId=${form.value.documentTypeId}`);
 });
 
+/** Run in the background, shown instead of the form. */
+const background = ref(false);
+const starting = ref(false);
+const runId = ref<number | null>(null);
+
 watch(open, (value) => {
   if (value && !running.value) {
+    background.value = props.orderIds.length >= BACKGROUND_FROM;
+    runId.value = null;
     rows.value = [];
     done.value = 0;
     failure.value = null;
@@ -76,6 +86,29 @@ async function sendMail(row: Row): Promise<void> {
     row.mailState = 'sent';
   } catch {
     row.mailState = 'failed';
+  }
+}
+
+async function start(): Promise<void> {
+  if (!background.value) {
+    await run();
+    return;
+  }
+  starting.value = true;
+  failure.value = null;
+  try {
+    runId.value = (await session.api().post<OrderBatchRun>('/orders/batch/runs', batchRunBody(form.value, props.orderIds))).id;
+    emit('finished');
+  } catch (error) {
+    if (error instanceof ApiError && error.problem.status === 403) {
+      failure.value = t('order.forbidden');
+    } else if (error instanceof ApiError && error.problem.code === 'orders_in_run') {
+      failure.value = t('orderBatchRuns.ordersInRun');
+    } else {
+      failure.value = t('orderBatchRuns.startFailed');
+    }
+  } finally {
+    starting.value = false;
   }
 }
 
@@ -132,7 +165,9 @@ function outcome(row: Row): string {
   <v-dialog v-model="open" max-width="760" :persistent="running">
     <v-card :title="t('orderBatch.title', { count: orderIds.length })">
       <v-card-text>
-        <template v-if="!running && rows.length === 0">
+        <OrderBatchRunPanel v-if="runId !== null" :run-id="runId" />
+        <template v-else-if="!running && rows.length === 0">
+          <v-alert v-if="failure" type="warning" variant="tonal" density="compact" class="mb-4" role="alert">{{ failure }}</v-alert>
           <p class="mb-4">{{ t('orderBatch.intro') }}</p>
           <div class="form-grid">
             <v-select v-model="form.orderStatusId" :items="orderStates" item-title="name" item-value="id" :label="t('orders.orderStatus')" clearable hide-details />
@@ -146,7 +181,10 @@ function outcome(row: Row): string {
             <v-checkbox v-model="form.autoSend" :label="t('orderBatch.autoSend')" hide-details density="compact" />
             <v-checkbox v-model="form.attachDocument" :label="t('orderBatch.attachDocument')" :disabled="form.documentTypeId === null" hide-details density="compact" />
           </div>
-          <v-checkbox v-model="form.merge" :label="t('orderBatch.merge')" :disabled="form.documentTypeId === null" hide-details density="compact" />
+          <v-checkbox v-if="!background" v-model="form.merge" :label="t('orderBatch.merge')" :disabled="form.documentTypeId === null" hide-details density="compact" />
+          <v-switch v-model="background" :label="t('orderBatchRuns.background')" :hint="t(background ? 'orderBatchRuns.backgroundHint' : 'orderBatchRuns.foregroundHint')" persistent-hint color="primary" density="compact" class="mt-2" />
+          <v-alert v-if="form.mail && form.autoSend" type="info" variant="tonal" density="compact" class="mt-4">{{ t('orderBatchRuns.sendWarning', { count: orderIds.length }) }}</v-alert>
+          <v-alert v-if="background && orderIds.length > MAX_RUN_ORDERS" type="warning" variant="tonal" density="compact" class="mt-4">{{ t('orderBatchRuns.tooMany', { max: MAX_RUN_ORDERS }) }}</v-alert>
         </template>
 
         <template v-else>
@@ -182,9 +220,13 @@ function outcome(row: Row): string {
         <template v-if="running">
           <v-btn :disabled="stopping" @click="stopping = true">{{ t('orderBatch.stop') }}</v-btn>
         </template>
+        <template v-else-if="runId !== null">
+          <v-btn :to="{ name: 'order-batch-runs', params: { id: String(runId) } }">{{ t('orderBatchRuns.openPage') }}</v-btn>
+          <v-btn color="primary" @click="open = false">{{ t('orderBatch.close') }}</v-btn>
+        </template>
         <template v-else-if="rows.length === 0">
-          <v-btn @click="open = false">{{ t('customers.cancel') }}</v-btn>
-          <v-btn color="primary" :disabled="!batchHasWork(form) || orderIds.length === 0" @click="run">{{ t('orderBatch.start') }}</v-btn>
+          <v-btn :disabled="starting" @click="open = false">{{ t('customers.cancel') }}</v-btn>
+          <v-btn color="primary" :loading="starting" :disabled="!batchHasWork(form) || orderIds.length === 0 || (background && orderIds.length > MAX_RUN_ORDERS)" @click="start">{{ t('orderBatch.start') }}</v-btn>
         </template>
         <v-btn v-else color="primary" @click="open = false">{{ t('orderBatch.close') }}</v-btn>
       </v-card-actions>

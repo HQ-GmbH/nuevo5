@@ -87,6 +87,19 @@ C3b7 (Stapelverarbeitung, abgebrochene Bestellungen) im Vergleich mit dem Ext-JS
 - Noch im klassischen Modul „Abbruch-Analyse“: Auswertungen (Statistik, Warenkörbe, Ausstiegsseiten), Gutschein und Rückfrage per Mail an den Kunden, Löschen abgebrochener Bestellungen.
 - Rechte: `order` `update` für den Stapel (wie `batchProcess`), `order` `read` für das zusammengefasste PDF.
 
+Stapel im Hintergrund (22.12.2026), über die gemeinsame [Hintergrundverarbeitung](background-runs.md):
+- Der Dialog bietet „Im Hintergrund ausführen“ an, ab 11 Bestellungen vorausgewählt; kleinere Mengen laufen weiter sofort im Dialog. Seite „Stapelläufe“ (`/orders/batch-runs`): Fortschritt, Ergebnis je Bestellung, Anhalten, Fortsetzen, Abbrechen, offene Mails, PDF aller Dokumente.
+- Aufbau: `OrderBatchInput` prüft die Felder beider Wege, `OrderBatchActions` (`CoreOrderBatchActions`) führt die einzelnen Schritte über den Kern aus; dieselben für den sofortigen Stapel und den Lauf. `OrderBatchProcessor` bearbeitet eine Bestellung eines Laufs und merkt sich jeden Schritt (`OrderBatchRuns`, Tabellen `s_nuevo5_order_batch_runs` und `…_items`, Migration 3197), `OrderBatchBackgroundRunHandler` verbindet ihn mit dem Ausführer. Die Tabellen enthalten Nummern und Zustände, keine Kundendaten und keine Mailtexte.
+- Keine Transaktion um eine Bestellung: Ereignisse von Plugins, Nummernkreise und Dateien ließen sich ohnehin nicht zurückrollen. Stattdessen wird vor jeder Wirkung gespeichert, dass sie beginnt:
+  - Status: vorher die alten Werte. Beim Fortsetzen gilt der neue Wert als erledigt, der alte wird geändert, ein dritter (jemand hat eingegriffen) bleibt und wird als unklar gemeldet.
+  - Dokument: vorher die höchste Dokument-ID der Bestellung. Der Kern schreibt erst die Zeile und nimmt dann die Nummer; ohne neue Zeile ist also keine Nummer vergeben und das Dokument wird erzeugt. Mit neuer Zeile wird nie ein zweites erzeugt, sondern „bitte prüfen“ gemeldet, denn Nummer oder Datei können fehlen.
+  - Mail: „wird gesendet“ wird vor dem Senden gespeichert. Mailserver erkennen Wiederholungen nicht; danach gespeichert, ginge nach einem Abbruch eine Mail doppelt hinaus. So fehlt im ungünstigsten Fall eine, und das ist als unklar sichtbar. Dasselbe gilt, wenn das Senden mit einem Fehler endet: Der Mailserver kann die Mail trotzdem angenommen haben.
+  - Unterbricht eine Bestellung den Ausführer dreimal, wird sie mit `interrupted` aufgegeben und hält die anderen nicht auf.
+- Zwei Anfragen können für eine Bestellung nicht mehr gleichzeitig ein Dokument derselben Art erzeugen (MySQL-Sperre je Bestellung, auch für `POST /v1/orders/{id}/documents`).
+- Benutzer des Laufs (`Nuevo5\AdminApi\Runs\RunUsers`): Konto, Rolle und Rechte werden vor jeder Bestellung neu gelesen; der Statusverlauf nennt diesen Benutzer. Die kurze Sperre nach falschen Passwörtern hält einen Lauf nicht an.
+- Das Mail-Protokoll wird nach jeder Bestellung geschrieben, nicht erst am Ende des Prozesses. Nach jedem Schritt ist wieder der Standardshop aktiv.
+- Aufbewahrung: Einstellung der Massenbearbeitung (`nuevo5MassEditRetentionDays`), gelöscht mit deren täglichem Cronjob.
+
 Widerrufe (Roadmap R1, § 356a BGB), neu gegenüber dem Ext-JS-Modul:
 - Die Bestellseite zeigt die über die Widerrufsfunktion der Storefront eingegangenen Erklärungen der Bestellung in einer eigenen Karte (nur wenn es welche gibt): Eingang mit Sekunden, Name, E-Mail-Adresse, Umfang, Versand der Eingangsbestätigung. Admin-API `GET /v1/orders/{id}/withdrawals`, Recht `order` `read`.
 - Im Ext-JS-Modul steht ein Vermerk mit Datum und Uhrzeit im internen Kommentar der Bestellung; `changed` der Bestellung wird dabei gesetzt, damit offene Bearbeitungen den Vermerk nicht unbemerkt überschreiben.
