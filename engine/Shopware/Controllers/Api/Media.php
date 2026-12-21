@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Components\Api\Resource\Media;
@@ -130,7 +133,11 @@ class Shopware_Controllers_Api_Media extends Shopware_Controllers_Api_Rest
     }
 
     /**
+     * @param array<string, mixed> $params
+     *
      * @throws Exception
+     *
+     * @return array<string, mixed>
      */
     private function prepareUploadedFile(array $params): array
     {
@@ -165,6 +172,10 @@ class Shopware_Controllers_Api_Media extends Shopware_Controllers_Api_Rest
 
     /**
      * Use the ID of the authenticated user as a fallback 'userId'
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
      */
     private function prepareFallbackUser(array $params): array
     {

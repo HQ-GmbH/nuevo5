@@ -25219,54 +25219,6 @@ parameters:
 			path: engine/Shopware/Components/WebLinkManager.php
 
 		-
-			rawMessage: 'Method Shopware_Controllers_Api_Media::prepareFallbackUser() has parameter $params with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Api/Media.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Media::prepareFallbackUser() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Api/Media.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Media::prepareUploadedFile() has parameter $params with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Api/Media.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Media::prepareUploadedFile() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Api/Media.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Translations::deleteAction() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Api/Translations.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Translations::indexAction() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Api/Translations.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Translations::postAction() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Api/Translations.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Api_Translations::putAction() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Api/Translations.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Analytics::formatOrderAnalyticsData() should return array<array<string, float|int|string>> but returns array<array<string, float|int|string|false>>.'
 			identifier: return.type
 			count: 1
