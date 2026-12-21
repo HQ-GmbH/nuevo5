@@ -99,6 +99,34 @@ final class ArticleImporter
     private readonly ImportProperties $properties;
 
     /**
+     * Lookups of the current step ({@see self::beginStep()}): variants by article number (lower case, null: not
+     * found), the main variant number by article, manufacturers by name, tax rates and categories that exist.
+     *
+     * @var array<string, ImportVariant|null>
+     */
+    private array $variantCache = [];
+
+    /**
+     * @var array<int, string|null>
+     */
+    private array $mainNumberCache = [];
+
+    /**
+     * @var array<string, int>
+     */
+    private array $supplierCache = [];
+
+    /**
+     * @var array<string, int|null>
+     */
+    private array $taxCache = [];
+
+    /**
+     * @var array<int, true>
+     */
+    private array $categoryCache = [];
+
+    /**
      * @param Closure(): ArticleResource $articles
      * @param Closure(): VariantResource $variants
      */
@@ -114,6 +142,60 @@ final class ArticleImporter
     ) {
         $this->configurator = new ImportConfigurator($connection);
         $this->properties = new ImportProperties($connection, $articles);
+    }
+
+    /**
+     * Starts a step of a run: forgets the lookups of earlier steps and loads the variants of $numbers with one query,
+     * instead of one query per row. Manufacturers, tax rates and categories are then looked up once per step.
+     *
+     * @param list<string> $numbers article numbers of the rows of the step
+     */
+    public function beginStep(array $numbers): void
+    {
+        $this->variantCache = [];
+        $this->mainNumberCache = [];
+        $this->supplierCache = [];
+        $this->taxCache = [];
+        $this->categoryCache = [];
+        $keys = [];
+        foreach ($numbers as $number) {
+            $number = trim($number);
+            // Only numbers whose comparison in the database is plain (no accents, no padding): the others are looked
+            // up one by one, with the comparison of the database
+            if ($number !== '' && preg_match('/^[A-Za-z0-9._-]+$/', $number) === 1) {
+                $keys[strtolower($number)] = $number;
+            }
+        }
+        foreach (array_chunk(array_values($keys), 1000) as $chunk) {
+            $exact = [];
+            $other = false;
+            foreach ($this->connection->fetchAllAssociative(
+                'SELECT d.ordernumber, d.id, d.articleID, a.main_detail_id, a.name, COALESCE(t.tax, 0) AS tax
+                 FROM s_articles_details d
+                 INNER JOIN s_articles a ON a.id = d.articleID
+                 LEFT JOIN s_core_tax t ON t.id = a.taxID
+                 WHERE d.ordernumber IN (?)',
+                [$chunk],
+                [ArrayParameterType::STRING]
+            ) as $row) {
+                $key = strtolower((string) $row['ordernumber']);
+                if (isset($keys[$key])) {
+                    $exact[$key] = self::variantRow($row);
+                } else {
+                    $other = true;
+                }
+            }
+            $this->variantCache += $exact;
+            if (!$other) {
+                // Numbers without a variant are known to be new; otherwise (a variant matched only by the
+                // comparison of the database, e.g. trailing spaces) they are looked up one by one
+                foreach ($chunk as $number) {
+                    if (!\array_key_exists(strtolower($number), $this->variantCache)) {
+                        $this->variantCache[strtolower($number)] = null;
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -258,6 +340,25 @@ final class ArticleImporter
     public function apply(array $cells, array $options, array $fields, callable $articleFirst, bool $backup): array
     {
         $row = $this->prepare($cells, $options, $fields);
+        try {
+            return $this->save($row, $options, $fields, $articleFirst, $backup);
+        } finally {
+            // Saving may create the variant, its article or a manufacturer, or change the name or tax rate of the
+            // article: the next rows look them up again
+            $this->forget($row);
+        }
+    }
+
+    /**
+     * @param ImportRow                                                              $row
+     * @param array{decimal: string, emptyCells: string, create: bool, update: bool} $options
+     * @param array<string, array<string, mixed>>                                    $fields
+     * @param callable(int): bool                                                    $articleFirst
+     *
+     * @return array{state: string, variantId: int, articleId: int, backup: array<string, mixed>|null, errors: list<array{field: string, code: string}>, warnings: list<array<string, mixed>>}
+     */
+    private function save(array $row, array $options, array $fields, callable $articleFirst, bool $backup): array
+    {
         $failed = ['state' => 'failed', 'variantId' => 0, 'articleId' => 0, 'backup' => null, 'errors' => $row['errors'], 'warnings' => []];
         if ($row['number'] === '') {
             return $failed;
@@ -360,6 +461,31 @@ final class ArticleImporter
             'errors' => $result['errors'],
             'warnings' => array_merge($update['warnings'], $result['warnings']),
         ] + $failed;
+    }
+
+    /**
+     * Forgets the lookups that saving $row may have changed.
+     *
+     * @param ImportRow $row
+     */
+    private function forget(array $row): void
+    {
+        $articleIds = [];
+        foreach ([$row['number'], (string) $row['mainNumber']] as $number) {
+            $key = strtolower(trim($number));
+            if (isset($this->variantCache[$key])) {
+                $articleIds[] = $this->variantCache[$key]['articleId'];
+            }
+            unset($this->variantCache[$key]);
+        }
+        foreach ($articleIds as $articleId) {
+            unset($this->mainNumberCache[$articleId]);
+            foreach ($this->variantCache as $key => $variant) {
+                if ($variant !== null && $variant['articleId'] === $articleId) {
+                    unset($this->variantCache[$key]);
+                }
+            }
+        }
     }
 
     /**
@@ -567,10 +693,14 @@ final class ArticleImporter
             }
         }
         if ($row['mainNumber'] !== null) {
-            $main = $this->connection->fetchOne(
-                'SELECT m.ordernumber FROM s_articles a INNER JOIN s_articles_details m ON m.id = a.main_detail_id WHERE a.id = ?',
-                [$variant['articleId']]
-            );
+            if (!\array_key_exists($variant['articleId'], $this->mainNumberCache)) {
+                $main = $this->connection->fetchOne(
+                    'SELECT m.ordernumber FROM s_articles a INNER JOIN s_articles_details m ON m.id = a.main_detail_id WHERE a.id = ?',
+                    [$variant['articleId']]
+                );
+                $this->mainNumberCache[$variant['articleId']] = \is_string($main) ? $main : null;
+            }
+            $main = $this->mainNumberCache[$variant['articleId']];
             if (!\is_string($main) || mb_strtolower($main) !== mb_strtolower($row['mainNumber'])) {
                 $errors[] = ['field' => 'mainNumber', 'code' => 'main_number'];
             }
@@ -580,10 +710,14 @@ final class ArticleImporter
     }
 
     /**
-     * @return array{id: int, articleId: int, main: bool, tax: float, name: string}|null
+     * @return ImportVariant|null
      */
     private function variant(string $number): ?array
     {
+        $key = strtolower(trim($number));
+        if (\array_key_exists($key, $this->variantCache)) {
+            return $this->variantCache[$key];
+        }
         $row = $this->connection->fetchAssociative(
             'SELECT d.id, d.articleID, a.main_detail_id, a.name, COALESCE(t.tax, 0) AS tax
              FROM s_articles_details d
@@ -592,10 +726,17 @@ final class ArticleImporter
              WHERE d.ordernumber = ?',
             [$number]
         );
-        if ($row === false) {
-            return null;
-        }
 
+        return $row === false ? null : self::variantRow($row);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return ImportVariant
+     */
+    private static function variantRow(array $row): array
+    {
         return ['id' => (int) $row['id'], 'articleId' => (int) $row['articleID'], 'main' => (int) $row['id'] === (int) $row['main_detail_id'], 'tax' => (float) $row['tax'], 'name' => (string) $row['name']];
     }
 
@@ -1188,16 +1329,29 @@ final class ArticleImporter
      */
     private function supplierId(string $name): ?int
     {
-        $id = $this->connection->fetchOne('SELECT id FROM s_articles_supplier WHERE name = ? ORDER BY id LIMIT 1', [trim($name)]);
+        $name = trim($name);
+        $key = mb_strtolower($name);
+        if (isset($this->supplierCache[$key])) {
+            return $this->supplierCache[$key];
+        }
+        $id = $this->connection->fetchOne('SELECT id FROM s_articles_supplier WHERE name = ? ORDER BY id LIMIT 1', [$name]);
+        if ($id === false) {
+            // Not kept: saving an earlier row of the step may create it
+            return null;
+        }
 
-        return $id === false ? null : (int) $id;
+        return $this->supplierCache[$key] = (int) $id;
     }
 
     private function taxId(float $rate): ?int
     {
-        $id = $this->connection->fetchOne('SELECT id FROM s_core_tax WHERE ABS(tax - ?) < 0.001 ORDER BY id LIMIT 1', [$rate]);
+        $key = number_format($rate, 3, '.', '');
+        if (!\array_key_exists($key, $this->taxCache)) {
+            $id = $this->connection->fetchOne('SELECT id FROM s_core_tax WHERE ABS(tax - ?) < 0.001 ORDER BY id LIMIT 1', [$rate]);
+            $this->taxCache[$key] = $id === false ? null : (int) $id;
+        }
 
-        return $id === false ? null : (int) $id;
+        return $this->taxCache[$key];
     }
 
     /**
@@ -1205,11 +1359,15 @@ final class ArticleImporter
      */
     private function categoriesExist(array $ids): bool
     {
-        if ($ids === []) {
+        $missing = array_values(array_unique(array_filter($ids, fn (int $id): bool => !isset($this->categoryCache[$id]))));
+        if ($missing === []) {
             return true;
         }
-        $known = $this->connection->fetchFirstColumn('SELECT id FROM s_categories WHERE id IN (?) AND parent IS NOT NULL', [$ids], [ArrayParameterType::INTEGER]);
+        $known = $this->connection->fetchFirstColumn('SELECT id FROM s_categories WHERE id IN (?) AND parent IS NOT NULL', [$missing], [ArrayParameterType::INTEGER]);
+        foreach ($known as $id) {
+            $this->categoryCache[(int) $id] = true;
+        }
 
-        return \count($known) === \count($ids);
+        return \count($known) === \count($missing);
     }
 }
