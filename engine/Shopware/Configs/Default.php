@@ -421,8 +421,13 @@ return array_replace_recursive([
         'renderer' => 'dompdf',
         'tempDir' => $this->getCacheDir() . '/pdf/',
         'fontCache' => $this->getCacheDir() . '/pdf/fonts/',
-        // null: images may be loaded from the hosts of the shops only; list of host names to override
+        // Files of the own shops (e.g. the logo) are read from the asset directories, not over the network.
+        // List of host names from which images and styles may be loaded over the network (no redirects);
+        // null or []: none.
         'allowedRemoteHosts' => null,
+        // Directories (relative to the shop root or absolute) from which documents may read files;
+        // null: media, themes, web, custom/plugins, custom/project, engine/Shopware/Plugins, engine/Library/DejaVu
+        'assetDirectories' => null,
     ],
     'mpdf' => [
         // Paper format, orientation and margins are also used by Dompdf (see 'pdf' above).

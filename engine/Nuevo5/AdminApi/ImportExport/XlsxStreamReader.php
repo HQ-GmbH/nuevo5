@@ -31,11 +31,27 @@ use ZipArchive;
  * calculated (a cell with a formula becomes a {@see TableFormula}); shared strings are kept in memory (bounded by
  * the checked unpacked size). Network access and external entities are off (LIBXML_NONET, no entity substitution).
  *
+ * Hard limits independent of the settings: the worksheet is read through {@see UnpackedSizeFilter}, so that it
+ * cannot unpack to more than its size in the package directory; shared strings at most
+ * {@see self::MAX_SHARED_STRINGS} entries and {@see self::MAX_SHARED_STRINGS_BYTES} (and a quarter of the PHP memory
+ * limit); the text of one row at most {@see self::MAX_ROW_BYTES}. Exceeded: "size".
+ *
  * Cells: shared and inline strings and formula results as strings, numbers as int or float (dates are numbers, as
  * PhpSpreadsheet reads them without formats), "b" as bool, errors as their text ("#N/A").
  */
 final class XlsxStreamReader
 {
+    public const MAX_SHARED_STRINGS = 1000000;
+
+    public const MAX_SHARED_STRINGS_BYTES = 64 * 1024 * 1024;
+
+    public const MAX_ROW_BYTES = 8 * 1024 * 1024;
+
+    /**
+     * Parts read as a whole besides the shared strings (workbook, relationships).
+     */
+    public const MAX_PART_BYTES = 8 * 1024 * 1024;
+
     private const NS_RELATIONSHIPS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
     /**
@@ -46,6 +62,7 @@ final class XlsxStreamReader
      */
     public static function rows(string $path, int $maxColumns): Generator
     {
+        UnpackedSizeFilter::$exceeded = false;
         $zip = new ZipArchive();
         if ($zip->open($path, ZipArchive::RDONLY) !== true) {
             throw new TableException('format', 'The file is not a valid XLSX file.');
@@ -53,7 +70,8 @@ final class XlsxStreamReader
         try {
             [$sheetPath, $stringsPath] = self::parts($zip);
             $strings = $stringsPath !== null ? self::sharedStrings($zip, $stringsPath) : [];
-            if ($zip->locateName($sheetPath) === false) {
+            $sheet = $zip->statName($sheetPath);
+            if ($sheet === false) {
                 throw new TableException('format', 'The file is not a valid XLSX file.');
             }
         } finally {
@@ -61,7 +79,7 @@ final class XlsxStreamReader
         }
 
         $reader = new XMLReader();
-        if (!@$reader->open('zip://' . $path . '#' . $sheetPath, null, LIBXML_NONET | LIBXML_COMPACT)) {
+        if (!@$reader->open(UnpackedSizeFilter::uri('zip://' . $path . '#' . $sheetPath, (int) $sheet['size']), null, LIBXML_NONET | LIBXML_COMPACT)) {
             throw new TableException('format', 'The file is not a valid XLSX file.');
         }
         try {
@@ -94,6 +112,7 @@ final class XlsxStreamReader
     {
         $cells = [];
         $column = 0;
+        $bytes = 0;
         $depth = $reader->depth;
         while (self::read($reader)) {
             if (self::isEnd($reader, $depth)) {
@@ -125,6 +144,10 @@ final class XlsxStreamReader
                         $inline .= $reader->readString();
                     }
                 }
+            }
+            $bytes += \strlen((string) $value) + \strlen((string) $formula) + \strlen($inline);
+            if ($bytes > self::MAX_ROW_BYTES) {
+                throw new TableException('size', 'A row of the file contains too much text.', self::MAX_ROW_BYTES);
             }
             for ($index = \count($cells); $index < $column - 1; ++$index) {
                 $cells[] = null;
@@ -180,8 +203,8 @@ final class XlsxStreamReader
         $directory = str_contains($workbook, '/') ? substr($workbook, 0, (int) strrpos($workbook, '/') + 1) : '';
         $relationships = self::relationships($zip, $directory . '_rels/' . basename($workbook) . '.rels', $directory);
 
-        $content = $zip->getFromName($workbook);
-        if ($content === false) {
+        $content = self::part($zip, $workbook, self::MAX_PART_BYTES);
+        if ($content === null) {
             throw new TableException('format', 'The file is not a valid XLSX file.');
         }
         $sheetId = null;
@@ -218,8 +241,8 @@ final class XlsxStreamReader
      */
     private static function relationships(ZipArchive $zip, string $path, string $directory): array
     {
-        $content = $zip->getFromName($path);
-        if ($content === false) {
+        $content = self::part($zip, $path, self::MAX_PART_BYTES);
+        if ($content === null) {
             return [];
         }
         $relationships = [];
@@ -244,11 +267,13 @@ final class XlsxStreamReader
      */
     private static function sharedStrings(ZipArchive $zip, string $path): array
     {
-        $content = $zip->getFromName($path);
-        if ($content === false) {
+        $limit = self::sharedStringsLimit();
+        $content = self::part($zip, $path, $limit);
+        if ($content === null) {
             return [];
         }
         $strings = [];
+        $bytes = 0;
         $reader = self::xml($content);
         $current = null;
         $phonetic = 0;
@@ -257,6 +282,9 @@ final class XlsxStreamReader
                 if ($reader->localName === 'si') {
                     $current = '';
                     if ($reader->isEmptyElement) {
+                        if (\count($strings) >= self::MAX_SHARED_STRINGS) {
+                            throw new TableException('size', 'The file contains too many different texts.', self::MAX_SHARED_STRINGS);
+                        }
                         $strings[] = '';
                         $current = null;
                     }
@@ -269,6 +297,10 @@ final class XlsxStreamReader
                 if ($reader->localName === 'rPh') {
                     $phonetic = max(0, $phonetic - 1);
                 } elseif ($reader->localName === 'si' && $current !== null) {
+                    $bytes += \strlen($current);
+                    if (\count($strings) >= self::MAX_SHARED_STRINGS || $bytes > $limit) {
+                        throw new TableException('size', 'The file contains too many different texts.', self::MAX_SHARED_STRINGS);
+                    }
                     $strings[] = $current;
                     $current = null;
                 }
@@ -277,6 +309,55 @@ final class XlsxStreamReader
         $reader->close();
 
         return $strings;
+    }
+
+    /**
+     * Content of a part read as a whole, at most its size in the package directory and $limit bytes; null if missing.
+     */
+    private static function part(ZipArchive $zip, string $path, int $limit): ?string
+    {
+        $stat = $zip->statName($path);
+        if ($stat === false) {
+            return null;
+        }
+        $size = (int) $stat['size'];
+        if ($size > $limit) {
+            throw new TableException('size', 'The unpacked content of the file is too large.', $limit);
+        }
+        if ($size === 0) {
+            return '';
+        }
+        $content = $zip->getFromName($path, $size);
+
+        return \is_string($content) ? $content : null;
+    }
+
+    /**
+     * Bytes of shared strings: {@see self::MAX_SHARED_STRINGS_BYTES}, at most a quarter of the PHP memory limit.
+     */
+    private static function sharedStringsLimit(): int
+    {
+        $memory = self::bytes((string) \ini_get('memory_limit'));
+
+        return $memory > 0 ? min(self::MAX_SHARED_STRINGS_BYTES, intdiv($memory, 4)) : self::MAX_SHARED_STRINGS_BYTES;
+    }
+
+    /**
+     * Bytes of a php.ini size ("512M"); 0 for no limit.
+     */
+    private static function bytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-1' || preg_match('/^(\d+)\s*([kmg]?)$/i', $value, $match) !== 1) {
+            return 0;
+        }
+
+        return (int) $match[1] * match (strtolower($match[2])) {
+            'g' => 1024 ** 3,
+            'm' => 1024 ** 2,
+            'k' => 1024,
+            default => 1,
+        };
     }
 
     private static function xml(string $content): XMLReader
@@ -301,6 +382,9 @@ final class XlsxStreamReader
             libxml_clear_errors();
         } finally {
             libxml_use_internal_errors($previous);
+        }
+        if (UnpackedSizeFilter::$exceeded) {
+            throw new TableException('size', 'The unpacked content of the file is larger than stated in the file.');
         }
         if ($error !== false && $error->level >= LIBXML_ERR_ERROR) {
             throw new TableException('format', 'The file is not a valid XLSX file.');
