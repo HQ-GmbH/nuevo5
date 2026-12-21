@@ -201,28 +201,28 @@
         var variantField = null;
 
         $.subscribe('plugin/swAjaxVariant/onChange', function (event, plugin, values, $target) {
-            var field = $target && $target.length ? $target[0] : null;
+            var field = $target && $target.length ? $target[0] : null,
+                active = document.activeElement;
 
-            variantField = field && field.name && field === document.activeElement ? field.name : null;
+            // Only when the selection had the keyboard focus (not after a click elsewhere on the page).
+            variantField = field && field.name && active && $(active).closest('.configurator--form').length ? field.name : null;
         });
 
         $.subscribe('plugin/swAjaxVariant/onRequestData', function () {
             var $fields, $field, text;
 
-            if (!variantField) {
-                return;
-            }
+            if (variantField) {
+                $fields = $('.configurator--form [name]').filter(function () {
+                    return this.name === variantField;
+                });
+                $field = $fields.filter(':checked');
+                $field = $field.length ? $field.first() : $fields.first();
 
-            $fields = $('.configurator--form [name]').filter(function () {
-                return this.name === variantField;
-            });
-            $field = $fields.filter(':checked');
-            $field = $field.length ? $field.first() : $fields.first();
+                if ($field.length) {
+                    $field.trigger('focus');
+                }
+            }
             variantField = null;
-
-            if ($field.length) {
-                $field.trigger('focus');
-            }
 
             text = [
                 $('.product--buybox .product--price.price--default .price--content').first().text(),

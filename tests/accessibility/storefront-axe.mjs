@@ -391,7 +391,9 @@ async function keyboardChecks(browser) {
         });
         expect(outline, 'focused option without visible focus on its label');
         const before = await page.evaluate(() => document.activeElement?.getAttribute('name'));
+        const request = page.waitForResponse((response) => response.url().includes('template=ajax'), { timeout: 20000 }).catch(() => null);
         await page.keyboard.press('ArrowRight');
+        expect(await request, `ArrowRight did not switch the variant (no AJAX request; checked: ${await page.evaluate(() => document.activeElement?.getAttribute('id'))})`);
         await page.waitForFunction(() => (document.getElementById('a11y--status')?.textContent ?? '').trim() !== '', null, { timeout: 20000 })
             .catch(() => {
                 throw new Error('no status message after changing the variant');
