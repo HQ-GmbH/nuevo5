@@ -213,6 +213,56 @@ class AdminApiTest extends TestCase
         static::assertSame(401, $anonymous->getStatusCode());
     }
 
+    public function testUnknownQueryParametersAreRejected(): void
+    {
+        $container = $this->getContainer();
+        $handler = new AdminApiHandler(
+            [new AclFixtureController()],
+            $container,
+            $container->get(AdminPaths::class),
+            $container->get(BackendSessionManager::class),
+            new NullLogger()
+        );
+
+        // Checked after the sign-in: anonymous callers do not learn the parameters
+        static::assertSame(401, $handler->handle($this->createRequest('GET', '/v1/fixture/customer?search=x'))->getStatusCode());
+
+        $token = $this->decode($this->login('demo', 'demo'))['csrfToken'];
+        $cookies = $this->sessionCookie();
+
+        $typo = $handler->handle($this->createRequest('GET', '/v1/fixture/customer?search=x&limit=5', $cookies));
+        static::assertSame(400, $typo->getStatusCode(), (string) $typo->getContent());
+        static::assertSame('application/problem+json', $typo->headers->get('Content-Type'));
+        $problem = $this->decode($typo);
+        static::assertSame('Bad Request', $problem['title']);
+        static::assertSame(['search'], $problem['unknownParameters']);
+        static::assertSame(['q', 'limit', 'filter'], $problem['allowedParameters']);
+        static::assertSame('Unknown query parameter(s): search. Allowed: q, limit, filter.', $problem['detail']);
+
+        $allowed = $handler->handle($this->createRequest('GET', '/v1/fixture/customer?q=x&limit=5&filter[active]=1&filter[name][contains]=a', $cookies));
+        static::assertSame(200, $allowed->getStatusCode(), (string) $allowed->getContent());
+
+        // Array parameters count by their root name
+        $nested = $handler->handle($this->createRequest('GET', '/v1/fixture/customer?filters[active]=1', $cookies));
+        static::assertSame(400, $nested->getStatusCode());
+        static::assertSame(['filters'], $this->decode($nested)['unknownParameters']);
+
+        $none = $handler->handle($this->createRequest('GET', '/v1/fixture/unknown?_=1', $cookies));
+        static::assertSame(403, $none->getStatusCode(), 'the privilege is checked first');
+
+        $me = $this->request('GET', '/v1/me?_=123', $cookies);
+        static::assertSame(400, $me->getStatusCode());
+        $problem = $this->decode($me);
+        static::assertSame(['_'], $problem['unknownParameters']);
+        static::assertSame([], $problem['allowedParameters']);
+        static::assertStringContainsString('This route accepts no query parameters.', $problem['detail']);
+
+        // Also for writing requests
+        $logout = $this->request('POST', '/v1/auth/logout?force=1', $cookies, ['HTTP_X_CSRF_TOKEN' => $token]);
+        static::assertSame(400, $logout->getStatusCode());
+        static::assertSame(200, $this->request('GET', '/v1/me', $cookies)->getStatusCode(), 'the session is still there');
+    }
+
     public function testIntegrationTokenLifecycle(): void
     {
         $csrf = $this->decode($this->login('demo', 'demo'))['csrfToken'];
@@ -431,7 +481,7 @@ final class AclFixtureController
     /**
      * @return array{ok: bool}
      */
-    #[AdminRoute(path: '/fixture/customer', methods: ['GET'], name: 'fixture.customer', acl: 'customer:read')]
+    #[AdminRoute(path: '/fixture/customer', methods: ['GET'], name: 'fixture.customer', acl: 'customer:read', query: ['q', 'limit', 'filter'])]
     public function customer(Request $request, AdminApiContext $context): array
     {
         return ['ok' => true];

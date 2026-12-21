@@ -141,7 +141,7 @@ final class OrderDocumentController
      * PDF preview with the same options as for creating (query parameters; no voucher, as in the Ext JS backend).
      * Nothing is saved and no number is taken.
      */
-    #[AdminRoute(path: '/orders/{id}/documents/preview', methods: ['GET'], name: 'orders.documents.preview', acl: 'order:update', requirements: self::ID)]
+    #[AdminRoute(path: '/orders/{id}/documents/preview', methods: ['GET'], name: 'orders.documents.preview', acl: 'order:update', requirements: self::ID, query: ['typeId', 'taxFree', 'invoiceNumber', 'displayDate', 'deliveryDate', 'comment'])]
     public function preview(Request $request, AdminApiContext $context): Response
     {
         $id = $this->order($request);
@@ -166,7 +166,7 @@ final class OrderDocumentController
      * The PDF file of a document of the order, inline or with "download=1" as attachment. The file name is the
      * document number, filtered by Shopware_Controllers_Order_OpenPdf_FilterName as in the Ext JS backend.
      */
-    #[AdminRoute(path: '/orders/{id}/documents/{documentId}/file', methods: ['GET'], name: 'orders.documents.file', acl: 'order:read', requirements: self::IDS)]
+    #[AdminRoute(path: '/orders/{id}/documents/{documentId}/file', methods: ['GET'], name: 'orders.documents.file', acl: 'order:read', requirements: self::IDS, query: ['download'])]
     public function file(Request $request, AdminApiContext $context): Response
     {
         $document = $this->document($request);

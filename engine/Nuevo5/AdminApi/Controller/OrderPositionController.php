@@ -125,7 +125,7 @@ final class OrderPositionController
      *
      * @return array{items: list<array<string, mixed>>}
      */
-    #[AdminRoute(path: '/orders/{id}/product-search', methods: ['GET'], name: 'orders.product_search', acl: 'order:update', requirements: self::ID)]
+    #[AdminRoute(path: '/orders/{id}/product-search', methods: ['GET'], name: 'orders.product_search', acl: 'order:update', requirements: self::ID, query: ['limit', 'quantity', 'search'])]
     public function productSearch(Request $request, AdminApiContext $context): array
     {
         $id = $this->order($request);

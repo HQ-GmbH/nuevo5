@@ -61,7 +61,7 @@ final class PluginConfigController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/plugins/{name}/config', methods: ['GET'], name: 'plugin_config.read', acl: 'config:read')]
+    #[AdminRoute(path: '/plugins/{name}/config', methods: ['GET'], name: 'plugin_config.read', acl: 'config:read', query: ['shopId'])]
     public function read(Request $request, AdminApiContext $context): array
     {
         $language = self::language($context);
@@ -73,7 +73,7 @@ final class PluginConfigController
     /**
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/plugins/{name}/config', methods: ['PUT'], name: 'plugin_config.update', acl: 'config:update')]
+    #[AdminRoute(path: '/plugins/{name}/config', methods: ['PUT'], name: 'plugin_config.update', acl: 'config:update', query: ['shopId'])]
     public function update(Request $request, AdminApiContext $context): array
     {
         $language = self::language($context);

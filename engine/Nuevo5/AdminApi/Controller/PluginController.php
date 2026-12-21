@@ -65,7 +65,7 @@ final class PluginController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/plugins', methods: ['GET'], name: 'plugins.list', acl: 'pluginmanager:read')]
+    #[AdminRoute(path: '/plugins', methods: ['GET'], name: 'plugins.list', acl: 'pluginmanager:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();

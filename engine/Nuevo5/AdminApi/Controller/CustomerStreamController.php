@@ -116,7 +116,7 @@ final class CustomerStreamController
     /**
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int}}
      */
-    #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read')]
+    #[AdminRoute(path: '/customer-streams', methods: ['GET'], name: 'customer_streams.list', acl: 'customerstream:read', query: ['filter', 'limit', 'page', 'q', 'sort'])]
     public function list(Request $request, AdminApiContext $context): array
     {
         $definition = self::definition();
@@ -257,7 +257,7 @@ final class CustomerStreamController
      *
      * @return array{items: list<array<string, mixed>>, total: int, page: int, limit: int}
      */
-    #[AdminRoute(path: '/customer-streams/{id}/customers', methods: ['GET'], name: 'customer_streams.customers', acl: 'customerstream:read', requirements: self::ID)]
+    #[AdminRoute(path: '/customer-streams/{id}/customers', methods: ['GET'], name: 'customer_streams.customers', acl: 'customerstream:read', requirements: self::ID, query: ['limit', 'page', 'search'])]
     public function customers(Request $request, AdminApiContext $context): array
     {
         $id = self::id($request->attributes->get('id'));

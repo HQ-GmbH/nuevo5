@@ -89,7 +89,7 @@ final class ArticlePropertyController
      *
      * @return array{data: list<array{id: int, value: string}>, total: int}
      */
-    #[AdminRoute(path: '/articles/property-values', methods: ['GET'], name: 'articles.property_values', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/property-values', methods: ['GET'], name: 'articles.property_values', acl: 'article:read', query: ['groupId', 'limit', 'optionId', 'q'])]
     public function values(Request $request, AdminApiContext $context): array
     {
         $optionId = ArticlePropertyInput::id($request->query->get('optionId'));

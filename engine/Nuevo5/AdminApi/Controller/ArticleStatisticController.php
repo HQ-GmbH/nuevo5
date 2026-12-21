@@ -55,7 +55,7 @@ final class ArticleStatisticController
      *
      * @return array{from: string, to: string, currency: array{name: string, symbol: string}, months: list<array{month: string, gross: float, net: float, quantity: int, orders: int}>, total: array{gross: float, net: float, quantity: int, orders: int}}
      */
-    #[AdminRoute(path: '/articles/{id}/statistic', methods: ['GET'], name: 'articles.statistic', acl: 'article:read', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/{id}/statistic', methods: ['GET'], name: 'articles.statistic', acl: 'article:read', requirements: self::ID, query: ['from', 'to', 'variantId'])]
     public function read(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');

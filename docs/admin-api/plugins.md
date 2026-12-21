@@ -46,6 +46,7 @@ final class NoteController
 
 - Die Methode bekommt die Anfrage (`Symfony\Component\HttpFoundation\Request`) und den `AdminApiContext` und gibt ein Array (wird als JSON gesendet) oder eine `Response` zurück.
 - Platzhalter im Pfad wie `{id}` stehen in `$request->attributes`.
+- Query-Parameter, die der Endpunkt liest, im Attribut unter `query` aufzählen (siehe Abschnitt 2); alle anderen beantwortet die API mit `400`, bevor die Methode aufgerufen wird.
 - Fehler als `ProblemException` werfen. Andere Ausnahmen werden geloggt und als `500` ohne Einzelheiten beantwortet.
 - `$context->getIdentity()` ist der angemeldete Benutzer, `$context->isAllowed('ressource', 'recht')` prüft weitere Rechte im Code.
 
@@ -58,6 +59,9 @@ final class NoteController
 | `acl` | Pflicht: `public`, `authenticated` oder `ressource:recht` |
 | `methods` | HTTP-Methoden, z. B. `['GET']` |
 | `version` | Standard `1` |
+| `query` | Query-Parameter, die der Endpunkt liest, z. B. `['q', 'limit', 'page', 'sort', 'filter']`; Standard keine. Bei Array-Parametern zählt der Wurzelname (`filter` erlaubt `filter[active]=1`). Nicht genannte Parameter ergeben `400` mit `unknownParameters` und `allowedParameters` |
+
+Seit 21.12.2026 gilt die Regel zu `query` auch für Plugin-Endpunkte: Ein Endpunkt, der zum Beispiel `$request->query->get('q')` liest, muss `query: ['q']` angeben, sonst kommt `q` nie an. Listen mit `ListDefinition::parse()` brauchen `['filter', 'limit', 'page', 'q', 'sort']`. `bin/console nuevo5:admin-api:routes` zeigt die Parameter je Route in der Spalte „Query“.
 
 Doppelte Namen oder doppelte Kombinationen aus Methode und Pfad brechen das Laden der Routen mit einer Fehlermeldung ab. Eine Route ohne `acl` gibt es nicht; `public` nur, wenn der Endpunkt wirklich ohne Anmeldung nutzbar sein soll.
 

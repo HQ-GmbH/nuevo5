@@ -230,7 +230,7 @@ final class OrderStatusController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/orders/{id}/mail', methods: ['GET'], name: 'orders.mail_draft', acl: 'order:update', requirements: self::ID)]
+    #[AdminRoute(path: '/orders/{id}/mail', methods: ['GET'], name: 'orders.mail_draft', acl: 'order:update', requirements: self::ID, query: ['template'])]
     public function mailDraft(Request $request, AdminApiContext $context): array
     {
         $id = $this->order($request);

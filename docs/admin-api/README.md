@@ -95,7 +95,7 @@ Fehler kommen als `application/problem+json` nach RFC 9457:
 
 | Status | Bedeutung |
 |---|---|
-| 400 | Anfrage fehlerhaft, z. B. Pflichtfeld fehlt oder kein gültiges JSON |
+| 400 | Anfrage fehlerhaft, z. B. Pflichtfeld fehlt, kein gültiges JSON oder unbekannter Query-Parameter |
 | 401 | nicht angemeldet, Sitzung abgelaufen oder Anmeldung fehlgeschlagen |
 | 403 | Recht fehlt, CSRF-Token fehlt oder falsch, fremder Ursprung |
 | 404 | Endpunkt oder Datensatz nicht gefunden |
@@ -106,6 +106,18 @@ Fehler kommen als `application/problem+json` nach RFC 9457:
 | 500 | interner Fehler; Einzelheiten stehen nur im Log des Shops |
 
 Fehlerantworten enthalten keine Pfade, SQL-Befehle oder Stacktraces.
+
+### Unbekannte Query-Parameter
+
+Jeder Endpunkt nimmt nur die Query-Parameter an, die er kennt; sie stehen in `openapi.yaml` beim Endpunkt und in `bin/console nuevo5:admin-api:routes` (Spalte „Query“). Jeder andere Parameter ergibt `400`, auch bei schreibenden Anfragen und bei Endpunkten ohne Parameter. So fällt ein Tippfehler sofort auf, statt still eine ungefilterte Liste zu liefern (z. B. `search` statt `q`: vorher kamen einfach die ersten Artikel zurück). Bei Array-Parametern zählt der Wurzelname: `filter` erlaubt `filter[active]=true`. Geprüft wird nach Anmeldung und Rechteprüfung.
+
+```json
+{"type": "about:blank", "title": "Bad Request", "status": 400,
+ "detail": "Unknown query parameter(s): search. Allowed: attributes, conditions, filter, limit, page, q, sort.",
+ "unknownParameters": ["search"], "allowedParameters": ["attributes", "conditions", "filter", "limit", "page", "q", "sort"]}
+```
+
+Hinweis für Anbindungen und Skripte (seit 21.12.2026): Parameter, die bisher stillschweigend übergangen wurden, führen jetzt zu `400`. Dazu gehören auch Cache-Brecher wie `_=` oder `t=`; die Antworten der API werden ohnehin nicht zwischengespeichert (`Cache-Control: no-store`). Für Plugin-Endpunkte gilt dieselbe Regel; ihre Parameter deklariert das Plugin ([`plugins.md`](./plugins.md)).
 
 Bei `422` steht in `errors` je Feld ein Code: `unknown` (Feld gibt es nicht), `unsupported` (nur im Ext-JS-Backend bearbeitbar), `scope` (Feld gilt für alle Shops und ist nur mit Shop 1 schreibbar), `type` (falscher JSON-Typ), `required`, `length`, `min`, `max`, `option` (keine der Auswahlmöglichkeiten). Gespeichert wird dann nichts.
 

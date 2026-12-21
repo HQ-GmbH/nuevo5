@@ -86,7 +86,7 @@ class OpenApiDocumentationTest extends TestCase
     }
 
     /**
-     * @return list<array{name: string, method: string, path: string, acl: string}>
+     * @return list<array{name: string, method: string, path: string, acl: string, query: list<string>}>
      */
     private static function routes(): array
     {

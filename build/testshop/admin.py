@@ -166,7 +166,7 @@ if check('Aktives Theme', theme, theme.get('name') if theme else result):
         check(f'Vorheriger Wert {previous} wiederhergestellt', all(restored))
 
 print('Bestellung im neuen Backend')
-query = {'search': args.order} if args.order else {'limit': 1}
+query = {'q': args.order} if args.order else {'limit': 1}
 status, result = call('GET', f'{API}/orders?' + urllib.parse.urlencode(query))
 order = next((o for o in rows(result) if not args.order or str(o.get('number')) == args.order), None)
 if check('Bestellung in der Liste', order, f"Nr. {order['number']}" if order else f'HTTP {status}'):
@@ -202,7 +202,7 @@ if check('Bestellung in der Liste', order, f"Nr. {order['number']}" if order els
         check(label, status == 200, f'{len(rows(result))} Einträge')
 
 print('Weitere Bereiche')
-status, result = call('GET', f'{API}/customers?' + urllib.parse.urlencode({'search': 'Testlauf'}))
+status, result = call('GET', f'{API}/customers?' + urllib.parse.urlencode({'q': 'Testlauf'}))
 check('Kundenliste', status == 200, f'{len(rows(result))} Testkunden')
 if rows(result):
     status, _ = call('GET', f"{API}/customers/{rows(result)[0]['id']}")

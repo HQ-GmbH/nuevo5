@@ -73,7 +73,7 @@ final class ArticleCategoryController
      *
      * @return array{parent: int, items: list<array{id: int, name: string, active: bool, blog: bool, childCount: int}>, total: int, offset: int, limit: int}
      */
-    #[AdminRoute(path: '/articles/category-tree', methods: ['GET'], name: 'articles.category_tree', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/category-tree', methods: ['GET'], name: 'articles.category_tree', acl: 'article:read', query: ['offset', 'parent'])]
     public function tree(Request $request, AdminApiContext $context): array
     {
         $parent = self::queryInt($request, 'parent', 1);
@@ -116,7 +116,7 @@ final class ArticleCategoryController
      *
      * @return array{items: list<array<string, mixed>>}
      */
-    #[AdminRoute(path: '/articles/category-search', methods: ['GET'], name: 'articles.category_search', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/category-search', methods: ['GET'], name: 'articles.category_search', acl: 'article:read', query: ['q'])]
     public function search(Request $request, AdminApiContext $context): array
     {
         $search = $request->query->get('q');

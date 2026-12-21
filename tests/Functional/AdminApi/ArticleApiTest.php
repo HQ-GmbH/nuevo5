@@ -204,6 +204,24 @@ class ArticleApiTest extends TestCase
         static::assertIsInt($options['editModuleId'], 'article/read is enough for the edit link (decided 19.12.2026)');
     }
 
+    public function testListRejectsUnknownQueryParameters(): void
+    {
+        $this->createArticle('Zeta');
+        $this->login();
+        $cookies = $this->sessionCookie();
+
+        // "search" instead of "q" must not return the unfiltered list
+        $typo = $this->request('GET', '/v1/articles?search=' . $this->marker, $cookies);
+        static::assertSame(400, $typo->getStatusCode(), (string) $typo->getContent());
+        $problem = $this->decode($typo);
+        static::assertSame(['search'], $problem['unknownParameters']);
+        static::assertSame(['attributes', 'conditions', 'filter', 'limit', 'page', 'q', 'sort'], $problem['allowedParameters']);
+
+        $search = $this->request('GET', '/v1/articles?q=' . $this->marker . '&limit=10&page=1&sort=number&filter[mainVariant]=true', $cookies);
+        static::assertSame(200, $search->getStatusCode(), (string) $search->getContent());
+        static::assertSame(1, $this->decode($search)['meta']['total']);
+    }
+
     public function testListNeedsTheArticleOverview(): void
     {
         $this->createUser('n5_article_only', $this->roleWith(['article' => ['read']]));

@@ -36,6 +36,7 @@ final class RouteLoader
     public const ATTR_CONTROLLER = '_admin_api_controller';
     public const ATTR_METHOD = '_admin_api_method';
     public const ATTR_ACL = '_admin_api_acl';
+    public const ATTR_QUERY = '_admin_api_query';
 
     /**
      * @param iterable<object|class-string> $controllers
@@ -72,6 +73,7 @@ final class RouteLoader
                             self::ATTR_CONTROLLER => $class,
                             self::ATTR_METHOD => $method->getName(),
                             self::ATTR_ACL => $definition->acl,
+                            self::ATTR_QUERY => $definition->query,
                         ],
                         $definition->requirements,
                         [],
@@ -89,7 +91,7 @@ final class RouteLoader
     /**
      * Sorted list of all routes, for the console command and the documentation check.
      *
-     * @return list<array{name: string, method: string, path: string, acl: string}>
+     * @return list<array{name: string, method: string, path: string, acl: string, query: list<string>}>
      */
     public static function describe(RouteCollection $collection): array
     {
@@ -101,11 +103,24 @@ final class RouteLoader
                     'method' => $method,
                     'path' => $route->getPath(),
                     'acl' => (string) $route->getDefault(self::ATTR_ACL),
+                    'query' => self::query($route),
                 ];
             }
         }
         usort($list, static fn (array $a, array $b): int => [$a['path'], $a['method']] <=> [$b['path'], $b['method']]);
 
         return $list;
+    }
+
+    /**
+     * Query parameters the route accepts (root names).
+     *
+     * @return list<string>
+     */
+    public static function query(Route $route): array
+    {
+        $query = $route->getDefault(self::ATTR_QUERY);
+
+        return \is_array($query) ? array_values(array_map('strval', $query)) : [];
     }
 }

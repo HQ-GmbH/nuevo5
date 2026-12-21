@@ -239,7 +239,7 @@ final class ArticleCrossSellingController
      *
      * @return array{data: list<array{id: int, number: string|null, name: string, active: bool}>}
      */
-    #[AdminRoute(path: '/articles/{id}/cross-selling/article-options', methods: ['GET'], name: 'articles.cross_selling.article_options', acl: 'article:read', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/{id}/cross-selling/article-options', methods: ['GET'], name: 'articles.cross_selling.article_options', acl: 'article:read', requirements: self::ID, query: ['limit', 'q'])]
     public function articleOptions(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
@@ -265,7 +265,7 @@ final class ArticleCrossSellingController
      *
      * @return array{data: list<array{id: int, name: string, description: string|null}>}
      */
-    #[AdminRoute(path: '/articles/cross-selling/stream-options', methods: ['GET'], name: 'articles.cross_selling.stream_options', acl: 'article:read')]
+    #[AdminRoute(path: '/articles/cross-selling/stream-options', methods: ['GET'], name: 'articles.cross_selling.stream_options', acl: 'article:read', query: ['limit', 'q'])]
     public function streamOptions(Request $request, AdminApiContext $context): array
     {
         [$query, $limit] = self::search($request);

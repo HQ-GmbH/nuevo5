@@ -31,6 +31,10 @@ use InvalidArgumentException;
  *
  * The method receives the request and the {@see \Nuevo5\AdminApi\Security\AdminApiContext}
  * and returns an array (sent as JSON) or a Symfony response.
+ *
+ * "query" lists the query parameters the route reads, by their root name ("filter" also allows "filter[active]=1").
+ * Any other query parameter is answered with 400 before the method is called, so that a typo such as "search"
+ * instead of "q" does not silently return an unfiltered list. Default: no query parameters.
  */
 #[Attribute(Attribute::TARGET_METHOD)]
 final class AdminRoute
@@ -42,6 +46,8 @@ final class AdminRoute
      * @param list<string>          $methods
      * @param array<string, string> $requirements regular expressions for path placeholders, e.g. ["id" => "[1-9][0-9]*"], so
      *                                            that "/customers/{id}" does not match "/customers/schema"
+     * @param list<string>          $query        query parameters the route reads (root names, e.g. "filter" for
+     *                                            "filter[active]"); all others are rejected with 400
      */
     public function __construct(
         public readonly string $path,
@@ -50,6 +56,7 @@ final class AdminRoute
         public readonly string $acl,
         public readonly int $version = 1,
         public readonly array $requirements = [],
+        public readonly array $query = [],
     ) {
         if ($path === '' || $path[0] !== '/') {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": the path must start with "/".', $name));
@@ -64,6 +71,14 @@ final class AdminRoute
         if ($acl !== self::ACL_PUBLIC && $acl !== self::ACL_AUTHENTICATED
             && preg_match('/^[a-z0-9_]+:[a-zA-Z0-9_]+$/', $acl) !== 1) {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": acl must be "public", "authenticated" or "resource:privilege".', $name));
+        }
+        foreach ($query as $parameter) {
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $parameter) !== 1) {
+                throw new InvalidArgumentException(sprintf('Admin API route "%s": query parameters are names of letters, digits and "_".', $name));
+            }
+        }
+        if (\count(array_unique($query)) !== \count($query)) {
+            throw new InvalidArgumentException(sprintf('Admin API route "%s": a query parameter is listed twice.', $name));
         }
         if ($version < 1) {
             throw new InvalidArgumentException(sprintf('Admin API route "%s": the version starts at 1.', $name));

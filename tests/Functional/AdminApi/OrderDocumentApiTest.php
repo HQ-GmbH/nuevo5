@@ -127,7 +127,10 @@ class OrderDocumentApiTest extends TestCase
         static::assertSame('application/pdf', $preview->headers->get('Content-Type'));
         static::assertStringStartsWith('%PDF', (string) $preview->getContent());
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ?', [$id]));
-        static::assertSame(422, $this->request('GET', $path . '/preview?typeId=' . $invoice . '&overwrite=1', $cookies)->getStatusCode());
+        // Options that only apply to creating are not parameters of the preview
+        $unknown = $this->request('GET', $path . '/preview?typeId=' . $invoice . '&overwrite=1', $cookies);
+        static::assertSame(400, $unknown->getStatusCode());
+        static::assertSame(['overwrite'], $this->decode($unknown)['unknownParameters']);
 
         // Delivery note: created through the core, file stored
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $deliveryNote, 'displayDate' => '2026-12-18', 'deliveryDate' => '2026-12-20', 'comment' => "Zeile 1\nZeile 2"]);

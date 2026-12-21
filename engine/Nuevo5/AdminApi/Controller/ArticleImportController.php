@@ -140,7 +140,7 @@ final class ArticleImportController
      * Example file: the columns of a template (?template=id) or the default columns, with two example rows.
      * ?format=csv|xlsx (default csv), CSV with the options of the template or ";", UTF-8 and ",".
      */
-    #[AdminRoute(path: '/articles/import/example', methods: ['GET'], name: 'articles.import.example', acl: 'articlelist:import')]
+    #[AdminRoute(path: '/articles/import/example', methods: ['GET'], name: 'articles.import.example', acl: 'articlelist:import', query: ['format', 'template'])]
     public function example(Request $request, AdminApiContext $context): Response
     {
         $format = $request->query->get('format', 'csv');
@@ -272,7 +272,7 @@ final class ArticleImportController
      *
      * @return array<string, mixed>
      */
-    #[AdminRoute(path: '/articles/import/runs/{id}/rows', methods: ['GET'], name: 'articles.import.runs.rows', acl: 'articlelist:import', requirements: self::ID)]
+    #[AdminRoute(path: '/articles/import/runs/{id}/rows', methods: ['GET'], name: 'articles.import.runs.rows', acl: 'articlelist:import', requirements: self::ID, query: ['filter', 'page'])]
     public function rows(Request $request, AdminApiContext $context): array
     {
         $filter = $request->query->get('filter');

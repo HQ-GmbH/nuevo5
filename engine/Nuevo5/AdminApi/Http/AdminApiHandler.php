@@ -111,6 +111,8 @@ final class AdminApiHandler
                 }
             }
 
+            self::checkQuery($request, $parameters[RouteLoader::ATTR_QUERY] ?? []);
+
             $controller = $this->controllers[$parameters[RouteLoader::ATTR_CONTROLLER]] ?? null;
             if ($controller === null) {
                 throw ProblemException::notFound();
@@ -149,6 +151,36 @@ final class AdminApiHandler
         } catch (MethodNotAllowedException $exception) {
             throw new ProblemException(405, 'Method Not Allowed', null, 'about:blank', ['Allow' => implode(', ', $exception->getAllowedMethods())]);
         }
+    }
+
+    /**
+     * Rejects query parameters the route does not declare (AdminRoute "query"), compared by their root name:
+     * "filter[active]=1" counts as "filter". Checked after sign-in and ACL, so that only callers who may use the
+     * route learn its parameters.
+     *
+     * @param mixed $allowed list of names from the route
+     */
+    private static function checkQuery(Request $request, mixed $allowed): void
+    {
+        $allowed = \is_array($allowed) ? array_values(array_map('strval', $allowed)) : [];
+        $unknown = [];
+        foreach (array_keys($request->query->all()) as $name) {
+            $name = (string) $name;
+            if (!\in_array($name, $allowed, true)) {
+                $unknown[] = $name;
+            }
+        }
+        if ($unknown === []) {
+            return;
+        }
+
+        // Names come from the client: valid UTF-8 for the JSON answer, and short
+        $unknown = array_map(
+            static fn (string $name): string => mb_substr(mb_scrub($name, 'UTF-8'), 0, 64, 'UTF-8'),
+            \array_slice($unknown, 0, 20)
+        );
+
+        throw ProblemException::unknownQueryParameters($unknown, $allowed);
     }
 
     /**

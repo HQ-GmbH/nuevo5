@@ -186,7 +186,7 @@ final class DatevController
         return ResponseFactory::json(['switched' => $count] + $this->ossRules->overview($seller));
     }
 
-    #[AdminRoute(path: '/datev/exports', methods: ['GET'], name: 'datev.exports', acl: 'datev:read')]
+    #[AdminRoute(path: '/datev/exports', methods: ['GET'], name: 'datev.exports', acl: 'datev:read', query: ['limit'])]
     public function exports(Request $request): Response
     {
         return ResponseFactory::json(['data' => $this->status->exports(self::intQuery($request, 'limit', 50, 1, 500))]);
@@ -213,7 +213,7 @@ final class DatevController
         return ResponseFactory::json(['documents' => $count]);
     }
 
-    #[AdminRoute(path: '/datev/runs', methods: ['GET'], name: 'datev.runs', acl: 'datev:read')]
+    #[AdminRoute(path: '/datev/runs', methods: ['GET'], name: 'datev.runs', acl: 'datev:read', query: ['limit'])]
     public function listRuns(Request $request): Response
     {
         return ResponseFactory::json(['data' => $this->runs->list(self::intQuery($request, 'limit', 20, 1, 200))]);
@@ -335,7 +335,7 @@ final class DatevController
     /**
      * Documents of a run with bookings and messages: ?state=error,warning&page=1&limit=50.
      */
-    #[AdminRoute(path: '/datev/runs/{id}/items', methods: ['GET'], name: 'datev.runs.items', acl: 'datev:read', requirements: self::ID)]
+    #[AdminRoute(path: '/datev/runs/{id}/items', methods: ['GET'], name: 'datev.runs.items', acl: 'datev:read', requirements: self::ID, query: ['limit', 'page', 'state'])]
     public function items(Request $request): Response
     {
         $run = $this->find($request);
