@@ -70,7 +70,7 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
             $this->connection->insert('s_core_tax_rules', [
                 'groupID' => $taxId,
                 'customer_groupID' => $customerGroupId,
-                'tax' => 5,
+                'tax' => '5',
                 'name' => $name,
                 'active' => 1,
             ]);
@@ -145,20 +145,30 @@ class BackendDataKeptTest extends Enlight_Components_Test_Controller_TestCase
 
         $controller = new Shopware_Controllers_Backend_Performance();
         $controller->setContainer($this->getContainer());
-        $values = fn (): array => array_map(
-            static fn (?string $value) => unserialize((string) $value, ['allowed_classes' => false]),
-            $this->connection->fetchAllKeyValue('SELECT shop_id, value FROM s_core_config_values WHERE element_id = ? ORDER BY shop_id', [$elementId])
-        );
 
         foreach (['17', '18'] as $value) {
             $controller->saveConfigData(['topSeller' => ['chartinterval' => $value]]);
-            static::assertEquals([$defaultShopId => $value, $otherShopId => '33'], $values());
+            static::assertEquals([$defaultShopId => $value, $otherShopId => '33'], $this->configValues($elementId));
         }
 
         // the default value is not stored
         $default = unserialize((string) $this->connection->fetchOne('SELECT value FROM s_core_config_elements WHERE id = ?', [$elementId]), ['allowed_classes' => false]);
         $controller->saveConfigData(['topSeller' => ['chartinterval' => $default]]);
-        static::assertEquals([$otherShopId => '33'], $values());
+        static::assertEquals([$otherShopId => '33'], $this->configValues($elementId));
+    }
+
+    /**
+     * @return array<int, mixed> value by id of the shop
+     */
+    private function configValues(int $elementId): array
+    {
+        $values = [];
+        $rows = $this->connection->fetchAllAssociative('SELECT shop_id, value FROM s_core_config_values WHERE element_id = ? ORDER BY shop_id', [$elementId]);
+        foreach ($rows as $row) {
+            $values[(int) $row['shop_id']] = unserialize((string) $row['value'], ['allowed_classes' => false]);
+        }
+
+        return $values;
     }
 
     private function countDiscounts(int $groupId): int

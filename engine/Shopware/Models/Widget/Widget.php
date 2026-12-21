@@ -50,6 +50,9 @@ class Widget extends ModelEntity
     #[ORM\Column(name: 'name', type: 'string', nullable: false)]
     private $name;
 
+    #[ORM\Column(name: 'label', type: 'string', length: 255, nullable: true)]
+    private ?string $label = null;
+
     /**
      * @var ArrayCollection<View>
      */
@@ -91,6 +94,16 @@ class Widget extends ModelEntity
     public function setName($name)
     {
         $this->name = $name;
+    }
+
+    public function getLabel(): ?string
+    {
+        return $this->label;
+    }
+
+    public function setLabel(?string $label): void
+    {
+        $this->label = $label;
     }
 
     /**

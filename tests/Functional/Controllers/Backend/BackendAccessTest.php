@@ -44,6 +44,8 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->getContainer()->get('backendsession')->clear();
         $this->getContainer()->reset('acl');
         $this->getContainer()->reset('auth');
+        // also removes the listeners of the test
+        $this->reset();
     }
 
     /**
@@ -64,7 +66,6 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
             'similar products' => ['backend/SimilarShown/getSimilarShownCount', ['performance', 'read']],
             'top sellers' => ['backend/TopSeller/getTopSellerCount', ['performance', 'read']],
             'last orders' => ['backend/Widgets/getLastOrders', ['widgets', 'swag-last-orders-widget']],
-            'notice' => ['backend/Widgets/getNotice', ['widgets', 'swag-notice-widget']],
             'recipients of mails' => ['backend/MailLogContact/list', ['maillog', 'read']],
             'filters, configuration' => ['backend/CustomFacet/list', ['config', 'read']],
             'filters, categories' => ['backend/CustomFacet/list', ['category', 'read']],
@@ -94,6 +95,22 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->signInWithRole($this->createRole([$right[0] => [$right[1]]]));
         $this->call($url, $params);
         static::assertTrue($this->View()->getAssign('success'), $url);
+    }
+
+    public function testNoticeNeedsTheRight(): void
+    {
+        $this->signInWithRole($this->createRole(['overview' => ['read']]));
+        $this->assertDenied('backend/Widgets/getNotice');
+
+        $this->signInWithRole($this->createRole(['widgets' => ['swag-notice-widget']]));
+        // The action reads the user from the PHP session, which the session of the tests does not fill.
+        $_SESSION['ShopwareBackend']['Auth'] = $this->getContainer()->get('auth')->getIdentity();
+        try {
+            $this->call('backend/Widgets/getNotice');
+        } finally {
+            unset($_SESSION['ShopwareBackend']);
+        }
+        static::assertTrue($this->View()->getAssign('success'));
     }
 
     /**
@@ -258,18 +275,19 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
             [['property' => 'position', 'value' => 1, 'expression' => '=']],
             [['property' => 'position', 'value' => 0, 'expression' => '>', 'operator' => 'OR']],
             [['property' => 'name', 'value' => '%notice%']],
+            [['property' => 'label', 'value' => '%Notiz%']],
             // unknown fields are ignored
             ['widgetView.id' => $viewIds[1]],
             ['widgetView.authId' => $otherUserId],
         ];
         foreach (['getList', 'getValues'] as $action) {
             foreach ($filters as $filter) {
-                $this->call('backend/Config/' . $action, ['_repositoryClass' => 'widgetView', 'filter' => $filter]);
+                $this->call('backend/Config/' . $action, ['_repositoryClass' => 'widgetView', 'filter' => json_encode($filter, JSON_THROW_ON_ERROR)]);
                 static::assertSame([$viewIds[0]], array_column($this->View()->getAssign('data'), 'id'));
             }
         }
 
-        $this->call('backend/Config/getList', ['_repositoryClass' => 'widgetView', 'filter' => [['property' => 'name', 'value' => 'n5 unknown']]]);
+        $this->call('backend/Config/getList', ['_repositoryClass' => 'widgetView', 'filter' => json_encode([['property' => 'name', 'value' => 'n5 unknown']], JSON_THROW_ON_ERROR)]);
         static::assertSame([], $this->View()->getAssign('data'));
     }
 
@@ -298,7 +316,7 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
     public function testListOfUsersContainsNoSecrets(): void
     {
         $this->signInWithRole($this->createRole(['blog' => ['read']]));
-        $this->call('backend/Base/getUsers', ['sort' => [['property' => 'password', 'direction' => 'ASC'], ['property' => 'name', 'direction' => 'ASC']]]);
+        $this->call('backend/Base/getUsers', ['sort' => json_encode([['property' => 'password', 'direction' => 'ASC'], ['property' => 'name', 'direction' => 'ASC']], JSON_THROW_ON_ERROR)]);
 
         $users = $this->View()->getAssign('data');
         static::assertNotEmpty($users);
@@ -449,10 +467,10 @@ class BackendAccessTest extends Enlight_Components_Test_Controller_TestCase
         $this->call('backend/ProductFeed/saveFeed', ['name' => 'n5', 'fileName' => 'export.php']);
         static::assertFalse($this->View()->getAssign('success'));
 
-        $this->call('backend/RiskManagement/createRule', ['paymentId' => 4, 'rule1' => 'n5 rule', 'value1' => '1']);
+        $this->call('backend/RiskManagement/createRule', ['paymentId' => 4, 'rule1' => 'n5 rule', 'value1' => '1', 'rule2' => '', 'value2' => '']);
         static::assertFalse($this->View()->getAssign('success'));
 
-        $this->call('backend/RiskManagement/createRule', ['paymentId' => 4, 'rule1' => 'CUSTOMERGROUPISNOT', 'value1' => 'EK']);
+        $this->call('backend/RiskManagement/createRule', ['paymentId' => 4, 'rule1' => 'CUSTOMERGROUPISNOT', 'value1' => 'EK', 'rule2' => '', 'value2' => '']);
         static::assertTrue($this->View()->getAssign('success'));
     }
 

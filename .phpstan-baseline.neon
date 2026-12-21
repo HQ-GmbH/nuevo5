@@ -27349,12 +27349,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Config.php
 
 		-
-			rawMessage: 'Value assigned to $removedValues[] is never read.'
-			identifier: assign.unused
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Config.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_CoreLicense::checkLicenseAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -29011,12 +29005,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Performance.php
 
 		-
-			rawMessage: 'Value assigned to $removedValues[] is never read.'
-			identifier: assign.unused
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Performance.php
-
-		-
 			rawMessage: 'Method Shopware\Controllers\Backend\PluginInstaller::activatePluginAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -29481,12 +29469,6 @@ parameters:
 		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Site::saveSiteAction() has no return type specified.'
 			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Site.php
-
-		-
-			rawMessage: 'Parameter #1 $search of function str_replace expects array<string>|string, null given.'
-			identifier: argument.type
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Site.php
 

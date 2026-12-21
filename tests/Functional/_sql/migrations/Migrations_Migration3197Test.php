@@ -115,7 +115,7 @@ class Migrations_Migration3197Test extends TestCase
     {
         foreach (Migrations_Migration3197::PRIVILEGES as $resource => $privileges) {
             foreach ($privileges as $privilege) {
-                $id = $this->getConnection()->fetchOne(
+                $id = (int) $this->getConnection()->fetchOne(
                     'SELECT privilege.id FROM s_core_acl_privileges AS privilege
                      INNER JOIN s_core_acl_resources AS resource ON resource.id = privilege.resourceID
                      WHERE resource.name = ? AND privilege.name = ?',
@@ -151,6 +151,7 @@ class Migrations_Migration3197Test extends TestCase
                 [$resource, $privilege]
             );
             static::assertIsArray($ids);
+            $ids = array_map('\intval', $ids);
         }
         $connection->insert('s_core_acl_roles', ['roleID' => $roleId, 'resourceID' => $ids[0], 'privilegeID' => $ids[1]]);
 
