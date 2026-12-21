@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/systeminfo/view"}
@@ -80,6 +83,8 @@ Ext.define('Shopware.apps.Systeminfo.view.systeminfo.Configlist', {
         translations['core'] = '{s name="systeminfo/groupingFeature_core"}General{/s}';
         translations['extension'] = '{s name="systeminfo/groupingFeature_extension"}Extensions{/s}';
         translations['other'] = '{s name="systeminfo/groupingFeature_other"}Other{/s}';
+        // nuevo5: self-test of the web server
+        translations['webserver'] = '{s name="systeminfo/groupingFeature_webserver"}Web server: protected paths{/s}';
 
         //        Row grouping
         this.groupingFeature = Ext.create('Ext.grid.feature.Grouping', {
@@ -134,12 +139,14 @@ Ext.define('Shopware.apps.Systeminfo.view.systeminfo.Configlist', {
      * @param value The value of the field
      */
     renderStatus: function(value, meta, record){
+        // nuevo5: notice also for errors, HTML-encoded
+        var notice = Ext.String.htmlEncode(record.get('notice') || '');
         if (value === 'ok') {
-            return Ext.String.format('<div style="height: 16px; width: 16px" class="sprite-tick"></div>')
+            return '<div style="height: 16px; width: 16px" class="sprite-tick"></div>';
         } else if (value === 'warning') {
-            return Ext.String.format('<div style="height: 16px; width: 16px" class="sprite-exclamation" title="' + record.get('notice')  + '"></div>')
+            return '<div style="height: 16px; width: 16px" class="sprite-exclamation" title="' + notice + '"></div>';
         } else {
-            return Ext.String.format('<div style="height: 16px; width: 16px" class="sprite-cross"></div>')
+            return '<div style="height: 16px; width: 16px" class="sprite-cross" title="' + notice + '"></div>';
         }
     },
 

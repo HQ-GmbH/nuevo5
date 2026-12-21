@@ -1,0 +1,174 @@
+# nuevo5 – gehärtete Beispielkonfiguration für nginx (server-Block)
+# SPDX-License-Identifier: MIT-0
+#
+# Bildet die Regeln der mitgelieferten .htaccess-Dateien für nginx ab und sperrt darüber hinaus alles, was nicht
+# über das Web abrufbar sein muss. Einrichtung und Prüfung: docs/SYSTEMANFORDERUNGEN.md, Abschnitt „nginx“.
+# Getestet mit nginx 1.24 (CI: .github/scripts/check-nginx-config.sh).
+#
+# Anzupassen (mit "ANPASSEN" markiert): server_name, root, fastcgi_pass, TLS. Die Pfade gelten für eine Installation
+# im Wurzelverzeichnis der Domain; bei einem Unterverzeichnis den Pfad vor jede Regel setzen.
+# In den http-Block der nginx-Konfiguration einbinden, z. B. als /etc/nginx/sites-available/nuevo5.
+
+server {
+    listen 80;                                  # ANPASSEN: im Betrieb nur HTTPS (listen 443 ssl; ssl_certificate …)
+    server_name shop.example;                   # ANPASSEN
+    root /var/www/nuevo5;                       # ANPASSEN: Verzeichnis mit shopware.php
+
+    index shopware.php index.html;
+    charset utf-8;
+    server_tokens off;
+    autoindex off;
+
+    # Uploads (Import, Plugin-Migration, Medien): passend zu upload_max_filesize und post_max_size von PHP
+    client_max_body_size 64m;
+
+    # Sicherheitsheader. nginx erbt add_header nicht in Blöcke mit eigenem add_header; die Blöcke unten, die
+    # Header setzen, wiederholen diese Zeilen deshalb.
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # Erst einschalten, wenn der Shop dauerhaft nur über HTTPS läuft:
+    # add_header Strict-Transport-Security "max-age=31536000" always;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_types text/plain text/css text/xml application/xml application/javascript application/json
+        image/svg+xml font/woff font/woff2;
+
+    ## Gesperrte Verzeichnisse (Antwort 404). Präfix mit ^~: keine weitere Regel greift.
+
+    # Quelltext des neuen Backends; die gebauten Dateien liegen unter web/admin/
+    location = /admin-app { return 404; }
+    location ^~ /admin-app/ { return 404; }
+
+    # Arbeitsdaten, Caches, Logs, Uploads der Plugin-Migration
+    location ^~ /var/ { return 404; }
+    # Belege und Sicherungen
+    location ^~ /files/documents/ { return 404; }
+    location ^~ /files/backup/ { return 404; }
+    location ^~ /media/temp/ { return 404; }
+    # Bibliotheken, Werkzeuge, Konsole
+    location ^~ /vendor/ { return 404; }
+    location ^~ /vendor-bin/ { return 404; }
+    location ^~ /bin/ { return 404; }
+    location ^~ /engine/Library/ { return 404; }
+    location ^~ /recovery/install/data/ { return 404; }
+    location ^~ /recovery/update/data/ { return 404; }
+    # Nur im Repository bzw. für Entwicklung und Build
+    location ~ ^/(build|tests|tools|docs|sbom|snippets|_sql|LICENSES|dev-ops)(/|$) { return 404; }
+
+    # Office-365-Autodiscover (sonst CSRF-Fehler im Shop), wie in der .htaccess
+    location ~* ^/autodiscover/autodiscover\.xml$ { return 403; }
+
+    ## Front-Controller und Installer: nur diese PHP-Dateien werden ausgeführt.
+
+    location = /shopware.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/shopware.php;
+        fastcgi_param SCRIPT_NAME /shopware.php;
+        # fastcgi_param SHOPWARE_ENV production;
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+        fastcgi_read_timeout 300s;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;   # ANPASSEN: Socket oder Adresse von PHP-FPM
+    }
+
+    # Installer und Updater. Nach der Installation kann /recovery/install/ ganz gesperrt werden
+    # (location ^~ /recovery/install/ { return 404; }); für Updates bleibt /recovery/update/ nötig.
+    location ^~ /recovery/install/ {
+        # Reihenfolge wichtig: zuerst die erlaubten Dateien, dann jede andere PHP-Datei sperren
+        location ~ ^/recovery/install/(index|ping|check)\.php$ {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_read_timeout 600s;
+            fastcgi_pass unix:/run/php/php8.3-fpm.sock;   # ANPASSEN
+        }
+        location ~ (\.php(/|$)|/\.) { return 404; }
+        try_files $uri /recovery/install/index.php$is_args$args;
+    }
+    location ^~ /recovery/update/ {
+        location = /recovery/update/index.php {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_read_timeout 600s;
+            fastcgi_pass unix:/run/php/php8.3-fpm.sock;   # ANPASSEN
+        }
+        location ~ (\.php(/|$)|/\.) { return 404; }
+        try_files $uri /recovery/update/index.php$is_args$args;
+    }
+
+    ## Gesperrte Dateien. Reguläre Ausdrücke greifen in dieser Reihenfolge.
+
+    # Versteckte Dateien und Versionsverwaltung (.git, .env, .htaccess …), außer /.well-known/
+    location ~ /\.(?!well-known/) { return 404; }
+    # Jede andere PHP-Datei: nie ausführen, nie als Text ausliefern
+    location ~ \.php(/|$) { return 404; }
+    # Konfiguration, Vorlagen, Dokumentation, Sperrdateien, Source-Maps
+    location ~* \.(tpl|yml|yaml|ini|dist|neon|lock|md|map|sql|sh|log|phar)$ { return 404; }
+    location ~ ^/(composer\.json|eula[^/]*\.txt)$ { return 404; }
+    location ~ ^/web/cache/(config_\d+\.json|all\.less)$ { return 404; }
+    location ~ ^/themes/.*((lock|package)\.json|\.gitignore|Gruntfile\.js|all\.less|/node_modules/.*)$ { return 404; }
+    location ~ ^/custom/.*(config|menu|services|plugin)\.xml$ { return 404; }
+    location ~ ^/engine/.*\.xml$ { return 404; }
+
+    ## Statische Dateien
+
+    # Zur Laufzeit erzeugte Dateien (z. B. 1429684458_t22_s1.css): ein Jahr
+    location ~ "^/web/cache/\d{10}_.+\.(js|css)$" {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control public always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
+    # SVG nie mit Skripten
+    location ~* \.svg$ {
+        try_files $uri /shopware.php$is_args$args;
+        expires 1M;
+        add_header Content-Security-Policy "script-src 'none'" always;
+        add_header Cache-Control public always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
+    # Medien: fehlende Dateien liefert der Shop (z. B. aus einem externen Speicher)
+    location ^~ /media/ {
+        location ~ \.php(/|$) { return 404; }
+        location ~ /\. { return 404; }
+        location ~* \.svg$ {
+            try_files $uri /shopware.php?controller=Media&action=fallback&$args;
+            expires 1M;
+            add_header Content-Security-Policy "script-src 'none'" always;
+            add_header Cache-Control public always;
+            add_header X-Frame-Options SAMEORIGIN always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header Referrer-Policy strict-origin-when-cross-origin always;
+        }
+        try_files $uri /shopware.php?controller=Media&action=fallback&$args;
+        expires 1M;
+    }
+    rewrite ^/backend/media/(.*)$ /media/$1 last;
+    rewrite ^/shopware\.dll /shopware.php last;
+
+    # Dateien unter diesen Verzeichnissen werden nur ausgeliefert, wenn es sie gibt (wie in der .htaccess)
+    location ~ ^/(engine|files|templates|themes|web)/ {
+        try_files $uri =404;
+        location ~* \.(jpe?g|png|gif|css|js|woff2?|ttf|webp|eot|ico)$ {
+            try_files $uri =404;
+            expires 1M;
+        }
+    }
+
+    location ~* \.(jpe?g|png|gif|css|js|woff2?|ttf|webp|eot|ico)$ {
+        try_files $uri /shopware.php$is_args$args;
+        expires 1M;
+    }
+
+    ## Alles andere über den Front-Controller (Shop, Backend, /admin/ und /admin-api/ bzw. die eigenen Pfade)
+    location / {
+        try_files $uri /shopware.php$is_args$args;
+    }
+}

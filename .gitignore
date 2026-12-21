@@ -49,6 +49,9 @@ Thumbs.db
 
 .htaccess
 
+# nuevo5: blocks the whole var/ directory for Apache
+!/var/.htaccess
+
 # Caches/Proxies
 /tests/Shopware/TempFiles/*
 /var/cache/*
