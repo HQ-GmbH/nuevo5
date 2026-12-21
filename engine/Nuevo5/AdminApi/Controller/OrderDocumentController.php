@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\EInvoice\EInvoiceService;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +58,28 @@ final class OrderDocumentController
         private readonly Enlight_Event_EventManager $events,
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
+        private readonly EInvoiceService $eInvoices,
     ) {
+    }
+
+    /**
+     * Numbers for the document form of an order: per document type the number the next document gets from its number
+     * range (only read, nothing reserved; "kept" if the order has such a document already, null for a cancellation
+     * without number of its own), and the invoices of the order as choice for the reference of a credit note or
+     * cancellation, newest first.
+     *
+     * @return array{types: list<array{id: int, nextNumber: string|null, kept: bool}>, invoices: list<array{id: int, number: string, date: string}>}
+     */
+    #[AdminRoute(path: '/orders/{id}/documents/numbers', methods: ['GET'], name: 'orders.documents.numbers', acl: 'order:read', requirements: self::ID)]
+    public function numbers(Request $request, AdminApiContext $context): array
+    {
+        $id = $this->order($request);
+        $shopId = (int) $this->connection->fetchOne('SELECT language FROM s_order WHERE id = ?', [$id]);
+
+        return [
+            'types' => $this->documents->nextNumbers($id, $this->eInvoices->numbersCancellations($shopId)),
+            'invoices' => $this->documents->invoices($id),
+        ];
     }
 
     /**
@@ -240,6 +262,15 @@ final class OrderDocumentController
                 $errors[] = ['field' => 'invoiceNumber', 'code' => 'length'];
             }
             $invoiceNumber = $invoiceNumber === '' ? null : $invoiceNumber;
+        }
+        // The own number of a document always comes from its number range. "invoiceNumber" is only the reference of a
+        // credit note or cancellation ("bid" of the core) and must be an invoice of this order.
+        if ($type !== null && $invoiceNumber !== null) {
+            if (!OrderDocuments::refersToInvoice($type['key'])) {
+                $errors[] = ['field' => 'invoiceNumber', 'code' => 'readOnly'];
+            } elseif (!\in_array($invoiceNumber, array_column($this->documents->invoices($orderId), 'number'), true)) {
+                $errors[] = ['field' => 'invoiceNumber', 'code' => 'option'];
+            }
         }
         // A cancellation takes the number of the invoice it cancels (s_order_documents.docID); without it the core
         // would save it with the number 0. Default: the newest invoice of the order.

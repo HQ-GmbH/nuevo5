@@ -24,6 +24,7 @@ use Doctrine\DBAL\ParameterType;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\EInvoice\EInvoiceService;
 use setasign\Fpdi\Fpdi;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Document;
@@ -47,6 +48,14 @@ final class OrderDocuments
 
     public const CANCELLATION = 'cancellation';
 
+    public const CREDIT = 'credit';
+
+    /**
+     * Id of the cancellation in the document component of the core, which leaves out the number range for it
+     * (Shopware_Components_Document::saveDocument checks the id, not the key).
+     */
+    private const CANCELLATION_ID = 4;
+
     /**
      * Length of s_order_documents.docID, which takes the invoice number of a cancellation.
      */
@@ -64,6 +73,84 @@ final class OrderDocuments
     public static function isAccounting(?string $key): bool
     {
         return $key !== self::DELIVERY_NOTE;
+    }
+
+    /**
+     * True if documents of the type refer to an invoice of the order ("bid" of the core): the credit note (optional) and
+     * the cancellation. The own number of a document always comes from its number range, never from the form.
+     */
+    public static function refersToInvoice(string $key): bool
+    {
+        return $key === self::CREDIT || $key === self::CANCELLATION;
+    }
+
+    /**
+     * Number range of a document type as the document component of the core takes it: the column "numbers" of
+     * s_core_documents, otherwise "doc_<n>" (Shopware_Components_Document::saveDocument).
+     */
+    public static function numberRange(int $typeId, string $numbers): string
+    {
+        if ($numbers !== '') {
+            return $numbers;
+        }
+
+        return 'doc_' . (\in_array($typeId, [1, 2, 3], true) ? $typeId : $typeId + 1);
+    }
+
+    /**
+     * Invoices of an order, newest first: the choice for the reference of a credit note or cancellation.
+     *
+     * @return list<array{id: int, number: string, date: string}>
+     */
+    public function invoices(int $orderId): array
+    {
+        return array_map(
+            static fn (array $row): array => ['id' => (int) $row['id'], 'number' => (string) $row['docID'], 'date' => (string) $row['date']],
+            $this->connection->fetchAllAssociative(
+                "SELECT doc.id, doc.docID, doc.date FROM s_order_documents doc INNER JOIN s_core_documents t ON t.id = doc.type
+                 WHERE doc.orderID = ? AND t.`key` = ? AND doc.docID <> '' AND doc.docID <> '0'
+                 ORDER BY doc.date DESC, doc.id DESC",
+                [$orderId, self::INVOICE]
+            )
+        );
+    }
+
+    /**
+     * Number each document type would get for the order, only read from the number ranges (s_order_number), as the
+     * document component of the core assigns it: "number + 1" of the range of the type. Nothing is reserved, so
+     * another document created meanwhile can take it. A type the order already has keeps the number of that
+     * document ("kept"). Cancellations have no number of their own (they take the number of the invoice) unless
+     * $cancellationNumbered (e-invoice enabled for the shop of the order); then "nextNumber" is null.
+     *
+     * @return list<array{id: int, nextNumber: string|null, kept: bool}>
+     */
+    public function nextNumbers(int $orderId, bool $cancellationNumbered): array
+    {
+        /** @var array<string, string> $ranges */
+        $ranges = $this->connection->fetchAllKeyValue('SELECT name, number FROM s_order_number');
+        /** @var array<string, string> $existing */
+        $existing = $this->connection->fetchAllKeyValue(
+            'SELECT type, docID FROM s_order_documents WHERE orderID = ? ORDER BY date ASC, id ASC',
+            [$orderId]
+        );
+        $next = static fn (string $range): ?string => isset($ranges[$range]) && is_numeric($ranges[$range]) ? (string) ((int) $ranges[$range] + 1) : null;
+
+        $result = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, numbers FROM s_core_documents ORDER BY id') as $row) {
+            $id = (int) $row['id'];
+            if (isset($existing[(string) $id])) {
+                $result[] = ['id' => $id, 'nextNumber' => (string) $existing[(string) $id], 'kept' => true];
+                continue;
+            }
+            if ($id === self::CANCELLATION_ID) {
+                $number = $cancellationNumbered ? $next(EInvoiceService::CANCELLATION_NUMBER_RANGE) : null;
+            } else {
+                $number = $next(self::numberRange($id, (string) ($row['numbers'] ?? '')));
+            }
+            $result[] = ['id' => $id, 'nextNumber' => $number, 'kept' => false];
+        }
+
+        return $result;
     }
 
     public static function file(string $hash): string

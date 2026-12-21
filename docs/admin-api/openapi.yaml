@@ -5458,6 +5458,50 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/numbers:
+    get:
+      tags: [orders]
+      operationId: orders.documents.numbers
+      summary: Numbers for the document form of an order
+      description: >-
+        Needs the privilege order/read. Per document type "nextNumber": the number the next document gets from its
+        number range (s_order_number, as the document component of the core assigns it), only read: nothing is
+        reserved, so a document created meanwhile can take it. "kept": the order has such a document already and a
+        delivery note created again keeps its number. Null for a cancellation without number of its own (it takes the
+        number of the cancelled invoice unless the e-invoice is enabled for the shop of the order). "invoices": the
+        invoices of the order, newest first, the choice for "invoiceNumber" of a credit note or cancellation.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Numbers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [types, invoices]
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, nextNumber, kept]
+                      properties:
+                        id: {type: integer}
+                        nextNumber: {type: [string, 'null']}
+                        kept: {type: boolean}
+                  invoices:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, date]
+                      properties:
+                        id: {type: integer}
+                        number: {type: string}
+                        date: {type: string}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders/document-options:
     get:
       tags: [orders]
@@ -8014,7 +8058,7 @@ components:
       properties:
         typeId: {type: integer, description: 'id from GET /v1/orders/document-options'}
         taxFree: {type: boolean, default: false, description: 'net document ("netto" of the core)'}
-        invoiceNumber: {type: string, maxLength: 30, description: 'number of the referenced invoice; for a cancellation it becomes its number (default the newest invoice of the order)'}
+        invoiceNumber: {type: string, maxLength: 30, description: 'reference of a credit note (optional) or cancellation (default the newest invoice of the order): number of an invoice of this order, otherwise 422 with code option; a cancellation without number range of its own takes it as number. Other types refuse it (422, code readOnly): the number of a document always comes from its number range'}
         displayDate: {type: string, format: date, description: 'date printed on the document, default today'}
         deliveryDate: {type: string, format: date}
         comment: {type: string, maxLength: 5000, description: 'plain text; printed with line breaks, without markup'}

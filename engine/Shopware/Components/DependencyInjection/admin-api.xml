@@ -606,6 +606,7 @@
             <argument type="service" id="events"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
