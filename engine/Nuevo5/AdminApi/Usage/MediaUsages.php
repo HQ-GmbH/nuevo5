@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Usage;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Entity\ContentTypes;
 use Shopware\Bundle\MediaBundle\GarbageCollectorFactory;
 use Shopware\Bundle\MediaBundle\Struct\MediaPosition;
 
@@ -82,6 +83,14 @@ final class MediaUsages implements UsageProvider
         's_premium_dispatch_attributes' => ['shipping-method', 'u.dispatchid', ''],
         's_product_streams_attributes' => ['product-stream', 'u.streamid', ''],
         's_user_attributes' => ['customer', 'u.userid', ''],
+        's_blog' => ['blog-article', 'u.id', ''],
+        's_campaigns_banner' => ['newsletter', 'c.promotionID', 'JOIN s_campaigns_containers c ON c.id = u.parentID'],
+        's_article_configurator_groups' => ['configurator-group', 'u.id', ''],
+        's_article_configurator_options' => ['configurator-option', 'u.id', ''],
+        's_core_paymentmeans' => ['payment-method', 'u.id', ''],
+        's_core_snippets' => ['snippet', 'u.id', ''],
+        's_core_translations' => ['translation', 'u.id', ''],
+        's_premium_dispatch' => ['shipping-method', 'u.id', ''],
     ];
 
     public function __construct(private readonly Connection $connection, private readonly GarbageCollectorFactory $positions)
@@ -104,7 +113,7 @@ final class MediaUsages implements UsageProvider
         $rows = [];
         foreach ($this->positions->positions() as $position) {
             $table = (string) $position->getSourceTable();
-            $owner = self::OWNERS[$table] ?? null;
+            $owner = self::OWNERS[$table] ?? self::contentType($table);
             foreach ($this->find($position, $media, $owner) as [$mediaId, $ownerId]) {
                 if ($owner !== null) {
                     $owners[$mediaId][$owner[0]][$ownerId] = $ownerId;
@@ -129,6 +138,18 @@ final class MediaUsages implements UsageProvider
         }
 
         return $usages;
+    }
+
+    /**
+     * Entries of content types are records of their own type.
+     *
+     * @return array{0: string, 1: string, 2: string}|null
+     */
+    private static function contentType(string $table): ?array
+    {
+        return preg_match('/^s_custom_([a-z0-9_]+)$/D', $table, $match) === 1
+            ? [ContentTypes::PREFIX . str_replace('_', '-', $match[1]), 'u.id', '']
+            : null;
     }
 
     /**

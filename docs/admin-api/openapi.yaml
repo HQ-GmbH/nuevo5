@@ -5723,7 +5723,7 @@ paths:
       operationId: media.list
       summary: List of the media
       description: >-
-        Needs the privilege mediamanager/read. Newest first; q searches the name. Media in the trash (album -13) are
+        Needs the privilege mediamanager/read. Newest first; q searches name and description. Media in the trash (album -13) are
         only listed with a filter for albumId.
       parameters:
         - $ref: '#/components/parameters/ListLimit'
@@ -5754,7 +5754,7 @@ paths:
       summary: Upload a file
       description: >-
         Needs the privilege mediamanager/upload. One file per request. The checks of the media manager apply. Errors
-        for "file" (extension, not_image, content_type), "albumId" (invalid, not_found) and "accept" (option); 409 with
+        for "file" (extension, not_image, content_type, active_content: SVG with scripts), "albumId" (invalid, not_found) and "accept" (option); 409 with
         code album_missing if the album was deleted in the meantime.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -5855,6 +5855,632 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [media]
+      operationId: media.albums.create
+      summary: Create an album
+      description: >-
+        Needs the privilege mediamanager/create. A sub album gets the settings of its parent for everything that is not
+        sent.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                parentId: {type: [integer, 'null'], description: 'null: top level; not the trash'}
+                name: {type: string, minLength: 1, maxLength: 255}
+                garbageCollectable: {type: boolean, description: unused media of the album may be moved to the trash}
+                createThumbnails: {type: boolean}
+                thumbnailSizes: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/MediaThumbnailSize'}}
+                thumbnailHighDpi: {type: boolean}
+                thumbnailQuality: {type: integer, minimum: 1, maximum: 100}
+                thumbnailHighDpiQuality: {type: integer, minimum: 1, maximum: 100}
+                icon: {type: string, description: CSS class of the Ext JS icon}
+      responses:
+        '201':
+          description: The new album
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaAlbumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/albums/{id}:
+    get:
+      tags: [media]
+      operationId: media.albums.detail
+      summary: One album with its settings
+      description: >-
+        Needs the privilege mediamanager/read.
+      parameters:
+        - {name: id, in: path, required: true, description: albums of the system have negative ids, schema: {type: integer}}
+      responses:
+        '200':
+          description: The album
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaAlbumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [media]
+      operationId: media.albums.update
+      summary: Change an album
+      description: >-
+        Needs the privilege mediamanager/update. Fields that are not sent stay. Existing thumbnails are not changed, see
+        POST /v1/media/thumbnail-runs. 409 with code changed.
+      parameters:
+        - {name: id, in: path, required: true, description: albums of the system have negative ids, schema: {type: integer}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null'], description: value of the last read}
+                force: {type: boolean, default: false, description: overwrite the change of another user}
+                name: {type: string, minLength: 1, maxLength: 255}
+                garbageCollectable: {type: boolean, description: unused media of the album may be moved to the trash}
+                createThumbnails: {type: boolean}
+                thumbnailSizes: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/MediaThumbnailSize'}}
+                thumbnailHighDpi: {type: boolean}
+                thumbnailQuality: {type: integer, minimum: 1, maximum: 100}
+                thumbnailHighDpiQuality: {type: integer, minimum: 1, maximum: 100}
+                icon: {type: string, description: CSS class of the Ext JS icon}
+      responses:
+        '200':
+          description: The changed album
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaAlbumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [media]
+      operationId: media.albums.delete
+      summary: Delete an album
+      description: >-
+        Needs the privilege mediamanager/delete. Its media go to the album of the unsorted media (-10). 409 with code
+        system_album, has_children, or has_media without force=1.
+      parameters:
+        - {name: id, in: path, required: true, description: albums of the system have negative ids, schema: {type: integer}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1'], default: '0'}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/media/albums/{id}/position:
+    put:
+      tags: [media]
+      operationId: media.albums.move
+      summary: Move an album in the tree
+      description: >-
+        Needs the privilege mediamanager/update. 422 with code cycle for an album below itself.
+      parameters:
+        - {name: id, in: path, required: true, description: albums of the system have negative ids, schema: {type: integer}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                parentId: {type: [integer, 'null'], description: 'null: top level'}
+                previousId: {type: [integer, 'null'], description: 'sibling in front of it, null: first'}
+      responses:
+        '204':
+          description: Moved
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/options:
+    get:
+      tags: [media]
+      operationId: media.options
+      summary: What the pages of the media manager need once
+      description: >-
+        Needs the privilege mediamanager/read. Free text fields and limits.
+      responses:
+        '200':
+          description: Options
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/media/{id}:
+    get:
+      tags: [media]
+      operationId: media.detail
+      summary: One medium
+      description: >-
+        Needs the privilege mediamanager/read. Where it is used: GET /v1/usages/media.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The medium
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [media]
+      operationId: media.update
+      summary: Change name, description and free text fields
+      description: >-
+        Needs the privilege mediamanager/update. The name is the name of the file: letters without accents, digits, - and
+        _, others are replaced. A new name changes the address of the file; if the medium is used, 409 with code in_use
+        and the usages until acceptUsages is true. 409 also with changed and file_missing; 422 duplicate if the name is
+        taken.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [changed]
+              properties:
+                changed: {type: [string, 'null'], description: value of the last read}
+                force: {type: boolean, default: false, description: overwrite the change of another user}
+                name: {type: string, minLength: 1, maxLength: 180}
+                description: {type: string, maxLength: 5000}
+                attributes: {type: object, additionalProperties: true, description: 'free text fields, see /v1/media/options'}
+                acceptUsages: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed medium
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/{id}/file:
+    post:
+      tags: [media]
+      operationId: media.replace
+      summary: Replace the file
+      description: >-
+        Needs the privilege mediamanager/update. Only by a file of the same type. With the same extension the address
+        stays; with another one 409 with code in_use as for a new name. Errors for "file": extension, media_type,
+        content_type, active_content, duplicate.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, changed]
+              properties:
+                file: {type: string, format: binary}
+                changed: {type: string}
+                acceptUsages: {type: string, enum: ['0', '1'], default: '0'}
+      responses:
+        '200':
+          description: The changed medium
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/{id}/download:
+    get:
+      tags: [media]
+      operationId: media.download
+      summary: Download the file
+      description: >-
+        Needs the privilege mediamanager/read. Always as attachment.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The file
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/media/move:
+    post:
+      tags: [media]
+      operationId: media.move
+      summary: Move media to another album
+      description: >-
+        Needs the privilege mediamanager/update. Creates the thumbnails of the new album, so at most 20 per request. Also
+        brings media back from the trash.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mediaIds, albumId]
+              properties:
+                mediaIds: {type: array, minItems: 1, maxItems: 20, items: {type: integer, minimum: 1}}
+                albumId: {type: integer, description: not the trash}
+      responses:
+        '200':
+          description: What was moved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaMoved'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/trash:
+    post:
+      tags: [media]
+      operationId: media.trash
+      summary: Move media to the trash
+      description: >-
+        Needs the privilege mediamanager/delete. The files stay until the trash is emptied, so places that use them keep
+        working. If some are in use, "ask" moves nothing and answers where, "skip" leaves them, "include" moves them, too.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mediaIds]
+              properties:
+                mediaIds: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                used: {type: string, enum: [ask, skip, include], default: ask}
+      responses:
+        '200':
+          description: What was moved and what is in use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaTrashed'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs:
+    get:
+      tags: [media]
+      operationId: media.cleanup.list
+      summary: Latest runs of the clean-up and of the trash
+      description: >-
+        Needs the privilege mediamanager/read.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/MediaRun'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [media]
+      operationId: media.cleanup.create
+      summary: Search for unused media
+      description: >-
+        Needs the privilege mediamanager/delete. type cleanup: media of the albums with garbageCollectable, later moved to
+        the trash; type trash: media of the trash, later deleted for good. The background worker searches the whole
+        database; nothing changes before /apply. 409 with code run_open (and runId).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type]
+              properties:
+                type: {type: string, enum: [cleanup, trash]}
+                albumIds: {type: [array, 'null'], items: {type: integer}, description: 'only for cleanup; null: all albums that take part'}
+                mediaIds: {type: [array, 'null'], maxItems: 1000, items: {type: integer, minimum: 1}, description: 'only for trash; null: the whole trash'}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}:
+    get:
+      tags: [media]
+      operationId: media.cleanup.detail
+      summary: One run
+      description: >-
+        Needs the privilege mediamanager/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/items:
+    get:
+      tags: [media]
+      operationId: media.cleanup.items
+      summary: Media of a run
+      description: >-
+        Needs the privilege mediamanager/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: state, in: query, schema: {type: string, enum: [unused, used, unsure, recent]}}
+        - {name: result, in: query, schema: {type: string, enum: [done, undone, used, changed, failed]}}
+        - {name: q, in: query, description: part of the name, schema: {type: string, maxLength: 100}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 24}}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/MediaRunItem'}}, meta: {type: object, required: [total, page, limit], properties: {total: {type: integer}, page: {type: integer}, limit: {type: integer}}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/selection:
+    put:
+      tags: [media]
+      operationId: media.cleanup.select
+      summary: Select or deselect media before the confirmation
+      description: >-
+        Needs the privilege mediamanager/delete. In a clean-up only unused media can be selected, in the trash also used
+        ones. 409 with code closed if the run does not wait for the confirmation.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mediaIds, selected]
+              properties:
+                mediaIds: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, minimum: 1}}
+                selected: {type: boolean}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/apply:
+    post:
+      tags: [media]
+      operationId: media.cleanup.apply
+      summary: Confirm the selection
+      description: >-
+        Needs the privilege mediamanager/delete. The worker searches again and then moves the selected media to the trash or
+        deletes them. 409 with code closed or nothing_selected.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/undo:
+    post:
+      tags: [media]
+      operationId: media.cleanup.undo
+      summary: Undo a clean-up
+      description: >-
+        Needs the privilege mediamanager/delete. Brings the media that are still in the trash back to their albums. 409 with
+        code closed or not_undoable.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/cancel:
+    post:
+      tags: [media]
+      operationId: media.cleanup.cancel
+      summary: End a run
+      description: >-
+        Needs the privilege mediamanager/delete. What is done already stays.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/media/cleanup-runs/{id}/resume:
+    post:
+      tags: [media]
+      operationId: media.cleanup.resume
+      summary: Go on with a run the worker stopped
+      description: >-
+        Needs the privilege mediamanager/delete. From now on with the privileges of the calling user.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/media/thumbnail-runs:
+    get:
+      tags: [media]
+      operationId: media.thumbnails.list
+      summary: Latest creations of thumbnails
+      description: >-
+        Needs the privilege mediamanager/read.
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/MediaRun'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [media]
+      operationId: media.thumbnails.create
+      summary: Create the thumbnails of an album again
+      description: >-
+        Needs the privilege mediamanager/update. The background worker does it. 422 with code no_sizes if the album has no
+        sizes; 409 with code run_open.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [albumId]
+              properties:
+                albumId: {type: integer}
+      responses:
+        '201':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/media/thumbnail-runs/{id}/cancel:
+    post:
+      tags: [media]
+      operationId: media.thumbnails.cancel
+      summary: End the creation of thumbnails
+      description: >-
+        Needs the privilege mediamanager/update.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/orders:
     get:
       tags: [orders]
@@ -9544,6 +10170,130 @@ components:
         children:
           type: array
           items: {$ref: '#/components/schemas/MediaAlbum'}
+    MediaThumbnailSize:
+      type: object
+      additionalProperties: false
+      required: [width, height]
+      properties:
+        width: {type: integer, minimum: 1, maximum: 9999}
+        height: {type: integer, minimum: 1, maximum: 9999}
+    MediaAlbumDetail:
+      type: object
+      required: [id, name, parentId, system, trash, garbageCollectable, createThumbnails, thumbnailSizes, thumbnailHighDpi, thumbnailQuality, thumbnailHighDpiQuality, icon, mediaCount, childCount, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        parentId: {type: [integer, 'null']}
+        system: {type: boolean, description: cannot be deleted}
+        trash: {type: boolean}
+        garbageCollectable: {type: boolean, description: takes part in the clean-up of unused media}
+        createThumbnails: {type: boolean}
+        thumbnailSizes:
+          type: array
+          items: {type: object, required: [width, height], properties: {width: {type: integer}, height: {type: integer}}}
+        thumbnailHighDpi: {type: boolean}
+        thumbnailQuality: {type: integer}
+        thumbnailHighDpiQuality: {type: integer}
+        icon: {type: string}
+        mediaCount: {type: integer}
+        childCount: {type: integer}
+        changed: {type: string}
+    MediaOptions:
+      type: object
+      required: [attributes, maxUploadBytes, maxNameLength, maxTrash, maxMove]
+      properties:
+        attributes:
+          type: object
+          required: [fields, unsupported]
+          properties:
+            fields: {type: array, items: {$ref: '#/components/schemas/AttributeField'}}
+            unsupported:
+              type: array
+              items: {type: object, required: [name, label, reason], properties: {name: {type: string}, label: {type: string}, reason: {type: string}}}
+        maxUploadBytes: {type: integer}
+        maxNameLength: {type: integer}
+        maxTrash: {type: integer, description: media per request to /v1/media/trash}
+        maxMove: {type: integer, description: media per request to /v1/media/move}
+    MediaDetail:
+      type: object
+      required: [media, thumbnails, attributes, changed]
+      properties:
+        media: {$ref: '#/components/schemas/ArticleMedia'}
+        thumbnails:
+          type: array
+          description: in the sizes of the album
+          items: {type: object, required: [width, height, url], properties: {width: {type: integer}, height: {type: integer}, url: {type: string}}}
+        attributes: {type: object, additionalProperties: true, description: values of the free text fields}
+        changed: {type: string}
+    MediaMoved:
+      type: object
+      required: [moved, failed]
+      properties:
+        moved: {type: array, items: {type: integer}}
+        failed:
+          type: array
+          items: {type: object, required: [mediaId, code], properties: {mediaId: {type: integer}, code: {type: string, enum: [not_found, failed, not_tried], description: 'not_tried: send it again'}}}
+    MediaTrashed:
+      type: object
+      required: [moved, used]
+      properties:
+        moved: {type: array, items: {type: integer}}
+        used:
+          type: array
+          items:
+            type: object
+            required: [mediaId, name, usages]
+            properties:
+              mediaId: {type: integer}
+              name: {type: string}
+              usages: {type: array, items: {$ref: '#/components/schemas/Usage'}}
+    MediaRun:
+      type: object
+      required: [id, type, status, userName, createdAt, finishedAt, albumId, done, total, counts, undoable, background, backgroundError]
+      properties:
+        id: {type: integer}
+        type: {type: string, enum: [cleanup, trash, thumbnails]}
+        status: {type: string, enum: [searching, checked, rechecking, applying, undoing, running, done, undone, cancelled], description: 'checked: waits for the confirmation'}
+        userName: {type: string}
+        createdAt: {type: string}
+        finishedAt: {type: [string, 'null']}
+        albumId: {type: [integer, 'null'], description: only for thumbnails}
+        done: {type: integer, description: 'progress of the current phase: tables, media or images'}
+        total: {type: integer}
+        counts:
+          type: object
+          required: [states, results, selected, selectedSize, total]
+          properties:
+            states:
+              type: object
+              required: [unused, used, unsure, recent]
+              properties: {unused: {type: integer}, used: {type: integer}, unsure: {type: integer}, recent: {type: integer}}
+            results:
+              type: object
+              required: [done, undone, used, changed, failed]
+              properties: {done: {type: integer}, undone: {type: integer}, used: {type: integer}, changed: {type: integer}, failed: {type: integer}}
+            selected: {type: integer}
+            selectedSize: {type: integer, description: bytes}
+            total: {type: integer}
+        undoable: {type: boolean}
+        background: {type: boolean}
+        backgroundError: {type: [string, 'null']}
+    MediaRunItem:
+      type: object
+      required: [mediaId, name, album, fileSize, state, source, selected, result, media]
+      properties:
+        mediaId: {type: integer}
+        name: {type: string}
+        album: {type: [string, 'null'], description: album before the run}
+        fileSize: {type: integer}
+        state: {type: string, enum: [unused, used, unsure, recent], description: 'unsure: the file name cannot be searched reliably; recent: uploaded today or yesterday'}
+        source: {type: [string, 'null'], description: database table in which a use was found first}
+        selected: {type: boolean}
+        result: {type: [string, 'null'], enum: [done, undone, used, changed, failed, null], description: 'used: in use by now; changed: moved or deleted by somebody meanwhile'}
+        media:
+          oneOf:
+            - type: 'null'
+            - {$ref: '#/components/schemas/ArticleMedia'}
     OrderListItem:
       type: object
       required: [id, number, orderTime, invoiceAmount, currency, transactionId, payment, dispatch, shop, customer, orderStatus, paymentStatus, comment, customerComment, internalComment, changed]

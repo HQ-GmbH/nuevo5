@@ -57,6 +57,17 @@ describe('useSave', () => {
     expect(post).toHaveBeenCalledWith('/things/4', { name: 'a' });
   });
 
+  it('uses the text of the module for a refusal it knows', async () => {
+    const refusal = (code: string): ApiError => problem({ type: 'about:blank', title: 'x', status: 409, code });
+    const put = vi.fn().mockRejectedValueOnce(refusal('file_missing')).mockRejectedValueOnce(refusal('other'));
+    useSessionStore().use({ put } as unknown as AdminApiClient);
+    const { save, message } = await inSetup(() => useSave({ path: () => '/things/4', changed: () => 'h:1', done: vi.fn(), refused: ({ code }) => (code === 'file_missing' ? 'Datei fehlt' : null) }));
+    await save({});
+    expect(message.value?.text).toBe('Datei fehlt');
+    await save({});
+    expect(message.value?.text).toBe(i18n.global.t('save.refused'));
+  });
+
   it('offers to save anyway after a conflict', async () => {
     const put = vi.fn().mockRejectedValueOnce(problem(changed)).mockResolvedValue({ changed: 'h:3' });
     const { save, conflict, message } = await setup({ put });

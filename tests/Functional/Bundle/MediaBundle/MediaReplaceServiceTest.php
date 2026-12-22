@@ -22,13 +22,21 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\MediaBundle;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Shopware\Bundle\MediaBundle\MediaExtensionMappingServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaReplaceService;
+use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Thumbnail\Manager;
 use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -81,5 +89,65 @@ class MediaReplaceServiceTest extends TestCase
         $media = Shopware()->Models()->find(Media::class, $media->getId());
         static::assertEquals('png', $media->getExtension());
         static::assertEquals('png', pathinfo($media->getPath(), PATHINFO_EXTENSION));
+    }
+
+    /**
+     * The thumbnails fail after the old file is gone: the medium must still lead to the new one.
+     */
+    public function testReplaceWithAnImageWithoutThumbnails(): void
+    {
+        $mediaService = Shopware()->Container()->get('shopware_media.media_service');
+        $media = Shopware()->Container()->get('shopware.api.media')->create([
+            'album' => -1,
+            'file' => __DIR__ . '/../../Components/Api/fixtures/test-bild.jpg',
+            'description' => 'Test',
+        ]);
+        $oldPath = $media->getPath();
+        $id = $media->getId();
+        $broken = (string) tempnam(sys_get_temp_dir(), 'n5');
+        file_put_contents($broken, "\x89PNG\r\n\x1a\nbroken");
+
+        try {
+            $this->service->replace($id, new UploadedFile($broken, 'broken.png'));
+
+            $path = (string) Shopware()->Models()->getConnection()->fetchOne('SELECT path FROM s_media WHERE id = ?', [$id]);
+            static::assertStringEndsWith('.png', $path);
+            static::assertSame(file_get_contents($broken), $mediaService->read($path));
+            static::assertFalse($mediaService->has($oldPath));
+            $mediaService->delete($path);
+        } finally {
+            unlink($broken);
+        }
+    }
+
+    public function testKeepsTheOldFileIfWritingFails(): void
+    {
+        $container = Shopware()->Container();
+        $source = __DIR__ . '/../../Components/Api/fixtures/test-bild.jpg';
+        $media = $container->get('shopware.api.media')->create(['album' => -1, 'file' => $source, 'description' => 'Test']);
+        $path = (string) $media->getPath();
+
+        $files = [$path => 'old'];
+        $storage = static::createStub(MediaServiceInterface::class);
+        $storage->method('has')->willReturnCallback(static function (string $name) use (&$files): bool {
+            return isset($files[$name]);
+        });
+        $storage->method('rename')->willReturnCallback(static function (string $from, string $to) use (&$files): bool {
+            $files[$to] = $files[$from];
+            unset($files[$from]);
+
+            return true;
+        });
+        $storage->method('write')->willThrowException(new RuntimeException('disk full'));
+        $service = new MediaReplaceService($storage, $container->get(Manager::class), $container->get(ModelManager::class), $container->get(MediaExtensionMappingServiceInterface::class));
+
+        try {
+            $service->replace($media->getId(), new UploadedFile($source, 'new.jpg'));
+            static::fail('The error has to reach the caller.');
+        } catch (RuntimeException $exception) {
+            static::assertSame('disk full', $exception->getMessage());
+        }
+        static::assertSame([$path => 'old'], $files);
+        $container->get(MediaServiceInterface::class)->delete($path);
     }
 }

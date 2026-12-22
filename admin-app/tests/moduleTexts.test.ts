@@ -50,7 +50,8 @@ function usedKeys(files: readonly string[], sections: ReadonlySet<string>): { ke
   const keys = new Set<string>();
   const used = new Map<string, string>();
   for (const file of files) {
-    const source = sources[file] ?? '';
+    // names of fields for their errors look like keys: fieldError(`attributes.${field.name}`)
+    const source = (sources[file] ?? '').replace(/\bfieldErrors?\((?:'[^']*'|`[^`]*`)/g, '');
     for (const [, key] of source.matchAll(/\bt\('([a-zA-Z]+\.[a-zA-Z0-9_.]+)'/g)) {
       keys.add(key ?? '');
     }
