@@ -53,8 +53,8 @@ Ablauf (`PluginLoadCheck`):
 
 | Methode | Kosten | Gründe |
 |---|---|---|
-| `obstacle()` | kein Prozess | `disabled`, `functions_blocked`, `no_php` |
-| `knownObstacle()` | kein Prozess | dazu das Ergebnis des letzten Probestarts: `not_started`, `other_version`, `missing_extensions`, `shop_fails` |
+| `obstacle()` | kein PHP-Prozess | `disabled`, `functions_blocked`, `no_php` |
+| `knownObstacle()` | kein PHP-Prozess | dazu das Ergebnis des letzten Probestarts: `not_started`, `other_version`, `missing_extensions`, `shop_fails` |
 | `diagnose()` | startet den Shop einmal, wie er ist | alle; nur für die Systemprüfung (`plugin-trial-start`) |
 
 - Gebraucht werden `proc_open`, `proc_get_status`, `proc_close` und `proc_terminate`. Die letzte beendet einen hängenden Probestart; fehlt eine der vier, gibt es keinen.
