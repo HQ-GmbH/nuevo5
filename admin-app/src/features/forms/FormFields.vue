@@ -63,9 +63,29 @@ async function run(step: () => Promise<void>): Promise<void> {
   }
 }
 
-function sort(keys: Array<number | string>): Promise<void> {
-  return run(async () => {
-    emit('changed', await session.api().put<ShopForm>(`/forms/${props.form.id}/fields/order`, { ids: keys.map(Number) }), {});
+/** Newest order that is not sent yet */
+let nextOrder: number[] | null = null;
+let sorting = false;
+/** The list stays usable while saving, or the arrow would lose the focus after every step. */
+async function sort(keys: Array<number | string>): Promise<void> {
+  nextOrder = keys.map(Number);
+  if (sorting) {
+    return;
+  }
+  sorting = true;
+  await run(async () => {
+    while (nextOrder !== null) {
+      const ids: number[] = nextOrder;
+      nextOrder = null;
+      const answer = await session.api().put<ShopForm>(`/forms/${props.form.id}/fields/order`, { ids });
+      // An older answer would undo the steps made meanwhile
+      if (nextOrder === null) {
+        emit('changed', answer, {});
+      }
+    }
+  }).finally(() => {
+    sorting = false;
+    nextOrder = null;
   });
 }
 
@@ -112,7 +132,7 @@ function reload(): void {
       <v-alert v-if="problem" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ problem }}</v-alert>
       <p v-if="fields.length === 0" class="mb-0">{{ t('forms.noFields') }}</p>
       <v-alert v-else-if="!hasEmail" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('forms.noEmailField') }}</v-alert>
-      <SortableList v-model:items="fields" item-key="id" :item-label="fieldTitle" :label="t('forms.section.fields')" :disabled="readonly || busy" @reorder="sort">
+      <SortableList v-model:items="fields" item-key="id" :item-label="fieldTitle" :label="t('forms.section.fields')" :disabled="readonly" @reorder="sort">
         <template #item="{ item }">
           <strong>{{ fieldTitle(item) }}</strong>
           <v-chip v-if="item.required" size="x-small" class="ms-2">{{ t('forms.fieldEdit.required') }}</v-chip>

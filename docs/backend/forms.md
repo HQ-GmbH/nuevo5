@@ -10,7 +10,7 @@ Seiten: `/forms` (Liste mit Suche, Filtern, Export, Mehrfachlöschen), `/forms/n
 - Neu: Vorschau je Shop mit Übersetzungen und Bestätigungsseite, Vorschau der E-Mail, Platzhalter per Klick, Startvorlage, Hinweis auf Links vor dem Löschen und Deaktivieren, Export, Schutz gegen gleichzeitiges Bearbeiten.
 - Felder lassen sich per Schaltfläche und Tastatur sortieren, nicht nur durch Ziehen.
 - Statt Semikolons gibt es eigene Eingaben für mehrere Antworten und für zwei Felder nebeneinander. Den technischen Namen bildet die Oberfläche aus der Bezeichnung; unter „Erweitert“ lässt er sich ändern.
-- Feldtypen: zusätzlich „Eine Antwort (Auswahlpunkte)“ (`radio`) und „Datum“ (`date`), die der Shop schon kannte. Das Datum zeigte der Shop bisher nicht an, jetzt mit dem Datumsfeld des Browsers. Nicht angeboten wird `file`, weil der Shop die Datei nicht mitsendet; gespeicherte Felder dieser und fremder Typen bleiben, wie sie sind.
+- Feldtypen: zusätzlich „Eine Antwort zum Ankreuzen“ (`radio`) und „Datum“ (`date`), die der Shop schon kannte. Das Datum zeigte der Shop bisher nicht an, jetzt mit dem Datumsfeld des Browsers. Nicht angeboten wird `file`, weil der Shop die Datei nicht mitsendet; gespeicherte Felder dieser und fremder Typen bleiben, wie sie sind.
 - Eine Kopie bekommt die Übersetzungen von Formular, Feldern und Freitextfeldern; nur den Namen nicht. Löschen entfernt die Übersetzungen der Felder.
 - Die SEO-URL entsteht beim Speichern.
 
