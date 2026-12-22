@@ -64,4 +64,30 @@ final class JsonBody
 
         return $value;
     }
+
+    /**
+     * Field "ids" of a request for several records: positive whole numbers, each once.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return non-empty-list<int>
+     */
+    public static function ids(array $data, int $max): array
+    {
+        $ids = $data['ids'] ?? null;
+        $checked = [];
+        if (\is_array($ids) && \count($ids) <= $max && array_is_list($ids)) {
+            foreach ($ids as $id) {
+                if (!\is_int($id) || $id < 1) {
+                    throw ProblemException::badRequest('An id must be a positive whole number.');
+                }
+                $checked[$id] = $id;
+            }
+        }
+        if ($checked === []) {
+            throw ProblemException::badRequest(sprintf('"ids" must be a list of 1 to %d ids.', $max));
+        }
+
+        return array_values($checked);
+    }
 }

@@ -34,6 +34,12 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
   ['article-import', '/articles/import', '/articles/import', 'article-import'],
   ['article-new', '/articles/new', '/articles/new', 'articles'],
   ['article', '/articles/:id(\\d+)', '/articles/5', 'articles'],
+  ['manufacturers', '/manufacturers', '/manufacturers', 'manufacturers'],
+  ['manufacturer-new', '/manufacturers/new', '/manufacturers/new', 'manufacturers'],
+  ['manufacturer', '/manufacturers/:id(\\d+)', '/manufacturers/5', 'manufacturers'],
+  ['premiums', '/premiums', '/premiums', 'manufacturers'],
+  ['premium-new', '/premiums/new', '/premiums/new', 'manufacturers'],
+  ['premium', '/premiums/:id(\\d+)', '/premiums/5', 'manufacturers'],
   ['gpsr', '/legal/gpsr', '/legal/gpsr', 'gpsr'],
   ['datev-export', '/datev', '/datev', 'datev'],
   ['datev-settings', '/datev/settings', '/datev/settings', 'datev'],
@@ -43,7 +49,7 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
 ];
 
 /** Pages that take the parameters of their path as props */
-const WITH_PROPS = ['legacy', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group'];
+const WITH_PROPS = ['legacy', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
 
 function duplicates(values: readonly string[]): string[] {
   return values.filter((value, index) => values.indexOf(value) !== index);

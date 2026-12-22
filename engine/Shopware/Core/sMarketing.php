@@ -410,7 +410,7 @@ class sMarketing implements Enlight_Hook
                 continue;
             }
 
-            if ($premium['subshopID'] === '0') {
+            if ((int) $premium['subshopID'] === 0) {
                 $sql = '
                 SELECT factor FROM s_core_currencies
                 INNER JOIN s_core_shops
@@ -428,13 +428,8 @@ class sMarketing implements Enlight_Hook
                 $premiumFactor = $this->connection->fetchOne($sql, [$activeShopId]);
             }
 
-            if ($premiumFactor != 0) {
-                $activeFactor = $activeFactor / $premiumFactor;
-            } else {
-                $activeFactor = 0;
-            }
-
-            $premium['startprice'] *= $activeFactor;
+            // From the currency of the premium to the one of the customer, for each premium on its own
+            $premium['startprice'] *= $premiumFactor != 0 ? $activeFactor / $premiumFactor : 0;
 
             if ($sBasketAmount >= $premium['startprice']) {
                 $premium['available'] = 1;

@@ -22,15 +22,23 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
- * Product streams that select articles by a record: the ids are in the stored conditions of the stream. A category
- * counts with all categories below it, because deleting a category deletes its subtree.
+ * Product streams and customer streams that select by a record: the ids are in the stored conditions of the stream.
+ * A category counts with all categories below it, because deleting a category deletes its subtree.
  */
 final class StreamConditionUsages implements UsageProvider
 {
     private const CONDITIONS = [
-        'manufacturer' => ['ManufacturerCondition', 'manufacturerIds'],
-        'category' => ['CategoryCondition', 'categoryIds'],
-        'property-value' => ['PropertyCondition', 'valueIds'],
+        'manufacturer' => [
+            'product-stream' => ['ManufacturerCondition', 'manufacturerIds'],
+            'customer-stream' => ['(?:Not)?OrderedProductOfManufacturerCondition', 'manufacturerIds'],
+        ],
+        'category' => ['product-stream' => ['CategoryCondition', 'categoryIds']],
+        'property-value' => ['product-stream' => ['PropertyCondition', 'valueIds']],
+    ];
+
+    private const TABLES = [
+        'product-stream' => 's_product_streams',
+        'customer-stream' => 's_customer_streams',
     ];
 
     public function __construct(private readonly Connection $connection, private readonly string $recordType)
@@ -44,22 +52,25 @@ final class StreamConditionUsages implements UsageProvider
 
     public function usages(array $ids): array
     {
-        [$class, $property] = self::CONDITIONS[$this->recordType];
         $records = $this->records($ids);
-        $streams = [];
-        $rows = $this->connection->fetchAllAssociative('SELECT id, conditions FROM s_product_streams WHERE conditions LIKE ? ORDER BY id', ['%' . $class . '%']);
-        foreach ($rows as $row) {
-            $selected = self::find(json_decode((string) $row['conditions'], true), $class, $property);
-            foreach ($records as $id => $deleted) {
-                if (array_intersect($deleted, $selected) !== []) {
-                    $streams[$id][] = (int) $row['id'];
+        $usages = [];
+        foreach (self::CONDITIONS[$this->recordType] as $type => [$class, $property]) {
+            $streams = [];
+            $rows = $this->connection->fetchAllAssociative('SELECT id, conditions FROM ' . self::TABLES[$type] . ' WHERE conditions LIKE ? ORDER BY id', ['%' . $property . '%']);
+            foreach ($rows as $row) {
+                $selected = self::find(json_decode((string) $row['conditions'], true), $class, $property);
+                foreach ($records as $id => $deleted) {
+                    if (array_intersect($deleted, $selected) !== []) {
+                        $streams[$id][] = (int) $row['id'];
+                    }
                 }
+            }
+            foreach ($streams as $id => $found) {
+                $usages[$id][] = new Usage($type, \count($found), Usage::EFFECT_BLOCKS, \array_slice($found, 0, Usage::MAX_EXAMPLES), null, Usage::SUGGEST_REASSIGN);
             }
         }
 
-        return array_map(static fn (array $found): array => [
-            new Usage('product-stream', \count($found), Usage::EFFECT_BLOCKS, \array_slice($found, 0, Usage::MAX_EXAMPLES), null, Usage::SUGGEST_REASSIGN),
-        ], $streams);
+        return $usages;
     }
 
     /**
@@ -90,6 +101,8 @@ final class StreamConditionUsages implements UsageProvider
 
     /**
      * Conditions are objects by class name, sometimes with a suffix, and can contain other conditions.
+     *
+     * @param string $class pattern of the class name without its namespace
      *
      * @return list<int>
      */

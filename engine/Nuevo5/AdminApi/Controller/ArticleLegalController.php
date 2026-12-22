@@ -39,8 +39,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * The article fields are stored as before in s_articles_attributes of the main variant, through the attribute
  * persister of the core; the shop reads them there. The manufacturer details belong to the manufacturer
- * (s_articles_supplier_attributes) and are only shown here: they are changed in the manufacturer module (classic
- * backend, until the manufacturers follow in the new backend). The hint on missing details uses the same check as
+ * (s_articles_supplier_attributes) and are only shown here: they are changed on the page of the manufacturer
+ * (ManufacturerDetailController). The hint on missing details uses the same check as
  * GET /legal/gpsr/articles (Nuevo5\Components\Legal\GpsrCheck); it is a hint only, saving is never refused.
  *
  * Privileges: "article" / "read" to read, "save" to change.

@@ -27,6 +27,7 @@
 
 namespace Shopware\Models\Premium;
 
+use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\LazyFetchModelEntity;
@@ -243,5 +244,19 @@ class Premium extends LazyFetchModelEntity
     public function getShopId()
     {
         return $this->shopId;
+    }
+
+    /**
+     * The columns subshopID and ordernumber are mapped twice, as value and as association, and the last one wins when
+     * the row is inserted. The associations cannot supply the values: "all shops" (0) is no shop, and Doctrine finds no
+     * value for a column that does not refer to the id. Metadata from the cache lists the associations last, so the
+     * insert failed with NULL. Here the values come last.
+     */
+    #[ORM\PrePersist]
+    public function writeValuesAfterAssociations(PrePersistEventArgs $event): void
+    {
+        $metadata = $event->getObjectManager()->getClassMetadata(self::class);
+        $metadata->propertyAccessors = array_intersect_key($metadata->propertyAccessors, $metadata->associationMappings)
+            + $metadata->propertyAccessors;
     }
 }

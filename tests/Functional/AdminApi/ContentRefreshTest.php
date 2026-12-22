@@ -26,6 +26,8 @@ use Nuevo5\AdminApi\Cache\SeoUrls;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Shopware\Components\CacheManager;
+use Shopware\Components\ShopRegistrationServiceInterface;
+use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Stringable;
@@ -37,6 +39,15 @@ class ContentRefreshTest extends TestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
+
+    /**
+     * Writing SEO URLs leaves the last shop registered; other tests expect the default shop.
+     */
+    protected function tearDown(): void
+    {
+        $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
+        $this->getContainer()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
+    }
 
     /**
      * The single URL must be the one the core writes when it creates all URLs.

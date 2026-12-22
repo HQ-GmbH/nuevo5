@@ -1,0 +1,496 @@
+# nuevo5 Admin API – OpenAPI description, module "manufacturers"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: manufacturers
+    description: Manufacturers with logo, SEO texts and details for product safety
+  - name: premiums
+    description: Premium articles, free from a minimum order value on
+paths:
+  /v1/manufacturers:
+    get:
+      tags: [manufacturers]
+      operationId: manufacturers.list
+      summary: Manufacturers as a list (list schema, see /v1/manufacturers/schema)
+      description: >-
+        Needs the privilege supplier/read. Search (q) in name and description; description is a short plain text.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of manufacturers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ManufacturerSummary'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [manufacturers]
+      operationId: manufacturers.create
+      summary: Create a manufacturer
+      description: >-
+        Needs the privilege supplier/create. Required: name. Writes the SEO URL of the new manufacturer.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ManufacturerInput'}
+      responses:
+        '201':
+          description: The new manufacturer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Manufacturer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/manufacturers/schema:
+    get:
+      tags: [manufacturers]
+      operationId: manufacturers.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege supplier/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/manufacturers/delete:
+    post:
+      tags: [manufacturers]
+      operationId: manufacturers.delete_many
+      summary: Delete several manufacturers
+      description: >-
+        Needs the privilege supplier/delete. Every manufacturer is checked and deleted on its own; those in use stay and
+        are listed in inUse. force also deletes manufacturers that are only assigned to product exports (forceable).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, inUse]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  inUse:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, forceable]
+                      properties: {id: {type: integer}, name: {type: string}, forceable: {type: boolean}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/manufacturers/{id}:
+    get:
+      tags: [manufacturers]
+      operationId: manufacturers.detail
+      summary: One manufacturer
+      description: >-
+        Needs the privilege supplier/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The manufacturer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Manufacturer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [manufacturers]
+      operationId: manufacturers.update
+      summary: Change a manufacturer
+      description: >-
+        Needs the privilege supplier/update. Only the fields sent are changed, in gpsr and attributes as well. Sets the time
+        of the change and renews the pages of its articles in the HTTP cache and its SEO URLs.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ManufacturerInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed manufacturer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Manufacturer'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [manufacturers]
+      operationId: manufacturers.delete
+      summary: Delete a manufacturer
+      description: >-
+        Needs the privilege supplier/delete. 409 with code in_use while articles, vouchers, product streams or customer streams use the
+        manufacturer. Translations and free text fields are deleted with it.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: 'also if product exports or manufacturer sliders of shopping worlds select it', schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/premiums:
+    get:
+      tags: [premiums]
+      operationId: premiums.list
+      summary: Premium articles as a list (list schema, see /v1/premiums/schema)
+      description: >-
+        Needs the privilege premium/read. Search (q) in name of the article, order number and export number. Entries whose
+        article no longer exists have orphaned true and no name.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of premium articles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Premium'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [premiums]
+      operationId: premiums.create
+      summary: Create a premium article
+      description: >-
+        Needs the privilege premium/create. Required: number, shopId and startPrice. The number of a variant is stored as
+        the number of the main variant, because shop and basket compare a premium with it. 422 with code taken if the
+        article is a premium of this shop already.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PremiumInput'}
+      responses:
+        '201':
+          description: The new premium article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PremiumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/premiums/schema:
+    get:
+      tags: [premiums]
+      operationId: premiums.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege premium/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/premiums/form-options:
+    get:
+      tags: [premiums]
+      operationId: premiums.form_options
+      summary: Shops with their currency
+      description: >-
+        Needs the privilege premium/read. The first entry (id 0, name null) stands for all shops; its currency is the one of
+        the default shop.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shops]
+                properties:
+                  shops:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, currency]
+                      properties:
+                        id: {type: integer}
+                        name: {type: [string, 'null']}
+                        currency: {type: [string, 'null'], description: ISO code}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/premiums/delete:
+    post:
+      tags: [premiums]
+      operationId: premiums.delete_many
+      summary: Delete several premium articles
+      description: >-
+        Needs the privilege premium/delete. Unknown ids are reported in notFound, not as an error.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result per id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/premiums/{id}:
+    get:
+      tags: [premiums]
+      operationId: premiums.detail
+      summary: One premium article
+      description: >-
+        Needs the privilege premium/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The premium article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PremiumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [premiums]
+      operationId: premiums.update
+      summary: Change a premium article
+      description: >-
+        Needs the privilege premium/update. Only the fields sent are changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PremiumInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed premium article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PremiumDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [premiums]
+      operationId: premiums.delete
+      summary: Delete a premium article
+      description: >-
+        Needs the privilege premium/delete. The article itself stays.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ManufacturerSummary:
+      type: object
+      required: [id, name, articles, link, hasLogo, logo, description, gpsrMissing, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        articles: {type: integer, description: 'number of articles, also inactive ones'}
+        link: {type: [string, 'null']}
+        hasLogo: {type: boolean}
+        logo:
+          type: [object, 'null']
+          description: null without a logo or if the media manager does not know the file
+          required: [type, path, previewPath]
+          properties: {type: {type: string}, path: {type: [string, 'null']}, previewPath: {type: [string, 'null']}}
+        description: {type: [string, 'null'], description: 'plain text, shortened'}
+        gpsrMissing: {type: array, items: {type: string, enum: [address, email, responsiblePerson]}, description: 'missing details for product safety (GPSR)'}
+        changed: {type: [string, 'null']}
+    Manufacturer:
+      type: object
+      required: [id, name, link, description, metaTitle, metaDescription, metaKeywords, logo, logoMedium, articles, gpsr, gpsrMissing, gpsrActive, attributes, shopPages, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        link: {type: [string, 'null']}
+        description: {type: [string, 'null'], description: HTML}
+        metaTitle: {type: [string, 'null']}
+        metaDescription: {type: [string, 'null']}
+        metaKeywords: {type: [string, 'null']}
+        logo: {type: [string, 'null'], description: 'stored path, e.g. media/image/logo.png'}
+        logoMedium: {type: [object, 'null'], additionalProperties: true, description: 'file of the media manager, fields as GET /v1/media; null if it is missing there'}
+        articles: {type: integer}
+        gpsr:
+          type: object
+          required: [tradeName, address, email, outsideEu, responsibleName, responsibleAddress, responsibleEmail]
+          properties:
+            tradeName: {type: [string, 'null']}
+            address: {type: [string, 'null']}
+            email: {type: [string, 'null']}
+            outsideEu: {type: boolean}
+            responsibleName: {type: [string, 'null']}
+            responsibleAddress: {type: [string, 'null']}
+            responsibleEmail: {type: [string, 'null']}
+        gpsrMissing: {type: array, items: {type: string, enum: [address, email, responsiblePerson]}, description: 'missing details for product safety (GPSR)'}
+        gpsrActive: {type: boolean, description: 'the shop shows the details'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (s_articles_supplier_attributes) without the details in gpsr'}
+        shopPages:
+          type: array
+          description: address of the page of the manufacturer in every active shop
+          items:
+            type: object
+            required: [shopId, shop, url, seo]
+            properties:
+              shopId: {type: integer}
+              shop: {type: string}
+              url: {type: string}
+              seo: {type: boolean, description: 'false: no SEO URL, the technical address is given'}
+        changed: {type: [string, 'null'], description: 'time of the last change; send it back when saving'}
+    ManufacturerInput:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        link: {type: [string, 'null'], maxLength: 100, description: 'address with https:// or http://'}
+        description: {type: [string, 'null'], description: 'HTML, stored as sent'}
+        metaTitle: {type: [string, 'null'], maxLength: 255}
+        metaDescription: {type: [string, 'null'], maxLength: 255}
+        metaKeywords: {type: [string, 'null'], maxLength: 5000}
+        logo: {type: [string, 'null'], maxLength: 255, description: 'path of an image of the media manager; null removes the logo'}
+        gpsr:
+          type: object
+          description: details for product safety (Art. 19 Regulation (EU) 2023/988)
+          properties:
+            tradeName: {type: [string, 'null'], maxLength: 255}
+            address: {type: [string, 'null'], maxLength: 2000}
+            email: {type: [string, 'null'], maxLength: 255, description: 'e-mail address or address with https:// or http://'}
+            outsideEu: {type: boolean}
+            responsibleName: {type: [string, 'null'], maxLength: 255}
+            responsibleAddress: {type: [string, 'null'], maxLength: 2000}
+            responsibleEmail: {type: [string, 'null'], maxLength: 255, description: 'e-mail address or address with https:// or http://'}
+        attributes: {type: object, additionalProperties: true}
+    Premium:
+      type: object
+      required: [id, number, exportNumber, articleId, name, active, shopId, shop, startPrice, currency, orphaned, duplicate]
+      properties:
+        id: {type: integer}
+        number: {type: string, description: 'order number of the article'}
+        exportNumber: {type: string, description: 'order number of the position in basket and order'}
+        articleId: {type: [integer, 'null']}
+        name: {type: [string, 'null']}
+        active: {type: [boolean, 'null'], description: 'inactive articles are offered as premium as well'}
+        shopId: {type: integer, description: '0: all shops'}
+        shop: {type: [string, 'null']}
+        startPrice: {type: number, description: 'minimum order value in currency'}
+        currency: {type: [string, 'null'], description: 'ISO code of the currency of the shop; for all shops that of the default shop'}
+        orphaned: {type: boolean, description: 'the article no longer exists; the shop leaves the entry out'}
+        duplicate: {type: boolean, description: 'another entry has the same number and shop'}
+    PremiumDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Premium'}
+        - type: object
+          required: [changed]
+          properties: {changed: {type: string, description: 'fingerprint; send it back when saving'}}
+    PremiumInput:
+      type: object
+      properties:
+        number: {type: string, minLength: 1, maxLength: 255}
+        exportNumber: {type: [string, 'null'], maxLength: 255, description: 'without a value the number of the article'}
+        shopId: {type: integer, minimum: 0}
+        startPrice: {type: number, minimum: 0, maximum: 9999999.99}

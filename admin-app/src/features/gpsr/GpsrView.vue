@@ -56,6 +56,12 @@ onMounted(async () => {
     <template #item.missing="{ item }">
       <v-chip v-for="key in missingKeys(article(item).missing)" :key="key" size="small" color="warning" variant="tonal" class="mr-1">{{ t(key) }}</v-chip>
     </template>
-    <template #item.manufacturer="{ item }">{{ article(item).manufacturer ?? t('gpsr.noManufacturer') }}</template>
+    <template #item.manufacturer="{ item }">
+      <router-link
+        v-if="article(item).manufacturerId !== null && article(item).manufacturer !== null && session.can('supplier', 'read')"
+        :to="{ name: 'manufacturer', params: { id: String(article(item).manufacturerId) } }"
+      >{{ article(item).manufacturer }}</router-link>
+      <template v-else>{{ article(item).manufacturer ?? t('gpsr.noManufacturer') }}</template>
+    </template>
   </ResourceList>
 </template>

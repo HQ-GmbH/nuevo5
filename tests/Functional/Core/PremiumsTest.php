@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace;
 use Enlight_Controller_Request_RequestHttp;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use sBasket;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Condition\ProductIdCondition;
@@ -29,6 +30,7 @@ use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Components\Random;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -50,6 +52,11 @@ class PremiumsTest extends TestCase
     private sBasket $basket;
 
     private Enlight_Components_Session_Namespace $session;
+
+    /**
+     * @var list<array{0: ReflectionProperty, 1: object, 2: mixed}> replaced services with their original
+     */
+    private array $contextServices = [];
 
     protected function setUp(): void
     {
@@ -76,6 +83,10 @@ class PremiumsTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->contextServices as [$property, $module, $service]) {
+            $property->setValue($module, $service);
+        }
+        $this->contextServices = [];
         $this->getContainer()->get('front')->setRequest(new Enlight_Controller_Request_RequestHttp());
         $this->session->offsetSet('sessionId', null);
 
@@ -95,6 +106,63 @@ class PremiumsTest extends TestCase
         static::assertNotEmpty($premiums[0]['sArticle']['articleName']);
         static::assertNotEmpty($premiums[0]['sArticle']['linkDetails']);
         static::assertNotEmpty($premiums[0]['sArticle']['image']);
+    }
+
+    /**
+     * The minimum order value of every premium is converted on its own, whatever its position in the list is.
+     */
+    public function testMinimumOrderValuesInAForeignCurrency(): void
+    {
+        $shopId = $this->getContainer()->get(ContextServiceInterface::class)->getShopContext()->getShop()->getId();
+        $simple = $this->getSimpleProduct();
+        $variant = $this->getVariantProduct();
+        $this->createPremium($simple['ordernumber'], 10.0);
+        $this->createPremium($simple['ordernumber'], 20.0, $shopId);
+        $this->createPremium($variant['ordernumber'], 30.0);
+        $this->useForeignCurrency();
+        $this->addProductToBasket($simple['ordernumber'], 45.0);
+
+        $premiums = $this->marketing->sGetPremiums();
+
+        static::assertSame(['20,00', '40,00', '60,00'], array_column($premiums, 'startprice'));
+        static::assertSame([1, 1, 0], array_column($premiums, 'available'));
+        static::assertSame('15,00', $premiums[2]['sDifference']);
+    }
+
+    /**
+     * The basket uses the same minimum order value as the list above it.
+     */
+    public function testBasketChecksTheConvertedMinimumOrderValueAndTheShop(): void
+    {
+        $product = $this->getSimpleProduct();
+        $variant = $this->getVariantProduct();
+        $this->createPremium($product['ordernumber'], 20.0);
+        $this->createPremium($variant['ordernumber'], 0.0, 987654);
+        $this->useForeignCurrency();
+        $request = $this->getContainer()->get('front')->Request();
+        static::assertInstanceOf(Enlight_Controller_Request_RequestHttp::class, $request);
+
+        // 30 is enough for the stored 20, but not for the 40 in the currency of the customer
+        $this->addProductToBasket($product['ordernumber'], 30.0);
+        $request->setQuery('sAddPremium', 'NUEVO5-PREMIUM-RESET');
+        static::assertFalse($this->basket->sInsertPremium());
+        $request->setQuery('sAddPremium', $product['ordernumber']);
+        static::assertFalse($this->basket->sInsertPremium());
+
+        // A premium of another shop is not shown and cannot be added either
+        $request->setQuery('sAddPremium', $variant['ordernumber']);
+        static::assertFalse($this->basket->sInsertPremium());
+
+        $this->addProductToBasket($product['ordernumber'], 10.0);
+        $this->addPremiumToBasket($product['ordernumber']);
+        $request->setQuery('sAddPremium', null);
+        static::assertTrue($this->basket->sInsertPremium());
+        static::assertSame(1, $this->countPremiumPositions());
+
+        // Below the value again: the next request removes the premium
+        $this->connection->executeStatement('DELETE FROM s_order_basket WHERE sessionID = ? AND price = 10', [$this->session->get('sessionId')]);
+        static::assertTrue($this->basket->sInsertPremium());
+        static::assertSame(0, $this->countPremiumPositions());
     }
 
     public function testPremiumWithInactiveProductIsShownAndCanBeAddedToTheBasket(): void
@@ -262,13 +330,59 @@ class PremiumsTest extends TestCase
         return ['id' => (int) $product['id'], 'ordernumber' => (string) $product['ordernumber']];
     }
 
-    private function createPremium(string $orderNumber): void
+    private function createPremium(string $orderNumber, float $startPrice = 0.0, int $shopId = 0): void
     {
         $this->connection->insert('s_addon_premiums', [
-            'startprice' => 0,
+            'startprice' => $startPrice,
             'ordernumber' => $orderNumber,
             'ordernumber_export' => $orderNumber,
-            'subshopID' => 0,
+            'subshopID' => $shopId,
+        ]);
+    }
+
+    /**
+     * A customer with another currency than the shop: 1 of the shop = 2 of the customer.
+     */
+    private function useForeignCurrency(): void
+    {
+        $context = $this->getContainer()->get(ContextServiceInterface::class);
+        $shopContext = $context->getShopContext();
+        $this->connection->executeStatement('UPDATE s_core_currencies SET factor = 1.5 WHERE id = (SELECT currency_id FROM s_core_shops WHERE id = ?)', [$shopContext->getShop()->getId()]);
+        $currency = clone $shopContext->getCurrency();
+        $currency->setFactor(3.0);
+        $foreign = new ShopContext(
+            $shopContext->getBaseUrl(),
+            $shopContext->getShop(),
+            $currency,
+            $shopContext->getCurrentCustomerGroup(),
+            $shopContext->getFallbackCustomerGroup(),
+            $shopContext->getTaxRules(),
+            $shopContext->getPriceGroups(),
+            $shopContext->getArea(),
+            $shopContext->getCountry(),
+            $shopContext->getState()
+        );
+        $service = static::createStub(ContextServiceInterface::class);
+        $service->method('getShopContext')->willReturn($foreign);
+        $service->method('getContext')->willReturn($foreign);
+        foreach ([sMarketing::class => $this->marketing, sBasket::class => $this->basket] as $class => $module) {
+            $property = new ReflectionProperty($class, 'contextService');
+            $this->contextServices[] = [$property, $module, $property->getValue($module)];
+            $property->setValue($module, $service);
+        }
+    }
+
+    private function addProductToBasket(string $orderNumber, float $price): void
+    {
+        $this->connection->insert('s_order_basket', [
+            'sessionID' => (string) $this->session->get('sessionId'),
+            'ordernumber' => $orderNumber,
+            'articleID' => 0,
+            'articlename' => 'test',
+            'price' => $price,
+            'netprice' => $price,
+            'quantity' => 1,
+            'modus' => 0,
         ]);
     }
 
@@ -283,6 +397,11 @@ class PremiumsTest extends TestCase
 
         $request->setQuery('sAddPremium', $orderNumber);
         static::assertGreaterThan(0, $this->basket->sInsertPremium());
+    }
+
+    private function countPremiumPositions(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_basket WHERE sessionID = ? AND modus = 1', [$this->session->get('sessionId')]);
     }
 
     private function countInShopCategory(int $productId): int
