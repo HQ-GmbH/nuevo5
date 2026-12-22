@@ -366,6 +366,7 @@ class ExportEngine
                 if ($export->sCustomergroup === false || $export->sCurrency === false) {
                     throw new ExportFailure(ExportFailure::SETTINGS);
                 }
+
                 return [$work($export)];
             });
             if ($result === null) {
