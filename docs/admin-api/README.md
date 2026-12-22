@@ -204,6 +204,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | Datensatzsuche, Übersetzungen, Verwendung | [`shared-records.md`](./shared-records.md) |
 | Medien | [`media.md`](./media.md) |
 | Kategorien | [`categories.md`](./categories.md) |
+| Eigenschaften | [`properties.md`](./properties.md) |
 | Shops | [`shops.md`](./shops.md) |
 
 <!-- Ende der Liste -->

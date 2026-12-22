@@ -10,5 +10,46 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Property\PropertyWriter" class="Nuevo5\AdminApi\Property\PropertyWriter">
+            <argument type="service" id="models"/>
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service_closure" id="shopware_elastic_search.backlog_processor"/>
+            <argument>%shopware.es.enabled%</argument>
+            <argument>%shopware.es.write_backlog%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PropertySetController" class="Nuevo5\AdminApi\Controller\PropertySetController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Property\PropertyWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PropertyGroupController" class="Nuevo5\AdminApi\Controller\PropertyGroupController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Property\PropertyWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\PropertyValueController" class="Nuevo5\AdminApi\Controller\PropertyValueController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Property\PropertyWriter"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="nuevo5.admin_api.stream_usage.property-group" class="Nuevo5\AdminApi\Usage\StreamConditionUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument>property-group</argument>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+    </services>
 </container>

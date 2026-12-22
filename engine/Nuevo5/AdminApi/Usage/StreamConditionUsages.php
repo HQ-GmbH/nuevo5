@@ -23,13 +23,14 @@ use Doctrine\DBAL\Connection;
 
 /**
  * Product streams that select articles by a record: the ids are in the stored conditions of the stream. A category
- * counts with all categories below it, because deleting a category deletes its subtree.
+ * counts with all categories below it, because deleting a category deletes its subtree, a property with its values.
  */
 final class StreamConditionUsages implements UsageProvider
 {
     private const CONDITIONS = [
         'manufacturer' => ['ManufacturerCondition', 'manufacturerIds'],
         'category' => ['CategoryCondition', 'categoryIds'],
+        'property-group' => ['PropertyCondition', 'valueIds'],
         'property-value' => ['PropertyCondition', 'valueIds'],
     ];
 
@@ -63,7 +64,8 @@ final class StreamConditionUsages implements UsageProvider
     }
 
     /**
-     * Records that are gone when the record is deleted: itself, and for a category the categories below it.
+     * Records that are gone when the record is deleted: itself, for a category the categories below it. The conditions
+     * name the values of a property, not the property.
      *
      * @param list<int> $ids
      *
@@ -71,6 +73,14 @@ final class StreamConditionUsages implements UsageProvider
      */
     private function records(array $ids): array
     {
+        if ($this->recordType === 'property-group') {
+            $values = [];
+            foreach ($ids !== [] ? $this->connection->fetchAllAssociative('SELECT id, optionID FROM s_filter_values WHERE optionID IN (?)', [$ids], [ArrayParameterType::INTEGER]) : [] as $row) {
+                $values[(int) $row['optionID']][] = (int) $row['id'];
+            }
+
+            return $values;
+        }
         $records = [];
         foreach ($ids as $id) {
             $records[$id] = [$id];
