@@ -289,7 +289,7 @@ class MediaApiTest extends TestCase
         $service = $this->getContainer()->get(MediaServiceInterface::class);
         $service->delete('media/image/thumbnail/n5-vorschau_33x44.png');
         // The file is missing: listed as failed, the run goes on
-        $this->connection->insert('s_media', ['albumID' => $album['id'], 'name' => 'n5-fehlt', 'description' => '', 'path' => 'media/image/n5-fehlt.png', 'type' => 'IMAGE', 'extension' => 'png', 'file_size' => 1, 'userID' => 1, 'created' => '2020-01-01']);
+        $this->connection->insert('s_media', ['albumID' => (int) $album['id'], 'name' => 'n5-fehlt', 'description' => '', 'path' => 'media/image/n5-fehlt.png', 'type' => 'IMAGE', 'extension' => 'png', 'file_size' => 1, 'userID' => 1, 'created' => '2020-01-01']);
 
         $id = (int) $this->requestJson(201, 'POST', '/v1/media/thumbnail-runs', ['albumId' => $album['id']])['id'];
         $this->work($id, 'done');
@@ -343,7 +343,7 @@ class MediaApiTest extends TestCase
             'option' => static fn (int $id): int|string => $db->executeStatement('UPDATE s_article_configurator_options SET media_id = ? WHERE id = ?', [$id, $first('s_article_configurator_options')]),
             'translation-text' => $translation('article', static fn (int $id, string $path): array => ['txtlangbeschreibung' => '<img src="' . $path . '">']),
             'translation-category' => $translation('category', static fn (int $id): array => ['imagePath' => (string) $id]),
-            'emotion' => static fn (int $id, string $path): int|string => $db->insert('s_emotion_element_value', ['emotionID' => 1, 'elementID' => 1, 'componentID' => 1, 'fieldID' => 1, 'value' => json_encode([['settings' => ['deep' => ['mediaId' => $id]]]])]),
+            'emotion' => static fn (int $id, string $path): int|string => $db->insert('s_emotion_element_value', ['emotionID' => 1, 'elementID' => 1, 'componentID' => 1, 'fieldID' => 1, 'value' => (string) json_encode([['settings' => ['deep' => ['mediaId' => $id]]]])]),
             'setting' => static fn (int $id, string $path): int|string => $db->insert('s_core_config_values', ['element_id' => 1, 'shop_id' => 987, 'value' => serialize(['logo' => $path])]),
         ];
     }
