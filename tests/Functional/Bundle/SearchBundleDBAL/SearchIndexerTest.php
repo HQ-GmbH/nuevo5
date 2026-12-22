@@ -72,7 +72,7 @@ class SearchIndexerTest extends TestCase
     public function testARowWithoutArticleAtTheEndLosesNoKeywords(): void
     {
         $connection = Shopware()->Models()->getConnection();
-        $connection->executeStatement(file_get_contents(__DIR__ . '/fixtures/data.sql'));
+        $connection->executeStatement((string) file_get_contents(__DIR__ . '/fixtures/data.sql'));
         $connection->executeStatement('DELETE FROM s_search_fields');
         $connection->executeStatement('DELETE FROM s_search_tables');
         $connection->insert('s_search_tables', ['id' => 1, '`table`' => 's_articles_attributes']);

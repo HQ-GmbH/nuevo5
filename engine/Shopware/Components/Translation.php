@@ -111,7 +111,7 @@ class Shopware_Components_Translation
             $data = $tmp;
         }
 
-        return serialize($this->removeUnstorableCharacters($data));
+        return serialize(self::removeUnstorableCharacters($data));
     }
 
     /**
@@ -731,15 +731,13 @@ class Shopware_Components_Translation
      * The table has the character set "utf8" of MySQL: a character above U+FFFF, e.g. an emoji, would cut off the
      * serialized row, so that none of its translations could be read any more. The admin API rejects such texts.
      */
-    private function removeUnstorableCharacters(array $data): array
+    private static function removeUnstorableCharacters(mixed $value): mixed
     {
-        array_walk_recursive($data, static function (&$value): void {
-            if (\is_string($value)) {
-                $value = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $value) ?? $value;
-            }
-        });
+        if (\is_array($value)) {
+            return array_map(self::removeUnstorableCharacters(...), $value);
+        }
 
-        return $data;
+        return \is_string($value) ? preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $value) ?? $value : $value;
     }
 
     private function addProductTranslation(int $productId, int $languageId, array $data): void
