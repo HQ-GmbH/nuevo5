@@ -59,6 +59,8 @@ tags:
     description: Export of the lists as CSV and XLSX
   - name: media
     description: Files of the media manager
+  - name: product-streams
+    description: Article selections by conditions or by hand; resource productstream
   - name: shared-records
     description: Record search, translations and usages for all modules; the privilege depends on the type in the path
   - name: shops
@@ -7586,6 +7588,303 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.list
+      summary: Product streams as a list (list schema, see /v1/product-streams/schema)
+      description: >-
+        Needs the privilege productstream/read. Search (q) in name and description.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of streams
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ProductStreamSummary'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [product-streams]
+      operationId: product_streams.create
+      summary: Create a product stream
+      description: >-
+        Needs the privilege productstream/create. Required: type, name, sortingId and, for the type condition, at least one
+        condition. Articles of the type selection are added with POST /v1/product-streams/{id}/products.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/ProductStreamInput'}, {type: object, required: [type, name, sortingId], properties: {type: {type: string, enum: [condition, selection]}}}]}
+      responses:
+        '201':
+          description: The new stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/schema:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.schema
+      summary: Columns of the stream list for sorting, filtering and search
+      description: >-
+        Needs the privilege productstream/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/form-options:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.form_options
+      summary: Conditions, sortings and choices of the forms
+      description: >-
+        Needs the privilege productstream/read. Sortings without those ordered by hand, which belong to a category.
+        Currencies and customer groups are for the preview.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStreamFormOptions'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/preview:
+    post:
+      tags: [product-streams]
+      operationId: product_streams.preview
+      summary: Articles that match conditions
+      description: >-
+        Needs the privilege productstream/read. Searches as a shop does: articles below the category of the shop, prices of
+        the customer group (EK if missing) in the currency (that of the shop if missing). Nothing is saved. With streamId
+        the conditions of this stream the API does not know apply as well, and its stored sorting if sortingId is missing.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductStreamPreviewInput'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStreamPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.detail
+      summary: A product stream
+      description: >-
+        Needs the privilege productstream/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [product-streams]
+      operationId: product_streams.update
+      summary: Change a product stream
+      description: >-
+        Needs the privilege productstream/update. Fields left out keep their value; conditions replaces all conditions the
+        API understands, unsupportedConditions names the others to keep (all if missing). The type cannot be changed.
+        409 with code "changed" if somebody else saved in the meantime, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {allOf: [{$ref: '#/components/schemas/ProductStreamInput'}, {type: object, required: [changed], properties: {changed: {type: [string, 'null'], description: value of the last read}, force: {type: boolean, description: save although the stream was changed in the meantime}}}]}
+      responses:
+        '200':
+          description: The changed stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [product-streams]
+      operationId: product_streams.delete
+      summary: Delete a product stream
+      description: >-
+        Needs the privilege productstream/delete. 409 with code "in_use" and the usages if categories, shopping worlds or
+        articles use it. force=1 removes the assignments to articles; categories and shopping worlds always prevent it.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/duplicate:
+    post:
+      tags: [product-streams]
+      operationId: product_streams.duplicate
+      summary: Copy a product stream under a new name
+      description: >-
+        Needs the privilege productstream/create. Copies conditions, sorting, free text fields and the articles chosen by
+        hand, not the translations of name and description nor the assignments to categories.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 255}}}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductStream'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products/schema:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.products.schema
+      summary: Columns of the article list of a stream
+      description: >-
+        Needs the privilege productstream/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products:
+    get:
+      tags: [product-streams]
+      operationId: product_streams.products
+      summary: Articles chosen by hand
+      description: >-
+        Needs the privilege productstream/read. Search (q) in order number, name and manufacturer. Empty for the type condition.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of articles
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/ProductStreamArticle'}}, meta: {$ref: '#/components/schemas/ListMeta'}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [product-streams]
+      operationId: product_streams.products.add
+      summary: Add articles to a stream
+      description: >-
+        Needs the privilege productstream/update. Articles the stream already has are no error. 409 with code
+        "not_selection" for the type condition.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [articleIds], properties: {articleIds: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}}}
+      responses:
+        '200':
+          description: Number of articles that are new in the stream
+          content:
+            application/json:
+              schema: {type: object, required: [added], properties: {added: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/product-streams/{id}/products/{articleId}:
+    delete:
+      tags: [product-streams]
+      operationId: product_streams.products.remove
+      summary: Remove an article from a stream
+      description: >-
+        Needs the privilege productstream/update. 409 with code "not_selection" for the type condition. The article itself stays.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: articleId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Removed}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/entities:
     get:
       tags: [shared-records]
@@ -10016,6 +10315,129 @@ components:
             name: {type: string}
             directory: {type: string, description: 'relative to the shop, e.g. custom/plugins/<Name>'}
             activatedAt: {type: [string, 'null'], format: date-time}
+    ProductStreamSummary:
+      type: object
+      required: [id, name, description, type, sorting, productCount, categoryCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [condition, selection], description: 'condition: articles found by conditions; selection: articles chosen by hand'}
+        sorting: {type: [string, 'null'], description: 'name of the sorting; null: the stream has an old sorting of its own'}
+        productCount: {type: [integer, 'null'], description: 'only for the type selection'}
+        categoryCount: {type: integer, description: 'categories that show the stream'}
+    ProductStream:
+      type: object
+      required: [id, changed, name, description, type, sortingId, conditions, unsupportedConditions, attributes]
+      properties:
+        id: {type: integer}
+        changed: {type: string, description: 'state of the stream, to be sent back with PUT'}
+        name: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [condition, selection]}
+        sortingId: {type: [integer, 'null'], description: 'null: the stream has an old sorting of its own, which stays until a sorting is chosen'}
+        conditions: {type: array, items: {$ref: '#/components/schemas/ProductCondition'}}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'stored conditions the API does not know (e.g. of plugins): class name, sometimes with a suffix'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (s_product_streams_attributes)'}
+    ProductStreamInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'without HTML (code html)'}
+        description: {type: string, maxLength: 20000}
+        sortingId: {type: integer, description: 'one of the sortings of GET /v1/product-streams/form-options'}
+        conditions: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/ProductCondition'}}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'which conditions of the detail to keep'}
+        attributes: {type: object, additionalProperties: true}
+    ProductCondition:
+      type: object
+      required: [type]
+      description: >-
+        One condition: type plus the parameters listed for it in GET /v1/product-streams/form-options, e.g. {"type":
+        "price", "minPrice": 10, "maxPrice": null} or {"type": "productAttribute", "field": "attr1", "operator":
+        "CONTAINS", "value": "x"}. An article must match all conditions. Each type once; property once per groupId,
+        productAttribute once per field.
+      properties:
+        type: {type: string}
+      additionalProperties: true
+    ProductConditionOptions:
+      type: object
+      description: What an editor of article conditions needs, also for other modules
+      required: [types, attributeFields]
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            required: [type, parameters, repeatedBy]
+            properties:
+              type: {type: string}
+              parameters: {type: object, additionalProperties: {type: string, enum: [amount, size, ids, group, days, count, average, text, direction, field, attributeOperator, attributeValue]}}
+              repeatedBy: {type: [string, 'null'], description: 'the type is possible several times, once per value of this parameter'}
+        attributeFields:
+          type: array
+          description: free text fields of articles for the type productAttribute
+          items:
+            type: object
+            required: [name, label, help, input]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              help: {type: [string, 'null']}
+              input: {type: string, enum: [text, number, date, datetime, boolean, select, entity]}
+              options: {type: array, description: 'only for select', items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}}
+              entity: {$ref: '#/components/schemas/EntitySelection'}
+              multiple: {type: boolean, description: 'only for entity; true: the field holds a list such as "|17|21|"'}
+    ProductStreamFormOptions:
+      type: object
+      required: [conditions, sortings, currencies, customerGroups, attributes]
+      properties:
+        conditions: {$ref: '#/components/schemas/ProductConditionOptions'}
+        sortings: {type: array, items: {type: object, required: [id, name, active], properties: {id: {type: integer}, name: {type: string}, active: {type: boolean}}}}
+        currencies: {type: array, items: {type: object, required: [id, name, code, standard], properties: {id: {type: integer}, name: {type: string}, code: {type: string}, standard: {type: boolean}}}}
+        customerGroups: {type: array, items: {type: object, required: [key, name], properties: {key: {type: string}, name: {type: string}}}}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields of the stream, as GET /v1/attributes/{table}'}
+    ProductStreamPreviewInput:
+      type: object
+      required: [conditions, shopId]
+      properties:
+        conditions: {type: array, items: {$ref: '#/components/schemas/ProductCondition'}}
+        streamId: {type: [integer, 'null']}
+        unsupportedConditions: {type: array, items: {type: string}, description: 'only with streamId: which of its unknown conditions apply, all if missing'}
+        sortingId: {type: [integer, 'null']}
+        shopId: {type: integer, description: 'active shop'}
+        currencyId: {type: [integer, 'null']}
+        customerGroupKey: {type: [string, 'null']}
+        page: {type: integer, minimum: 1}
+        limit: {type: integer, minimum: 1, maximum: 100}
+    ProductStreamPreview:
+      type: object
+      required: [items, total, currency, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, number, name, stock, price]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              stock: {type: integer}
+              price: {type: [number, 'null'], description: 'cheapest price of the article'}
+        total: {type: integer}
+        currency: {type: string, description: 'ISO code of the prices'}
+        page: {type: integer}
+        limit: {type: integer}
+    ProductStreamArticle:
+      type: object
+      required: [id, number, name, manufacturer, active, stock]
+      properties:
+        id: {type: integer}
+        number: {type: string}
+        name: {type: string}
+        manufacturer: {type: string}
+        active: {type: boolean}
+        stock: {type: integer, description: 'of the main variant'}
     EntityItem:
       type: object
       required: [id, value, label, description, active, image]

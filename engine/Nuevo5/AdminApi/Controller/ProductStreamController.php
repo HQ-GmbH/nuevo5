@@ -359,6 +359,7 @@ final class ProductStreamController
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
     #[AdminRoute(path: '/product-streams/{id}/products', methods: ['GET'], name: 'product_streams.products', acl: 'productstream:read', requirements: self::ID, query: ['after', 'filter', 'limit', 'page', 'q', 'sort'])]
+    #[ListExport('product-stream-artikel', personalData: false)]
     public function products(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
