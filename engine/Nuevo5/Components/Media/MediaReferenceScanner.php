@@ -52,7 +52,7 @@ class MediaReferenceScanner
      */
     private const EXCLUDED = '/^(?:s_media|s_media_album|s_media_album_settings|s_media_used|s_core_sessions|s_core_sessions_backend|s_core_log|s_schema_version|s_statistics_\w+|s_nuevo5_media_\w+|s_nuevo5_background_worker)$/D';
 
-    private const TEXT_TYPES = ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'tinyblob', 'blob', 'mediumblob', 'longblob'];
+    private const TEXT_TYPES = ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'varbinary'];
 
     private const INTEGER_TYPES = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'];
 
@@ -214,7 +214,8 @@ class MediaReferenceScanner
         $conditions = [];
         foreach ($structure['texts'] as $column) {
             $name = $this->connection->quoteSingleIdentifier($column);
-            $conditions[] = $name . " LIKE '%media%'";
+            // Both ways of writing: JSON and binary columns compare case-sensitive ("backgroundMediaId")
+            $conditions[] = $name . " LIKE '%media%' OR " . $name . " LIKE '%Media%'";
         }
         if ($table === 's_core_translations') {
             foreach ($this->translationKeys() as $key) {

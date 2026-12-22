@@ -44,8 +44,8 @@ class MediaReferenceScannerTest extends TestCase
     {
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->connection->executeStatement('DROP TABLE IF EXISTS ' . self::TABLE);
-        $this->connection->executeStatement('CREATE TABLE ' . self::TABLE . ' (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, picture INT NULL, gallery VARCHAR(255) NULL, year INT NULL, content TEXT NULL)');
-        $this->connection->insert(self::TABLE, ['id' => 5, 'picture' => 815, 'gallery' => '|816|817|', 'year' => 2020, 'content' => '<img src="media/image/towel.jpg">']);
+        $this->connection->executeStatement('CREATE TABLE ' . self::TABLE . ' (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, picture INT NULL, gallery VARCHAR(255) NULL, year INT NULL, content TEXT NULL, settings LONGBLOB NULL)');
+        $this->connection->insert(self::TABLE, ['id' => 5, 'picture' => 815, 'gallery' => '|816|817|', 'year' => 2020, 'content' => '<img src="media/image/towel.jpg">', 'settings' => '{"backgroundMediaId":818}']);
     }
 
     protected function tearDown(): void
@@ -69,7 +69,7 @@ class MediaReferenceScannerTest extends TestCase
         $types->method('getTypes')->willReturn(['n5scan' => $type]);
 
         $found = (new MediaReferenceScanner($this->connection, $types))->scan(self::TABLE, []);
-        static::assertEqualsCanonicalizing([815, 816, 817], $found['ids'], 'not the year');
+        static::assertEqualsCanonicalizing([815, 816, 817, 818], $found['ids'], 'not the year');
         static::assertContains('towel', $found['stems']);
         static::assertNull($found['next']);
     }
@@ -83,6 +83,6 @@ class MediaReferenceScannerTest extends TestCase
 
         static::assertContains(self::TABLE, $scanner->tables());
         static::assertNotContains('s_media', $scanner->tables());
-        static::assertEqualsCanonicalizing([815, 816, 817, 2020], $scanner->scan(self::TABLE, [])['ids']);
+        static::assertEqualsCanonicalizing([815, 816, 817, 818, 2020], $scanner->scan(self::TABLE, [])['ids']);
     }
 }

@@ -6,7 +6,7 @@
 // Clean-up of unused media and emptying of the trash. Both are runs in the background with three steps: search the whole
 // database, show what would be affected, and move or delete only what the user confirmed.
 import { mdiBroom, mdiPlay, mdiUndo } from '@mdi/js';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { ListPage } from '../../api/types/common';
@@ -155,6 +155,8 @@ watch(search, () => {
     void loadItems();
   }, 300);
 });
+
+onBeforeUnmount(() => clearTimeout(timer));
 
 const start = (): Promise<void> => guarded(async () => {
   try {
