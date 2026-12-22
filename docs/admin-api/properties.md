@@ -17,7 +17,7 @@ Gemeinsam für alle drei:
 - `PUT` verlangt `changed` aus der letzten Antwort (`409` mit `changed`, wenn inzwischen jemand anderes gespeichert hat; `"force": true` überschreibt). Fehlende Felder behalten ihren Wert.
 - `DELETE` ohne `force=1` antwortet mit `409` und `code: in_use`, wenn der Datensatz verwendet wird, und nennt die Verwendungen. Mit `force=1` wird gelöscht, außer ein Product Stream filtert nach dem Wert (`forceable: false`).
 - Gelöscht werden auch Freitextfelder und Übersetzungen.
-- Nach dem Speichern wird der HTTP-Cache erneuert, wenn Artikel betroffen sind. Bei eingeschaltetem Elasticsearch kommen die Artikel in den Backlog.
+- Nach dem Speichern wird der HTTP-Cache erneuert, wenn Artikel betroffen sind. Bei eingeschaltetem Elasticsearch kommen die Eigenschaft und die betroffenen Artikel in den Backlog, bei einem Wert nur die Artikel mit diesem Wert.
 
 ## `GET /v1/property-sets` – Sets
 
@@ -71,7 +71,7 @@ Angemeldet, Recht `property` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`.
 
 ## `GET /v1/property-values` – Werte
 
-Angemeldet, Recht `property` / `read`. Alle Werte, die einer Eigenschaft mit `filter[groupId]=4`. Suche (`q`) im Wert, Standard-Sortierung `group,position`. Je Wert `id`, `groupId`, `group` (Name der Eigenschaft), `value`, `position`, `articleCount`, `mediaId`, `mediaName`, `mediaPath` und `previewPath` (`null` ohne Bild).
+Angemeldet, Recht `property` / `read`. Alle Werte, die einer Eigenschaft mit `filter[groupId]=4`. Suche (`q`) im Wert, Standard-Sortierung `group,position`. Je Wert `id`, `groupId`, `group` (Name der Eigenschaft), `value`, `position` (gespeicherte Zahl), `place` (Platz in der Reihenfolge der Eigenschaft ab 1, auch bei gleichen oder lückenhaften Positionen), `articleCount`, `mediaId`, `mediaName`, `mediaPath` und `previewPath` (`null` ohne Bild).
 
 ## `GET /v1/property-values/schema` – Spalten der Werte-Liste
 

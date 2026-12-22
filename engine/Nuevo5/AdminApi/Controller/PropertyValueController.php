@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Closure;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
@@ -38,6 +39,7 @@ use Nuevo5\AdminApi\Property\PropertyInput;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Media\Media;
 use Shopware\Models\Property\Option;
@@ -140,7 +142,7 @@ final class PropertyValueController
 
             return $this->save($models, $stored, ChangeGuard::check($this->changed($stored, $context), $body, 'The value was changed in the meantime.'), $context);
         });
-        $this->writer->refreshArticles($this->writer->articlesOfValue($id));
+        $this->writer->refreshAll($this->writer->articlesOfValue($id) !== []);
 
         return $this->load($id, $context);
     }
@@ -164,11 +166,11 @@ final class PropertyValueController
             }
             $this->writer->deleteTranslations(['propertyvalue', self::ATTRIBUTE_TABLE], [$id]);
             $this->writer->indexArticles($articles);
-            $this->writer->indexGroup($stored['groupId']);
+            $this->writer->indexValue($id, $stored['groupId'], ORMBacklogSubscriber::EVENT_PROPERTY_OPTION_DELETED);
 
             return $articles;
         });
-        $this->writer->refreshArticles($articles);
+        $this->writer->refreshAll($articles !== []);
 
         return ResponseFactory::noContent();
     }
@@ -220,7 +222,7 @@ final class PropertyValueController
         if ($stored === null) {
             $value = new Value($group, $input['value']);
             // New values go to the end
-            $value->setPosition((int) $this->connection->fetchOne('SELECT COALESCE(MAX(position) + 1, 0) FROM s_filter_values WHERE optionID = ?', [$groupId]));
+            $value->setPosition((int) $this->connection->fetchOne('SELECT LEAST(COALESCE(MAX(position) + 1, 0), ' . PropertyInput::MAX_POSITION . ') FROM s_filter_values WHERE optionID = ?', [$groupId]));
         } else {
             $value = $models->find(Value::class, $stored['id']) ?? throw ProblemException::notFound('Unknown value.');
             $value->setValue($input['value']);
@@ -234,7 +236,7 @@ final class PropertyValueController
         if ($stored === null || $attributes['values'] !== []) {
             $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $attributes['values']);
         }
-        $this->writer->indexGroup($groupId);
+        $this->writer->indexValue($id, $groupId, $stored === null ? ORMBacklogSubscriber::EVENT_PROPERTY_OPTION_INSERTED : ORMBacklogSubscriber::EVENT_PROPERTY_OPTION_UPDATED);
 
         return $id;
     }
@@ -261,7 +263,7 @@ final class PropertyValueController
     }
 
     /**
-     * Rows of the API; "mediaName", "mediaPath" and "previewPath" are null without an image or if it no longer exists.
+     * Rows of the API; "place" is the place in the order of the property, counted from 1; "mediaName", "mediaPath" and "previewPath" are null without an image or if it no longer exists.
      *
      * @param list<array<string, mixed>> $rows
      *
@@ -271,18 +273,44 @@ final class PropertyValueController
     {
         $records = array_map(self::record(...), $rows);
         $media = $this->media->byIds(array_values(array_unique(array_filter(array_column($records, 'mediaId')))));
+        $places = $this->places(array_values(array_unique(array_column($records, 'groupId'))));
 
-        return array_map(static function (array $record, array $row) use ($media): array {
+        return array_map(static function (array $record, array $row) use ($media, $places): array {
             $medium = $record['mediaId'] !== null ? ($media[$record['mediaId']] ?? null) : null;
 
             return $record + [
                 'group' => (string) $row['group_name'],
+                'place' => $places[$record['id']] ?? 1,
                 'articleCount' => (int) $row['article_count'],
                 'mediaName' => $medium['name'] ?? null,
                 'mediaPath' => $medium['path'] ?? null,
                 'previewPath' => $medium['previewPath'] ?? null,
             ];
         }, $records, $rows);
+    }
+
+    /**
+     * Places of all values of the properties. Not the stored position: the Ext JS module creates every value at 0, and
+     * deleted values leave gaps.
+     *
+     * @param list<int> $groupIds
+     *
+     * @return array<int, int> value id => place, counted from 1
+     */
+    private function places(array $groupIds): array
+    {
+        $places = [];
+        $counts = [];
+        $rows = $groupIds !== [] ? $this->connection->executeQuery(
+            'SELECT id, optionID FROM s_filter_values WHERE optionID IN (?) ORDER BY optionID, position, id',
+            [$groupIds],
+            [ArrayParameterType::INTEGER]
+        )->iterateNumeric() : [];
+        foreach ($rows as [$id, $groupId]) {
+            $places[(int) $id] = $counts[(int) $groupId] = ($counts[(int) $groupId] ?? 0) + 1;
+        }
+
+        return $places;
     }
 
     /**

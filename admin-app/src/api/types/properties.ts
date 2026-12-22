@@ -65,6 +65,8 @@ export interface PropertyValueRow {
   group: string;
   value: string;
   position: number;
+  /** Place in the order of the property, counted from 1 */
+  place: number;
   articleCount: number;
   mediaId: number | null;
   mediaName: string | null;

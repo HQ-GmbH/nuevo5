@@ -89,7 +89,10 @@ final class CoreTranslationTypes implements TranslationTypeProvider
         yield $this->type('property-value', 'propertyvalue', false, ['property', 'read', 'update'], 's_filter_values', 'value', [
             [new TranslationField('value', 'optionValue', maxLength: 255), 'value'],
         ], 's_filter_values_attributes', saved: function (int $id): void {
-            $this->refresh->articles($this->ids('SELECT articleID FROM s_filter_articles WHERE valueID = ? LIMIT ' . (ContentRefresh::MAX_SINGLE + 1), $id));
+            // The filters of a listing also name the values of articles on its other pages
+            if ($this->ids('SELECT articleID FROM s_filter_articles WHERE valueID = ? LIMIT 1', $id) !== []) {
+                $this->refresh->everything();
+            }
         });
 
         yield $this->type('blog-article', 'blog', false, ['blog', 'read', 'update'], 's_blog', 'title', [

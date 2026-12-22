@@ -10550,12 +10550,13 @@ components:
         force: {type: boolean, default: false, description: overwrite a change made in the meantime}
     PropertyValueRow:
       type: object
-      required: [id, groupId, value, position, mediaId, group, articleCount, mediaName, mediaPath, previewPath]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
         value: {type: string}
-        position: {type: integer}
+        position: {type: integer, description: stored number for sorting}
+        place: {type: integer, minimum: 1, description: 'place in the order of the property, counted from 1'}
         mediaId: {type: [integer, 'null'], description: image of the value}
         group: {type: string, description: name of the property}
         articleCount: {type: integer}
@@ -10564,12 +10565,13 @@ components:
         previewPath: {type: [string, 'null'], description: path of the small preview below the installation}
     PropertyValue:
       type: object
-      required: [id, groupId, value, position, mediaId, group, articleCount, mediaName, mediaPath, previewPath, attributes, changed]
+      required: [id, groupId, value, position, place, mediaId, group, articleCount, mediaName, mediaPath, previewPath, attributes, changed]
       properties:
         id: {type: integer}
         groupId: {type: integer, description: property}
         value: {type: string}
-        position: {type: integer}
+        position: {type: integer, description: stored number for sorting}
+        place: {type: integer, minimum: 1, description: 'place in the order of the property, counted from 1'}
         mediaId: {type: [integer, 'null'], description: image of the value}
         group: {type: string, description: name of the property}
         articleCount: {type: integer}

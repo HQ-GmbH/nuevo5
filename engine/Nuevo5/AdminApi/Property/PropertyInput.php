@@ -38,7 +38,10 @@ final class PropertyInput
 
     public const SORT_MODES = [ArticlePropertyInput::SORT_ALPHANUMERIC, ArticlePropertyInput::SORT_NUMERIC, ArticlePropertyInput::SORT_POSITION];
 
-    private const MAX_POSITION = 2147483647;
+    /**
+     * Largest number of the column
+     */
+    public const MAX_POSITION = 2147483647;
 
     /**
      * "groupIds" is null if it was left out: then the assignments stay as they are.

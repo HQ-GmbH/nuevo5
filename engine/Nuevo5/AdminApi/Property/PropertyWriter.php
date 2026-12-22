@@ -127,10 +127,23 @@ final class PropertyWriter
 
     /**
      * Marks a property for the search index, with all articles that have one of its values. Call it in the transaction.
+     *
+     * @param ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_* $event
      */
-    public function indexGroup(int $groupId, bool $deleted = false): void
+    public function indexGroup(int $groupId, string $event = ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_UPDATED): void
     {
-        $this->index([new Backlog($deleted ? ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_DELETED : ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_UPDATED, ['id' => $groupId])]);
+        $this->index([new Backlog($event, ['id' => $groupId])]);
+    }
+
+    /**
+     * Marks a value for the search index with the events of the ORM subscriber: its property and only the articles that
+     * have this value, not all articles of the property. Call it in the transaction.
+     *
+     * @param ORMBacklogSubscriber::EVENT_PROPERTY_OPTION_* $event
+     */
+    public function indexValue(int $valueId, int $groupId, string $event): void
+    {
+        $this->index([new Backlog($event, ['id' => $valueId, 'groupId' => $groupId])]);
     }
 
     /**
@@ -147,24 +160,15 @@ final class PropertyWriter
     }
 
     /**
-     * Renews the pages of the shop after the commit: the filters of a listing can name a set or property of any
-     * article, so the whole HTTP cache is cleared as soon as one article uses it.
+     * Renews the pages of the shop after the commit: the filters of a listing name the properties and values of all its
+     * articles, also of those on other pages of the listing, so the whole HTTP cache is cleared as soon as one article
+     * uses the record.
      */
     public function refreshAll(bool $used): void
     {
         if ($used) {
             $this->refresh->everything();
         }
-    }
-
-    /**
-     * Renews the pages of single articles after the commit.
-     *
-     * @param list<int> $articleIds
-     */
-    public function refreshArticles(array $articleIds): void
-    {
-        $this->refresh->articles($articleIds);
     }
 
     /**

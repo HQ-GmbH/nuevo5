@@ -6,7 +6,7 @@ import { renderToString } from 'vue/server-renderer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PropertySetGroup } from '../src/api/types/properties';
 import texts from '../src/features/properties/i18n';
-import { SORT_ALPHANUMERIC, SORT_NUMERIC, SORT_POSITION, sortModeKey, sortValues, valuesFromText, wholeNumber } from '../src/features/properties/properties';
+import { SORT_ALPHANUMERIC, SORT_NUMERIC, SORT_POSITION, sortAlphabetically, sortModeKey, sortValues, valuesFromText, wholeNumber } from '../src/features/properties/properties';
 import ShopPreview from '../src/features/properties/ShopPreview.vue';
 import { i18n } from '../src/i18n';
 
@@ -18,6 +18,11 @@ describe('sortValues', () => {
     expect(order(SORT_ALPHANUMERIC, 'rot', 'Blau', '10 cm', '9 cm')).toEqual(['9 cm', '10 cm', 'Blau', 'rot']);
     expect(order(SORT_NUMERIC, '10', '1,25', '0,5', 'x')).toEqual(['x', '0,5', '1,25', '10']);
     expect(order(SORT_POSITION, 'S', 'M', 'L')).toEqual(['L', 'M', 'S']);
+  });
+
+  it('puts umlauts where strnatcasecmp() of the shop puts them', () => {
+    expect(order(SORT_ALPHANUMERIC, 'Ähre', 'Zebra', 'grün', 'Grau', 'a 10', 'A9', 'a')).toEqual(['a', 'A9', 'a 10', 'Grau', 'grün', 'Zebra', 'Ähre']);
+    expect(sortAlphabetically(values('Zebra', 'Ähre', '10', '9')).map((item) => item.value)).toEqual(['9', '10', 'Ähre', 'Zebra']);
   });
 
   it('keeps equal values and the given list', () => {

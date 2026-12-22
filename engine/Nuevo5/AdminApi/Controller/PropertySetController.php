@@ -219,7 +219,7 @@ final class PropertySetController
             throw ProblemException::notFound('Unknown property set.');
         }
         $set->setName($input['name']);
-        $set->setPosition($input['position'] ?? (int) $this->connection->fetchOne('SELECT COALESCE(MAX(position) + 1, 0) FROM s_filter'));
+        $set->setPosition($input['position'] ?? (int) $this->connection->fetchOne('SELECT LEAST(COALESCE(MAX(position) + 1, 0), ' . PropertyInput::MAX_POSITION . ') FROM s_filter'));
         $set->setComparable($input['comparable']);
         $set->setSortMode($input['sortMode']);
         $models->persist($set);

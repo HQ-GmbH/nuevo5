@@ -29,7 +29,7 @@ const canDelete = computed(() => session.can('property', 'delete'));
 
 const query = computed(() => ({ 'filter[groupId]': String(props.groupId) }));
 const columns = computed(() => [
-  { key: 'position', title: t('properties.values.position'), format: 'number' as const },
+  { key: 'position', title: t('properties.values.position'), format: 'number' as const, exportColumns: [{ key: 'place', title: t('properties.values.position') }] },
   { key: 'media', title: t('properties.values.image'), exportColumns: [{ key: 'mediaName', title: t('properties.values.image') }] },
   { key: 'value', title: t('properties.values.value') },
   { key: 'articleCount', title: t('properties.articles'), format: 'number' as const },
@@ -91,7 +91,7 @@ async function submit(): Promise<void> {
         <template #toolbar-end>
           <v-btn v-if="canUpdate" variant="text" size="small" :prepend-icon="mdiSort" @click="orderOpen = true">{{ t('properties.order.open') }}</v-btn>
         </template>
-        <template #[`item.position`]="{ item }">{{ row(item).position + 1 }}</template>
+        <template #[`item.position`]="{ item }">{{ row(item).place }}</template>
         <template #[`item.media`]="{ item }">
           <MediaPreview v-if="row(item).mediaId !== null" :medium="{ type: 'IMAGE', path: row(item).mediaPath, previewPath: row(item).previewPath }" :size="36" />
         </template>

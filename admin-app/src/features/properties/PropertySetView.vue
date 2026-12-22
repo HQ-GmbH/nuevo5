@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Property set: name, order of the values in the shop, assigned properties with their order, preview, free text fields.
 import { mdiClose, mdiDeleteOutline, mdiPlus } from '@mdi/js';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import type { EntityItem, ListPage } from '../../api/types/common';
@@ -78,8 +78,15 @@ const { remove: removeSet, busy: deleting, error: deleteError } = useDelete({
 const positionError = ref<string | null>(null);
 async function submit(force = false): Promise<void> {
   positionError.value = position.value.trim() !== '' && wholeNumber(position.value, 0, 2147483647) === null ? t('properties.position.invalid') : null;
-  if (positionError.value === null) {
-    await save(force);
+  if (positionError.value !== null) {
+    return;
+  }
+  const sent = groups.value;
+  groupError.value = null;
+  if (!(await save(force))) {
+    // errors of single properties, e.g. "groupIds.1", have no field of their own
+    const missing = sent.filter((_group, index) => fieldErrors(`groupIds.${index}`).length > 0).map((group) => group.name);
+    groupError.value = missing.length > 0 ? t('properties.sets.missing', { names: missing.join(', ') }) : null;
   }
 }
 
@@ -128,8 +135,10 @@ async function picked(items: EntityItem[]): Promise<void> {
   const item = items[0];
   if (item !== undefined) {
     await add(item.id);
-    // starts the search field again, empty
+    // starts the search field again, empty; the focus was in the old one
     picker.value += 1;
+    await nextTick();
+    list.value?.querySelector<HTMLElement>('.add__field input')?.focus();
   }
 }
 

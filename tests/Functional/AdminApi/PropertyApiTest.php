@@ -19,8 +19,24 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use Enlight_Event_EventManager;
+use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Cache\SeoUrls;
+use Nuevo5\AdminApi\Controller\PropertyGroupController;
+use Nuevo5\AdminApi\Controller\PropertyValueController;
+use Nuevo5\AdminApi\Form\AttributeForm;
+use Nuevo5\AdminApi\Form\RecordFieldChecker;
+use Nuevo5\AdminApi\Media\MediaLibrary;
+use Nuevo5\AdminApi\Property\PropertyWriter;
+use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
+use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
+use Shopware\Components\CacheManager;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Property sets, properties and values through the Admin API (docs/admin-api/properties.md).
@@ -192,6 +208,88 @@ class PropertyApiTest extends TestCase
         $this->requestJson(404, 'GET', '/v1/property-groups/99999999/values/order');
     }
 
+    public function testPlacesOfTheValues(): void
+    {
+        $group = $this->insertGroup('Größe');
+        $other = $this->insertGroup('Farbe');
+        $this->insertValue($other, 'rot', 0);
+        // Same positions as from the Ext JS module, then a gap as after deleting
+        $ids = [$this->insertValue($group, 'S', 0), $this->insertValue($group, 'M', 0), $this->insertValue($group, 'L', 7)];
+        $this->signIn();
+        $list = $this->requestJson(200, 'GET', '/v1/property-values?filter[groupId]=' . $group);
+        static::assertSame([1, 2, 3], array_column($list['data'], 'place'));
+        // The place belongs to the property, not to the page or the hits
+        $list = $this->requestJson(200, 'GET', '/v1/property-values?filter[groupId]=' . $group . '&sort=-position&limit=1');
+        static::assertSame([[$ids[2], 3]], array_map(static fn (array $row): array => [$row['id'], $row['place']], $list['data']));
+        static::assertSame(2, $this->requestJson(200, 'GET', '/v1/property-values/' . $ids[1])['place']);
+    }
+
+    public function testNewRecordsAfterTheLargestPosition(): void
+    {
+        $this->signIn();
+        $first = $this->requestJson(201, 'POST', '/v1/property-sets', ['name' => $this->marker, 'position' => 2147483647]);
+        static::assertSame(2147483647, $first['position']);
+        static::assertSame(2147483647, $this->requestJson(201, 'POST', '/v1/property-sets', ['name' => $this->marker])['position']);
+        $group = $this->insertGroup('Farbe');
+        $this->insertValue($group, 'rot', 2147483647);
+        static::assertSame(2147483647, $this->requestJson(201, 'POST', '/v1/property-values', ['groupId' => $group, 'value' => 'blau'])['position']);
+    }
+
+    /**
+     * A value marks only its own articles; its name is in the filters of any listing, so the whole cache is cleared.
+     */
+    public function testSearchIndexAndCache(): void
+    {
+        $container = $this->getContainer();
+        $cleared = 0;
+        $cache = static::createStub(CacheManager::class);
+        $cache->method('clearHttpCache')->willReturnCallback(static function () use (&$cleared): void {
+            ++$cleared;
+        });
+        /** @var list<array{string, array<string, int>}> $marked */
+        $marked = [];
+        $backlog = static::createStub(BacklogProcessorInterface::class);
+        $backlog->method('add')->willReturnCallback(static function (array $entries) use (&$marked): void {
+            foreach ($entries as $entry) {
+                static::assertInstanceOf(Backlog::class, $entry);
+                $marked[] = [$entry->getEvent(), $entry->getPayload()];
+            }
+        });
+        $refresh = new ContentRefresh(new Enlight_Event_EventManager(), $cache, $container->get(SeoUrls::class), new NullLogger());
+        $writer = new PropertyWriter($container->get('models'), $this->connection, $refresh, static fn (): BacklogProcessorInterface => $backlog, true, true);
+        $values = new PropertyValueController($this->connection, $writer, $container->get(AttributeForm::class), $container->get(UsageCheck::class), $container->get(MediaLibrary::class), $container->get(RecordFieldChecker::class));
+        $groups = new PropertyGroupController($this->connection, $writer, $container->get(AttributeForm::class), $container->get(UsageCheck::class));
+        $context = new AdminApiContext(null, null, $container->get('acl'));
+
+        $group = (int) $this->decode($groups->create($this->jsonRequest(['name' => $this->marker]), $context)->getContent())['id'];
+        $value = $this->decode($values->create($this->jsonRequest(['groupId' => $group, 'value' => 'rot']), $context)->getContent());
+        $id = (int) $value['id'];
+        static::assertSame([
+            ['property_group_inserted', ['id' => $group]],
+            ['property_option_inserted', ['id' => $id, 'groupId' => $group]],
+        ], $marked);
+
+        $marked = [];
+        $value = $values->update($this->jsonRequest(['changed' => $value['changed'], 'value' => 'blau'], $id), $context);
+        static::assertSame([['property_option_updated', ['id' => $id, 'groupId' => $group]]], $marked);
+        static::assertSame(0, $cleared, 'no article has the value');
+
+        $article = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_articles');
+        $this->connection->insert('s_filter_articles', ['articleID' => $article, 'valueID' => $id]);
+        $values->update($this->jsonRequest(['changed' => $value['changed'], 'value' => 'grün'], $id), $context);
+        static::assertSame(1, $cleared);
+
+        $marked = [];
+        $request = new Request(['force' => '1']);
+        $request->attributes->set('id', $id);
+        $values->delete($request, $context);
+        static::assertSame([
+            ['article_updated', ['id' => $article]],
+            ['property_option_deleted', ['id' => $id, 'groupId' => $group]],
+        ], $marked);
+        static::assertSame(2, $cleared);
+    }
+
     public function testDeletingAPropertyDeletesItsValues(): void
     {
         $this->signIn();
@@ -228,6 +326,28 @@ class PropertyApiTest extends TestCase
         ]);
         static::assertSame(0, $this->countTranslations($group, ['propertyoption']) + $this->countTranslations($red, ['propertyvalue']));
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/property-sets/' . $set)['groups']);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function jsonRequest(array $body, ?int $id = null): Request
+    {
+        $request = new Request([], [], $id !== null ? ['id' => (string) $id] : [], [], [], ['CONTENT_TYPE' => 'application/json'], (string) json_encode($body));
+        $request->setMethod($id !== null ? 'PUT' : 'POST');
+
+        return $request;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decode(string|false $content): array
+    {
+        $data = json_decode((string) $content, true);
+        static::assertIsArray($data);
+
+        return $data;
     }
 
     private function insertGroup(string $name): int

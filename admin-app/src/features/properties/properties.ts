@@ -32,6 +32,35 @@ function leadingNumber(text: string): number {
   return Number.isNaN(number) ? 0 : number;
 }
 
+/** Digits as one part, every other character alone, without blanks and with small letters A to Z, as strnatcasecmp() does. */
+function naturalParts(text: string): string[] {
+  return text.replaceAll(/[A-Z]/g, (letter) => letter.toLowerCase()).match(/\d+|\S/gu) ?? [];
+}
+
+/** Order of the shop, strnatcasecmp() of PHP: 9 before 10, letters with accents and umlauts after z. */
+function compareAsShop(a: string, b: string): number {
+  const left = naturalParts(a);
+  const right = naturalParts(b);
+  for (const [index, part] of left.entries()) {
+    const other = right[index];
+    if (other === undefined) {
+      return 1;
+    }
+    const bothNumbers = /^\d/.test(part) && /^\d/.test(other);
+    const result = bothNumbers ? Number(part) - Number(other) : (part.codePointAt(0) ?? 0) - (other.codePointAt(0) ?? 0);
+    if (result !== 0) {
+      return result;
+    }
+  }
+
+  return left.length - right.length;
+}
+
+/** Copy in alphabetical order as in a dictionary (Ä next to A), to start an own order of the values with. */
+export function sortAlphabetically<T extends { value: string }>(values: readonly T[]): T[] {
+  return [...values].sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
 /** Copy of the values in the order the shop shows them; equal ones keep their order. */
 export function sortValues<T extends { value: string; position?: number }>(values: readonly T[], mode: PropertySortMode): T[] {
   return [...values].sort((a, b) => {
@@ -41,7 +70,7 @@ export function sortValues<T extends { value: string; position?: number }>(value
       case SORT_NUMERIC:
         return leadingNumber(a.value) - leadingNumber(b.value);
       default:
-        return a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: 'base' });
+        return compareAsShop(a.value, b.value);
     }
   });
 }

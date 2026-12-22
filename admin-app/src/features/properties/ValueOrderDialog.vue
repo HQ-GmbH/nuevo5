@@ -17,7 +17,7 @@ import { useSave } from '../../composables/useSave';
 import { leaveGuard } from '../../composables/useUnsavedChanges';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
-import { MAX_SORTABLE, SORT_ALPHANUMERIC, SORT_NUMERIC, SORT_POSITION, sortValues, wholeNumber } from './properties';
+import { MAX_SORTABLE, SORT_NUMERIC, SORT_POSITION, sortAlphabetically, sortValues, wholeNumber } from './properties';
 
 type Entry = PropertyValueOrder['data'][number];
 
@@ -40,7 +40,7 @@ function take(order: PropertyValueOrder): void {
   stored.value = order;
   items.value = order.total > MAX_SORTABLE ? [] : [...order.data];
 }
-const { save, saving, message, conflict, clear } = useSave<object, PropertyValueOrder>({
+const { save, saving, message, conflict, fieldErrors, clear } = useSave<object, PropertyValueOrder>({
   path: () => `/property-groups/${props.groupId}/values/order`,
   changed: () => stored.value?.changed ?? null,
   done: take,
@@ -79,7 +79,7 @@ async function submit(): Promise<void> {
 
 async function sort(mode: 'alphanumeric' | 'numeric'): Promise<void> {
   if (!long.value) {
-    items.value = sortValues(items.value, mode === 'numeric' ? SORT_NUMERIC : SORT_ALPHANUMERIC);
+    items.value = mode === 'numeric' ? sortValues(items.value, SORT_NUMERIC) : sortAlphabetically(items.value);
     return;
   }
   if (await ask({ title: t('properties.order.sortTitle'), text: t('properties.order.sortText', { count: stored.value?.total ?? 0 }), confirmLabel: t('properties.order.sortConfirm') })) {
@@ -121,6 +121,9 @@ async function close(): Promise<void> {
         <v-progress-linear v-else-if="stored === null" indeterminate :aria-label="t('properties.loading')" />
         <template v-else>
           <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="send(request, true)" />
+          <v-alert v-if="fieldErrors('valueIds').length > 0" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">
+            {{ t('properties.order.valuesChanged') }} <v-btn size="small" variant="text" @click="load">{{ t('save.reload') }}</v-btn>
+          </v-alert>
           <v-alert type="info" variant="tonal" density="compact" class="mb-3">
             {{ ordered.length > 0 ? t('properties.order.usedBy', { names: ordered.join(', ') }) : t('properties.order.unused') }}
           </v-alert>

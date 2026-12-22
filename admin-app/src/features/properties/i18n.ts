@@ -73,6 +73,7 @@ const de = {
       addGroup: 'Eigenschaft hinzufügen',
       addGroupHint: 'Vorhandene Eigenschaft suchen und auswählen.',
       alreadyAdded: 'Diese Eigenschaft ist schon im Set.',
+      missing: 'Inzwischen gelöscht: {names}. Entferne sie aus dem Set und speichere erneut.',
       valueCount: 'keine Werte | 1 Wert | {n} Werte',
       articleCount: 'von keinem Artikel genutzt | von 1 Artikel genutzt | von {n} Artikeln genutzt',
       remove: '„{name}“ aus dem Set entfernen',
@@ -129,6 +130,7 @@ const de = {
       movePlace: 'Neuer Platz (1 bis {total})',
       placeInvalid: 'Bitte eine Zahl von 1 bis {total} eingeben.',
       move: 'Verschieben',
+      valuesChanged: 'Inzwischen wurden Werte hinzugefügt oder gelöscht. Lade die Liste neu und sortiere sie dann.',
     },
     preview: {
       title: 'Vorschau im Shop',
@@ -214,6 +216,7 @@ const en: typeof de = {
       addGroup: 'Add property',
       addGroupHint: 'Search and choose an existing property.',
       alreadyAdded: 'This property is already in the set.',
+      missing: 'Deleted in the meantime: {names}. Remove it from the set and save again.',
       valueCount: 'no values | 1 value | {n} values',
       articleCount: 'used by no article | used by 1 article | used by {n} articles',
       remove: 'Remove "{name}" from the set',
@@ -270,6 +273,7 @@ const en: typeof de = {
       movePlace: 'New place (1 to {total})',
       placeInvalid: 'Please enter a number from 1 to {total}.',
       move: 'Move',
+      valuesChanged: 'Values were added or deleted in the meantime. Load the list again and then sort it.',
     },
     preview: {
       title: 'Preview in the shop',

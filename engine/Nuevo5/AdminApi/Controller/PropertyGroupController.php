@@ -33,6 +33,7 @@ use Nuevo5\AdminApi\Property\PropertyInput;
 use Nuevo5\AdminApi\Property\PropertyWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Property\Option;
 use Symfony\Component\HttpFoundation\Request;
@@ -126,7 +127,7 @@ final class PropertyGroupController
         $body = JsonBody::decode($request);
         $id = $this->writer->transaction(function (ModelManager $models) use ($body, $context): int {
             $id = $this->save($models, null, $body, $context);
-            $this->writer->indexGroup($id);
+            $this->writer->indexGroup($id, ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_INSERTED);
 
             return $id;
         });
@@ -173,7 +174,7 @@ final class PropertyGroupController
             $this->writer->deleteTranslations(['propertyoption', self::ATTRIBUTE_TABLE], [$id]);
             $this->writer->deleteTranslations(['propertyvalue', PropertyValueController::ATTRIBUTE_TABLE], $values);
             $this->writer->indexArticles($articles);
-            $this->writer->indexGroup($id, true);
+            $this->writer->indexGroup($id, ORMBacklogSubscriber::EVENT_PROPERTY_GROUP_DELETED);
 
             return $articles;
         });
