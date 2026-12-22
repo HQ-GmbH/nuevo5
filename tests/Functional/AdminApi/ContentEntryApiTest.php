@@ -91,10 +91,11 @@ class ContentEntryApiTest extends TestCase
         $this->createTypes();
         $id = $this->create(['question' => 'Wie?', 'amount' => 1]);
         $path = self::FAQ . '/' . $id;
+        $picture = (int) $this->connection()->fetchOne('SELECT id FROM s_media WHERE albumID <> -13 ORDER BY id LIMIT 1');
         $requests = [
             [200, 'GET', self::FAQ], [200, 'GET', self::FAQ . '/form'], [200, 'GET', self::FAQ . '/schema'], [200, 'GET', $path],
             [200, 'GET', '/v1/entities/content-type-n5testfaq'], [200, 'GET', '/v1/usages/content-type-n5testfaq?ids[]=' . $id],
-            [200, 'GET', '/v1/translations/content-type-n5testfaq/' . $id . '/2'], [201, 'POST', self::FAQ, ['values' => ['question' => 'Neu?', 'amount' => 2]]],
+            [200, 'GET', '/v1/translations/content-type-n5testfaq/' . $id . '/2'], [201, 'POST', self::FAQ, ['values' => ['question' => 'Neu?', 'amount' => 2, 'picture' => $picture]]],
             [200, 'PUT', $path, ['values' => ['question' => 'Wann?'], 'changed' => null, 'force' => true]], [204, 'DELETE', $path],
         ];
         $container = $this->getContainer();
@@ -102,8 +103,12 @@ class ContentEntryApiTest extends TestCase
             foreach (['shop', 'shopware_storefront.context_service', 'translation', 'shopware.bundle.content_type.n5testfaq'] as $service) {
                 $container->reset($service);
             }
+            $container->set('shopware.bundle.content_type.n5testfaq', $this->repository());
             static::assertFalse($container->initialized('shop'));
-            $this->requestJson(...$request);
+            $answer = $this->requestJson(...$request);
+            if (isset($answer['addresses'])) {
+                static::assertSame($request[1] !== 'GET', $answer['addresses'][0]['seo'], 'Saving also writes the address, with the linked records');
+            }
         }
     }
 
