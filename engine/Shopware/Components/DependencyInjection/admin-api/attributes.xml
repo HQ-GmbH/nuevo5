@@ -5,7 +5,7 @@
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
     Admin API, module "attributes" (docs/backend/README.md):
-    field descriptions and form part of the free text fields
+    field descriptions and form part of the free text fields, management of the fields
 -->
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -28,6 +28,65 @@
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\AttributeController" class="Nuevo5\AdminApi\Controller\AttributeController">
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Management of the fields -->
+        <service id="Nuevo5\AdminApi\FreeText\FieldTables" class="Nuevo5\AdminApi\FreeText\FieldTables">
+            <argument type="service" id="shopware_attribute.table_mapping"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\FieldSchema" class="Nuevo5\AdminApi\FreeText\FieldSchema">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware_attribute.crud_service"/>
+            <argument type="service" id="shopware_attribute.schema_operator"/>
+            <argument type="service" id="shopware_attribute.type_mapping"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\FieldTexts" class="Nuevo5\AdminApi\FreeText\FieldTexts">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\FieldValueTranslations" class="Nuevo5\AdminApi\FreeText\FieldValueTranslations">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\FieldUsages" class="Nuevo5\AdminApi\FreeText\FieldUsages">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\ModelRefresh" class="Nuevo5\AdminApi\FreeText\ModelRefresh">
+            <argument type="service" id="models"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\FreeText\FieldManager" class="Nuevo5\AdminApi\FreeText\FieldManager">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldTables"/>
+            <argument type="service" id="shopware_attribute.crud_service"/>
+            <argument type="service" id="shopware_attribute.type_mapping"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldSchema"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldTexts"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldValueTranslations"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldUsages"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\ModelRefresh"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument>%shopware.es.enabled%</argument>
+            <argument>%shopware.es.backend.enabled%</argument>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\FreeTextFieldController" class="Nuevo5\AdminApi\Controller\FreeTextFieldController">
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldTables"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldManager"/>
+            <argument type="service" id="Nuevo5\AdminApi\FreeText\FieldTexts"/>
+            <argument type="service" id="shopware_attribute.type_mapping"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\EntityTypeRegistry"/>
+            <argument type="service" id="snippets"/>
+            <argument type="service" id="config"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>

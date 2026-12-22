@@ -3799,6 +3799,311 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-tables:
+    get:
+      tags: [attributes]
+      operationId: attributes.tables
+      summary: Tables with free text fields
+      description: >-
+        Needs the privilege attributes/read. In the order of the management page, grouped by area. sharedWith: other
+        tables that always have the same fields, because values are copied between them, e.g. from the basket to the order.
+      responses:
+        '200':
+          description: Tables
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tables]
+                properties:
+                  tables:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, group, ownFields, visibleFields, sharedWith]
+                      properties:
+                        name: {type: string, example: s_articles_attributes}
+                        label: {type: string, description: In the language of the user}
+                        group: {type: string, enum: [articles, catalog, customers, orders, content, settings, other]}
+                        ownFields: {type: integer, description: Fields created in the free text field management}
+                        visibleFields: {type: integer, description: Fields shown in the forms of the backend}
+                        sharedWith: {type: array, items: {type: string}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-options:
+    get:
+      tags: [attributes]
+      operationId: attributes.options
+      summary: Choices for the settings of a free text field
+      description: Needs the privilege attributes/read. Types, records a selection can offer, languages of the backend, reserved names.
+      responses:
+        '200':
+          description: Choices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [types, entities, locales, reservedNames]
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, allowsDefault]
+                      properties:
+                        name: {$ref: '#/components/schemas/FreeTextFieldType'}
+                        allowsDefault: {type: boolean}
+                  entities:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, label, type]
+                      properties:
+                        name: {type: string, description: Doctrine model, example: 'Shopware\Models\Article\Article'}
+                        label: {type: string}
+                        type: {type: [string, 'null'], description: 'Type of GET /v1/entities or "media"; null: such a field can only be filled in the Ext JS backend'}
+                  locales:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, locale, label]
+                      properties:
+                        id: {type: integer}
+                        locale: {type: string, example: de_DE}
+                        label: {type: string}
+                  reservedNames: {type: array, items: {type: string}}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-tables/{table}/fields:
+    get:
+      tags: [attributes]
+      operationId: attributes.manage.list
+      summary: All free text fields of a table with their settings
+      description: Needs the privilege attributes/read. Sorted as in the forms (position, then name), also fields that are not shown there.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+      responses:
+        '200':
+          description: Fields
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [table, label, sharedWith, nextPosition, fields]
+                properties:
+                  table: {type: string}
+                  label: {type: string}
+                  sharedWith: {type: array, items: {type: string}}
+                  nextPosition: {type: integer, description: Position behind the last field}
+                  fields:
+                    type: array
+                    items: {$ref: '#/components/schemas/FreeTextField'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [attributes]
+      operationId: attributes.manage.create
+      summary: Create a free text field
+      description: >-
+        Needs the privilege attributes/update. Required: name, label. Adds the column to the table and to all tables that
+        share it, stores the settings and generates the models. A default value is also written to all existing records.
+        409 with code table_busy (a transaction held the table for more than 10 seconds) or schema_failed (refused by the
+        database): nothing was changed.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FreeTextFieldInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FreeTextFieldDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-tables/{table}/fields/{name}:
+    get:
+      tags: [attributes]
+      operationId: attributes.manage.detail
+      summary: One free text field with its translations
+      description: Needs the privilege attributes/read.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/FreeTextName'}
+      responses:
+        '200':
+          description: Field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FreeTextFieldDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [attributes]
+      operationId: attributes.manage.update
+      summary: Change a free text field
+      description: >-
+        Needs the privilege attributes/update. Settings that are not sent keep their value; without "translations" the
+        texts in other languages stay. A new name renames the column with its values, translations and texts.
+        409 with code field_locked (field of a plugin or of the shop), in_use (renaming a field that streams, filters,
+        sortings, the search or templates name), confirmation_required (values get lost with the new type: "impact"
+        has the numbers, repeat with "confirm"), changed, table_busy or schema_failed (nothing was changed).
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/FreeTextName'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/FreeTextFieldInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: Value of the last read}
+                    force: {type: boolean, description: Overwrites the change of another user}
+                    confirm: {type: string, description: 'Stored name of the field, needed if values get lost'}
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FreeTextFieldDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [attributes]
+      operationId: attributes.manage.delete
+      summary: Delete a free text field with all values
+      description: >-
+        Needs the privilege attributes/update. Removes the column from all tables that share it, the translated values and
+        the texts; cannot be undone. Only fields of the free text field management (permissions.delete). 409 with code
+        confirmation_required without the right "confirm", field_locked, in_use, table_busy or schema_failed.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/FreeTextName'}
+        - name: confirm
+          in: query
+          description: Name of the field; without it the answer is 409 with the numbers
+          schema: {type: string, maxLength: 64}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notices]
+                properties:
+                  notices: {$ref: '#/components/schemas/FreeTextNotices'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-tables/{table}/fields/{name}/impact:
+    get:
+      tags: [attributes]
+      operationId: attributes.manage.impact
+      summary: What changing the type, emptying or deleting would do
+      description: Needs the privilege attributes/read. Counts only, no stored values except the values of a choice list.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/FreeTextName'}
+        - name: type
+          in: query
+          description: New type; without it lost, shortened and unfit are 0
+          schema: {$ref: '#/components/schemas/FreeTextFieldType'}
+        - name: entity
+          in: query
+          description: New kind of records of a selection
+          schema: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: Numbers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FreeTextImpact'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-tables/{table}/fields/{name}/reset:
+    post:
+      tags: [attributes]
+      operationId: attributes.manage.reset
+      summary: Empty a free text field for all records
+      description: >-
+        Needs the privilege attributes/update. The field stays; the values of this table and their translations are gone.
+        Tables that share the field keep their values. 409 with code confirmation_required without the right "confirm",
+        field_locked, table_busy or schema_failed.
+      parameters:
+        - {$ref: '#/components/parameters/FreeTextTable'}
+        - {$ref: '#/components/parameters/FreeTextName'}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: {type: string, description: Name of the field}
+      responses:
+        '200':
+          description: Emptied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [notices]
+                properties:
+                  notices: {$ref: '#/components/schemas/FreeTextNotices'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/attribute-models/generate:
+    post:
+      tags: [attributes]
+      operationId: attributes.models.generate
+      summary: Generate the models of all free text fields again
+      description: >-
+        Needs the privilege attributes/update. Repair function: every change of a field does this by itself. false: the
+        files could not be written, the reason is in the log.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [modelsGenerated]
+                properties:
+                  modelsGenerated: {type: boolean}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/background-runs/status:
     get:
       tags: [articles]
@@ -9501,6 +9806,18 @@ components:
       in: query
       description: Search text, at most 100 characters
       schema: {type: string, maxLength: 100}
+    FreeTextTable:
+      name: table
+      in: path
+      required: true
+      description: Name from GET /v1/attribute-tables
+      schema: {type: string, pattern: '^s_[a-z0-9_]{1,60}_attributes$', example: s_articles_attributes}
+    FreeTextName:
+      name: name
+      in: path
+      required: true
+      description: Name of the field (column)
+      schema: {type: string, pattern: '^[A-Za-z_][A-Za-z0-9_]{0,63}$', example: attr1}
     CategoryBlog:
       name: blog
       in: query
@@ -10567,6 +10884,133 @@ components:
               code: {type: string, enum: [not_lower]}
         attributes: {type: object, additionalProperties: true}
         canSave: {type: boolean, description: the user has the privilege article/save}
+    FreeTextFieldType:
+      type: string
+      enum: [string, text, html, integer, float, boolean, date, datetime, combobox, single_selection, multi_selection]
+      description: 'string: one line; text: several lines; combobox: choice list with own options; *_selection: records of the shop (entity)'
+    FreeTextOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: {type: string, description: Stored value}
+        label: {type: string, description: Text in the choice list}
+    FreeTextField:
+      type: object
+      required: [name, type, entity, options, label, helpText, supportText, position, displayInBackend, translatable, readOnly, defaultValue, kind, configured, permissions]
+      properties:
+        name: {type: string}
+        type: {$ref: '#/components/schemas/FreeTextFieldType'}
+        entity: {type: [string, 'null'], description: Kind of records of a selection}
+        options:
+          type: array
+          items: {$ref: '#/components/schemas/FreeTextOption'}
+        label: {type: string}
+        helpText: {type: string, description: Text behind the question mark}
+        supportText: {type: string, description: Text below the field}
+        position: {type: integer}
+        displayInBackend: {type: boolean, description: Shown in the forms}
+        translatable: {type: boolean}
+        readOnly: {type: boolean, description: 'Shown, but not editable in the forms'}
+        defaultValue: {type: [boolean, number, string, 'null'], description: 'Only integer, float, boolean, date and datetime'}
+        kind: {type: string, enum: [own, core, system], description: 'own: created here; core: exists in every shop, e.g. attr1; system: belongs to a plugin or to the shop'}
+        configured: {type: boolean, description: The field has settings}
+        permissions:
+          type: object
+          required: [edit, rename, changeType, delete]
+          properties:
+            edit: {type: boolean}
+            rename: {type: boolean}
+            changeType: {type: boolean}
+            delete: {type: boolean}
+    FreeTextTranslation:
+      type: object
+      required: [localeId]
+      properties:
+        localeId: {type: integer, description: Language of GET /v1/attribute-options}
+        label: {type: [string, 'null']}
+        helpText: {type: [string, 'null']}
+        supportText: {type: [string, 'null']}
+        options:
+          type: array
+          items: {$ref: '#/components/schemas/FreeTextOption'}
+    FreeTextFieldDetail:
+      allOf:
+        - {$ref: '#/components/schemas/FreeTextField'}
+        - type: object
+          required: [table, translations, changed]
+          properties:
+            table: {type: string}
+            translations:
+              type: array
+              description: 'Only languages with a text of their own; without one, the text of the field is shown'
+              items: {$ref: '#/components/schemas/FreeTextTranslation'}
+            changed: {type: string}
+            notices: {$ref: '#/components/schemas/FreeTextNotices'}
+    FreeTextFieldInput:
+      type: object
+      properties:
+        name: {type: string, pattern: '^[a-z][a-z0-9_]+$', maxLength: 64, description: 'Codes: invalid, reserved, taken, similar (differs only in underscores), too_long'}
+        type: {$ref: '#/components/schemas/FreeTextFieldType'}
+        entity: {type: [string, 'null'], description: Required for the selections}
+        options:
+          type: array
+          maxItems: 1000
+          description: 'Required for combobox; values are unique, upper and lower case count as the same'
+          items: {$ref: '#/components/schemas/FreeTextOption'}
+        label: {type: string, maxLength: 255}
+        helpText: {type: string, maxLength: 10000}
+        supportText: {type: string, maxLength: 500}
+        position: {type: [integer, 'null'], minimum: 0, maximum: 1000000, description: 'null or missing for a new field: behind the last one'}
+        displayInBackend: {type: boolean}
+        translatable: {type: boolean}
+        readOnly: {type: boolean}
+        defaultValue: {type: [boolean, number, string, 'null']}
+        translations:
+          type: array
+          description: Replaces the texts of all languages
+          items: {$ref: '#/components/schemas/FreeTextTranslation'}
+    FreeTextNotices:
+      type: object
+      required: [modelsGenerated, searchIndexRebuild]
+      properties:
+        modelsGenerated: {type: boolean, description: 'false: call POST /v1/attribute-models/generate again after checking the log'}
+        searchIndexRebuild: {type: boolean, description: 'true: Elasticsearch needs a new index, bin/console sw:es:index:populate or sw:es:backend:index:populate'}
+    FreeTextImpact:
+      type: object
+      required: [rows, values, lost, shortened, unfit, translatedValues, tables, options, usages, searchIndexRebuild]
+      properties:
+        rows: {type: integer, description: Records of all tables that share the field}
+        values: {type: integer, description: Records with a value}
+        lost: {type: integer, description: 'Values that do not fit the new type and are emptied, also translated ones'}
+        shortened: {type: integer, description: 'Values that lose a part: decimals, time, further records'}
+        unfit: {type: integer, description: Values that stay stored but may not be selectable any more}
+        translatedValues: {type: integer, description: Records per language with a translated value}
+        tables:
+          type: array
+          items:
+            type: object
+            required: [table, rows, values, lost, shortened, unfit]
+            properties:
+              table: {type: string}
+              rows: {type: integer}
+              values: {type: integer}
+              lost: {type: integer}
+              shortened: {type: integer}
+              unfit: {type: integer}
+        options:
+          type: array
+          description: How many records of the table use a value of the choice list
+          items:
+            type: object
+            required: [value, count]
+            properties:
+              value: {type: string}
+              count: {type: integer}
+        usages:
+          type: array
+          description: Settings that name the field; they prevent renaming and deleting
+          items: {$ref: '#/components/schemas/Usage'}
+        searchIndexRebuild: {type: boolean}
     BackgroundRun:
       type: object
       required: [type, id, status, done, total, background, backgroundError, finished, result, startedAt, finishedAt]
