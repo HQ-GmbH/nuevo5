@@ -888,7 +888,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Vor folgenreichen Änderungen fragt das Backend nach, z. B. beim Wartungsmodus oder beim Abschalten der Widerrufsfunktion.
 - Passwörter werden nie angezeigt. Leer lassen heißt: Das gespeicherte bleibt.
 - „Shopseiten sofort aktualisieren“ leert den Seiten-Cache. Ohne Häkchen sehen Besucher Änderungen erst, wenn der Cache abläuft.
-- Noch im klassischen Backend: Steuern, Länder, Währungen, Shops, Kundengruppen, Preisgruppen, Preiseinheiten, Nummernkreise, Lokalisierungen, Seitengruppen, PDF-Belege, Cronjobs, Suche sowie Filter und Sortierungen. Die Seite nennt den Weg dorthin.
+- Noch im klassischen Backend: Shops, PDF-Belege und Cronjobs. Die Seite nennt den Weg dorthin.
 
 ### Steuern, Kundengruppen, Preisgruppen
 

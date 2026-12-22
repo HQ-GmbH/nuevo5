@@ -197,7 +197,10 @@ class VoucherApiTest extends TestCase
         $this->signIn();
         $id = $this->createIndividual();
         $kept = $this->insertCodes($id);
-        $this->requestJson(200, 'PUT', '/v1/vouchers/' . $id, ['changed' => null, 'force' => true, 'orderCode' => 'N5-MOVED']);
+        $refused = $this->requestJson(422, 'PUT', '/v1/vouchers/' . $id, ['changed' => null, 'force' => true, 'orderCode' => 'N5-MOVED']);
+        static::assertSame([['field' => 'orderCode', 'code' => 'in_cart']], $refused['errors']);
+        // The classic module can still change it
+        $this->connection->update('s_emarketing_vouchers', ['ordercode' => 'N5-MOVED'], ['id' => $id]);
         // The cart has a general code, whose voucher happens to have the id of a free code
         $this->connection->insert('s_emarketing_vouchers', ['id' => 900000001] + self::row('N5SAMEID', 'N5-SAMEID'));
         $this->connection->insert('s_emarketing_voucher_codes', ['id' => 900000001, 'voucherID' => $id, 'code' => 'N5FREE3', 'cashed' => 0]);

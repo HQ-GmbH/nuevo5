@@ -334,6 +334,9 @@ class VoucherWriter
             } elseif ($this->connection->fetchOne('SELECT 1 FROM s_articles_details WHERE ordernumber = ? LIMIT 1', [$orderCode]) !== false) {
                 // Orders and statistics would mix up voucher and article
                 $errors[] = ['field' => 'orderCode', 'code' => 'article'];
+            } elseif ($stored !== null && $this->connection->fetchOne('SELECT 1 FROM s_order_basket WHERE modus = 2 AND ordernumber = ? LIMIT 1', [$stored['orderCode']]) !== false) {
+                // The order finds the voucher by this number and would not mark the code as redeemed
+                $errors[] = ['field' => 'orderCode', 'code' => 'in_cart'];
             }
         }
 

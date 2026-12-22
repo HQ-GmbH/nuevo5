@@ -68,4 +68,27 @@ class SearchIndexerTest extends TestCase
         // The 4 "example..." keywords + all "foo" (5) and "bar" (6) keywords
         static::assertCount(15, $index);
     }
+
+    public function testARowWithoutArticleAtTheEndLosesNoKeywords(): void
+    {
+        $connection = Shopware()->Models()->getConnection();
+        $connection->executeStatement(file_get_contents(__DIR__ . '/fixtures/data.sql'));
+        $connection->executeStatement('DELETE FROM s_search_fields');
+        $connection->executeStatement('DELETE FROM s_search_tables');
+        $connection->insert('s_search_tables', ['id' => 1, '`table`' => 's_articles_attributes']);
+        $connection->insert('s_search_fields', ['name' => 'N5', 'relevance' => 10, 'field' => 'attr1', 'tableID' => 1]);
+        $detailId = (int) $connection->fetchOne('SELECT MIN(d.id) FROM s_articles_details d INNER JOIN s_articles a ON a.id = d.articleID');
+        $connection->executeStatement('DELETE FROM s_articles_attributes');
+        $connection->insert('s_articles_attributes', ['id' => 900000001, 'articledetailsID' => $detailId, 'attr1' => 'n5lastblock']);
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            $connection->insert('s_articles_attributes', ['id' => 900000002, 'articledetailsID' => 900000002, 'attr1' => 'n5orphan']);
+        } finally {
+            $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+        }
+
+        Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
+
+        static::assertContains('n5lastblock', $connection->fetchFirstColumn('SELECT keyword FROM s_search_keywords'));
+    }
 }

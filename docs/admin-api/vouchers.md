@@ -29,7 +29,7 @@ Angemeldet, Recht `voucher` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. 
 | `description` | Bezeichnung im Backend, bis 255 Zeichen |
 | `mode` | `general` oder `individual` |
 | `voucherCode` | bis 100 Zeichen, ohne `\`; `taken`, wenn ein anderer Gutschein oder ein individueller Code ihn hat (Groß- und Kleinschreibung zählt nicht) |
-| `orderCode` | Nummer der Position in Warenkorb und Bestellung, bis 100 Zeichen; `taken` bei einem anderen Gutschein, `article`, wenn ein Artikel sie hat |
+| `orderCode` | Nummer der Position in Warenkorb und Bestellung, bis 100 Zeichen; `taken` bei einem anderen Gutschein, `article`, wenn ein Artikel sie hat, `in_cart`, solange der Gutschein in einem Warenkorb liegt |
 | `numberOfUnits`, `perCustomer` | Einlösungen insgesamt und je Kundenkonto ab 1, nur bei einem allgemeinen Code |
 | `percental`, `value` | Prozent (über 0 bis 100) oder Betrag |
 | `minimumCharge` | Mindestbestellwert; bei einem Betrag mindestens so hoch (`below_value`). Standard beim Anlegen: der Betrag, bei Prozent 0 |

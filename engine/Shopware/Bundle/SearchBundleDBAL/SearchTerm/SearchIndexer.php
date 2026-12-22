@@ -143,6 +143,10 @@ class SearchIndexer implements SearchIndexerInterface
                     $getTableKeywords = $this->mapCategoryKeywords($getTableKeywords);
                 }
 
+                // nuevo5: rows without an article, e.g. free text fields of deleted variants. As the last row they kept the
+                // keywords collected before from being written.
+                $getTableKeywords = array_values(array_filter($getTableKeywords, static fn (array $row): bool => $row['id'] !== null));
+
                 // If no result, return
                 if (empty($getTableKeywords)) {
                     continue;
@@ -162,10 +166,6 @@ class SearchIndexer implements SearchIndexerInterface
 
                 // Go through every row of result
                 foreach ($getTableKeywords as $currentRow => $row) {
-                    if ($row['id'] === null) {
-                        continue;
-                    }
-
                     // Go through every column of result
                     foreach ($fields as $fieldID => $field) {
                         if ((string) $row[$field['fieldName']] === '') {

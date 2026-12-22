@@ -45,7 +45,7 @@ Tastenkürzel: Strg+Alt+X wie im klassischen Backend. AltGr zählt nicht, weil e
 - `SitemapEntries` nutzt den `ConfigHandler` der Sitemap. Einträge aus Plugins werden angezeigt, aber nicht in die Datenbank kopiert (`locked`).
 - Ein Ausschluss ohne ID schließt alle Seiten der Art aus. Die Oberfläche fragt deshalb ausdrücklich „Nur ausgewählte“ oder „Alle“.
 - Das klassische Modul speichert je Datensatz eine Zeile. `SitemapEntries` fasst sie je Art und Shop zusammen, damit auch lange Listen bearbeitbar bleiben.
-- `priority` ist seit Migration 3203 eine Dezimalzahl von 0,0 bis 1,0.
+- `priority` ist seit Migration 3205 eine Dezimalzahl von 0,0 bis 1,0.
 
 ## Vergleich mit dem klassischen Modul
 
