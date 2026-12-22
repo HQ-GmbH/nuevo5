@@ -103,6 +103,9 @@ final class BlogWriter
             $checked = $this->check($body, $stored, $context);
             $article = $this->model($id);
             $this->apply($article, $checked['values']);
+            // Tags, pictures and free text fields are in other tables: without this, the article would be saved without
+            // preUpdate and postUpdate, which plugins get for every save of the Ext JS module
+            $this->models->getUnitOfWork()->scheduleForUpdate($article);
             $this->assign($article, $checked, $parts);
             $this->models->flush();
             if ($checked['attributes'] !== []) {
@@ -260,6 +263,7 @@ final class BlogWriter
         }
         // Pictures and articles deleted meanwhile are left out only if they were assigned before
         $parts = $stored !== null ? $this->articles->parts($id) : ['mediaIds' => [], 'articleIds' => []];
+        $sentMediaIds = $checked['mediaIds'] ?? $parts['mediaIds'];
         foreach (['mediaIds' => 's_media', 'articleIds' => 's_articles'] as $name => $table) {
             if ($checked[$name] === null) {
                 continue;
@@ -273,7 +277,8 @@ final class BlogWriter
         if ($checked['mediaIds'] !== null && $this->connection->fetchOne("SELECT id FROM s_media WHERE id IN (?) AND id NOT IN (?) AND type NOT IN ('IMAGE', 'VECTOR') LIMIT 1", [[...$checked['mediaIds'], 0], [...$parts['mediaIds'], 0]], [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER]) !== false) {
             $errors[] = ['field' => 'mediaIds', 'code' => 'not_image'];
         }
-        if ($checked['previewMediaId'] !== null && !\in_array($checked['previewMediaId'], $checked['mediaIds'] ?? $parts['mediaIds'], true)) {
+        // A picture deleted meanwhile is no error here: assign() marks the next one
+        if ($checked['previewMediaId'] !== null && !\in_array($checked['previewMediaId'], $sentMediaIds, true)) {
             $errors[] = ['field' => 'previewMediaId', 'code' => 'not_found'];
         }
         if ($errors !== []) {
@@ -367,7 +372,8 @@ final class BlogWriter
         }
 
         $mediaIds = $checked['mediaIds'] ?? $stored['mediaIds'];
-        $preview = BlogInput::preview($mediaIds, $checked['previewMediaId'], $stored['marked']);
+        // A picture whose file was deleted cannot be the preview: lists would show none
+        $preview = BlogInput::preview($this->existing('s_media', $mediaIds), $checked['previewMediaId'], $stored['marked']);
         if ($mediaIds === $stored['mediaIds']) {
             $seen = [];
             foreach ($article->getMedia() as $picture) {

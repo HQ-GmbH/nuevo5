@@ -16,13 +16,17 @@ Seiten: `/blog` (Kategorien und Liste), `/blog/new`, `/blog/{id}`, `/blog/commen
 
 ## Vorschaubild
 
-Listen, Einkaufswelten und soziale Netzwerke zeigen ein Bild je Artikel. `BlogInput::preview()` legt es fest: das gewählte, sonst das bisherige, sonst das erste. Jedes Speichern stellt sicher, dass genau eine Zeile in `s_blog_media` markiert ist, auch bei alten Artikeln mit keinem oder mehreren markierten Bildern.
+Listen, Einkaufswelten und soziale Netzwerke zeigen ein Bild je Artikel. `BlogInput::preview()` legt es fest: das gewählte, sonst das bisherige, sonst das erste. Jedes Speichern stellt sicher, dass genau eine Zeile in `s_blog_media` markiert ist, auch bei alten Artikeln mit keinem oder mehreren markierten Bildern. Ein Bild, dessen Datei in der Medienverwaltung fehlt, zählt dabei nicht.
 
 ## Cache und SEO
 
 - `Nuevo5\AdminApi\Blog\BlogPages::refresh()` erneuert die Kategorie mit ihren Artikeln, die Blogkategorien darüber (sie listen die Artikel aller Unterkategorien) und Einkaufswelten mit einem Blog-Element oder Kategorie-Teaser. Das gilt nach dem Speichern, Kopieren, Löschen, Übersetzen, für Kommentare und wenn ein Autor gelöscht wird. Beim Verschieben betrifft es die alte und die neue Kategorie.
 - Die technische Adresse eines Blogartikels enthält die Kategorie. Nach dem Verschieben zeigen die bisherigen SEO-URLs auf die neue Adresse und leiten weiter (`SeoUrls::write()`); sonst wäre derselbe Artikel unter zwei Adressen erreichbar.
 - Geplante Artikel (Anzeigedatum in der Zukunft) bekommen ihre SEO-URL erst mit dem nächsten Lauf der SEO-URLs nach diesem Zeitpunkt, wie im Ext-JS-Modul. Bis dahin funktioniert die technische Adresse. Der HTTP-Cache weiß vom Anzeigedatum nichts: Listen zeigen den Artikel, sobald ihre Laufzeit im Cache abgelaufen ist.
+
+## Ereignisse
+
+Jedes Speichern löst `preUpdate` und `postUpdate` des Models `Shopware\Models\Blog\Blog` aus, auch wenn sich nur Tags, Bilder, Artikel oder Freitextfelder ändern. So war es im Ext-JS-Modul, und Plugins verlassen sich darauf, zum Beispiel die Enterprise Suche mit ihrem Index der Blogartikel.
 
 ## Zeichen
 

@@ -226,9 +226,14 @@ async function load(): Promise<void> {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    loadError.value = t(problemKey(error.problem));
+    if (id === props.id) {
+      loadError.value = t(problemKey(error.problem));
+    }
   } finally {
-    loading.value = false;
+    // another article may be loading by now
+    if (id === props.id) {
+      loading.value = false;
+    }
   }
 }
 // After creating, the address changes to the new article, which is there already
@@ -286,8 +291,8 @@ const { remove, busy, error: deleteError } = useDelete({
   <PageHeader :title="isNew ? t('blog.new') : (data?.title ?? t('blog.title'))">
     <template #actions>
       <v-btn variant="text" :to="{ name: 'blog' }">{{ t('blog.back') }}</v-btn>
-      <v-btn v-if="data && session.can('blog', 'create')" variant="text" :prepend-icon="mdiContentCopy" :loading="copying" @click="duplicate">{{ t('blog.duplicate') }}</v-btn>
-      <TranslationButton v-if="session.can('blog', 'update')" type="blog-article" :record-id="data?.id ?? null" />
+      <v-btn v-if="data && session.can('blog', 'create')" variant="text" :prepend-icon="mdiContentCopy" :loading="copying" :disabled="dirty || tagText !== ''" @click="duplicate">{{ t('blog.duplicate') }}</v-btn>
+      <TranslationButton v-if="session.can('blog', 'read')" type="blog-article" :record-id="data?.id ?? null" />
       <v-btn v-if="data && session.can('blog', 'delete')" variant="text" color="error" :prepend-icon="mdiDeleteOutline" :loading="busy" @click="remove(data.id, data.title)">{{ t('blog.delete.action') }}</v-btn>
       <v-btn v-if="!readonly" color="primary" variant="flat" :loading="saving" :disabled="(!dirty && tagText === '') || loading || (data === null && !isNew)" @click="submit()">{{ t('blog.save') }}</v-btn>
     </template>

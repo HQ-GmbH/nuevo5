@@ -36,8 +36,6 @@ use Throwable;
  */
 final class BlogComments
 {
-    private const EXCERPT = 300;
-
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
@@ -78,14 +76,7 @@ final class BlogComments
         $total = self::definition()->apply($builder, $query);
         $rows = $builder->executeQuery()->fetchAllAssociative();
 
-        return ListDefinition::result(array_map(static function (array $row): array {
-            $summary = self::summary($row);
-            if (mb_strlen($summary['comment']) > self::EXCERPT) {
-                $summary['comment'] = rtrim(mb_substr($summary['comment'], 0, self::EXCERPT)) . ' …';
-            }
-
-            return $summary;
-        }, $rows), $total, $query, $rows);
+        return ListDefinition::result(array_map(self::summary(...), $rows), $total, $query, $rows);
     }
 
     /**

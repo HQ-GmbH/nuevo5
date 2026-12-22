@@ -20,10 +20,12 @@ namespace Shopware\Tests\Functional\AdminApi;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
+use HQGmbHEnterpriseSearch\Bundle\ESIndexingBundle\ORMBacklogSubscriber;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Shopware\Tests\Unit\Plugin\HQGmbHEnterpriseSearch\PluginAutoloader;
 
 /**
  * Blog articles and comments in the Admin API (docs/backend/blog.md).
@@ -264,6 +266,8 @@ class BlogApiTest extends TestCase
         // The search does not leave the article
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/blog/comments?filter[blogId]=' . $blogId . '&q=N5+Zwei')['data']);
         static::assertArrayNotHasKey('email', $list['data'][0]);
+        // Complete: the export takes its texts from the list
+        static::assertSame(str_repeat('Text ', 100), $list['data'][0]['comment']);
         static::assertSame([$open, $foreign], array_column($this->requestJson(200, 'GET', '/v1/blog/comments?filter[active]=0&q=n5-visitor@example.org&sort=id')['data'], 'id'));
 
         $comment = $this->requestJson(200, 'GET', '/v1/blog/comments/' . $open);
@@ -317,6 +321,84 @@ class BlogApiTest extends TestCase
         // Only on the way to a blog category
         static::assertFalse($categories[3]['blog']);
         static::assertArrayNotHasKey($this->shopping, $categories);
+    }
+
+    /**
+     * The row of a picture stays if its medium was deleted without the model.
+     */
+    public function testAPictureWithoutItsMediumIsNoPreview(): void
+    {
+        $this->signIn();
+        [$first, $second] = $this->ids("SELECT id FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 2");
+        $id = (int) $this->create(['mediaIds' => [$first, $second]])['id'];
+        $this->connection->executeStatement('UPDATE s_blog_media SET media_id = 987654321 WHERE preview = 1 AND blog_id = ?', [$id]);
+        $this->startNewRequest();
+        $article = $this->requestJson(200, 'GET', '/v1/blog/articles/' . $id);
+        static::assertSame([[987654321, $second], $second], [$article['mediaIds'], $article['previewMediaId']]);
+        $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => $article['changed'], 'title' => 'N5 Neu']);
+        static::assertSame([$second], $this->ids('SELECT media_id FROM s_blog_media WHERE preview = 1 AND blog_id = ' . $id));
+
+        // The form offers the missing picture as the next preview if it is the first one left
+        $this->startNewRequest();
+        $changed = $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => null, 'force' => true, 'mediaIds' => [987654321, $first], 'previewMediaId' => 987654321]);
+        static::assertSame([[$first], $first], [$changed['mediaIds'], $changed['previewMediaId']]);
+    }
+
+    /**
+     * Plugins listen to the events of the model. The Ext JS module triggers them with every save.
+     */
+    public function testEverySaveTriggersTheEventsOfTheModel(): void
+    {
+        $this->signIn();
+        [$medium] = $this->ids("SELECT id FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 1");
+        $id = (int) $this->create()['id'];
+        $date = $this->connection->fetchOne('SELECT display_date FROM s_blog WHERE id = ?', [$id]);
+        $this->connection->delete('s_attribute_configuration', ['table_name' => 's_blog_attributes', 'column_name' => 'attribute1']);
+        $this->connection->insert('s_attribute_configuration', ['table_name' => 's_blog_attributes', 'column_name' => 'attribute1', 'column_type' => 'string', 'position' => 0, 'translatable' => 0, 'display_in_backend' => 1, 'custom' => 0]);
+        $updated = 0;
+        $events = $this->getContainer()->get('events');
+        $handler = new Enlight_Event_Handler_Default('Shopware\Models\Blog\Blog::postUpdate', static function () use (&$updated): void {
+            ++$updated;
+        });
+        $events->registerListener($handler);
+        try {
+            foreach ([['tags' => ['Neu']], ['mediaIds' => [$medium]], ['attributes' => ['attribute1' => 'n5']]] as $index => $change) {
+                $this->startNewRequest();
+                $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, $change + ['changed' => null, 'force' => true]);
+                static::assertSame($index + 1, $updated, (string) array_key_first($change));
+            }
+        } finally {
+            $events->removeListener($handler);
+        }
+        static::assertSame($date, $this->connection->fetchOne('SELECT display_date FROM s_blog WHERE id = ?', [$id]));
+        static::assertSame('n5', $this->connection->fetchOne('SELECT attribute1 FROM s_blog_attributes WHERE blog_id = ?', [$id]));
+    }
+
+    /**
+     * The enclosed search plugin notes changed articles for its index.
+     */
+    public function testChangesReachTheSearchIndex(): void
+    {
+        PluginAutoloader::register();
+        $this->signIn();
+        // A request of the Admin API has no shop, and the search index must not need one
+        $this->getContainer()->reset('shop');
+        $this->getContainer()->reset('shopware_elastic_search.backlog_processor');
+        $manager = $this->getContainer()->get('models')->getEventManager();
+        $subscriber = new ORMBacklogSubscriber($this->getContainer());
+        $this->connection->executeStatement('DELETE FROM s_es_backlog');
+        $manager->addEventSubscriber($subscriber);
+        try {
+            $id = (int) $this->create()['id'];
+            $this->requestJson(200, 'PUT', '/v1/blog/articles/' . $id, ['changed' => null, 'force' => true, 'tags' => ['Neu']]);
+            $this->startNewRequest();
+            $this->requestJson(204, 'DELETE', '/v1/blog/articles/' . $id);
+        } finally {
+            $manager->removeEventSubscriber($subscriber);
+        }
+        $entries = $this->connection->fetchAllAssociative("SELECT event, payload FROM s_es_backlog WHERE event LIKE 'blog%' ORDER BY id");
+        static::assertSame(['blog_inserted', 'blog_updated', 'blog_deleted'], array_values(array_unique(array_column($entries, 'event'))));
+        static::assertSame(['{"id":' . $id . '}'], array_values(array_unique(array_column($entries, 'payload'))));
     }
 
     /**

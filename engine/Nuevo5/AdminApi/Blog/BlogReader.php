@@ -202,7 +202,7 @@ final class BlogReader
             'metaDescription' => (string) $row['meta_description'],
             'tags' => $parts['tags'],
             'mediaIds' => $parts['mediaIds'],
-            'previewMediaId' => BlogInput::preview($parts['mediaIds'], null, $parts['marked']),
+            'previewMediaId' => BlogInput::preview(array_values(array_filter($parts['mediaIds'], static fn (int $mediaId): bool => isset($media[$mediaId]))), null, $parts['marked']),
             'media' => array_values(array_intersect_key($media, array_flip($parts['mediaIds']))),
             'articleIds' => $parts['articleIds'],
             'attributes' => (object) $this->attributes->values(BlogInput::ATTRIBUTE_TABLE, $id, $this->attributeFields($context)),

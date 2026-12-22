@@ -18,6 +18,7 @@ import { problemKey } from '../../composables/useSave';
 import { shopTitle, useShops } from '../../composables/useShops';
 import type { ListFilter } from '../../lists';
 import { useSessionStore } from '../../stores/session';
+import { chunks, sendParts } from '../manufacturers/manufacturers';
 import { blogStatus, categoryLoader, copyTitle } from './blog';
 import BlogHeader from './BlogHeader.vue';
 
@@ -131,10 +132,23 @@ async function removeSelected(): Promise<void> {
     return;
   }
   await run(async () => {
-    const { deleted, inUse } = await session.api().post<DeleteAnswer>('/blog/articles/delete', { ids });
+    // The selection can cover several pages of the list
+    const answers: DeleteAnswer[] = [];
+    let problem = '';
+    try {
+      await sendParts(chunks(ids), (part) => session.api().post<DeleteAnswer>('/blog/articles/delete', { ids: part }), answers);
+    } catch (error) {
+      // Those before the error are deleted already, and the page says so
+      if (!(error instanceof ApiError) || answers.length === 0) {
+        throw error;
+      }
+      problem = t(problemKey(error.problem));
+    }
+    const deleted = answers.flatMap((answer) => answer.deleted);
+    const inUse = answers.flatMap((answer) => answer.inUse);
     message.value = {
-      type: inUse.length > 0 ? 'warning' : 'success',
-      text: [t('blog.delete.doneMany', deleted.length), inUse.length > 0 ? t('blog.delete.linked', { names: inUse.map((item) => item.name).join(', ') }) : ''].filter(Boolean).join(' '),
+      type: problem !== '' ? 'error' : inUse.length > 0 ? 'warning' : 'success',
+      text: [t('blog.delete.doneMany', deleted.length), inUse.length > 0 ? t('blog.delete.linked', { names: inUse.map((item) => item.name).join(', ') }) : '', problem].filter(Boolean).join(' '),
     };
     selected.value = [];
     await list.value?.reload();

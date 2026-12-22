@@ -17,6 +17,8 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey, useSave } from '../../composables/useSave';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import { chunks, sendParts } from '../manufacturers/manufacturers';
+import { cut } from '../shop-pages/shopPages';
 import StarRating from './StarRating.vue';
 
 const props = defineProps<{
@@ -80,13 +82,26 @@ async function run(action: () => Promise<string>): Promise<boolean> {
   }
 }
 
+/** The selection can cover several pages of the list. After an error the list shows what was changed before it. */
+async function sendAll<T>(ids: number[], send: (part: number[]) => Promise<T>): Promise<T[]> {
+  const answers: T[] = [];
+  try {
+    await sendParts(chunks(ids), send, answers);
+  } finally {
+    if (answers.length > 0) {
+      await refresh();
+    }
+  }
+
+  return answers;
+}
+
 async function setActive(active: boolean): Promise<void> {
   const ids = selected.value.map(Number);
   await run(async () => {
-    const { updated } = await session.api().post<{ updated: number[] }>('/blog/comments/status', { ids, active });
-    await refresh();
+    const answers = await sendAll(ids, (part) => session.api().post<{ updated: number[] }>('/blog/comments/status', { ids: part, active }));
 
-    return t(active ? 'blog.comments.approved' : 'blog.comments.hidden', updated.length);
+    return t(active ? 'blog.comments.approved' : 'blog.comments.hidden', answers.flatMap((answer) => answer.updated).length);
   });
 }
 
@@ -96,10 +111,9 @@ async function remove(ids: number[]): Promise<boolean> {
   }
 
   return run(async () => {
-    const { deleted } = await session.api().post<{ deleted: number[] }>('/blog/comments/delete', { ids });
-    await refresh();
+    const answers = await sendAll(ids, (part) => session.api().post<{ deleted: number[] }>('/blog/comments/delete', { ids: part }));
 
-    return t('blog.comments.deleted', deleted.length);
+    return t('blog.comments.deleted', answers.flatMap((answer) => answer.deleted).length);
   });
 }
 
@@ -181,7 +195,7 @@ async function removeOpen(): Promise<void> {
     <template #[`item.headline`]="{ item }">
       <button type="button" class="comment-link text-primary" @click="show(row(item).id)">{{ row(item).headline || t('blog.comments.open') }}</button>
     </template>
-    <template #[`item.comment`]="{ item }"><span class="comment-text">{{ row(item).comment }}</span></template>
+    <template #[`item.comment`]="{ item }"><span class="comment-text">{{ cut(row(item).comment, 300) }}</span></template>
     <template #[`item.shop`]="{ item }">{{ row(item).shop ?? t('blog.allShops') }}</template>
   </ResourceList>
 

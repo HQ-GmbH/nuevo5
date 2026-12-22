@@ -63,7 +63,7 @@ Angemeldet, Recht `blog` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Bod
 
 ## `GET /v1/blog/comments` – Kommentare
 
-Angemeldet, Recht `blog` / `comments`. Kommentare aller Blogartikel, neueste zuerst: `id`, `blogId`, `blogTitle`, `name`, `headline`, `comment` (bis 300 Zeichen), `created`, `active`, `points` (0 bis 10, zwei je Stern), `shopId`, `shop`. Suche (`q`) in Name, Zusammenfassung, Text und E-Mail-Adresse; die Adresse selbst steht nicht in der Liste und nicht im Export. Filter: `blogId`, `active`, `shopId`, `created`, `points`. Der Export gilt als Export mit personenbezogenen Daten.
+Angemeldet, Recht `blog` / `comments`. Kommentare aller Blogartikel, neueste zuerst: `id`, `blogId`, `blogTitle`, `name`, `headline`, `comment`, `created`, `active`, `points` (0 bis 10, zwei je Stern), `shopId`, `shop`. Suche (`q`) in Name, Zusammenfassung, Text und E-Mail-Adresse; die Adresse selbst steht nicht in der Liste und nicht im Export. Filter: `blogId`, `active`, `shopId`, `created`, `points`. Der Export gilt als Export mit personenbezogenen Daten.
 
 ## `GET /v1/blog/comments/schema` – Spalten der Kommentare
 
@@ -71,7 +71,7 @@ Angemeldet, Recht `blog` / `comments`.
 
 ## `GET /v1/blog/comments/{id}` – Kommentar
 
-Angemeldet, Recht `blog` / `comments`. Felder der Liste mit ungekürztem Text, dazu `email` und `changed`.
+Angemeldet, Recht `blog` / `comments`. Felder der Liste, dazu `email` und `changed`.
 
 ## `PUT /v1/blog/comments/{id}` – Kommentar freigeben oder zuordnen
 

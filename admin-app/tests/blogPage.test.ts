@@ -5,12 +5,15 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRenderer, h, nextTick, ssrContextKey } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
-import type { AdminApiClient } from '../src/api/client';
+import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { BlogArticle, BlogFormOptions } from '../src/api/types/blog';
 import type { BlogEdit } from '../src/features/blog/blog';
+import BlogComments from '../src/features/blog/BlogComments.vue';
 import module from '../src/features/blog/module';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
+
+vi.mock('../src/composables/confirm', () => ({ useConfirm: () => () => Promise.resolve(true) }));
 
 const element = (): object => ({ getRootNode: () => null });
 const { createApp } = createRenderer<object, object>({
@@ -53,22 +56,30 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function open(path: string, answer: BlogArticle = ARTICLE): Promise<{ state: () => PageState; put: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn>; router: Router; close: () => void }> {
+interface OpenPage<T> { state: () => T; put: ReturnType<typeof vi.fn>; post: ReturnType<typeof vi.fn>; router: Router; close: () => void }
+
+async function mount<T>(path: string, answer: BlogArticle = ARTICLE): Promise<OpenPage<T>> {
   const get = vi.fn((url: string) => Promise.resolve(url === '/blog/form-options' ? OPTIONS : url.startsWith('/blog/articles/') ? answer : { data: [], fields: [] }));
   const put = vi.fn().mockResolvedValue({ ...answer, changed: 'saved' });
   const post = vi.fn().mockResolvedValue({ ...answer, id: 8 });
   useSessionStore().use({ get, put, post } as unknown as AdminApiClient);
-  const router = createRouter({ history: createMemoryHistory(), routes: module.routes });
+  const router = createRouter({ history: createMemoryHistory(), routes: [...module.routes, { path: '/only-comments', component: BlogComments }] });
   await router.push(path);
   const app = createApp({ render: () => h(RouterView) });
   app.config.warnHandler = () => undefined;
   app.config.errorHandler = () => undefined;
   app.provide(ssrContextKey, {});
   app.use(router).use(i18n).mount(element());
-  const state = (): PageState => (router.currentRoute.value.matched[0]?.instances.default?.$ as unknown as { setupState: PageState }).setupState;
-  await vi.waitFor(() => expect(state().loading).toBe(false));
+  const state = (): T => (router.currentRoute.value.matched[0]?.instances.default?.$ as unknown as { setupState: T }).setupState;
 
   return { state, put, post, router, close: () => app.unmount() };
+}
+
+async function open(path: string, answer: BlogArticle = ARTICLE): Promise<OpenPage<PageState>> {
+  const page = await mount<PageState>(path, answer);
+  await vi.waitFor(() => expect(page.state().loading).toBe(false));
+
+  return page;
 }
 
 describe('page of a blog article', () => {
@@ -100,6 +111,15 @@ describe('page of a blog article', () => {
     close();
   });
 
+  it('leaves the preview picture as it is while someone changes something else', async () => {
+    const { state, put, close } = await open('/blog/7', { ...ARTICLE, previewMediaId: 12 });
+    state().edit.title = 'Neu';
+    await nextTick();
+    await state().submit();
+    expect(put).toHaveBeenCalledWith('/blog/articles/7', { title: 'Neu', changed: 'one' });
+    close();
+  });
+
   it('starts a new article in the category of the list, but only in a blog category', async () => {
     const first = await open('/blog/new?category=6');
     expect(first.state().edit).toMatchObject({ categoryId: 6, active: false });
@@ -111,5 +131,33 @@ describe('page of a blog article', () => {
     const second = await open('/blog/new?category=3');
     expect(second.state().edit.categoryId).toBeNull();
     second.close();
+  });
+});
+
+describe('several at once', () => {
+  const ids = Array.from({ length: 150 }, (_, index) => index + 1);
+
+  it('deletes articles in parts the API accepts and names what is gone after an error', async () => {
+    const { state, post, close } = await mount<{ selected: number[]; message: { type: string; text: string } | null; removeSelected: () => Promise<void> }>('/blog');
+    post.mockImplementation((_path: string, body: { ids: number[] }) => (body.ids.length === 100 ? Promise.resolve({ deleted: body.ids, notFound: [], inUse: [] }) : Promise.reject(new ApiError({ type: 'about:blank', title: '', status: 500 }))));
+    state().selected = ids;
+    await state().removeSelected();
+    expect(post.mock.calls).toEqual([['/blog/articles/delete', { ids: ids.slice(0, 100) }], ['/blog/articles/delete', { ids: ids.slice(100) }]]);
+    expect(state().message?.type).toBe('error');
+    expect(state().message?.text).toContain('100 Blogartikel gelöscht.');
+    close();
+  });
+
+  it('approves and deletes comments in parts the API accepts', async () => {
+    const { state, post, close } = await mount<{ selected: number[]; message: { type: string; text: string } | null; setActive: (active: boolean) => Promise<void>; remove: (ids: number[]) => Promise<boolean> }>('/only-comments');
+    post.mockImplementation((_path: string, body: { ids: number[] }) => Promise.resolve({ updated: body.ids, deleted: body.ids }));
+    state().selected = ids;
+    await state().setActive(true);
+    expect(post.mock.calls.map(([, body]) => (body as { ids: number[] }).ids.length)).toEqual([100, 50]);
+    expect(state().message).toEqual({ type: 'success', text: '150 Kommentare freigegeben.' });
+    post.mockClear();
+    expect(await state().remove(ids)).toBe(true);
+    expect(post.mock.calls.map(([, body]) => (body as { ids: number[] }).ids.length)).toEqual([100, 50]);
+    close();
   });
 });
