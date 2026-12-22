@@ -4,7 +4,7 @@
     Copyright (c) 2026 HQ GmbH and contributors
     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 
-    Admin API, module "content-type-entries" (docs/backend/README.md):
+    Admin API, module "content-entries" (docs/backend/README.md):
     entries of the content types
 -->
 <container xmlns="http://symfony.com/schema/dic/services"

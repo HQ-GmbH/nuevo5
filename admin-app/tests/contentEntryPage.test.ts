@@ -44,6 +44,7 @@ interface PageState {
   readonly: boolean;
   conflict: boolean;
   classicMissing: string[];
+  mayManage: boolean;
   problem: ApiError | null;
   form: ContentEntryForm | null;
   submit: (force?: boolean) => Promise<void>;
@@ -137,6 +138,19 @@ describe('list of the entries', () => {
     await router.push('/content-entries/broken');
     await vi.waitFor(() => expect(state().problem?.problem.code).toBe('table_missing'));
     expect(state().form).toBeNull();
+  });
+
+  it('explains a name that does not exist and links nothing that is missing too', async () => {
+    const { state } = await open('/content-entries/nuevo5-not-there', { get: () => Promise.reject(conflict('', 404)) });
+    useSessionStore().session = { privileges: { contenttypemanager: ['read'] } } as unknown as SessionData;
+    await vi.waitFor(() => expect(state().problem?.status).toBe(404));
+    expect(state().mayManage).toBe(false);
+  });
+
+  it('only accepts names of types in the address', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: module.routes });
+    expect(['/content-entries/n5_faq-2', '/content-entries/faq/new', '/content-entries/faq/12', '/content-entries/-x', '/content-entries/faq/x'].map((path) => router.resolve(path).name))
+      .toEqual(['content-entries', 'content-entry-new', 'content-entry', undefined, undefined]);
   });
 
   it('says what was deleted before an error ended it', async () => {

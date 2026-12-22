@@ -40,7 +40,8 @@ const row = (item: unknown): ContentEntryListItem => item as ContentEntryListIte
 
 const mayCreate = computed(() => session.can(entryRight(props.name), 'create'));
 const mayDelete = computed(() => session.can(entryRight(props.name), 'delete'));
-const mayManage = computed(() => session.can('contenttypemanager', 'read'));
+/** Not for a type that does not exist: the link would lead nowhere */
+const mayManage = computed(() => session.can('contenttypemanager', 'read') && problem.value?.status !== 404);
 const path = computed(() => `/content-entries/${encodeURIComponent(props.name)}`);
 const classicTo = computed(() => {
   const id = form.value?.menuId ?? null;

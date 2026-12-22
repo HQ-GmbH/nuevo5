@@ -36,7 +36,7 @@ In der Oberfläche liegt alles in `admin-app/src/features/content-entries/`; die
 
 ## Entscheidungen
 
-- **Recht je Typ.** Die Routen verlangen nur eine Anmeldung, weil die Ressource (`custom<name>`) erst mit der Anfrage feststeht. Jede Methode des Controllers holt den Typ über `EntryTypes::get($name, $recht, $context)`; ohne Recht kommt `403`, bevor etwas gelesen wird. Suche, Übersetzung, Verwendung und Export prüfen dasselbe Recht.
+- **Recht je Typ.** Die Routen verlangen nur eine Anmeldung, weil die Ressource (`custom<name>`) erst mit der Anfrage feststeht. Jede Methode des Controllers holt den Typ über `EntryTypes::get($name, $recht, $context)`; ohne Recht kommt `403`, bevor etwas gelesen wird. Einen Typ, den es nicht gibt, meldet der Server nur denen mit `404`, die die Inhaltstypen verwalten dürfen. Suche, Übersetzung, Verwendung und Export prüfen dasselbe Recht.
 - **Speicherformat unverändert:** Listen als `|a|b|`, Artikel mit ihrer Bestellnummer, alles andere wie im klassischen Modul. Theme, REST-API und klassisches Backend lesen dieselben Werte.
 - **Nur gesendete Felder werden geschrieben.** Unbekannte Spalten und Felder von Plugins bleiben unberührt.
 - **Nichts wird abgeschnitten.** Listen liegen in Spalten mit 255 Zeichen. Eine zu lange Auswahl lehnt der Server ab, statt sie zu kürzen.

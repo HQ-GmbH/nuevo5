@@ -76,6 +76,35 @@ class ContentEntryApiTest extends TestCase
         $this->assertRoutesNeedPrivileges('content-entries', ['name' => 'n5testfaq']);
         // Whoever has no right does not learn whether the type exists
         $this->requestJson(403, 'GET', '/v1/content-entries/n5testunknown');
+        // The administrator manages the types: a wrong address is not a question of rights
+        $this->signIn();
+        foreach (['', '/form', '/schema', '/1'] as $path) {
+            $this->requestJson(404, 'GET', '/v1/content-entries/n5testunknown' . $path);
+        }
+    }
+
+    /**
+     * On the web, no shop is registered when a request of the Admin API starts, unlike in the other tests.
+     */
+    public function testWorksWithoutARegisteredShop(): void
+    {
+        $this->createTypes();
+        $id = $this->create(['question' => 'Wie?', 'amount' => 1]);
+        $path = self::FAQ . '/' . $id;
+        $requests = [
+            [200, 'GET', self::FAQ], [200, 'GET', self::FAQ . '/form'], [200, 'GET', self::FAQ . '/schema'], [200, 'GET', $path],
+            [200, 'GET', '/v1/entities/content-type-n5testfaq'], [200, 'GET', '/v1/usages/content-type-n5testfaq?ids[]=' . $id],
+            [200, 'GET', '/v1/translations/content-type-n5testfaq/' . $id . '/2'], [201, 'POST', self::FAQ, ['values' => ['question' => 'Neu?', 'amount' => 2]]],
+            [200, 'PUT', $path, ['values' => ['question' => 'Wann?'], 'changed' => null, 'force' => true]], [204, 'DELETE', $path],
+        ];
+        $container = $this->getContainer();
+        foreach ($requests as $request) {
+            foreach (['shop', 'shopware_storefront.context_service', 'translation', 'shopware.bundle.content_type.n5testfaq'] as $service) {
+                $container->reset($service);
+            }
+            static::assertFalse($container->initialized('shop'));
+            $this->requestJson(...$request);
+        }
     }
 
     /**

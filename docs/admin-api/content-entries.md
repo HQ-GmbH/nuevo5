@@ -6,7 +6,7 @@ Modul `content-entries` der [Admin-API](./README.md). Anmeldung, Rechte, Fehler 
 
 ## Rechte
 
-Jeder Inhaltstyp hat eine eigene Ressource: `custom` und der technische Name in Kleinbuchstaben, z. B. `customfaq`, mit `read`, `create`, `edit` und `delete`. Der Server prüft das Recht in jedem Endpunkt, bevor er etwas liest. Ohne Recht kommt `403`, auch bei einem Typ, den es nicht gibt. Dasselbe Recht gilt für die Suche (`/v1/entities/content-type-<name>`), die Übersetzungen (`/v1/translations/content-type-<name>/…`), die Verwendung (`/v1/usages/content-type-<name>`) und den Export der Liste.
+Jeder Inhaltstyp hat eine eigene Ressource: `custom` und der technische Name in Kleinbuchstaben, z. B. `customfaq`, mit `read`, `create`, `edit` und `delete`. Der Server prüft das Recht in jedem Endpunkt, bevor er etwas liest. Ohne Recht kommt `403`, auch bei einem Typ, den es nicht gibt; nur wer die Inhaltstypen verwalten darf (`contenttypemanager`, `read`), bekommt dann `404`. Dasselbe Recht gilt für die Suche (`/v1/entities/content-type-<name>`), die Übersetzungen (`/v1/translations/content-type-<name>/…`), die Verwendung (`/v1/usages/content-type-<name>`) und den Export der Liste.
 
 ## Werte
 

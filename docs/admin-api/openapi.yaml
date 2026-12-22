@@ -66,7 +66,8 @@ tags:
   - name: content-entries
     description: >-
       Entries of the content types. Every type has a resource of its own, "custom<name>" in lower case, with the privileges
-      read, create, edit and delete. Without the right, the answer is 403 for unknown types too.
+      read, create, edit and delete. Without the right, the answer is 403 for unknown types too; only users who may
+      read the management of the content types (contenttypemanager) get 404 for them.
   - name: content-types
     description: Management of the content types, their fields and tables. Resource "contenttypemanager".
   - name: countries

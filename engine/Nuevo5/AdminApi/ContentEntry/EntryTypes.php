@@ -45,13 +45,19 @@ final class EntryTypes
     }
 
     /**
-     * Checks the right before anything is read, so that nobody without it learns which types exist.
+     * Checks the right before anything is read, so that nobody without it learns which types exist. Whoever manages the
+     * types knows them anyway and gets 404 for a wrong name.
      *
      * @param 'read'|'create'|'edit'|'delete' $privilege
      */
     public function get(string $name, string $privilege, AdminApiContext $context): EntryType
     {
-        RegisteredRights::assert($context, EntryType::rights($name, $privilege));
+        $rights = EntryType::rights($name, $privilege);
+        if (!RegisteredRights::isAllowed($context, $rights) && $context->isAllowed('contenttypemanager', 'read')) {
+            // A type that does not exist has no right anybody could have
+            $this->store->get($name);
+        }
+        RegisteredRights::assert($context, $rights);
         $row = $this->store->get($name);
         $columns = $this->schema->limits(TypeSchema::table($row['name']));
         if ($columns === []) {
