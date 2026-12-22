@@ -110,8 +110,8 @@ function sort(): void {
 </template>
 
 <style scoped>
-.costs :deep(table) {
-  min-width: 560px;
+.costs :deep(.v-text-field) {
+  min-width: 136px;
 }
 .costs :deep(td) {
   padding-block: 8px;

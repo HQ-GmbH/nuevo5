@@ -112,7 +112,7 @@ const summary = computed<string[]>(() => {
     ...(now.bindInStock > 0 ? [t('shippingMethod.field.bindInStock')] : []),
     ...(now.bindLastStock ? [t('shippingMethod.field.bindLastStock')] : []),
     ...(now.categoryIds.length > 0 ? [t('shippingMethod.field.categories')] : []),
-    ...(now.holidayIds.length > 0 ? [t('shippingMethod.field.holidays')] : []),
+    ...(now.holidayIds.length > 0 ? [t('shippingMethod.holidays')] : []),
     ...((canSql.value ? now.bindSql.trim() !== '' : data.value?.hasBindSql) ? [t('shippingMethod.summary.ownSql')] : []),
   ];
   if (conditions.length > 0) {
@@ -346,7 +346,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
           <v-alert v-else type="info" variant="tonal" density="compact" class="mb-4">{{ t('shippingMethod.field.calculationSqlHidden') }}<template v-for="text in fieldErrors('calculationSql')" :key="text"> {{ text }}</template></v-alert>
         </template>
         <CostTable v-model="edit.costs" :calculation="edit.calculation" :type="edit.type" :currency="currency" :readonly="readonly" :errors="fieldErrors" />
-        <v-text-field v-model="edit.shippingFreeFrom" inputmode="decimal" maxlength="15" class="short mb-4" :suffix="currency" :label="t('shippingMethod.field.shippingFreeFrom')" :hint="t(isSurcharge ? 'shippingMethod.field.surchargeFreeFromHint' : 'shippingMethod.field.shippingFreeFromHint')" persistent-hint :error-messages="fieldErrors('shippingFreeFrom')" />
+        <v-text-field v-model="edit.shippingFreeFrom" inputmode="decimal" maxlength="15" class="short mb-4" :suffix="currency" :label="t(isSurcharge ? 'shippingMethod.field.surchargeFreeFrom' : 'shippingMethod.field.shippingFreeFrom')" :hint="t(isSurcharge ? 'shippingMethod.field.surchargeFreeFromHint' : 'shippingMethod.field.shippingFreeFromHint')" persistent-hint :error-messages="fieldErrors('shippingFreeFrom')" />
         <v-alert v-if="isSurcharge && parseAmount(edit.shippingFreeFrom) === 0" type="warning" variant="tonal" density="compact" class="mb-4" role="status">{{ t('shippingMethod.field.surchargeNever') }}</v-alert>
         <template v-if="uses.tax">
           <EntityField v-model="edit.taxId" type="tax" class="short mb-4" :label="t('shippingMethod.field.tax')" :hint="t('shippingMethod.field.taxHint')" :readonly="readonly" :error-messages="fieldErrors('taxId')" />
@@ -396,7 +396,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
         <v-card-text>
           <EntityField v-model="edit.categoryIds" type="category" multiple :max-items="1000" :label="t('shippingMethod.field.categories')" :hint="t('shippingMethod.field.categoriesHint')" :readonly="readonly" :error-messages="fieldErrors('categoryIds')" class="mb-6" />
           <EntityField v-model="edit.holidayIds" type="holiday" multiple :max-items="1000" :label="t('shippingMethod.field.holidays')" :hint="t('shippingMethod.field.holidaysHint')" :readonly="readonly" :error-messages="fieldErrors('holidayIds')" class="mb-2" />
-          <router-link :to="{ name: 'holidays' }">{{ t('shippingMethod.holidays') }}</router-link>
+          <v-btn variant="text" size="small" :to="{ name: 'holidays' }">{{ t('shippingMethod.field.holidaysManage') }}</v-btn>
         </v-card-text>
       </v-card>
 
@@ -476,6 +476,7 @@ const { remove, busy, error: deleteError } = useShippingDelete(() => {
   gap: 8px 16px;
   max-width: 560px;
   margin-bottom: 24px;
+  padding: 0;
   border: 0;
 }
 .pair legend {
