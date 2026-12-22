@@ -94,7 +94,7 @@ Angemeldet, Recht `config` / `delete`. Mitgelieferte Filter lassen sich nur deak
 
 Angemeldet, Recht `config` / `read`. Alle Sortierungen in ihrer Reihenfolge, ohne Seiten. Je Sortierung `id`, `label` (Text im Shop), `defaultLabel` (mitgelieferter Text, den der Shop übersetzt), `active`, `displayInCategories`, `criteria`, `categoryCount` und `inSearch`.
 
-Ein Kriterium ist `{"type": "price", "direction": "ASC"}`, bei `attribute` mit `field`. Typen: `price`, `name`, `number`, `popularity`, `releaseDate`, `stock`, `searchRanking` (nur `DESC`), `manual`, `attribute`. `unknown` hat nur `key`.
+Ein Kriterium ist `{"type": "price", "direction": "ASC"}`, bei `attribute` mit `field`. Typen: `price`, `name`, `number`, `popularity`, `releaseDate`, `stock`, `manufacturer`, `deliveryTime`, `searchRanking` (nur `DESC`), `manual`, `attribute`. `unknown` hat nur `key`. Bei `manufacturer` und `deliveryTime` stehen Artikel ohne Angabe in beiden Richtungen am Ende; wie die Lieferzeit gelesen wird: [`../backend/search-settings.md`](../backend/search-settings.md#sortierung-nach-lieferzeit).
 
 ## `GET /v1/search-sortings/form-options` – Auswahl für die Formulare
 

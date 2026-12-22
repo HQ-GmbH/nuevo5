@@ -150,6 +150,7 @@
             <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\CrudService"/>
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\Product\ProductManualPositionLoader"/>
             <argument type="service" id="config"/>
+            <argument type="service" id="Shopware\Bundle\ESIndexingBundle\Product\ProductSortingLoader"/>
         </service>
 
         <service id="shopware_elastic_search.product_mapping"
@@ -205,6 +206,10 @@
         </service>
 
         <service class="Shopware\Bundle\ESIndexingBundle\Product\ProductManualPositionLoader" id="shopware_bundle_esindexing.product.product_manual_position_loader">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service class="Shopware\Bundle\ESIndexingBundle\Product\ProductSortingLoader" id="shopware_bundle_esindexing.product.product_sorting_loader">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
 

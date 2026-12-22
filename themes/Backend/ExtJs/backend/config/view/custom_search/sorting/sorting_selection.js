@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 ///{namespace name="backend/custom_search/translation"}
@@ -59,6 +62,8 @@ Ext.define('Shopware.apps.Config.view.custom_search.sorting.SortingSelection', {
             Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.SearchRankingSorting'),
             Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.ProductAttributeSorting'),
             Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.ProductStockSorting'),
+            Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.ManufacturerSorting'),
+            Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.DeliveryTimeSorting'),
             Ext.create('Shopware.apps.Config.view.custom_search.sorting.classes.ManualSorting')
         ];
     },

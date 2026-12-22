@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ESIndexingBundle\Struct;
@@ -105,6 +108,16 @@ class Product extends ListProduct
      * @var bool
      */
     protected $hasStock;
+
+    /**
+     * Name of the manufacturer prepared for sorting
+     */
+    protected ?string $manufacturerSortName = null;
+
+    /**
+     * @var array{sortKey: int, releaseDay: int|null}|null
+     */
+    protected ?array $deliveryTime = null;
 
     /**
      * @return Product
@@ -329,6 +342,32 @@ class Product extends ListProduct
     public function setHasStock(bool $hasStock): void
     {
         $this->hasStock = $hasStock;
+    }
+
+    public function getManufacturerSortName(): ?string
+    {
+        return $this->manufacturerSortName;
+    }
+
+    public function setManufacturerSortName(?string $manufacturerSortName): void
+    {
+        $this->manufacturerSortName = $manufacturerSortName;
+    }
+
+    /**
+     * @return array{sortKey: int, releaseDay: int|null}|null
+     */
+    public function getDeliveryTime(): ?array
+    {
+        return $this->deliveryTime;
+    }
+
+    /**
+     * @param array{sortKey: int, releaseDay: int|null}|null $deliveryTime
+     */
+    public function setDeliveryTime(?array $deliveryTime): void
+    {
+        $this->deliveryTime = $deliveryTime;
     }
 
     /**

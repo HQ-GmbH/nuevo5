@@ -69,7 +69,7 @@ function name(criterion: SortingCriterion): string {
 
 function directions(criterion: SortingCriterion): Array<{ value: string; title: string }> {
   const allowed = options.value?.criteria.find((item) => item.type === criterion.type)?.directions ?? [];
-  const known = ['price', 'name', 'number', 'popularity', 'releaseDate', 'stock', 'searchRanking', 'manual'].includes(criterion.type);
+  const known = ['price', 'name', 'number', 'popularity', 'releaseDate', 'stock', 'manufacturer', 'deliveryTime', 'searchRanking', 'manual'].includes(criterion.type);
 
   return allowed.map((direction) => ({ value: direction, title: known ? t(`searchSettings.directions.${criterion.type}${direction}`) : t(direction === 'ASC' ? 'searchSettings.ascending' : 'searchSettings.descending') }));
 }
@@ -220,6 +220,8 @@ watch(() => props.id, (id) => {
                     :readonly="readonly"
                     :error-messages="[...fieldErrors(`criteria.${index}.type`), ...fieldErrors(`criteria.${index}.field`), ...fieldErrors(`criteria.${index}.direction`)]"
                     density="compact"
+                    :hint="item.type === 'deliveryTime' ? t('searchSettings.deliveryTimeHint') : undefined"
+                    persistent-hint
                     hide-details="auto"
                     class="criterion__direction"
                     @update:model-value="edit.criteria[index]!.direction = $event"

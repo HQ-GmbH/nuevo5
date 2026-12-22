@@ -145,6 +145,19 @@ class SearchSettingsTest extends TestCase
         yield 'unknown property' => [[$price + ['class' => 'x']], [['field' => 'criteria.0.class', 'code' => 'unknown']]];
     }
 
+    public function testManufacturerAndDeliveryTime(): void
+    {
+        $criteria = [['type' => 'deliveryTime', 'direction' => 'ASC'], ['type' => 'manufacturer', 'direction' => 'DESC']];
+        $checked = SortingDefinition::check($criteria, []);
+        static::assertSame(['criteria' => $criteria, 'errors' => []], $checked);
+        $json = SortingDefinition::toStored($checked['criteria']);
+        static::assertSame([
+            S\DeliveryTimeSorting::class => ['direction' => 'ASC'],
+            S\ManufacturerSorting::class => ['direction' => 'DESC'],
+        ], json_decode($json, true));
+        static::assertSame($criteria, SortingDefinition::read($json));
+    }
+
     public function testLabelOfTheFieldIsEscapedForTheClassicBackend(): void
     {
         $stored = json_decode(SortingDefinition::toStored([['type' => 'attribute', 'direction' => 'ASC', 'field' => 'attr1']], null, ['attr1' => '<img src=x>']), true);

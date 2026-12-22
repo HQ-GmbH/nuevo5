@@ -1,4 +1,8 @@
 <?xml version="1.0" ?>
+<!--
+    Modified by the nuevo5 project (HQ GmbH and contributors)
+    since 2026-12-14; see CHANGELOG.md and the Git history for details.
+-->
 
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -368,6 +372,8 @@
         <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\SearchRankingSortingHandler" alias="shopware_searchdbal.search_ranking_sorting_handler_dbal" />
         <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\RandomSortingHandler" alias="shopware_searchdbal.random_sorting_handler_dbal" />
         <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\ProductStockSortingHandler" alias="shopware_searchdbal.product_stock_sorting_handler_dbal" />
+        <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\ManufacturerSortingHandler" alias="shopware_searchdbal.manufacturer_sorting_handler_dbal" />
+        <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\DeliveryTimeSortingHandler" alias="shopware_searchdbal.delivery_time_sorting_handler_dbal" />
         <service id="Shopware\Bundle\SearchBundleDBAL\SortingHandler\ManualSortingHandler" alias="shopware_searchdbal.manual_sorting_handler" />
         <service id="Shopware\Bundle\SearchBundleDBAL\FacetHandler\CombinedConditionFacetHandler" alias="shopware_searchdbal.combined_condition_facet_handler_dbal" />
         <service id="Shopware\Bundle\SearchBundleDBAL\ConditionHandler\CombinedConditionHandler" alias="shopware_searchdbal.combined_condition_handler_dbal" />
@@ -525,6 +531,7 @@
         <service id="Shopware\Bundle\ESIndexingBundle\Subscriber\DomainBacklogSubscriber" alias="shopware_elastic_search.domain_backlog_subscriber" />
         <service id="Shopware\Bundle\ESIndexingBundle\Product\ProductListingVariationLoader" alias="shopware_elastic_search.product_listing_variation_loader" />
         <service id="Shopware\Bundle\ESIndexingBundle\Product\ProductConfigurationLoader" alias="shopware_elastic_search.product_configuration_loader" />
+        <service id="Shopware\Bundle\ESIndexingBundle\Product\ProductSortingLoader" alias="shopware_bundle_esindexing.product.product_sorting_loader" />
         <service id="Shopware\Bundle\ESIndexingBundle\Product\ProductManualPositionLoader" alias="shopware_bundle_esindexing.product.product_manual_position_loader" />
         <service id="Shopware\Bundle\ESIndexingBundle\Commands\IndexPopulateCommand" alias="shopware_elastic_search.commands.index_populate_command" />
         <service id="Shopware\Bundle\ESIndexingBundle\Commands\IndexCleanupCommand" alias="shopware_elastic_search.commands.index_cleanup_command" />
@@ -687,6 +694,8 @@
         <service id="Shopware\Bundle\SearchBundleES\SortingHandler\SearchRankingSortingHandler" alias="shopware_search_es.search_ranking_sorting_handler" />
         <service id="Shopware\Bundle\SearchBundleES\SortingHandler\RandomSortingHandler" alias="shopware_search_es.search_random_sorting_handler" />
         <service id="Shopware\Bundle\SearchBundleES\SortingHandler\ProductStockSortingHandler" alias="shopware_search_es.product_stock_sorting_handler" />
+        <service id="Shopware\Bundle\SearchBundleES\SortingHandler\ManufacturerSortingHandler" alias="shopware_search_es.manufacturer_sorting_handler" />
+        <service id="Shopware\Bundle\SearchBundleES\SortingHandler\DeliveryTimeSortingHandler" alias="shopware_search_es.delivery_time_sorting_handler" />
         <service id="Shopware\Bundle\SearchBundleES\SortingHandler\ManualSortingHandler" alias="shopware_search_es.manual_sorting_handler" />
         <service id="Shopware\Bundle\SearchBundleES\Subscriber\ServiceSubscriber" alias="shopware_search_es.service_subscriber" />
         <service id="Shopware\Bundle\SearchBundleES\CombinedConditionQueryBuilder" alias="shopware_search_es.combined_condition_query_builder" />
