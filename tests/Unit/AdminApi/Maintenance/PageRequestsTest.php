@@ -23,7 +23,6 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\RequestOptions;
@@ -31,6 +30,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Maintenance\PageRequests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Psr\Log\NullLogger;
 use Throwable;
 
@@ -42,7 +42,7 @@ class PageRequestsTest extends TestCase
     private const HOSTS = ['shop.example', 'www.shop.example'];
 
     /**
-     * @var array<int, array{request: Request, options: array<string, mixed>}>
+     * @var array<int, array{request: RequestInterface, options: array<string, mixed>}>
      */
     private array $sent = [];
 
@@ -126,7 +126,11 @@ class PageRequestsTest extends TestCase
     private function requests(array $answers): PageRequests
     {
         $stack = HandlerStack::create(new MockHandler($answers));
-        $stack->push(Middleware::history($this->sent));
+        $stack->push(fn (callable $handler): callable => function (RequestInterface $request, array $options) use ($handler) {
+            $this->sent[] = ['request' => $request, 'options' => $options];
+
+            return $handler($request, $options);
+        });
 
         return new PageRequests(new Client(['handler' => $stack]), new Enlight_Event_EventManager(), new NullLogger());
     }

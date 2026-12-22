@@ -98,7 +98,7 @@ class SeoTask implements MaintenanceTask
         return $this->shops->in((int) $stage->shopId, function (Shop $shop) use ($job, $stage, $position): MaintenanceStep {
             $categories = $this->container->get('modules')->Categories();
             $base = $categories->baseId;
-            $categories->baseId = $shop->getCategory()?->getId();
+            $categories->baseId = $shop->getCategory()?->getId() ?? 0;
             try {
                 return $this->batch($job, $stage, $position, $shop);
             } finally {
@@ -164,7 +164,7 @@ class SeoTask implements MaintenanceTask
     private function articles(sRewriteTable $table, Shop $shop, int $after): MaintenanceStep
     {
         $limit = self::STAGES[self::ARTICLE];
-        $categoryId = $shop->getCategory()?->getId();
+        $categoryId = $shop->getCategory()?->getId() ?? 0;
         $ids = array_map('intval', $this->connection->fetchFirstColumn(
             'SELECT a.id
                FROM s_articles a

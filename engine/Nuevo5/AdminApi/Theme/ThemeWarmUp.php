@@ -28,6 +28,7 @@ use Shopware\Components\Theme\LessCompiler;
 use Shopware\Components\Theme\PathResolver;
 use Shopware\Components\Theme\TimestampPersistor;
 use Shopware\Models\Shop\Shop;
+use Shopware\Models\Shop\Template;
 use Throwable;
 
 /**
@@ -82,7 +83,8 @@ class ThemeWarmUp
     public function compile(int $shopId): void
     {
         $shop = $this->models->getRepository(Shop::class)->find($shopId);
-        if (!$shop instanceof Shop || $shop->getMain() !== null || $shop->getTemplate() === null) {
+        $template = $shop?->getTemplate();
+        if (!$shop instanceof Shop || $shop->getMain() !== null || $template === null) {
             throw new InvalidArgumentException(sprintf('Shop %d is no main shop with a theme.', $shopId));
         }
         if (!ShopLock::acquire($this->connection, self::LOCK, self::LOCK_SECONDS)) {
@@ -92,7 +94,7 @@ class ThemeWarmUp
             MemoryLimit::setMinimumMemoryLimit(self::MEMORY);
             $current = (int) $this->timestamps->getCurrentTimestamp($shopId);
             $new = max(time(), $current + 1);
-            $this->write($shop, $new);
+            $this->write($shop, $template, (string) $new);
             $this->timestamps->updateTimestamp($shopId, $new);
             $this->removeOld($shop, [$current, $new]);
         } finally {
@@ -100,12 +102,12 @@ class ThemeWarmUp
         }
     }
 
-    private function write(Shop $shop, int $timestamp): void
+    private function write(Shop $shop, Template $template, string $timestamp): void
     {
         $files = [$this->paths->getCssFilePath($shop, $timestamp), $this->paths->getJsFilePath($shop, $timestamp)];
         try {
-            $this->compiler->compileLess((string) $timestamp, $shop->getTemplate(), $shop);
-            $this->compiler->compileJavascript((string) $timestamp, $shop->getTemplate(), $shop);
+            $this->compiler->compileLess($timestamp, $template, $shop);
+            $this->compiler->compileJavascript($timestamp, $template, $shop);
             foreach ($files as $file) {
                 clearstatcache(true, $file);
                 // The compiler ends without a word if another process holds the file
@@ -116,7 +118,7 @@ class ThemeWarmUp
         } catch (Throwable $exception) {
             // After an error the compiler would carry this theme over into the next one
             $this->less->reset();
-            foreach ([...$files, $this->paths->getTmpCssFilePath($shop, (string) $timestamp), $this->paths->getTmpJsFilePath($shop, (string) $timestamp)] as $file) {
+            foreach ([...$files, $this->paths->getTmpCssFilePath($shop, $timestamp), $this->paths->getTmpJsFilePath($shop, $timestamp)] as $file) {
                 if (is_file($file)) {
                     @unlink($file);
                 }

@@ -211,7 +211,11 @@ class MaintenanceRunsApiTest extends TestCase
         // A wrong value and one of a deleted article
         $number = $kind === MaintenanceKind::SIMILAR ? 'viewed' : 'sales';
         $connection->executeStatement('UPDATE ' . $table . ' SET ' . $number . ' = 777');
-        $connection->insert($table, ['article_id' => 99999999, $number => 5] + ($kind === MaintenanceKind::TOPSELLER ? [] : ['related_article_id' => $articles[0]]) + ($kind === MaintenanceKind::SIMILAR ? ['init_date' => '2026-01-01 00:00:00'] : []));
+        match ($kind) {
+            MaintenanceKind::TOPSELLER => $connection->insert('s_articles_top_seller_ro', ['article_id' => 99999999, 'sales' => 5]),
+            MaintenanceKind::SIMILAR => $connection->insert('s_articles_similar_shown_ro', ['article_id' => 99999999, 'related_article_id' => $articles[0], 'viewed' => 5, 'init_date' => '2026-01-01 00:00:00']),
+            default => $connection->insert('s_articles_also_bought_ro', ['article_id' => 99999999, 'related_article_id' => $articles[0], 'sales' => 5]),
+        };
 
         $this->signIn();
         $this->finish($kind);
@@ -235,13 +239,14 @@ class MaintenanceRunsApiTest extends TestCase
         $connection = $this->connection();
         $assigned = $connection->fetchAssociative('SELECT ac.articleID, ac.categoryID FROM s_articles_categories ac JOIN s_articles a ON a.id = ac.articleID JOIN s_categories c ON c.id = ac.categoryID ORDER BY ac.id LIMIT 1');
         static::assertIsArray($assigned);
+        [$articleId, $categoryId] = [(int) $assigned['articleID'], (int) $assigned['categoryID']];
         $this->signIn();
         $clean = $this->requestJson(200, 'GET', self::RUNS . '/category-check');
 
-        $connection->insert('s_articles_categories', ['articleID' => 99999999, 'categoryID' => $assigned['categoryID']]);
-        $connection->insert('s_articles_categories', ['articleID' => $assigned['articleID'], 'categoryID' => 99999999]);
-        $connection->executeStatement('DELETE FROM s_articles_categories_ro WHERE articleID = ? AND parentCategoryID = ?', [$assigned['articleID'], $assigned['categoryID']]);
-        $connection->insert('s_articles_categories_ro', ['articleID' => $assigned['articleID'], 'categoryID' => 99999999, 'parentCategoryID' => 99999999]);
+        $connection->insert('s_articles_categories', ['articleID' => 99999999, 'categoryID' => $categoryId]);
+        $connection->insert('s_articles_categories', ['articleID' => $articleId, 'categoryID' => 99999999]);
+        $connection->executeStatement('DELETE FROM s_articles_categories_ro WHERE articleID = ? AND parentCategoryID = ?', [$articleId, $categoryId]);
+        $connection->insert('s_articles_categories_ro', ['articleID' => $articleId, 'categoryID' => 99999999, 'parentCategoryID' => 99999999]);
 
         $found = $this->requestJson(200, 'GET', self::RUNS . '/category-check');
         $orphans = $clean['orphans']['total'] + 2;
@@ -256,7 +261,7 @@ class MaintenanceRunsApiTest extends TestCase
 
         $run = $this->requestJson(202, 'POST', self::RUNS, ['kind' => 'categories', 'orphans' => $orphans]);
         // Created after the confirmation: nobody has seen it, so it stays
-        $connection->insert('s_articles_categories', ['articleID' => 99999998, 'categoryID' => $assigned['categoryID']]);
+        $connection->insert('s_articles_categories', ['articleID' => 99999998, 'categoryID' => $categoryId]);
         $this->work($run['id']);
 
         $run = $this->requestJson(200, 'GET', self::RUNS . '/' . $run['id']);
@@ -265,7 +270,7 @@ class MaintenanceRunsApiTest extends TestCase
         $after = $this->requestJson(200, 'GET', self::RUNS . '/category-check');
         static::assertSame(1, $after['orphans']['total']);
         static::assertSame(0, $after['index']['missing']);
-        static::assertNotFalse($connection->fetchOne('SELECT 1 FROM s_articles_categories_ro WHERE articleID = ? AND categoryID = ? AND parentCategoryID = ?', [$assigned['articleID'], $assigned['categoryID'], $assigned['categoryID']]));
+        static::assertNotFalse($connection->fetchOne('SELECT 1 FROM s_articles_categories_ro WHERE articleID = ? AND categoryID = ? AND parentCategoryID = ?', [$articleId, $categoryId, $categoryId]));
     }
 
     public function testKindsOfPages(): void
@@ -328,7 +333,7 @@ class MaintenanceRunsApiTest extends TestCase
         $themes->compile($shopId);
         $after = (int) $timestamps->getCurrentTimestamp($shopId);
         static::assertGreaterThan($before, $after);
-        foreach ([$paths->getCssFilePath($shop, $after), $paths->getJsFilePath($shop, $after)] as $file) {
+        foreach ([$paths->getCssFilePath($shop, (string) $after), $paths->getJsFilePath($shop, (string) $after)] as $file) {
             static::assertFileExists($file);
             static::assertGreaterThan(0, filesize($file));
             unlink($file);

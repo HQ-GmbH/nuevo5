@@ -91,16 +91,20 @@ class ArticleRankingTask implements MaintenanceTask
 
     private function removeUnknownArticles(string $kind): void
     {
-        $columns = $kind === MaintenanceKind::TOPSELLER ? ['article_id'] : ['article_id', 'related_article_id'];
-        foreach ($columns as $column) {
-            do {
-                $ids = $this->connection->fetchFirstColumn(sprintf(
-                    'SELECT r.id FROM %s r LEFT JOIN s_articles a ON a.id = r.%s WHERE a.id IS NULL LIMIT 1000',
-                    self::TABLES[$kind],
-                    $column
-                ));
-                $this->connection->executeStatement('DELETE FROM ' . self::TABLES[$kind] . ' WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]);
-            } while ($ids !== []);
+        $table = self::TABLES[$kind];
+        $this->removeInBatches($table, 'SELECT r.id FROM ' . $table . ' r LEFT JOIN s_articles a ON a.id = r.article_id WHERE a.id IS NULL LIMIT 1000');
+        // The top sellers have no second article
+        if ($kind === MaintenanceKind::SIMILAR) {
+            $this->removeInBatches($table, 'SELECT r.id FROM s_articles_similar_shown_ro r LEFT JOIN s_articles a ON a.id = r.related_article_id WHERE a.id IS NULL LIMIT 1000');
+        } elseif ($kind === MaintenanceKind::ALSO_BOUGHT) {
+            $this->removeInBatches($table, 'SELECT r.id FROM s_articles_also_bought_ro r LEFT JOIN s_articles a ON a.id = r.related_article_id WHERE a.id IS NULL LIMIT 1000');
+        }
+    }
+
+    private function removeInBatches(string $table, string $select): void
+    {
+        while (($ids = $this->connection->fetchFirstColumn($select)) !== []) {
+            $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]);
         }
     }
 }
