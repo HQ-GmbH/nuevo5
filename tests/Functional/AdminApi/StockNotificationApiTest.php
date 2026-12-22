@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Mail;
+use Enlight_Event_Handler_Default;
 use Nuevo5\AdminApi\StockNotification\NotificationRetention;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -132,16 +133,17 @@ class StockNotificationApiTest extends TestCase
                 $this->delivered[] = (string) $this->recipients;
             }
         };
-        // Creates the transport of the shop, which would become the default again otherwise
-        $this->getContainer()->get('mailtransport');
-        $default = Enlight_Components_Mail::getDefaultTransport();
-        Enlight_Components_Mail::setDefaultTransport($transport);
+        // Right before each mail: registering the shop of a registration creates the transport of the shop again
+        $listener = new Enlight_Event_Handler_Default('Enlight_Components_Mail_Send', static fn () => Enlight_Components_Mail::setDefaultTransport($transport));
+        $this->getContainer()->get('events')->registerListener($listener);
         try {
             $this->plugin()->onRunCronJob(new Shopware_Components_Cron_CronJob([]));
         } finally {
-            Enlight_Components_Mail::setDefaultTransport($default);
+            $this->getContainer()->get('events')->removeListener($listener);
             $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
             $this->getContainer()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
+            $this->getContainer()->reset('mailtransport');
+            $this->getContainer()->load('mailtransport');
         }
         sort($transport->delivered);
         static::assertSame(['n5a@example.org', 'n5b@example.org'], $transport->delivered);
