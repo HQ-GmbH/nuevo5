@@ -47,12 +47,15 @@ $result = $this->themeChange->run(function () use ($shopId): array {
 - Löschen entfernt auch den Ordner. Mitgelieferte Themes, Themes aus Plugins, benutzte und solche, von denen andere erben, sind geschützt. Textbausteine des Themes bleiben.
 - Hochladen ersetzt ein vorhandenes Theme nur nach Rückfrage.
 - Farben mit zu geringem Kontrast sind vor dem Speichern zu sehen (`Nuevo5\Components\Theme\ContrastCheck`).
+- Vorlagen ohne eine einzige passende Einstellung werden nicht angeboten.
 - Werte, die im Stylesheet landen, dürfen keine Regeln und keine Dateizugriffe enthalten. Eigenes CSS gehört in ein eigenes Theme.
 - Einstellungsseiten, die ein Plugin per Ext JS erweitert, zeigen die Erweiterung nur im klassischen Modul. Felder, die ein Theme mit `createConfig()` anlegt, erscheinen alle; ein unbekannter Feldtyp wird zum Textfeld.
 
 ## Oberfläche
 
 `admin-app/src/features/shop-themes/`: `ShopThemesView` (Übersicht), `ThemeConfigView` (Einstellungen), `ThemeSettingsView` (Erzeugung), Logik in `themes.ts`. Die Farbskizze braucht nur die berechneten Farben aus `colors`; sie lädt nichts nach.
+
+Die mitgelieferten Themes beschriften viele Einstellungen nur mit ihrer LESS-Variablen (`@btn-default-top-bg`). `fieldTexts.ts` gibt diesen einen verständlichen Namen, die Variable steht in der Erklärung. Themes mit eigenen Beschriftungen behalten sie.
 
 ## Tests
 
