@@ -163,7 +163,7 @@ final class TaxRuleController
         $rule->setTax(number_format($input['rate'], 2, '.', ''));
         $rule->setActive($input['active']);
         // The columns exist twice in the model; for writing, the associations count
-        $rule->setCustomerGroup($this->models->getReference(Group::class, $input['customerGroupId']));
+        $rule->setCustomerGroup($this->models->find(Group::class, $input['customerGroupId']) ?? throw ProblemException::notFound('Unknown customer group.'));
         $rule->setArea($input['areaId'] !== null ? $this->models->getReference(Area::class, $input['areaId']) : null);
         $rule->setCountry($input['countryId'] !== null ? $this->models->getReference(Country::class, $input['countryId']) : null);
         $rule->setState($input['stateId'] !== null ? $this->models->getReference(State::class, $input['stateId']) : null);

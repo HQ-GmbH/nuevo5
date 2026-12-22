@@ -24,8 +24,7 @@ use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Shopware\Components\Api\Exception\CustomValidationException;
-use Shopware\Components\Api\Exception\ValidationException;
+use Shopware\Components\Api\Exception\ApiException;
 use Shopware\Components\Api\Resource\Customer as CustomerResource;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -88,7 +87,8 @@ final class CustomerGroupMoveController
             try {
                 $resource->update($lastId, ['groupKey' => (string) $target]);
                 ++$moved;
-            } catch (ValidationException|CustomValidationException) {
+            } catch (ApiException) {
+                // Invalid data (ValidationException, CustomValidationException)
                 $resource->getManager()->clear();
                 $failed[] = ['id' => $lastId, 'number' => (string) $customer['customernumber']];
             }

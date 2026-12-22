@@ -70,7 +70,7 @@ final class TaxRuleReader
     }
 
     /**
-     * @param array{name: string, rate: float, active: bool, customerGroupId: int, areaId: int|null, countryId: int|null, stateId: int|null} $rule
+     * @param array{name: string, rate: float, active: bool, customerGroupId: int, areaId: int|null, countryId: int|null, stateId: int|null, ...} $rule
      */
     public static function fingerprint(array $rule): string
     {

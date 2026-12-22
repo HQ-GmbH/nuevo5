@@ -240,7 +240,7 @@ class OssTaxRules
         );
         foreach ($templates as $template) {
             $this->connection->insert('s_core_tax_rules', [
-                'areaID' => $template['areaID'], 'countryID' => $template['country_id'], 'stateID' => null, 'groupID' => $template['group_id'],
+                'areaID' => $template['areaID'] !== null ? (int) $template['areaID'] : null, 'countryID' => (int) $template['country_id'], 'stateID' => null, 'groupID' => (int) $template['group_id'],
                 'customer_groupID' => $customerGroupId, 'tax' => $template['tax'], 'name' => $template['name'], 'active' => $active ? 1 : 0,
             ]);
             $this->track((int) $this->connection->lastInsertId(), (string) $template['country'], (int) $template['country_id'], (int) $template['group_id'], $customerGroupId, (string) $template['kind']);

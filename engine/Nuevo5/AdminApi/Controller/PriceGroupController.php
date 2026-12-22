@@ -201,7 +201,7 @@ final class PriceGroupController
         foreach ($wanted as $tier) {
             $discount = new Discount();
             $discount->setGroup($group);
-            $discount->setCustomerGroup($this->models->getReference(CustomerGroup::class, $tier['customerGroupId']));
+            $discount->setCustomerGroup($this->models->find(CustomerGroup::class, $tier['customerGroupId']) ?? throw ProblemException::notFound('Unknown customer group.'));
             $discount->setStart($tier['from']);
             $discount->setDiscount($tier['discount']);
             $this->models->persist($discount);

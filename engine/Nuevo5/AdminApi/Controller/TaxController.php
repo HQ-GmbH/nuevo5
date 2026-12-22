@@ -127,7 +127,7 @@ final class TaxController
         $input = self::input(JsonBody::decode($request));
         $tax = new Tax();
         $tax->setName($input['name']);
-        $tax->setTax($input['rate']);
+        $tax->setTax(number_format($input['rate'], 2, '.', ''));
         $this->models->persist($tax);
         $this->models->flush();
         $this->contentRefresh->everything();
@@ -148,7 +148,7 @@ final class TaxController
             $input = self::input(ChangeGuard::check(ChangeGuard::fingerprint($stored), $body) + $stored);
             $tax = $this->tax($id);
             $tax->setName($input['name']);
-            $tax->setTax($input['rate']);
+            $tax->setTax(number_format($input['rate'], 2, '.', ''));
             $this->models->flush();
         });
         $this->contentRefresh->everything();

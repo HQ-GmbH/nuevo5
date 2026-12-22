@@ -30,7 +30,9 @@ final class CustomerGroupKeyUsage
      */
     public const DEFAULT_KEY = 'EK';
 
-    /** Every placeholder is the key: with native prepared statements a named one could be used only once */
+    /**
+     * Every placeholder is the key: with native prepared statements a named one could be used only once
+     */
     private const SOURCES = [
         'customer' => 'SELECT COUNT(*) FROM s_user WHERE customergroup = ? OR validation = ?',
         'article' => 'SELECT COUNT(DISTINCT articleID) FROM s_articles_prices WHERE pricegroup = ?',

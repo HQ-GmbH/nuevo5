@@ -108,7 +108,7 @@ final class TaxRuleResolver
     }
 
     /**
-     * @param array{customerGroupId: int, areaId: int|null, countryId: int|null, stateId: int|null} $rule
+     * @param array{customerGroupId: int, areaId: int|null, countryId: int|null, stateId: int|null, ...} $rule
      */
     public static function conditions(array $rule): string
     {

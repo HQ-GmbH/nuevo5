@@ -126,7 +126,7 @@ class CustomerGroupApiTest extends TestCase
         $connection = $this->connection();
         $article = $connection->fetchAssociative('SELECT articleID, articledetailsID FROM s_articles_prices LIMIT 1');
         static::assertIsArray($article);
-        $connection->insert('s_articles_prices', ['pricegroup' => 'N5A', '`from`' => 1, '`to`' => 'beliebig', 'articleID' => $article['articleID'], 'articledetailsID' => $article['articledetailsID'], 'price' => 1]);
+        $connection->insert('s_articles_prices', ['pricegroup' => 'N5A', '`from`' => 1, '`to`' => 'beliebig', 'articleID' => (int) $article['articleID'], 'articledetailsID' => (int) $article['articledetailsID'], 'price' => 1]);
         $connection->executeStatement('INSERT INTO s_core_tax_rules (groupID, customer_groupID, tax, name, active) VALUES (1, ?, 5, \'n5\', 1)', [$id]);
         $connection->executeStatement('INSERT IGNORE INTO s_articles_avoid_customergroups (articleID, customergroupID) VALUES (?, ?)', [$article['articleID'], $id]);
         $connection->executeStatement('INSERT INTO s_core_pricegroups_discounts (groupID, customergroupID, discount, discountstart) VALUES (1, ?, 5, 1)', [$id]);
