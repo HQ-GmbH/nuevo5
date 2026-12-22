@@ -13,7 +13,8 @@ paths:
         without number and orders with status -1 (cancelled) are not listed. Search (q) in order number, transaction
         id, the three comments, customer number, e-mail, name, company, street, zip code and city of the billing and
         shipping address, and document numbers. Filters on the positions: articleNumber (contains), supplierId (eq,
-        in). Name and company of the customer come from the billing address of the order.
+        in). openWithdrawal finds orders with a withdrawal that are neither cancelled nor refunded. Name and company of the
+        customer come from the billing address of the order.
       parameters:
         - {$ref: '#/components/parameters/ListLimit'}
         - {$ref: '#/components/parameters/ListPage'}

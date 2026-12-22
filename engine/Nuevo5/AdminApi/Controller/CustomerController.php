@@ -21,6 +21,7 @@ use Closure;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
+use Nuevo5\AdminApi\Customer\MerchantRequests;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Listing\ListColumn;
@@ -79,6 +80,8 @@ final class CustomerController
             new ListColumn('newsletter', 'u.newsletter', ListColumn::TYPE_BOOLEAN),
             new ListColumn('lockedUntil', 'u.lockedUntil', ListColumn::TYPE_DATETIME),
             new ListColumn('birthday', 'u.birthday', ListColumn::TYPE_DATETIME),
+            // Waits for the approval as merchant (MerchantRequestController)
+            new ListColumn('merchantRequest', '(' . MerchantRequests::OPEN . ')', ListColumn::TYPE_BOOLEAN, sortable: false),
         ], '-id', 'u.id');
     }
 
@@ -124,12 +127,15 @@ final class CustomerController
                 'u.accountmode',
                 'u.newsletter',
                 'u.lockedUntil AS locked_until',
-                'u.birthday'
+                'u.birthday',
+                'u.validation',
+                'rg.description AS requested_group'
             )
             ->from('s_user', 'u')
             ->leftJoin('u', 's_user_addresses', 'a', 'a.id = u.default_billing_address_id')
             ->leftJoin('a', 's_core_countries', 'c', 'c.id = a.country_id')
             ->leftJoin('u', 's_core_customergroups', 'g', 'g.groupkey = u.customergroup')
+            ->leftJoin('u', 's_core_customergroups', 'rg', 'rg.groupkey = u.validation')
             ->leftJoin('u', 's_core_shops', 's', 's.id = u.subshopID');
         $total = $definition->apply($builder, $query);
 
@@ -160,6 +166,7 @@ final class CustomerController
                 'newsletter' => (int) $row['newsletter'] === 1,
                 'lockedUntil' => self::date($row['locked_until'], true),
                 'birthday' => self::date($row['birthday'], false),
+                'requestedGroup' => \in_array((string) $row['validation'], ['', '0'], true) ? null : (string) ($row['requested_group'] ?? $row['validation']),
             ];
         }
 

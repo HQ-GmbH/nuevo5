@@ -22,6 +22,8 @@ export interface UserSettings<T> {
   load: () => Promise<void>;
   /** Changes the value at once and stores it shortly afterwards */
   update: (change: Change<T>) => void;
+  /** For pages with a button to save: stores the change at once and applies it then; rejects if the server does not take it */
+  saveNow: (change: Change<T>) => Promise<void>;
 }
 
 interface State {
@@ -95,7 +97,20 @@ export function useUserSettings<T extends object>(name: string, defaults: T): Us
     own.timer = setTimeout(() => void save(session.api(), name, own, defaults), SAVE_MS);
   }
 
-  return { value: toRef(own.state, 'value') as unknown as Ref<T>, loaded: toRef(own.state, 'loaded'), load, update };
+  function saveNow(change: Change<T>): Promise<void> {
+    const next = change as Change<Record<string, unknown>>;
+    const saving = own.saving.then(async () => {
+      const { value } = await session.api().get<Answer>(path(name));
+      await session.api().put<Answer>(path(name), { value: apply({ ...defaults, ...value }, [next]) });
+      own.state.value = apply(own.state.value, [next]);
+    });
+    // a failure is told to the caller and must not stop later changes
+    own.saving = saving.catch(() => undefined);
+
+    return saving;
+  }
+
+  return { value: toRef(own.state, 'value') as unknown as Ref<T>, loaded: toRef(own.state, 'loaded'), load, update, saveNow };
 }
 
 /** Stores the changes, one request after the other: a later one must not overwrite an earlier one with an old value. */

@@ -87,6 +87,9 @@ export default {
     action: 'Function',
     view: 'View',
     failed: 'Part of the search cannot be reached at the moment.',
+    failedFor: 'Not searched because it failed or took too long: {names}',
+    customizeHome: 'Customise start page',
+    words: { create: 'create add new', caches: 'shop cache delete performance template HTTP', home: 'start page home overview tasks', customizeHome: 'tiles widgets today' },
   },
   tabs: {
     title: 'Open records',
@@ -137,11 +140,6 @@ export default {
     home: 'To the home page',
     reload: 'Reload',
     logs: 'Open log file',
-  },
-  home: {
-    title: 'Welcome',
-    intro: 'The new backend is under construction. Modules without a new interface open from the menu in the classic backend, embedded in this page; you are already signed in there.',
-    openClassic: 'Open classic backend',
   },
   menu: { loadFailed: 'The menu could not be loaded.' },
   legacy: { module: 'Module', badge: 'Classic backend', openInTab: 'Open in new tab', unsaved: 'Unsaved changes', leaveDirty: 'The classic module has unsaved changes. Leave the page anyway?' },

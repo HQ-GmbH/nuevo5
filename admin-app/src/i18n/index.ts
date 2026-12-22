@@ -52,6 +52,11 @@ export function loadExportMessages(): Promise<void> {
   return loadOnce('list export', [() => import('./listExport'), () => import('./backgroundRuns')]);
 }
 
+/** Texts of the records in the search of the header (searchRecords.ts) */
+export function loadSearchMessages(): Promise<void> {
+  return loadOnce('search', [() => import('./searchRecords')]);
+}
+
 function loadOnce(name: string, files: NonNullable<AdminModule['messages']>): Promise<void> {
   let promise = loading.get(name);
   if (!promise) {

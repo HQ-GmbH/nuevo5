@@ -10,5 +10,144 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <!--
+            Extension points, also for plugins (docs/backend/dashboard.md): tiles "nuevo5.admin_api.dashboard_tile", rows of
+            "Zu erledigen" "nuevo5.admin_api.dashboard_task", groups of the search "nuevo5.admin_api.search_provider"
+        -->
+        <service id="Nuevo5\AdminApi\Dashboard\DashboardRegistry" class="Nuevo5\AdminApi\Dashboard\DashboardRegistry">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.dashboard_tile"/>
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.dashboard_task"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" class="Nuevo5\AdminApi\Dashboard\QueryTimeLimit" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <!-- Tiles and their order for each user: /v1/user-settings/nuevo5.home -->
+        <service id="Nuevo5\AdminApi\Dashboard\HomeSettings" class="Nuevo5\AdminApi\Dashboard\HomeSettings">
+            <tag name="nuevo5.admin_api.user_settings"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\DashboardNote" class="Nuevo5\AdminApi\Dashboard\DashboardNote">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <!-- Tiles. The first one is made of the tasks below and has no tag. -->
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\TodoTile" class="Nuevo5\AdminApi\Dashboard\Tile\TodoTile">
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\DashboardRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\SalesTile" class="Nuevo5\AdminApi\Dashboard\Tile\SalesTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\LastOrdersTile" class="Nuevo5\AdminApi\Dashboard\Tile\LastOrdersTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\NoteTile" class="Nuevo5\AdminApi\Dashboard\Tile\NoteTile">
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\DashboardNote"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\OnlineTile" class="Nuevo5\AdminApi\Dashboard\Tile\OnlineTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\ReviewsTile" class="Nuevo5\AdminApi\Dashboard\Tile\ReviewsTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\OssTile" class="Nuevo5\AdminApi\Dashboard\Tile\OssTile">
+            <argument type="service" id="Nuevo5\Components\Datev\DatevStatus"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\NewsTile" class="Nuevo5\AdminApi\Dashboard\Tile\NewsTile">
+            <argument type="service" id="Nuevo5\Components\News\NewsProvider"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
+        <!-- Rows of "Zu erledigen" -->
+        <service id="Nuevo5\AdminApi\Dashboard\Task\ShipOrdersTask" class="Nuevo5\AdminApi\Dashboard\Task\ShipOrdersTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\ClarifyOrdersTask" class="Nuevo5\AdminApi\Dashboard\Task\ClarifyOrdersTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\WithdrawalsTask" class="Nuevo5\AdminApi\Dashboard\Task\WithdrawalsTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\LowStockTask" class="Nuevo5\AdminApi\Dashboard\Task\LowStockTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\ReviewsTask" class="Nuevo5\AdminApi\Dashboard\Task\ReviewsTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Dashboard\Task\MerchantRequestsTask" class="Nuevo5\AdminApi\Dashboard\Task\MerchantRequestsTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\DashboardController" class="Nuevo5\AdminApi\Controller\DashboardController">
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\DashboardRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\Tile\TodoTile"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\Tile\NoteTile"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\DashboardNote"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <!-- Global search -->
+        <service id="Nuevo5\AdminApi\GlobalSearch\OrderSearch" class="Nuevo5\AdminApi\GlobalSearch\OrderSearch">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.search_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\GlobalSearch\ArticleSearch" class="Nuevo5\AdminApi\GlobalSearch\ArticleSearch">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.search_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\GlobalSearch\CustomerSearch" class="Nuevo5\AdminApi\GlobalSearch\CustomerSearch">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.search_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\GlobalSearch\SettingsSearch" class="Nuevo5\AdminApi\GlobalSearch\SettingsSearch">
+            <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsForms"/>
+            <tag name="nuevo5.admin_api.search_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\GlobalSearch\GlobalSearch" class="Nuevo5\AdminApi\GlobalSearch\GlobalSearch">
+            <argument type="tagged_iterator" tag="nuevo5.admin_api.search_provider"/>
+            <argument type="service" id="Nuevo5\AdminApi\Dashboard\QueryTimeLimit"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\SearchController" class="Nuevo5\AdminApi\Controller\SearchController">
+            <argument type="service" id="Nuevo5\AdminApi\GlobalSearch\GlobalSearch"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>

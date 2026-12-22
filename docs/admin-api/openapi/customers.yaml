@@ -334,6 +334,87 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request:
+    get:
+      tags: [customers]
+      operationId: customers.merchant_request
+      summary: Open request of a customer for a merchant group
+      description: >-
+        The request with the prepared mail for the decision, from the template sCUSTOMERGROUP<group>ACCEPTED or
+        ...REJECTED in the language of the customer; subject and content are empty without a template. Needs customer/read
+        and widgets/swag-merchant-widget. 404 (code no_request) without an open request. Open requests are found with
+        filter[merchantRequest]=true of the customer list.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: decision, in: query, required: true, schema: {type: string, enum: [accept, reject]}}
+      responses:
+        '200':
+          description: Request
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MerchantRequest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request/accept:
+    post:
+      tags: [customers]
+      operationId: customers.merchant_request.accept
+      summary: Accept the request for a merchant group
+      description: >-
+        Sends the mail and moves the customer to the requested group.
+        Needs customer/read and widgets/swag-merchant-widget. The mail goes to the address of the customer; the text is
+        sent as it is. 404 (code no_request) without an open request, 409 with code changed if the customer asks for
+        another group in the meantime, or group_missing, 502 with code send_failed if the mail server
+        refused the mail: then nothing changes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MerchantRequestAnswer'}
+      responses:
+        '204': {description: Request answered and mail sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/customers/{id}/merchant-request/reject:
+    post:
+      tags: [customers]
+      operationId: customers.merchant_request.reject
+      summary: Reject the request for a merchant group
+      description: >-
+        Sends the mail; the customer keeps the present group.
+        Needs customer/read and widgets/swag-merchant-widget. The mail goes to the address of the customer; the text is
+        sent as it is. 404 (code no_request) without an open request, 409 with code changed if the customer asks for
+        another group in the meantime, 502 with code send_failed if the mail server
+        refused the mail: then nothing changes.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MerchantRequestAnswer'}
+      responses:
+        '204': {description: Request answered and mail sent}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
   /v1/customers/{id}/addresses:
     get:
       tags: [customers]
@@ -730,7 +811,7 @@ components:
             attributes: {type: object, additionalProperties: true}
     CustomerListItem:
       type: object
-      required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday]
+      required: [id, active, number, email, salutation, title, company, firstname, lastname, zipcode, city, countryId, country, customerGroupId, customerGroup, shopId, shop, firstLogin, lastLogin, guest, newsletter, lockedUntil, birthday, requestedGroup]
       properties:
         id: {type: integer}
         active: {type: boolean}
@@ -755,3 +836,35 @@ components:
         newsletter: {type: boolean}
         lockedUntil: {type: [string, 'null'], format: date-time}
         birthday: {type: [string, 'null'], format: date}
+        requestedGroup: {type: [string, 'null'], description: 'name of the merchant group the customer asks for, null without an open request'}
+    MerchantRequest:
+      type: object
+      required: [customerId, name, company, email, customerGroup, mail]
+      properties:
+        customerId: {type: integer}
+        name: {type: string}
+        company: {type: [string, 'null']}
+        email: {type: string}
+        customerGroup:
+          type: object
+          required: [key, name]
+          properties:
+            key: {type: string, example: H}
+            name: {type: [string, 'null'], description: 'null if the group does not exist any more'}
+        mail:
+          type: object
+          required: [fromMail, fromName, subject, content]
+          properties:
+            fromMail: {type: string}
+            fromName: {type: string}
+            subject: {type: string}
+            content: {type: string}
+    MerchantRequestAnswer:
+      type: object
+      required: [customerGroup, fromMail, fromName, subject, content]
+      properties:
+        customerGroup: {type: string, description: key of the requested group as read before}
+        fromMail: {type: string, maxLength: 254}
+        fromName: {type: string, maxLength: 255}
+        subject: {type: string, maxLength: 255}
+        content: {type: string, maxLength: 50000, description: plain text}

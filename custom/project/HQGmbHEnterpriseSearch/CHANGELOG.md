@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Kachel „Suche ohne Treffer“ für die Startseite des neuen Backends (`AdminApi/Dashboard/EmptySearchesTile.php`).
 ### Changed
 - Admin-API: Die Endpunkte deklarieren ihre Query-Parameter (`query` in `#[AdminRoute]`); unbekannte Parameter beantwortet nuevo5 mit 400.
 

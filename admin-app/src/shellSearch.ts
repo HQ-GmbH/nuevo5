@@ -16,17 +16,25 @@ export interface SearchHit {
   /** Previous place or name */
   was?: string | null;
   shortcut?: string | null;
+  /** Where it comes from, e.g. "Plugin Acme" */
+  source?: string | null;
   to?: RouteLocationRaw;
   /** Instead of $to */
   run?: () => void;
 }
 
-/** Searches records on the server. $signal is aborted by the next input. Hits come before the pages. */
+export interface SearchAnswer {
+  hits: SearchHit[];
+  /** Names of what could not be searched, for the message below the hits */
+  failed?: string[];
+}
+
+/** Searches records on the server. $signal is aborted by the next input. Hits come after the pages, for numbers before them. */
 export interface SearchProvider {
   name: string;
   /** Shortest text it searches for, default 2 */
   minLength?: number;
-  search: (text: string, signal: AbortSignal) => Promise<SearchHit[]>;
+  search: (text: string, signal: AbortSignal) => Promise<SearchAnswer>;
 }
 
 /** The dialog is open (components/shell/SearchDialog.vue) */
@@ -70,13 +78,18 @@ export function navigationItems(areas: readonly NavArea[], texts: { page: string
   }))));
 }
 
-/** Lower case without accents, so that "uebersicht" is the only spelling that does not find "Übersicht". */
+/** Lower case without accents and with "ss" for "ß". */
 export function normalize(text: string): string {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+}
+
+/** A text with a digit is probably a number: records come before the pages. */
+export function recordsFirst(text: string): boolean {
+  return /\d/.test(text);
 }
 
 /** All words must occur. Beginning of a name first, then inside a name, then the rest. */
-export function searchItems(items: readonly SearchItem[], text: string, limit = 12): SearchItem[] {
+export function searchItems(items: readonly SearchItem[], text: string, limit = 8): SearchItem[] {
   const words = normalize(text).split(/\s+/).filter((word) => word !== '');
   if (words.length === 0) {
     return [];

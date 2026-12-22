@@ -5,7 +5,7 @@ import { formatNumber } from '../../format';
 import type { ArticleListItem, CategoryOption } from '../../api/types/articles';
 
 /** Yes/no filters of the filter panel; null means "all". */
-export const FLAG_FILTERS = ['active', 'variantActive', 'lastStock', 'highlight', 'configurator', 'hasImage', 'hasCategory', 'hasBlockPrices'] as const;
+export const FLAG_FILTERS = ['active', 'variantActive', 'lastStock', 'highlight', 'configurator', 'hasImage', 'hasCategory', 'hasBlockPrices', 'belowStockMin'] as const;
 
 export type ArticleFlag = (typeof FLAG_FILTERS)[number];
 

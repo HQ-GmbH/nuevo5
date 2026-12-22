@@ -24,10 +24,12 @@ export interface CustomerFilterState {
   lockedUntilTo: string;
   birthdayFrom: string;
   birthdayTo: string;
+  /** Only customers waiting for the approval as merchant */
+  merchantRequest: boolean;
 }
 
 export function emptyFilters(): CustomerFilterState {
-  return { text: {}, customerGroupId: null, shopId: null, countryId: null, firstLoginFrom: '', lastLoginFrom: '', lockedUntilTo: '', birthdayFrom: '', birthdayTo: '' };
+  return { text: {}, customerGroupId: null, shopId: null, countryId: null, firstLoginFrom: '', lastLoginFrom: '', lockedUntilTo: '', birthdayFrom: '', birthdayTo: '', merchantRequest: false };
 }
 
 /** Filter panel to operator filters of the list schema. */
@@ -55,6 +57,9 @@ export function operatorFilters(state: CustomerFilterState): Record<string, Reco
   range('lockedUntil', 'lte', state.lockedUntilTo);
   range('birthday', 'gte', state.birthdayFrom);
   range('birthday', 'lte', state.birthdayTo);
+  if (state.merchantRequest) {
+    filters.merchantRequest = { eq: 'true' };
+  }
 
   return filters;
 }

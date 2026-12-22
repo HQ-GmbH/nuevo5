@@ -10,6 +10,7 @@
 import { mdiFormatListChecks, mdiOpenInApp, mdiSwapHorizontal } from '@mdi/js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { OrderFilterOptions, OrderListItem, OrderStatusResult } from '../../api/types/orders';
 import OrderBatchDialog from './OrderBatchDialog.vue';
@@ -19,7 +20,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { formatMoney } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
-import { amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderOperatorFilters } from './orders';
+import { amountExportColumns, customerExportColumns, customerName, emptyOrderFilters, orderDeleteError, orderFiltersFromQuery, orderOperatorFilters } from './orders';
 import { presetRange } from '../../dates';
 import { formatDate, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
@@ -42,9 +43,13 @@ const columns = computed(() => [
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Order'));
 
 // filters
-const filterState = ref(emptyOrderFilters());
+// links from the start page, e.g. "?orderStatus=5"
+const filterState = ref(orderFiltersFromQuery(useRoute().query));
 /** Text of a filled filter field for its chip */
 function filterLabel(path: string, value: unknown): string {
+  if (path === 'openWithdrawal') {
+    return t('orderList.openWithdrawal');
+  }
   const [label, choices] = {
     orderStatusId: ['orders.orderStatus', options.value.orderStates],
     paymentStatusId: ['orders.paymentStatus', options.value.paymentStates],
@@ -205,6 +210,7 @@ function formatTime(value: string | null): string {
           <v-autocomplete v-model="filterState.supplierId" :items="options.suppliers" item-title="name" item-value="id" :label="t('orderList.supplier')" hide-details clearable />
           <v-select v-model="filterState.partnerId" :items="options.partners" item-title="name" item-value="id" :label="t('orderList.partner')" :disabled="options.partners.length === 0" hide-details clearable />
           <v-text-field v-model="filterState.articleNumber" :label="t('orderList.articleNumber')" maxlength="255" hide-details clearable />
+          <v-checkbox v-model="filterState.openWithdrawal" :label="t('orderList.openWithdrawal')" density="compact" hide-details />
         </div>
     </template>
     <template #bulk>

@@ -14,7 +14,7 @@ paths:
         the customer group EK from quantity 1. additionalText is the text of the variant, or for variants of a
         configurator article without own text the names of their options. Search (q) in article name, article number
         and manufacturer. Filters: categoryId (eq, in; the category with its subcategories), priceGroup (eq, in;
-        variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, configurator and the
+        variants with prices of these customer groups), hasImage, hasCategory, hasBlockPrices, belowStockMin, configurator and the
         columns of the schema. conditions (C3c12): a tree of the filter builder as JSON, in addition to filters and
         search (fields: /v1/articles/filter-fields); invalid JSON 400, invalid conditions 422. Free text fields (C3c13):
         attributes names the free text fields of s_articles_attributes whose values the rows carry in "attributes"

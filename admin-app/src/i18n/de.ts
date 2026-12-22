@@ -87,6 +87,9 @@ export default {
     action: 'Funktion',
     view: 'Ansicht',
     failed: 'Ein Teil der Suche ist gerade nicht erreichbar.',
+    failedFor: 'Nicht durchsucht, weil es fehlschlug oder zu lange dauerte: {names}',
+    customizeHome: 'Startseite anpassen',
+    words: { create: 'anlegen erstellen hinzufügen neuer neue neues', caches: 'Shopcache löschen Performance Template HTTP', home: 'Startseite Übersicht Aufgaben', customizeHome: 'Kacheln Widgets Heute' },
   },
   tabs: {
     title: 'Offene Vorgänge',
@@ -137,11 +140,6 @@ export default {
     home: 'Zur Startseite',
     reload: 'Neu laden',
     logs: 'Logfile öffnen',
-  },
-  home: {
-    title: 'Willkommen',
-    intro: 'Das neue Backend befindet sich im Aufbau. Module ohne neue Oberfläche öffnen sich aus dem Menü im klassischen Backend, eingebettet in diese Seite; Du bist dort bereits angemeldet.',
-    openClassic: 'Klassisches Backend öffnen',
   },
   menu: { loadFailed: 'Das Menü konnte nicht geladen werden.' },
   legacy: { module: 'Modul', badge: 'Klassisches Backend', openInTab: 'In neuem Tab öffnen', unsaved: 'Ungespeicherte Änderungen', leaveDirty: 'Im klassischen Modul gibt es ungespeicherte Änderungen. Seite trotzdem verlassen?' },

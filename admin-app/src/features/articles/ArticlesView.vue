@@ -81,8 +81,9 @@ const chosenAttributes = computed<string[]>({
   set: (attributeColumns) => settings.update({ attributeColumns }),
 });
 
-// "?manufacturer=5": link from the page of a manufacturer
-const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(useRoute().query.manufacturer) });
+// "?manufacturer=5": link from the page of a manufacturer; "?lowStock=1": link from the start page, counted by variant
+const { manufacturer, lowStock } = useRoute().query;
+const filterState = ref({ ...emptyFilters(), supplierId: manufacturerFilter(manufacturer), ...(lowStock === '1' ? { showVariants: true, flags: { belowStockMin: true } } : {}) });
 /** Text of a filled filter field for its chip */
 function filterLabel(path: string, value: unknown): string {
   if (path === 'showVariants') {

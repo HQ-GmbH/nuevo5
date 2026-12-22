@@ -8,13 +8,14 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { mdiDeleteOutline, mdiPlus } from '@mdi/js';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { CustomerFilterOptions, CustomerListItem } from '../../api/types/customers';
 import FlagIcon from '../../components/FlagIcon.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { emptyFilters, formatDate, operatorFilters, TEXT_FILTERS } from './customers';
+import MerchantRequestDialog from './MerchantRequestDialog.vue';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
@@ -24,6 +25,7 @@ const session = useSessionStore();
 const router = useRouter();
 
 const columns = computed(() => [
+  ...(filterState.value.merchantRequest ? [{ key: 'requestedGroup', title: t('merchantRequest.column') }] : []),
   { key: 'active', title: t('customers.active') },
   { key: 'number', title: t('customers.number') },
   { key: 'email', title: t('customers.email') },
@@ -51,9 +53,13 @@ const booleanFilters = computed(() => [
 ]);
 const classicModule = computed(() => findMenuItemByController(session.menu, 'Customer'));
 
-const filterState = ref(emptyFilters());
+// "?merchantRequests=1": link from the start page
+const filterState = ref({ ...emptyFilters(), merchantRequest: useRoute().query.merchantRequests === '1' });
 /** Text of a filled filter field for its chip */
 function filterLabel(path: string, value: unknown): string {
+  if (path === 'merchantRequest') {
+    return t('merchantRequest.filter');
+  }
   const key = path.replace('text.', '');
   const choice = { customerGroupId: options.value.customerGroups, shopId: options.value.shops, countryId: options.value.countries }[key]?.find((item) => item.id === value);
   const text = choice?.name ?? (key in DATE_FILTERS ? formatDate(String(value), locale.value) : String(value));
@@ -95,6 +101,21 @@ async function deleteSelected(): Promise<void> {
     deleting.value = false;
     confirmDelete.value = false;
   }
+}
+
+// Requests for a merchant group
+const canAnswerRequests = computed(() => session.can('widgets', 'swag-merchant-widget'));
+const requestOpen = ref(false);
+const request = ref<{ id: number; accept: boolean } | null>(null);
+
+function answerRequest(row: CustomerListItem, accept: boolean): void {
+  request.value = { id: row.id, accept };
+  requestOpen.value = true;
+}
+
+async function requestAnswered(text: string): Promise<void> {
+  message.value = { type: 'success', text };
+  await list.value?.reload();
 }
 
 function customer(row: Record<string, unknown>): CustomerListItem {
@@ -154,10 +175,20 @@ function salutation(value: string | null): string {
           <v-text-field v-model="filterState.lockedUntilTo" type="date" :label="t('customers.lockedUntilTo')" hide-details />
           <v-text-field v-model="filterState.birthdayFrom" type="date" :label="t('customers.birthdayFrom')" hide-details />
           <v-text-field v-model="filterState.birthdayTo" type="date" :label="t('customers.birthdayTo')" hide-details />
+          <v-checkbox v-model="filterState.merchantRequest" :label="t('merchantRequest.filter')" density="compact" hide-details />
         </div>
     </template>
     <template #bulk>
       <v-btn variant="tonal" color="error" size="small" :prepend-icon="mdiDeleteOutline" @click="confirmCount = selected.length; confirmDelete = true">{{ t('customers.delete') }}</v-btn>
+    </template>
+    <template #item.requestedGroup="{ item }">
+      <div class="d-flex flex-wrap align-center ga-2 py-1">
+        <span>{{ customer(item).requestedGroup ?? '–' }}</span>
+        <template v-if="canAnswerRequests && customer(item).requestedGroup !== null">
+          <v-btn size="small" variant="tonal" color="primary" :aria-label="t('merchantRequest.acceptFor', { name: customer(item).company || customer(item).lastname })" @click.stop="answerRequest(customer(item), true)">{{ t('merchantRequest.accept') }}</v-btn>
+          <v-btn size="small" variant="text" :aria-label="t('merchantRequest.rejectFor', { name: customer(item).company || customer(item).lastname })" @click.stop="answerRequest(customer(item), false)">{{ t('merchantRequest.reject') }}</v-btn>
+        </template>
+      </div>
     </template>
     <template #item.active="{ item }"><FlagIcon :value="customer(item).active" /></template>
     <template #item.number="{ item }"><router-link :to="{ name: 'customer', params: { id: String(customer(item).id) } }" class="row-link" @click.stop>{{ customer(item).number || '–' }}</router-link></template>
@@ -170,6 +201,8 @@ function salutation(value: string | null): string {
     <template #item.lockedUntil="{ item }">{{ customer(item).lockedUntil ? formatDateTime(customer(item).lockedUntil, locale) : '' }}</template>
     <template #item.birthday="{ item }">{{ customer(item).birthday ? formatDate(customer(item).birthday, locale) : '' }}</template>
   </ResourceList>
+
+  <MerchantRequestDialog v-model:open="requestOpen" :request="request" @answered="requestAnswered" />
 
   <v-dialog v-model="confirmDelete" max-width="480">
     <v-card>

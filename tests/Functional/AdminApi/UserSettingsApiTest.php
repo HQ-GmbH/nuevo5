@@ -56,6 +56,20 @@ class UserSettingsApiTest extends TestCase
         static::assertSame([[$first, '{"theme":"light"}']], $this->rows($first, $second));
     }
 
+    /**
+     * Declared by the module "dashboard" ({@see \Nuevo5\AdminApi\Dashboard\HomeSettings}).
+     */
+    public function testChoiceOfTheTiles(): void
+    {
+        $this->signInWithPrivileges([]);
+        $path = '/v1/user-settings/nuevo5.home';
+        static::assertSame(['name' => 'nuevo5.home', 'value' => ['tiles' => []], 'stored' => false], $this->requestJson(200, 'GET', $path));
+        $value = ['tiles' => [['name' => 'note', 'visible' => true], ['name' => 'acme-returns', 'visible' => false]]];
+        $this->requestJson(200, 'PUT', $path, ['value' => $value]);
+        static::assertSame(['name' => 'nuevo5.home', 'value' => $value, 'stored' => true], $this->requestJson(200, 'GET', $path));
+        static::assertSame([['field' => 'value.tiles.0.visible', 'code' => 'required']], $this->requestJson(422, 'PUT', $path, ['value' => ['tiles' => [['name' => 'note']]]])['errors']);
+    }
+
     public function testRejectedValues(): void
     {
         $id = $this->signInWithPrivileges([]);

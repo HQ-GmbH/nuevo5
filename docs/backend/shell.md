@@ -17,17 +17,22 @@ Seiten eines Datensatzes (Parameter in der Adresse oder Name auf `-new`) erschei
 
 ## Suche
 
-`Strg+K` öffnet die Suche. Sie findet Seiten, Funktionen und gespeicherte Ansichten, auch unter den Namen des klassischen Backends (`nav.pages.<route>.was` und die Texte aus `s_core_menu`). Datensätze liefert ein Modul so:
+`Strg+K` öffnet die Suche. Sie findet Seiten, Funktionen und gespeicherte Ansichten, auch unter den Namen des klassischen Backends (`nav.pages.<route>.was` und die Texte aus `s_core_menu`). Bestellungen, Artikel, Kunden und Einstellungen liefert `GET /v1/search` ([`dashboard.md`](dashboard.md#globale-suche)); Plugins ergänzen dort eigene Treffer auf dem Server. Braucht ein Modul eine andere Quelle, meldet es sie so an:
 
 ```ts
 registerSearchProvider({
-  name: 'orders',
-  search: async (text, signal) => (await api.get<Answer>(`/orders?q=${encodeURIComponent(text)}&limit=5`, { signal })).items
-    .map((order) => ({ key: `order-${order.id}`, kind: t('search.order'), label: order.number, place: order.customer, to: { name: 'order', params: { id: order.id } } })),
+  name: 'acme',
+  search: async (text) => ({
+    hits: (await api.get<Answer>(`/acme?q=${encodeURIComponent(text)}&limit=5`)).data
+      .map((item) => ({ key: `acme-${item.id}`, kind: t('acme.kind'), label: item.name, place: item.city, to: { name: 'acme-item', params: { id: item.id } } })),
+    failed: [], // Namen dessen, was nicht durchsucht werden konnte
+  }),
 });
 ```
 
-Ohne angemeldete Quelle heißt das Feld „Seite oder Funktion suchen“.
+- Datensätze fragt die Suche 250 ms nach der letzten Eingabe ab; Antworten auf ältere Eingaben verwirft sie. Seiten stehen vorn, bei einer Eingabe mit Ziffer die Datensätze.
+- Enter wartet auf die Antwort, wenn der gewählte Treffer noch zur vorigen Eingabe gehört (`composables/useSearchHits.ts`).
+- Weitere Funktionen und Suchwörter stehen in `ShellLayout.vue` (`searchables`) und unter `search.words` in `i18n/de.ts` und `en.ts`.
 
 ## Tastenkürzel
 

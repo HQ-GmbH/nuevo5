@@ -134,6 +134,18 @@ describe('settings of the user', () => {
     expect(putOnLeave).not.toHaveBeenCalled();
   });
 
+  it('stores at once for a page with a button to save, and tells if that fails', async () => {
+    get.mockResolvedValue({ value: { theme: 'light' }, stored: true });
+    const settings = useUserSettings<Record<string, unknown>>('nuevo5.shell', { theme: 'system', menuHints: true });
+    await settings.load();
+    put.mockRejectedValueOnce(new ApiError({ type: 'about:blank', title: 'x', status: 422 }));
+    await expect(settings.saveNow({ theme: 'dark' })).rejects.toBeInstanceOf(ApiError);
+    expect(settings.value.value.theme).toBe('light');
+    await settings.saveNow({ theme: 'dark' });
+    expect(put).toHaveBeenLastCalledWith('/user-settings/nuevo5.shell', { value: { theme: 'dark', menuHints: true } });
+    expect(settings.value.value.theme).toBe('dark');
+  });
+
   it('takes over the values of older versions once', async () => {
     values.set('nuevo5.list./customer-streams/5/customers.hidden', '["email","email","a b"]');
     values.set('nuevo5.list./orders.hidden', '{');

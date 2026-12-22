@@ -25,7 +25,6 @@ declare module 'vue-router' {
  */
 export function pageRoutes(): RouteRecordRaw {
   const children: RouteRecordRaw[] = [
-    { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
     // Compatibility mode (C1c): Ext JS module of a menu entry
     { path: '/legacy/:id(\\d+)', name: 'legacy', component: () => import('./views/LegacyModuleView.vue'), props: true, meta: { fluid: true } },
     ...MODULES.flatMap((module) => module.routes.map(({ fluid, ...route }): RouteRecordRaw => ({ ...route, meta: { module: module.name, fluid } }))),

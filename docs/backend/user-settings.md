@@ -21,6 +21,8 @@ Im Browser bleiben: hell oder dunkel als Kopie (`nuevo5.theme`), damit die Anmel
 
 ## Eigene Einstellung eines Moduls
 
+Vorbild: `Nuevo5\AdminApi\Dashboard\HomeSettings` mit `admin-app/src/features/dashboard/dashboard.ts`.
+
 1. Eine Klasse mit `UserSettingProviderInterface` gibt die Einstellung mit Schema und Standard zurück:
 
    ```php
@@ -44,6 +46,7 @@ Im Browser bleiben: hell oder dunkel als Kopie (`nuevo5.theme`), damit die Anmel
    await settings.load();
    settings.update({ tiles: ['todo', 'sales'] });
    settings.update((current) => ({ tiles: [...current.tiles, 'stock'] })); // auf dem Stand des Servers, auch bei mehreren Fenstern
+   await settings.saveNow({ tiles: [] }); // für Seiten mit Knopf „Speichern“: sofort, meldet Fehler
    ```
 
 Das Schema kennt einen kleinen Teil von JSON Schema: `type`, `enum`, `properties`, `additionalProperties` mit `keyPattern`, `maxProperties`, `required`, `items`, `maxItems`, `uniqueItems`, `maxLength` (Standard 255), `pattern` (mit Trennzeichen, für `preg_match`), `minimum`, `maximum`. Nicht beschriebene Eigenschaften sind ein Fehler. Auf der obersten Ebene ist nichts Pflicht; fehlende Eigenschaften ergänzt der Standard. So bleiben gespeicherte Werte gültig, wenn eine Eigenschaft dazukommt.

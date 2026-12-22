@@ -82,5 +82,11 @@
             <argument>%shopware.es.batchsize%</argument>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <!-- Tile "Suche ohne Treffer" of the start page (docs/backend/dashboard.md) -->
+        <service id="HQGmbHEnterpriseSearch\AdminApi\Dashboard\EmptySearchesTile" class="HQGmbHEnterpriseSearch\AdminApi\Dashboard\EmptySearchesTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
     </services>
 </container>

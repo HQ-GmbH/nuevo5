@@ -5,11 +5,12 @@
 <script setup lang="ts">
 // Search of the header (Ctrl+K): pages and functions at once, records of the search providers as soon as they answer.
 import { mdiClose, mdiMagnify } from '@mdi/js';
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useSearchHits } from '../../composables/useSearchHits';
 import { returnFocus } from '../../focus';
-import { type SearchHit, searchItems, type SearchItem, searchProviders } from '../../shellSearch';
+import { type SearchHit, type SearchItem, searchProviders } from '../../shellSearch';
 
 const props = defineProps<{ items: SearchItem[] }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -17,69 +18,30 @@ returnFocus(open);
 const { t } = useI18n();
 const router = useRouter();
 const id = useId();
-const WAIT_MS = 250;
-
-const text = ref('');
-const chosen = ref(0);
 const input = ref<HTMLInputElement | null>(null);
-const records = shallowRef<SearchHit[]>([]);
-const failed = ref(false);
-const loading = ref(false);
-const hits = computed<SearchHit[]>(() => [...records.value, ...searchItems(props.items, text.value)]);
-let timer: ReturnType<typeof setTimeout> | undefined;
-let request: AbortController | null = null;
+const { text, hits, chosen, loading, failed, move, enter, reset, stop } = useSearchHits(() => props.items, go);
 
-function stop(): void {
-  clearTimeout(timer);
-  request?.abort();
-  request = null;
-}
-
-watch(text, (value) => {
-  stop();
-  chosen.value = 0;
-  const query = value.trim();
-  const providers = searchProviders().filter((provider) => query.length >= (provider.minLength ?? 2));
-  if (providers.length === 0) {
-    records.value = [];
-    failed.value = false;
-    loading.value = false;
-    return;
-  }
-  loading.value = true;
-  timer = setTimeout(async () => {
-    const current = new AbortController();
-    request = current;
-    const results = await Promise.allSettled(providers.map((provider) => provider.search(query, current.signal)));
-    if (request === current) {
-      records.value = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
-      failed.value = results.some((result) => result.status === 'rejected');
-      loading.value = false;
-    }
-  }, WAIT_MS);
-});
 watch(open, (value) => {
   if (value) {
-    text.value = '';
-    records.value = [];
+    reset();
     void nextTick(() => input.value?.focus());
   } else {
     stop();
   }
 }, { immediate: true });
-onBeforeUnmount(stop);
+watch(chosen, (index) => {
+  void nextTick(() => document.getElementById(`${id}-${index}`)?.scrollIntoView({ block: 'nearest' }));
+});
 
-function move(step: number): void {
-  if (hits.value.length > 0) {
-    chosen.value = (chosen.value + step + hits.value.length) % hits.value.length;
-    void nextTick(() => document.getElementById(`${id}-${chosen.value}`)?.scrollIntoView({ block: 'nearest' }));
+function onEnter(event: KeyboardEvent): void {
+  // not the Enter that finishes a composed character, e.g. an accent
+  if (!event.isComposing) {
+    event.preventDefault();
+    enter();
   }
 }
 
-function go(hit: SearchHit | undefined): void {
-  if (hit === undefined) {
-    return;
-  }
+function go(hit: SearchHit): void {
   open.value = false;
   if (hit.run !== undefined) {
     hit.run();
@@ -110,7 +72,7 @@ function go(hit: SearchHit | undefined): void {
           :aria-activedescendant="hits.length > 0 ? `${id}-${chosen}` : undefined"
           @keydown.down.prevent="move(1)"
           @keydown.up.prevent="move(-1)"
-          @keydown.enter.prevent="go(hits[chosen])"
+          @keydown.enter="onEnter"
         >
         <v-btn :icon="mdiClose" variant="text" density="comfortable" :aria-label="t('search.close')" @click="open = false" />
       </div>
@@ -125,17 +87,19 @@ function go(hit: SearchHit | undefined): void {
           role="option"
           :aria-selected="index === chosen"
           class="search__hit"
+          @mousedown.prevent
           @click="go(hit)"
           @pointermove="chosen = index"
         >
           <span class="search__kind">{{ hit.kind }}</span>
           <span class="search__name"><strong>{{ hit.label }}</strong><span>{{ hit.place }}</span></span>
+          <span v-if="hit.source" class="search__source">{{ hit.source }}</span>
           <span v-if="hit.was" class="search__was">{{ t('nav.was', { place: hit.was }) }}</span>
           <kbd v-if="hit.shortcut" class="search__key">{{ hit.shortcut }}</kbd>
         </li>
       </ul>
-      <p v-if="text.trim() !== '' && hits.length === 0 && !loading" class="search__note">{{ t('search.empty') }}</p>
-      <p v-if="failed" class="search__note" role="status">{{ t('search.failed') }}</p>
+      <p v-if="text.trim() !== '' && hits.length === 0 && !loading && failed.length === 0" class="search__note">{{ t('search.empty') }}</p>
+      <p v-if="failed.length > 0" class="search__note" role="status">{{ failed.includes('') ? t('search.failed') : t('search.failedFor', { names: failed.join(', ') }) }}</p>
       <p class="search__foot">{{ t('search.keys') }}</p>
     </v-card>
   </v-dialog>
@@ -211,6 +175,10 @@ function go(hit: SearchHit | undefined): void {
 }
 .search__name span {
   color: rgb(var(--v-theme-muted));
+}
+.search__source {
+  color: rgb(var(--v-theme-muted));
+  font-size: 0.75rem;
 }
 .search__was {
   color: rgb(var(--v-theme-primary));

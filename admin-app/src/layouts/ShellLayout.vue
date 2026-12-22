@@ -31,7 +31,7 @@ import { usePageTitle } from '../pageTitle';
 import { passwordQuestion } from '../passwordPrompt';
 import { sharedComponent } from '../sharedComponent';
 import { useShellSettings, useViewSettings } from '../shellSettings';
-import { navigationItems, openSearch, type SearchItem, searchOpen } from '../shellSearch';
+import { navigationItems, openSearch, registerSearchProvider, type SearchItem, searchOpen } from '../shellSearch';
 import { CLEAR_LETTERS, entryByLetter, isSearchShortcut, pressedLetter } from '../shortcuts';
 import { isRecordPage, useOpenTabsStore } from '../stores/openTabs';
 import { useSessionStore } from '../stores/session';
@@ -50,7 +50,7 @@ const PHONE = 760;
 const DESKTOP = 1280;
 const HELP_LETTER = 'h';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
@@ -84,11 +84,13 @@ const paths = new Map(MODULES.flatMap((module) => module.routes.filter((page) =>
 const { failed: menuError } = useMenuReload(route, session);
 const { areas, navigation, views: viewEntries } = useShellNavigation(paths);
 const docked = ref(true);
-const active = computed(() => (route.name === 'home' ? null : activeEntry(navigation.value.areas, {
+/** Start page and its settings */
+const atHome = computed(() => route.meta.module === 'dashboard');
+const active = computed(() => (atHome.value ? null : activeEntry(navigation.value.areas, {
   name: route.name, path: route.path, module: route.meta.module, menuId: route.name === 'legacy' ? Number(route.params.id) : null,
 })));
 const activeArea = computed(() => active.value?.area.id ?? 'today');
-const activeKey = computed(() => (route.name === 'home' ? 'home' : active.value?.entry.key ?? null));
+const activeKey = computed(() => (atHome.value ? 'home' : active.value?.entry.key ?? null));
 const entries = computed(() => allEntries(navigation.value.areas));
 
 // Actions of the header
@@ -103,6 +105,13 @@ const shortcutsUsed = ref(false);
 const favoritesOpen = ref(false);
 const favoritesUsed = ref(false);
 const searchUsed = ref(false);
+// orders, articles, customers, settings and hits of plugins; the server checks the rights
+registerSearchProvider({
+  name: 'records',
+  search: async (text) => (await import('../searchRecords')).searchRecords(session.api(), text, {
+    t: (key, values) => t(key, values ?? {}), locale: locale.value, menu: session.menu, hasRoute: (name) => router.hasRoute(name),
+  }),
+});
 watch(searchOpen, (value) => {
   searchUsed.value ||= value;
 });
@@ -132,8 +141,10 @@ const searchables = computed<SearchItem[]>(() => {
   return [
     ...navigationItems(navigation.value.areas, { page: t('search.page') }),
     ...viewEntries.value.map((view): SearchItem => ({ key: view.key, kind: t('search.view'), label: view.label, place: view.hint ?? '', to: view.to, names: [view.label], words: view.hint ?? '' })),
-    ...creatable.value.map((item): SearchItem => ({ key: `new-${item.route}`, kind: t('search.action'), label: `${t('shell.create')}: ${item.label}`, place: '', to: { name: item.route }, names: [`${t('shell.create')} ${item.label}`], words: '' })),
-    ...(canClearCaches.value ? [action('caches', t('shell.clearCaches'), () => void askToClearCaches(), { shortcut: t('shell.clearCachesKey'), words: 'Shopcache Template HTTP' })] : []),
+    ...creatable.value.map((item): SearchItem => ({ key: `new-${item.route}`, kind: t('search.action'), label: `${t('shell.create')}: ${item.label}`, place: '', to: { name: item.route }, names: [`${t('shell.create')} ${item.label}`], words: t('search.words.create') })),
+    ...(canClearCaches.value ? [action('caches', t('shell.clearCaches'), () => void askToClearCaches(), { shortcut: t('shell.clearCachesKey'), words: t('search.words.caches') })] : []),
+    { key: 'home', kind: t('search.page'), label: t('nav.areas.today'), place: '', to: { name: 'home' }, names: [t('nav.areas.today')], words: t('search.words.home') },
+    { key: 'home-settings', kind: t('search.page'), label: t('search.customizeHome'), place: t('nav.areas.today'), to: { name: 'home-settings' }, names: [t('search.customizeHome')], words: t('search.words.customizeHome') },
     { key: 'profile', kind: t('search.page'), label: t('shell.profile'), place: '', to: { name: 'profile' }, names: [t('shell.profile')], words: '' },
     action('shortcuts', t('shell.shortcuts'), showShortcuts),
     action('about', t('about.open'), () => { aboutOpen.value = true; }, { words: t('nav.license') }),
