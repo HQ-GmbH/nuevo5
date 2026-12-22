@@ -146,7 +146,11 @@ const de = {
         resend: 'E-Mails erneut senden',
         manage: 'Verwalten',
       } },
-      systeminfo: { label: 'Systeminfo', text: 'Technische Angaben zu Server und Shop' },
+      systeminfo: { label: 'Systeminfo', text: 'Systemprüfung, technische Angaben zu Server und Shop', privilege: {
+        update: 'Funde der Systemprüfung als gewollt kennzeichnen',
+        security: 'Einzelheiten der Sicherheitsprüfungen sehen',
+        heartbeat: 'Zustand der Cronjobs für Überwachungsdienste',
+      } },
       swagupdate: { label: 'Aktualisierungen', text: 'Neue Versionen des Shops einspielen', privilege: {
         update: 'Shop aktualisieren',
         skipUpdate: 'Aktualisierung überspringen',
@@ -299,7 +303,11 @@ const en = {
         resend: 'Send e-mails again',
         manage: 'Manage',
       } },
-      systeminfo: { label: 'System info', text: 'Technical details of server and shop' },
+      systeminfo: { label: 'System info', text: 'System check, technical details of server and shop', privilege: {
+        update: 'Mark findings of the system check as intended',
+        security: 'See details of the security checks',
+        heartbeat: 'State of the cron jobs for monitoring services',
+      } },
       swagupdate: { label: 'Updates', text: 'Install new versions of the shop', privilege: {
         update: 'Update the shop',
         skipUpdate: 'Skip an update',

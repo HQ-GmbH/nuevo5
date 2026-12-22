@@ -61,7 +61,7 @@ class SystemCheckApiTest extends TestCase
         static::assertSame($keys, array_column($result['data'], 'key'));
         foreach ($result['data'] as $check) {
             static::assertNotNull($check['checkedAt'], $check['key']);
-            static::assertNotContains('failed', array_column($check['details'], 'code'), $check['key']);
+            static::assertNotContains('check_failed', array_column($check['details'], 'code'), $check['key']);
             // As in the page: the answer matches the description, and neither paths nor hashes are in it
             $findings = json_encode($this->requestJson(200, 'GET', '/v1/system-checks/results/' . $check['key'] . '/findings'));
             static::assertStringNotContainsString((string) json_encode($this->getContainer()->getParameter('kernel.root_dir')), (string) $findings);

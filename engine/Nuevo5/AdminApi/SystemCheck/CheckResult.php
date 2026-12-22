@@ -69,6 +69,6 @@ final class CheckResult
      */
     public static function failed(): self
     {
-        return new self(Severity::Unknown, 0, [['code' => 'failed', 'severity' => Severity::Unknown->value, 'count' => 1, 'params' => []]]);
+        return new self(Severity::Unknown, 0, [['code' => 'check_failed', 'severity' => Severity::Unknown->value, 'count' => 1, 'params' => []]]);
     }
 }

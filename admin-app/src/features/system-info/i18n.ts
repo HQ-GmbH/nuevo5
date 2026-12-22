@@ -229,6 +229,7 @@ export default {
         list_export: 'Listenexport',
         login_as_customer: 'Anmeldung als Kunde',
         number_range: 'Nummernkreis',
+        system_checks: 'Systemprüfung',
         system_log_downloaded: 'Technische Meldungen heruntergeladen',
         system_log_viewed: 'Technische Meldungen angesehen',
         articles: 'Artikel',
@@ -440,6 +441,14 @@ export default {
         confirmText: 'Importe, Exporte und Massenänderungen arbeiten nur, wenn dieser Cronjob jede Minute läuft. Seltener, später oder ausgeschaltet bleiben sie stehen.',
       },
       known: {
+        nuevo5cronwatch: {
+          name: 'Aufsicht über die Cronjobs',
+          text: 'Sieht alle 15 Minuten nach, ob Cronjobs hängen oder scheitern, und warnt auf Wunsch per E-Mail.',
+        },
+        nuevo5systemchecks: {
+          name: 'Systemprüfung',
+          text: 'Prüft jede Nacht Server, Sicherheit und Shopdaten.',
+        },
         birthday: {
           name: 'Geburtstagsgruß',
           text: 'Schickt Kunden zum Geburtstag eine E-Mail, auf Wunsch mit Gutschein.',
@@ -771,6 +780,7 @@ export default {
         list_export: 'List export',
         login_as_customer: 'Login as customer',
         number_range: 'Number range',
+        system_checks: 'System check',
         system_log_downloaded: 'Technical messages downloaded',
         system_log_viewed: 'Technical messages viewed',
         articles: 'Articles',
@@ -982,6 +992,14 @@ export default {
         confirmText: 'Imports, exports and mass changes only work if this cron job runs every minute. Less often, later or switched off, they stand still.',
       },
       known: {
+        nuevo5cronwatch: {
+          name: 'Watching the cron jobs',
+          text: 'Looks every 15 minutes whether cron jobs hang or fail, and warns by e-mail if you want.',
+        },
+        nuevo5systemchecks: {
+          name: 'System check',
+          text: 'Checks server, security and shop data every night.',
+        },
         birthday: {
           name: 'Birthday greeting',
           text: 'Sends customers an e-mail on their birthday, with a voucher if set.',

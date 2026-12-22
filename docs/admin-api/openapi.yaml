@@ -117,6 +117,8 @@ tags:
     description: Shops and language shops
   - name: snippets
     description: Text snippets of storefront, documents and backend
+  - name: system-checks
+    description: Traffic light of the shop with checks of server, security, data and cron jobs
   - name: system
     description: Server requirements, write permissions, files, versions and PHP
   - name: logs
@@ -16292,6 +16294,242 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.list
+      summary: Traffic light and last results
+      description: >-
+        Needs the privilege systeminfo/read. Results are those of the last check; only the cron jobs and the maintenance mode
+        are read now. An entry with restricted: true has no count and details, the user lacks a privilege. Without the
+        privilege systeminfo/security all security checks are one entry with the key security.
+      responses:
+        '200':
+          description: State of all checks
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCheckOverview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/summary:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.summary
+      summary: Traffic light in short, for the start page
+      description: >-
+        Needs the privilege systeminfo/read. The three most serious entries, the state of the cron jobs and whether a shop is
+        closed for maintenance. Starts no check.
+      responses:
+        '200':
+          description: Short state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCheckSummary'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/heartbeat:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.heartbeat
+      summary: Whether the cron jobs run, for a monitoring from outside
+      description: >-
+        Needs only the privilege systeminfo/heartbeat. 200 if the cron jobs run, otherwise 503 with the code cron_late and the
+        kinds of problems (cron, long, starving, stuck, disabled, failed, background). Problems marked as intended do not
+        count. Let the monitoring fail twice in a row before it warns: after a restart all cron jobs are late for a moment.
+      responses:
+        '200':
+          description: The cron jobs run
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {const: ok}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/check:
+    post:
+      tags: [system-checks]
+      operationId: system_checks.check
+      summary: Run checks now
+      description: >-
+        Needs the privilege systeminfo/read and those of every check. busy lists checks that already run somewhere else; their
+        old result stays. A check that fails is unknown and does not stop the others.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [keys], additionalProperties: false, properties: {keys: {type: array, minItems: 1, items: {type: string}}}}
+      responses:
+        '200':
+          description: New results
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCheckRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/results/{key}/findings:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.findings
+      summary: Findings of a check
+      description: >-
+        Needs the privilege systeminfo/read and those of the check. Read now, at most 200, without those marked as intended.
+        Customers appear with their number only.
+      parameters:
+        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
+      responses:
+        '200':
+          description: Findings
+          content:
+            application/json:
+              schema: {type: object, required: [total, limit, data], properties: {total: {type: integer}, limit: {type: integer}, data: {type: array, items: {$ref: '#/components/schemas/SystemCheckFinding'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/results/{key}/acknowledgements:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.acknowledgements
+      summary: Findings marked as intended
+      description: >-
+        Needs the privilege systeminfo/read and those of the check. At most 200, the newest first.
+      parameters:
+        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
+      responses:
+        '200':
+          description: Marked findings
+          content:
+            application/json:
+              schema: {type: object, required: [total, limit, data], properties: {total: {type: integer}, limit: {type: integer}, data: {type: array, items: {$ref: '#/components/schemas/SystemCheckAcknowledgement'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [system-checks]
+      operationId: system_checks.acknowledge
+      summary: Mark findings as intended
+      description: >-
+        Needs the privilege systeminfo/update and those of the check. Marked findings do not count any more until expiresOn
+        (last day). Security checks need expiresOn, at most 180 days ahead. 422 with not_found if the finding does not exist and
+        with not_acknowledgeable if it must not be marked. The check runs again.
+      parameters:
+        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [findings, comment], additionalProperties: false, properties: {findings: {type: array, minItems: 1, maxItems: 200, items: {type: object, required: [entityId, reason], additionalProperties: false, properties: {entityId: {type: integer, minimum: 0}, reason: {type: string, maxLength: 50}}}}, comment: {type: string, minLength: 1, maxLength: 500, description: Why this is intended}, expiresOn: {type: string, description: 'Last day as YYYY-MM-DD, empty: no end'}}}
+      responses:
+        '200':
+          description: New result of the check
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCheckRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/results/{key}/acknowledgements/delete:
+    post:
+      tags: [system-checks]
+      operationId: system_checks.acknowledgements.delete
+      summary: Take a mark back
+      description: >-
+        Needs the privilege systeminfo/update and those of the check. The finding counts again, the check runs again.
+      parameters:
+        - {name: key, in: path, required: true, description: Key of the check, schema: {type: string, pattern: '^[a-z0-9-]+$'}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [entityId, reason], additionalProperties: false, properties: {entityId: {type: integer, minimum: 0}, reason: {type: string, maxLength: 50}}}
+      responses:
+        '200':
+          description: New result of the check
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCheckRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/cron-alert:
+    get:
+      tags: [system-checks]
+      operationId: system_checks.cron_alert
+      summary: E-mail warning if the cron jobs stop
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: Settings and state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CronAlert'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [system-checks]
+      operationId: system_checks.cron_alert.update
+      summary: Change the warning
+      description: >-
+        Needs the privilege config/update. Switching on and changing the addresses sends a mail to all of them first: 502 with
+        the code send_failed if the mail server refuses it, then nothing is stored. These mails count to the test mails (20 per
+        user and hour, then 429). 422 with the code no_host if the main shop has no domain.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [active, recipients, thresholdMinutes, changed], additionalProperties: false, properties: {active: {type: boolean}, recipients: {type: array, maxItems: 5, items: {type: string}}, thresholdMinutes: {type: integer, minimum: 15, maximum: 1440}, changed: {type: [string, 'null']}, force: {type: boolean}}}
+      responses:
+        '200':
+          description: New settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CronAlert'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+  /v1/system-checks/cron-alert/test:
+    post:
+      tags: [system-checks]
+      operationId: system_checks.cron_alert.test_mail
+      summary: Send a test mail to the stored addresses
+      description: >-
+        Needs the privilege config/update. At most 20 per user and hour, then 429 with Retry-After. 502 with the code
+        send_failed if the mail server refuses it.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema: {type: object, required: [recipients, remaining], properties: {recipients: {type: integer}, remaining: {type: integer, description: Test mails left within the hour}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
   /v1/system/requirements:
     get:
       tags: [system]
@@ -24237,6 +24475,120 @@ components:
                 code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}
+    SystemCheckEntry:
+      type: object
+      required: [key, group, status, restricted, count, details, acknowledged, checkedAt, live, onDemand, listed, acknowledgeable]
+      properties:
+        key: {type: string, example: article-price}
+        group: {enum: [server, security, data, cron]}
+        status: {enum: [ok, hint, unknown, warning, error, null], description: 'null: never checked'}
+        restricted: {type: boolean, description: The user lacks a privilege for the details}
+        count: {type: integer, description: Findings without those marked as intended}
+        details: {type: array, items: {$ref: '#/components/schemas/SystemCheckDetail'}}
+        acknowledged: {type: integer, description: Findings marked as intended}
+        checkedAt: {type: [string, 'null'], format: date-time}
+        live: {type: boolean, description: Read with every request}
+        onDemand: {type: boolean, description: 'Takes longer: runs at night and only on request'}
+        listed: {type: boolean, description: Has a list of findings worth showing}
+        acknowledgeable: {type: boolean}
+    SystemCheckDetail:
+      type: object
+      required: [code, severity, count, params]
+      properties:
+        code: {type: string, description: Kind of finding}
+        severity: {enum: [ok, hint, unknown, warning, error]}
+        count: {type: integer}
+        params: {type: object, additionalProperties: {type: [string, integer]}}
+    SystemCheckOverview:
+      type: object
+      required: [status, counts, unchecked, stale, checkedAt, checks]
+      properties:
+        status: {enum: [ok, warning, error, unchecked], description: 'unchecked: nothing serious, but some checks have never run'}
+        counts: {type: object, description: Checks by state, additionalProperties: {type: integer}}
+        unchecked: {type: integer}
+        stale: {type: boolean, description: The nightly check has not run for two days}
+        checkedAt: {type: [string, 'null'], format: date-time}
+        checks: {type: array, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
+    SystemCheckSummary:
+      type: object
+      required: [status, counts, unchecked, stale, checkedAt, cron, closed, top]
+      properties:
+        status: {enum: [ok, warning, error, unchecked]}
+        counts: {type: object, additionalProperties: {type: integer}}
+        unchecked: {type: integer}
+        stale: {type: boolean}
+        checkedAt: {type: [string, 'null'], format: date-time}
+        cron: {enum: [ok, hint, unknown, warning, error]}
+        closed: {type: boolean, description: A shop is in maintenance mode}
+        top: {type: array, maxItems: 3, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
+    SystemCheckRun:
+      type: object
+      required: [data, busy]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/SystemCheckEntry'}}
+        busy: {type: array, items: {type: string}}
+    SystemCheckRecord:
+      description: Page of the backend, null if there is none or the record is gone
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [type, id]
+          properties:
+            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, user, integration_token, cronjob]}
+            id: {type: integer, description: 'Id of the page, for a variant that of the article'}
+    SystemCheckFinding:
+      type: object
+      required: [entityId, reason, code, severity, count, params, acknowledgeable, label, record]
+      properties:
+        entityId: {type: integer, description: 0 without a record}
+        reason: {type: string}
+        code: {type: string}
+        severity: {enum: [hint, unknown, warning, error]}
+        count: {type: integer}
+        params: {type: object, additionalProperties: {type: [string, integer]}}
+        acknowledgeable: {type: boolean}
+        label: {type: [string, 'null']}
+        record: {$ref: '#/components/schemas/SystemCheckRecord'}
+    SystemCheckAcknowledgement:
+      type: object
+      required: [entityId, reason, code, comment, user, createdAt, expiresAt, label, record]
+      properties:
+        entityId: {type: integer}
+        reason: {type: string}
+        code: {type: string}
+        comment: {type: string}
+        user: {type: [string, 'null'], description: Name of the user}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: [string, 'null'], format: date-time}
+        label: {type: [string, 'null']}
+        record: {$ref: '#/components/schemas/SystemCheckRecord'}
+    CronAlert:
+      type: object
+      required: [active, recipients, thresholdMinutes, changed, suggestion, copied, lastMailAt, lastErrorAt, nextAttemptAt, seenByCronAt, seenByCommandAt, command, problems]
+      properties:
+        active: {type: boolean}
+        recipients: {type: array, items: {type: string}}
+        thresholdMinutes: {type: integer}
+        changed: {type: string}
+        suggestion: {type: [string, 'null'], description: 'Address of the operator, null if it is still that of the installation'}
+        copied: {type: boolean, description: 'The domain differs from that when the warning was switched on: it sends nothing until it is saved again'}
+        lastMailAt: {type: [string, 'null'], format: date-time}
+        lastErrorAt: {type: [string, 'null'], format: date-time}
+        nextAttemptAt: {type: [string, 'null'], format: date-time}
+        seenByCronAt: {type: [string, 'null'], format: date-time, description: Last look by the cron job}
+        seenByCommandAt: {type: [string, 'null'], format: date-time, description: Last look by the command nuevo5:cron:check}
+        command: {type: string, description: Line for the crontab}
+        problems:
+          type: array
+          items:
+            type: object
+            required: [type, jobId, jobName, firstSeenAt, notifiedAt]
+            properties:
+              type: {enum: [cron, long, starving, stuck, disabled, failed, background]}
+              jobId: {type: [integer, 'null']}
+              jobName: {type: [string, 'null']}
+              firstSeenAt: {type: [string, 'null'], format: date-time}
+              notifiedAt: {type: [string, 'null'], format: date-time}
     SystemRequirements:
       type: object
       required: [summary, checks, time]

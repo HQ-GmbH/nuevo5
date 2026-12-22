@@ -8,12 +8,14 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ServerCheck, SystemRequirements } from '../../api/types/system-info';
 import { formatNumber } from '../../format';
+import { useSessionStore } from '../../stores/session';
 import LoadState from './LoadState.vue';
 import { checkKey, isSwitch, sortChecks, statusColor } from './system';
 import { useLoad } from './useLoad';
 import WebserverCard from './WebserverCard.vue';
 
 const { t, te } = useI18n();
+const session = useSessionStore();
 const { data, error, busy, load } = useLoad<SystemRequirements>(() => '/system/requirements');
 onMounted(load);
 
@@ -87,7 +89,7 @@ function shownValue(check: ServerCheck, value: string): string {
       </v-card-text>
     </v-card>
   </template>
-  <WebserverCard />
+  <WebserverCard v-if="session.can('systeminfo', 'security')" />
 </template>
 
 <style scoped>
