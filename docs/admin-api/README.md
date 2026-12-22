@@ -228,6 +228,9 @@ Je Modul eine Seite mit allen Endpunkten:
 | E-Mail-Vorlagen | [`mail-templates.md`](./mail-templates.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
+| E-Mail-Protokoll | [`mail-log.md`](./mail-log.md) |
+| Bewertungen | [`reviews.md`](./reviews.md) |
+| Benachrichtigungen bei Verfügbarkeit | [`stock-notifications.md`](./stock-notifications.md) |
 
 <!-- Ende der Liste -->
 

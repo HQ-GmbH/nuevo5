@@ -55,7 +55,9 @@
         <import resource="admin-api/forms.xml"/>
         <import resource="admin-api/system-info.xml"/>
         <import resource="admin-api/mail-templates.xml"/>
-        <import resource="admin-api/mail-log-reviews.xml"/>
+        <import resource="admin-api/mail-log.xml"/>
+        <import resource="admin-api/reviews.xml"/>
+        <import resource="admin-api/stock-notifications.xml"/>
         <import resource="admin-api/blog.xml"/>
         <import resource="admin-api/content-types.xml"/>
         <import resource="admin-api/content-type-entries.xml"/>

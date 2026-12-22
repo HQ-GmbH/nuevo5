@@ -373,7 +373,8 @@ class Vote extends ModelEntity
      */
     public function setAnswerDate($answer_date)
     {
-        if (!$answer_date instanceof DateTimeInterface) {
+        // Null removes the date together with the answer
+        if (\is_string($answer_date)) {
             $answer_date = new DateTime($answer_date);
         }
         $this->answer_date = $answer_date;

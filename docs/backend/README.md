@@ -166,7 +166,9 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `forms` | Formulare |
 | `system-info` | Systeminfo, Protokolle, Cronjobs |
 | `mail-templates` | E-Mail-Vorlagen |
-| `mail-log-reviews` | E-Mail-Protokoll, Bewertungen, Benachrichtigungen |
+| `mail-log` | E-Mail-Protokoll |
+| `reviews` | Bewertungen |
+| `stock-notifications` | Benachrichtigungen bei Verfügbarkeit |
 | `blog` | Blog |
 | `content-types` | Inhaltstypen: Verwaltung |
 | `content-type-entries` | Inhaltstypen: Datensätze |

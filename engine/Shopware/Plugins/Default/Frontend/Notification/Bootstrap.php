@@ -52,6 +52,11 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
     private const CONFIG_NOTIFY_CAPTCHA = 'notificationCaptchaConfig';
 
     /**
+     * After so many failures in a row the mail server is probably down; the others are sent with the next run.
+     */
+    private const MAX_MAIL_FAILURES = 5;
+
+    /**
      * Installation of plugin
      * Create-Events to include custom code on product detail page
      * Creates new cronjob "notification"
@@ -113,15 +118,11 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
 
         if (!empty($notificationProducts)) {
             $sql = 'SELECT `ordernumber` FROM `s_articles_details` WHERE `articleID`=?';
-            $ordernumbers = $this->get(Connection::class)->fetchOne($sql, [$id]);
-
-            if (!empty($ordernumbers)) {
-                foreach ($ordernumbers as $ordernumber) {
-                    if (\in_array($ordernumber, $notificationProducts)) {
-                        $notificationVariants[] = $ordernumber;
-                        if ($ordernumber === $sArticle) {
-                            $view->assign('NotifyAlreadyRegistered', true);
-                        }
+            foreach ($this->get(Connection::class)->fetchFirstColumn($sql, [$id]) as $ordernumber) {
+                if (\in_array($ordernumber, $notificationProducts, true)) {
+                    $notificationVariants[] = $ordernumber;
+                    if ($ordernumber === ($sArticle['ordernumber'] ?? null)) {
+                        $view->assign('NotifyAlreadyRegistered', true);
                     }
                 }
             }
@@ -132,7 +133,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
         $view->assign('ShowNotification', true);
 
         $sNotificationArticleWaitingForOptInApprovement = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
-        $view->assign('WaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement[$sArticle['ordernumber']]);
+        $view->assign('WaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement[$sArticle['ordernumber'] ?? ''] ?? null);
     }
 
     /**
@@ -194,9 +195,10 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 $sNotificatedArticles = [$notifyOrderNumber];
             }
 
-            $session->set('sNotificatedArticles', $sNotificatedArticles);
-
             if (!$sError) {
+                // Only now: after a typing error the visitor must be able to try again
+                $session->set('sNotificatedArticles', $sNotificatedArticles);
+
                 $AlreadyNotified = $connection->fetchAssociative('
                     SELECT *  FROM `s_articles_notification`
                     WHERE `ordernumber`=?
@@ -277,7 +279,7 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
 
         if (!empty($sNotificationConfirmation) && !empty($sNotify)) {
             $getConfirmation = $db->fetchAssociative('
-            SELECT * FROM s_core_optin WHERE hash = ?
+            SELECT * FROM s_core_optin WHERE hash = ? AND type = "swNotification"
             ', [$sNotificationConfirmation]);
 
             $notificationConfirmed = false;
@@ -373,6 +375,9 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
             ->executeQuery()
             ->fetchAllAssociative();
 
+        // In changing order: otherwise a few addresses that always fail could keep all others waiting
+        shuffle($notifications);
+        $failures = 0;
         foreach ($notifications as $notify) {
             $queryBuilder = $conn->createQueryBuilder();
 
@@ -449,15 +454,28 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 'product' => $productInformation,
             ];
 
-            $mail = Shopware()->TemplateMail()->createMail('sARTICLEAVAILABLE', $context);
-            $mail->addTo($notify['mail']);
-            $mail->send();
+            try {
+                $mail = Shopware()->TemplateMail()->createMail('sARTICLEAVAILABLE', $context);
+                $mail->addTo($notify['mail']);
+                $mail->send();
+            } catch (Throwable $exception) {
+                // One address the mail server refuses must not keep the others waiting. The address is not logged.
+                $this->get('corelogger')->error(
+                    'Sending an availability notification failed: ' . str_replace($notify['mail'], '***', $exception->getMessage()),
+                    ['notification' => (int) $notify['id']]
+                );
+                if (++$failures >= self::MAX_MAIL_FAILURES) {
+                    break;
+                }
+                continue;
+            }
+            $failures = 0;
 
-            // Set notification to already sent
+            // Only this registration: others for the same article get a mail of their own
             $conn->update(
                 's_articles_notification',
-                ['send' => 1],
-                ['orderNumber' => $notify['ordernumber']]
+                ['send' => 1, 'sent_at' => date('Y-m-d H:i:s')],
+                ['id' => $notify['id']]
             );
         }
     }
