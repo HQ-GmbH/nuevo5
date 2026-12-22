@@ -123,19 +123,19 @@ final class AmountReport extends CoreReport
                 $row['orderCount' . $shopId] = self::int($source['orderCount' . $shopId] ?? 0);
                 $row['turnover' . $shopId] = self::money($source['turnover' . $shopId] ?? 0);
             }
-            $row['average'] = self::average($row['turnover'], $row['orderCount']);
+            $row['average'] = self::average(self::money($source['turnover'] ?? 0), self::int($source['orderCount'] ?? 0));
             $rows[] = $row + AnalyticsSource::extraValues($source, $extra);
         }
         if ($time === null) {
-            usort($rows, static fn (array $a, array $b): int => $b['turnover'] <=> $a['turnover']);
+            $rows = self::largestFirst($rows, 'turnover');
         }
 
         $orderCount = self::column($query, 'orderCount', 'integer', 'orders');
         $turnover = self::amountColumn($query, 'turnover', 'turnover');
         $average = self::amountColumn($query, 'average', 'average', 'average.help');
         $totals = [
-            'orderCount' => (int) array_sum(array_column($rows, 'orderCount')),
-            'turnover' => self::money(array_sum(array_column($rows, 'turnover'))),
+            'orderCount' => (int) self::sum($rows, 'orderCount'),
+            'turnover' => self::money(self::sum($rows, 'turnover')),
         ];
         $totals['average'] = self::average($totals['turnover'], $totals['orderCount']);
 

@@ -67,13 +67,13 @@ final class ReferrersReport extends CoreReport
             $rows[$name]['count'] += self::int($source['count']);
         }
         $rows = array_values($rows);
-        usort($rows, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+        $rows = self::largestFirst($rows, 'count');
         $count = self::column($query, 'count', 'integer', 'referrerVisits');
 
         return ReportResult::all(
             [self::column($query, 'referrer', 'text', 'referrer'), $count, ...$extra],
             $rows,
-            ['count' => (int) array_sum(array_column($rows, 'count'))],
+            ['count' => (int) self::sum($rows, 'count')],
             new ReportChart(ReportChart::SHARES, 'referrer', [['label' => $count->label, 'columns' => ['count']]]),
             [
                 new ReportDrill(ReferrerUrlsReport::NAME, self::text($query->language, 'referrer-urls.drill'), 'referrer'),

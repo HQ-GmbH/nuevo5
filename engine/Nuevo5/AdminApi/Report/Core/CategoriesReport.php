@@ -100,7 +100,7 @@ final class CategoriesReport extends CoreReport
                 'turnover' => self::money($source['turnover']),
             ] + AnalyticsSource::extraValues($source, $extra);
         }
-        usort($rows, static fn (array $a, array $b): int => $b['turnover'] <=> $a['turnover']);
+        $rows = self::largestFirst($rows, 'turnover');
 
         $orderCount = self::column($query, 'orderCount', 'integer', 'orders');
         $turnover = self::amountColumn($query, 'turnover', 'positionTurnover', 'positionTurnover.help');

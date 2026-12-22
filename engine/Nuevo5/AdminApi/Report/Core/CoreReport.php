@@ -137,6 +137,36 @@ abstract class CoreReport implements Report
     }
 
     /**
+     * Sum of a column over all rows.
+     *
+     * @param list<array<string, mixed>> $rows
+     */
+    protected static function sum(array $rows, string $name): float
+    {
+        $sum = 0.0;
+        foreach ($rows as $row) {
+            $value = $row[$name] ?? null;
+            $sum += is_numeric($value) ? (float) $value : 0.0;
+        }
+
+        return $sum;
+    }
+
+    /**
+     * @template T of array<string, mixed>
+     *
+     * @param list<T> $rows
+     *
+     * @return list<T>
+     */
+    protected static function largestFirst(array $rows, string $name): array
+    {
+        usort($rows, static fn (array $a, array $b): int => ($b[$name] ?? null) <=> ($a[$name] ?? null));
+
+        return $rows;
+    }
+
+    /**
      * Name of a row whose record no longer exists or was never given.
      */
     protected static function named(mixed $name, string $language, string $missing = 'none'): string

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Report;
 
+use DateTimeImmutable;
 use Generator;
 use Nuevo5\AdminApi\Dashboard\QueryTimeLimit;
 use Nuevo5\AdminApi\Dashboard\QueryTooSlowException;
@@ -179,7 +180,7 @@ class ReportRunner
 
         return match ($type) {
             // The week of the year; its year can differ from that of the Monday
-            'week' => (string) date_create_immutable((string) $value)?->format('o-\WW'),
+            'week' => (new DateTimeImmutable((string) $value))->format('o-\WW'),
             'weekday' => self::WEEKDAYS[$language === 'de' ? 'de' : 'en'][(int) $value - 1] ?? null,
             'hour' => sprintf('%02d:00', $value),
             default => $value,

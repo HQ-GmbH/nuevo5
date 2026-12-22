@@ -69,7 +69,7 @@ final class ManufacturersReport extends CoreReport
             }
             $rows[] = $row + AnalyticsSource::extraValues($source, $extra);
         }
-        usort($rows, static fn (array $a, array $b): int => $b['turnover'] <=> $a['turnover']);
+        $rows = self::largestFirst($rows, 'turnover');
 
         $orderCount = self::column($query, 'orderCount', 'integer', 'orders');
         $turnover = self::amountColumn($query, 'turnover', 'positionTurnover', 'positionTurnover.help');
@@ -78,7 +78,7 @@ final class ManufacturersReport extends CoreReport
             [self::column($query, 'name', 'text', 'manufacturers.column'), $orderCount, $turnover, ...self::shopColumns($query, $turnover), ...$extra],
             $rows,
             // No sum of the orders: an order with articles of two manufacturers counts for both
-            ['turnover' => self::money(array_sum(array_column($rows, 'turnover')))],
+            ['turnover' => self::money(self::sum($rows, 'turnover'))],
             new ReportChart(ReportChart::SHARES, 'name', [
                 ['label' => $turnover->label, 'columns' => ['turnover']],
                 ['label' => $orderCount->label, 'columns' => ['orderCount']],

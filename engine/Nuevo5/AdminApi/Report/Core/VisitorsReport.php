@@ -94,7 +94,7 @@ final class VisitorsReport extends CoreReport
         }
         $totals = [];
         foreach ($names as $name) {
-            $totals[$name] = (int) array_sum(array_column($rows, $name));
+            $totals[$name] = (int) self::sum($rows, $name);
         }
 
         return ReportResult::all(

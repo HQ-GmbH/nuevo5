@@ -63,7 +63,7 @@ final class CustomerAgeReport extends CoreReport
             foreach ($names as $name) {
                 $row[$name] = self::int($source[$name]);
             }
-            $row['percent'] = self::percent($row['number'], $total);
+            $row['percent'] = self::percent(self::int($source['number']), $total);
             $rows[] = $row + AnalyticsSource::extraValues($source, $extra);
         }
         $number = self::column($query, 'number', 'integer', 'customers');

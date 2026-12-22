@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use ArrayObject;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
@@ -124,11 +125,12 @@ class ReportApiTest extends TestCase
     public function testEveryReportUsesItsEvents(): void
     {
         $this->signIn();
-        $called = [];
+        /** @var ArrayObject<int, string> $called */
+        $called = new ArrayObject();
         foreach (array_merge(...array_values(self::EVENTS)) as $event) {
-            $this->listen($event, static function (QueryBuilder $builder, mixed $subject) use (&$called, $event): QueryBuilder {
+            $this->listen($event, static function (QueryBuilder $builder, mixed $subject) use ($called, $event): QueryBuilder {
                 static::assertInstanceOf(Repository::class, $subject);
-                $called[] = $event;
+                $called->append($event);
 
                 return $builder;
             });
@@ -137,9 +139,9 @@ class ReportApiTest extends TestCase
         foreach (self::EVENTS as $report => $events) {
             $parent = str_starts_with($report, 'referrer-') && $report !== 'referrer-turnover' ? '&parent=example.org' : '';
             foreach ([self::PERIOD, 'from=2010-01-01&to=2011-12-31', self::PERIOD . '&amount=net&shops[]=1&shops[]=' . $this->secondShop()] as $query) {
-                $called = [];
+                $called->exchangeArray([]);
                 $this->requestJson(200, 'GET', '/v1/reports/' . $report . '?' . $query . $parent);
-                static::assertSame($events, $called, $report);
+                static::assertSame($events, $called->getArrayCopy(), $report);
             }
         }
     }
@@ -216,7 +218,7 @@ class ReportApiTest extends TestCase
     public function testNewCustomersCountOnce(): void
     {
         $this->signIn();
-        $this->connection->update('s_user', ['firstlogin' => self::DAY, 'birthday' => '1980-05-01', 'language' => 1], ['id' => 1]);
+        $this->connection->update('s_user', ['firstlogin' => self::DAY, 'birthday' => '1980-05-01', 'language' => '1'], ['id' => 1]);
         $this->order([]);
         $this->order([]);
         $this->order(['ordertime' => '2001-03-08 10:00:00']);
@@ -233,24 +235,24 @@ class ReportApiTest extends TestCase
     {
         $this->signIn();
         // An article in two subcategories of the same category
-        $ids = [];
-        foreach ([1, 0, 0] as $index => $parent) {
-            $ids[$index] = $this->insertWithdrawalRow($this->connection, 's_categories', array_diff_key(array_merge(
-                $this->connection->fetchAssociative('SELECT * FROM s_categories WHERE id > 1 ORDER BY id LIMIT 1') ?: [],
-                ['parent' => $parent === 1 ? 1 : $ids[0], 'description' => 'N5R ' . $index, 'active' => 1]
-            ), ['id' => 1]));
-        }
+        $template = $this->connection->fetchAssociative('SELECT * FROM s_categories WHERE id > 1 ORDER BY id LIMIT 1');
+        static::assertIsArray($template);
+        unset($template['id']);
+        $category = fn (int $parent, string $name): int => $this->insertWithdrawalRow($this->connection, 's_categories', array_merge($template, ['parent' => $parent, 'description' => $name, 'active' => 1]));
+        $top = $category(1, 'N5R 0');
+        $first = $category($top, 'N5R 1');
+        $second = $category($top, 'N5R 2');
         $article = $this->articleId();
-        foreach ([[$ids[0], $ids[1]], [$ids[0], $ids[2]], [$ids[1], $ids[1]], [$ids[2], $ids[2]]] as [$category, $assigned]) {
-            $this->connection->insert('s_articles_categories_ro', ['articleID' => $article, 'categoryID' => $category, 'parentCategoryID' => $assigned]);
+        foreach ([[$top, $first], [$top, $second], [$first, $first], [$second, $second]] as [$id, $assigned]) {
+            $this->connection->insert('s_articles_categories_ro', ['articleID' => $article, 'categoryID' => $id, 'parentCategoryID' => $assigned]);
         }
         $this->positions($this->order(['net' => 0, 'taxfree' => 0, 'currencyFactor' => 1]), ['articleID' => $article, 'price' => 10, 'quantity' => 1]);
 
         $rows = array_column($this->report('categories', '&limit=100')['rows'], null, 'name');
         static::assertEquals([20, 1, true], [$rows['N5R 0']['turnover'], $rows['N5R 0']['orderCount'], $rows['N5R 0']['hasChildren']]);
-        $children = $this->report('categories', '&parent=' . $ids[0]);
+        $children = $this->report('categories', '&parent=' . $top);
         static::assertEqualsCanonicalizing(['N5R 1', 'N5R 2'], array_column($children['rows'], 'name'));
-        static::assertSame([['parent' => (string) $ids[0], 'label' => 'N5R 0']], $children['path']);
+        static::assertSame([['parent' => (string) $top, 'label' => 'N5R 0']], $children['path']);
         $this->requestJson(400, 'GET', '/v1/reports/categories?parent=x');
         $this->requestJson(404, 'GET', '/v1/reports/categories?parent=999999999');
     }
@@ -350,7 +352,7 @@ class ReportApiTest extends TestCase
         $this->connection->executeStatement('CREATE TEMPORARY TABLE IF NOT EXISTS s_plugin_hq_enterprise_search_statistics (
             id INT AUTO_INCREMENT PRIMARY KEY, searchTerm VARCHAR(255) NOT NULL, shopId INT NOT NULL, lastSearchDate DATETIME NOT NULL, searchesCount INT NOT NULL, resultsCount INT NOT NULL)');
         foreach ([['a', 1, 5, 0, self::DAY], ['b', 1, 9, 0, self::DAY], ['a', 999, 7, 0, self::DAY], ['c', 1, 99, 3, self::DAY], ['d', 1, 99, 0, '2001-04-01']] as [$term, $shop, $searches, $results, $day]) {
-            $this->connection->insert('s_plugin_hq_enterprise_search_statistics', ['searchTerm' => $term, 'shopId' => $shop, 'lastSearchDate' => $day . ' 12:00:00', 'searchesCount' => $searches, 'resultsCount' => $results]);
+            $this->insertWithdrawalRow($this->connection, 's_plugin_hq_enterprise_search_statistics', ['searchTerm' => $term, 'shopId' => $shop, 'lastSearchDate' => $day . ' 12:00:00', 'searchesCount' => $searches, 'resultsCount' => $results]);
         }
         $report = new EmptySearchesReport($this->connection);
         $query = static fn (array $shops, ?string $sort, int $limit): ReportQuery => new ReportQuery(new DateTimeImmutable('2001-03-05'), new DateTimeImmutable('2001-03-12'), $shops, sort: $sort, limit: $limit);
@@ -405,7 +407,7 @@ class ReportApiTest extends TestCase
     private function order(array $values): int
     {
         $id = $this->createOrder($this->connection, 'N5R' . bin2hex(random_bytes(4)), 1);
-        $this->connection->update('s_order', $values + ['ordertime' => self::DAY . ' 14:30:00', 'language' => 1, 'deviceType' => 'desktop'], ['id' => $id]);
+        $this->change('s_order', $values + ['ordertime' => self::DAY . ' 14:30:00', 'language' => 1, 'deviceType' => 'desktop'], 'id', $id);
 
         return $id;
     }
@@ -415,7 +417,16 @@ class ReportApiTest extends TestCase
      */
     private function positions(int $orderId, array $values): void
     {
-        $this->connection->update('s_order_details', $values, ['orderID' => $orderId]);
+        $this->change('s_order_details', $values, 'orderID', $orderId);
+    }
+
+    /**
+     * @param array<string, string|int|float> $values
+     */
+    private function change(string $table, array $values, string $key, int $id): void
+    {
+        $columns = array_map(fn (string $column): string => $this->connection->quoteIdentifier($column) . ' = ?', array_keys($values));
+        $this->connection->executeStatement(sprintf('UPDATE %s SET %s WHERE %s = ?', $table, implode(', ', $columns), $key), [...array_values($values), $id]);
     }
 
     private function articleId(): int

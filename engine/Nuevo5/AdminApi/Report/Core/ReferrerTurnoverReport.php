@@ -91,7 +91,7 @@ final class ReferrerTurnoverReport extends CoreReport
         foreach ($sums as $name => $sum) {
             $rows[] = ['referrer' => (string) $name] + self::figures($sum) + $sum['extra'];
         }
-        usort($rows, static fn (array $a, array $b): int => $b['turnover'] <=> $a['turnover']);
+        $rows = self::largestFirst($rows, 'turnover');
         $total = [];
         foreach (self::SUMS as $column) {
             $total[$column] = (float) array_sum(array_column($sums, $column));
