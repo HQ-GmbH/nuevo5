@@ -106,6 +106,15 @@ final class OrderDocuments
     }
 
     /**
+     * True for the cancellation: the core gives it the number of the invoice and takes none from a number range, unless
+     * the e-invoice is enabled (EInvoiceService::CANCELLATION_NUMBER_RANGE).
+     */
+    public static function sharesInvoiceNumber(int $typeId): bool
+    {
+        return $typeId === self::CANCELLATION_ID;
+    }
+
+    /**
      * Invoices of an order, newest first: the choice for the reference of a credit note or cancellation.
      *
      * @return list<array{id: int, number: string, date: string}>

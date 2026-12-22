@@ -55,6 +55,16 @@ tags:
       an access token. Uploads belong to the user who uploaded them and are removed after 24 hours.
   - name: categories
     description: Categories
+  - name: countries
+    description: Countries, states and zones
+  - name: currencies
+    description: Currencies
+  - name: locales
+    description: Languages with their country
+  - name: units
+    description: Units of base prices
+  - name: number-ranges
+    description: Number ranges of customers, orders, documents and articles
   - name: list-exports
     description: Export of the lists as CSV and XLSX
   - name: manufacturers
@@ -4188,6 +4198,1051 @@ paths:
                     items: {$ref: '#/components/schemas/MenuItem'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
+  /v1/countries:
+    get:
+      tags: [countries]
+      operationId: countries.list
+      summary: Countries as a list (list schema, see /v1/countries/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in the names and codes. "shippingMethodCount" counts the active
+        shipping methods that deliver to the country.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CountryListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [countries]
+      operationId: countries.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. Required: name, iso, iso3, areaId. Defaults: active, delivery allowed,
+        prices with tax.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CountryInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Country'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/countries/schema:
+    get:
+      tags: [countries]
+      operationId: countries.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/countries/{id}:
+    get:
+      tags: [countries]
+      operationId: countries.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read. With the states and with the number of shipping methods, payment methods
+        and tax rules for the country.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Country'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [countries]
+      operationId: countries.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read. States have their own endpoints. 409 with code confirm_changes
+        and "consequences" until "confirmed" is true, if a new ISO code or zone affects risk rules, surcharges, tax
+        rules, OSS or the e-invoice.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CountryInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Country'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ChangeProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [countries]
+      operationId: countries.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while orders, customers, risk rules or customer
+        streams use the country. Its states, tax rules, surcharges and assignments to shipping and payment methods
+        are deleted as well; that has to be confirmed with force=1. 409 with code last_active for the last active
+        country.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/countries/batch:
+    post:
+      tags: [countries]
+      operationId: countries.batch
+      summary: Change several countries at once
+      description: >-
+        Needs the privilege config/update. All or none. 409 with code confirm_changes and "consequences" until
+        "confirmed" is true, if a new zone affects risk rules or tax rules.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CountryBatch'}
+      responses:
+        '200':
+          description: Number of countries that changed
+          content:
+            application/json:
+              schema: {type: object, required: [updated], properties: {updated: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ChangeProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/countries/{id}/states:
+    post:
+      tags: [countries]
+      operationId: countries.states.create
+      summary: Create a state
+      description: >-
+        Needs the privilege config/update. Required: name, shortCode.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CountryStateInput'}
+      responses:
+        '201':
+          description: The new state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CountryState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/countries/{id}/states/{stateId}:
+    put:
+      tags: [countries]
+      operationId: countries.states.update
+      summary: Change a state
+      description: >-
+        Needs the privilege config/update. The state keeps its ID. Fields that are not sent keep their value. 409
+        with code last_state if the country requires a state and this is its last active one.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: stateId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CountryStateInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The state as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CountryState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [countries]
+      operationId: countries.states.delete
+      summary: Delete a state
+      description: >-
+        Needs the privilege config/update. 409 with code in_use while orders or customers use the state; its tax
+        rules are deleted as well after force=1. 409 with code last_state if the country requires a state and this
+        is its last active one.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: stateId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/country-areas:
+    get:
+      tags: [countries]
+      operationId: country_areas.list
+      summary: Zones as a list (list schema, see /v1/country-areas/schema)
+      description: >-
+        Needs the privilege config/read. "taxRuleCount" counts the tax rules for the whole zone.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CountryAreaListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [countries]
+      operationId: country_areas.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. Required: name.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CountryAreaInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CountryArea'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/country-areas/schema:
+    get:
+      tags: [countries]
+      operationId: country_areas.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/country-areas/{id}:
+    get:
+      tags: [countries]
+      operationId: country_areas.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read. With the countries of the zone.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CountryArea'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [countries]
+      operationId: country_areas.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read. 409 with code confirm_changes and "consequences" until
+        "confirmed" is true, if risk rules name the zone.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CountryAreaInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CountryArea'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ChangeProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [countries]
+      operationId: country_areas.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while the zone has countries or risk rules name it.
+        The tax rules for the whole zone are deleted as well; that has to be confirmed with force=1.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/currencies:
+    get:
+      tags: [currencies]
+      operationId: currencies.list
+      summary: Currencies as a list (list schema, see /v1/currencies/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name and code.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/CurrencyListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [currencies]
+      operationId: currencies.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. Required: name, code, symbol, factor.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CurrencyInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Currency'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/currencies/schema:
+    get:
+      tags: [currencies]
+      operationId: currencies.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/currencies/{id}:
+    get:
+      tags: [currencies]
+      operationId: currencies.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Currency'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [currencies]
+      operationId: currencies.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read. The code is fixed as soon as there are orders. 409 with code
+        confirm_changes and "consequences" until "confirmed" is true, if risk rules name the currency.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/CurrencyInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+                - {$ref: '#/components/schemas/ChangeConfirmation'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Currency'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ChangeProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [currencies]
+      operationId: currencies.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while orders, shops, product exports or risk rules
+        use the currency, with code default_currency for the standard currency.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/locales:
+    get:
+      tags: [locales]
+      operationId: locales.list
+      summary: Languages with their country as a list (list schema, see /v1/locales/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in code, language and country. "used" as a filter: used by a
+        shop or a backend user.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/LocaleListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [locales]
+      operationId: locales.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. All fields are required.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LocaleInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Locale'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/locales/schema:
+    get:
+      tags: [locales]
+      operationId: locales.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/locales/{id}:
+    get:
+      tags: [locales]
+      operationId: locales.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Locale'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [locales]
+      operationId: locales.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read. The code is fixed as soon as the locale is in use.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/LocaleInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Locale'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [locales]
+      operationId: locales.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while shops, users or the languages of the backend
+        use the locale. Its snippets are deleted as well; that has to be confirmed with force=1. 409 with code
+        base_locale for German and English.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/units:
+    get:
+      tags: [units]
+      operationId: units.list
+      summary: Units of base prices as a list (list schema, see /v1/units/schema)
+      description: >-
+        Needs the privilege config/read. Search (q) in name and short form.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/UnitListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [units]
+      operationId: units.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. Both fields are required.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UnitInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Unit'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/units/schema:
+    get:
+      tags: [units]
+      operationId: units.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/units/{id}:
+    get:
+      tags: [units]
+      operationId: units.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Unit'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [units]
+      operationId: units.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/UnitInput'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Unit'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [units]
+      operationId: units.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. 409 with code in_use while articles use the unit.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, description: '1 confirms that what belongs to the record is deleted as well', schema: {type: integer, enum: [0, 1]}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges:
+    get:
+      tags: [number-ranges]
+      operationId: number_ranges.list
+      summary: Number ranges as a list (list schema, see /v1/number-ranges/schema)
+      description: >-
+        Needs the privilege config/read. "number" is the last number given, "next" the next one.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of the list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/NumberRangeListItem'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [number-ranges]
+      operationId: number_ranges.create
+      summary: Create a record
+      description: >-
+        Needs the privilege config/create. All fields are required. Critical action: needs the password again (403
+        with code password_required) and is not possible with an access token (403 with code session_required).
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NumberRangeInput'}
+      responses:
+        '201':
+          description: The new record, as with GET
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NumberRange'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges/schema:
+    get:
+      tags: [number-ranges]
+      operationId: number_ranges.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege config/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges/{id}:
+    get:
+      tags: [number-ranges]
+      operationId: number_ranges.detail
+      summary: One record with all its settings
+      description: >-
+        Needs the privilege config/read. With the check of the stored value.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NumberRange'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [number-ranges]
+      operationId: number_ranges.update
+      summary: Change the record
+      description: >-
+        Needs the privilege config/update. Fields that are not sent keep their value. 409 with code changed if the
+        record was changed since "changed" was read. Only the description; the name is fixed and the number has its
+        own endpoint.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/NumberRangeDescription'}
+                - {$ref: '#/components/schemas/ChangeCheck'}
+      responses:
+        '200':
+          description: The record as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NumberRange'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [number-ranges]
+      operationId: number_ranges.delete
+      summary: Delete the record
+      description: >-
+        Needs the privilege config/delete. Critical action, as when creating. 409 with code range_in_use for ranges
+        the shop or a document type needs.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges/missing:
+    get:
+      tags: [number-ranges]
+      operationId: number_ranges.missing
+      summary: Ranges that document types need and that do not exist
+      description: >-
+        Needs the privilege config/read. Creating such a document fails until the range exists.
+      responses:
+        '200':
+          description: Missing ranges
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/MissingNumberRange'}}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges/{id}/check:
+    get:
+      tags: [number-ranges]
+      operationId: number_ranges.check
+      summary: What happens with a new value
+      description: >-
+        Needs the privilege config/read. Nothing is saved or reserved.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: number, in: query, description: 'last number given; default: the stored one', schema: {type: integer, minimum: 0, maximum: 2147483646}}
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NumberRangeCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/number-ranges/{id}/number:
+    put:
+      tags: [number-ranges]
+      operationId: number_ranges.number
+      summary: Set the last number given
+      description: >-
+        Needs the privilege config/update. Critical action: needs the password again (403 with code
+        password_required) and is not possible with an access token (403 with code session_required). Every change
+        is written to the log. 409 with code number_changed and the current "number" if the shop has given a number
+        since "expected" was read. A value below numbers already given: 409 with code numbers_issued for accounting
+        documents, where it is never possible, with code confirm_lower for orders, customers and delivery notes
+        until "confirmed" is true; both with "check".
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NumberRangeValue'}
+      responses:
+        '200':
+          description: The range as stored now
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NumberRange'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409':
+          description: Error (RFC 9457) with the reason in "code"
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/NumberRangeProblem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/customer-streams:
     get:
       tags: [customer-streams]
@@ -12140,6 +13195,313 @@ components:
         children:
           type: array
           items: {$ref: '#/components/schemas/MenuItem'}
+    ChangeConfirmation:
+      type: object
+      properties:
+        confirmed: {type: boolean, description: 'true: the user has seen the consequences (409 with code confirm_changes)'}
+    ChangeConsequence:
+      type: object
+      required: [type, effect, count, examples]
+      properties:
+        type: {type: string, enum: [risk_rules, risk_rules_check, payment_surcharges, seller_country, leaves_eu, joins_eu, oss_rules, orders, tax_rules, zone_tax_rules, zone_risk_rules, zone_inactive]}
+        effect: {type: string, enum: [adjusted, check, info], description: 'adjusted: carried along; check: needs a look of the user; info: stays as it is'}
+        count: {type: integer}
+        examples: {type: array, items: {type: string}, description: 'names of payment methods or codes'}
+    ChangeProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            consequences: {type: array, description: 'Only with code confirm_changes', items: {$ref: '#/components/schemas/ChangeConsequence'}}
+    NumberRangeProblem:
+      allOf:
+        - {$ref: '#/components/schemas/Problem'}
+        - type: object
+          properties:
+            number: {type: integer, description: 'Only with code number_changed: the last number given now'}
+            check: {$ref: '#/components/schemas/NumberRangeCheck'}
+    CountryListItem:
+      type: object
+      required: [id, name, isoName, iso, iso3, areaId, areaName, active, allowShipping, taxFree, taxFreeUstId, position, stateCount, shippingMethodCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        isoName: {type: string}
+        iso: {type: string}
+        iso3: {type: string}
+        areaId: {type: [integer, 'null']}
+        areaName: {type: [string, 'null']}
+        active: {type: boolean}
+        allowShipping: {type: boolean}
+        taxFree: {type: boolean}
+        taxFreeUstId: {type: boolean}
+        position: {type: integer}
+        stateCount: {type: integer}
+        shippingMethodCount: {type: integer}
+    CountryInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        isoName: {type: string, maxLength: 70, description: international name}
+        iso: {type: string, description: 'ISO 3166-1, two capital letters, unique'}
+        iso3: {type: string, description: 'ISO 3166-1, three capital letters, unique'}
+        areaId: {type: [integer, 'null'], description: zone}
+        position: {type: integer}
+        description: {type: string, maxLength: 10000, description: note on the country}
+        active: {type: boolean, description: 'customers can choose the country'}
+        allowShipping: {type: boolean, description: 'customers can choose it for delivery'}
+        taxFree: {type: boolean, description: 'orders are tax-free'}
+        taxFreeUstId: {type: boolean, description: 'orders of companies with a VAT ID are tax-free'}
+        displayStateInRegistration: {type: boolean, description: 'customers can choose a state'}
+        forceStateInRegistration: {type: boolean, description: 'customers must choose a state; needs displayStateInRegistration and an active state'}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (GET /v1/attributes/s_core_countries_attributes)'}
+    Country:
+      type: object
+      required: [id, name, isoName, iso, iso3, areaId, position, description, active, allowShipping, taxFree, taxFreeUstId, displayStateInRegistration, forceStateInRegistration, attributes, changed, states, euMember, usage]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        isoName: {type: string}
+        iso: {type: string}
+        iso3: {type: string}
+        areaId: {type: [integer, 'null']}
+        position: {type: integer}
+        description: {type: string}
+        active: {type: boolean}
+        allowShipping: {type: boolean}
+        taxFree: {type: boolean}
+        taxFreeUstId: {type: boolean}
+        displayStateInRegistration: {type: boolean}
+        forceStateInRegistration: {type: boolean}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+        states: {type: array, items: {$ref: '#/components/schemas/CountryState'}}
+        euMember: {type: boolean, description: 'the e-invoice and OSS treat the code as a member of the EU'}
+        usage: {$ref: '#/components/schemas/CountryUsage'}
+    CountryUsage:
+      type: object
+      required: [shippingMethods, paymentMethods, taxRules]
+      properties:
+        shippingMethods: {type: integer, description: 'active shipping methods that deliver to the country'}
+        paymentMethods: {type: integer, description: 'active payment methods for the country'}
+        taxRules: {type: integer}
+    CountryStateInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        shortCode: {type: string, maxLength: 255, description: unique within the country}
+        position: {type: integer}
+        active: {type: boolean}
+        attributes: {type: object, additionalProperties: true, description: 'free text fields (GET /v1/attributes/s_core_countries_states_attributes)'}
+    CountryState:
+      type: object
+      required: [id, name, shortCode, position, active, attributes, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        shortCode: {type: string}
+        position: {type: integer}
+        active: {type: boolean}
+        attributes: {type: object, additionalProperties: true}
+        changed: {type: string}
+    CountryBatch:
+      type: object
+      required: [ids, set]
+      properties:
+        ids: {type: array, minItems: 1, maxItems: 500, items: {type: integer, minimum: 1}}
+        set: {type: object, minProperties: 1, properties: {active: {type: boolean}, allowShipping: {type: boolean}, areaId: {type: integer}}}
+        confirmed: {type: boolean}
+    CountryAreaListItem:
+      type: object
+      required: [id, name, active, countryCount, activeCountryCount, taxRuleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        countryCount: {type: integer}
+        activeCountryCount: {type: integer}
+        taxRuleCount: {type: integer}
+    CountryAreaInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: unique}
+        active: {type: boolean, description: 'risk rules for an inactive zone do not apply'}
+    CountryArea:
+      type: object
+      required: [id, name, active, changed, countries, taxRuleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        changed: {type: string}
+        countries: {type: array, items: {$ref: '#/components/schemas/CountryAreaMember'}}
+        taxRuleCount: {type: integer}
+    CountryAreaMember:
+      type: object
+      required: [id, name, iso, active]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        iso: {type: string}
+        active: {type: boolean}
+    CurrencyListItem:
+      type: object
+      required: [id, name, code, symbol, symbolPosition, factor, position, standard, shopCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        code: {type: string}
+        symbol: {type: string}
+        symbolPosition: {type: integer}
+        factor: {type: number}
+        position: {type: integer}
+        standard: {type: boolean}
+        shopCount: {type: integer}
+    CurrencyInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        code: {type: string, description: 'ISO 4217, three capital letters, unique'}
+        symbol: {type: string, maxLength: 255, description: 'as in HTML, e.g. &euro;'}
+        symbolPosition: {type: integer, enum: [0, 16, 32], description: '0: standard of the language, 16: right, 32: left of the amount'}
+        factor: {type: number, description: 'amount in this currency for 1 of the standard currency, at most 10 decimals'}
+        position: {type: integer}
+    Currency:
+      type: object
+      required: [id, name, code, symbol, symbolPosition, factor, position, changed, standard, codeLocked, shops]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        code: {type: string}
+        symbol: {type: string}
+        symbolPosition: {type: integer}
+        factor: {type: number}
+        position: {type: integer}
+        changed: {type: string}
+        standard: {type: boolean, description: 'currency in which prices are entered'}
+        codeLocked: {type: boolean, description: 'orders use the code'}
+        shops: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+    LocaleListItem:
+      type: object
+      required: [id, code, language, territory, shopCount, userCount]
+      properties:
+        id: {type: integer}
+        code: {type: string}
+        language: {type: string}
+        territory: {type: string}
+        shopCount: {type: integer}
+        userCount: {type: integer}
+    LocaleInput:
+      type: object
+      properties:
+        code: {type: string, pattern: '^[a-z]{2,3}_[A-Z]{2}$', description: 'language and country, unique'}
+        language: {type: string, maxLength: 255}
+        territory: {type: string, maxLength: 255}
+    Locale:
+      type: object
+      required: [id, code, language, territory, changed, base, codeLocked, shops, userCount, snippetCount]
+      properties:
+        id: {type: integer}
+        code: {type: string}
+        language: {type: string}
+        territory: {type: string}
+        changed: {type: string}
+        base: {type: boolean, description: 'German or English; cannot be deleted'}
+        codeLocked: {type: boolean}
+        shops: {type: array, items: {$ref: '#/components/schemas/IdName'}}
+        userCount: {type: integer}
+        snippetCount: {type: integer, description: 'texts of the shop in this language'}
+    UnitListItem:
+      type: object
+      required: [id, name, unit, articleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        unit: {type: string}
+        articleCount: {type: integer}
+    UnitInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'e.g. litre'}
+        unit: {type: string, maxLength: 255, description: 'short form, e.g. l'}
+    Unit:
+      type: object
+      required: [id, name, unit, changed, articleCount]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        unit: {type: string}
+        changed: {type: string}
+        articleCount: {type: integer}
+    NumberRangeDocumentType:
+      type: object
+      required: [id, name, key]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        key: {type: string}
+    NumberRangeListItem:
+      type: object
+      required: [id, name, description, number, next, kind, documentTypes, accounting]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        number: {type: integer, description: 'last number given'}
+        next: {type: integer}
+        kind: {type: string, enum: [customers, orders, articles, documents, unused, unknown], description: 'what takes its numbers from the range; unknown: not from the core'}
+        documentTypes: {type: array, items: {$ref: '#/components/schemas/NumberRangeDocumentType'}}
+        accounting: {type: boolean, description: 'numbers accounting documents'}
+    NumberRangeInput:
+      type: object
+      required: [name, description, number]
+      properties:
+        name: {type: string, maxLength: 25, pattern: '^[A-Za-z][A-Za-z0-9_-]*$', description: unique}
+        description: {type: string, maxLength: 255}
+        number: {type: integer, minimum: 0, maximum: 2147483646}
+    NumberRangeDescription:
+      type: object
+      properties:
+        description: {type: string, maxLength: 255}
+    NumberRangeValue:
+      type: object
+      required: [number, expected]
+      properties:
+        number: {type: integer, minimum: 0, maximum: 2147483646, description: 'new last number'}
+        expected: {type: integer, description: 'last number as read'}
+        confirmed: {type: boolean}
+    NumberRange:
+      type: object
+      required: [id, name, description, changed, number, deletable, check, kind, documentTypes, accounting]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        description: {type: string}
+        changed: {type: string}
+        number: {type: integer, description: 'last number given'}
+        deletable: {type: boolean}
+        check: {$ref: '#/components/schemas/NumberRangeCheck'}
+        kind: {type: string, enum: [customers, orders, articles, documents, unused, unknown], description: 'what takes its numbers from the range; unknown: not from the core'}
+        documentTypes: {type: array, items: {$ref: '#/components/schemas/NumberRangeDocumentType'}}
+        accounting: {type: boolean, description: 'numbers accounting documents'}
+    NumberRangeCheck:
+      type: object
+      required: [current, number, next, nextLabel, highest, issuedAbove, nextTaken, decision]
+      properties:
+        current: {type: integer, description: 'stored value'}
+        number: {type: integer, description: 'value checked'}
+        next: {type: integer}
+        nextLabel: {type: string, description: 'next number as the shop shows it, with the prefix of articles'}
+        highest: {type: [integer, 'null'], description: 'highest number given so far'}
+        issuedAbove: {type: integer, description: 'numbers already given above the value'}
+        nextTaken: {type: boolean}
+        decision: {type: string, enum: [allowed, confirm, refused]}
+    MissingNumberRange:
+      type: object
+      required: [name, documentTypes]
+      properties:
+        name: {type: string}
+        documentTypes: {type: array, items: {$ref: '#/components/schemas/NumberRangeDocumentType'}}
     CustomerStreamSummary:
       type: object
       required: [id, name, description, static, freezeUp, frozen, hasConditions, customerCount, newsletterCount]
