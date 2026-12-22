@@ -11,7 +11,7 @@
   *Caches, performance and sitemap are no preview any more: the menu entry opens the new backend, the classic module can still be reached from there. Hints lead to the maintenance runs.*
 
 ## FEATURELISTE: Backend
-<!-- ersetzt: | Caches, Performance und Sitemap im neuen Backend (Vorschau): -->
+<!-- ersetzt: Caches, Performance und Sitemap im neuen Backend (Vorschau): -->
 | Caches, Performance und Sitemap im neuen Backend: Produktivmodus, Caches leeren auch aus der Kopfzeile, Einstellungen je Shop, eigene Adressen und Ausschlüsse | umgesetzt | Betreiber | 2026-12-22 | [Caches und Performance](docs/handbuch/STICHPUNKTE.md#caches-und-performance) |
 | Wartungsläufe im neuen Backend: SEO-URLs, Sitemap, Suchindex, Topseller, Empfehlungen, Seiten und Themes vorab erzeugen, Kategorien reparieren mit Vorschau | umgesetzt | Betreiber | 2026-12-22 | [Wartungsläufe](docs/handbuch/STICHPUNKTE.md#wartungsläufe) |
 
