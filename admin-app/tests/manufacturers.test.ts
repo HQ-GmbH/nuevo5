@@ -5,6 +5,7 @@ import type { Manufacturer, Premium } from '../src/api/types/manufacturers';
 import { manufacturerFilter } from '../src/features/articles/articles';
 import {
   chunks, cut, deletePlan, gpsrPreview, manufacturerBody, manufacturerState, missingGpsr, parsePrice, premiumBody, premiumState,
+  sendParts,
 } from '../src/features/manufacturers/manufacturers';
 
 const manufacturer: Manufacturer = {
@@ -90,6 +91,13 @@ describe('deleting manufacturers', () => {
   it('splits into requests of the allowed size', () => {
     expect(chunks([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
     expect(chunks([])).toEqual([]);
+  });
+
+  it('keeps the answers before an error', async () => {
+    const answers: number[] = [];
+    const send = (part: number): Promise<number> => (part === 3 ? Promise.reject(new Error('offline')) : Promise.resolve(part * 10));
+    await expect(sendParts([1, 2, 3, 4], send, answers)).rejects.toThrow('offline');
+    expect(answers).toEqual([10, 20]);
   });
 });
 

@@ -32,6 +32,7 @@ use Nuevo5\AdminApi\Media\MediaLibrary;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Legal\GpsrCheck;
+use Shopware\Bundle\EmotionBundle\ComponentHandler\ManufacturerSliderComponentHandler;
 use Shopware\Components\Api\Resource\Manufacturer as ManufacturerResource;
 use Shopware_Components_Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -147,8 +148,8 @@ final class ManufacturerController
     }
 
     /**
-     * 409 with the usages if articles or vouchers need the manufacturer. Assignments to product exports are removed
-     * with it, after a confirmation ("force").
+     * 409 with the usages if articles, vouchers or streams need the manufacturer. Assignments to product exports and
+     * manufacturer sliders end with it, after a confirmation ("force").
      */
     #[AdminRoute(path: '/manufacturers/{id}', methods: ['DELETE'], name: 'manufacturers.delete', acl: 'supplier:delete', requirements: ['id' => '[1-9][0-9]{0,9}'], query: ['force'])]
     public function delete(Request $request, AdminApiContext $context): Response
@@ -156,7 +157,7 @@ final class ManufacturerController
         if (!$this->deleteManufacturer((int) $request->attributes->get('id'), QueryValue::flag($request, 'force') === true, $context)) {
             throw ProblemException::notFound('Unknown manufacturer.');
         }
-        $this->refreshShopPages();
+        self::refreshShopPages($this->connection, $this->refresh);
 
         return ResponseFactory::noContent();
     }
@@ -177,20 +178,24 @@ final class ManufacturerController
         }
 
         $result = ['deleted' => [], 'notFound' => [], 'inUse' => []];
-        foreach ($ids as $id) {
-            try {
-                $result[$this->deleteManufacturer($id, $force, $context) ? 'deleted' : 'notFound'][] = $id;
-            } catch (ProblemException $exception) {
-                $problem = $exception->toArray();
-                if (($problem['code'] ?? null) !== 'in_use') {
-                    throw $exception;
+        try {
+            foreach ($ids as $id) {
+                try {
+                    $result[$this->deleteManufacturer($id, $force, $context) ? 'deleted' : 'notFound'][] = $id;
+                } catch (ProblemException $exception) {
+                    $problem = $exception->toArray();
+                    if (($problem['code'] ?? null) !== 'in_use') {
+                        throw $exception;
+                    }
+                    $name = $this->connection->fetchOne('SELECT name FROM s_articles_supplier WHERE id = ?', [$id]);
+                    $result['inUse'][] = ['id' => $id, 'name' => (string) $name, 'forceable' => ($problem['forceable'] ?? false) === true];
                 }
-                $name = $this->connection->fetchOne('SELECT name FROM s_articles_supplier WHERE id = ?', [$id]);
-                $result['inUse'][] = ['id' => $id, 'name' => (string) $name, 'forceable' => ($problem['forceable'] ?? false) === true];
             }
-        }
-        if ($result['deleted'] !== []) {
-            $this->refreshShopPages();
+        } finally {
+            // Also after an error: the ones before it are deleted already
+            if ($result['deleted'] !== []) {
+                self::refreshShopPages($this->connection, $this->refresh);
+            }
         }
 
         return $result;
@@ -205,13 +210,20 @@ final class ManufacturerController
     }
 
     /**
-     * Main categories of the shops: their cache ids stand on the home page and on the pages of the manufacturers.
-     *
-     * @return list<int>
+     * Pages that show manufacturers apart from their articles: the cache ids of the main categories of the shops stand
+     * on the home page and on the pages of the manufacturers, and shopping worlds can have a manufacturer slider.
      */
-    public static function shopCategories(Connection $connection): array
+    public static function refreshShopPages(Connection $connection, ContentRefresh $refresh): void
     {
-        return array_map(intval(...), $connection->fetchFirstColumn('SELECT DISTINCT category_id FROM s_core_shops WHERE active = 1 AND category_id IS NOT NULL'));
+        foreach ($connection->fetchFirstColumn('SELECT DISTINCT category_id FROM s_core_shops WHERE active = 1 AND category_id IS NOT NULL') as $id) {
+            $refresh->category((int) $id);
+        }
+        foreach ($connection->fetchFirstColumn(
+            'SELECT DISTINCT e.emotionID FROM s_emotion_element e INNER JOIN s_library_component c ON c.id = e.componentID WHERE c.x_type = ?',
+            [ManufacturerSliderComponentHandler::COMPONENT_NAME]
+        ) as $id) {
+            $refresh->emotion((int) $id);
+        }
     }
 
     private function deleteManufacturer(int $id, bool $force, AdminApiContext $context): bool
@@ -237,16 +249,6 @@ final class ManufacturerController
             $this->connection->rollBack();
             $resource->getManager()->clear();
             throw $exception;
-        }
-    }
-
-    /**
-     * Pages with a list of the manufacturers. Its articles need no renewal: there are none.
-     */
-    private function refreshShopPages(): void
-    {
-        foreach (self::shopCategories($this->connection) as $id) {
-            $this->refresh->category($id);
         }
     }
 

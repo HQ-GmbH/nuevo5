@@ -44,6 +44,8 @@ final class CoreUsages
                 self::inUse('article', 'JOIN s_articles u ON u.supplierID = r.id', reassign: true),
                 self::inUse('voucher', 'JOIN s_emarketing_vouchers u ON u.bindtosupplier = r.id', reassign: true),
                 self::removed('product-export', 'JOIN s_export_suppliers u ON u.supplierID = r.id', 'u.feedID'),
+                // Selection of a manufacturer slider as JSON; the shop leaves out deleted ones
+                self::removed('emotion', "JOIN s_library_component_field f ON f.name = 'selected_manufacturers' JOIN s_emotion_element_value u ON u.fieldID = f.id AND u.value REGEXP CONCAT('supplierId[\": ]+', r.id, '[^0-9]')", 'u.emotionID'),
             ]],
             'category' => ['s_categories', [
                 self::inUse('shop', self::SUBTREE . 'JOIN s_core_shops u ON u.category_id = c.id', reassign: true),

@@ -142,6 +142,16 @@ export function chunks<T>(items: readonly T[], size = 100): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 }
 
+/**
+ * Sends the parts one after the other. An error ends it; the answers before it stay in $answers, because these records
+ * are deleted already and the page must say so.
+ */
+export async function sendParts<TPart, TAnswer>(parts: readonly TPart[], send: (part: TPart) => Promise<TAnswer>, answers: TAnswer[]): Promise<void> {
+  for (const part of parts) {
+    answers.push(await send(part));
+  }
+}
+
 // Premium articles
 
 export interface PremiumEdit {

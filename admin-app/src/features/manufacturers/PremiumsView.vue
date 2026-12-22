@@ -17,7 +17,7 @@ import { useConfirm } from '../../composables/confirm';
 import { problemKey } from '../../composables/useSave';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import { chunks } from './manufacturers';
+import { chunks, sendParts } from './manufacturers';
 
 const { t } = useI18n();
 const session = useSessionStore();
@@ -50,7 +50,7 @@ onMounted(async () => {
 const list = ref<{ reload: () => Promise<void> } | null>(null);
 const selected = ref<unknown[]>([]);
 const deleting = ref(false);
-const message = ref<{ type: 'success' | 'error'; text: string } | null>(null);
+const messages = ref<Array<{ type: 'success' | 'error'; text: string }>>([]);
 
 function row(item: Record<string, unknown>): PremiumListItem {
   return item as unknown as PremiumListItem;
@@ -62,24 +62,28 @@ function shopName(item: PremiumListItem): string {
 
 async function deleteSelected(): Promise<void> {
   const ids = selected.value.map(Number);
-  message.value = null;
+  messages.value = [];
   if (!(await ask({ title: t('premiums.confirmTitle', ids.length), text: t('premiums.confirmText'), confirmLabel: t('premiums.delete'), danger: true }))) {
     return;
   }
   deleting.value = true;
   try {
-    let deleted = 0;
-    for (const part of chunks(ids)) {
-      deleted += (await session.api().post<{ deleted: number[] }>('/premiums/delete', { ids: part })).deleted.length;
+    const answers: Array<{ deleted: number[] }> = [];
+    try {
+      await sendParts(chunks(ids), (part) => session.api().post<{ deleted: number[] }>('/premiums/delete', { ids: part }), answers);
+    } finally {
+      const deleted = answers.flatMap((answer) => answer.deleted).length;
+      if (deleted > 0) {
+        messages.value.push({ type: 'success', text: t('premiums.deleted', deleted) });
+      }
+      selected.value = [];
+      await list.value?.reload();
     }
-    message.value = { type: 'success', text: t('premiums.deleted', deleted) };
-    selected.value = [];
-    await list.value?.reload();
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
     }
-    message.value = { type: 'error', text: t(problemKey(error.problem)) };
+    messages.value.push({ type: 'error', text: t(problemKey(error.problem)) });
   } finally {
     deleting.value = false;
   }
@@ -97,7 +101,7 @@ async function deleteSelected(): Promise<void> {
     </template>
   </PageHeader>
 
-  <v-alert v-if="message" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'success' ? 'status' : 'alert'">{{ message.text }}</v-alert>
+  <v-alert v-for="message in messages" :key="message.text" :type="message.type" variant="tonal" density="compact" class="mb-2" :role="message.type === 'success' ? 'status' : 'alert'">{{ message.text }}</v-alert>
 
   <ResourceList
     ref="list"

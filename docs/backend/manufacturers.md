@@ -7,7 +7,7 @@ Seiten: `/manufacturers` (Liste), `/manufacturers/new`, `/manufacturers/{id}`; `
 ## Hersteller im Vergleich mit dem Ext-JS-Modul
 
 - Alle Funktionen sind vorhanden: Liste mit Artikelzahl, Suche, Anlegen, Bearbeiten, Logo, Link, Beschreibung, Meta-Angaben, Freitextfelder, Übersetzung, Löschen einzeln und mehrfach. Neu: Filter, Export, Sortierung nach Artikelzahl, Vorschau des Suchergebnisses, Adresse der Herstellerseite je Shop, Schutz gegen gleichzeitiges Bearbeiten.
-- Löschen: Das Ext-JS-Modul prüfte nur im Browser, ob ein Hersteller Artikel hat. Die Admin-API prüft in der löschenden Transaktion auf dem Server, dazu Gutscheine und Product Streams. Zuordnungen zu Produktexporten werden nach Rückfrage mit gelöscht. Übersetzungen blieben bisher als Reste zurück, jetzt werden sie mit gelöscht.
+- Löschen: Das Ext-JS-Modul prüfte nur im Browser, ob ein Hersteller Artikel hat. Die Admin-API prüft in der löschenden Transaktion auf dem Server, dazu Gutscheine, Product Streams und Customer Streams. Zuordnungen zu Produktexporten werden nach Rückfrage mit gelöscht. Ist der Hersteller in einem Hersteller-Slider einer Einkaufswelt ausgewählt, nennt die Rückfrage auch das; der Slider lässt ihn danach aus. Übersetzungen blieben bisher als Reste zurück, jetzt werden sie mit gelöscht.
 - Link: nur `http` und `https`. Die Spalte `link` fasst 100 Zeichen, `img` speichert den Pfad des Logos; beides bleibt, damit REST-API, Importe und Plugins unverändert funktionieren.
 - `changed`: Das Ext-JS-Modul setzt die Änderungszeit; hier setzt sie die Admin-API, weil die Ressource der REST-API es nicht von selbst tut.
 - Ein Logo, das in der Medienverwaltung fehlt, bleibt gespeichert, bis jemand ein anderes wählt oder es entfernt.
@@ -18,7 +18,7 @@ Die Angaben nach Art. 19 der Verordnung (EU) 2023/988 sind Freitextfelder des Ke
 
 ### Cache und SEO
 
-Der HTTP-Cache kennt keine Kennung für Hersteller. Nach dem Speichern werden deshalb erneuert: die Seiten der Artikel (über 100 Artikel: der ganze HTTP-Cache), die Hauptkategorien der aktiven Shops, deren Kennung auch die Herstellerseiten tragen, und die SEO-URL in allen aktiven Shops. Die frühere SEO-URL leitet weiter, wie beim Neuaufbau aller SEO-URLs. Nicht erneuert werden Einkaufswelten mit einem Hersteller-Slider; sie zeigen Name und Logo nach Ablauf ihrer Cachezeit.
+Der HTTP-Cache kennt keine Kennung für Hersteller. Nach dem Speichern werden deshalb erneuert: die Seiten der Artikel (über 100 Artikel: der ganze HTTP-Cache), die Hauptkategorien der aktiven Shops, deren Kennung auch die Herstellerseiten tragen, die Einkaufswelten mit einem Hersteller-Slider und die SEO-URL in allen aktiven Shops. Die frühere SEO-URL leitet weiter, wie beim Neuaufbau aller SEO-URLs. Eine gespeicherte Übersetzung erneuert die Artikel, die Hauptkategorien und die SEO-URL der betroffenen Shops.
 
 ## Prämienartikel im Vergleich mit dem Ext-JS-Modul
 

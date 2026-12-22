@@ -162,8 +162,7 @@ final class ManufacturerDetailController
     }
 
     /**
-     * Article pages show name, logo and GPSR details; the page of the manufacturer belongs to the main category of
-     * the shop and may have no articles.
+     * Article pages show name, logo and GPSR details; the page of the manufacturer may have no articles.
      */
     private function refreshShop(int $id): void
     {
@@ -171,9 +170,7 @@ final class ManufacturerDetailController
             'SELECT id FROM s_articles WHERE supplierID = ? LIMIT ' . (ContentRefresh::MAX_SINGLE + 1),
             [$id]
         )));
-        foreach (ManufacturerController::shopCategories($this->connection) as $categoryId) {
-            $this->refresh->category($categoryId);
-        }
+        ManufacturerController::refreshShopPages($this->connection, $this->refresh);
         $this->refresh->seo('manufacturer', $id);
     }
 

@@ -173,11 +173,11 @@ paths:
       operationId: manufacturers.delete
       summary: Delete a manufacturer
       description: >-
-        Needs the privilege supplier/delete. 409 with code in_use while articles, vouchers or product streams use the
+        Needs the privilege supplier/delete. 409 with code in_use while articles, vouchers, product streams or customer streams use the
         manufacturer. Translations and free text fields are deleted with it.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: force, in: query, description: 'also delete assignments to product exports', schema: {type: string, enum: ['0', '1']}}
+        - {name: force, in: query, description: 'also if product exports or manufacturer sliders of shopping worlds select it', schema: {type: string, enum: ['0', '1']}}
         - {$ref: '#/components/parameters/CsrfToken'}
       responses:
         '204': {description: Deleted}

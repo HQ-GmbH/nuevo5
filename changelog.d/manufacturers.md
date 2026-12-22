@@ -1,8 +1,8 @@
 # Hersteller und Prämienartikel
 
 ## CHANGELOG: Hinzugefügt
-- **Hersteller im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Controller/ManufacturerController.php`, `ManufacturerDetailController.php`, `Form/ManufacturerInput.php`, `admin-app/src/features/manufacturers/`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/manufacturers.xml`, `engine/Nuevo5/AdminApi/Http/JsonBody.php`, `admin-app/src/components/AttributeForm.vue`, `admin-app/src/features/articles/`, `admin-app/src/features/gpsr/`): Liste mit Filtern und Export, Bearbeiten mit Logo, Suchmaschinenangaben, Freitextfeldern und Übersetzung, eigene Karte für die Pflichtangaben zur Produktsicherheit mit Vorschau. Löschen prüft auf dem Server Artikel, Gutscheine und Product Streams. Artikelseite und Übersicht der fehlenden Herstellerangaben führen direkt zum Hersteller.
-  *New backend: manufacturers (preview) with logo, SEO, free text fields, translation and a card for the GPSR details; deleting checks articles, vouchers and product streams on the server.*
+- **Hersteller im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Controller/ManufacturerController.php`, `ManufacturerDetailController.php`, `Form/ManufacturerInput.php`, `admin-app/src/features/manufacturers/`; geändert `engine/Shopware/Components/DependencyInjection/admin-api/manufacturers.xml`, `engine/Nuevo5/AdminApi/Http/JsonBody.php`, `engine/Nuevo5/AdminApi/Usage/`, `engine/Nuevo5/AdminApi/Translation/CoreTranslationTypes.php`, `admin-app/src/components/AttributeForm.vue`, `admin-app/src/features/articles/`, `admin-app/src/features/gpsr/`): Liste mit Filtern und Export, Bearbeiten mit Logo, Suchmaschinenangaben, Freitextfeldern und Übersetzung, eigene Karte für die Pflichtangaben zur Produktsicherheit mit Vorschau. Löschen prüft auf dem Server Artikel, Gutscheine, Product Streams und Customer Streams. Artikelseite und Übersicht der fehlenden Herstellerangaben führen direkt zum Hersteller.
+  *New backend: manufacturers (preview) with logo, SEO, free text fields, translation and a card for the GPSR details; deleting checks articles, vouchers, product streams and customer streams on the server.*
 - **Prämienartikel im neuen Backend (Vorschau)** (2026-12-22; neu `engine/Nuevo5/AdminApi/Controller/PremiumController.php`, `Form/PremiumInput.php`, `admin-app/src/features/manufacturers/`): Liste mit Hinweis auf fehlende Artikel und doppelte Einträge, Formular mit Artikelsuche und Zusammenfassung, Löschen mehrerer Einträge.
   *New backend: premium articles (preview); the list marks missing articles and duplicate entries.*
 
@@ -22,8 +22,8 @@
 - Was: Hersteller und Marken pflegen: Name, Website, Beschreibung, Logo, Angaben für Suchmaschinen, Freitextfelder, Übersetzungen.
 - Wo: Menüeintrag „Hersteller“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
 - Pflichtangaben zur Produktsicherheit (Verordnung (EU) 2023/988): Die Karte sagt, was fehlt, und zeigt, wie der Shop die Angaben beim Artikel ausgibt. Sitzt der Hersteller außerhalb der EU, kommt die verantwortliche Person in der EU dazu. Fehlende Angaben verhindern das Speichern nicht.
-- Löschen: nur möglich, wenn kein Artikel, Gutschein oder Product Stream den Hersteller nutzt. Beim Löschen mehrerer Hersteller bleiben verwendete erhalten.
-- Nach dem Speichern sind Artikel- und Herstellerseiten sofort aktuell. Einkaufswelten mit einem Hersteller-Slider zeigen Änderungen erst, wenn ihr Cache abläuft oder geleert wird.
+- Löschen: nur möglich, wenn kein Artikel, Gutschein, Product Stream oder Customer Stream den Hersteller nutzt. Beim Löschen mehrerer Hersteller bleiben verwendete erhalten.
+- Nach dem Speichern sind Artikel- und Herstellerseiten sowie Einkaufswelten mit einem Hersteller-Slider sofort aktuell.
 - Rechte: Ressource `supplier`.
 ### Prämienartikel im neuen Backend
 <a id="backend-praemienartikel"></a>

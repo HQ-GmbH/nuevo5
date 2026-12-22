@@ -62,6 +62,10 @@ final class CoreTranslationTypes implements TranslationTypeProvider
             [new TranslationField('metaKeywords', type: self::TEXTAREA), 'meta_keywords'],
         ], 's_articles_supplier_attributes', saved: function (int $id, int $shopId): void {
             $this->refresh->articles($this->ids('SELECT id FROM s_articles WHERE supplierID = ? LIMIT ' . (ContentRefresh::MAX_SINGLE + 1), $id));
+            // The page of the manufacturer belongs to the main category of the shop and may have no articles
+            foreach ($this->ids('SELECT category_id FROM s_core_shops WHERE active = 1 AND category_id IS NOT NULL AND ? IN (id, fallback_id)', $shopId) as $categoryId) {
+                $this->refresh->category($categoryId);
+            }
             $this->refresh->seo('manufacturer', $id, $shopId);
         });
 

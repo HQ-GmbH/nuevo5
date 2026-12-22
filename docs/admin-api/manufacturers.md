@@ -34,11 +34,11 @@ Antwort `201` wie `GET`, `422` mit `errors`. Die SEO-URL entsteht sofort.
 
 ## `PUT /v1/manufacturers/{id}` – Hersteller ändern
 
-Angemeldet, Recht `supplier` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich, auch innerhalb von `gpsr` und `attributes`; ein alter Wert, der heute nicht mehr zulässig wäre, verhindert deshalb kein Speichern. `changed` ist Pflicht (Wert des letzten Lesens): `409` mit `code: changed`, wenn jemand anderes inzwischen gespeichert hat, außer mit `force: true`. Gespeichert wird über die Ressource der REST-API. Danach werden die Seiten der Artikel, die Startseiten und Herstellerseiten im HTTP-Cache und die SEO-URLs erneuert.
+Angemeldet, Recht `supplier` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Nur gesendete Felder ändern sich, auch innerhalb von `gpsr` und `attributes`; ein alter Wert, der heute nicht mehr zulässig wäre, verhindert deshalb kein Speichern. `changed` ist Pflicht (Wert des letzten Lesens): `409` mit `code: changed`, wenn jemand anderes inzwischen gespeichert hat, außer mit `force: true`. Gespeichert wird über die Ressource der REST-API. Danach werden die Seiten der Artikel, die Startseiten, Herstellerseiten und Einkaufswelten mit Hersteller-Slider im HTTP-Cache und die SEO-URLs erneuert.
 
 ## `DELETE /v1/manufacturers/{id}` – Hersteller löschen
 
-Angemeldet, Recht `supplier` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `409` mit `code: in_use` und den Verwendungen, solange Artikel, Gutscheine oder Product Streams den Hersteller nutzen. Steht er nur in Produktexporten, löscht `?force=1` ihn samt der Zuordnung. Übersetzungen und Freitextfelder werden mit gelöscht. `204`, `404` bei unbekannter ID.
+Angemeldet, Recht `supplier` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. `409` mit `code: in_use` und den Verwendungen, solange Artikel, Gutscheine, Product Streams oder Customer Streams den Hersteller nutzen. Steht er nur in Produktexporten oder im Hersteller-Slider einer Einkaufswelt, löscht `?force=1` ihn; die Zuordnung zu Produktexporten wird mit gelöscht, der Slider lässt ihn aus. Übersetzungen und Freitextfelder werden mit gelöscht. `204`, `404` bei unbekannter ID.
 
 ## `POST /v1/manufacturers/delete` – mehrere Hersteller löschen
 

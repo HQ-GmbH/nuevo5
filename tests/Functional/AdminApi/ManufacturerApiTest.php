@@ -154,7 +154,8 @@ class ManufacturerApiTest extends TestCase
         static::assertSame('in_use', $problem['code']);
         static::assertFalse($problem['forceable']);
 
-        $free = $this->createManufacturer();
+        $free = $this->createManufacturer(['gpsr' => ['address' => 'Weg 1']]);
+        static::assertSame(1, $this->countRows('s_articles_supplier_attributes WHERE supplierID = ' . $free));
         $this->getContainer()->get('translation')->write(2, 'supplier', $free, ['metaTitle' => 'Title']);
         $exported = $this->createManufacturer();
         $this->connection->insert('s_export_suppliers', ['feedID' => 987654, 'supplierID' => $exported]);
@@ -179,25 +180,104 @@ class ManufacturerApiTest extends TestCase
         $id = (int) $this->connection->fetchOne('SELECT supplierID FROM s_articles GROUP BY supplierID HAVING COUNT(*) BETWEEN 1 AND 50 LIMIT 1');
         $article = (int) $this->connection->fetchOne('SELECT id FROM s_articles WHERE supplierID = ? LIMIT 1', [$id]);
         $category = (int) $this->connection->fetchOne('SELECT category_id FROM s_core_shops WHERE `default` = 1');
+        $emotion = $this->insertSlider([$id]);
+        $renewed = $this->renewedBy(fn () => $this->requestJson(200, 'PUT', '/v1/manufacturers/' . $id, ['changed' => null, 'force' => true, 'metaTitle' => 'N5']));
+        static::assertContains('e' . $emotion, $renewed);
+        static::assertContains('a' . $article, $renewed);
+        static::assertContains('c' . $category, $renewed);
+    }
+
+    /**
+     * Sliders of shopping worlds and customer streams store the ids inside of JSON.
+     */
+    public function testSelectionsInShoppingWorldsAndCustomerStreamsCount(): void
+    {
+        $this->signIn();
+        $id = $this->createManufacturer();
+        $emotion = $this->insertSlider([$id]);
+        // Another manufacturer whose id begins with the same digits
+        $this->insertSlider([(int) ($id . '1')]);
+
+        $problem = $this->requestJson(409, 'DELETE', '/v1/manufacturers/' . $id);
+        static::assertTrue($problem['forceable']);
+        static::assertSame([['emotion', 1]], array_map(static fn (array $usage): array => [$usage['type'], $usage['count']], $problem['usages']));
+
+        foreach (['OrderedProductOfManufacturerCondition', 'NotOrderedProductOfManufacturerCondition'] as $class) {
+            $this->connection->insert('s_customer_streams', ['name' => 'N5', 'conditions' => (string) json_encode(['Shopware\\Bundle\\CustomerSearchBundle\\Condition\\' . $class => ['manufacturerIds' => [$id]]])]);
+        }
+        $problem = $this->requestJson(409, 'DELETE', '/v1/manufacturers/' . $id . '?force=1');
+        static::assertFalse($problem['forceable']);
+        static::assertSame(['customer-stream', 2, 'blocks'], [$problem['usages'][0]['type'], $problem['usages'][0]['count'], $problem['usages'][0]['effect']]);
+
+        $this->connection->delete('s_customer_streams', ['name' => 'N5']);
+        $renewed = $this->renewedBy(fn () => $this->requestJson(204, 'DELETE', '/v1/manufacturers/' . $id . '?force=1'));
+        static::assertContains('e' . $emotion, $renewed);
+    }
+
+    /**
+     * A manufacturer without articles has a page as well, which no cache id of an article renews.
+     */
+    public function testTranslationRenewsThePageOfTheManufacturer(): void
+    {
+        $this->signIn();
+        $id = $this->createManufacturer();
+        $shop = $this->connection->fetchAssociative('SELECT id, category_id FROM s_core_shops WHERE active = 1 AND `default` = 0 AND category_id IS NOT NULL LIMIT 1');
+        static::assertIsArray($shop);
+        $renewed = $this->renewedBy(fn () => $this->requestJson(200, 'PUT', '/v1/translations/manufacturer/' . $id . '/' . $shop['id'], ['changed' => null, 'values' => ['description' => 'Text']]));
+        static::assertContains('c' . $shop['category_id'], $renewed);
+    }
+
+    /**
+     * @param callable(): mixed $change
+     *
+     * @return list<string> cache ids
+     */
+    private function renewedBy(callable $change): array
+    {
         $renewed = [];
         $listener = static function (Enlight_Event_EventArgs $args) use (&$renewed): void {
-            $renewed[] = $args->get('cacheId');
+            $renewed[] = (string) $args->get('cacheId');
         };
         $events = $this->getContainer()->get('events');
         $handler = new Enlight_Event_Handler_Default('Shopware_Plugins_HttpCache_InvalidateCacheId', $listener);
         $events->registerListener($handler);
         try {
-            $this->requestJson(200, 'PUT', '/v1/manufacturers/' . $id, ['changed' => null, 'force' => true, 'metaTitle' => 'N5']);
+            $change();
         } finally {
             $events->removeListener($handler);
         }
-        static::assertContains('a' . $article, $renewed);
-        static::assertContains('c' . $category, $renewed);
+
+        return $renewed;
     }
 
-    private function createManufacturer(): int
+    /**
+     * @param list<int> $manufacturers
+     *
+     * @return int id of the shopping world
+     */
+    private function insertSlider(array $manufacturers): int
     {
-        return (int) $this->requestJson(201, 'POST', '/v1/manufacturers', ['name' => 'N5 Delete'])['id'];
+        $field = $this->connection->fetchAssociative("SELECT id, componentID FROM s_library_component_field WHERE name = 'selected_manufacturers'");
+        static::assertIsArray($field);
+        $emotion = 900000 + $manufacturers[0] % 100000;
+        $this->connection->insert('s_emotion_element', ['emotionID' => $emotion, 'componentID' => $field['componentID'], 'start_row' => 1, 'start_col' => 1, 'end_row' => 1, 'end_col' => 1]);
+        $this->connection->insert('s_emotion_element_value', [
+            'emotionID' => $emotion,
+            'elementID' => (int) $this->connection->lastInsertId(),
+            'componentID' => $field['componentID'],
+            'fieldID' => $field['id'],
+            'value' => (string) json_encode(array_map(static fn (int $id): array => ['position' => 0, 'name' => 'N5', 'supplierId' => $id], $manufacturers)),
+        ]);
+
+        return $emotion;
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    private function createManufacturer(array $fields = []): int
+    {
+        return (int) $this->requestJson(201, 'POST', '/v1/manufacturers', $fields + ['name' => 'N5 Delete'])['id'];
     }
 
     private function countRows(string $from): int

@@ -20,7 +20,7 @@ import { problemKey } from '../../composables/useSave';
 import { findMenuItemByController } from '../../legacy';
 import { isExternalAddress } from '../../media';
 import { useSessionStore } from '../../stores/session';
-import { chunks, deletePlan } from './manufacturers';
+import { chunks, deletePlan, sendParts } from './manufacturers';
 
 const { t } = useI18n();
 const session = useSessionStore();
@@ -74,22 +74,26 @@ async function deleteSelected(): Promise<void> {
     if (!confirmed || count === 0) {
       return;
     }
-    let deleted = 0;
-    const kept: string[] = [];
-    // Separately: only for the assigned ones the user has confirmed that the assignments go as well
-    for (const [part, force] of [...chunks(plan.free).map((ids) => [ids, false] as const), ...chunks(plan.assigned).map((ids) => [ids, true] as const)]) {
-      const result = await session.api().post<ManufacturerDeleteResult>('/manufacturers/delete', { ids: part, force });
-      deleted += result.deleted.length;
-      kept.push(...result.inUse.map((item) => item.name));
+    const answers: ManufacturerDeleteResult[] = [];
+    try {
+      // Separately: only for the assigned ones the user has confirmed that the assignments go as well
+      await sendParts(
+        [...chunks(plan.free).map((part) => ({ ids: part, force: false })), ...chunks(plan.assigned).map((part) => ({ ids: part, force: true }))],
+        (part) => session.api().post<ManufacturerDeleteResult>('/manufacturers/delete', part),
+        answers,
+      );
+    } finally {
+      const deleted = answers.flatMap((answer) => answer.deleted).length;
+      const kept = answers.flatMap((answer) => answer.inUse).map((item) => item.name);
+      if (deleted > 0) {
+        messages.value.push({ type: 'success', text: t('manufacturers.deleted', deleted) });
+      }
+      if (kept.length > 0) {
+        messages.value.push({ type: 'warning', text: t('manufacturers.kept', { names: kept.join(', ') }) });
+      }
+      selected.value = [];
+      await list.value?.reload();
     }
-    if (deleted > 0) {
-      messages.value.push({ type: 'success', text: t('manufacturers.deleted', deleted) });
-    }
-    if (kept.length > 0) {
-      messages.value.push({ type: 'warning', text: t('manufacturers.kept', { names: kept.join(', ') }) });
-    }
-    selected.value = [];
-    await list.value?.reload();
   } catch (error) {
     if (!(error instanceof ApiError)) {
       throw error;
