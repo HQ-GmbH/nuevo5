@@ -266,7 +266,7 @@ class Comment extends ModelEntity
     }
 
     /**
-     * @param Shop $shop
+     * @param Shop|null $shop
      */
     public function setShop($shop)
     {
@@ -282,7 +282,7 @@ class Comment extends ModelEntity
     }
 
     /**
-     * @param int $shopId
+     * @param int|null $shopId
      */
     public function setShopId($shopId)
     {

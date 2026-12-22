@@ -80,7 +80,7 @@ const de = {
         deleteGroup: 'Gruppen löschen',
       } },
       blog: { label: 'Blog', text: 'Blogartikel und ihre Kommentare', privilege: {
-        comments: 'Kommentare freigeben und löschen',
+        comments: 'Kommentare lesen, freigeben und löschen',
       } },
       form: { label: 'Formulare', text: 'Formulare wie Kontakt oder Rückgabe', privilege: {
         createupdate: 'Anlegen und ändern',
@@ -239,7 +239,7 @@ const en = {
         deleteGroup: 'Delete groups',
       } },
       blog: { label: 'Blog', text: 'Blog articles and their comments', privilege: {
-        comments: 'Approve and delete comments',
+        comments: 'Read, approve and delete comments',
       } },
       form: { label: 'Forms', text: 'Forms such as contact or returns', privilege: {
         createupdate: 'Create and change',

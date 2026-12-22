@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Translation;
 
 use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Blog\BlogPages;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 
@@ -107,10 +108,7 @@ final class CoreTranslationTypes implements TranslationTypeProvider
             [new TranslationField('metaKeywords', 'metaKeyWords', self::TEXTAREA), 'meta_keywords'],
             [new TranslationField('metaDescription', type: self::TEXTAREA), 'meta_description'],
         ], 's_blog_attributes', saved: function (int $id, int $shopId): void {
-            // Blog pages carry the cache id of their category
-            foreach ($this->ids('SELECT category_id FROM s_blog WHERE id = ? AND category_id > 0', $id) as $categoryId) {
-                $this->refresh->category($categoryId);
-            }
+            BlogPages::refresh($this->connection, $this->refresh, $this->ids('SELECT category_id FROM s_blog WHERE id = ? AND category_id > 0', $id));
             $this->refresh->seo('blog-article', $id, $shopId);
         });
 

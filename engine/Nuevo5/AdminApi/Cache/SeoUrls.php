@@ -82,6 +82,13 @@ final class SeoUrls
             }
             $table = $this->rewriteTable();
             $path = $table->sCleanupPath($this->render($url['template'], $url['data']));
+            if ($path !== '' && isset($url['former'])) {
+                // Former addresses redirect to the new one instead of showing the same page twice
+                $this->connection->executeStatement(
+                    'UPDATE s_core_rewrite_urls SET org_path = ?, main = 0 WHERE subshopID = ? AND org_path LIKE ? AND org_path <> ?',
+                    [$url['target'], $shop->getId(), $url['former'], $url['target']]
+                );
+            }
             if (!($url['shared'] ?? false) || !$this->isTaken($path, $shop->getId(), $url['target'])) {
                 $table->sInsertUrl($url['target'], $path);
             }
@@ -163,7 +170,9 @@ final class SeoUrls
     }
 
     /**
-     * @return array{target: string, template: string, data: array<string, mixed>}|null
+     * The technical address of a blog article contains its category and changes when the article is moved.
+     *
+     * @return array{target: string, former: string, template: string, data: array<string, mixed>}|null
      */
     private function blogArticle(int $id, Shop $shop): ?array
     {
@@ -183,6 +192,7 @@ final class SeoUrls
 
         return [
             'target' => 'sViewport=blog&sAction=detail&sCategory=' . $categoryId . '&blogArticle=' . $id,
+            'former' => 'sViewport=blog&sAction=detail&sCategory=%&blogArticle=' . $id,
             'template' => (string) $this->config()->get('routerBlogTemplate'),
             'data' => ['blogArticle' => array_merge($articles[0], $this->translated($shop, 'blog', $id))],
         ];

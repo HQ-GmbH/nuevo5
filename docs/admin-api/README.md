@@ -230,6 +230,7 @@ Je Modul eine Seite mit allen Endpunkten:
 | E-Mail-Protokoll | [`mail-log.md`](./mail-log.md) |
 | Bewertungen | [`reviews.md`](./reviews.md) |
 | Benachrichtigungen bei Verfügbarkeit | [`stock-notifications.md`](./stock-notifications.md) |
+| Blog | [`blog.md`](./blog.md) |
 | Inhaltstypen (Verwaltung) | [`content-types.md`](./content-types.md) |
 | Gutscheine | [`vouchers.md`](./vouchers.md) |
 

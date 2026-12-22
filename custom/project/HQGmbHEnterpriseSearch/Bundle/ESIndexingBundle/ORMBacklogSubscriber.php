@@ -64,11 +64,6 @@ class ORMBacklogSubscriber implements EventSubscriber {
     private $inserts;
 
     /**
-     * @var bool
-     */
-    private $eventRegistered = false;
-
-    /**
      * @var Container
      */
     private $container;
@@ -135,20 +130,9 @@ class ORMBacklogSubscriber implements EventSubscriber {
         
         $this->inserts = [];
 
-        $this->registerShutdownListener();
-    }
-
-    private function registerShutdownListener() {
-        if ($this->eventRegistered) {
-            return;
-        }
-
-        $this->eventRegistered = true;
-        $this->container->get('events')->addListener(
-                'Enlight_Controller_Front_DispatchLoopShutdown', function () {
-            $this->processQueue();
-        }
-        );
+        // Not at the end of the dispatch loop: the Admin API of nuevo5 and console commands do not run it, and their
+        // changes would never reach the index
+        $this->processQueue();
     }
 
     private function processQueue() {

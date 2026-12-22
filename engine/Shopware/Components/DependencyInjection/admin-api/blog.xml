@@ -10,5 +10,47 @@
 <container xmlns="http://symfony.com/schema/dic/services"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
-    <services/>
+    <services>
+        <service id="Nuevo5\AdminApi\Blog\BlogReader" class="Nuevo5\AdminApi\Blog\BlogReader">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="Nuevo5\AdminApi\Media\MediaLibrary"/>
+            <argument type="service" id="config"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Blog\BlogWriter" class="Nuevo5\AdminApi\Blog\BlogWriter">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Blog\BlogReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
+            <argument type="service" id="shopware_attribute.data_persister"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationStore"/>
+            <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Blog\BlogComments" class="Nuevo5\AdminApi\Blog\BlogComments">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Blog\BlogLinkUsages" class="Nuevo5\AdminApi\Blog\BlogLinkUsages">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.usage_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BlogArticleController" class="Nuevo5\AdminApi\Controller\BlogArticleController">
+            <argument type="service" id="Nuevo5\AdminApi\Blog\BlogReader"/>
+            <argument type="service" id="Nuevo5\AdminApi\Blog\BlogWriter"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\BlogCommentController" class="Nuevo5\AdminApi\Controller\BlogCommentController">
+            <argument type="service" id="Nuevo5\AdminApi\Blog\BlogComments"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+    </services>
 </container>
