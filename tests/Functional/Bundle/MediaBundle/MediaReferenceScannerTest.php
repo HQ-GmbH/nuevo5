@@ -45,7 +45,10 @@ class MediaReferenceScannerTest extends TestCase
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->connection->executeStatement('DROP TABLE IF EXISTS ' . self::TABLE);
         $this->connection->executeStatement('CREATE TABLE ' . self::TABLE . ' (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, picture INT NULL, gallery VARCHAR(255) NULL, year INT NULL, content TEXT NULL, settings LONGBLOB NULL)');
-        $this->connection->insert(self::TABLE, ['id' => 5, 'picture' => 815, 'gallery' => '|816|817|', 'year' => 2020, 'content' => '<img src="media/image/towel.jpg">', 'settings' => '{"backgroundMediaId":818}']);
+        $this->connection->executeStatement(
+            'INSERT INTO ' . self::TABLE . ' (id, picture, gallery, year, content, settings) VALUES (5, 815, ?, 2020, ?, ?)',
+            ['|816|817|', '<img src="media/image/towel.jpg">', '{"backgroundMediaId":818}']
+        );
     }
 
     protected function tearDown(): void

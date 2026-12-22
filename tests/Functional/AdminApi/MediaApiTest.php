@@ -216,7 +216,7 @@ class MediaApiTest extends TestCase
             static::assertSame('used', $states[$mediaId], $name);
         }
         static::assertSame(['unused', 'unsure', 'recent'], [$states[$unused], $states[$odd], $states[$recent]]);
-        static::assertSame([$unused], array_values(array_keys(array_filter(array_column($items, 'selected', 'mediaId')))));
+        static::assertSame([$unused], array_keys(array_filter(array_column($items, 'selected', 'mediaId'))));
         static::assertSame($albumId, $this->albumOf($unused), 'nothing is moved before the confirmation');
         static::assertSame('checked', $this->requestJson(200, 'GET', '/v1/background-runs/media/' . $run['id'])['status']);
     }

@@ -201,8 +201,8 @@ final class MediaDetailController
             array_filter($ids, static fn (mixed $id): bool => !\is_int($id) || $id < 1) !== [] => 'invalid',
             default => null,
         };
-        if ($error !== null || !\is_array($ids)) {
-            $errors[] = ['field' => 'mediaIds', 'code' => $error ?? 'type'];
+        if ($error !== null) {
+            $errors[] = ['field' => 'mediaIds', 'code' => $error];
 
             return [];
         }

@@ -342,7 +342,7 @@ class MediaReferenceScanner
         }
         ksort($tables, \SORT_STRING);
         foreach ($keys as $table => $names) {
-            if (\count($names) === 1) {
+            if (\count($names) === 1 && isset($tables[$table])) {
                 $tables[$table]['key'] = $names[0];
             }
         }
