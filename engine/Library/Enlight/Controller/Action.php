@@ -432,6 +432,12 @@ abstract class Enlight_Controller_Action extends Enlight_Class implements Enligh
             return [];
         }
 
+        // An unknown action ends in __call(), which answers "not found". The argument resolver would look for the
+        // arguments of __call() instead and fail with an error of the server (503).
+        if (!method_exists($this, $actionMethodName)) {
+            return [];
+        }
+
         $controllerArray = [
             $this,
             $actionMethodName,

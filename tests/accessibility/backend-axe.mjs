@@ -81,6 +81,10 @@ function watch(page) {
     });
     page.on('response', (response) => {
         const line = `${response.status()} ${response.request().method()} ${response.url().replace(base, '')}`;
+        // The pictures of the demo data are not part of the repository, only their entries in the database
+        if (response.status() === 404 && response.url().startsWith(`${base}/media/image/`)) {
+            return;
+        }
         if (response.status() === 404) {
             current.missing.push(line);
         } else if (response.status() >= 400) {

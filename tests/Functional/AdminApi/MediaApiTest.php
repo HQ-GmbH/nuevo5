@@ -141,7 +141,7 @@ class MediaApiTest extends TestCase
         $changed = $this->requestJson(200, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'name' => 'n5-Strandtuch-rot']);
 
         // In use: a new name has to be confirmed, a new description not
-        $this->connection->insert('s_cms_static', ['description' => 'n5', 'html' => '<img src="{media path=\'media/image/n5-Strandtuch-rot.png\'}">', 'grouping' => '', 'position' => 0, 'link' => '', 'target' => '', 'tpl1variable' => '', 'tpl1path' => '', 'tpl2variable' => '', 'tpl2path' => '', 'tpl3variable' => '', 'tpl3path' => '', 'page_title' => '', 'meta_keywords' => '', 'meta_description' => '']);
+        $this->connection->insert('s_cms_static', ['description' => 'n5', 'html' => '<img src="{media path=\'media/image/n5-Strandtuch-rot.png\'}">', '`grouping`' => '', 'position' => 0, 'link' => '', 'target' => '', 'tpl1variable' => '', 'tpl1path' => '', 'tpl2variable' => '', 'tpl2path' => '', 'tpl3variable' => '', 'tpl3path' => '', 'page_title' => '', 'meta_keywords' => '', 'meta_description' => '']);
         $problem = $this->requestJson(409, 'PUT', '/v1/media/' . $id, ['changed' => $changed['changed'], 'name' => 'n5-anders']);
         static::assertSame(['in_use', ['shop-page']], [$problem['code'], array_column($problem['usages'], 'type')]);
         static::assertTrue($service->has('media/image/n5-Strandtuch-rot.png'));
