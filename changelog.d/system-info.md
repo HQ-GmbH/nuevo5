@@ -42,6 +42,7 @@
 - Läuft die „Hintergrundverarbeitung“ nicht, bleiben Importe, Exporte und Massenänderungen stehen.
 - „Beim nächsten Aufruf ausführen“: startet einmal zusätzlich. Die regelmäßige Uhrzeit bleibt.
 - „Hängt“: Der letzte Lauf hat sich nicht abgemeldet, der Cronjob startet nicht mehr. „Freigeben“ löst das. Ist unklar, ob der Lauf noch arbeitet, warnt die Seite: Er könnte doppelt laufen.
+- Das Löschen von Gastkonten und abgebrochenen Bestellungen ist im Auslieferungszustand ausgeschaltet und startet erst nach dem Einschalten.
 - Fehlgeschlagen: Der Grund steht im Cronjob und oft genauer in den technischen Meldungen.
 - Löschen lassen sich nur eigene Cronjobs und Reste entfernter Plugins. Alles andere ausschalten.
 - Rechte: Ressource `config`: `read`, `create`, `update`, `delete`.

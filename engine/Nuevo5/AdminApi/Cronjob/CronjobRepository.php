@@ -45,9 +45,17 @@ class CronjobRepository
     public const EVENT_PREFIX = 'Shopware_CronJob_';
 
     /**
-     * Jobs of the shop although they carry the plugin id 0 of the jobs created by hand.
+     * SQL of the switch as the shop acts on it. The cron manager never starts a job without end time, and none without
+     * next time. If the job has never started either, no run hangs: it was delivered switched off (e.g. deleting the
+     * accounts of guests), although the column "active" says 1. The classic module shows it as switched off as well.
      */
-    private const CORE_ACTIONS = ['cleanupcancelledbaskets', 'cleanupguestcustomers'];
+    public const ACTIVE = 'IF(IF(c.`end` IS NULL, c.`start`, c.`next`) IS NULL, 0, c.active)';
+
+    /**
+     * Jobs of the shop although they carry the plugin id 0 of the jobs created by hand: two of the installation, and the
+     * background processing after it was missing and created again.
+     */
+    private const CORE_ACTIONS = ['cleanupcancelledbaskets', 'cleanupguestcustomers', 'nuevo5backgroundruns'];
 
     /**
      * Seconds a change waits for the end of a short run, e.g. of the background processing.
@@ -70,7 +78,7 @@ class CronjobRepository
                 'c.`start` AS last_start',
                 'c.`end` AS last_end',
                 'c.`interval` AS run_interval',
-                'c.active',
+                self::ACTIVE . ' AS active',
                 'c.disable_on_error',
                 'c.inform_template',
                 'c.inform_mail',
@@ -146,7 +154,7 @@ class CronjobRepository
             return self::STATE_FAILED;
         }
 
-        return $row['next'] === null || strtotime($row['next']) <= time() ? self::STATE_DUE : self::STATE_WAITING;
+        return strtotime((string) $row['next']) <= time() ? self::STATE_DUE : self::STATE_WAITING;
     }
 
     /**

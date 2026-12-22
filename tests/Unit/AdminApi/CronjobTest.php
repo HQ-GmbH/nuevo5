@@ -49,7 +49,6 @@ class CronjobTest extends TestCase
     {
         yield 'waiting' => ['waiting', []];
         yield 'due' => ['due', ['next_run' => '2026-01-01 00:00:00']];
-        yield 'never planned' => ['due', ['next_run' => null]];
         yield 'off' => ['inactive', ['active' => 0]];
         yield 'off and hanging' => ['inactive', ['active' => 0, 'last_end' => null]];
         yield 'running' => ['running', ['last_end' => null, 'working' => 1, 'run_ended' => 1]];

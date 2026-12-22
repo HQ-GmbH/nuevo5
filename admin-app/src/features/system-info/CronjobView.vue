@@ -272,7 +272,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
         <v-card-text>
           <v-combobox
             v-if="own"
-            v-model="edit.action"
+            :model-value="edit.action"
             :items="actionChoices"
             :return-object="false"
             :label="`${t('cronjobs.action')} *`"
@@ -281,6 +281,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
             :readonly="!canSave"
             :error-messages="fieldErrors('action')"
             class="mb-3"
+            @update:model-value="edit.action = $event ?? ''"
           />
           <p v-if="own && about" class="mb-3" role="status">{{ about }}</p>
           <v-text-field v-model="edit.name" :label="`${t('cronjobs.name')} *`" :hint="t(own ? 'cronjobs.nameHint' : 'cronjobs.nameHintCore')" persistent-hint maxlength="255" :readonly="!canSave" :error-messages="fieldErrors('name')" />

@@ -98,7 +98,7 @@ Ganze Datei als Text, mit denselben Ersetzungen.
 | `failed` | der letzte Lauf brach mit einem Fehler ab (`error`) |
 | `stuck` | hängt; der letzte Lauf arbeitet nachweislich nicht mehr |
 | `unclear` | hängt; ob der letzte Lauf noch arbeitet, ist nicht bekannt |
-| `inactive` | ausgeschaltet |
+| `inactive` | ausgeschaltet, auch wenn der Cronjob noch nie lief und keinen Termin oder kein Ende hat: So liefert der Shop z. B. das Löschen von Gastkonten aus. Einschalten mit `PUT`, `active: true` |
 
 `blocked: true` heißt: Der letzte Lauf hat kein Ende, deshalb startet der Cronjob nicht mehr. `safeToRelease` sagt, ob er sich gefahrlos freigeben lässt.
 
@@ -142,7 +142,7 @@ Angemeldet, Recht `config` / `read`. `result` zeigt das Ergebnis des letzten Lau
 
 Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Anlegen, nicht gesendete bleiben. Pflicht: `changed`. `clearResult: true` entfernt Ergebnis und Fehler des letzten Laufs. `action` lässt sich nur bei `origin: own` ändern (`422`, `protected`).
 
-`409` mit `code`: `changed` (inzwischen geändert), `running` (arbeitet gerade, später erneut), `background_runs` (Hintergrundverarbeitung ausschalten oder seltener als jede Minute starten; mit `confirmed: true` bestätigen).
+`409` mit `code`: `changed` (inzwischen geändert), `running` (arbeitet gerade, später erneut), `background_runs` (Hintergrundverarbeitung ausschalten seltener als jede Minute oder erst später starten; mit `confirmed: true` bestätigen).
 
 ## `DELETE /v1/cronjobs/{id}` – löschen
 

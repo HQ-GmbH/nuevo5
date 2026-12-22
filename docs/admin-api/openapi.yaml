@@ -14616,8 +14616,8 @@ paths:
       description: >-
         Needs the privilege config/update. Fields that are not sent keep their value. The action can only be changed
         for jobs created by hand. 409 with code running while the job works, changed if the record was changed since
-        "changed" was read, background_runs until "confirmed" is true if the background processing is switched off
-        or slowed down.
+        "changed" was read, background_runs until "confirmed" is true if the background processing is switched off,
+        slowed down or postponed.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -21132,7 +21132,7 @@ components:
         id: {type: integer}
         name: {type: string}
         action: {type: string}
-        active: {type: boolean}
+        active: {type: boolean, description: 'False as well for a job that never started and has no end or next time: the cron manager does not start it'}
         interval: {type: integer, description: Seconds}
         nextRunAt: {type: [string, 'null'], format: date-time}
         lastStartAt: {type: [string, 'null'], format: date-time}

@@ -39,6 +39,7 @@ Ein Cronjob ohne Endzeit läuft oder hängt. Früher war das nicht zu unterschei
 
 - Der Cron-Manager hält während eines Laufs die Sperre `cronjob_<id>` (`ShopLock`) und schreibt die Startzeit nach `s_nuevo5_cronjob_runs`. Endet der Prozess, gibt die Datenbank die Sperre frei.
 - Sperre belegt: arbeitet, Freigeben ist gesperrt. Sperre frei und Vermerk zur selben Startzeit: beendet, Freigeben ist sicher. Sonst unklar: Freigeben nach Rückfrage.
+- Ein Cronjob ohne Endzeit, der noch nie gestartet ist, hängt nicht, sondern ist ausgeschaltet, auch wenn `active` 1 ist (wie im klassischen Modul). So liefert der Shop das Löschen von Gastkonten und abgebrochenen Bestellungen aus. Er startet erst nach dem Einschalten.
 - Läuft derselbe Cronjob zweimal, löscht der zweite den Vermerk. Danach gilt der Zustand als unklar.
 - Der Vermerk darf keinen Cronjob verhindern: Fehler dabei werden übergangen.
 - Änderungen nehmen dieselbe Sperre, weil ein Lauf am Ende alle Spalten zurückschreibt. `getNextJob()` liest den Cronjob unmittelbar vor dem Start neu.

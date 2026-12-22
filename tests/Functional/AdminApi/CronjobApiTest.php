@@ -117,7 +117,7 @@ class CronjobApiTest extends TestCase
         $path = '/v1/cronjobs/' . $id;
         $job = $this->requestJson(200, 'GET', $path);
         static::assertTrue($job['handled']);
-        foreach ([['active' => false], ['interval' => 3600]] as $change) {
+        foreach ([['active' => false], ['interval' => 3600], ['nextRunAt' => date(DATE_ATOM, time() + 86400)]] as $change) {
             static::assertSame('background_runs', $this->requestJson(409, 'PUT', $path, $change + ['changed' => $job['changed']])['code']);
         }
         $this->requestJson(200, 'PUT', $path, ['active' => false, 'confirmed' => true, 'changed' => $job['changed']]);
@@ -218,12 +218,46 @@ class CronjobApiTest extends TestCase
         static::assertSame(['unclear', false], array_values(array_intersect_key($this->requestJson(200, 'GET', $path), ['state' => 1, 'safeToRelease' => 1])));
         static::assertSame('unclear', $this->requestJson(409, 'POST', $path . '/release', [])['code']);
         static::assertFalse($this->requestJson(200, 'POST', $path . '/release', ['confirmed' => true])['blocked']);
+    }
 
-        // Never started: nothing can run twice
-        $id = $this->insert(['action' => 'N5NeverStarted', '`start`' => null, '`end`' => null, '`next`' => null]);
-        static::assertSame('stuck', $this->requestJson(200, 'GET', '/v1/cronjobs/' . $id)['state']);
-        $job = $this->requestJson(200, 'POST', '/v1/cronjobs/' . $id . '/release', []);
-        static::assertNotNull($job['nextRunAt']);
+    /**
+     * The shop is delivered with jobs that delete accounts and orders and have neither end nor start: they are off, must
+     * not look like a hanging run, and start only after somebody has switched them on.
+     */
+    public function testAJobThatNeverStartedIsSwitchedOff(): void
+    {
+        $this->signIn();
+        $blocked = $this->requestJson(200, 'GET', '/v1/cronjobs/status')['blocked'];
+        $id = $this->insert(['`start`' => null, '`end`' => null, '`next`' => null]);
+        $path = '/v1/cronjobs/' . $id;
+        $job = $this->requestJson(200, 'GET', $path);
+        static::assertSame(['inactive', false, false], [$job['state'], $job['active'], $job['blocked']]);
+        static::assertSame($blocked, $this->requestJson(200, 'GET', '/v1/cronjobs/status')['blocked']);
+        static::assertSame([], $this->requestJson(200, 'GET', '/v1/cronjobs?q=N5Test&filter[active]=1')['data']);
+        static::assertSame('not_blocked', $this->requestJson(409, 'POST', $path . '/release', ['confirmed' => true])['code']);
+        static::assertSame('inactive', $this->requestJson(409, 'POST', $path . '/run', [])['code']);
+
+        // Another change does not start it
+        $job = $this->requestJson(200, 'PUT', $path, ['name' => 'n5 other', 'changed' => $job['changed']]);
+        static::assertSame(['inactive', null, null], [$job['state'], $job['nextRunAt'], $job['lastEndAt']]);
+        $job = $this->requestJson(200, 'PUT', $path, ['active' => true, 'changed' => $job['changed']]);
+        static::assertSame(['due', true], [$job['state'], $job['active']]);
+        static::assertCount(1, $this->requestJson(200, 'GET', '/v1/cronjobs?q=N5Test&filter[active]=1')['data']);
+
+        // Without a next time the cron manager would not start it either
+        $this->connection()->update('s_crontab', ['`next`' => null], ['id' => $id]);
+        $job = $this->requestJson(200, 'GET', $path);
+        static::assertSame('inactive', $job['state']);
+        static::assertSame('due', $this->requestJson(200, 'PUT', $path, ['active' => true, 'changed' => $job['changed']])['state']);
+    }
+
+    public function testTheBackgroundProcessingCreatedAgainStaysProtected(): void
+    {
+        $this->signIn();
+        $this->connection()->delete('s_crontab', ['id' => $this->idOf('Nuevo5BackgroundRuns')]);
+        $job = $this->requestJson(201, 'POST', '/v1/cronjobs', ['name' => 'n5', 'action' => 'Shopware_CronJob_Nuevo5BackgroundRuns', 'interval' => 60, 'active' => true, 'disableOnError' => false]);
+        static::assertSame(['core', false], [$job['origin'], $job['deletable']]);
+        static::assertSame('protected', $this->requestJson(409, 'DELETE', '/v1/cronjobs/' . $job['id'])['code']);
     }
 
     /**

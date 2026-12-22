@@ -79,7 +79,7 @@ final class CronjobController
             new ListColumn('id', 'c.id', ListColumn::TYPE_INTEGER),
             new ListColumn('name', 'c.name', searchable: true),
             new ListColumn('action', 'c.action', searchable: true),
-            new ListColumn('active', 'c.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('active', CronjobRepository::ACTIVE, ListColumn::TYPE_BOOLEAN),
             new ListColumn('interval', 'c.`interval`', ListColumn::TYPE_INTEGER),
             new ListColumn('nextRunAt', 'c.`next`', ListColumn::TYPE_DATETIME),
             new ListColumn('lastStartAt', 'c.`start`', ListColumn::TYPE_DATETIME),
@@ -185,16 +185,16 @@ final class CronjobController
             $input = $this->input($fields, $row);
             $next = $this->nextRun($fields, $body);
             $fields->assertValid();
-            if (!$confirmed && self::slowsBackgroundRuns($row, $input)) {
+            if (!$confirmed && self::slowsBackgroundRuns($row, $input, $next)) {
                 throw new ProblemException(409, 'Conflict', 'Imports, exports and other runs in the background stand still without this cron job.', 'about:blank', [], null, ['code' => 'background_runs']);
             }
 
-            // Switched off by its own error: without an end time it would never start again
+            // Switched off by its own error or never started: without end and next time it would never start
             $released = $input['active'] && !$row['active'] && $row['end'] === null && $row['runEnded']
                 ? self::releaseColumns($row)
                 : ['`end`' => $row['end'], '`next`' => $row['next']];
             $this->connection->update('s_crontab', self::columns($input) + [
-                '`next`' => $next ?? $released['`next`'],
+                '`next`' => $next ?? $released['`next`'] ?? ($input['active'] ? date('Y-m-d H:i:s') : null),
                 '`end`' => $released['`end`'],
                 'data' => $clearResult ? '' : $row['data'],
             ], ['id' => $id]);
@@ -231,7 +231,7 @@ final class CronjobController
         $body = JsonBody::decode($request);
         $confirmed = self::flag($body, 'confirmed');
         $this->cronjobs->change($id, function (array $row) use ($id, $confirmed): void {
-            if ($row['end'] !== null) {
+            if ($row['end'] !== null || $row['start'] === null) {
                 throw new ProblemException(409, 'Conflict', 'The cron job does not hang.', 'about:blank', [], null, ['code' => 'not_blocked']);
             }
             if (!$row['runEnded'] && !$confirmed) {
@@ -325,7 +325,7 @@ final class CronjobController
             'lastStartAt' => CronStatus::time($row['start']),
             'lastEndAt' => CronStatus::time($row['end']),
             'state' => CronjobRepository::state($row),
-            'blocked' => $row['end'] === null && !$row['working'],
+            'blocked' => $row['end'] === null && $row['start'] !== null && !$row['working'],
             'safeToRelease' => $row['runEnded'],
             'error' => $error !== null ? mb_substr($this->redactor->text($error), 0, 1000) : null,
             'origin' => CronjobRepository::origin($row),
@@ -444,10 +444,12 @@ final class CronjobController
      * @param CronjobRow   $row
      * @param CronjobInput $input
      */
-    private static function slowsBackgroundRuns(array $row, array $input): bool
+    private static function slowsBackgroundRuns(array $row, array $input, ?string $next): bool
     {
         return strcasecmp(CronjobRepository::event($row['action']), BackgroundRunsCronSubscriber::EVENT) === 0
-            && (($row['active'] && !$input['active']) || ($input['interval'] > self::MAX_BACKGROUND_INTERVAL && $input['interval'] > $row['interval']));
+            && (($row['active'] && !$input['active'])
+                || ($input['interval'] > self::MAX_BACKGROUND_INTERVAL && $input['interval'] > $row['interval'])
+                || ($input['active'] && $next !== null && strtotime($next) > time() + self::MAX_BACKGROUND_INTERVAL));
     }
 
     /**

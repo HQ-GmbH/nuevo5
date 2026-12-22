@@ -14,23 +14,30 @@ export function levelColor(level: LogLevel | null): string | undefined {
   return rank >= LEVELS.indexOf('error') ? 'error' : level === 'warning' ? 'warning' : undefined;
 }
 
-/** Last part of a route that has a text of its own; other actions are "changed". */
-const ACTIONS: Readonly<Record<string, string>> = {
-  create: 'create', copy: 'create', duplicate: 'create', upload: 'create', import: 'create',
-  delete: 'delete', remove: 'delete', bulk_delete: 'delete', clear: 'delete',
-  start: 'start', run: 'start', release: 'release',
-};
+/** Last part of a route that has a text of its own, e.g. "delete_many"; other actions are "changed". */
+const ACTIONS: ReadonlyArray<[pattern: RegExp, action: string]> = [
+  [/^(?:create|copy|duplicate|upload|import)$|_create$/, 'create'],
+  [/^(?:delete|remove|trash|clear|revoke)$|^delete_|_delete$/, 'delete'],
+  [/^(?:start|run|rebuild)$/, 'start'],
+  [/^release$/, 'release'],
+];
 
-/** Area ("manufacturers") and kind of change ("update") of a route like "manufacturers.logo.update". */
+/**
+ * Area ("manufacturers") and kind of change ("update") of a route like "manufacturers.logo.update". Deleting the picture
+ * of an article must not read like deleting the article: then the kind is "part_delete".
+ */
 export function routeParts(route: string): { area: string; action: string } {
   const parts = route.split('.');
+  const last = parts.at(-1) ?? '';
+  const action = ACTIONS.find(([pattern]) => pattern.test(last))?.[1] ?? 'update';
+  const part = (parts.length > 2 || /_(?:create|delete)$/.test(last)) && (action === 'create' || action === 'delete');
 
-  return { area: parts[0] ?? route, action: ACTIONS[parts.at(-1) ?? ''] ?? 'update' };
+  return { area: parts[0] ?? route, action: part ? `part_${action}` : action };
 }
 
-/** Title of a list of entries: the area in words if the texts know it, else as stored. */
+/** Title of an entry: the area in words if the texts know it, else as stored ("System log: viewed" is system_log_viewed). */
 export function areaLabel(entry: Pick<BackendLogEntry, 'route' | 'module'>, text: (key: string) => string | null): string {
-  return entry.route === null ? entry.module : text(routeParts(entry.route).area) ?? entry.route;
+  return entry.route === null ? text(entry.module.toLowerCase().replace(/[^a-z]+/g, '_')) ?? entry.module : text(routeParts(entry.route).area) ?? entry.route;
 }
 
 /**

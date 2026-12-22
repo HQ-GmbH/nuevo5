@@ -76,6 +76,7 @@ final class LogController
             new ListColumn('user', 'l.user', searchable: true),
             new ListColumn('type', 'l.type'),
             new ListColumn('module', 'l.`key`', searchable: true),
+            new ListColumn('ipAddress', 'l.ip_address', searchable: true),
             new ListColumn('text', 'l.text', sortable: false, searchable: true, operators: ['contains']),
         ], '-date,-id', 'l.id');
     }

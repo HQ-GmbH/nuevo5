@@ -36,7 +36,12 @@ final class LogRedactor
 
     private const SECRET_NAMES = 'passwor[dt]|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|authorization|cookie|session|csrf|iban|hash|signature|credential|salt';
 
-    private const PERSONAL_NAMES = 'user|user[_-]?name|login|first[_-]?name|last[_-]?name|full[_-]?name|surname|street|street[_-]?number|address|additional[_-]?address[_-]?line[_-]?\d?|zip|zip[_-]?code|postal[_-]?code|city|phone|telephone|fax|mobile|birthday|birth[_-]?date|e?-?mail|email[_-]?address|company|vat[_-]?id|ustid|customer[_-]?number|bic|bank[_-]?code|account[_-]?(?:number|holder)|card[_-]?number|cvc|cvv|ip|ip[_-]?address|remote[_-]?addr|client[_-]?ip';
+    /**
+     * Whose data it is, before the name of a personal field: "billing_street", "shippingFirstname".
+     */
+    private const OWNERS = '(?:(?:billing|shipping|delivery|invoice|customer|recipient)[_-]?(?:address)?[_-]?)';
+
+    private const PERSONAL_NAMES = self::OWNERS . '?(?:user|user[_-]?name|login|first[_-]?name|last[_-]?name|full[_-]?name|surname|street|street[_-]?number|address|additional[_-]?address[_-]?line[_-]?\d?|zip|zip[_-]?code|postal[_-]?code|city|phone|telephone|fax|mobile|birthday|birth[_-]?date|e?-?mail|email[_-]?address|company|vat[_-]?id|ustid|customer[_-]?number|bic|bank[_-]?code|account[_-]?(?:number|holder)|card[_-]?number|cvc|cvv|ip|ip[_-]?address|remote[_-]?addr|client[_-]?ip)|' . self::OWNERS . 'name';
 
     /**
      * The value behind a name: quoted (also escaped within JSON, also cut off), a list or object, or a single word.
@@ -48,7 +53,7 @@ final class LogRedactor
      */
     private const PATTERNS = [
         // user:password@ in addresses
-        '~(://)[^\s/@"\']{1,255}@~u' => '$1' . self::MASK . '@',
+        '~(://)[^\s/"\']{1,255}@~u' => '$1' . self::MASK . '@',
         '/\b(Bearer|Basic|Digest)\s+[\w.+\/=~-]{8,}/iu' => '$1 ' . self::MASK,
         // JSON Web Token
         '/\beyJ[\w-]{5,}(?:\.[\w-]+){1,2}/u' => self::MASK,
@@ -94,8 +99,10 @@ final class LogRedactor
         if ($result !== null) {
             // Arguments in stack traces: "#3 file.php(12): Class->method('value', 5)"
             $result = preg_replace_callback(
-                '/#\d+ [^#\n]{1,4000}/u',
-                static fn (array $match): string => (string) preg_replace("/'[^']*+'(?:\\.\\.\\.)?/u", "'" . self::MASK . "'", $match[0]),
+                // One frame, up to the next one; within JSON the line break is written as \n
+                '/#\d+ (?:(?!\\\\n#\d)[^\n])*+/u',
+                // An argument ends at a quote before a comma or bracket: it may hold quotes itself
+                static fn (array $match): string => preg_replace("/(?<=[(\\s,])'(?:.*?'(?:\\.\\.\\.)?(?=,\\s|\\)|$)|.*$)/su", "'" . self::MASK . "'", $match[0]) ?? self::MASK,
                 $result
             );
         }

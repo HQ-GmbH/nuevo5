@@ -51,6 +51,7 @@ class LogRedactorTest extends TestCase
         yield 'basic' => ['header Basic dXNlcjpwYXNz found', ['dXNlc']];
         yield 'JWT' => ['got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc-def', ['eyJ', 'abc-def']];
         yield 'address with password' => ['mysql://shop:geheim@localhost/db', ['geheim', 'shop:']];
+        yield 'address with @ in the password' => ['mysql://shop:ge@heim@localhost/db', ['heim', 'shop:']];
         yield 'query string' => ['GET https://shop.example/account?name=Muster&hash=1 404', ['Muster', 'hash=1']];
         yield 'relative query string' => ['Not found: /search?sSearch=muster', ['muster']];
         yield 'SQL duplicate' => ["Duplicate entry 'Max Muster' for key 'x'", ['Muster']];
@@ -59,6 +60,9 @@ class LogRedactorTest extends TestCase
         yield 'SQL values' => ["INSERT INTO t (a, b) VALUES ('Max', 'Musterstr. (1)')", ['Max', 'Muster']];
         yield 'SQL parameters' => ['with params ["Muster", 5]', ['Muster']];
         yield 'stack trace' => ["#0 engine/X.php(12): Shop->login('Muster', 'geheim')\n#1 {main}", ['Muster', 'geheim']];
+        yield 'stack trace with # and quotes' => ["#0 X.php(12): Shop->login('ge#heim', 5, 'O'Neil')\n#1 Y.php(3): f('Muster...')\n#2 {main}", ['heim', 'Neil', 'Muster']];
+        yield 'stack trace within JSON' => ['{"trace":"#0 X.php(1): login(\'ge#heim\')\n#1 Y.php(2): g(\'Muster', ['heim', 'Muster']];
+        yield 'fields of an address' => ['{"billing_street":"Weg 1","shippingFirstname":"Max","customerName":"Muster"}', ['Weg', 'Max', 'Muster']];
         yield 'long hex' => ['id d41d8cd98f00b204e9800998ecf8427e used', ['d41d8']];
         yield 'random key' => ['uses AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEf now', ['AbCdEf']];
         yield 'personal fields' => ['{"firstname":"Max","lastname":"Muster","street":"Weg 1","zipcode":"12345","city":"Köln","birthday":"1980-01-01"}', ['Max', 'Muster', 'Weg', '12345', 'Köln', '1980']];
@@ -87,6 +91,7 @@ class LogRedactorTest extends TestCase
         yield ['Class Shopware_Plugins_Core_MarketingAggregate_Bootstrap not found in engine/Shopware/Plugins/Default/Core/MarketingAggregate/Bootstrap.php'];
         yield ['Allowed memory size of 268435456 bytes exhausted (tried to allocate 20480 bytes)'];
         yield ['Table s_order has no column named attr1 (code: 42S22)'];
+        yield ["#0 engine/X.php(12): Shop->run(5, Object(Foo))\n#1 {main}"];
         yield ['Template „frontend/index/index.tpl“ fehlt'];
     }
 

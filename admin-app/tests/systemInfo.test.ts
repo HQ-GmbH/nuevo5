@@ -43,11 +43,18 @@ describe('logs', () => {
 
   it('names area and action of an entry', () => {
     expect(routeParts('manufacturers.create')).toEqual({ area: 'manufacturers', action: 'create' });
-    expect(routeParts('articles.images.delete')).toEqual({ area: 'articles', action: 'delete' });
+    expect(routeParts('articles.images.delete')).toEqual({ area: 'articles', action: 'part_delete' });
+    expect(routeParts('users.api_key_delete').action).toBe('part_delete');
+    expect(['articles.delete_many', 'media.trash', 'integration_tokens.revoke'].map((route) => routeParts(route).action)).toEqual(['delete', 'delete', 'delete']);
+    for (const language of [texts.de, texts.en]) {
+      expect(Object.keys(language.sysLogs.action)).toEqual(expect.arrayContaining(['create', 'update', 'delete', 'part_create', 'part_delete', 'start', 'release']));
+      expect(language.sysLogs.areas).toHaveProperty('system_log_viewed');
+    }
     expect(routeParts('settings.save').action).toBe('update');
     expect(areaLabel({ route: 'manufacturers.update', module: 'Admin-API: manufacturers.update' }, area)).toBe('Hersteller');
     expect(areaLabel({ route: 'new_area.update', module: 'x' }, area)).toBe('new_area.update');
     expect(areaLabel({ route: null, module: 'Artikel' }, area)).toBe('Artikel');
+    expect(areaLabel({ route: null, module: 'System log: viewed' }, (key) => (key === 'system_log_viewed' ? 'Angesehen' : null))).toBe('Angesehen');
   });
 
   it('marks errors and warnings', () => {

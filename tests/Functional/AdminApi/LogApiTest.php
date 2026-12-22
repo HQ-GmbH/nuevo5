@@ -66,6 +66,7 @@ class LogApiTest extends TestCase
         $entries = $this->requestJson(200, 'GET', '/v1/logs/backend?q=n5%20module&filter[type]=backend')['data'];
         static::assertSame([$id], array_column($entries, 'id'));
         static::assertSame(['Artikel "Hut" gespeichert für ***', null], [$entries[0]['text'], $entries[0]['route']]);
+        static::assertContains($id, array_column($this->requestJson(200, 'GET', '/v1/logs/backend?q=192.0.0.0')['data'], 'id'));
         static::assertSame([], $this->requestJson(200, 'GET', '/v1/logs/backend?q=n5%20module&filter[date][gt]=2099-01-01')['data']);
     }
 
