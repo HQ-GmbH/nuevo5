@@ -18503,7 +18503,7 @@ components:
       type: object
       properties:
         name: {type: string, maxLength: 255}
-        active: {type: boolean}
+        active: {type: boolean, description: 'false for a new form without a value'}
         email: {type: string, maxLength: 255, description: 'recipients, separated by commas'}
         emailSubject: {type: string, maxLength: 255}
         emailTemplate: {type: string, maxLength: 100000, description: 'plain text with placeholders such as {sVars.name}'}
@@ -18554,7 +18554,7 @@ components:
         class: {type: string, maxLength: 255, description: 'CSS classes; two with a semicolon for text2'}
         value: {type: string, maxLength: 255, description: 'preset; for select and radio the answers, separated by semicolons'}
         note: {type: string, maxLength: 255}
-        errorMessage: {type: string, maxLength: 255}
+        errorMessage: {type: string, maxLength: 255, description: shown as text without HTML}
         required: {type: boolean}
     ShopFormField:
       type: object

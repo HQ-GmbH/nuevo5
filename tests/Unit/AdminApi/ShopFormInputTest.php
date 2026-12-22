@@ -147,6 +147,8 @@ class ShopFormInputTest extends TestCase
         yield 'no date' => [['type' => 'date', 'value' => '2026-02-30'], 'value', 'invalid'];
         yield 'type the shop does not send' => [['type' => 'file'], 'type', 'option'];
         yield 'no label' => [['label' => ' '], 'label', 'required'];
+        yield 'two inputs without labels' => [['name' => 'x;y', 'type' => 'text2', 'label' => ';'], 'label', 'required'];
+        yield 'second input without a label' => [['name' => 'x;y', 'type' => 'text2', 'label' => 'X; '], 'label', 'required'];
         yield 'required but invisible' => [['type' => 'hidden', 'required' => true], 'required', 'hidden'];
         yield 'too long' => [['note' => str_repeat('a', 256)], 'note', 'length'];
         yield 'required as number' => [['required' => 1], 'required', 'type'];

@@ -23,8 +23,9 @@ use Nuevo5\AdminApi\Translation\TranslationStore;
  * Checks one field of a form (docs/admin-api/forms.md). A value equal to the stored one is always accepted, so that a field
  * of an older shop can be saved without repairing what nobody touched; this includes types only plugins know.
  *
- * Label, note and error message may contain HTML, e.g. a link to the privacy policy in the label of a checkbox. Name, class
- * and value become attributes of the input in the shop and therefore must not contain quotes or angle brackets.
+ * Label and note may contain HTML, e.g. a link to the privacy policy in the label of a checkbox; the shop shows the error
+ * message at the field as text. Name, class and value become attributes of the input in the shop and therefore must not
+ * contain quotes or angle brackets.
  */
 final class FieldInput
 {
@@ -136,7 +137,8 @@ final class FieldInput
         if ($typeChanged && !\in_array($type, self::TYPES, true)) {
             $errors['type'] ??= 'option';
         }
-        if ($changed('label') && $all['label'] === '') {
+        // Each of two inputs is named by its part of the label
+        if ($changed('label') && $all['label'] === '' || $pair && ($changed('label') || $typeChanged) && \in_array('', array_map(trim(...), explode(';', (string) $all['label'])), true)) {
             $errors['label'] ??= 'required';
         }
         if ($changed('name') || $typeChanged) {

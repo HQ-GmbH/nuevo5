@@ -10,7 +10,7 @@ Seiten: `/forms` (Liste mit Suche, Filtern, Export, Mehrfachlöschen), `/forms/n
 - Neu: Vorschau je Shop mit Übersetzungen und Bestätigungsseite, Vorschau der E-Mail, Platzhalter per Klick, Startvorlage, Hinweis auf Links vor dem Löschen und Deaktivieren, Export, Schutz gegen gleichzeitiges Bearbeiten.
 - Felder lassen sich per Schaltfläche und Tastatur sortieren, nicht nur durch Ziehen.
 - Statt Semikolons gibt es eigene Eingaben für mehrere Antworten und für zwei Felder nebeneinander. Den technischen Namen bildet die Oberfläche aus der Bezeichnung; unter „Erweitert“ lässt er sich ändern.
-- Feldtypen: zusätzlich „Eine Antwort zum Ankreuzen“ (`radio`) und „Datum“ (`date`), die der Shop schon kannte. Das Datum zeigte der Shop bisher nicht an, jetzt mit dem Datumsfeld des Browsers. Nicht angeboten wird `file`, weil der Shop die Datei nicht mitsendet; gespeicherte Felder dieser und fremder Typen bleiben, wie sie sind.
+- Feldtypen: zusätzlich „Eine Antwort zum Ankreuzen“ (`radio`) und „Datum“ (`date`), die der Shop schon kannte. Das Datum zeigte der Shop bisher nicht an, jetzt mit dem Datumsfeld des Browsers; unmögliche Daten lehnt er ab. Nicht angeboten wird `file`, weil der Shop die Datei nicht mitsendet; gespeicherte Felder dieser und fremder Typen bleiben, wie sie sind.
 - Eine Kopie bekommt die Übersetzungen von Formular, Feldern und Freitextfeldern; nur den Namen nicht. Löschen entfernt die Übersetzungen der Felder.
 - Die SEO-URL entsteht beim Speichern.
 
@@ -24,7 +24,7 @@ Die Antwortadresse der E-Mail ist die Eingabe im letzten Feld vom Typ E-Mail. Oh
 
 ## Feldnamen
 
-Name, Klassen und Vorgabe eines Feldes werden im Shop zu Attributen des Eingabefeldes. Die Admin-API nimmt deshalb nur Namen und Klassen aus Buchstaben, Ziffern, `-` und `_` an und Vorgaben ohne `<`, `>` und `"`. Bezeichnung, Hinweis und Fehlermeldung dürfen HTML enthalten, z. B. den Link zur Datenschutzerklärung. Gespeicherte Werte bleiben gültig, bis jemand sie ändert.
+Name, Klassen und Vorgabe eines Feldes werden im Shop zu Attributen des Eingabefeldes. Die Admin-API nimmt deshalb nur Namen und Klassen aus Buchstaben, Ziffern, `-` und `_` an und Vorgaben ohne `<`, `>` und `"`. Bezeichnung und Hinweis dürfen HTML enthalten, z. B. den Link zur Datenschutzerklärung; die Fehlermeldung zeigt der Shop am Feld als Text. Gespeicherte Werte bleiben gültig, bis jemand sie ändert.
 
 Zwei Namen haben im Shop eine Bedeutung: `sordernumber` füllt der Shop mit dem Artikel, `inquiry` mit dem Text zur Anfrage, wenn das Formular von der Artikelseite oder aus dem Warenkorb kommt.
 

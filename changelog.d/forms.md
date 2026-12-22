@@ -5,8 +5,10 @@
   *New backend: forms with sortable fields, preview per shop and language, mail placeholders by click, starter template, copies with translations and export; deleting and deactivating name the pages, texts and settings that lead to the form.*
 
 ## CHANGELOG: Behoben
-- **Datumsfelder in Formularen** (2026-12-22; `engine/Shopware/Controllers/Frontend/Forms.php`): Der Shop zeigte für Felder vom Typ `date` nur die Bezeichnung und las die Eingabe unter dem falschen Namen. Jetzt erscheint das Datumsfeld des Browsers, und die Eingabe wird geprüft.
-  *Date fields in forms: the shop showed only the label and read the input under the wrong name; it now shows the date input of the browser and checks the value.*
+- **Datumsfelder in Formularen** (2026-12-22; `engine/Shopware/Controllers/Frontend/Forms.php`): Der Shop zeigte für Felder vom Typ `date` nur die Bezeichnung und las die Eingabe unter dem falschen Namen. Jetzt erscheint das Datumsfeld des Browsers, und die Eingabe wird geprüft; ein unmögliches Datum wie der 30. Februar ist ein Fehler und wird nicht mehr in ein anderes umgerechnet.
+  *Date fields in forms: the shop showed only the label and read the input under the wrong name; it now shows the date input of the browser and checks the value; an impossible date is an error and no longer becomes another one.*
+- **Vorgabe bei „Text ohne Webadressen“** (2026-12-22; `engine/Shopware/Controllers/Frontend/Forms.php`): Felder vom Typ `nourl` zeigen die gepflegte Vorgabe und behandeln Eingaben wie normale Textfelder.
+  *Preset of “text without web addresses”: fields of the type `nourl` show their preset and treat input like normal text fields.*
 
 ## FEATURELISTE: Backend
 | Formulare im neuen Backend: Felder sortieren, Vorschau von Formular und E-Mail je Shop, Platzhalter per Klick, Startvorlage, Kopieren mit Übersetzungen, Hinweis auf Links vor dem Löschen, Export | in Arbeit | Betreiber | 2026-12-22 | [Formulare](docs/handbuch/STICHPUNKTE.md#backend-formulare) |

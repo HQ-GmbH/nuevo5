@@ -97,7 +97,8 @@ final class FormWriter
             }
 
             $form = new Form();
-            self::apply($form, $checked['values'] + ['shop_ids' => null]);
+            // Not visible in the shop before someone says so
+            self::apply($form, $checked['values'] + ['active' => false, 'shop_ids' => null]);
             foreach ($rows as $index => $row) {
                 $form->addField($this->newField($row, $index + 1));
             }
@@ -145,7 +146,7 @@ final class FormWriter
     public function duplicate(int $id, string $name): int
     {
         $name = trim($name);
-        $checked = FormInput::check(['name' => $name], [], []);
+        $checked = FormInput::check(['name' => $name], ['name' => ''], []);
         $errors = $name === '' ? [['field' => 'name', 'code' => 'required']] : $checked['errors'];
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);

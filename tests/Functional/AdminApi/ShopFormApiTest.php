@@ -85,6 +85,8 @@ class ShopFormApiTest extends TestCase
         static::assertSame([['field' => 'email', 'code' => 'invalid'], ['field' => 'emailSubject', 'code' => 'required']], $problem['errors']);
         $problem = $this->requestJson(422, 'POST', '/v1/forms', ['name' => 'N5', 'fields' => [['name' => 'a', 'label' => 'A'], ['name' => 'A', 'label' => 'B']]]);
         static::assertContains(['field' => 'fields.1.name', 'code' => 'taken'], $problem['errors']);
+        // Without "active" nobody sees the form by accident
+        static::assertFalse($this->requestJson(201, 'POST', '/v1/forms', ['name' => 'N5 zwei', 'email' => 'n5@example.org', 'emailSubject' => 'x', 'emailTemplate' => 'x'])['active']);
         $this->requestJson(404, 'GET', '/v1/forms/987654321');
         $this->requestJson(404, 'PUT', '/v1/forms/987654321', ['changed' => null]);
         $this->requestJson(404, 'DELETE', '/v1/forms/987654321');
@@ -133,6 +135,30 @@ class ShopFormApiTest extends TestCase
         $this->requestJson(404, 'DELETE', $path . '/fields/' . $other['fields'][0]['id']);
     }
 
+    /**
+     * The page of the form is cached, so every change of a field has to renew it, also a translated one.
+     */
+    public function testChangesOfFieldsRenewThePage(): void
+    {
+        $this->signIn();
+        $form = $this->create();
+        $path = '/v1/forms/' . $form['id'];
+        [$first, $second] = array_column($form['fields'], 'id');
+        $translation = '/v1/translations/form-field/' . $first . '/2';
+        foreach ([
+            [201, 'POST', $path . '/fields', ['name' => 'more', 'label' => 'Mehr']],
+            [200, 'PUT', $path . '/fields/' . $first, ['changed' => null, 'force' => true, 'label' => 'Mail']],
+            [200, 'PUT', $translation, ['changed' => null, 'values' => ['label' => 'Your mail']]],
+            [204, 'DELETE', $path . '/fields/' . $second, null],
+        ] as [$status, $method, $address, $body]) {
+            $this->startNewRequest();
+            static::assertSame(['f' . $form['id']], $this->renewedBy(fn () => $body === null ? $this->requestJson($status, $method, $address) : $this->requestJson($status, $method, $address, $body)), $method . ' ' . $address);
+        }
+        $ids = array_reverse(array_column($this->requestJson(200, 'GET', $path)['fields'], 'id'));
+        $this->startNewRequest();
+        static::assertSame(['f' . $form['id']], $this->renewedBy(fn () => $this->requestJson(200, 'PUT', $path . '/fields/order', ['ids' => $ids])));
+    }
+
     public function testCopiesWithFieldsAndTranslations(): void
     {
         $this->signIn();
@@ -174,6 +200,10 @@ class ShopFormApiTest extends TestCase
         }
         $page = (int) $this->connection->fetchOne('SELECT MIN(id) FROM s_cms_static');
         $this->connection->update('s_cms_static', ['link' => 'shopware.php?sViewport=forms&sFid=' . $id], ['id' => $page]);
+        // Another page leads there by the SEO address
+        $address = $this->connection->fetchOne("SELECT path FROM s_core_rewrite_urls WHERE org_path = ? AND main = 1", ['sViewport=forms&sFid=' . $id]);
+        static::assertIsString($address);
+        $this->connection->update('s_cms_static', ['link' => '/' . $address], ['id' => (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_cms_static')]);
         $element = (int) $this->connection->fetchOne("SELECT id FROM s_core_config_elements WHERE name = 'inquiryid'");
         $this->connection->executeStatement('DELETE FROM s_core_config_values WHERE element_id = ?', [$element]);
         $this->connection->insert('s_core_config_values', ['element_id' => $element, 'shop_id' => 1, 'value' => serialize($id)]);
@@ -182,7 +212,7 @@ class ShopFormApiTest extends TestCase
 
         $usages = $this->requestJson(200, 'GET', '/v1/usages/form?ids[]=' . $id)['data'][0];
         static::assertTrue($usages['forceable']);
-        static::assertSame([['snippet', 1, 'breaks'], ['shop-page', 1, 'breaks'], ['setting', 1, 'breaks']], array_map(static fn (array $usage): array => [$usage['type'], $usage['count'], $usage['effect']], $usages['usages']));
+        static::assertSame([['snippet', 1, 'breaks'], ['shop-page', 2, 'breaks'], ['setting', 1, 'breaks']], array_map(static fn (array $usage): array => [$usage['type'], $usage['count'], $usage['effect']], $usages['usages']));
         static::assertSame('in_use', $this->requestJson(409, 'DELETE', '/v1/forms/' . $id)['code']);
 
         $this->startNewRequest();

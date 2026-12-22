@@ -70,11 +70,12 @@ Angemeldet, Recht `form` / `createupdate`; mit Sitzung zusätzlich `X-CSRF-Token
 | Feld | Regel |
 |---|---|
 | `name` | Pflicht; Buchstaben ohne Umlaute, Ziffern, `-`, `_`, am Anfang keine Ziffer (`invalid`). Einmalig im Formular ohne Unterschied zwischen Groß- und Kleinschreibung (`taken`). Namen, die die Seite selbst verwendet, sind `reserved`, z. B. `Submit`. Bei `text2` zwei Namen mit Semikolon (`pair`) |
-| `label` | Pflicht; HTML möglich, z. B. ein Link. Bei `text2` zwei Teile mit Semikolon |
+| `label` | Pflicht; HTML möglich, z. B. ein Link. Bei `text2` zwei Teile mit Semikolon, beide ausgefüllt |
 | `type` | `text` (Standard), `textarea`, `email`, `nourl` (Text ohne Webadressen), `date`, `select`, `radio`, `checkbox`, `text2` (zwei Felder nebeneinander), `hidden`; andere nur, wenn sie schon gespeichert sind (`option`) |
 | `class` | CSS-Klassen; Standard `normal`, bei `text2` `strasse;nr` |
 | `value` | Vorgabe ohne `<`, `>` und `"` (`invalid`). Bei `select` und `radio` die Antworten mit Semikolon (`required`), bei `checkbox` der Text, der gesendet wird (Standard `1`), bei `date` `JJJJ-MM-TT`. `0` ist als Antwort nicht möglich (`zero`), weil der Shop sie wie eine leere Eingabe behandelt |
-| `note`, `errorMessage` | bis 255 Zeichen, HTML möglich |
+| `note` | bis 255 Zeichen, HTML möglich |
+| `errorMessage` | bis 255 Zeichen; am Feld zeigt der Shop sie als Text ohne HTML |
 | `required` | Standard `false`; bei `hidden` nur mit Vorgabe (`hidden`) |
 
 ## `PUT /v1/forms/{id}/fields/order` – Felder sortieren
