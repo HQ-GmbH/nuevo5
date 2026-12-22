@@ -103,22 +103,21 @@ class PluginLoadCheckTest extends TestCase
 
     public function testProcessDoesNotGetTheRequest(): void
     {
-        $names = ['HTTP_COOKIE', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_PW'];
+        $names = ['HTTP_COOKIE', 'REDIRECT_HTTP_AUTHORIZATION', 'PHP_AUTH_PW', 'N5_KEEP'];
+        $server = $_SERVER;
         foreach ($names as $name) {
-            putenv($name . '=n5secret');
+            // Only what is in both places reaches a process
+            putenv($name . '=n5-value');
+            $_SERVER[$name] = 'n5-value';
         }
-        putenv('N5_KEEP=kept');
         try {
             $this->world->loadCheck(['state' => 'passed'])->check(['N5World']);
         } finally {
-            foreach ([...$names, 'N5_KEEP'] as $name) {
-                putenv($name);
-            }
+            array_map(putenv(...), $names);
+            $_SERVER = $server;
         }
 
-        $environment = (string) file_get_contents($this->world->root . '/php-env');
-        static::assertStringContainsString('N5_KEEP=kept', $environment);
-        static::assertStringNotContainsString('n5secret', $environment);
+        static::assertSame("N5_KEEP=n5-value\n", file_get_contents($this->world->root . '/php-env'));
     }
 
     /**

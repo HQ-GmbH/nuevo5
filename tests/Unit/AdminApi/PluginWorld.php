@@ -116,7 +116,7 @@ final class PluginWorld
             for last; do :; done
             here=$(dirname "$0")
             echo x >> "$here/php-starts"
-            env > "$here/php-env"
+            env | grep '^[A-Z_0-9]*=n5-' > "$here/php-env"
             if grep -q '"active":\[\]' "$last/input.json" && grep -q '"files":\[\]' "$last/input.json"; then report=without; else report=with; fi
             if [ -f "$here/php-$report.json" ]; then cp "$here/php-$report.json" "$last/report.json"; fi
 
