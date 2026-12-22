@@ -194,7 +194,7 @@ class SqlProbe
             $columns[] = $connection->quote((string) $value) . ' as ' . $connection->quoteSingleIdentifier($name);
         }
 
-        return $connection->fetchOne(
+        return self::inTime(static fn (): mixed => $connection->fetchOne(
             'SELECT 1
              FROM (SELECT ' . implode(', ', $columns) . ') b
              LEFT JOIN s_premium_dispatch d ON d.id = :probedDispatch
@@ -209,7 +209,7 @@ class SqlProbe
              WHERE (' . $sql . ')
              LIMIT 1',
             ['probedDispatch' => $id ?? 0] + self::parameters($customer)
-        ) !== false;
+        )) !== false;
     }
 
     /**
@@ -240,7 +240,7 @@ class SqlProbe
             $row = null;
         }
         if ($calculation !== null) {
-            $row = $builder->addSelect('(' . $calculation . ') as calculation_value_0')->executeQuery()->fetchAssociative();
+            $row = self::inTime(static fn (): array|false => $builder->addSelect('(' . $calculation . ') as calculation_value_0')->executeQuery()->fetchAssociative());
         }
         $row ??= $builder->executeQuery()->fetchAssociative();
 
@@ -312,6 +312,28 @@ class SqlProbe
         \assert($connection instanceof Connection);
 
         return $connection;
+    }
+
+    /**
+     * MySQL does not always report the time limit: a subquery cut off early can count as an empty result.
+     *
+     * @template T
+     *
+     * @param callable(): T $query
+     *
+     * @return T
+     */
+    private static function inTime(callable $query): mixed
+    {
+        $start = hrtime(true);
+        $result = $query();
+        if (hrtime(true) - $start >= self::TIME_LIMIT * 1_000_000_000) {
+            $timeout = new PDOException('Time limit reached');
+            $timeout->errorInfo = ['HY000', 3024, 'Time limit reached'];
+            throw $timeout;
+        }
+
+        return $result;
     }
 
     /**
