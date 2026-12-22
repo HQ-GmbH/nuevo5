@@ -85,8 +85,8 @@ class SettingsTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $element
-     * @param array<string, mixed> $description
+     * @param array{type: string, options?: array<string, mixed>} $element
+     * @param array<string, mixed>                                $description
      */
     #[DataProvider('storedValues')]
     public function testValuesKeepTheirStoredFormat(array $element, array $description, mixed $stored, mixed $api, mixed $written): void
@@ -101,7 +101,7 @@ class SettingsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<string, mixed>, array<string, mixed>, mixed, mixed, mixed}>
+     * @return iterable<string, array{array{type: string, options?: array<string, mixed>}, array<string, mixed>, mixed, mixed, mixed}>
      */
     public static function storedValues(): iterable
     {
@@ -163,13 +163,22 @@ class SettingsTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $element
+     * @param array{type?: string, value?: mixed, options?: array<string, mixed>} $element
      *
      * @return Element
      */
     private static function element(array $element): array
     {
-        return array_replace(['name' => 'example', 'type' => 'text', 'label' => 'Example', 'description' => '', 'required' => false, 'scope' => 1, 'value' => null, 'options' => []], $element);
+        return [
+            'name' => 'example',
+            'type' => $element['type'] ?? 'text',
+            'label' => 'Example',
+            'description' => '',
+            'required' => false,
+            'scope' => 1,
+            'value' => $element['value'] ?? null,
+            'options' => $element['options'] ?? [],
+        ];
     }
 
     /**

@@ -217,22 +217,23 @@ class SettingsApiTest extends TestCase
         $this->save('MasterData', $languageShop, ['company' => 'Example Ltd']);
 
         $seen = [];
+        $saved = null;
         $events = $this->getContainer()->get('events');
         $before = new Enlight_Event_Handler_Default(self::BEFORE, static function (Enlight_Event_EventArgs $args) use (&$seen): array {
             $values = $args->getReturn();
             static::assertIsArray($values);
             foreach ($values as $shopId => $value) {
                 static::assertInstanceOf(Value::class, $value);
-                $seen['before'][$shopId] = $value->getValue();
+                $seen[$shopId] = $value->getValue();
             }
             $values[1]->setValue('Vom Plugin');
 
             return $values;
         });
-        $after = new Enlight_Event_Handler_Default(self::AFTER, static function (Enlight_Event_EventArgs $args) use (&$seen): void {
+        $after = new Enlight_Event_Handler_Default(self::AFTER, static function (Enlight_Event_EventArgs $args) use (&$saved): void {
             $element = $args->get('element');
             static::assertInstanceOf(Element::class, $element);
-            $seen['after'] = $element->getName();
+            $saved = $element->getName();
         });
         $events->registerListener($before);
         $events->registerListener($after);
@@ -243,9 +244,9 @@ class SettingsApiTest extends TestCase
             $events->removeListener($after);
         }
 
-        ksort($seen['before']);
-        static::assertSame([1 => 'Eingabe', $languageShop => 'Example Ltd'], $seen['before']);
-        static::assertSame('company', $seen['after']);
+        ksort($seen);
+        static::assertSame([1 => 'Eingabe', $languageShop => 'Example Ltd'], $seen);
+        static::assertSame('company', $saved);
         static::assertSame('Vom Plugin', $this->stored('company', 1));
         static::assertSame('Example Ltd', $this->stored('company', $languageShop));
     }
@@ -383,13 +384,11 @@ class SettingsApiTest extends TestCase
         $row = $connection->fetchAssociative('SELECT * FROM s_core_shops WHERE id = 1');
         static::assertIsArray($row);
         unset($row['id']);
-        $columns = [];
-        foreach (array_replace($row, ['main_id' => 1, 'name' => 'N5 Sprachshop', '`default`' => 0]) as $name => $value) {
-            if ($name !== 'default') {
-                $columns[$name === '`default`' ? $name : '`' . $name . '`'] = $value;
-            }
-        }
-        $connection->insert('s_core_shops', $columns);
+        $row = array_replace($row, ['main_id' => 1, 'name' => 'N5 Sprachshop', 'default' => 0]);
+        $connection->executeStatement(
+            sprintf('INSERT INTO s_core_shops (`%s`) VALUES (%s)', implode('`, `', array_keys($row)), implode(', ', array_fill(0, \count($row), '?'))),
+            array_values($row)
+        );
 
         return (int) $connection->lastInsertId();
     }

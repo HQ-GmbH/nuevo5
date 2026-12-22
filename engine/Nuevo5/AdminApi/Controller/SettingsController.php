@@ -151,14 +151,14 @@ final class SettingsController
                 continue;
             }
             $result = FieldValidator::validate($field, $value, $isDefaultShop);
+            $checked = $result['value'] ?? null;
             $error = $result['error']
-                ?? $this->textError($form['name'], $name, $result['value'] ?? null, $language)
-                ?? $this->recordChecker->check($field, $result['value'] ?? null, $field['value'], $context);
+                ?? $this->textError($form['name'], $name, $checked, $language)
+                ?? $this->recordChecker->check($field, $checked, $field['value'], $context);
             if ($error !== null) {
                 $errors[] = ['field' => $name, 'code' => $error];
                 continue;
             }
-            $checked = $result['value'] ?? null;
             $merged[$name] = $checked;
             // The default shop stores no value that equals the default, as in the classic backend
             $write[$name] = $checked === null || ($isDefaultShop && $checked === $field['default'])

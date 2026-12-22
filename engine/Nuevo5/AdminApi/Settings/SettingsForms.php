@@ -98,12 +98,11 @@ final class SettingsForms
         $pages = $this->pages();
         $elements = $words === [] ? [] : $this->elementTexts(array_column($forms, 'id'), $language);
 
-        $groups = [];
-        foreach ($this->mainForms($language) as $name => $label) {
-            $groups[$name] = ['name' => $name, 'label' => $label, 'items' => []];
-        }
-        $add = static function (string $group, array $entry) use (&$groups): void {
-            $groups[isset($groups[$group]) ? $group : 'Other']['items'][] = $entry;
+        $labels = $this->mainForms($language);
+        /** @var array<string, list<TreeEntry>> $items */
+        $items = array_fill_keys(array_keys($labels), []);
+        $add = static function (string $group, array $entry) use (&$items): void {
+            $items[isset($items[$group]) ? $group : 'Other'][] = $entry;
         };
         $index = str_starts_with($language, 'de') ? 'de' : 'en';
 
@@ -145,12 +144,13 @@ final class SettingsForms
         }
 
         $tree = [];
-        foreach ($groups as $group) {
-            if ($group['items'] === []) {
+        foreach ($labels as $name => $label) {
+            $entries = $items[$name];
+            if ($entries === []) {
                 continue;
             }
-            usort($group['items'], static fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']));
-            $tree[] = $group;
+            usort($entries, static fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']));
+            $tree[] = ['name' => $name, 'label' => $label, 'items' => $entries];
         }
 
         return $tree;
@@ -215,7 +215,7 @@ final class SettingsForms
         return [
             'intro' => $description->intro,
             'groups' => $description->groups,
-            'fields' => $this->sort(array_values($fields), $description),
+            'fields' => $this->sort($fields, $description),
             'locked' => $locked,
             'unsupported' => $unsupported,
             'elementTypes' => $elementTypes,
