@@ -54,7 +54,7 @@ class Coverage
             ];
         }
         foreach (['countryIds' => ['s_premium_dispatch_countries', 'countryID'], 'paymentIds' => ['s_premium_dispatch_paymentmeans', 'paymentID']] as $field => [$table, $column]) {
-            foreach ($this->connection->fetchAllAssociative(\sprintf('SELECT dispatchID, %s AS record FROM %s', $column, $table)) as $row) {
+            foreach ($this->connection->createQueryBuilder()->select('dispatchID', $column . ' AS record')->from($table)->executeQuery()->fetchAllAssociative() as $row) {
                 if (isset($methods[(int) $row['dispatchID']])) {
                     $methods[(int) $row['dispatchID']][$field][] = (int) $row['record'];
                 }
@@ -71,7 +71,14 @@ class Coverage
      */
     public function names(): array
     {
-        $names = fn (string $sql): array => array_map(strval(...), $this->connection->fetchAllKeyValue($sql));
+        $names = function (string $sql): array {
+            $names = [];
+            foreach ($this->connection->fetchAllNumeric($sql) as [$id, $name]) {
+                $names[(int) $id] = (string) $name;
+            }
+
+            return $names;
+        };
 
         return [
             'countries' => $names('SELECT id, countryname FROM s_core_countries WHERE active = 1 AND allow_shipping = 1 ORDER BY position, countryname, id'),

@@ -117,7 +117,7 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame('b.weight > 1', $this->connection()->fetchOne('SELECT bind_sql FROM s_premium_dispatch WHERE id = ?', [$method['id']]));
 
         // Saved by the Ext JS backend or a plugin: it can be switched off, but not on again
-        $this->connection()->update('s_premium_dispatch', ['bind_sql' => 'faulty('], ['id' => $method['id']]);
+        $this->connection()->update('s_premium_dispatch', ['bind_sql' => 'faulty('], ['id' => (int) $method['id']]);
         $method = $this->requestJson(200, 'GET', $path);
         $method = $this->requestJson(200, 'PUT', $path, ['active' => false, 'changed' => $method['changed']]);
         static::assertSame(['active' => 'sql_faulty'], $this->codes('PUT', $path, ['active' => true, 'changed' => $method['changed']]));
@@ -232,7 +232,7 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame('changed', $this->requestJson(409, 'PUT', $path, ['name' => 'x', 'changed' => $holiday['changed']])['code']);
 
         // The shop understands what the API has written
-        $this->connection()->update('s_premium_holidays', ['date' => '2020-01-01'], ['id' => $holiday['id']]);
+        $this->connection()->update('s_premium_holidays', ['date' => '2020-01-01'], ['id' => (int) $holiday['id']]);
         (new HolidayTableUpdater($this->connection()))->update();
         static::assertSame($moved['date'], $this->connection()->fetchOne('SELECT date FROM s_premium_holidays WHERE id = ?', [$holiday['id']]));
 

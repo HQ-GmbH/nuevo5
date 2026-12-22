@@ -47,7 +47,7 @@ final class CostScale
     /**
      * Rows as they are stored with the end of each row, which the table does not contain.
      *
-     * @param list<array{from: float, value: float, factor: float}> $rows
+     * @param list<array{from: float, value: float, factor: float, ...}> $rows
      *
      * @return list<Row>
      */

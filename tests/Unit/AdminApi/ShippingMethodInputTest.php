@@ -52,7 +52,7 @@ class ShippingMethodInputTest extends TestCase
         $checked = ShippingMethodInput::check($body, null, true);
         static::assertSame([], $checked['errors']);
         $values = $checked['values'];
-        static::assertSame(['DHL', 50.0, [2, 3], '18:00', null, null], [$values['name'] ?? '', $values['shippingFreeFrom'] ?? '', $values['countryIds'] ?? '', $values['timeFrom'] ?? '', $values['timeTo'], $values['bindSql']]);
+        static::assertSame(['DHL', 50.0, [2, 3], '18:00', null, null], [$values['name'] ?? '', $values['shippingFreeFrom'] ?? '', $values['countryIds'] ?? '', $values['timeFrom'] ?? '', $values['timeTo'] ?? null, $values['bindSql'] ?? null]);
         static::assertSame([['from' => 0.0, 'to' => 49.99, 'value' => 4.9, 'factor' => 0.0], ['from' => 50.0, 'to' => null, 'value' => 0.0, 'factor' => -1.5]], $values['costs'] ?? []);
     }
 

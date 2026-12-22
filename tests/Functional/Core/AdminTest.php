@@ -2333,7 +2333,7 @@ class AdminTest extends TestCase
         $id = (int) $this->connection->lastInsertId();
         $this->connection->insert('s_premium_dispatch_countries', ['dispatchID' => $id, 'countryID' => 2]);
         $this->connection->insert('s_premium_dispatch_paymentmeans', ['dispatchID' => $id, 'paymentID' => 5]);
-        $this->connection->insert('s_premium_shippingcosts', ['`from`' => 0, 'value' => 7.5, 'factor' => 0, 'dispatchID' => $id]);
+        $this->connection->insert('s_premium_shippingcosts', ['`from`' => '0', 'value' => '7.5', 'factor' => '0', 'dispatchID' => $id]);
 
         $this->generateBasketSession();
         $this->basketModule->sAddArticle('SW10010');

@@ -86,9 +86,9 @@ class ShippingMethodDetails
         $integer = static fn (mixed $value): ?int => $value !== null ? (int) $value : null;
         $decimal = static fn (mixed $value): ?float => $value !== null ? (float) $value : null;
         $text = static fn (mixed $value): ?string => trim((string) $value) !== '' ? (string) $value : null;
-        $ids = [];
+        $ids = ['countryIds' => [], 'paymentIds' => [], 'categoryIds' => [], 'holidayIds' => []];
         foreach (self::ASSIGNMENTS as $field => [$table, $column]) {
-            $ids[$field] = array_map(intval(...), $this->connection->fetchFirstColumn(\sprintf('SELECT %2$s FROM %1$s WHERE dispatchID = ? ORDER BY %2$s', $table, $column), [$id]));
+            $ids[$field] = array_map(intval(...), $this->connection->createQueryBuilder()->select($column)->from($table)->where('dispatchID = :id')->orderBy($column)->setParameter('id', $id)->executeQuery()->fetchFirstColumn());
         }
 
         return [

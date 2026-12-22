@@ -62,6 +62,27 @@ class ShippingMethodWriter
      */
     private const SCOPE = ['type', 'active', 'shopId', 'customerGroupId', 'countryIds', 'paymentIds'];
 
+    /**
+     * Properties of the model that have another name
+     */
+    private const PROPERTIES = [
+        'taxId' => 'taxCalculation',
+        'shippingFreeFrom' => 'shippingFree',
+        'shopId' => 'multiShopId',
+        'countryIds' => 'countries',
+        'paymentIds' => 'payments',
+        'categoryIds' => 'categories',
+        'holidayIds' => 'holidays',
+        'timeFrom' => 'bindTimeFrom',
+        'timeTo' => 'bindTimeTo',
+        'weekdayFrom' => 'bindWeekdayFrom',
+        'weekdayTo' => 'bindWeekdayTo',
+        'weightFrom' => 'bindWeightFrom',
+        'weightTo' => 'bindWeightTo',
+        'priceFrom' => 'bindPriceFrom',
+        'priceTo' => 'bindPriceTo',
+    ];
+
     private const MODELS = ['countryIds' => Country::class, 'paymentIds' => Payment::class, 'categoryIds' => Category::class, 'holidayIds' => Holiday::class];
 
     /**
@@ -371,54 +392,21 @@ class ShippingMethodWriter
      */
     private function fill(Dispatch $dispatch, array $values): void
     {
+        $data = [];
         foreach ($values as $name => $value) {
-            match ($name) {
-                'name' => $dispatch->setName($value),
-                'description' => $dispatch->setDescription($value),
-                'comment' => $dispatch->setComment($value),
-                'statusLink' => $dispatch->setStatusLink($value),
-                'active' => $dispatch->setActive($value),
-                'position' => $dispatch->setPosition($value),
-                'type' => $dispatch->setType($value),
-                'calculation' => $dispatch->setCalculation($value),
-                'surchargeCalculation' => $dispatch->setSurchargeCalculation($value),
-                'taxId' => $dispatch->setTaxCalculation($value ?? 0),
-                'shippingFreeFrom' => $dispatch->setShippingFree($value),
-                'shopId' => $dispatch->setMultiShopId($value),
-                'customerGroupId' => $dispatch->setCustomerGroupId($value),
-                'countryIds' => $dispatch->setCountries($this->records('countryIds', $value)),
-                'paymentIds' => $dispatch->setPayments($this->records('paymentIds', $value)),
-                'categoryIds' => $dispatch->setCategories($this->records('categoryIds', $value)),
-                'holidayIds' => $dispatch->setHolidays($this->records('holidayIds', $value)),
-                'bindShippingFree' => $dispatch->setBindShippingFree($value),
-                'bindInStock' => $dispatch->setBindInStock($value),
-                'bindLastStock' => $dispatch->setBindLastStock((int) $value),
-                'timeFrom' => $dispatch->setBindTimeFrom(ShippingMethodDetails::seconds($value)),
-                'timeTo' => $dispatch->setBindTimeTo(ShippingMethodDetails::seconds($value)),
-                'weekdayFrom' => $dispatch->setBindWeekdayFrom($value),
-                'weekdayTo' => $dispatch->setBindWeekdayTo($value),
-                'weightFrom' => $dispatch->setBindWeightFrom($value),
-                'weightTo' => $dispatch->setBindWeightTo($value),
-                'priceFrom' => $dispatch->setBindPriceFrom($value),
-                'priceTo' => $dispatch->setBindPriceTo($value),
-                'costs' => $this->fillCosts($dispatch, $value),
-                'bindSql' => $dispatch->setBindSql($value),
-                'calculationSql' => $dispatch->setCalculationSql($value),
+            $data[self::PROPERTIES[$name] ?? $name] = match ($name) {
+                'taxId' => $value ?? 0,
+                'bindLastStock' => (int) $value,
+                'timeFrom', 'timeTo' => ShippingMethodDetails::seconds($value),
+                'countryIds', 'paymentIds', 'categoryIds', 'holidayIds' => $this->records($name, $value),
+                default => $value,
             };
         }
-    }
-
-    /**
-     * @param list<array{from: float, to: float|null, value: float, factor: float}> $rows
-     */
-    private function fillCosts(Dispatch $dispatch, array $rows): void
-    {
-        foreach ($rows as $row) {
+        unset($data['costs']);
+        $dispatch->fromArray($data);
+        foreach ($values['costs'] ?? [] as $row) {
             $cost = new ShippingCost();
-            $cost->setFrom($row['from']);
-            $cost->setValue($row['value']);
-            $cost->setFactor($row['factor']);
-            $cost->setDispatch($dispatch);
+            $cost->fromArray(['from' => $row['from'], 'value' => $row['value'], 'factor' => $row['factor'], 'dispatch' => $dispatch]);
             $this->models->persist($cost);
         }
     }

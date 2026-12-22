@@ -41,7 +41,10 @@ final class ShippingMethodUsages implements UsageProvider
 
     public function usages(array $ids): array
     {
-        $names = array_map(strval(...), $this->connection->fetchAllKeyValue('SELECT id, name FROM s_premium_dispatch WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]));
+        $names = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, name FROM s_premium_dispatch WHERE id IN (?)', [$ids], [ArrayParameterType::INTEGER]) as $row) {
+            $names[(int) $row['id']] = (string) $row['name'];
+        }
         $usages = [];
         foreach ($this->exports->usingShippingMethods($names) as $id => $exports) {
             $usages[$id][] = new Usage('product-export', \count($exports), Usage::EFFECT_BLOCKS, \array_slice(array_keys($exports), 0, Usage::MAX_EXAMPLES), suggestion: Usage::SUGGEST_REASSIGN);
