@@ -349,6 +349,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             case 'textarea':
             case 'alphanumeric':
             case 'file':
+            case 'date':
                 if (\is_array($post)) {
                     break;
                 }
@@ -389,6 +390,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             case 'hidden':
             case 'email':
             case 'text':
+            case 'date': // nuevo5: the date picker of the browser; without this case the shop showed only the label
                 $output .= sprintf(
                     "<input type=\"%s\" class=\"%s %s\" %s value=\"%s\" id=\"%s\" %s name=\"%s\"/>\r\n",
                     $element['typ'],
@@ -670,7 +672,8 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
             if (!empty($value)) {
                 switch ($element['typ']) {
                     case 'date':
-                        $values = preg_split('#\D#', $inputs[$element['id']], -1, PREG_SPLIT_NO_EMPTY);
+                        // nuevo5: the input is posted by name, not by id
+                        $values = \is_string($value) ? preg_split('#\D#', $value, -1, PREG_SPLIT_NO_EMPTY) : false;
                         if (!\is_array($values)) {
                             unset($value);
                             $valid = false;

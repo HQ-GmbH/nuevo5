@@ -1,0 +1,491 @@
+# nuevo5 Admin API – OpenAPI description, module "forms"
+# SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+# Paths and components of this module only; shared components are in _common.yaml.
+# After a change: php tools/admin-api/openapi.php (writes docs/admin-api/openapi.yaml)
+tags:
+  - name: forms
+    description: Forms of the shop such as the contact form, their fields and the mail they send
+paths:
+  /v1/forms:
+    get:
+      tags: [forms]
+      operationId: forms.list
+      summary: Forms as a list (list schema, see /v1/forms/schema)
+      description: >-
+        Needs the privilege form/read. Search (q) in name and recipient. filter[shopId]: forms of a shop; forms without a selection
+        of shops belong to every shop.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of forms
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ShopFormListItem'}}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [forms]
+      operationId: forms.create
+      summary: Create a form
+      description: >-
+        Needs the privilege form/createupdate. Required: name, email, emailSubject and emailTemplate. "fields" may contain the fields
+        to begin with; errors in them are named like fields.0.name. Writes the SEO URL.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormInput'}
+                - type: object
+                  properties:
+                    fields: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/ShopFormFieldInput'}}
+      responses:
+        '201':
+          description: The new form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/forms/schema:
+    get:
+      tags: [forms]
+      operationId: forms.schema
+      summary: Columns of the list for sorting, filtering and search
+      description: >-
+        Needs the privilege form/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/forms/delete:
+    post:
+      tags: [forms]
+      operationId: forms.delete_many
+      summary: Delete several forms
+      description: >-
+        Needs the privilege form/delete. Every form is deleted on its own. Forms that texts or settings lead to stay and are named
+        in inUse, unless force is true.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, maxItems: 100, items: {type: integer, minimum: 1}}
+                force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: What was deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, notFound, inUse]
+                properties:
+                  deleted: {type: array, items: {type: integer}}
+                  notFound: {type: array, items: {type: integer}}
+                  inUse:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, forceable]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        forceable: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}:
+    get:
+      tags: [forms]
+      operationId: forms.detail
+      summary: One form with its fields
+      description: >-
+        Needs the privilege form/read. The fields are in the order of the shop.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [forms]
+      operationId: forms.update
+      summary: Change a form without its fields
+      description: >-
+        Needs the privilege form/createupdate. Only the values sent are changed. Renews the page and the SEO URLs.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The changed form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [forms]
+      operationId: forms.delete
+      summary: Delete a form
+      description: >-
+        Needs the privilege form/delete. Deletes fields and translations too. 409 with code in_use and the usages if texts link to
+        the form or it is the inquiry form of a shop; force=1 deletes it anyway.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: force, in: query, schema: {type: string, enum: ['0', '1']}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/duplicate:
+    post:
+      tags: [forms]
+      operationId: forms.duplicate
+      summary: Copy a form
+      description: >-
+        Needs the privilege form/createupdate. Copies fields, free text fields and translations; only the translated name is left out.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        '201':
+          description: The copy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/preview:
+    post:
+      tags: [forms]
+      operationId: forms.preview
+      summary: Preview of the form and its mail
+      description: >-
+        Needs the privilege form/read. Shows the stored fields and the values sent, saved or not, as the shop shows them, with its
+        translations. Sends no mail. Show the HTML in a sandboxed frame only.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                shopId: {type: [integer, 'null'], minimum: 1, description: 'null: the default shop'}
+                name: {type: string}
+                email: {type: string}
+                emailSubject: {type: string}
+                emailTemplate: {type: string}
+                text: {type: string}
+                text2: {type: string}
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopFormPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/fields:
+    post:
+      tags: [forms]
+      operationId: forms.fields.create
+      summary: Add a field
+      description: >-
+        Needs the privilege form/createupdate. Required: name and label. The field becomes the last one. 409 with code too_many_fields
+        above 100 fields.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShopFormFieldInput'
+      responses:
+        '201':
+          description: The form with the new field
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/fields/order:
+    put:
+      tags: [forms]
+      operationId: forms.fields.order
+      summary: Sort the fields
+      description: >-
+        Needs the privilege form/createupdate. All fields of the form in the new order; 409 with code fields_changed if one is missing
+        or unknown.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, minItems: 1, items: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/forms/{id}/fields/{fieldId}:
+    put:
+      tags: [forms]
+      operationId: forms.fields.update
+      summary: Change a field
+      description: >-
+        Needs the privilege form/createupdate. Only the values sent are changed. With updatePlaceholders a new name replaces the old
+        one in subject and text of the mail, also in their translations.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: fieldId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/ShopFormFieldInput'}
+                - type: object
+                  required: [changed]
+                  properties:
+                    changed: {type: [string, 'null'], description: 'value of the last read; 409 with code changed if the record was changed since'}
+                    force: {type: boolean, default: false}
+                    updatePlaceholders: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The form
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ShopForm'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [forms]
+      operationId: forms.fields.delete
+      summary: Delete a field
+      description: >-
+        Needs the privilege form/createupdate. Its translations are deleted too; the mail is not changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: fieldId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  schemas:
+    ShopFormListItem:
+      type: object
+      required: [id, name, email, active, fieldCount, shopIds, shops]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        email: {type: string, description: recipients}
+        active: {type: boolean}
+        fieldCount: {type: integer}
+        shopIds: {type: array, items: {type: integer}, description: 'empty: every shop'}
+        shops: {type: array, items: {type: string}, description: names of the shops}
+    ShopFormInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        active: {type: boolean}
+        email: {type: string, maxLength: 255, description: 'recipients, separated by commas'}
+        emailSubject: {type: string, maxLength: 255}
+        emailTemplate: {type: string, maxLength: 100000, description: 'plain text with placeholders such as {sVars.name}'}
+        text: {type: string, maxLength: 1000000, description: HTML above the form}
+        text2: {type: string, maxLength: 1000000, description: HTML after the form was sent}
+        metaTitle: {type: string, maxLength: 255}
+        metaKeywords: {type: string, maxLength: 5000}
+        metaDescription: {type: string, maxLength: 5000}
+        shopIds: {type: array, items: {type: integer, minimum: 1}, description: 'empty: every shop'}
+        attributes: {type: object, additionalProperties: true, description: free text fields by column}
+    ShopForm:
+      type: object
+      required: [id, name, active, email, emailSubject, emailTemplate, text, text2, metaTitle, metaKeywords, metaDescription, shopIds, attributes, fields, mailProblems, addresses, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        active: {type: boolean}
+        email: {type: string}
+        emailSubject: {type: string}
+        emailTemplate: {type: string}
+        text: {type: string}
+        text2: {type: string}
+        metaTitle: {type: string}
+        metaKeywords: {type: string}
+        metaDescription: {type: string}
+        shopIds: {type: array, items: {type: integer}}
+        attributes: {type: object, additionalProperties: true}
+        fields: {type: array, items: {$ref: '#/components/schemas/ShopFormField'}}
+        mailProblems: {type: array, items: {$ref: '#/components/schemas/ShopFormMailProblem'}}
+        addresses:
+          type: array
+          description: address in every active shop that shows the form; empty for inactive forms
+          items:
+            type: object
+            required: [shopId, shop, url, seo]
+            properties:
+              shopId: {type: integer}
+              shop: {type: string}
+              url: {type: string}
+              seo: {type: boolean}
+        changed: {type: string}
+    ShopFormFieldInput:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255, description: 'letters, digits, "-" and "_"; two names with a semicolon for text2'}
+        label: {type: string, maxLength: 255}
+        type: {type: string, description: 'text, textarea, email, nourl, date, select, radio, checkbox, text2 or hidden'}
+        class: {type: string, maxLength: 255, description: 'CSS classes; two with a semicolon for text2'}
+        value: {type: string, maxLength: 255, description: 'preset; for select and radio the answers, separated by semicolons'}
+        note: {type: string, maxLength: 255}
+        errorMessage: {type: string, maxLength: 255}
+        required: {type: boolean}
+    ShopFormField:
+      type: object
+      required: [id, name, label, type, class, value, note, errorMessage, required, position, changed]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        label: {type: string}
+        type: {type: string}
+        class: {type: string}
+        value: {type: string}
+        note: {type: string}
+        errorMessage: {type: string}
+        required: {type: boolean}
+        position: {type: integer}
+        changed: {type: string}
+    ShopFormMailProblem:
+      type: object
+      required: [field, code, line, text, suggestion]
+      description: text in braces or HTML the shop does not replace; saving is possible
+      properties:
+        field: {type: string, enum: [emailSubject, emailTemplate]}
+        code: {type: string, enum: [unknown, smarty, html]}
+        line: {type: integer}
+        text: {type: string}
+        suggestion: {type: [string, 'null'], description: what was probably meant}
+    ShopFormPreview:
+      type: object
+      required: [shopId, title, html, confirmationHtml, themeStyles, translated, mail]
+      properties:
+        shopId: {type: integer}
+        title: {type: string}
+        html: {type: string, description: HTML document of the form}
+        confirmationHtml: {type: string, description: 'HTML document after the form was sent; empty without a text'}
+        themeStyles: {type: boolean, description: whether the style sheet of the theme is used}
+        translated: {type: array, items: {type: string}, description: 'texts that come from a translation; "fields" for the fields'}
+        mail:
+          type: object
+          required: [from, to, replyTo, subject, text, problems]
+          properties:
+            from: {type: string}
+            to: {type: array, items: {type: string}}
+            replyTo: {type: [string, 'null'], description: 'null: no field of the type email, so nobody can reply'}
+            subject: {type: string}
+            text: {type: string}
+            problems: {type: array, items: {$ref: '#/components/schemas/ShopFormMailProblem'}}

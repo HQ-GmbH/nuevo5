@@ -40,7 +40,7 @@ final class CoreTranslationTypes implements TranslationTypeProvider
     /**
      * Types of a form field, as the forms module offers them
      */
-    private const FORM_FIELD_TYPES = ['text', 'text2', 'checkbox', 'email', 'select', 'textarea', 'hidden', 'nourl'];
+    private const FORM_FIELD_TYPES = ['text', 'text2', 'checkbox', 'email', 'select', 'radio', 'date', 'textarea', 'hidden', 'nourl'];
 
     private const FACETS_WITH_UNIT = ['WeightFacet', 'WidthFacet', 'HeightFacet', 'LengthFacet', 'ProductAttributeFacet'];
 
