@@ -19,6 +19,7 @@ namespace Shopware\Tests\Unit\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\DocumentType\DocumentImages;
+use Nuevo5\AdminApi\DocumentType\DocumentTypeReader;
 use Nuevo5\AdminApi\Form\DocumentTypeInput;
 use Nuevo5\Components\Document\DocumentTypes;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -87,6 +88,18 @@ class DocumentTypeTest extends TestCase
         static::assertTrue(DocumentTypes::isDelivered(4, null));
         static::assertTrue(DocumentTypes::isDelivered(17, 'credit'));
         static::assertFalse(DocumentTypes::isDelivered(5, 'reminder'));
+    }
+
+    /**
+     * Two requests that copy between the same types in opposite directions must not wait for each other
+     */
+    public function testLocksAllTypesInOneOrder(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects(static::once())->method('fetchFirstColumn')
+            ->with(static::stringEndsWith('WHERE id IN (?) ORDER BY id FOR UPDATE'), [[3, 1, 2]])
+            ->willReturn([1, 2, 3]);
+        (new DocumentTypeReader($connection))->lock([3, 1, 2]);
     }
 
     public function testImagesOfOtherServers(): void

@@ -11,7 +11,7 @@ import SaveMessages from '../../components/SaveMessages.vue';
 import { useSave } from '../../composables/useSave';
 import { returnFocus } from '../../focus';
 import { useSessionStore } from '../../stores/session';
-import { LIMITS, sharedWith, suggestedKey } from './documentTypes';
+import { foreignRange, LIMITS, sharedWith, suggestedKey } from './documentTypes';
 import { useFieldErrors } from './useFieldErrors';
 
 const props = defineProps<{ types: DocumentTypeListItem[]; options: DocumentTypeOptions }>();
@@ -56,13 +56,21 @@ watch(() => edit.value.copyFrom, (id) => {
 
 const ranges = computed(() => props.options.numberRanges.map((range) => ({ value: range.name, title: range.description || range.name, props: { subtitle: t('documentTypes.field.numbersHint', { next: range.next }) } })));
 const shared = computed(() => (edit.value.numbers === null ? [] : sharedWith(props.options.numberRanges, edit.value.numbers, null)));
+const foreign = computed(() => foreignRange(props.options.numberRanges, edit.value.numbers));
 const complete = computed(() => edit.value.name.trim() !== '' && edit.value.key !== '' && edit.value.numbers !== null && edit.value.template !== null);
+
+/** Escape in an open list only closes the list. */
+function escape(event: KeyboardEvent): void {
+  if (!saving.value && !(event.target instanceof Element && event.target.closest('[aria-expanded="true"]'))) {
+    open.value = false;
+  }
+}
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="640" :persistent="saving" aria-labelledby="new-document-type">
+  <v-dialog v-model="open" max-width="640" scrollable persistent aria-labelledby="new-document-type" @keydown.esc="escape">
     <v-card>
-      <v-card-title id="new-document-type" tag="h2" class="text-h6 text-wrap">{{ t('documentTypes.newDialog.title') }}</v-card-title>
+      <v-card-title id="new-document-type" tag="h2" class="text-wrap">{{ t('documentTypes.newDialog.title') }}</v-card-title>
       <v-card-text>
         <p class="mb-4">{{ t('documentTypes.newDialog.text') }}</p>
         <SaveMessages :message="message" :conflict="false" />
@@ -73,6 +81,7 @@ const complete = computed(() => edit.value.name.trim() !== '' && edit.value.key 
           <v-select v-model="edit.template" required aria-required="true" :items="options.templates.map(({ file }) => file)" :label="t('documentTypes.field.template')" :hint="t('documentTypes.field.templateHint')" persistent-hint class="mb-3" :error-messages="errorsOf('template')" />
           <v-select v-model="edit.numbers" required aria-required="true" :items="ranges" :label="t('documentTypes.field.numbers')" :hint="t('documentTypes.newDialog.numbersHint')" persistent-hint :error-messages="errorsOf('numbers')" />
           <v-alert v-if="shared.length > 0" type="warning" variant="tonal" density="compact" class="mt-3" role="status">{{ t('documentTypes.field.numbersShared', { names: shared.join(', ') }) }}</v-alert>
+          <v-alert v-if="foreign !== null" type="warning" variant="tonal" density="compact" class="mt-3" role="status">{{ t(`documentTypes.field.numbersForeign.${foreign}`) }}</v-alert>
           <p v-if="session.can('config', 'create')" class="mt-2 mb-0"><router-link :to="{ name: 'number-ranges' }">{{ t('documentTypes.field.numbersLink') }}</router-link></p>
         </form>
       </v-card-text>

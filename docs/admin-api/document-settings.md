@@ -62,7 +62,7 @@ Antwort: `shopId`, `html` (ganze Seite ohne die Ränder), `margins`, `translated
 
 ## `POST /v1/document-types/{id}/preview` – Vorschau ungespeicherter Einstellungen
 
-Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `shopId`, `multiplePages`, `values` mit den Feldern wie bei `PUT` und `translation` mit Texten des Shops (`{"Footer_Value": "…"}`, `null`: ohne Übersetzung). Antwort wie `GET`; gespeichert wird nichts.
+Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `shopId`, `multiplePages`, `values` mit den Feldern wie bei `PUT` und `translation` mit Texten des Shops (`{"Footer_Value": "…"}`, `null`: ohne Übersetzung); `<Element>_Style` darf wie bei `PUT` kein `<` enthalten. `/v1/translations/…` prüft Texte nicht auf Fehler in Smarty, deshalb vor dem Speichern hier prüfen. Antwort wie `GET`; gespeichert wird nichts.
 
 ## `GET /v1/document-types/{id}/preview-pdf` – Vorschau als PDF
 

@@ -36,7 +36,7 @@ const de = {
       empty: 'Ein leeres Feld gilt als nicht übersetzt: Dann erscheint der Inhalt des Standardshops.',
       missing: 'Dieser Bereich ist noch nicht gespeichert. Ändere und speichere ihn zuerst im Standardshop.',
     },
-    map: { label: 'Bereiche des Belegs', hint: 'Wähle den Bereich, den du ändern willst. In der Vorschau ist er umrandet.' },
+    map: { label: 'Bereiche des Belegs', hint: 'Wähle den Bereich, den du ändern willst. In der Vorschau ist er umrandet.', changed: 'geändert', invalid: 'enthält einen Fehler' },
     area: {
       general: { title: 'Allgemein', text: 'Name, Belegnummern und Vorlagendatei.' },
       page: { title: 'Seite und Ränder', text: 'Abstand zum Papierrand und Anzahl der Artikel je Seite.' },
@@ -62,6 +62,11 @@ const de = {
       numbers: 'Nummernkreis',
       numbersHint: 'Daraus kommt die Belegnummer. Die nächste ist {next}.',
       numbersShared: 'Diesen Nummernkreis benutzt auch: {names}. Die Nummern laufen dann gemeinsam weiter.',
+      numbersForeign: {
+        customers: 'Aus diesem Nummernkreis kommen die Kundennummern. In Kundennummern und Belegnummern entstehen dann Lücken. Wähle besser einen eigenen Nummernkreis.',
+        orders: 'Aus diesem Nummernkreis kommen die Bestellnummern. In Bestellnummern und Belegnummern entstehen dann Lücken. Wähle besser einen eigenen Nummernkreis.',
+        articles: 'Aus diesem Nummernkreis kommen die Artikelnummern. In Artikelnummern und Belegnummern entstehen dann Lücken. Wähle besser einen eigenen Nummernkreis.',
+      },
       numbersInvoice: 'Eine Stornorechnung trägt die Nummer der Rechnung, die sie aufhebt. Der Nummernkreis zählt erst, wenn die E-Rechnung eingeschaltet ist.',
       numbersLink: 'Nummernkreise verwalten',
       template: 'Vorlagendatei',
@@ -153,7 +158,6 @@ const de = {
       numbersHint: 'Meist braucht eine neue Belegart einen eigenen Nummernkreis, damit in den Rechnungsnummern keine Lücken entstehen.',
       cancel: 'Abbrechen',
       submit: 'Anlegen',
-      loadFailed: 'Die Auswahl konnte nicht geladen werden.',
     },
     copy: {
       open: 'Auf andere Belege übertragen',
@@ -205,7 +209,7 @@ const en: typeof de = {
       empty: 'An empty field counts as not translated: the content of the default shop appears then.',
       missing: 'This area has not been saved yet. Change and save it in the default shop first.',
     },
-    map: { label: 'Areas of the document', hint: 'Choose the area you want to change. The preview shows a frame around it.' },
+    map: { label: 'Areas of the document', hint: 'Choose the area you want to change. The preview shows a frame around it.', changed: 'changed', invalid: 'contains a mistake' },
     area: {
       general: { title: 'General', text: 'Name, document numbers and template file.' },
       page: { title: 'Page and margins', text: 'Distance to the edge of the paper and number of articles per page.' },
@@ -231,6 +235,11 @@ const en: typeof de = {
       numbers: 'Number range',
       numbersHint: 'The document number comes from it. The next one is {next}.',
       numbersShared: 'This number range is also used by: {names}. The numbers are then counted together.',
+      numbersForeign: {
+        customers: 'The customer numbers come from this number range. Customer numbers and document numbers will then have gaps. Better choose a number range of its own.',
+        orders: 'The order numbers come from this number range. Order numbers and document numbers will then have gaps. Better choose a number range of its own.',
+        articles: 'The article numbers come from this number range. Article numbers and document numbers will then have gaps. Better choose a number range of its own.',
+      },
       numbersInvoice: 'A cancellation has the number of the invoice it cancels. The number range only counts once the e-invoice is enabled.',
       numbersLink: 'Manage number ranges',
       template: 'Template file',
@@ -322,7 +331,6 @@ const en: typeof de = {
       numbersHint: 'A new document type usually needs a number range of its own, so that the invoice numbers have no gaps.',
       cancel: 'Cancel',
       submit: 'Create',
-      loadFailed: 'The choices could not be loaded.',
     },
     copy: {
       open: 'Copy to other documents',

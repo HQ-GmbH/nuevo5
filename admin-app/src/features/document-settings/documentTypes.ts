@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Functions of the document pages, without Vue (tests/document-settings.test.ts)
-import type { Problem } from '../../api/client';
+import type { FieldError, Problem } from '../../api/client';
 import type { TranslationData } from '../../api/types/common';
 import type { DocumentMargins, DocumentNumberRange, DocumentType } from '../../api/types/document-settings';
 import { mediaTagPath } from '../../html';
@@ -188,6 +188,18 @@ export function suggestedKey(name: string): string {
 /** Names of the other types that count in the same number range. */
 export function sharedWith(ranges: readonly DocumentNumberRange[], range: string, id: number | null): string[] {
   return (ranges.find(({ name }) => name === range)?.usedBy ?? []).filter((type) => type.id !== id).map(({ name }) => name);
+}
+
+/** Kind of a range the shop itself takes numbers from for something else than documents, e.g. "orders"; null: none. */
+export function foreignRange(ranges: readonly DocumentNumberRange[], range: string | null): 'customers' | 'orders' | 'articles' | null {
+  const kind = ranges.find(({ name }) => name === range)?.kind;
+
+  return kind === 'customers' || kind === 'orders' || kind === 'articles' ? kind : null;
+}
+
+/** Errors of the preview for texts of a shop with the names of the translation, e.g. "values.Footer_Style". */
+export function translationErrors(problem: Pick<Problem, 'errors'>): FieldError[] {
+  return (problem.errors ?? []).map(({ field, code }) => ({ field: field.replace(/^translation\./, 'values.'), code }));
 }
 
 export interface LogoEdit {

@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError, type FieldError, type TemplateError } from '../../api/client';
 import type { TranslationData } from '../../api/types/common';
-import type { DocumentElement, DocumentType, DocumentTypeOptions } from '../../api/types/document-settings';
+import type { DocumentElement, DocumentPreview as Preview, DocumentType, DocumentTypeOptions } from '../../api/types/document-settings';
 import type { CodeVariable } from '../../code';
 import PageHeader from '../../components/PageHeader.vue';
 import SaveMessages from '../../components/SaveMessages.vue';
@@ -26,8 +26,8 @@ import { useSessionStore } from '../../stores/session';
 import CopyElementsDialog from './CopyElementsDialog.vue';
 import DocumentPreview from './DocumentPreview.vue';
 import {
-  type Area, areaOf, AREAS, areasOfErrors, type DocumentTypeBody, type DocumentTypeEdit, elementOfField, LIMITS, MARGINS, previewTranslation, previewValues, sharedWith,
-  translationBody, translationState, type TranslationTexts, typeBody, typeState,
+  type Area, areaOf, AREAS, areasOfErrors, type DocumentTypeBody, type DocumentTypeEdit, elementOfField, foreignRange, LIMITS, MARGINS, previewTranslation, previewValues, sharedWith,
+  translationBody, translationErrors, translationState, type TranslationTexts, typeBody, typeState,
 } from './documentTypes';
 import ElementEditor from './ElementEditor.vue';
 import PageMap from './PageMap.vue';
@@ -104,7 +104,7 @@ const shopTexts = useSave<{ values: TranslationTexts }, TranslationData>({
   done: applyTexts,
 });
 const active = computed(() => (translating.value ? shopTexts : type));
-const saving = computed(() => active.value.saving.value);
+const saving = computed(() => checking.value || active.value.saving.value);
 
 /** Errors of a translation have the names of its fields, e.g. "values.Footer_Value" */
 const errors = computed<FieldError[]>(() => (translating.value
@@ -121,20 +121,57 @@ const changedAreas = computed<Area[]>(() => {
   return [...areasOfErrors({ errors: Object.keys(fields).map((field) => ({ field, code: '' })) }), ...Object.keys(elements).map(areaOf)];
 });
 
+/** Asks before a text is saved with which the shop cannot create the document. */
+function saveAnyway(error: TemplateError | undefined): Promise<boolean> {
+  const place = error ? elementOfField(error.field) : null;
+  const detail = error && place ? `${t(`documentTypes.area.${areaOf(place.element)}.title`)}${error.line === null ? '' : `, ${t('documentTypes.error.line', { line: error.line })}`}: ${error.message}` : '';
+
+  return ask({ title: t('documentTypes.error.saveTitle'), text: `${t('documentTypes.error.saveText')} ${detail}`.trim(), confirmLabel: t('documentTypes.error.saveAnyway'), danger: true });
+}
+
+const checking = ref(false);
+/** The translations are saved without a check of the texts, so the preview tells before whether the shop can use them. */
+async function mayStoreTexts(): Promise<boolean> {
+  if (Object.keys(draftTexts.value).length === 0) {
+    return true;
+  }
+  checking.value = true;
+  let error: TemplateError | null = null;
+  try {
+    ({ error } = await session.api().post<Preview>(`/document-types/${props.id}/preview`, { shopId: shopId.value, translation: draftTexts.value }));
+  } catch (e) {
+    if (!(e instanceof ApiError)) {
+      throw e;
+    }
+    shopTexts.clear();
+    shopTexts.errors.value = translationErrors(e.problem);
+    shopTexts.message.value = { type: 'error', text: t(problemKey(e.problem)) };
+
+    return false;
+  } finally {
+    checking.value = false;
+  }
+
+  // "blocked" only applies to the preview; mistakes in other texts are not part of this change
+  return error?.code !== 'syntax' || !(`${elementOfField(error.field)?.element}_Value` in draftTexts.value) || saveAnyway(error);
+}
+
 async function store(force = false): Promise<void> {
+  if (checking.value) {
+    return;
+  }
   copied.value = null;
   if (translating.value) {
-    await shopTexts.save({ values: textBody.value }, force);
+    if (await mayStoreTexts()) {
+      await shopTexts.save({ values: textBody.value }, force);
+    }
     return;
   }
   templateErrors.value = [];
   if (await type.save(body.value, force) || templateErrors.value.length === 0) {
     return;
   }
-  const [first] = templateErrors.value;
-  const place = first ? elementOfField(first.field) : null;
-  const detail = first && place ? `${t(`documentTypes.area.${areaOf(place.element)}.title`)}${first.line === null ? '' : `, ${t('documentTypes.error.line', { line: first.line })}`}: ${first.message}` : '';
-  if (await ask({ title: t('documentTypes.error.saveTitle'), text: `${t('documentTypes.error.saveText')} ${detail}`.trim(), confirmLabel: t('documentTypes.error.saveAnyway'), danger: true })) {
+  if (await saveAnyway(templateErrors.value[0])) {
     await type.save({ ...body.value, ignoreTemplateErrors: true }, force);
   }
 }
@@ -254,6 +291,7 @@ const ranges = computed(() => {
 });
 const nextNumber = computed(() => options.value?.numberRanges.find(({ name }) => name === edit.value.numbers)?.next ?? null);
 const shared = computed(() => sharedWith(options.value?.numberRanges ?? [], edit.value.numbers, data.value?.id ?? null));
+const foreign = computed(() => foreignRange(options.value?.numberRanges ?? [], edit.value.numbers));
 const templates = computed(() => [...new Set([stored.value.template, ...(options.value?.templates ?? []).map(({ file }) => file)])]);
 const missingIn = computed(() => options.value?.templates.find(({ file }) => file === edit.value.template)?.missingIn ?? []);
 
@@ -316,7 +354,7 @@ const { remove, busy, error: deleteError } = useDelete({
       <PageMap v-model="area" :has-other="others.length > 0" :changed="changedAreas" :invalid="invalidAreas" controls="document-area" class="mb-4" />
 
       <v-card id="document-area" tag="section" aria-labelledby="document-area-title">
-        <v-card-title id="document-area-title" tag="h2" class="text-h6">{{ t(`documentTypes.area.${area}.title`) }}</v-card-title>
+        <v-card-title id="document-area-title" tag="h2">{{ t(`documentTypes.area.${area}.title`) }}</v-card-title>
         <v-card-text>
           <p>{{ t(`documentTypes.area.${area}.text`) }}</p>
 
@@ -330,6 +368,7 @@ const { remove, busy, error: deleteError } = useDelete({
               <v-select v-model="edit.numbers" :items="ranges" :label="t('documentTypes.field.numbers')" :hint="nextNumber === null ? '' : t('documentTypes.field.numbersHint', { next: nextNumber })" persistent-hint :readonly="readonly" class="mb-2" :error-messages="errorsOf('numbers')" />
               <p v-if="data.sharesInvoiceNumber" class="text-body-2">{{ t('documentTypes.field.numbersInvoice') }}</p>
               <v-alert v-if="shared.length > 0" type="info" variant="tonal" density="compact" class="mb-2">{{ t('documentTypes.field.numbersShared', { names: shared.join(', ') }) }}</v-alert>
+              <v-alert v-if="foreign !== null" type="warning" variant="tonal" density="compact" class="mb-2" role="status">{{ t(`documentTypes.field.numbersForeign.${foreign}`) }}</v-alert>
               <p><router-link :to="{ name: 'number-ranges' }">{{ t('documentTypes.field.numbersLink') }}</router-link></p>
               <v-select v-model="edit.template" :items="templates" :label="t('documentTypes.field.template')" :hint="t('documentTypes.field.templateHint')" persistent-hint :readonly="readonly" class="mb-3" :error-messages="errorsOf('template')" />
               <v-alert v-if="missingIn.length > 0" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('documentTypes.field.templateMissing', { shops: missingIn.join(', ') }) }}</v-alert>

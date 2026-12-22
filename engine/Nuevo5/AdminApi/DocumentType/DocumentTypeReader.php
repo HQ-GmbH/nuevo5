@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\DocumentType;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -74,6 +75,18 @@ final class DocumentTypeReader
             'pageBreak' => (int) $row['pagebreak'],
             'elements' => array_values($elements),
         ];
+    }
+
+    /**
+     * Locks several types until the end of the transaction, always in the same order: two requests that copy between the
+     * same types in opposite directions would otherwise wait for each other. Call it before the first read of the
+     * transaction, so that the reads that follow see what was saved before.
+     *
+     * @param list<int> $ids
+     */
+    public function lock(array $ids): void
+    {
+        $this->connection->fetchFirstColumn('SELECT id FROM s_core_documents WHERE id IN (?) ORDER BY id FOR UPDATE', [$ids], [ArrayParameterType::INTEGER]);
     }
 
     /**

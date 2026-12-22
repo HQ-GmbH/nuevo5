@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\DocumentType\DocumentPreview;
 use Nuevo5\AdminApi\DocumentType\DocumentTemplates;
@@ -285,13 +286,13 @@ final class DocumentTypeController
         if ($errors !== [] || !\is_array($targets) || !\is_array($names)) {
             throw ProblemException::invalidFields($errors);
         }
-        // One order for all requests, so that two of them never wait for each other
         $targets = array_values(array_unique(array_map(intval(...), $targets)));
         sort($targets);
         $names = array_values(array_unique(array_map(strval(...), $names)));
 
         $this->transactional(function () use ($id, $targets, $names, $translations): void {
-            $source = $this->reader->stored($id, true);
+            $this->reader->lock([$id, ...$targets]);
+            $source = $this->reader->stored($id);
             $elements = [];
             foreach ($source['elements'] as $element) {
                 if (\in_array($element['name'], $names, true)) {
@@ -299,7 +300,6 @@ final class DocumentTypeController
                 }
             }
             foreach ($targets as $target) {
-                $this->reader->stored($target, true);
                 $this->applyElements($this->type($target), $elements);
                 $this->models->flush();
                 if ($translations) {
@@ -493,6 +493,10 @@ final class DocumentTypeController
         } catch (Throwable $exception) {
             $this->connection->rollBack();
             $this->models->clear();
+            if ($exception instanceof UniqueConstraintViolationException) {
+                // Another request took the key after the check
+                throw ProblemException::invalidFields([['field' => 'key', 'code' => 'taken']]);
+            }
             throw $exception;
         }
 

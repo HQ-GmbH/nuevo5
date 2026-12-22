@@ -258,6 +258,7 @@ class DocumentTypeApiTest extends TestCase
         static::assertStringNotContainsString('rgb(1, 2, 3)', (string) $this->requestJson(200, 'GET', $path)['html']);
 
         static::assertSame('translation.None_Value', $this->requestJson(422, 'POST', $path, ['translation' => ['None_Value' => 'x']])['errors'][0]['field']);
+        static::assertSame([['field' => 'translation.Footer_Style', 'code' => 'invalid']], $this->requestJson(422, 'POST', $path, ['translation' => ['Footer_Style' => '</style>']])['errors']);
         static::assertSame('values.elements.None', $this->requestJson(422, 'POST', $path, ['values' => ['elements' => ['None' => []]]])['errors'][0]['field']);
         $this->requestJson(422, 'GET', $path . '?shopId=987654321');
         $this->requestJson(404, 'GET', '/v1/document-types/987654321/preview');

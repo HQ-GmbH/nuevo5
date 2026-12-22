@@ -85,6 +85,14 @@ final class DocumentTypeInput
     }
 
     /**
+     * The styles are printed into <style> of the page as they are; a tag would end it.
+     */
+    public static function isStyle(string $text): bool
+    {
+        return !str_contains($text, '<');
+    }
+
+    /**
      * @param list<string> $elementNames
      *
      * @return array{0: Elements, 1: list<array{field: string, code: string}>}
@@ -111,8 +119,7 @@ final class DocumentTypeInput
                     $part !== 'value' && $part !== 'style' => 'unknown',
                     !\is_string($text) => 'type',
                     mb_strlen($text) > self::MAX_ELEMENT => 'length',
-                    // The styles are printed into <style> of the page as they are; a tag would end it
-                    $part === 'style' && str_contains($text, '<') => 'invalid',
+                    $part === 'style' && !self::isStyle($text) => 'invalid',
                     default => null,
                 };
                 if ($error !== null) {

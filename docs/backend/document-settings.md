@@ -20,7 +20,7 @@ Links stehen die Bereiche des Belegs, angeordnet wie auf dem Papier, darunter di
 - Übertragen wirkt auf die gewählten Bereiche und Belegarten, nicht auf alles, und fragt vorher nach. Elemente, die nur das Ziel hat, bleiben. Übersetzungen gehen auf Wunsch mit.
 - Eine neue Belegart übernimmt auf Wunsch Texte, Gestaltung, Ränder und Übersetzungen einer vorhandenen.
 - Nummernkreis und Vorlagendatei sind Auswahllisten. Die Seite nennt die nächste Nummer, andere Belegarten mit demselben Nummernkreis und Shops, deren Theme die Datei nicht hat.
-- Fehler in Smarty-Texten fallen beim Speichern auf, mit Bereich und Zeile. Nach einer Rückfrage lassen sie sich trotzdem speichern.
+- Fehler in Smarty-Texten fallen beim Speichern auf, mit Bereich und Zeile. Nach einer Rückfrage lassen sie sich trotzdem speichern. Bei Texten eines anderen Shops prüft die Seite das vor dem Speichern mit der Vorschau.
 
 ## Regeln in beiden Backends
 

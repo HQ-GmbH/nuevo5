@@ -27,16 +27,18 @@ const FRAME: readonly Area[] = ['general', 'page', 'other'];
 const settings = computed(() => FRAME.filter((name) => name !== 'other' || props.hasOther));
 const paper = (Object.keys(AREAS) as Area[]).filter((name) => !FRAME.includes(name));
 const mark = (name: Area) => (props.invalid.includes(name) ? mdiAlertCircle : props.changed.includes(name) ? mdiCircleMedium : undefined);
+/** The mark in words, for screen readers */
+const note = (name: Area): string => (props.invalid.includes(name) ? t('documentTypes.map.invalid') : props.changed.includes(name) ? t('documentTypes.map.changed') : '');
 </script>
 
 <template>
   <nav :aria-label="t('documentTypes.map.label')">
     <p class="text-body-2 mb-2">{{ t('documentTypes.map.hint') }}</p>
     <div class="d-flex flex-wrap ga-2 mb-2">
-      <v-btn v-for="name in settings" :key="name" size="small" :variant="area === name ? 'flat' : 'tonal'" :color="area === name ? 'primary' : undefined" :aria-pressed="area === name" :aria-controls="controls" :append-icon="mark(name)" @click="area = name">{{ t(`documentTypes.area.${name}.title`) }}</v-btn>
+      <v-btn v-for="name in settings" :key="name" size="small" :variant="area === name ? 'flat' : 'tonal'" :color="area === name ? 'primary' : undefined" :aria-pressed="area === name" :aria-controls="controls" :append-icon="mark(name)" @click="area = name">{{ t(`documentTypes.area.${name}.title`) }}<span v-if="note(name)" class="d-sr-only">, {{ note(name) }}</span></v-btn>
     </div>
     <div class="paper">
-      <v-btn v-for="name in paper" :key="name" size="small" :variant="area === name ? 'flat' : 'outlined'" :color="area === name ? 'primary' : undefined" :aria-pressed="area === name" :aria-controls="controls" :append-icon="mark(name)" :class="`paper__${name}`" @click="area = name">{{ t(`documentTypes.area.${name}.title`) }}</v-btn>
+      <v-btn v-for="name in paper" :key="name" size="small" :variant="area === name ? 'flat' : 'outlined'" :color="area === name ? 'primary' : undefined" :aria-pressed="area === name" :aria-controls="controls" :append-icon="mark(name)" :class="`paper__${name}`" @click="area = name">{{ t(`documentTypes.area.${name}.title`) }}<span v-if="note(name)" class="d-sr-only">, {{ note(name) }}</span></v-btn>
     </div>
   </nav>
 </template>

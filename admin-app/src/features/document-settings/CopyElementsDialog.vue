@@ -73,9 +73,9 @@ function submit(): void {
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="640" :persistent="busy" aria-labelledby="copy-elements">
+  <v-dialog v-model="open" max-width="640" scrollable persistent aria-labelledby="copy-elements" @keydown.esc="busy || (open = false)">
     <v-card>
-      <v-card-title id="copy-elements" tag="h2" class="text-h6 text-wrap">{{ t('documentTypes.copy.title') }}</v-card-title>
+      <v-card-title id="copy-elements" tag="h2" class="text-wrap">{{ t('documentTypes.copy.title') }}</v-card-title>
       <v-card-text>
         <p>{{ t('documentTypes.copy.text') }}</p>
         <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ error }}</v-alert>

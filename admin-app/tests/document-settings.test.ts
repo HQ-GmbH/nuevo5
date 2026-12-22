@@ -8,7 +8,7 @@ import type { TranslationData } from '../src/api/types/common';
 import type { DocumentPreview as Preview, DocumentType } from '../src/api/types/document-settings';
 import DocumentPreview from '../src/features/document-settings/DocumentPreview.vue';
 import {
-  areaOf, AREAS, areasOfErrors, elementOfField, logoHtml, logoOf, pageCount, paperDocument, previewTranslation, previewValues, sharedWith, suggestedKey,
+  areaOf, AREAS, areasOfErrors, elementOfField, foreignRange, logoHtml, logoOf, pageCount, paperDocument, previewTranslation, previewValues, sharedWith, suggestedKey,
   translationBody, translationState, typeBody, typeState, wholeNumber,
 } from '../src/features/document-settings/documentTypes';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
@@ -93,6 +93,9 @@ describe('new document type', () => {
     const ranges = [{ name: 'doc_0', description: '', next: 1, kind: 'documents', usedBy: [{ id: 1, name: 'Rechnung' }, { id: 4, name: 'Storno' }] }];
     expect(sharedWith(ranges, 'doc_0', 1)).toEqual(['Storno']);
     expect(sharedWith(ranges, 'doc_9', null)).toEqual([]);
+    expect(foreignRange(ranges, 'doc_0')).toBeNull();
+    expect(foreignRange([{ name: 'invoice', description: 'Bestellungen', next: 1, kind: 'orders', usedBy: [] }], 'invoice')).toBe('orders');
+    expect(foreignRange(ranges, null)).toBeNull();
   });
 });
 

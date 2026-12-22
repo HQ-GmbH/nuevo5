@@ -152,6 +152,7 @@ final class DocumentTypePreviewController
                 !isset($known[$field]) => 'unknown',
                 $text !== null && !\is_string($text) => 'type',
                 mb_strlen((string) $text) > DocumentTypeInput::MAX_ELEMENT => 'length',
+                str_ends_with((string) $field, '_Style') && !DocumentTypeInput::isStyle((string) $text) => 'invalid',
                 default => null,
             };
             if ($error !== null) {
