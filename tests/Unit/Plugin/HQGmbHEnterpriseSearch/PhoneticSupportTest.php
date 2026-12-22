@@ -70,6 +70,15 @@ class PhoneticSupportTest extends TestCase
         static::assertSame(10, $settings['index']['max_ngram_diff']);
     }
 
+    public function testServerWithoutAnswerIsAskedOnce(): void
+    {
+        $server = $this->createMock(SearchServer::class);
+        $server->expects(static::once())->method('hasPlugin')->willThrowException(new RuntimeException('No alive nodes'));
+        $support = new PhoneticSupport($server, new NullLogger());
+        static::assertTrue($support->isAvailable());
+        static::assertTrue($support->isAvailable());
+    }
+
     /**
      * @return iterable<string, array{0: Closure(): bool, 1: bool}>
      */

@@ -54,7 +54,8 @@ class PhoneticSupport
         } catch (Throwable $exception) {
             $this->pluginLogger->warning('HQ Enterprise Search: plugins of the search server unknown', ['exception' => $exception]);
 
-            return true;
+            // Kept: a mapping asks once per text field
+            return $this->available = true;
         }
     }
 }
