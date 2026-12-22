@@ -136,7 +136,7 @@ async function save(): Promise<void> {
           <div role="status" class="mt-3">
             <template v-if="check && result">
               <p class="mb-1"><strong>{{ t('numberRanges.nextWillBe', { next: check.nextLabel }) }}</strong></p>
-              <v-alert v-if="result === 'refused' || result === 'confirm'" :type="result === 'refused' ? 'error' : 'warning'" variant="tonal" density="compact">{{ t(`numberRanges.result.${result}`, { highest: check.highest }, check.issuedAbove) }}</v-alert>
+              <v-alert v-if="result === 'refused' || result === 'confirm' || result === 'unverified'" :type="result === 'refused' ? 'error' : 'warning'" variant="tonal" density="compact">{{ t(`numberRanges.result.${result}`, { highest: check.highest }, check.issuedAbove) }}</v-alert>
               <p v-else class="mb-0">{{ t(`numberRanges.result.${result}`) }}</p>
               <p v-if="gap" class="mt-2 mb-0">{{ t('numberRanges.gap') }}</p>
             </template>

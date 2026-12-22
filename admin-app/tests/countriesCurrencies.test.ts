@@ -53,19 +53,22 @@ describe('names', () => {
 });
 
 describe('number ranges', () => {
-  const check = (values: Partial<NumberCheck>): NumberCheck => ({ number: 100, next: 101, nextLabel: '101', highest: 100, issuedAbove: 0, nextTaken: false, decision: 'allowed', ...values });
+  const check = (values: Partial<NumberCheck>): NumberCheck => ({ number: 100, next: 101, nextLabel: '101', highest: 100, issuedAbove: 0, nextTaken: false, complete: true, decision: 'allowed', ...values });
 
   it('explains what a value means', () => {
     expect(checkText(check({}), 100)).toBe('unchanged');
     expect(checkText(check({ number: 200 }), 100)).toBe('fine');
     expect(checkText(check({ number: 50, decision: 'refused' }), 100)).toBe('refused');
-    expect(checkText(check({ number: 50, decision: 'confirm' }), 100)).toBe('confirm');
+    expect(checkText(check({ number: 50, decision: 'confirm', issuedAbove: 2 }), 100)).toBe('confirm');
+    expect(checkText(check({ number: 50, decision: 'confirm', complete: false }), 100)).toBe('unverified');
     expect(checkText(check({ nextTaken: true }), 100)).toBe('taken');
   });
 
   it('names the documents a range is for', () => {
     const t = (key: string, values: Record<string, string>): string => `${key} ${values.types}`;
     expect(rangePurpose({ kind: 'documents', documentTypes: [{ name: 'Rechnung' }, { name: 'Korrektur' }] }, t)).toBe('numberRanges.kind.documents Rechnung, Korrektur');
+    expect(rangePurpose({ kind: 'orders', documentTypes: [{ name: 'Rechnung' }] }, t)).toBe('numberRanges.kind.orders Rechnung, numberRanges.kind.documents Rechnung');
+    expect(rangePurpose({ kind: 'orders', documentTypes: [] }, t)).toBe('numberRanges.kind.orders ');
   });
 });
 
@@ -115,7 +118,7 @@ describe('consequences', () => {
 
 describe('texts', () => {
   it('exist for every consequence, problem and error of the API', () => {
-    const types = ['risk_rules', 'risk_rules_check', 'payment_surcharges', 'seller_country', 'leaves_eu', 'joins_eu', 'oss_rules', 'orders', 'tax_rules', 'zone_tax_rules', 'zone_risk_rules', 'zone_inactive'];
+    const types = ['risk_rules', 'risk_rules_check', 'payment_surcharges', 'seller_country', 'leaves_eu', 'joins_eu', 'oss_rules', 'product_exports', 'orders', 'tax_rules', 'zone_tax_rules', 'zone_risk_rules', 'zone_inactive'];
     expect(Object.keys(messages.de.baseData.consequences.type)).toEqual(types);
     for (const code of Object.keys(messages.de.baseData.problem)) {
       expect(moduleProblemKey({ code })).toBe(`baseData.problem.${code}`);

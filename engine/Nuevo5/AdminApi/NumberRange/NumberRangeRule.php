@@ -20,9 +20,10 @@ namespace Nuevo5\AdminApi\NumberRange;
 /**
  * May a number range get a new value? The stored value is the last number given, the shop gives the next one.
  *
- * Raising a range is always possible. Lowering it is refused if numbers of invoices and other accounting documents
- * above the new value exist (the shop would give them a second time), and needs a confirmation for orders, customers and
- * delivery notes.
+ * If numbers above the new value exist, the shop would give them a second time. Lowering is then refused for invoices and
+ * other accounting documents. Everything else needs a confirmation: orders, customers, delivery notes, and raising to a
+ * value that is still too low. Lowering also needs one if the shop does not know all numbers given (ranges of plugins,
+ * numbers with letters).
  */
 final class NumberRangeRule
 {
@@ -36,15 +37,19 @@ final class NumberRangeRule
      * @param int  $issuedAbove number of issued numbers above the new value
      * @param bool $accounting  the range numbers accounting documents
      * @param bool $skipsTaken  the shop leaves out numbers already in use (articles)
+     * @param bool $complete    all numbers given are known
      *
      * @return self::ALLOWED|self::CONFIRM|self::REFUSED
      */
-    public static function decide(int $current, int $new, int $issuedAbove, bool $accounting, bool $skipsTaken): string
+    public static function decide(int $current, int $new, int $issuedAbove, bool $accounting, bool $skipsTaken, bool $complete): string
     {
-        if ($new >= $current || $issuedAbove === 0 || $skipsTaken) {
+        if ($new === $current || $skipsTaken) {
             return self::ALLOWED;
         }
+        if ($issuedAbove === 0) {
+            return $new < $current && !$complete ? self::CONFIRM : self::ALLOWED;
+        }
 
-        return $accounting ? self::REFUSED : self::CONFIRM;
+        return $accounting && $new < $current ? self::REFUSED : self::CONFIRM;
     }
 }

@@ -28,6 +28,7 @@ Länder, Zonen und Währungen werden an manchen Stellen über ihren Code oder Na
 | `seller_country` | das Land ist das Land des Verkäufers in den Einstellungen der E-Rechnung |
 | `leaves_eu`, `joins_eu` | der Code gehört nicht mehr bzw. neu zur EU (E-Rechnung, OSS) |
 | `oss_rules` | OSS-Regeln des Landes behalten ihren Satz |
+| `product_exports` | aktive Produktexporte berechnen in ihrer Vorlage Versandkosten für den alten Code (`shippingcost`) |
 | `orders` | Bestellungen mit diesem Land; neue Belege nennen den neuen Code |
 | `tax_rules` | Steuerregeln des Landes ziehen in die neue Zone um |
 | `zone_tax_rules` | Steuerregeln für die ganze alte oder neue Zone |
@@ -172,7 +173,7 @@ Recht `config` / `delete`. Gesperrt, solange Artikel sie verwenden.
 
 ## `GET /v1/number-ranges` – Nummernkreise
 
-Recht `config` / `read`. Liste mit `id`, `name`, `description`, `number` (zuletzt vergebene Nummer), `next`, `kind` (`customers`, `orders`, `articles`, `documents`, `unused`, `unknown`), `documentTypes` und `accounting` (Belege, die aufbewahrt werden müssen).
+Recht `config` / `read`. Liste mit `id`, `name`, `description`, `number` (zuletzt vergebene Nummer), `next`, `kind` (`customers`, `orders`, `articles`, `documents`, `unused`, `unknown`), `documentTypes` und `accounting` (Belege, die aufbewahrt werden müssen). Nutzt eine Belegart die Nummern der Bestellungen, steht sie dort unter `documentTypes`.
 
 ## `GET /v1/number-ranges/schema` – Spalten der Liste
 
@@ -196,11 +197,11 @@ Recht `config` / `delete`. Kritische Aktion wie beim Anlegen. `409` mit `code: r
 
 ## `GET /v1/number-ranges/missing` – Fehlende Nummernkreise
 
-Recht `config` / `read`. Nummernkreise, die eine Belegart braucht und die es nicht gibt; bis dahin lässt sich ein solcher Beleg nicht erstellen.
+Recht `config` / `read`. Nummernkreise, die eine Belegart braucht und die es nicht gibt; bis dahin lässt sich ein solcher Beleg nicht erstellen. Ohne `doc_3` bekommt die Stornorechnung die Nummer der Rechnung.
 
 ## `GET /v1/number-ranges/{id}/check` – Vorschau für einen Wert
 
-Recht `config` / `read`. Parameter `number` (ohne Angabe der gespeicherte Wert). Antwort: `next`, `nextLabel` (mit Präfix bei Artikeln), `highest`, `issuedAbove`, `nextTaken` und `decision` (`allowed`, `confirm`, `refused`). Es wird nichts gespeichert oder reserviert.
+Recht `config` / `read`. Parameter `number` (ohne Angabe der gespeicherte Wert). Antwort: `next`, `nextLabel` (mit Präfix bei Artikeln), `highest`, `issuedAbove`, `nextTaken`, `complete` (`false`: nicht alle vergebenen Nummern sind bekannt, bei Nummernkreisen von Plugins und Nummern mit Buchstaben) und `decision` (`allowed`, `confirm`, `refused`). Es wird nichts gespeichert oder reserviert.
 
 ## `PUT /v1/number-ranges/{id}/number` – Nummer setzen
 
@@ -210,6 +211,6 @@ Recht `config` / `update`. Kritische Aktion mit Passwort, wird protokolliert. `n
 |---|---|
 | `number_changed` | der Shop hat inzwischen eine Nummer vergeben; `number` nennt den neuen Stand. Lässt sich nicht übergehen |
 | `numbers_issued` | es gibt Rechnungen, Gutschriften oder andere aufzubewahrende Belege mit höheren Nummern; der Wert ist nicht möglich |
-| `confirm_lower` | es gibt Bestellungen, Kunden oder Lieferscheine mit höheren Nummern; `"confirmed": true` speichert trotzdem |
+| `confirm_lower` | es gibt höhere Nummern (Bestellungen, Kunden, Lieferscheine; beim Erhöhen auch Belege), oder beim Senken sind nicht alle vergebenen Nummern bekannt; `"confirmed": true` speichert trotzdem |
 
 Die beiden letzten enthalten `check` wie die Vorschau.

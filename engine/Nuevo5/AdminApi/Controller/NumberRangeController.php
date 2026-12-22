@@ -159,7 +159,7 @@ final class NumberRangeController
                 $fields->assertValid();
             }
             $check = $this->ranges->check($input['name'], \PHP_INT_MAX, $input['number']);
-            if ($check['decision'] !== NumberRangeRule::ALLOWED) {
+            if ($check['decision'] !== NumberRangeRule::ALLOWED && $check['issuedAbove'] > 0) {
                 // A missing range of documents that exist already
                 $fields->error('number', 'issued');
                 $fields->assertValid();
@@ -203,8 +203,8 @@ final class NumberRangeController
     /**
      * Sets the last number given. Critical action. "expected" is the value the user has seen: if the shop has given a
      * number since, the answer is 409 (code "number_changed"), and nothing can skip that. A value below numbers already
-     * given answers 409: code "numbers_issued" for accounting documents, where it is never possible, and
-     * "confirm_lower" for orders, customers and delivery notes until "confirmed" is true.
+     * given answers 409: code "numbers_issued" if that lowers the range of accounting documents, which is never possible,
+     * otherwise "confirm_lower" until "confirmed" is true. The latter also if it is not known which numbers were given.
      *
      * @return array<string, mixed>
      */
@@ -233,7 +233,7 @@ final class NumberRangeController
                 throw new ProblemException(409, 'Conflict', 'Accounting documents with higher numbers exist, their numbers would be given a second time.', extensions: ['code' => 'numbers_issued', 'check' => ['current' => $current] + $check]);
             }
             if ($check['decision'] === NumberRangeRule::CONFIRM && !$confirmed) {
-                throw new ProblemException(409, 'Conflict', 'Higher numbers exist and would be given a second time. Send "confirmed": true to save it.', extensions: ['code' => 'confirm_lower', 'check' => ['current' => $current] + $check]);
+                throw new ProblemException(409, 'Conflict', 'Higher numbers exist or may exist and would be given a second time. Send "confirmed": true to save it.', extensions: ['code' => 'confirm_lower', 'check' => ['current' => $current] + $check]);
             }
             $this->range($id)->setNumber($number);
             $this->models->flush();

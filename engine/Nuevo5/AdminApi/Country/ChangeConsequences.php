@@ -81,6 +81,7 @@ final class ChangeConsequences
             self::entry('leaves_eu', 'check', $wasEu && !$isEu ? [$old] : []),
             self::entry('joins_eu', 'check', !$wasEu && $isEu ? [$new] : []),
             self::entry('oss_rules', 'check', [], $this->count('SELECT COUNT(*) FROM ' . OssTaxRules::TABLE . ' WHERE country_id = ?', $id)),
+            self::entry('product_exports', 'check', $this->references->productExports($old)),
             self::entry('orders', 'info', [], $this->count('SELECT COUNT(DISTINCT u.orderID) FROM (SELECT orderID, countryID FROM s_order_billingaddress UNION ALL SELECT orderID, countryID FROM s_order_shippingaddress) u WHERE u.countryID = ?', $id)),
         ]);
     }

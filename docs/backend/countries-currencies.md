@@ -15,6 +15,7 @@ Vieles hängt an der ID und übersteht eine Umbenennung. Nicht so diese Stellen:
 | Risikoregeln für Währungen | Code | Code wird ersetzt |
 | Länderaufschlag der Zahlungsarten (`DE:3;AT:5`) | ISO-Code | Code wird ersetzt |
 | OSS-Vorbelegung (`s_nuevo5_datev_oss_rules`) | ID und ISO-Code | Code wird ersetzt, der Steuersatz bleibt und ist zu prüfen |
+| Vorlagen aktiver Produktexporte (`shippingcost:"prepayment":"de"`) | ISO-Code | nur Hinweis; ohne Anpassung fehlen dort die Versandkosten |
 | Land des Verkäufers (E-Rechnung, OSS) | ISO-Code in den Einstellungen | nur Hinweis |
 | EU-Zugehörigkeit (`OrderInvoiceMapper::EU_COUNTRIES`) | ISO-Code | nur Hinweis |
 | Steuerregeln eines Landes | ID des Landes **und** ID der Zone | wechselt das Land die Zone, zieht die Regel mit um; mit der alten Zone würde sie nie gelten |
@@ -27,6 +28,7 @@ Vieles hängt an der ID und übersteht eine Umbenennung. Nicht so diese Stellen:
 - **Bundesland als Pflichtangabe** geht nur, wenn es angezeigt wird und mindestens ein aktives vorhanden ist. Das letzte aktive lässt sich dann nicht löschen oder abschalten. Sonst könnte niemand mehr eine Adresse in dem Land anlegen.
 - **Letztes aktives Land** bleibt aktiv.
 - **Versandarten** gelten nur für die dort gewählten Länder. Die Seite weist darauf hin, wenn keine aktive Versandart in ein Land liefert.
+- **Zahlungsarten** ohne Länderauswahl gelten überall. Ein Land, das bei einer Zahlungsart als einziges gewählt ist, lässt sich deshalb nicht löschen; sonst gäbe es sie danach in allen Ländern.
 - `taxfree_ustid_checked` hat im klassischen Formular kein Feld und hier auch nicht; der gespeicherte Wert bleibt.
 
 ## Zonen
@@ -52,8 +54,9 @@ Vieles hängt an der ID und übersteht eine Umbenennung. Nicht so diese Stellen:
 
 - Gespeichert ist die **zuletzt vergebene** Nummer. Die Seite zeigt deshalb immer auch die nächste.
 - `NumberRanges` ordnet Belegarten ihren Nummernkreisen zu, mit `OrderDocuments::numberRange()` wie die Dokumenten-Komponente. Die Stornorechnung hat die Nummer der Rechnung und nur mit eingeschalteter E-Rechnung einen eigenen Nummernkreis (`doc_3`).
-- **Regel** (`NumberRangeRule`): Erhöhen geht immer. Senken unter vergebene Nummern ist bei aufzubewahrenden Belegen (alles außer Lieferschein, `OrderDocuments::isAccounting()`) nicht möglich, bei Bestellungen, Kunden und Lieferscheinen nach Rückfrage. Bei Artikeln überspringt der Shop belegte Nummern.
-- Gezählt werden Nummern aus Ziffern: Kundennummern auch aus Rechnungsadressen gelöschter Kunden, Artikelnummern mit dem Präfix der Grundeinstellungen. Nummern, die ein Plugin mit Buchstaben ergänzt, zählen nicht.
+- **Regel** (`NumberRangeRule`): Senken unter vergebene Nummern ist bei aufzubewahrenden Belegen (alles außer Lieferschein, `OrderDocuments::isAccounting()`) nicht möglich, bei Bestellungen, Kunden und Lieferscheinen nach Rückfrage. Erhöhen auf einen Wert, der noch unter einer vergebenen Nummer liegt, verlangt ebenfalls eine Bestätigung. Bei Artikeln überspringt der Shop belegte Nummern.
+- Nutzt eine Belegart den Nummernkreis der Bestellungen, zählen Bestellungen und Belege, und es gilt die strengere Regel.
+- Gezählt werden Nummern aus Ziffern: Kundennummern auch aus Rechnungsadressen gelöschter Kunden, Artikelnummern mit dem Präfix der Grundeinstellungen. Gibt es andere, z. B. mit Buchstaben von einem Plugin, oder gehört der Nummernkreis einem Plugin, sind nicht alle Nummern bekannt (`complete: false`); Senken verlangt dann immer eine Bestätigung.
 - **Gleichzeitige Vergabe:** Der Endpunkt sperrt dieselbe Zeile wie `NumberRangeIncrementer` und schreibt nur, wenn der Wert noch der gelesene ist. Eine Nummer, die der Shop schon vergeben, aber noch nicht mit Beleg oder Bestellung gespeichert hat, zählt die Prüfung nicht. Nummernkreise deshalb nicht senken, während Belege erstellt werden.
 - **Protokoll:** Anlegen, Ändern und Löschen stehen in `s_core_log` (Schlüssel `Number range`) und im Core-Log, mit altem und neuem Wert und Benutzer.
 - Nummernkreise des Kerns und solche, die eine Belegart braucht, lassen sich nicht löschen. Fehlt einer, bietet die Seite an, ihn anzulegen.

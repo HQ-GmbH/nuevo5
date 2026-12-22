@@ -142,12 +142,13 @@ class CountryApiTest extends TestCase
             'INSERT INTO ' . OssTaxRules::TABLE . " (rule_id, country, country_id, group_id, customer_group_id, kind, created_at) VALUES (?, 'QX', ?, 1, 1, 'standard', NOW())",
             [$rule, $country['id']]
         );
+        $this->connection()->executeStatement('UPDATE s_export SET active = 1, body = ? ORDER BY id LIMIT 1', ['{$sArticle|@shippingcost:"prepayment":"qx"}']);
         $path = '/v1/countries/' . $country['id'];
         $body = ['iso' => 'QY', 'changed' => $country['changed']];
         $answer = $this->requestJson(409, 'PUT', $path, $body);
         static::assertSame('confirm_changes', $answer['code']);
         static::assertSame(
-            ['risk_rules' => 'adjusted', 'risk_rules_check' => 'check', 'payment_surcharges' => 'adjusted', 'oss_rules' => 'check'],
+            ['risk_rules' => 'adjusted', 'risk_rules_check' => 'check', 'payment_surcharges' => 'adjusted', 'oss_rules' => 'check', 'product_exports' => 'check'],
             array_column($answer['consequences'], 'effect', 'type')
         );
         static::assertSame('QX', $this->requestJson(200, 'GET', $path)['iso']);
@@ -228,6 +229,14 @@ class CountryApiTest extends TestCase
         static::assertSame(['customer-stream' => 1], array_column($this->requestJson(409, 'DELETE', '/v1/countries/' . $id . '?force=1')['usages'], 'count', 'type'));
         $this->connection()->delete('s_customer_streams', ['id' => $stream]);
 
+        // Without its only country, the payment method would be offered in all of them
+        $this->connection()->delete('s_core_paymentmeans_countries', ['paymentID' => $payment]);
+        $this->connection()->insert('s_core_paymentmeans_countries', ['paymentID' => $payment, 'countryID' => (int) $id]);
+        $answer = $this->requestJson(409, 'DELETE', '/v1/countries/' . $id . '?force=1');
+        static::assertSame([false, 'reassign', ['payment-method' => 'blocks']], [$answer['forceable'], $answer['suggestion'], array_column($answer['usages'], 'effect', 'type')]);
+        static::assertSame(1, $this->countRows('s_core_paymentmeans_countries', 'paymentID', $payment));
+        $this->connection()->insert('s_core_paymentmeans_countries', ['paymentID' => $payment, 'countryID' => 2]);
+
         $this->requestJson(201, 'POST', '/v1/countries/' . $id . '/states', ['name' => 'North', 'shortCode' => 'NO']);
         $this->connection()->insert('s_premium_dispatch_countries', ['dispatchID' => 1, 'countryID' => (int) $id]);
         $this->connection()->update('s_core_paymentmeans', ['surchargestring' => 'QX:5;DE:1'], ['id' => $payment]);
@@ -239,6 +248,7 @@ class CountryApiTest extends TestCase
         foreach (['s_core_countries_states', 's_premium_dispatch_countries', 's_core_tax_rules'] as $table) {
             static::assertSame(0, $this->countRows($table, 'countryID', $id), $table);
         }
+        static::assertSame(['2'], array_map(strval(...), $this->connection()->fetchFirstColumn('SELECT countryID FROM s_core_paymentmeans_countries WHERE paymentID = ?', [$payment])));
         static::assertSame('DE:1', $this->connection()->fetchOne('SELECT surchargestring FROM s_core_paymentmeans WHERE id = ?', [$payment]));
     }
 

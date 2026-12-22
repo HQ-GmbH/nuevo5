@@ -69,4 +69,15 @@ class CodeReferenceTest extends TestCase
         static::assertSame('DE:3', CodeReference::moveSurcharge('DE:3', 'AT', 'ZZ'));
         static::assertFalse(CodeReference::hasSurcharge('AUT:3', 'AT'));
     }
+
+    public function testShippingCostsInProductExports(): void
+    {
+        foreach (['{$sArticle|@shippingcost:"prepayment":"at"}', '{$sArticle|@shippingcost:"cash":"AT":"Post"|escape:"number"}', "{\$a|shippingcost:'cash':'at'}", '{$a|shippingcost:$payment:at}'] as $template) {
+            static::assertTrue(CodeReference::inExport($template, 'AT'), $template);
+        }
+        foreach (['{$sArticle|@shippingcost:"prepayment":"de"}', '{$sArticle|@shippingcost:"at":"de"}', '{$sArticle|@shippingcost:"cash":"aut"}', 'AT:Standard', ''] as $template) {
+            static::assertFalse(CodeReference::inExport($template, 'AT'), $template);
+        }
+        static::assertFalse(CodeReference::inExport('shippingcost:"cash":""', ''));
+    }
 }

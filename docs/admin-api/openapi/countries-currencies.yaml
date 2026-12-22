@@ -1069,10 +1069,10 @@ components:
       type: object
       required: [type, effect, count, examples]
       properties:
-        type: {type: string, enum: [risk_rules, risk_rules_check, payment_surcharges, seller_country, leaves_eu, joins_eu, oss_rules, orders, tax_rules, zone_tax_rules, zone_risk_rules, zone_inactive]}
+        type: {type: string, enum: [risk_rules, risk_rules_check, payment_surcharges, seller_country, leaves_eu, joins_eu, oss_rules, product_exports, orders, tax_rules, zone_tax_rules, zone_risk_rules, zone_inactive]}
         effect: {type: string, enum: [adjusted, check, info], description: 'adjusted: carried along; check: needs a look of the user; info: stays as it is'}
         count: {type: integer}
-        examples: {type: array, items: {type: string}, description: 'names of payment methods or codes'}
+        examples: {type: array, items: {type: string}, description: 'names of payment methods or product exports, or codes'}
     ChangeProblem:
       allOf:
         - {$ref: '#/components/schemas/Problem'}
@@ -1352,7 +1352,7 @@ components:
         accounting: {type: boolean, description: 'numbers accounting documents'}
     NumberRangeCheck:
       type: object
-      required: [current, number, next, nextLabel, highest, issuedAbove, nextTaken, decision]
+      required: [current, number, next, nextLabel, highest, issuedAbove, nextTaken, complete, decision]
       properties:
         current: {type: integer, description: 'stored value'}
         number: {type: integer, description: 'value checked'}
@@ -1361,6 +1361,7 @@ components:
         highest: {type: [integer, 'null'], description: 'highest number given so far'}
         issuedAbove: {type: integer, description: 'numbers already given above the value'}
         nextTaken: {type: boolean}
+        complete: {type: boolean, description: 'false: not all numbers given are known (range of a plugin, numbers with letters)'}
         decision: {type: string, enum: [allowed, confirm, refused]}
     MissingNumberRange:
       type: object

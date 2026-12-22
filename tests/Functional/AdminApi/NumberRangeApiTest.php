@@ -82,6 +82,55 @@ class NumberRangeApiTest extends TestCase
         static::assertSame(900000, $this->requestJson(200, 'PUT', $path . '/number', ['number' => 900000, 'expected' => 900010])['number']);
     }
 
+    public function testRaisingToANumberThatIsStillTooLowNeedsAConfirmation(): void
+    {
+        $this->signIn();
+        $this->confirmPassword();
+        $range = $this->range('doc_0');
+        $path = '/v1/number-ranges/' . $range['id'] . '/number';
+        $this->connection()->update('s_order_number', ['number' => 900000], ['id' => $range['id']]);
+        $this->document($this->order(), 1, '900010');
+        $body = ['number' => 900009, 'expected' => 900000];
+        $answer = $this->requestJson(409, 'PUT', $path, $body);
+        static::assertSame(['confirm_lower', true], [$answer['code'], $answer['check']['nextTaken']]);
+        static::assertSame(900009, $this->requestJson(200, 'PUT', $path, $body + ['confirmed' => true])['number']);
+        $this->requestJson(200, 'PUT', $path, ['number' => 900010, 'expected' => 900009]);
+    }
+
+    public function testLoweringNeedsAConfirmationIfNotAllNumbersAreKnown(): void
+    {
+        $this->signIn();
+        $this->confirmPassword();
+        // A plugin has added letters to the number of an invoice
+        $invoices = $this->range('doc_0');
+        $this->connection()->update('s_order_number', ['number' => 900000], ['id' => $invoices['id']]);
+        $this->document($this->order(), 1, 'RE-900000');
+        $own = $this->requestJson(201, 'POST', '/v1/number-ranges', ['name' => 'n5_plugin', 'description' => 'n5', 'number' => 900000]);
+        foreach ([$invoices['id'], $own['id']] as $id) {
+            $path = '/v1/number-ranges/' . $id;
+            static::assertFalse($this->requestJson(200, 'GET', $path)['check']['complete']);
+            $body = ['number' => 899999, 'expected' => 900000];
+            static::assertSame('confirm_lower', $this->requestJson(409, 'PUT', $path . '/number', $body)['code']);
+            static::assertSame(899999, $this->requestJson(200, 'PUT', $path . '/number', $body + ['confirmed' => true])['number']);
+        }
+    }
+
+    public function testInvoicesWithTheNumbersOfOrdersCountBoth(): void
+    {
+        $this->signIn();
+        $this->confirmPassword();
+        $this->connection()->update('s_core_documents', ['numbers' => 'invoice'], ['id' => 1]);
+        $range = $this->range('invoice');
+        $path = '/v1/number-ranges/' . $range['id'];
+        $this->connection()->update('s_order_number', ['number' => 900000], ['id' => $range['id']]);
+        $this->connection()->executeStatement('UPDATE s_order SET ordernumber = ? WHERE id = ?', ['900000', $this->order()]);
+        $detail = $this->requestJson(200, 'GET', $path);
+        static::assertSame(['orders', true, [1], 900000], [$detail['kind'], $detail['accounting'], array_column($detail['documentTypes'], 'id'), $detail['check']['highest']]);
+        static::assertSame('numbers_issued', $this->requestJson(409, 'PUT', $path . '/number', ['number' => 899999, 'expected' => 900000, 'confirmed' => true])['code']);
+        $this->document($this->order(), 1, '900005');
+        static::assertSame(900005, $this->requestJson(200, 'GET', $path)['check']['highest']);
+    }
+
     public function testCancellationWithTheNumberOfTheInvoiceDoesNotCount(): void
     {
         $order = (int) $this->connection()->fetchOne('SELECT id FROM s_order WHERE status <> -1 LIMIT 1');
@@ -173,6 +222,11 @@ class NumberRangeApiTest extends TestCase
         static::assertIsArray($row, $name);
 
         return ['id' => (int) $row['id'], 'number' => (int) $row['number']];
+    }
+
+    private function order(): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT id FROM s_order WHERE status <> -1 LIMIT 1');
     }
 
     private function document(int $orderId, int $type, string $number): void

@@ -120,7 +120,7 @@ async function reloadStates(): Promise<void> {
         <template v-if="record">
           <v-alert v-if="edit.active && edit.allowShipping && record.usage.shippingMethods === 0" type="warning" variant="tonal" density="compact" class="mt-3">{{ t('countries.noShippingMethod') }}</v-alert>
           <p v-else class="mt-3 mb-0">{{ t('countries.shippingMethods', record.usage.shippingMethods) }}</p>
-          <p v-if="record.usage.paymentMethods > 0" class="mt-1 mb-0">{{ t('countries.paymentMethods', record.usage.paymentMethods) }}</p>
+          <p class="mt-1 mb-0">{{ t('countries.paymentMethods', record.usage.paymentMethods) }}</p>
         </template>
         <p v-else class="mt-3 mb-0">{{ t('countries.noShippingMethod') }}</p>
       </v-card-text>

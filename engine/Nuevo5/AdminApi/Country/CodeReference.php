@@ -72,6 +72,15 @@ final class CodeReference
         return implode(';', $entries);
     }
 
+    /**
+     * True if the template of a product export calculates shipping costs for the country: modifier "shippingcost" with the
+     * payment method and the code, in any case (the database compares it).
+     */
+    public static function inExport(string $template, string $code): bool
+    {
+        return $code !== '' && preg_match('/shippingcost\s*:\s*(?:"[^"]*"|\'[^\']*\'|[^:}|]+)\s*:\s*(["\']?)' . preg_quote($code, '/') . '\1\s*[:|}]/i', $template) === 1;
+    }
+
     private static function surchargeCode(string $entry): string
     {
         return explode(':', $entry, 2)[0];

@@ -92,6 +92,23 @@ final class ReferenceReader
     }
 
     /**
+     * Active product exports that calculate shipping costs for the country, e.g. {$sArticle|@shippingcost:"prepayment":"de"}.
+     *
+     * @return list<string> names
+     */
+    public function productExports(string $iso): array
+    {
+        $names = [];
+        foreach ($iso !== '' ? $this->connection->fetchAllAssociative("SELECT name, CONCAT_WS(' ', header, body, footer) AS template FROM s_export WHERE active = 1 ORDER BY name, id") : [] as $row) {
+            if (CodeReference::inExport((string) $row['template'], $iso)) {
+                $names[] = (string) $row['name'];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * @param list<string>           $types
      * @param callable(string): bool $matches
      *

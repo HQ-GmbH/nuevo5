@@ -23,6 +23,8 @@ export interface NumberCheck {
   highest: number | null;
   issuedAbove: number;
   nextTaken: boolean;
+  /** All numbers given are known; not for plugins and numbers with letters */
+  complete: boolean;
   decision: 'allowed' | 'confirm' | 'refused';
 }
 

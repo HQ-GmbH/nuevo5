@@ -27,7 +27,7 @@ use Shopware_Components_Config;
  *
  * @phpstan-type DocumentType array{id: int, name: string, key: string}
  * @phpstan-type Purpose array{kind: 'customers'|'orders'|'articles'|'documents'|'unused'|'unknown', documentTypes: list<DocumentType>, accounting: bool}
- * @phpstan-type Check array{number: int, next: int, nextLabel: string, highest: int|null, issuedAbove: int, nextTaken: bool, decision: 'allowed'|'confirm'|'refused'}
+ * @phpstan-type Check array{number: int, next: int, nextLabel: string, highest: int|null, issuedAbove: int, nextTaken: bool, complete: bool, decision: 'allowed'|'confirm'|'refused'}
  */
 final class NumberRanges
 {
@@ -58,16 +58,19 @@ final class NumberRanges
     }
 
     /**
+     * A range of the shop itself can number documents as well, e.g. invoices with the numbers of orders; "documentTypes"
+     * then names them.
+     *
      * @return Purpose
      */
     public function purpose(string $name): array
     {
         $types = $this->documentTypes()[$name] ?? [];
         $kind = match (true) {
-            $types !== [] => 'documents',
             $name === 'user' => 'customers',
             $name === 'invoice' => 'orders',
             $name === 'articleordernumber' => 'articles',
+            $types !== [] => 'documents',
             \in_array($name, self::UNUSED, true) => 'unused',
             default => 'unknown',
         };
@@ -108,17 +111,20 @@ final class NumberRanges
         $highest = null;
         $above = 0;
         $nextTaken = false;
+        // Nobody knows which numbers a plugin has given
+        $complete = $purpose['kind'] !== 'unknown';
         $issued = $this->issued($purpose);
         if ($issued !== null) {
             [$sql, $parameters] = $issued;
             $row = $this->connection->fetchAssociative(
-                'SELECT MAX(n.number) AS highest, COUNT(DISTINCT IF(n.number > :above, n.number, NULL)) AS above, MAX(n.number = :next) AS next_taken FROM (' . $sql . ') n',
+                'SELECT MAX(n.number) AS highest, COUNT(DISTINCT IF(n.number > :above, n.number, NULL)) AS above, MAX(n.number = :next) AS next_taken, MAX(n.number IS NULL) AS other FROM (' . $sql . ') n',
                 $parameters + ['above' => $number, 'next' => $number + 1]
             );
-            if ($row !== false && $row['highest'] !== null) {
-                $highest = (int) $row['highest'];
+            if ($row !== false) {
+                $highest = $row['highest'] !== null ? (int) $row['highest'] : null;
                 $above = (int) $row['above'];
                 $nextTaken = (int) $row['next_taken'] === 1;
+                $complete = (int) $row['other'] === 0;
             }
         }
 
@@ -129,7 +135,8 @@ final class NumberRanges
             'highest' => $highest,
             'issuedAbove' => $above,
             'nextTaken' => $nextTaken,
-            'decision' => NumberRangeRule::decide($current, $number, $above, $purpose['accounting'], $purpose['kind'] === 'articles'),
+            'complete' => $complete,
+            'decision' => NumberRangeRule::decide($current, $number, $above, $purpose['accounting'], $purpose['kind'] === 'articles', $complete),
         ];
     }
 
@@ -154,7 +161,8 @@ final class NumberRanges
     }
 
     /**
-     * Query of the numbers given so far. Only numbers of digits count; a plugin may add letters.
+     * Query of the numbers given so far. Numbers of digits count; for others, to which e.g. a plugin has added letters,
+     * the number is NULL. Articles have many numbers of their own, there the others are left out.
      *
      * @param Purpose $purpose
      *
@@ -162,19 +170,22 @@ final class NumberRanges
      */
     private function issued(array $purpose): ?array
     {
-        $column = static fn (string $column, string $from): string => 'SELECT CAST(' . $column . ' AS UNSIGNED) AS number FROM ' . $from
-            . (str_contains($from, ' WHERE ') ? ' AND ' : ' WHERE ') . $column . ' REGEXP ' . self::DIGITS;
+        $column = static fn (string $column, string $from): string => 'SELECT CASE WHEN ' . $column . ' REGEXP ' . self::DIGITS . ' THEN CAST(' . $column . ' AS UNSIGNED) END AS number FROM ' . $from
+            . (str_contains($from, ' WHERE ') ? ' AND ' : ' WHERE ') . $column . " <> ''";
+        $parts = [];
 
         switch ($purpose['kind']) {
             case 'customers':
                 // Also of deleted customers, their orders keep the number
-                return [$column('customernumber', 's_user') . ' UNION ' . $column('customernumber', 's_order_billingaddress'), []];
+                $parts = [$column('customernumber', 's_user'), $column('customernumber', 's_order_billingaddress')];
+                break;
             case 'orders':
-                return [$column('ordernumber', 's_order'), []];
+                $parts = [$column('ordernumber', 's_order')];
+                break;
             case 'articles':
                 $prefix = $this->articlePrefix();
                 if ($prefix === '') {
-                    return [$column('ordernumber', 's_articles_details'), []];
+                    return ['SELECT CAST(ordernumber AS UNSIGNED) AS number FROM s_articles_details WHERE ordernumber REGEXP ' . self::DIGITS, []];
                 }
                 $length = mb_strlen($prefix);
 
@@ -183,21 +194,17 @@ final class NumberRanges
                         . ' AND SUBSTRING(ordernumber, ' . ($length + 1) . ') REGEXP ' . self::DIGITS,
                     ['prefix' => $prefix],
                 ];
-            case 'documents':
-                $parts = [];
-                foreach ($purpose['documentTypes'] as $type) {
-                    $part = $column('d.docID', 's_order_documents d WHERE d.type = ' . $type['id']);
-                    if (OrderDocuments::sharesInvoiceNumber($type['id'])) {
-                        // Without the e-invoice a cancellation has the number of the invoice, not one of the range
-                        $part .= " AND NOT EXISTS (SELECT 1 FROM s_order_documents i JOIN s_core_documents t ON t.id = i.type AND t.`key` = 'invoice' WHERE i.orderID = d.orderID AND i.docID = d.docID)";
-                    }
-                    $parts[] = $part;
-                }
-
-                return [implode(' UNION ', $parts), []];
-            default:
-                return null;
         }
+        foreach ($purpose['documentTypes'] as $type) {
+            $part = $column('d.docID', 's_order_documents d WHERE d.type = ' . $type['id']);
+            if (OrderDocuments::sharesInvoiceNumber($type['id'])) {
+                // Without the e-invoice a cancellation has the number of the invoice, not one of the range
+                $part .= " AND NOT EXISTS (SELECT 1 FROM s_order_documents i JOIN s_core_documents t ON t.id = i.type AND t.`key` = 'invoice' WHERE i.orderID = d.orderID AND i.docID = d.docID)";
+            }
+            $parts[] = $part;
+        }
+
+        return $parts !== [] ? [implode(' UNION ', $parts), []] : null;
     }
 
     private function articlePrefix(): string

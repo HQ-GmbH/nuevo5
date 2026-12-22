@@ -78,9 +78,10 @@ function numberSaved(next: NumberRange): void {
             <dd><strong>{{ record.check.nextLabel }}</strong></dd>
             <template v-if="record.kind !== 'unknown' && record.kind !== 'unused'">
               <dt>{{ t('numberRanges.highest') }}</dt>
-              <dd>{{ record.check.highest ?? t('numberRanges.noneIssued') }}</dd>
+              <dd>{{ record.check.highest ?? t(record.check.complete ? 'numberRanges.noneIssued' : 'numberRanges.unknownIssued') }}</dd>
             </template>
           </dl>
+          <p v-if="!record.check.complete" class="mt-3 mb-0">{{ t('numberRanges.incomplete') }}</p>
           <v-alert v-if="record.check.issuedAbove > 0 && record.kind !== 'articles'" type="warning" variant="tonal" density="compact" class="mt-3">{{ t('numberRanges.result.confirm', { highest: record.check.highest }, record.check.issuedAbove) }}</v-alert>
           <v-btn v-if="session.can('config', 'update')" variant="tonal" class="mt-4" @click="setting = true">{{ t('numberRanges.set') }}</v-btn>
           <p class="mt-3 mb-0">{{ t('numberRanges.logged') }}</p>

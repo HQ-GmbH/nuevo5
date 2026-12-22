@@ -20,5 +20,5 @@
 - Bundesland als Pflichtangabe: erst Bundesländer anlegen, dann einschalten.
 - Währungen: Der Kurs sagt, wie viel ein Euro (Standardwährung) in der anderen Währung kostet. Der Shop ruft keine Kurse ab.
 - Nummernkreise: Eingetragen wird die zuletzt vergebene Nummer, die nächste steht daneben. Ändern verlangt das Passwort und wird protokolliert (Protokoll im Backend).
-- Nummernkreise für Rechnungen, Gutschriften und Stornorechnungen lassen sich nicht unter eine vergebene Nummer senken, weil Rechnungsnummern nur einmal vorkommen dürfen. Bei Bestellungen, Kunden und Lieferscheinen fragt das Backend nach.
-- Löschen ist gesperrt, solange Bestellungen, Kunden, Artikel oder Shops den Eintrag verwenden. Länder stattdessen abschalten.
+- Nummernkreise für Rechnungen, Gutschriften und Stornorechnungen lassen sich nicht unter eine vergebene Nummer senken, weil Rechnungsnummern nur einmal vorkommen dürfen. Bei Bestellungen, Kunden und Lieferscheinen fragt das Backend nach, ebenso bei Nummernkreisen von Plugins und Nummern mit Buchstaben.
+- Löschen ist gesperrt, solange Bestellungen, Kunden, Artikel oder Shops den Eintrag verwenden. Länder stattdessen abschalten. Ist ein Land bei einer Zahlungsart als einziges gewählt, dort zuerst ein anderes Land wählen.

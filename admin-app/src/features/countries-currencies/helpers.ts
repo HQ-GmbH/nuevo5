@@ -80,9 +80,9 @@ export function moduleProblemKey(problem: { code?: string }): string | null {
 }
 
 /** Which sentence explains the checked value of a number range. */
-export function checkText(check: NumberCheck, current: number): 'refused' | 'confirm' | 'taken' | 'unchanged' | 'fine' {
+export function checkText(check: NumberCheck, current: number): 'refused' | 'confirm' | 'unverified' | 'taken' | 'unchanged' | 'fine' {
   if (check.decision !== 'allowed') {
-    return check.decision;
+    return check.decision === 'confirm' && check.issuedAbove === 0 ? 'unverified' : check.decision;
   }
   if (check.nextTaken) {
     return 'taken';
@@ -96,7 +96,10 @@ export function formatRate(factor: number, locale: string = currentLocale()): st
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 10 }).format(factor);
 }
 
-/** What a number range is for, e.g. "Belege: Rechnung". */
+/** What a number range is for, e.g. "Belege: Rechnung" or "Bestellnummern, Belege: Rechnung". */
 export function rangePurpose(range: { kind: NumberRangeKind; documentTypes: ReadonlyArray<{ name: string }> }, t: (key: string, values: Record<string, string>) => string): string {
-  return t(`numberRanges.kind.${range.kind}`, { types: range.documentTypes.map((type) => type.name).join(', ') });
+  const types = range.documentTypes.map((type) => type.name).join(', ');
+  const kinds = range.kind !== 'documents' && types !== '' ? [range.kind, 'documents'] : [range.kind];
+
+  return kinds.map((kind) => t(`numberRanges.kind.${kind}`, { types })).join(', ');
 }

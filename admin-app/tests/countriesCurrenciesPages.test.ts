@@ -43,7 +43,7 @@ const RECORDS = {
   units: { id: 5, name: 'Test', unit: 't', articleCount: 0, changed: 'h:1' },
   'number-ranges': {
     id: 5, name: 'n5', description: 'Test', number: 100, kind: 'unknown', documentTypes: [], accounting: false, changed: 'h:1', deletable: true,
-    check: { number: 100, next: 101, nextLabel: '101', highest: null, issuedAbove: 0, nextTaken: false, decision: 'allowed' },
+    check: { number: 100, next: 101, nextLabel: '101', highest: null, issuedAbove: 0, nextTaken: false, complete: false, decision: 'allowed' },
   },
 };
 
