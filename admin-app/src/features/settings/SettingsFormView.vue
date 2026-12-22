@@ -179,13 +179,13 @@ onMounted(open);
   </v-alert>
 
   <template v-if="form">
-    <v-alert v-if="form.kind === 'area'" type="info" variant="tonal" class="mb-4" :title="form.fields.length === 0 ? t('settings.areaTitle') : undefined">
+    <v-alert v-if="form.kind === 'area'" type="info" color="primary" variant="tonal" class="mb-4" :title="form.fields.length === 0 ? t('settings.areaTitle') : undefined">
       <p>{{ t(form.fields.length === 0 ? 'settings.areaText' : 'settings.areaMore', { path }) }}</p>
       <v-btn v-if="classicTo" :to="classicTo" variant="tonal" size="small" class="mt-2">{{ t('settings.openClassic') }}</v-btn>
       <p v-else class="mt-2">{{ t('settings.noClassic') }}</p>
     </v-alert>
 
-    <v-alert v-if="form.unsupported.length > 0" type="info" variant="tonal" class="mb-4">
+    <v-alert v-if="form.unsupported.length > 0" type="info" color="primary" variant="tonal" class="mb-4">
       <p>{{ t('settings.unsupported', { fields: form.unsupported.map((field) => field.label).join(', ') }) }}</p>
       <v-btn v-if="classicTo" :to="classicTo" variant="tonal" size="small" class="mt-2">{{ t('settings.openClassic') }}</v-btn>
     </v-alert>
@@ -193,9 +193,9 @@ onMounted(open);
     <template v-if="form.fields.length > 0">
       <ShopSelect v-if="shops.length > 1" v-model="shopId" :hint="shopId !== DEFAULT_SHOP ? t('settings.shopHint') : undefined" :confirm-change="confirmLeave" class="shop mb-4" />
 
-      <v-alert v-if="!canSave" type="info" variant="tonal" class="mb-4">{{ t('settings.readOnly') }}</v-alert>
+      <v-alert v-if="!canSave" type="info" color="primary" variant="tonal" class="mb-4">{{ t('settings.readOnly') }}</v-alert>
       <v-form class="form" @submit.prevent="save()">
-        <ConfigForm v-model="values" :fields="fields" :groups="groups" :errors="fieldErrors" :reset="reset" @toggle-reset="toggleReset">
+        <ConfigForm v-model="values" :fields="fields" :groups="groups" :errors="fieldErrors" :reset="reset" :hide-inherited="shopId === DEFAULT_SHOP" @toggle-reset="toggleReset">
           <template #field-extra="{ field, value }">
             <span v-if="field.name === target" :id="`setting-${field.name}`" />
             <FieldPreview :field="field as SettingsField" :value="value" />
@@ -204,7 +204,7 @@ onMounted(open);
         <p class="text-body-2 mb-2">{{ t('form.requiredNote') }}</p>
         <v-checkbox v-if="canSave" v-model="refreshPages" :label="t('settings.refresh')" :hint="t('settings.refreshHint')" persistent-hint class="mb-4" />
         <SaveMessages :message="message" :conflict="conflict" @reload="load" @force="save(true)" />
-        <v-alert v-if="seoHint" type="info" variant="tonal" class="mb-3" role="status" :title="t('settings.seoTitle')">
+        <v-alert v-if="seoHint" type="info" color="primary" variant="tonal" class="mb-3" role="status" :title="t('settings.seoTitle')">
           <p>{{ t('settings.seoText') }}</p>
           <v-btn v-if="performanceTo" :to="performanceTo" variant="tonal" size="small" class="mt-2">{{ t('settings.seoOpen') }}</v-btn>
         </v-alert>

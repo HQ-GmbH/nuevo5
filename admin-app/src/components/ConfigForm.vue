@@ -26,6 +26,8 @@ const props = defineProps<{
   reset: Set<string>;
   /** false for fields of a record (free text fields): there is no inherited value to go back to */
   resettable?: boolean;
+  /** For the default shop: a value that is not its own is the default, "inherited" would only confuse */
+  hideInherited?: boolean;
   /** Groups of the fields; without them the form is one list */
   groups?: FieldGroup[];
   /** Records of "entity" fields the page knows already, by field name */
@@ -59,7 +61,7 @@ function hint(field: ConfigField): string | undefined {
   }
   if (field.readOnly) {
     parts.push(field.scope === 'global' ? t('form.globalOnly') : t('form.readOnly'));
-  } else if (field.inherited && !props.reset.has(field.name)) {
+  } else if (field.inherited && !props.hideInherited && !props.reset.has(field.name)) {
     parts.push(t('form.inherited'));
   }
   if (props.reset.has(field.name)) {

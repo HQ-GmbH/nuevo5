@@ -111,8 +111,8 @@ onBeforeUnmount(() => clearTimeout(timer));
           <router-link :to="entryTarget(entry)" class="entry__link">{{ entry.label }}</router-link>
           <v-chip v-if="isClassic(entry)" size="x-small" label class="ms-2">{{ t('settings.classicBadge') }}</v-chip>
           <v-chip v-else-if="entry.kind === 'plugin'" size="x-small" label class="ms-2">{{ t('settings.pluginBadge') }}</v-chip>
-          <p v-if="entry.description" class="text-body-2 text-medium-emphasis mb-0">{{ entry.description }}</p>
-          <p v-if="entry.matches.length > 0" class="text-body-2 mb-0">
+          <p v-if="entry.description" class="text-body-2 text-medium-emphasis mt-1 mb-0">{{ entry.description }}</p>
+          <p v-if="entry.matches.length > 0" class="text-body-2 mt-1 mb-0">
             {{ t('settings.found') }}
             <template v-for="(match, index) in entry.matches.slice(0, SHOWN_MATCHES)" :key="match.name">
               <template v-if="index > 0">, </template><router-link :to="entryTarget(entry, match.name)">{{ match.label }}</router-link>
