@@ -24,7 +24,16 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 5. Texte in `admin-app/src/features/system-check/i18n.ts`: Titel, Bedeutung, Rat und je Code ein Satz, in beiden Sprachen. Der Test `systemChecks.test.ts` vergleicht die Schlüssel mit dem Quelltext und beide Sprachen miteinander.
 6. SQL: `entity_id` und `reason` zurückgeben, jedes Paar einmal. Mit `EXPLAIN` und großem Bestand messen; über 5 Sekunden nur mit `onDemand: true`.
 
-`webOnly` gilt für Werte, die auf der Konsole andere sind (z. B. OPcache); der nächtliche Lauf lässt sie aus.
+`webOnly` gilt für Werte, die auf der Konsole andere sind (z. B. OPcache); der nächtliche Lauf lässt sie aus. Mit `onDemand` zusammen startet sie niemand von selbst; ohne Ergebnis zählt sie deshalb nicht für die Ampel.
+
+## Probestart für Plugins
+
+`plugin-trial` und `plugin-trial-start` fragen den Kern (`PluginLoadCheck`, [`plugin-management.md`](./plugin-management.md#probestart)). Beide sind `webOnly`: Die Konsole darf oft Prozesse starten, der Webserver nicht; ein nächtlicher Lauf würde fälschlich „in Ordnung“ melden.
+
+| Schlüssel | Fund |
+|---|---|
+| `plugin-trial` | ohne Prozess: abgeschaltet, Funktionen gesperrt (Hinweis), kein PHP gefunden (Warnung) |
+| `plugin-trial-start` | nur auf Wunsch, startet den Shop einmal: Prozess startet nicht, andere PHP-Version, Shop startet nicht (Warnung), Erweiterungen fehlen (Hinweis) |
 
 ## Anschluss für Plugins
 

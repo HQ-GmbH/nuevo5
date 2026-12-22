@@ -2419,7 +2419,7 @@ return [
         'Shopware\Components\Plugin\Configuration\Layers\AbstractShopConfigurationLayer' => ['configureQuery' => '3 Doctrine\DBAL\Query\QueryBuilder', 'getParent' => '0 Shopware\Components\Plugin\Configuration\Layers\ConfigurationLayerInterface', 'isLayerResponsible' => '1 bool', 'mergeValues' => '2 array'],
         'Shopware\Components\Plugin\Configuration\Layers\ConfigurationLayerInterface' => ['readValues' => '2 array', 'writeValues' => '3 void'],
         'Shopware\Components\Plugin\Configuration\ReaderInterface' => ['getByPluginName' => '2 array'],
-        'Shopware\Components\Plugin\Context\InstallContext' => ['getLoadCheck' => '0 ?string', 'setLoadCheck' => '1 void'],
+        'Shopware\Components\Plugin\Context\InstallContext' => ['getLoadCheck' => '0 ?string', 'getLoadCheckReason' => '0 ?string', 'setLoadCheck' => '1 void'],
         'Shopware\Components\Plugin\ResourceSubscriber' => ['onRegisterControllerTemplate' => '1 void', 'onRegisterTemplate' => '1 void'],
         'Shopware\Components\Plugin\XmlReader\XmlReaderBase' => ['parseFile' => '1 array'],
         'Shopware\Components\Plugin\XmlReader\XmlReaderInterface' => ['read' => '1 array'],

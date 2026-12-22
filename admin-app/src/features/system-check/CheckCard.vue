@@ -61,7 +61,7 @@ const openLabel = computed(() => {
         </ul>
         <p class="mb-2">{{ meaning(entry.key) }}</p>
         <p v-if="!quiet && status !== 'unknown'" class="mb-2"><strong>{{ t('systemChecks.advice') }}</strong> {{ advice(entry.key) }}</p>
-        <p v-if="entry.onDemand" class="text-body-2 text-medium-emphasis mb-2">{{ t('systemChecks.slow') }}</p>
+        <p v-if="entry.onDemand" class="text-body-2 text-medium-emphasis mb-2">{{ t(entry.nightly ? 'systemChecks.slow' : 'systemChecks.slowOnRequest') }}</p>
       </template>
       <div class="d-flex flex-wrap align-center ga-2">
         <v-btn v-if="link" size="small" variant="tonal" color="primary" :to="link">{{ t('systemChecks.repair') }}</v-btn>

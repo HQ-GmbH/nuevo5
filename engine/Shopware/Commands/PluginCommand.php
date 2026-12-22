@@ -75,7 +75,8 @@ abstract class PluginCommand extends ShopwareCommand
     {
         if ($context->getLoadCheck() === PluginLoadResult::SKIPPED) {
             $output->writeln([
-                '<comment>The shop could not try the plugin beforehand (the plugin log has the reason). Please check the shop now.</comment>',
+                sprintf('<comment>The shop could not try the plugin beforehand. %s</comment>', OutputFormatter::escape($context->getLoadCheckReason() ?? 'The plugin log has the reason.')),
+                '<comment>Please check the shop now.</comment>',
                 sprintf('<comment>If it no longer starts: php bin/console nuevo5:plugin:rescue %s</comment>', $context->getPlugin()->getName()),
             ]);
         }

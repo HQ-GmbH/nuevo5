@@ -14,7 +14,7 @@ import type { PluginActionResult, PluginCheck, PluginDetails, PluginUpload } fro
 import PageHeader from '../../components/PageHeader.vue';
 import { formatFileSize } from '../../format';
 import { useSessionStore } from '../../stores/session';
-import { actionPath, isAborted, nextStep, usePluginActions } from './management';
+import { actionPath, isAborted, nextStep, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 const ICONS = { ok: mdiCheckCircleOutline, warning: mdiAlertCircleOutline, error: mdiCloseCircleOutline } as const;
@@ -24,6 +24,7 @@ const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
 const { busy, message, run, fail, finish, switchOff } = usePluginActions();
+const { warning: trialWarning, check: checkTrial } = usePluginTrial();
 
 const file = ref<File | null>(null);
 const info = ref<{ enabled: boolean; maxBytes: number } | null>(null);
@@ -42,6 +43,7 @@ const checks = computed(() => {
 });
 
 onMounted(async () => {
+  void checkTrial();
   try {
     info.value = await session.api().get('/plugin-uploads');
     const id = route.query.upload;
@@ -162,6 +164,8 @@ async function goOn(): Promise<void> {
             </li>
           </ul>
           <p v-if="upload.exists && upload.result !== 'error'" class="mt-3">{{ t(upload.active ? 'pluginUpload.replaceActive' : 'pluginUpload.replace') }}</p>
+          <!-- The shop loads the main file of every plugin, also of those that are switched off -->
+          <v-alert v-if="trialWarning && upload.result !== 'error' && upload.format === 'plugin'" type="warning" variant="tonal" density="compact" class="mt-3">{{ trialWarning }}</v-alert>
           <div class="d-flex flex-wrap ga-2 mt-4">
             <v-btn v-if="upload.result !== 'error'" :color="upload.result === 'warning' ? 'warning' : 'primary'" variant="flat" :disabled="busy !== null" :loading="busy === 'apply'" @click="apply">{{ t(upload.result === 'warning' ? 'pluginUpload.applyAnyway' : 'pluginUpload.apply') }}</v-btn>
             <v-btn variant="text" :disabled="busy !== null" @click="discard">{{ t('pluginUpload.discard') }}</v-btn>
@@ -174,6 +178,7 @@ async function goOn(): Promise<void> {
       <v-card-title tag="h2" class="text-wrap">{{ t('pluginUpload.placed') }}</v-card-title>
       <v-card-text>
         <p>{{ t(next === null ? 'pluginUpload.nothingToDo' : `pluginUpload.${next}Hint`, { label: placed.label }) }}</p>
+        <v-alert v-if="trialWarning && next === 'update' && placed.format === 'plugin'" type="warning" variant="tonal" density="compact" class="mt-3">{{ trialWarning }}</v-alert>
         <div class="d-flex flex-wrap ga-2 mt-4">
           <v-btn v-if="next && session.can('pluginmanager', next)" color="primary" variant="flat" :loading="busy === 'next'" @click="goOn">{{ t(`pluginManage.action.${next}`) }}</v-btn>
           <v-btn variant="text" :to="{ name: 'plugin', params: { name: placed.name } }">{{ t('pluginUpload.toPlugin') }}</v-btn>

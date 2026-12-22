@@ -4,7 +4,7 @@ Modul `plugin-management` der [Admin-API](./README.md). Anmeldung, Rechte und Fe
 
 Rechte wie im Ext-JS-Backend mit der Ressource `pluginmanager`: `read`, `install`, `update` und `upload`. Passwort bestätigen heißt: vorher [`POST /v1/auth/confirm-password`](./README.md), sonst `403` mit dem Code `password_required`. Aktionen mit Passwort sind mit einem Zugangstoken nicht möglich (`session_required`).
 
-Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst), `themes` und `loadCheck`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen oder ein Theme passt nicht, z. B. Klasse und Ordner heißen verschieden; Grund im Log, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. `loadCheck` sagt nach Einschalten und Aktualisieren, ob der Shop vorher probeweise mit dem Plugin gestartet ist: `passed`, oder `skipped`, wenn der Server das nicht kann (dann den Shop selbst prüfen); sonst `null`. Gemeinsame Fehler:
+Antwort der Aktionen auf ein Plugin: `plugin`, `installed`, `active`, `message` (Meldung des Plugins als reiner Text oder `null`) und `caches` (Caches, die das Plugin geleert haben möchte, für `POST /v1/caches/clear`; der Server leert sie nicht selbst), `themes` und `loadCheck`. Bringt das Plugin Themes mit, steht dort nach Installieren, Einschalten und Aktualisieren `registered` (im Theme-Manager auswählbar), `after_activation` (erst nach dem Einschalten) oder `failed` (Einlesen fehlgeschlagen oder ein Theme passt nicht, z. B. Klasse und Ordner heißen verschieden; Grund im Log, die Aktion selbst gilt; mit `POST /v1/shop-themes/refresh` wiederholen), sonst `null`. `loadCheck` sagt nach Einschalten und Aktualisieren, ob der Shop vorher probeweise mit dem Plugin gestartet ist: `passed`, oder `skipped`, wenn der Server das nicht kann (dann den Shop selbst prüfen; vorher fragen: `GET /v1/plugin-load-check`); sonst `null`. Gemeinsame Fehler:
 
 | Status, Code | Bedeutung |
 |---|---|
@@ -66,6 +66,20 @@ Angemeldet, Recht `pluginmanager` / `update`. Bringt ein installiertes Plugin au
 ## `DELETE /v1/plugins/{name}` – Dateien löschen
 
 Angemeldet, Recht `pluginmanager` / `install`, Passwort bestätigt. Löscht den Ordner und den Eintrag eines nicht installierten Plugins. Ist der Ordner eine Verknüpfung, wird nur die Verknüpfung entfernt. `409` mit `installed`, `core_plugin` (gehört zum Shop) oder `not_writable`.
+
+## `GET /v1/plugin-load-check` – Probestart möglich?
+
+Angemeldet, Recht `pluginmanager` / `read`. `possible` sagt vor dem Einschalten oder Aktualisieren, ob der Server ein Plugin vorher ausprobieren kann. Der Aufruf startet selbst keinen PHP-Prozess: Er liest die Einstellungen des Webservers und das Ergebnis seines letzten Probestarts. Einschalten bleibt in jedem Fall möglich. `reason` ist `null` oder:
+
+| `reason` | Bedeutung |
+|---|---|
+| `disabled` | in `config.php` abgeschaltet (`plugin_management.load_check.enabled`) |
+| `functions_blocked` | PHP darf keine Prozesse starten (`disable_functions`) |
+| `no_php` | kein PHP für die Kommandozeile gefunden |
+| `not_started` | der Prozess ließ sich zuletzt nicht starten |
+| `other_version` | der Prozess hatte zuletzt eine andere PHP-Version als der Shop |
+| `missing_extensions` | dem Prozess fehlen Erweiterungen des Shops: Ein geglückter Probestart gilt, ein gescheiterter nicht |
+| `shop_fails` | der Shop startete im eigenen Prozess zuletzt auch ohne das Plugin nicht |
 
 ## `GET /v1/plugin-safe-mode` – Stand des abgesicherten Modus
 

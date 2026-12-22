@@ -239,6 +239,23 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
         '500': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-load-check:
+    get:
+      tags: [plugins]
+      operationId: plugins.load_check
+      summary: Whether plugins can be tried before they are switched on
+      description: >-
+        Needs the privilege pluginmanager/read. Quick and without starting a process: what the settings of the web server
+        say, else what its last trial start has shown. Switching on and updating stay possible in any case.
+      responses:
+        '200':
+          description: Answer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PluginLoadCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/plugin-safe-mode:
     get:
       tags: [plugins]
@@ -615,6 +632,12 @@ components:
         caches: {type: array, description: caches the plugin asks to clear (POST /v1/caches/clear), items: {type: string}}
         themes: {type: [string, 'null'], enum: [registered, after_activation, failed, null], description: 'Themes the plugin brings: registered in the theme manager, known only after the activation, or not readable or not accepted (the log has the reason; then POST /v1/shop-themes/refresh); null: none, or not an action that adds themes'}
         loadCheck: {type: [string, 'null'], enum: [passed, skipped, null], description: 'Trial start of the shop with the plugin before it was switched on or updated: passed, or skipped because the server cannot start a suitable PHP process (check the shop yourself); null: an action or a plugin without such a check'}
+    PluginLoadCheck:
+      type: object
+      required: [possible, reason]
+      properties:
+        possible: {type: boolean}
+        reason: {type: [string, 'null'], enum: [disabled, functions_blocked, no_php, not_started, other_version, missing_extensions, shop_fails, null], description: 'Why not, or why not reliably: switched off in config.php, PHP functions for processes blocked, no PHP for the command line, process does not start, has another PHP version, lacks extensions, or the shop does not start in it even without the plugin; null: possible'}
     PluginSafeMode:
       type: object
       required: [enabled, switchedOff, active]

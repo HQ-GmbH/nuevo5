@@ -17,7 +17,7 @@ import { createAdminRouter } from '../src/router';
 import { useSessionStore } from '../src/stores/session';
 
 const { ask, askToClearCaches } = vi.hoisted(() => ({
-  ask: vi.fn<(question: { title: string; text?: string; requireText?: string }) => Promise<boolean>>(),
+  ask: vi.fn<(question: { title: string; text?: string; warning?: string; requireText?: string }) => Promise<boolean>>(),
   askToClearCaches: vi.fn<(caches: string[]) => Promise<void>>(),
 }));
 vi.mock('../src/composables/confirm', () => ({ useConfirm: () => ask }));
@@ -93,6 +93,12 @@ describe('requests', () => {
 });
 
 describe('texts', () => {
+  it('explain why the server cannot try plugins', () => {
+    // Codes of PluginLoadObstacle
+    expect(Object.keys(texts.de.pluginTrial.reason)).toEqual(['disabled', 'functions_blocked', 'no_php', 'not_started', 'other_version', 'missing_extensions', 'shop_fails', 'other']);
+    expect(Object.keys(texts.en.pluginTrial.reason)).toEqual(Object.keys(texts.de.pluginTrial.reason));
+  });
+
   // As PluginPackageInspector answers them: code and level
   const CHECKS = [
     'name_ok', 'name_reserved_error', 'name_core_error', 'name_taken_error', 'linked_error', 'writable_ok', 'writable_error', 'encrypted_warning', 'encrypted_error',
@@ -156,7 +162,65 @@ interface PluginPage {
   reinstall: () => Promise<void>;
   deactivate: () => Promise<void>;
   rescue: (name: string) => Promise<void>;
+  activate: () => Promise<void>;
+  update: () => Promise<void>;
 }
+
+/** Answers GET as the server does; $reason: why it cannot try plugins beforehand. */
+const answers = (plugin: PluginDetails, reason: string | null) => vi.fn((path: string) => Promise.resolve(path === '/plugin-load-check' ? { possible: reason === null, reason } : plugin));
+
+describe('plugins the server cannot try beforehand', () => {
+  const off = details({ active: false, can: { ...details().can, activate: true, update: true } });
+
+  async function page(plugin: PluginDetails, reason: string | null): Promise<Page<PluginPage> & { post: ReturnType<typeof vi.fn> }> {
+    const post = vi.fn().mockResolvedValue(result);
+    const opened = await open<PluginPage>('/plugins/QxDemo', 'plugin', { get: answers(plugin, reason), post });
+    await vi.waitFor(() => expect(opened.state.plugin).not.toBeNull());
+    return { ...opened, post };
+  }
+
+  it('switches on without a question if the server can try the plugin', async () => {
+    const { state, post, close } = await page(off, null);
+    await state.activate();
+    expect(ask).not.toHaveBeenCalled();
+    expect(post).toHaveBeenCalledWith('/plugins/QxDemo/activate', undefined);
+    await state.update();
+    expect(ask.mock.lastCall?.[0].warning).toBeUndefined();
+    close();
+  });
+
+  it('warns beforehand with reason, backup and safe mode, and leaves the choice', async () => {
+    const { state, post, close } = await page(off, 'functions_blocked');
+    ask.mockResolvedValueOnce(false);
+    await state.activate();
+    const { warning } = ask.mock.lastCall![0];
+    for (const part of [texts.de.pluginTrial.reason.functions_blocked, 'Datensicherung', 'abgesicherte Modus', '/plugin-rescue']) {
+      expect(warning).toContain(part);
+    }
+    expect(post).not.toHaveBeenCalled();
+    await state.activate();
+    expect(post).toHaveBeenCalledWith('/plugins/QxDemo/activate', undefined);
+    await state.update();
+    expect(ask.mock.lastCall?.[0].warning).toBe(warning);
+    close();
+  });
+
+  it('points to the system check for a reason it does not know', async () => {
+    const { state, close } = await page(off, 'new_reason');
+    await state.activate();
+    expect(ask.mock.lastCall?.[0].warning).toContain(texts.de.pluginTrial.reason.other);
+    close();
+  });
+
+  it('warns before a reinstallation only if the plugin is switched on again, and never for plugins that are not tried', async () => {
+    for (const [plugin, warns] of [[details(), true], [off, false], [details({ format: 'legacy' }), false]] as const) {
+      const { state, close } = await page(plugin, 'disabled');
+      await state.reinstall();
+      expect(ask.mock.lastCall?.[0].warning !== undefined).toBe(warns);
+      close();
+    }
+  });
+});
 
 describe('page of a plugin', () => {
   async function page(plugin: PluginDetails, post: ReturnType<typeof vi.fn>): Promise<Page<PluginPage>> {
@@ -273,11 +337,12 @@ describe('safe mode', () => {
 
   it('asks for every cache a plugin can change and says that the end was interrupted', async () => {
     const off = [{ name: 'QxDemo', label: 'Demo' }];
-    const get = vi.fn((path: string) => Promise.resolve(path === '/plugin-safe-mode' ? { enabled: true, switchedOff: off, active: [] } : { enabled: true, maxBytes: 1, data: [], meta: { total: 0 } }));
+    const get = vi.fn((path: string) => Promise.resolve(path === '/plugin-load-check' ? { possible: false, reason: 'no_php' } : path === '/plugin-safe-mode' ? { enabled: true, switchedOff: off, active: [] } : { enabled: true, maxBytes: 1, data: [], meta: { total: 0 } }));
     const put = vi.fn().mockResolvedValue({ enabled: true, switchedOff: off, active: [], failed: [{ name: 'QxOther', label: 'Other', reason: null }], caches: [] });
     const { state, close } = await open<ListPage>('/plugins', 'plugins', { get, put, post: vi.fn().mockResolvedValue(undefined) });
     await vi.waitFor(() => expect(state.safeMode?.enabled).toBe(true));
     await state.switchSafeMode();
+    expect(ask.mock.lastCall?.[0].warning).toContain(texts.de.pluginTrial.reason.no_php);
     expect(put).toHaveBeenCalledWith('/plugin-safe-mode', { enabled: false });
     expect(state.message?.type).toBe('warning');
     expect(state.message?.text).toContain(texts.de.pluginSafeMode.offPartly);

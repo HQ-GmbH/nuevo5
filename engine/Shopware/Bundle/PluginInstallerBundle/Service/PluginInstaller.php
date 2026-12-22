@@ -665,7 +665,8 @@ SQL;
     private function assertLoads(InstallContext $context, string $action): void
     {
         if ($this->loadCheck !== null) {
-            $context->setLoadCheck($this->loadCheck->assertLoads($context->getPlugin()->getName(), $action)->status);
+            $result = $this->loadCheck->assertLoads($context->getPlugin()->getName(), $action);
+            $context->setLoadCheck($result->status, $result->reason);
         }
     }
 

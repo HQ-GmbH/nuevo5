@@ -35,6 +35,7 @@ return [
     'plugins.details' => ['GET /v1/plugins/{name}/details', 'pluginmanager:read'],
     'plugins.icon' => ['GET /v1/plugins/{name}/icon', 'pluginmanager:read'],
     'plugins.install' => ['POST /v1/plugins/{name}/install', 'pluginmanager:install'],
+    'plugins.load_check' => ['GET /v1/plugin-load-check', 'pluginmanager:read'],
     'plugins.refresh' => ['POST /v1/plugins/refresh', 'pluginmanager:read'],
     'plugins.safe_mode' => ['GET /v1/plugin-safe-mode', 'pluginmanager:read'],
     'plugins.safe_mode_set' => ['PUT /v1/plugin-safe-mode', 'pluginmanager:install'],

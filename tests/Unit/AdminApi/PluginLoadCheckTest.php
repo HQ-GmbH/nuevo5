@@ -19,11 +19,13 @@ namespace Shopware\Tests\Unit\AdminApi;
 
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionClassConstant;
+use Symfony\Component\Process\Process;
 
 /**
  * What the shop concludes from the trial start of a plugin. The start itself: tests/Functional/Components/Plugin.
@@ -165,6 +167,92 @@ class PluginLoadCheckTest extends TestCase
             $check = new PluginLoadCheck($this->world->paths(), $options, $this->world->root . '/checks', 'testing', $this->world->root, new NullLogger());
             static::assertSame(PluginLoadResult::SKIPPED, $check->check(['N5World'])->status);
         }
+    }
+
+    /**
+     * Symfony Process breaks off with an error if only some of the functions exist.
+     */
+    #[DataProvider('functionProvider')]
+    public function testBlockedFunctionMakesTheTrialImpossibleInsteadOfFailing(string $function): void
+    {
+        $code = 'require $argv[1]; $check = new \\' . PluginLoadCheck::class . '([], [], $argv[2], "testing", $argv[2], new \Psr\Log\NullLogger());'
+            . ' $result = $check->check(["N5World"]); echo json_encode([$result->status, $result->reason, $check->knownObstacle(), $check->diagnose()?->code]);';
+        $process = new Process([PHP_BINARY, '-d', 'disable_functions=' . $function, '-r', $code, '--', __DIR__ . '/../../../vendor/autoload.php', $this->world->root . '/checks']);
+        $process->mustRun();
+
+        static::assertSame([
+            PluginLoadResult::SKIPPED,
+            'PHP is not allowed to start processes here (disable_functions: ' . $function . ').',
+            ['code' => PluginLoadObstacle::FUNCTIONS_BLOCKED, 'details' => ['functions' => $function]],
+            PluginLoadObstacle::FUNCTIONS_BLOCKED,
+        ], json_decode($process->getOutput(), true), $process->getOutput());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function functionProvider(): iterable
+    {
+        foreach (['proc_open', 'proc_get_status', 'proc_close', 'proc_terminate'] as $function) {
+            yield $function => [$function];
+        }
+    }
+
+    public function testQuestionBeforehandStartsNothingAndKnowsWhatTheLastTrialHasShown(): void
+    {
+        $check = $this->world->loadCheck(['state' => 'passed', 'php' => '7.4']);
+        static::assertNull($check->knownObstacle());
+        static::assertSame(0, $this->world->starts());
+
+        $reason = $check->check(['N5World'])->reason;
+        $shop = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        static::assertSame('The PHP process has version 7.4, but the shop runs with ' . $shop . '.', $reason);
+        // The next request
+        $check = $this->world->loadCheck(['state' => 'passed']);
+        static::assertNull($check->obstacle());
+        static::assertSame([PluginLoadObstacle::OTHER_VERSION, ['process' => '7.4', 'shop' => $shop]], [$check->knownObstacle()?->code, $check->knownObstacle()->details ?? null]);
+        static::assertSame(0, $this->world->starts());
+
+        static::assertSame(PluginLoadResult::PASSED, $check->check(['N5World'])->status);
+        static::assertNull($check->knownObstacle(), 'a trial that works makes the former result worthless');
+    }
+
+    public function testMissingExtensionLeavesTheTrialUnreliable(): void
+    {
+        $check = $this->world->loadCheck(['state' => 'passed', 'extensions' => array_diff(get_loaded_extensions(), ['json'])]);
+        static::assertSame(PluginLoadResult::PASSED, $check->check(['N5World'])->status);
+        static::assertSame([PluginLoadObstacle::MISSING_EXTENSIONS, ['extensions' => 'json']], [$check->knownObstacle()?->code, $check->knownObstacle()->details ?? null]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $report
+     */
+    #[DataProvider('diagnosisProvider')]
+    public function testDiagnosisStartsTheShopAsItIs(?array $report, ?string $code): void
+    {
+        $check = $this->world->loadCheck(null, $report);
+        static::assertSame($code, $check->diagnose()?->code);
+        static::assertSame(1, $this->world->starts());
+        static::assertSame($code, $check->knownObstacle()?->code);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>|null, string|null}>
+     */
+    public static function diagnosisProvider(): iterable
+    {
+        yield 'works' => [['state' => 'passed'], null];
+        yield 'no process' => [null, PluginLoadObstacle::NOT_STARTED];
+        yield 'other version' => [['state' => 'passed', 'php' => '7.4'], PluginLoadObstacle::OTHER_VERSION];
+        yield 'missing extensions' => [['state' => 'failed', 'message' => 'x', 'extensions' => ['Core']], PluginLoadObstacle::MISSING_EXTENSIONS];
+        yield 'shop does not start' => [['state' => 'failed', 'message' => 'x'], PluginLoadObstacle::SHOP_FAILS];
+    }
+
+    public function testSwitchedOffCheckIsNamed(): void
+    {
+        $check = new PluginLoadCheck($this->world->paths(), ['enabled' => false], $this->world->root . '/checks', 'testing', $this->world->root, new NullLogger());
+        static::assertSame(PluginLoadObstacle::DISABLED, $check->obstacle()?->code);
+        static::assertSame(PluginLoadObstacle::DISABLED, $check->diagnose()?->code);
     }
 
     public function testScriptAnswersNoRequestOfTheWebServer(): void

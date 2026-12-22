@@ -45,7 +45,22 @@ Ablauf (`PluginLoadCheck`):
 
 1. `check-plugins.php` startet einen Kernel mit Konfiguration und Datenbank des Shops, in dem das Plugin als aktiv gilt (`CheckKernel`, `CheckPluginInitializer`). Er baut den Container neu, startet alle Plugins und lädt die Konsole mit allen Befehlen. Container, Proxys und Caches landen in einem eigenen Ordner unter `var/cache/…/plugin-check` und werden danach gelöscht; an der Datenbank ändert der Probestart selbst nichts.
 2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen. Ausnahme: Scheitert vor einer Aktualisierung nur eine Datenbankabfrage, legt vielleicht erst `update()` die Tabelle an. Dann läuft die Aktualisierung, und der Probestart folgt danach; scheitert er wieder, ist das Plugin aktualisiert, bleibt in beiden Backends aber aus.
-3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`): `proc_open` gesperrt, kein PHP für die Konsole, andere PHP-Version, fehlende Erweiterung oder kein Start auch ohne das Plugin.
+3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`). Die Konsole nennt den Grund dazu.
+
+### Wenn kein Probestart möglich ist
+
+`PluginLoadCheck` nennt den Grund als `PluginLoadObstacle` mit festem Code:
+
+| Methode | Kosten | Gründe |
+|---|---|---|
+| `obstacle()` | kein Prozess | `disabled`, `functions_blocked`, `no_php` |
+| `knownObstacle()` | kein Prozess | dazu das Ergebnis des letzten Probestarts: `not_started`, `other_version`, `missing_extensions`, `shop_fails` |
+| `diagnose()` | startet den Shop einmal, wie er ist | alle; nur für die Systemprüfung (`plugin-trial-start`) |
+
+- Gebraucht werden `proc_open`, `proc_get_status`, `proc_close` und `proc_terminate`. Die letzte beendet einen hängenden Probestart; fehlt eine der vier, gibt es keinen.
+- Das letzte Ergebnis liegt je Umgebung (`PHP_SAPI`) neben den Arbeitsordnern in `plugin-check/`. Es gilt nur für dieselbe PHP-Version, dieselben Erweiterungen und dieselbe Einstellung. Der Probestart selbst verlässt sich nie darauf und erneuert es jedes Mal. Nach dem Leeren des Cache-Ordners fehlt es bis zum nächsten Probestart.
+- Die Oberfläche fragt `GET /v1/plugin-load-check`, bevor sie einschaltet, aktualisiert, ein aktives Plugin neu installiert oder den abgesicherten Modus beendet. Ist kein Probestart möglich, steht eine Warnung im Dialog, beim Hochladen auf der Seite. Beim Einschalten erscheint der Dialog nur dann. Für Plugins mit `Bootstrap.php` entfällt die Warnung, weil es für sie nie einen Probestart gibt.
+- `proc_open` freigeben? Hoster sperren es, damit eingeschleuster Code keine Programme starten kann. Der Probestart allein ist selten Grund genug für eine Freigabe. Auf der Konsole gelten andere Einstellungen; dort ist er oft möglich: `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver.
 
 Beim Ende des abgesicherten Modus genügt ein Start für alle Plugins; nur wenn er scheitert, wird jedes einzeln geprüft.
 

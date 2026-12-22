@@ -72,6 +72,22 @@ class SystemCheckApiTest extends TestCase
     }
 
     /**
+     * The console may start processes where the web server must not, so its result would say nothing.
+     */
+    public function testTrialStartOfPluginsNeverRunsAtNight(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('DELETE FROM ' . SystemCheckRunner::TABLE);
+        $overview = $this->requestJson(200, 'GET', '/v1/system-checks');
+        $checks = array_column($overview['checks'], null, 'key');
+        static::assertSame([false, false], [$checks['plugin-trial']['nightly'], $checks['plugin-trial']['onDemand']]);
+        static::assertSame([false, true], [$checks['plugin-trial-start']['nightly'], $checks['plugin-trial-start']['onDemand']]);
+        $unchecked = array_filter($overview['checks'], static fn (array $check): bool => $check['status'] === null);
+        static::assertArrayHasKey('plugin-trial-start', array_column($unchecked, null, 'key'));
+        static::assertSame(\count($unchecked) - 1, $overview['unchecked'], 'does not keep the light from turning green');
+    }
+
+    /**
      * @param callable(self): int        $break  creates the broken record and returns its id
      * @param callable(self, int): mixed $repair
      */

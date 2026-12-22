@@ -16,7 +16,7 @@ import { useConfirm } from '../../composables/confirm';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
-import { usePluginActions } from './management';
+import { usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
 
 type View = 'all' | 'active' | 'inactive' | 'notInstalled' | 'updates' | 'system';
@@ -25,6 +25,7 @@ const { t, locale } = useI18n();
 const session = useSessionStore();
 const ask = useConfirm();
 const { busy, message, run, fail, finish, switchOff } = usePluginActions();
+const trial = usePluginTrial();
 
 /** As in the classic plugin manager */
 const SAFE_MODE_CACHES = ['config', 'router', 'template', 'theme', 'http', 'proxy'] as const;
@@ -98,6 +99,7 @@ async function switchSafeMode(): Promise<void> {
   const confirmed = await ask({
     title: t(enabled ? 'pluginSafeMode.onTitle' : 'pluginSafeMode.offTitle'),
     text: t(enabled ? 'pluginSafeMode.onText' : 'pluginSafeMode.offText', { names: names.map((entry) => entry.label).join(', ') }),
+    warning: enabled ? undefined : await trial.check(),
     confirmLabel: t(enabled ? 'pluginSafeMode.on' : 'pluginSafeMode.off'),
   });
   if (!confirmed) {

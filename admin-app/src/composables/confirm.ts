@@ -8,6 +8,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue';
 export interface ConfirmQuestion {
   title: string;
   text?: string;
+  warning?: string;
   confirmLabel: string;
   danger?: boolean;
   usages?: Usage[];

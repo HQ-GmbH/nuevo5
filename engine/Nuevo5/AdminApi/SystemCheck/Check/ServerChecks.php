@@ -28,6 +28,8 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
+use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Shopware_Components_Check_Path;
 
 /**
@@ -71,6 +73,7 @@ final class ServerChecks implements SystemCheckProvider
         private readonly array $template,
         private readonly array $pluginMigration,
         private readonly string $rootDir,
+        private readonly PluginLoadCheck $pluginLoadCheck,
     ) {
     }
 
@@ -113,6 +116,23 @@ final class ServerChecks implements SystemCheckProvider
         yield new ListCheck('disk-space', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->disks(...), listed: true);
         yield new ListCheck('maintenance-mode', SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $this->maintenance(...), live: true, listed: true);
         yield $this->web('plugin-migration', fn (): iterable => self::flag(!empty($this->pluginMigration['enabled']), 'enabled'));
+        yield $this->web('plugin-trial', fn (): iterable => self::pluginTrial($this->pluginLoadCheck->obstacle()));
+        yield $this->web('plugin-trial-start', fn (): iterable => $this->pluginLoadCheck->obstacle() !== null
+            ? [CheckFinding::of('impossible', Severity::Unknown)]
+            : self::pluginTrial($this->pluginLoadCheck->diagnose()), onDemand: true);
+    }
+
+    /**
+     * Hosting providers block processes on purpose, so that is only a hint.
+     *
+     * @return iterable<CheckFinding>
+     */
+    public static function pluginTrial(?PluginLoadObstacle $obstacle): iterable
+    {
+        if ($obstacle !== null) {
+            $onPurpose = \in_array($obstacle->code, [PluginLoadObstacle::DISABLED, PluginLoadObstacle::FUNCTIONS_BLOCKED, PluginLoadObstacle::MISSING_EXTENSIONS], true);
+            yield CheckFinding::of($obstacle->code, $onPurpose ? Severity::Hint : Severity::Warning, $obstacle->details);
+        }
     }
 
     /**
@@ -268,8 +288,8 @@ final class ServerChecks implements SystemCheckProvider
     /**
      * @param callable(CheckContext): iterable<CheckFinding> $find
      */
-    private function web(string $key, callable $find, bool $listed = false): ListCheck
+    private function web(string $key, callable $find, bool $listed = false, bool $onDemand = false): ListCheck
     {
-        return new ListCheck($key, SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $find(...), webOnly: true, listed: $listed);
+        return new ListCheck($key, SystemCheck::GROUP_SERVER, [['systeminfo', 'read']], $this->acknowledgements, $find(...), webOnly: true, onDemand: $onDemand, listed: $listed);
     }
 }

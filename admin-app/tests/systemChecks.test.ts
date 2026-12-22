@@ -9,7 +9,7 @@ import texts from '../src/features/system-check/i18n';
 
 const entry = (key: string, changes: Partial<CheckEntry> = {}): CheckEntry => ({
   key, group: 'server', status: 'ok', restricted: false, count: 0, details: [], acknowledged: 0, checkedAt: '2026-12-22T10:00:00+01:00',
-  live: false, onDemand: false, listed: false, acknowledgeable: true, ...changes,
+  live: false, onDemand: false, nightly: true, listed: false, acknowledgeable: true, ...changes,
 });
 
 const now = Date.parse('2026-12-22T10:10:00+01:00');
@@ -21,6 +21,8 @@ describe('system check', () => {
     expect(entries[0]?.key).toBe('a');
     expect(worst(entries)).toBe('error');
     expect(worst([])).toBe('ok');
+    expect(worst([entry('a'), entry('b', { status: null, onDemand: true, nightly: false })])).toBe('ok');
+    expect(worst([entry('a'), entry('b', { status: null, onDemand: true })])).toBe('unchecked');
     expect(statusOf(entry('c', { status: null }))).toBe('unchecked');
   });
 

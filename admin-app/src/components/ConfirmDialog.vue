@@ -14,6 +14,8 @@ import { formatNumber } from '../format';
 const props = defineProps<{
   title: string;
   text?: string;
+  /** Risk the user should know before, below the text */
+  warning?: string;
   confirmLabel: string;
   /** Red button, for deleting */
   danger?: boolean;
@@ -89,6 +91,7 @@ function confirm(): void {
       <v-card-title :id="`${id}-title`" tag="h2" class="text-wrap">{{ title }}</v-card-title>
       <v-card-text :id="`${id}-text`">
         <p v-if="text">{{ text }}</p>
+        <v-alert v-if="warning" type="warning" variant="tonal" density="compact" class="mt-3" role="note">{{ warning }}</v-alert>
         <template v-if="usageItems.length > 0">
           <p class="mt-3 mb-1 font-weight-medium">{{ t('usage.title') }}</p>
           <ul class="usages">

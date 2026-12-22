@@ -39,6 +39,7 @@
             <argument>%shopware.template%</argument>
             <argument>%shopware.plugin_migration%</argument>
             <argument>%kernel.root_dir%</argument>
+            <argument type="service" id="Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 

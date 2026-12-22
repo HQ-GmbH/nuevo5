@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Actions on plugins: requests, what the user is asked before, and the text for every failure. A plugin runs its own code
 // in these requests and can end them; then the emergency functions (/plugin-rescue) still work.
-import { ref, type Ref } from 'vue';
+import { computed, type ComputedRef, ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError, type Problem } from '../../api/client';
-import type { PluginActionResult, PluginDetails, PluginUpload } from '../../api/types/plugins';
+import type { PluginActionResult, PluginDetails, PluginTrial, PluginUpload } from '../../api/types/plugins';
 import { archiveProblem } from '../../archive';
 import { askToClearCaches } from '../../clearCaches';
 import { type ProblemText, problemKey } from '../../composables/useSave';
@@ -81,6 +81,32 @@ export function nextStep(upload: Pick<PluginUpload, 'installed' | 'installedVers
   }
 
   return details.can.update ? 'update' : null;
+}
+
+/**
+ * Whether the server can try a plugin before it is switched on or updated, to be called in setup(). $check asks the server
+ * and returns the warning for the question beforehand; undefined: it can, or it did not answer.
+ */
+export function usePluginTrial(): { warning: ComputedRef<string | undefined>; check: () => Promise<string | undefined> } {
+  const { t, te } = useI18n();
+  const session = useSessionStore();
+  const trial = ref<PluginTrial | null>(null);
+  const warning = computed(() => {
+    if (trial.value?.possible !== false) {
+      return undefined;
+    }
+    const reason = `pluginTrial.reason.${trial.value.reason}`;
+
+    return t('pluginTrial.warning', { reason: te(reason) ? t(reason) : t('pluginTrial.reason.other') });
+  });
+
+  async function check(): Promise<string | undefined> {
+    trial.value = await session.api().get<PluginTrial>('/plugin-load-check').catch(() => null);
+
+    return warning.value;
+  }
+
+  return { warning, check };
 }
 
 /** To be called in setup(). */

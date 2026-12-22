@@ -24,6 +24,7 @@ export default {
       lastCheck: 'Zuletzt geprüft: {time}',
       stale: 'Die nächtliche Prüfung ist seit über zwei Tagen nicht gelaufen. Prüfe, ob die Cronjobs laufen.',
       slow: 'Diese Prüfung kann bei großen Shops einige Sekunden dauern. Sie läuft jede Nacht und hier nur einzeln.',
+      slowOnRequest: 'Diese Prüfung dauert einige Sekunden. Sie läuft nur, wenn du sie hier startest.',
       categoriesFirst: 'Repariere zuerst die Zuordnung zu Kategorien. „Artikel ohne Kategorie“ und „Leere Kategorien“ stimmen erst danach.',
       advice: 'Was tun?',
       repair: 'Zur passenden Seite',
@@ -286,6 +287,28 @@ export default {
           advice: 'Entferne den Eintrag „plugin_migration“ aus der Datei „config.php“.',
           finding: {
             enabled: 'Das Werkzeug zur Umstellung von Plugins ist eingeschaltet.',
+          },
+        },
+        'plugin-trial': {
+          title: 'Plugins vorher ausprobieren',
+          meaning: 'Bevor ein Plugin arbeitet, startet der Shop damit einmal zur Probe in einem eigenen PHP-Prozess. Geht das nicht, wird jedes Plugin ungeprüft eingeschaltet. Ein fehlerhaftes kann dann Shop und Backend anhalten.',
+          advice: 'Lege vor jedem Einschalten und Aktualisieren eine Datensicherung an und probiere Plugins zuerst in einem Testshop aus. Hoster sperren das Starten von Programmen meist aus Sicherheitsgründen: Schadcode könnte sonst mehr anrichten. Wäge deshalb ab, bevor du um eine Freigabe bittest. Oft geht der Probestart über die Konsole des Servers: „php bin/console sw:plugin:activate“ mit dem Namen des Plugins. Kann auch sie das Plugin nicht ausprobieren, sagt sie es danach.',
+          finding: {
+            disabled: 'Der Probestart ist abgeschaltet: in „config.php“ unter „plugin_management“, „load_check“.',
+            functions_blocked: 'PHP darf auf dem Webserver keine Programme starten. Gesperrt sind: {functions}.',
+            no_php: 'Der Shop findet kein PHP für die Kommandozeile. Trage den Pfad in „config.php“ ein: „plugin_management“, „load_check“, „php_binary“. Dein Hoster kennt ihn.',
+          },
+        },
+        'plugin-trial-start': {
+          title: 'Probestart für Plugins',
+          meaning: 'Startet den Shop einmal zur Probe, so wie er ist. Nur wenn das klappt, kann er auch neue Plugins vorher ausprobieren. Am Shop ändert sich dabei nichts.',
+          advice: 'Trage in „config.php“ unter „plugin_management“, „load_check“, „php_binary“ den Pfad zu dem PHP ein, das zum Webserver passt. Dein Hoster kennt ihn. Bis dahin: Lege vor dem Einschalten und Aktualisieren von Plugins eine Datensicherung an.',
+          finding: {
+            impossible: 'Auf diesem Server nicht möglich. Den Grund nennt „Plugins vorher ausprobieren“.',
+            not_started: 'Der PHP-Prozess ließ sich nicht starten. Einzelheiten stehen im Plugin-Log.',
+            other_version: 'Der Probestart läuft mit PHP {process}, der Shop mit PHP {shop}. So sagt er nichts aus.',
+            missing_extensions: 'Dem PHP für den Probestart fehlen Erweiterungen des Shops: {extensions}. Fehler eines Plugins erkennt der Shop so nicht sicher.',
+            shop_fails: 'Der Shop startet im eigenen Prozess nicht, auch ohne neues Plugin. Einzelheiten stehen im Plugin-Log.',
           },
         },
         'debug-mode': {
@@ -623,6 +646,7 @@ export default {
       lastCheck: 'Last check: {time}',
       stale: 'The nightly check has not run for more than two days. Check whether the cron jobs run.',
       slow: 'This check can take some seconds in large shops. It runs every night, and here only on its own.',
+      slowOnRequest: 'This check takes some seconds. It only runs when you start it here.',
       categoriesFirst: 'Repair the assignment to categories first. "Articles without a category" and "Empty categories" are only right after that.',
       advice: 'What to do?',
       repair: 'Go to the right page',
@@ -885,6 +909,28 @@ export default {
           advice: 'Remove the entry "plugin_migration" from the file "config.php".',
           finding: {
             enabled: 'The tool for converting plugins is switched on.',
+          },
+        },
+        'plugin-trial': {
+          title: 'Trying plugins beforehand',
+          meaning: 'Before a plugin goes to work, the shop starts once with it as a trial, in a PHP process of its own. If that is not possible, every plugin is switched on without a check. A faulty one can then stop shop and backend.',
+          advice: 'Make a backup before switching on or updating a plugin, and try plugins in a test shop first. Hosting providers mostly block the start of programs for security reasons: malicious code could do more harm otherwise. So weigh that up before you ask for it. The trial start often works on the console of the server: "php bin/console sw:plugin:activate" with the name of the plugin. If the console cannot try the plugin either, it says so afterwards.',
+          finding: {
+            disabled: 'The trial start is switched off: in "config.php" under "plugin_management", "load_check".',
+            functions_blocked: 'PHP is not allowed to start programs on the web server. Blocked: {functions}.',
+            no_php: 'The shop finds no PHP for the command line. Enter its path in "config.php": "plugin_management", "load_check", "php_binary". Your hosting provider knows it.',
+          },
+        },
+        'plugin-trial-start': {
+          title: 'Trial start for plugins',
+          meaning: 'Starts the shop once as a trial, just as it is. Only if that works can it try new plugins beforehand as well. Nothing changes in the shop.',
+          advice: 'Enter the path of the PHP that matches the web server in "config.php" under "plugin_management", "load_check", "php_binary". Your hosting provider knows it. Until then, make a backup before switching on or updating plugins.',
+          finding: {
+            impossible: 'Not possible on this server. "Trying plugins beforehand" names the reason.',
+            not_started: 'The PHP process could not be started. The plugin log has details.',
+            other_version: 'The trial start runs with PHP {process}, the shop with PHP {shop}. So it proves nothing.',
+            missing_extensions: 'The PHP for the trial start lacks extensions of the shop: {extensions}. So the shop cannot reliably detect faults of a plugin.',
+            shop_fails: 'The shop does not start in a process of its own, even without a new plugin. The plugin log has details.',
           },
         },
         'debug-mode': {
