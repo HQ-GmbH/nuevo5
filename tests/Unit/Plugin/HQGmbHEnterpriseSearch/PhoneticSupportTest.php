@@ -56,7 +56,9 @@ class PhoneticSupportTest extends TestCase
         $synonyms->method('getSynonyms')->willReturn([]);
         $shop = new Shop();
         $shop->setId(1);
-        $settings = (new AnalyzerSettings($synonyms, $server, $support))->get($shop)['settings'];
+        $settings = (new AnalyzerSettings($synonyms, $server, $support))->get($shop);
+        static::assertIsArray($settings);
+        $settings = $settings['settings'];
         $inner = static::createStub(FieldMappingInterface::class);
         $inner->method('getLanguageField')->willReturn(['type' => 'text', 'fields' => []]);
         $fields = (new FieldMapping($inner, $support))->getLanguageField($shop)['fields'];

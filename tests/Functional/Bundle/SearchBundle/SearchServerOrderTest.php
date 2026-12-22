@@ -121,10 +121,10 @@ class SearchServerOrderTest extends TestCase
      */
     private function swapVariants(Connection $connection, int $first, int $second): void
     {
-        $products = $connection->fetchAllKeyValue('SELECT id, articleID FROM s_articles_details WHERE id IN (?, ?)', [$first, $second]);
-        foreach ([[$first, $second], [$second, $first]] as [$variant, $other]) {
-            $connection->update('s_articles_details', ['articleID' => $products[$other]], ['id' => $variant]);
-            $connection->update('s_articles_prices', ['articleID' => $products[$other]], ['articledetailsID' => $variant]);
+        $product = static fn (int $variant): int => (int) $connection->fetchOne('SELECT articleID FROM s_articles_details WHERE id = ?', [$variant]);
+        foreach ([[$first, $product($second)], [$second, $product($first)]] as [$variant, $productId]) {
+            $connection->update('s_articles_details', ['articleID' => $productId], ['id' => $variant]);
+            $connection->update('s_articles_prices', ['articleID' => $productId], ['articledetailsID' => $variant]);
         }
     }
 
