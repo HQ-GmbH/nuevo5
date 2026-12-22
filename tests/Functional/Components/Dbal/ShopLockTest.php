@@ -81,7 +81,7 @@ class ShopLockTest extends TestCase
      */
     public function testNoOtherClassUsesNamedLocksDirectly(): void
     {
-        $root = \dirname(__DIR__, 4) . '/engine/Nuevo5';
+        $root = __DIR__ . '/../../../../engine/Nuevo5';
         $found = [];
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file instanceof SplFileInfo && $file->getExtension() === 'php' && $file->getFilename() !== 'ShopLock.php'
