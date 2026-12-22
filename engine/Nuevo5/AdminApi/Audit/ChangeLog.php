@@ -39,9 +39,10 @@ class ChangeLog
 
     /**
      * Routes that change nothing of the shop although they are writing requests: sign-in, previews, checks, and the
-     * steps of runs, which are called many times and whose start is logged.
+     * steps of runs, which are called many times and whose start is logged. Columns, views and the colour scheme of the
+     * own account (user_settings) concern nobody else.
      */
-    private const NO_CHANGE = '/^auth\.|\.(?:preview(?:_\w+|\.stop)?|check|analyze|step|test_sql)$|^customer_streams\.(?:index|search_index)$/';
+    private const NO_CHANGE = '/^auth\.|^user_settings\.|\.(?:preview(?:_\w+|\.stop)?|check|analyze|step|test_sql)$|^customer_streams\.(?:index|search_index)$/';
 
     /**
      * Routes that write a more detailed entry themselves.

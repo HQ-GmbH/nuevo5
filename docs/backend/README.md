@@ -126,6 +126,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | Modul | Inhalt |
 |---|---|
 | `core` | Pfade, Sitzung, Anfragen, Anmeldung, angemeldeter Benutzer, Menü, Kompatibilitätsmodus |
+| `user-settings` | Persönliche Einstellungen der Benutzer (Spalten, Ansichten, Darstellung) |
 | `integration-tokens` | Zugangsschlüssel |
 | `gpsr` | Artikel mit fehlenden Herstellerangaben |
 | `plugin-migration` | Plugin-Migrationstool |

@@ -50,6 +50,7 @@ class ChangeLogTest extends TestCase
         yield 'password' => [true, 'profile.password', 204];
         yield 'rejected' => [false, 'units.update', 422];
         yield 'sign-in' => [false, 'auth.login'];
+        yield 'own display settings' => [false, 'user_settings.update'];
         yield 'preview' => [false, 'product_streams.preview'];
         yield 'step of a run' => [false, 'articles.import.runs.step'];
         yield 'check' => [false, 'system.webserver.check'];
