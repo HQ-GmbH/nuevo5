@@ -145,7 +145,7 @@ class ShippingTest extends ControllerTestCase
         foreach (['Base/getDispatches' => 'bindSql', 'Order/getList' => 'dispatch.bindSql'] as $path => $property) {
             $this->resetWithRights();
             $this->getContainer()->reset('shopware_controllers_backend_' . strtolower(explode('/', $path)[0]));
-            $this->Request()->setQuery('filter', [['property' => $property, 'value' => 'no such text']]);
+            $this->Request()->setQuery('filter', json_encode([['property' => $property, 'value' => 'no such text']], JSON_THROW_ON_ERROR));
             $this->dispatch('backend/' . $path);
             static::assertNotEmpty($this->View()->getAssign('data'), $path);
         }
